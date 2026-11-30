@@ -40,6 +40,12 @@ package body Aclida_Typed_Booleans_Tests is
 
    LF : constant String := Integ.LF;
 
+   --  A spelling registered nowhere else in the suite: the alias store of the
+   --  Boolean instantiation is process-wide, so a shared spelling (such as the
+   --  single letters t and f) would make the by-default rejection depend on
+   --  test order.
+   Probe : constant String := "unregistered-probe";
+
    function "+" (S : String) return String_Type renames To_String_Type;
 
    type Shape is (Positional_Shape, Option_Shape);
@@ -206,7 +212,15 @@ package body Aclida_Typed_Booleans_Tests is
       App : constant Root.Root_Command_Access := Build_App (S, Numeric, Yes_No, On_Off);
       Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Line_For (S, Value));
    begin
-      Assert (Run.Code /= Root.Exit_Success, Label & ": must be rejected");
+      --  The value-conversion failure is a usage error (llr_7_exit_codes.17),
+      --  reported as the translated diagnostic (llr_9_val.32), never as an
+      --  internal error; no handler runs and nothing reaches stdout.
+      Assert (Run.Code = Root.Exit_Usage_Error, Label & ": exit code 2, got" & Run.Code'Image);
+      Assert
+        (Has (Run.Stderr, "value '" & Value & "' is not one of the allowed values"),
+         Label & ": the translated diagnostic is printed; stderr: " & Run.Stderr);
+      Assert (not Has (Run.Stderr, "internal-error"), Label & ": a rejection is not a defect");
+      Assert (Run.Stdout = "", Label & ": stdout must be empty");
       Assert (Handler_Calls = 0, Label & ": the handler must not run");
    end Assert_Rejected;
 
@@ -229,7 +243,7 @@ package body Aclida_Typed_Booleans_Tests is
    procedure Test_Mixed_Case_And_Pairs_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Disabled_Pair_Rejected_Others_Work (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Rejection_Lists_Effective_Set (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_True_False_Letters_Need_Registration (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Unregistered_Spelling_Needs_Registration (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Arbitrary_Alias_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Help_Lists_Builtin_Pairs_Only (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Completion_Offers_Builtin_Pairs_Only (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -279,8 +293,8 @@ package body Aclida_Typed_Booleans_Tests is
           AUnit.Format ("Typed Boolean: rejection diagnostic lists the effective set with aliases")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_True_False_Letters_Need_Registration'Access,
-          AUnit.Format ("Typed Boolean: t/f rejected until registered")));
+         (Test_Unregistered_Spelling_Needs_Registration'Access,
+          AUnit.Format ("Typed Boolean: an unregistered spelling is rejected until registered")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Arbitrary_Alias_Accepted'Access,
@@ -371,7 +385,10 @@ package body Aclida_Typed_Booleans_Tests is
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "maybe");
       begin
-         Assert (Run.Code /= Root.Exit_Success, "an unregistered spelling must be rejected");
+         Assert (Run.Code = Root.Exit_Usage_Error, "an unregistered spelling is a usage error, got" & Run.Code'Image);
+         Assert
+           (Has (Run.Stderr, "value 'maybe' is not one of the allowed values"),
+            "the translated diagnostic is printed; stderr: " & Run.Stderr);
          Assert (Handler_Calls = 0, "the handler must not run on a rejected value");
          Assert
            (Has (Run.Stderr, "allowed values")
@@ -392,45 +409,47 @@ package body Aclida_Typed_Booleans_Tests is
          Off_App : constant Root.Root_Command_Access := Build_App (Positional_Shape, On_Off => False);
          Run     : constant Integ.Captured_Run := Integ.Run_Captured (Off_App, "maybe");
       begin
-         Assert (Run.Code /= Root.Exit_Success, "an unregistered spelling must be rejected (on/off off)");
+         Assert
+           (Run.Code = Root.Exit_Usage_Error,
+            "an unregistered spelling is a usage error (on/off off), got" & Run.Code'Image);
          Assert
            (not Has (Run.Stderr, Sq ("on")) and then Has (Run.Stderr, Sq ("yes")),
             "with on/off disabled the diagnostic must not list 'on', got [" & Run.Stderr & "]");
       end;
    end Test_Rejection_Lists_Effective_Set;
 
-   procedure Test_True_False_Letters_Need_Registration (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Unregistered_Spelling_Needs_Registration (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_40_typed_booleans.3
       pragma Unreferenced (T);
    begin
       --  Before any registration the single letters are not spellings.
-      Assert_Rejected (Positional_Shape, "t", "t by default");
-      Assert_Rejected (Option_Shape, "f", "f by default");
+      Assert_Rejected (Positional_Shape, Probe, "unregistered probe");
+      Assert_Rejected (Option_Shape, Probe, "unregistered probe on an option");
 
       --  Registered on the declaration, they become accepted spellings.
       declare
          App : constant Root.Root_Command_Access := Build_App (Positional_Shape);
       begin
-         Bool_Enums.Add_Alias_For (Watched, True, +"t");
-         Bool_Enums.Add_Alias_For (Watched, False, +"f");
+         Bool_Enums.Add_Alias_For (Watched, True, +Probe);
+         Bool_Enums.Add_Alias_For (Watched, False, +Probe);
          declare
-            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "t");
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Probe);
          begin
-            Assert (Run.Code = Root.Exit_Success, "t after registration must be accepted: " & Run.Stderr);
+            Assert (Run.Code = Root.Exit_Success, "the probe after registration must be accepted: " & Run.Stderr);
             Assert (Seen_One_Set and then Seen_One, "t after registration must bind True");
          end;
       end;
-      Assert_Accepted (Positional_Shape, "f", False, "f after registration");
-   end Test_True_False_Letters_Need_Registration;
+      Assert_Accepted (Positional_Shape, Probe, True, "probe after registration");
+   end Test_Unregistered_Spelling_Needs_Registration;
 
    procedure Test_Arbitrary_Alias_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_40_typed_booleans.3
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Build_App (Option_Shape);
    begin
-      Bool_Enums.Add_Alias_For (Watched, False, +"disabled");
+      Bool_Enums.Add_Alias_For (Watched, False, +"reversed-probe");
       declare
-         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--mode disabled");
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--mode reversed-probe");
       begin
          Assert (Run.Code = Root.Exit_Success, "a registered arbitrary alias must be accepted: " & Run.Stderr);
          Assert (Handler_Calls = 1, "the handler must run once");
@@ -500,6 +519,34 @@ package body Aclida_Typed_Booleans_Tests is
             and then not Has (Out_Text, LF & "off" & LF)
             and then not Has (Out_Text, LF & "enabled" & LF),
             "completion must not offer the disabled pair or a registered alias, got [" & Out_Text & "]");
+      end;
+      --  The positional case: with the cursor on the expected positional, its
+      --  candidates (here the Boolean's allowed values) are offered
+      --  (llr_20_shell: the positional candidates; the option candidates are
+      --  checks only the value lines; this app has no options).
+      declare
+         P_App  : constant Root.Root_Command_Access := Build_App (Positional_Shape, On_Off => False);
+         P_Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete --");
+      begin
+         Occ.Str_Vec.Append (P_Argv, +"");
+         declare
+            Run      : constant Integ.Captured_Run := Integ.Run_Captured (P_App, P_Argv);
+            Out_Text : constant String := Run.Stdout;
+         begin
+            Assert
+              (Has (Out_Text, LF & "true" & LF)
+               and then Has (Out_Text, LF & "false" & LF)
+               and then Has (Out_Text, LF & "1" & LF)
+               and then Has (Out_Text, LF & "0" & LF)
+               and then Has (Out_Text, LF & "yes" & LF)
+               and then Has (Out_Text, LF & "no" & LF),
+               "positional completion must offer true, false and the enabled pairs, got [" & Out_Text & "]");
+            Assert
+              (not Has (Out_Text, LF & "on" & LF)
+               and then not Has (Out_Text, LF & "off" & LF)
+               and then not Has (Out_Text, LF & "enabled" & LF),
+               "positional completion must not offer the disabled pair or a registered alias, got [" & Out_Text & "]");
+         end;
       end;
    end Test_Completion_Offers_Builtin_Pairs_Only;
 
