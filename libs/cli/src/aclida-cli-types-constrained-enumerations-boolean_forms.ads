@@ -72,13 +72,12 @@
 --
 --  External Effects: None (pure modelling package)
 --  Thread Safety:    Not thread-safe
---  SPARK Status:     Not Applicable (SPARK_Mode Off)
+--  SPARK Status:     Specification On, body Off (as the parent Enumerations)
 --
---  SPARK_Mode is Off, as in Booleans: the factory bodies allocate the
---  tagged extensions of Enum_Argument and Enum_Option (their Enable_* toggles
---  must live with the value, so a plain instance of the parent cannot carry
---  them), and the precondition messages use the parent's Assertion_Error
---  style for declaration-time misuse.  The parent Enumerations stays SPARK On.
+--  The specification is SPARK On like the parent's; the body is SPARK Off:
+--  the factory bodies allocate the tagged extensions of Enum_Argument and
+--  Enum_Option (their Enable_* toggles must live with the value, so a plain
+--  instance of the parent cannot carry them).
 --
 --  Requirements Coverage:
 --    @relation(llr_40_typed_booleans.1)
@@ -89,7 +88,7 @@
 --    @relation(llr_40_typed_booleans.7)
 --    @relation(llr_40_typed_booleans.8)
 
-pragma SPARK_Mode (Off);
+pragma SPARK_Mode (On);
 
 with Ada.Assertions;
 with Aclida.CLI.Arguments;
