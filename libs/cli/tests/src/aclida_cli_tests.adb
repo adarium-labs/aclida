@@ -82,6 +82,7 @@ with Aclida_Option_Level_Binding_Tests;
 with Aclida_Occurrence_Help_IR_Tests;
 with Aclida_Run_Reset_Tests;
 with Aclida_Value_State_Tests;
+with Aclida_Argument_Arena_Tests;
 with Aclida_Doc_Facts_Tests;
 with Aclida_Scoped_Constraints_Tests;
 with Aclida_Scoped_Env_Tests;
@@ -198,6 +199,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Occurrence_Help_IR_Tests.Suite);
       Result.Add_Test (Aclida_Run_Reset_Tests.Suite);
       Result.Add_Test (Aclida_Value_State_Tests.Suite);
+      Result.Add_Test (Aclida_Argument_Arena_Tests.Suite);
       Result.Add_Test (Aclida_Scoped_Env_Tests.Suite);
       Result.Add_Test (Aclida_Typed_Booleans_Tests.Suite);
       Result.Add_Test (Aclida_Scoped_Constraints_Tests.Suite);
