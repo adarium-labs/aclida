@@ -1,0 +1,627 @@
+-------------------------------------------------------------------------------
+--  Aclida_Typed_Booleans_Tests - Typed Boolean positionals and options (Body)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Requirements Verification:
+--    @relation(llr_40_typed_booleans.1) .. @relation(llr_40_typed_booleans.9)
+
+with Ada.Strings.Fixed;
+
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+
+with String_Types; use String_Types;
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Command.Serialization;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Context;
+with Aclida.CLI.Types.Constrained.Booleans;
+
+with Aclida_Integration_Support;
+with Aclida_Occurrence_Test_Support;
+
+package body Aclida_Typed_Booleans_Tests is
+
+   package Args renames Aclida.CLI.Arguments;
+   package Bools renames Aclida.CLI.Types.Constrained.Booleans;
+   package Bool_Enums renames Aclida.CLI.Types.Constrained.Booleans.Bool_Enums;
+   package Ctx renames Aclida.CLI.Context;
+   package Root renames Aclida.CLI.Commands.Root_Command;
+   package Ser renames Aclida.CLI.Command.Serialization;
+   package Integ renames Aclida_Integration_Support;
+   package Occ renames Aclida_Occurrence_Test_Support;
+
+   use type Root.Exit_Code;
+   use type Args.Nullable_Argument_Access;
+
+   LF : constant String := Integ.LF;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   type Shape is (Positional_Shape, Option_Shape);
+
+   ---------------------------------------------------------------------------
+   --  Text helpers (the dump is pure ASCII)
+   ---------------------------------------------------------------------------
+
+   function Has (Text : String; Pattern : String) return Boolean
+   is (Ada.Strings.Fixed.Index (Text, Pattern) > 0);
+
+   --  A JSON string literal of Token, e.g. "true" with its quotes.
+   function Json_Str (Token : String) return String
+   is ('"' & Token & '"');
+
+   --  A diagnostic quotation of Token, e.g. 'true'.
+   function Sq (Token : String) return String
+   is ("'" & Token & "'");
+
+   --  True when the help text shows Token as one entry of a bracket list
+   --  such as [true|false|1|0], in any order.
+   function In_Group (Text : String; Token : String) return Boolean
+   is (Has (Text, "[" & Token & "|")
+       or else Has (Text, "|" & Token & "|")
+       or else Has (Text, "|" & Token & "]")
+       or else Has (Text, "[" & Token & "]"));
+
+   --  The entry object of the dump named Name: from its "name" member up to
+   --  the next "name" member (or the end of the text).
+   function Entry_Text (Text : String; Name : String) return String is
+      Anchor : constant String := """name"": """ & Name & """";
+      Start  : constant Natural := Ada.Strings.Fixed.Index (Text, Anchor);
+      Next   : Natural;
+   begin
+      if Start = 0 then
+         return "";
+      end if;
+      Next := Ada.Strings.Fixed.Index (Text (Start + 1 .. Text'Last), """name"": """);
+      return Text (Start .. (if Next = 0 then Text'Last else Next - 1));
+   end Entry_Text;
+
+   --  From Anchor (inclusive) to the first Until_Pattern after it (inclusive).
+   function Between (Text : String; Anchor : String; Until_Pattern : String) return String is
+      Start : constant Natural := Ada.Strings.Fixed.Index (Text, Anchor);
+      Stop  : Natural;
+   begin
+      if Start = 0 then
+         return "";
+      end if;
+      Stop := Ada.Strings.Fixed.Index (Text (Start + Anchor'Length .. Text'Last), Until_Pattern);
+      return Text (Start .. (if Stop = 0 then Text'Last else Stop));
+   end Between;
+
+   ---------------------------------------------------------------------------
+   --  Captured state, written by the handler of the app under test
+   ---------------------------------------------------------------------------
+
+   Watched       : Args.Nullable_Argument_Access := null;
+   Watched_Two   : Args.Nullable_Argument_Access := null;
+   Handler_Calls : Natural := 0;
+   Seen_One_Set  : Boolean := False;
+   Seen_One      : Boolean := False;
+   Seen_Two_Set  : Boolean := False;
+   Seen_Two      : Boolean := False;
+
+   procedure Reset_Seen is
+   begin
+      Handler_Calls := 0;
+      Seen_One_Set := False;
+      Seen_One := False;
+      Seen_Two_Set := False;
+      Seen_Two := False;
+   end Reset_Seen;
+
+   procedure Capture (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Handler_Calls := Handler_Calls + 1;
+      if Watched /= null and then Bool_Enums.Has_Typed_Value (Watched) then
+         Seen_One_Set := True;
+         Seen_One := Bool_Enums.Get_Typed_Value (Watched);
+      end if;
+      if Watched_Two /= null and then Bool_Enums.Has_Typed_Value (Watched_Two) then
+         Seen_Two_Set := True;
+         Seen_Two := Bool_Enums.Get_Typed_Value (Watched_Two);
+      end if;
+   end Capture;
+
+   ---------------------------------------------------------------------------
+   --  Fixtures
+   ---------------------------------------------------------------------------
+
+   --  A fresh root command whose only declaration is Watched: a positional
+   --  "level" or an option "--mode", with the given built-in pair toggles.
+   function Build_App
+     (S : Shape; Numeric : Boolean := True; Yes_No : Boolean := True; On_Off : Boolean := True)
+      return Root.Root_Command_Access
+   is
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+   begin
+      Root.Clear_Translation_Function (App);
+      Watched := null;
+      Watched_Two := null;
+      Reset_Seen;
+      case S is
+         when Positional_Shape =>
+            Watched :=
+              Bools.Create_Argument
+                (Name           => +"level",
+                 Description    => +"Level",
+                 Enable_Numeric => Numeric,
+                 Enable_Yes_No  => Yes_No,
+                 Enable_On_Off  => On_Off);
+            Root.Add_Argument (App, Watched);
+
+         when Option_Shape     =>
+            Watched :=
+              Bools.Create_Option
+                (Long_Name      => +"mode",
+                 Description    => +"Mode",
+                 Enable_Numeric => Numeric,
+                 Enable_Yes_No  => Yes_No,
+                 Enable_On_Off  => On_Off);
+            Root.Add_Option (App, Watched);
+      end case;
+      Root.Set_Handler (App, Capture'Access);
+      return App;
+   end Build_App;
+
+   function Line_For (S : Shape; Value : String) return String
+   is (case S is
+         when Positional_Shape => Value,
+         when Option_Shape     => "--mode " & Value);
+
+   procedure Assert_Accepted
+     (S        : Shape;
+      Value    : String;
+      Expected : Boolean;
+      Label    : String;
+      Numeric  : Boolean := True;
+      Yes_No   : Boolean := True;
+      On_Off   : Boolean := True)
+   is
+      App : constant Root.Root_Command_Access := Build_App (S, Numeric, Yes_No, On_Off);
+      Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Line_For (S, Value));
+   begin
+      Assert
+        (Run.Code = Root.Exit_Success,
+         Label & ": must be accepted, got" & Run.Code'Image & " stderr [" & Run.Stderr & "]");
+      Assert (Handler_Calls = 1, Label & ": the handler must run once");
+      Assert
+        (Seen_One_Set and then Seen_One = Expected,
+         Label & ": expected " & Boolean'Image (Expected) & " through the handle");
+   end Assert_Accepted;
+
+   procedure Assert_Rejected
+     (S       : Shape;
+      Value   : String;
+      Label   : String;
+      Numeric : Boolean := True;
+      Yes_No  : Boolean := True;
+      On_Off  : Boolean := True)
+   is
+      App : constant Root.Root_Command_Access := Build_App (S, Numeric, Yes_No, On_Off);
+      Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Line_For (S, Value));
+   begin
+      Assert (Run.Code /= Root.Exit_Success, Label & ": must be rejected");
+      Assert (Handler_Calls = 0, Label & ": the handler must not run");
+   end Assert_Rejected;
+
+   ---------------------------------------------------------------------------
+   --  Test case
+   ---------------------------------------------------------------------------
+
+   type Typed_Boolean_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Typed_Boolean_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Typed_Boolean_Test);
+   overriding
+   procedure Set_Up (T : in out Typed_Boolean_Test);
+   overriding
+   procedure Tear_Down (T : in out Typed_Boolean_Test);
+
+   procedure Test_Literals_Bind_Through_Handle (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Mixed_Case_And_Pairs_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Disabled_Pair_Rejected_Others_Work (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Rejection_Lists_Effective_Set (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_True_False_Letters_Need_Registration (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Arbitrary_Alias_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Help_Lists_Builtin_Pairs_Only (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Completion_Offers_Builtin_Pairs_Only (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Dump_Positional_And_Option (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Two_Declarations_Share_Alias (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Default_Overloads_Used_When_Absent (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Typed_Boolean_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Typed Boolean positionals and options (llr_40_typed_booleans.1 to .9)");
+   end Name;
+
+   overriding
+   procedure Set_Up (T : in out Typed_Boolean_Test) is
+      pragma Unreferenced (T);
+   begin
+      Integ.Use_No_Color;
+   end Set_Up;
+
+   overriding
+   procedure Tear_Down (T : in out Typed_Boolean_Test) is
+      pragma Unreferenced (T);
+   begin
+      Integ.Restore_Env;
+   end Tear_Down;
+
+   overriding
+   procedure Register_Tests (T : in out Typed_Boolean_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Literals_Bind_Through_Handle'Access,
+          AUnit.Format ("Typed Boolean: true/false bind through the handle")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Mixed_Case_And_Pairs_Accepted'Access,
+          AUnit.Format ("Typed Boolean: TRUE, Yes, ON and the pairs are accepted")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Disabled_Pair_Rejected_Others_Work'Access,
+          AUnit.Format ("Typed Boolean: a disabled pair is rejected, the others accepted")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Rejection_Lists_Effective_Set'Access,
+          AUnit.Format ("Typed Boolean: rejection diagnostic lists the effective set with aliases")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_True_False_Letters_Need_Registration'Access,
+          AUnit.Format ("Typed Boolean: t/f rejected until registered")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Arbitrary_Alias_Accepted'Access,
+          AUnit.Format ("Typed Boolean: an arbitrary registered alias is accepted")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Help_Lists_Builtin_Pairs_Only'Access,
+          AUnit.Format ("Typed Boolean: help lists true/false and enabled pairs only")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Completion_Offers_Builtin_Pairs_Only'Access,
+          AUnit.Format ("Typed Boolean: completion offers true/false and enabled pairs only")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Dump_Positional_And_Option'Access,
+          AUnit.Format ("Typed Boolean: dump kind boolean, acceptedValues, alias in x-aclida-type")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Two_Declarations_Share_Alias'Access,
+          AUnit.Format ("Typed Boolean: an alias registered once serves two declarations")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Default_Overloads_Used_When_Absent'Access,
+          AUnit.Format ("Typed Boolean: Default => True used when absent")));
+   end Register_Tests;
+
+   ---------------------------------------------------------------------------
+   --  Tests
+   ---------------------------------------------------------------------------
+
+   procedure Test_Literals_Bind_Through_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.1 llr_40_typed_booleans.2 llr_40_typed_booleans.3
+      pragma Unreferenced (T);
+   begin
+      Assert_Accepted (Positional_Shape, "true", True, "positional true");
+      Assert_Accepted (Positional_Shape, "false", False, "positional false");
+      Assert_Accepted (Option_Shape, "true", True, "option true");
+      Assert_Accepted (Option_Shape, "false", False, "option false");
+   end Test_Literals_Bind_Through_Handle;
+
+   procedure Test_Mixed_Case_And_Pairs_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.4
+      pragma Unreferenced (T);
+   begin
+      for S in Shape loop
+         Assert_Accepted (S, "TRUE", True, Shape'Image (S) & " TRUE");
+         Assert_Accepted (S, "Yes", True, Shape'Image (S) & " Yes");
+         Assert_Accepted (S, "ON", True, Shape'Image (S) & " ON");
+         Assert_Accepted (S, "OFF", False, Shape'Image (S) & " OFF");
+         Assert_Accepted (S, "No", False, Shape'Image (S) & " No");
+         Assert_Accepted (S, "1", True, Shape'Image (S) & " 1");
+         Assert_Accepted (S, "0", False, Shape'Image (S) & " 0");
+      end loop;
+   end Test_Mixed_Case_And_Pairs_Accepted;
+
+   procedure Test_Disabled_Pair_Rejected_Others_Work (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.3
+      pragma Unreferenced (T);
+   begin
+      for S in Shape loop
+         --  Numeric pair disabled: 1/0 rejected, yes/no and on/off still work.
+         Assert_Rejected (S, "1", Shape'Image (S) & " 1 with numeric off", Numeric => False);
+         Assert_Rejected (S, "0", Shape'Image (S) & " 0 with numeric off", Numeric => False);
+         Assert_Accepted (S, "yes", True, Shape'Image (S) & " yes with numeric off", Numeric => False);
+         Assert_Accepted (S, "off", False, Shape'Image (S) & " off with numeric off", Numeric => False);
+
+         --  Yes/no pair disabled.
+         Assert_Rejected (S, "yes", Shape'Image (S) & " yes with yes/no off", Yes_No => False);
+         Assert_Rejected (S, "no", Shape'Image (S) & " no with yes/no off", Yes_No => False);
+         Assert_Accepted (S, "1", True, Shape'Image (S) & " 1 with yes/no off", Yes_No => False);
+         Assert_Accepted (S, "on", True, Shape'Image (S) & " on with yes/no off", Yes_No => False);
+
+         --  On/off pair disabled.
+         Assert_Rejected (S, "on", Shape'Image (S) & " on with on/off off", On_Off => False);
+         Assert_Rejected (S, "off", Shape'Image (S) & " off with on/off off", On_Off => False);
+         Assert_Accepted (S, "0", False, Shape'Image (S) & " 0 with on/off off", On_Off => False);
+         Assert_Accepted (S, "no", False, Shape'Image (S) & " no with on/off off", On_Off => False);
+      end loop;
+   end Test_Disabled_Pair_Rejected_Others_Work;
+
+   procedure Test_Rejection_Lists_Effective_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.5
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Build_App (Positional_Shape);
+   begin
+      --  An alias registered on the declaration joins the effective set.
+      Bool_Enums.Add_Alias_For (Watched, True, +"enabled");
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "maybe");
+      begin
+         Assert (Run.Code /= Root.Exit_Success, "an unregistered spelling must be rejected");
+         Assert (Handler_Calls = 0, "the handler must not run on a rejected value");
+         Assert
+           (Has (Run.Stderr, "allowed values")
+            and then Has (Run.Stderr, Sq ("enabled"))
+            and then Has (Run.Stderr, Sq ("true"))
+            and then Has (Run.Stderr, Sq ("false"))
+            and then Has (Run.Stderr, Sq ("1"))
+            and then Has (Run.Stderr, Sq ("0"))
+            and then Has (Run.Stderr, Sq ("yes"))
+            and then Has (Run.Stderr, Sq ("no"))
+            and then Has (Run.Stderr, Sq ("on"))
+            and then Has (Run.Stderr, Sq ("off")),
+            "the diagnostic must list the effective set, aliases included, got [" & Run.Stderr & "]");
+      end;
+
+      --  A disabled pair is not part of the effective set, so not listed.
+      declare
+         Off_App : constant Root.Root_Command_Access := Build_App (Positional_Shape, On_Off => False);
+         Run     : constant Integ.Captured_Run := Integ.Run_Captured (Off_App, "maybe");
+      begin
+         Assert (Run.Code /= Root.Exit_Success, "an unregistered spelling must be rejected (on/off off)");
+         Assert
+           (not Has (Run.Stderr, Sq ("on")) and then Has (Run.Stderr, Sq ("yes")),
+            "with on/off disabled the diagnostic must not list 'on', got [" & Run.Stderr & "]");
+      end;
+   end Test_Rejection_Lists_Effective_Set;
+
+   procedure Test_True_False_Letters_Need_Registration (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.3
+      pragma Unreferenced (T);
+   begin
+      --  Before any registration the single letters are not spellings.
+      Assert_Rejected (Positional_Shape, "t", "t by default");
+      Assert_Rejected (Option_Shape, "f", "f by default");
+
+      --  Registered on the declaration, they become accepted spellings.
+      declare
+         App : constant Root.Root_Command_Access := Build_App (Positional_Shape);
+      begin
+         Bool_Enums.Add_Alias_For (Watched, True, +"t");
+         Bool_Enums.Add_Alias_For (Watched, False, +"f");
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "t");
+         begin
+            Assert (Run.Code = Root.Exit_Success, "t after registration must be accepted: " & Run.Stderr);
+            Assert (Seen_One_Set and then Seen_One, "t after registration must bind True");
+         end;
+      end;
+      Assert_Accepted (Positional_Shape, "f", False, "f after registration");
+   end Test_True_False_Letters_Need_Registration;
+
+   procedure Test_Arbitrary_Alias_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.3
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Build_App (Option_Shape);
+   begin
+      Bool_Enums.Add_Alias_For (Watched, False, +"disabled");
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--mode disabled");
+      begin
+         Assert (Run.Code = Root.Exit_Success, "a registered arbitrary alias must be accepted: " & Run.Stderr);
+         Assert (Handler_Calls = 1, "the handler must run once");
+         Assert (Seen_One_Set and then not Seen_One, "disabled must bind False through the handle");
+      end;
+   end Test_Arbitrary_Alias_Accepted;
+
+   procedure Test_Help_Lists_Builtin_Pairs_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.6
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Build_App (Positional_Shape);
+   begin
+      --  The alias is registered, yet must stay out of the help.
+      Bool_Enums.Add_Alias_For (Watched, True, +"enabled");
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--help");
+      begin
+         Assert
+           (In_Group (Run.Stdout, "true")
+            and then In_Group (Run.Stdout, "false")
+            and then In_Group (Run.Stdout, "1")
+            and then In_Group (Run.Stdout, "0")
+            and then In_Group (Run.Stdout, "yes")
+            and then In_Group (Run.Stdout, "no")
+            and then In_Group (Run.Stdout, "on")
+            and then In_Group (Run.Stdout, "off"),
+            "help must list true, false and the enabled pairs, got [" & Run.Stdout & "]");
+         Assert (not Has (Run.Stdout, "enabled"), "help must not list a registered alias, got [" & Run.Stdout & "]");
+      end;
+
+      --  A disabled pair is not listed.
+      declare
+         Off_App : constant Root.Root_Command_Access := Build_App (Option_Shape, On_Off => False);
+         Run     : constant Integ.Captured_Run := Integ.Run_Captured (Off_App, "--help");
+      begin
+         Assert
+           (In_Group (Run.Stdout, "yes") and then In_Group (Run.Stdout, "true"),
+            "help must list the enabled pairs, got [" & Run.Stdout & "]");
+         Assert
+           (not In_Group (Run.Stdout, "on") and then not In_Group (Run.Stdout, "off"),
+            "help must not list the disabled on/off pair, got [" & Run.Stdout & "]");
+      end;
+   end Test_Help_Lists_Builtin_Pairs_Only;
+
+   procedure Test_Completion_Offers_Builtin_Pairs_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.7
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Build_App (Option_Shape, On_Off => False);
+      Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- --mode");
+   begin
+      Bool_Enums.Add_Alias_For (Watched, True, +"enabled");
+      Occ.Str_Vec.Append (Argv, +"");
+      declare
+         Run      : constant Integ.Captured_Run := Integ.Run_Captured (App, Argv);
+         Out_Text : constant String := Run.Stdout;
+      begin
+         Assert
+           (Has (Out_Text, LF & "true" & LF)
+            and then Has (Out_Text, LF & "false" & LF)
+            and then Has (Out_Text, LF & "1" & LF)
+            and then Has (Out_Text, LF & "0" & LF)
+            and then Has (Out_Text, LF & "yes" & LF)
+            and then Has (Out_Text, LF & "no" & LF),
+            "completion must offer true, false and the enabled pairs, got [" & Out_Text & "]");
+         Assert
+           (not Has (Out_Text, LF & "on" & LF)
+            and then not Has (Out_Text, LF & "off" & LF)
+            and then not Has (Out_Text, LF & "enabled" & LF),
+            "completion must not offer the disabled pair or a registered alias, got [" & Out_Text & "]");
+      end;
+   end Test_Completion_Offers_Builtin_Pairs_Only;
+
+   procedure Test_Dump_Positional_And_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.8
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+   begin
+      Root.Clear_Translation_Function (App);
+      declare
+         Level : constant Args.Argument_Access := Bools.Create_Argument (Name => +"level", Description => +"Level");
+         Mode  : constant Args.Argument_Access :=
+           Bools.Create_Option (Long_Name => +"mode", Description => +"Mode", Enable_Yes_No => False);
+      begin
+         Root.Add_Argument (App, Level);
+         Root.Add_Option (App, Mode);
+         Bool_Enums.Add_Alias_For (Level, True, +"enabled");
+
+         declare
+            Run          : constant Integ.Captured_Run := Integ.Run_Captured (App, Ser.Dump_Command_Name);
+            Text         : constant String := Run.Stdout;
+            Lvl          : constant String := Entry_Text (Text, "level");
+            Mde          : constant String := Entry_Text (Text, "--mode");
+            Lvl_Accepted : constant String := Between (Lvl, """acceptedValues"": [", "]");
+            Mde_Accepted : constant String := Between (Mde, """acceptedValues"": [", "]");
+         begin
+            Assert (Run.Code = Root.Exit_Success, "__dump-registry must exit 0: " & Run.Stderr);
+
+            Assert
+              (Has (Lvl, """kind"": ""boolean""") and then Has (Lvl_Accepted, """acceptedValues"": ["),
+               "a Boolean positional dumps kind boolean and acceptedValues: " & Lvl);
+            Assert
+              (Has (Lvl_Accepted, Json_Str ("true"))
+               and then Has (Lvl_Accepted, Json_Str ("false"))
+               and then Has (Lvl_Accepted, Json_Str ("1"))
+               and then Has (Lvl_Accepted, Json_Str ("0"))
+               and then Has (Lvl_Accepted, Json_Str ("yes"))
+               and then Has (Lvl_Accepted, Json_Str ("no"))
+               and then Has (Lvl_Accepted, Json_Str ("on"))
+               and then Has (Lvl_Accepted, Json_Str ("off")),
+               "acceptedValues lists true, false and the enabled pairs: " & Lvl_Accepted);
+            Assert
+              (not Has (Lvl_Accepted, Json_Str ("enabled")),
+               "a registered alias must not be in acceptedValues: " & Lvl_Accepted);
+            Assert
+              (Has (Lvl, Json_Str ("enabled")), "a registered alias must be carried in x-aclida-type.values: " & Lvl);
+
+            Assert
+              (Has (Mde, """kind"": ""boolean""") and then Has (Mde_Accepted, """acceptedValues"": ["),
+               "a Boolean option dumps kind boolean and acceptedValues: " & Mde);
+            Assert
+              (Has (Mde_Accepted, Json_Str ("true"))
+               and then Has (Mde_Accepted, Json_Str ("on"))
+               and then Has (Mde_Accepted, Json_Str ("off"))
+               and then not Has (Mde_Accepted, Json_Str ("yes"))
+               and then not Has (Mde_Accepted, Json_Str ("no")),
+               "the option's acceptedValues drop the disabled yes/no pair: " & Mde_Accepted);
+         end;
+      end;
+   end Test_Dump_Positional_And_Option;
+
+   procedure Test_Two_Declarations_Share_Alias (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.9
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+   begin
+      Root.Clear_Translation_Function (App);
+      Watched := Bools.Create_Argument (Name => +"level", Description => +"Level");
+      Watched_Two := Bools.Create_Option (Long_Name => +"mode", Description => +"Mode");
+      Root.Add_Argument (App, Watched);
+      Root.Add_Option (App, Watched_Two);
+      Root.Set_Handler (App, Capture'Access);
+      Reset_Seen;
+
+      --  Registered once, on the first declaration of the instantiation.
+      Bool_Enums.Add_Alias_For (Watched, True, +"affirmative");
+
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "affirmative --mode affirmative");
+      begin
+         Assert (Run.Code = Root.Exit_Success, "the shared alias must be accepted by both: " & Run.Stderr);
+         Assert (Handler_Calls = 1, "the handler must run once");
+         Assert (Seen_One_Set and then Seen_One, "the positional must bind True from the shared alias");
+         Assert (Seen_Two_Set and then Seen_Two, "the option must bind True from the shared alias");
+      end;
+   end Test_Two_Declarations_Share_Alias;
+
+   procedure Test_Default_Overloads_Used_When_Absent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.1
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+   begin
+      Root.Clear_Translation_Function (App);
+      Watched :=
+        Bools.Create_Argument
+          (Name => +"level", Description => +"Level", Arity_In => Args.Optional_Single_Arity, Default => True);
+      Watched_Two := Bools.Create_Option (Long_Name => +"mode", Description => +"Mode", Default => True);
+      Root.Add_Argument (App, Watched);
+      Root.Add_Option (App, Watched_Two);
+      Root.Set_Handler (App, Capture'Access);
+      Reset_Seen;
+
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Success, "absent Boolean declarations with defaults must run: " & Run.Stderr);
+         Assert (Handler_Calls = 1, "the handler must run once");
+         Assert (Seen_One_Set and then Seen_One, "the positional must bind its default True");
+         Assert (Seen_Two_Set and then Seen_Two, "the option must bind its default True");
+      end;
+   end Test_Default_Overloads_Used_When_Absent;
+
+   ---------------------------------------------------------------------------
+   --  Suite
+   ---------------------------------------------------------------------------
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      use AUnit.Test_Suites;
+      Result : constant Access_Test_Suite := New_Suite;
+   begin
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Typed_Boolean_Test));
+      return Result;
+   end Suite;
+
+end Aclida_Typed_Booleans_Tests;
