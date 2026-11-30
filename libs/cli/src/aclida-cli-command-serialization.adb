@@ -182,8 +182,8 @@ is
                Put_U (Cp);
             else
                --  Above the BMP: Conversion_Boundary.To_Wide yields scalars only
-                --  (anystrings pin 914f551, docs/text-model.md section 9.6): invalid
-                --  input is replaced at the conversion, so no non-scalar reaches here.
+               --  (anystrings pin 914f551, docs/text-model.md section 9.6): invalid
+               --  input is replaced at the conversion, so no non-scalar reaches here.
                declare
                   Offset : constant Natural := Cp - 16#10000#;
                begin
@@ -231,15 +231,16 @@ is
       return Input;
    end Make_Dump_Input;
 
-   function Arg_Count (Input : Dump_Input) return Natural is (Input.Count);
+   function Arg_Count (Input : Dump_Input) return Natural
+   is (Input.Count);
 
-   function Excluded_Count (Input : Dump_Input) return Natural is (Input.Excluded_Count);
+   function Excluded_Count (Input : Dump_Input) return Natural
+   is (Input.Excluded_Count);
 
    --  The owner rule of a dump (llr_21.27, llr_21.29; the public declaration
    --  states it): No_Command, or Root_Id or one of its descendants.
    function Is_Dump_Owner
-     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; Id : Cmd.Command_Id_Extended) return Boolean
-   is
+     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; Id : Cmd.Command_Id_Extended) return Boolean is
    begin
       if Id = Cmd.No_Command then
          return True;
@@ -266,7 +267,10 @@ is
         Feed_Results.Err
           (Aclida.Errors.Make_Error
              (To_String_Type
-                ("dump feed: " & Kind & " owner " & Image (Image'First + 1 .. Image'Last)
+                ("dump feed: "
+                 & Kind
+                 & " owner "
+                 & Image (Image'First + 1 .. Image'Last)
                  & " is not a command of the tree the dump walks")));
    end Owner_Refusal;
 
@@ -287,8 +291,7 @@ is
          return;
       end if;
       Input.Count := Input.Count + 1;
-      Input.Args (Input.Count) :=
-        (Command_Id => Command_Id, Handle => Arg, Env_Bound => Env_Bound, Builtin => Builtin);
+      Input.Args (Input.Count) := (Command_Id => Command_Id, Handle => Arg, Env_Bound => Env_Bound, Builtin => Builtin);
       Status := Feed_Results.Ok (True);
    end Add_Dump_Arg;
 
@@ -1098,9 +1101,7 @@ is
          --  Boolean_Forms child); the env-var Boolean clears Values, so its
          --  output is unchanged (llr_21_command_ir_json_dump.22).
          if Info.Kind = Args.Kind_Enumeration
-           or else
-             (Info.Kind = Args.Kind_Boolean
-              and then Args.Enumeration_Value_Info_Vectors.Length (Info.Values) > 0)
+           or else (Info.Kind = Args.Kind_Boolean and then Args.Enumeration_Value_Info_Vectors.Length (Info.Values) > 0)
          then
             Emit_Open (Level + 1, "values", "[");
             for V of Info.Values loop
@@ -1663,8 +1664,7 @@ is
             Emit_Close (At_Level (Depth), "}");
          end Rule_Argument;
 
-         procedure Rule_Compared
-           (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Value : String_Type; Depth : Natural) is
+         procedure Rule_Compared (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Value : String_Type; Depth : Natural) is
          begin
             Rule_Argument (Op, Arg, Depth);
             Emit_Str (At_Level (Depth), "value", Value);
@@ -2436,10 +2436,7 @@ is
      (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; Document : out String_Type; Outcome : out CO.Outcome)
    is
    begin
-      Serialize_To_JSON
-        (Make_Dump_Input (Registry => Registry, Root_Id => Root_Id),
-         Document,
-         Outcome);
+      Serialize_To_JSON (Make_Dump_Input (Registry => Registry, Root_Id => Root_Id), Document, Outcome);
    end Serialize_To_JSON;
 
 end Aclida.CLI.Command.Serialization;
