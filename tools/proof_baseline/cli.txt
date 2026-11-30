@@ -7,7 +7,6 @@ cli|aclida-cli-command-options.adb|check|medium|precondition might fail [possibl
 cli|aclida-cli-command-options.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-command-options.ads:N should mention Options in a precondition]
 cli|aclida-cli-command-options.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-command-options.ads:N should mention Options in a precondition]
 cli|aclida-cli-command.adb|check|medium|discriminant check might fail [possible fix: subprogram at aclida-cli-command.ads:N should mention Path in a precondition]
-cli|aclida-cli-command.adb|check|medium|implicit aspect Always_Terminates on "Has_Exit_Code" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
 cli|aclida-cli-command.adb|check|medium|implicit aspect Always_Terminates on "Resolve_Command" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
 cli|aclida-cli-command.adb|check|medium|overflow check might fail, cannot prove upper bound for I + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
 cli|aclida-cli-command.adb|check|medium|overflow check might fail, cannot prove upper bound for Natural (Alias_Vectors.Length (Arguments)) + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: add precondition (Natural (Alias_Vectors.Length (Arguments)) <= Integer'Last - 1) to subprogram at aclida-cli-command.ads:N]
@@ -15,25 +14,14 @@ cli|aclida-cli-command.adb|check|medium|precondition might fail
 cli|aclida-cli-command.adb|check|medium|precondition might fail
 cli|aclida-cli-command.adb|check|medium|precondition might fail
 cli|aclida-cli-command.adb|check|medium|precondition might fail
-cli|aclida-cli-command.adb|check|medium|precondition might fail (e.g. when Idx = 0)
-cli|aclida-cli-command.adb|check|medium|precondition might fail (e.g. when Idx = 0) [possible fix: loop at line N should mention Cmd in a loop invariant]
-cli|aclida-cli-command.adb|check|medium|precondition might fail (e.g. when Idx = 0) [possible fix: loop at line N should mention Cmd in a loop invariant]
-cli|aclida-cli-command.adb|check|medium|precondition might fail (e.g. when Idx = 0) [possible fix: loop at line N should mention Cmd in a loop invariant]
-cli|aclida-cli-command.adb|check|medium|precondition might fail (e.g. when Idx = 0) [possible fix: loop at line N should mention Cmd in a loop invariant]
-cli|aclida-cli-command.adb|check|medium|precondition might fail (e.g. when Idx = 0) [possible fix: loop at line N should mention Cmd in a loop invariant]
-cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Cmd in a loop invariant]
 cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Cmd in a loop invariant]
 cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant]
 cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant]
 cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant]
 cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant]
-cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Kept in a loop invariant]
 cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Sub_Id in a loop invariant]
 cli|aclida-cli-command.adb|check|medium|range check might fail, cannot prove lower bound for Current_Id [reason for check: value must be convertible to the target type of the conversion] [possible fix: loop at line N should mention Current_Id in a loop invariant]
 cli|aclida-cli-command.adb|check|medium|range check might fail, cannot prove lower bound for Current_Id [reason for check: value must be convertible to the target type of the conversion] [possible fix: loop at line N should mention Current_Id in a loop invariant]
-cli|aclida-cli-command.adb|check|medium|range check might fail, cannot prove lower bound for Idx (e.g. when Idx = 0) [reason for check: input value must fit in parameter type]
-cli|aclida-cli-command.adb|check|medium|range check might fail, cannot prove lower bound for Idx (e.g. when Idx = 0) [reason for check: input value must fit in parameter type]
-cli|aclida-cli-command.ads|check|medium|postcondition might fail [possible fix: you should consider adding a postcondition to function Has_Exit_Code or turning it into an expression function]
 cli|aclida-cli-command.ads|check|medium|postcondition might fail, cannot prove Get_Description (Make_Topic'Result) = Description
 cli|aclida-cli-parsing-lexer.adb|check|high|"Result.Error.Kind" is not initialized
 cli|aclida-cli-parsing-lexer.adb|check|high|"Result.Error.Kind" is not initialized
@@ -121,9 +109,6 @@ cli|aclida-cli-parsing-parser.ads|check|low|"Error.Message" might not be set in 
 cli|aclida-cli-parsing-parser.ads|check|low|"Error.Position" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Position" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
 cli|aclida-cli-parsing-parser.ads|check|low|"Error.Token" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Token" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
 cli|aclida-cli-parsing-parser.ads|check|medium|"Error.Kind" might not be initialized in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Kind" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-command.ads:N [possible fix: you should consider adding a postcondition to function Commands_Equal or turning it into an expression function]
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-command.ads:N [possible fix: you should consider adding a postcondition to function Commands_Equal or turning it into an expression function]
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-command.ads:N [possible fix: you should consider adding a postcondition to function Commands_Equal or turning it into an expression function]
 cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-parser.ads:N [possible fix: you should consider adding a postcondition to function Options_Equal or turning it into an expression function]
 cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-parser.ads:N [possible fix: you should consider adding a postcondition to function Options_Equal or turning it into an expression function]
 cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-parser.ads:N [possible fix: you should consider adding a postcondition to function Options_Equal or turning it into an expression function]
