@@ -35,6 +35,9 @@
 --      Bool_Enums.Enumeration_Environment_Variable so the binding driver can
 --      identify presence-mode entities via class membership and read
 --      Presence_Means through Get_Presence_Means.
+--    * Provide Create_Argument and Create_Option factories (positional and
+--      named Boolean declarations returning captured Argument_Access handles,
+--      mirroring the enumeration factories of Bool_Enums).
 --
 --  Design Notes:
 --    Single-character aliases "t"/"f" and "y"/"n" are NOT registered by any
@@ -58,6 +61,8 @@ pragma SPARK_Mode (Off);
 with Ada.Assertions;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Completion;
+with Aclida.CLI.Occurrences;
 with Aclida.CLI.Types.Constrained.Enumerations;
 
 package Aclida.CLI.Types.Constrained.Booleans is
@@ -72,6 +77,8 @@ package Aclida.CLI.Types.Constrained.Booleans is
    package Bool_Enums is new Aclida.CLI.Types.Constrained.Enumerations (T => Boolean);
 
    subtype Argument_Access is Aclida.CLI.Arguments.Argument_Access;
+
+   use type Aclida.CLI.Arity.Word_Capture_Mode;
 
    ---------------------------------------------------------------------------
    --  Presence-Mode Type  @relation(FUNC-ENV-007)
@@ -205,6 +212,272 @@ package Aclida.CLI.Types.Constrained.Booleans is
       Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False) return Argument_Access;
+
+   ---------------------------------------------------------------------------
+   --  Argument and Option Factories  @relation(llr_40_typed_booleans.1)
+   ---------------------------------------------------------------------------
+
+   --  Typed retrieval  @relation(llr_40_typed_booleans.2)
+   --
+   --  The value of a Boolean argument or option created here is read through
+   --  its captured handle with Bool_Enums.Get_Typed_Value, which returns
+   --  Standard.Boolean.  No declaration is added in this package.
+
+   --  Accepted spellings  @relation(llr_40_typed_booleans.3)
+   --
+   --  The effective accepted set of a declaration is: "true" and "false"
+   --  always; each pair "1"/"0", "yes"/"no" and "on"/"off" unless its
+   --  Enable_* toggle is False; and the aliases registered with
+   --  Bool_Enums.Add_Alias_For.  Single-character spellings are not enabled by
+   --  any toggle.
+
+   --  Creates a Boolean argument (positional) with no default value.
+   --
+   --  @param Enable_Numeric  True to recognise 1/0 as True/False (default True)
+   --  @param Enable_Yes_No   True to recognise yes/no as True/False (default True)
+   --  @param Enable_On_Off   True to recognise on/off as True/False (default True)
+   --  @return Capturable Argument_Access handle
+   --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
+   function Create_Argument
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Enable_Numeric      : Boolean := True;
+      Enable_Yes_No       : Boolean := True;
+      Enable_On_Off       : Boolean := True;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False) return Argument_Access;
+
+   --  Creates a Boolean argument (positional) with a single default value.
+   --
+   --  @param Enable_Numeric  True to recognise 1/0 as True/False (default True)
+   --  @param Enable_Yes_No   True to recognise yes/no as True/False (default True)
+   --  @param Enable_On_Off   True to recognise on/off as True/False (default True)
+   --  @param Default         Value bound when the argument is absent
+   --  @return Capturable Argument_Access handle
+   --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
+   function Create_Argument
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Enable_Numeric      : Boolean := True;
+      Enable_Yes_No       : Boolean := True;
+      Enable_On_Off       : Boolean := True;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default             : Boolean) return Argument_Access;
+
+   --  Creates a Boolean argument (positional) with a default value collection.
+   --
+   --  @param Enable_Numeric  True to recognise 1/0 as True/False (default True)
+   --  @param Enable_Yes_No   True to recognise yes/no as True/False (default True)
+   --  @param Enable_On_Off   True to recognise on/off as True/False (default True)
+   --  @param Defaults        Values bound when the argument is absent
+   --  @return Capturable Argument_Access handle
+   --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
+   function Create_Argument
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Enable_Numeric      : Boolean := True;
+      Enable_Yes_No       : Boolean := True;
+      Enable_On_Off       : Boolean := True;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Defaults            : Bool_Enums.Value_Vector) return Argument_Access;
+
+   --  Creates a Boolean option (named) with no default value.
+   --
+   --  Option semantics are those of Bool_Enums.Create_Option (ADR-0029,
+   --  ADR-0031).  The optional-value variant (a bare occurrence with no value)
+   --  is not provided here.
+   --
+   --  @param Enable_Numeric  True to recognise 1/0 as True/False (default True)
+   --  @param Enable_Yes_No   True to recognise yes/no as True/False (default True)
+   --  @param Enable_On_Off   True to recognise on/off as True/False (default True)
+   --  @return Capturable Argument_Access handle
+   --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
+   function Create_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character_Type'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Enable_Numeric      : Boolean := True;
+      Enable_Yes_No       : Boolean := True;
+      Enable_On_Off       : Boolean := True;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
+      Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
+   with
+     Pre =>
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
+       and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) > 1
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Create_Option: Delimiters need an arity maximum > 1 (use Arity_In => Args.One_Plus)")
+       and then (Word_Capture = Aclida.CLI.Arity.One_Word
+                 or else not Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Option: Word_Capture => Variadic"
+                             & " needs Delimiters (declare them, or keep One_Word)")
+       and then (not Required
+                 or else Aclida.CLI.Arguments.Is_Empty (Default_Hint)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Create_Option: Required => True excludes a Default_Hint (drop one of them)");
+
+   --  Creates a Boolean option (named) with a single default value.
+   --
+   --  A default combined with Required => True is rejected by the precondition
+   --  (a required option's default could never apply).
+   --
+   --  @param Enable_Numeric  True to recognise 1/0 as True/False (default True)
+   --  @param Enable_Yes_No   True to recognise yes/no as True/False (default True)
+   --  @param Enable_On_Off   True to recognise on/off as True/False (default True)
+   --  @param Default         Value bound when the option is absent
+   --  @return Capturable Argument_Access handle
+   --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
+   function Create_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character_Type'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Enable_Numeric      : Boolean := True;
+      Enable_Yes_No       : Boolean := True;
+      Enable_On_Off       : Boolean := True;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
+      Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default             : Boolean) return Argument_Access
+   with
+     Pre =>
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
+       and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) > 1
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Create_Option: Delimiters need an arity maximum > 1 (use Arity_In => Args.One_Plus)")
+       and then (Word_Capture = Aclida.CLI.Arity.One_Word
+                 or else not Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Option: Word_Capture => Variadic"
+                             & " needs Delimiters (declare them, or keep One_Word)")
+       and then (not Required
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Create_Option: Required => True excludes a default (drop the default or Required)");
+
+   --  Creates a Boolean option (named) with a default value collection.
+   --
+   --  A default combined with Required => True is rejected by the precondition
+   --  (a required option's default could never apply).
+   --
+   --  @param Enable_Numeric  True to recognise 1/0 as True/False (default True)
+   --  @param Enable_Yes_No   True to recognise yes/no as True/False (default True)
+   --  @param Enable_On_Off   True to recognise on/off as True/False (default True)
+   --  @param Defaults        Values bound when the option is absent
+   --  @return Capturable Argument_Access handle
+   --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
+   function Create_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character_Type'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Enable_Numeric      : Boolean := True;
+      Enable_Yes_No       : Boolean := True;
+      Enable_On_Off       : Boolean := True;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
+      Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Defaults            : Bool_Enums.Value_Vector) return Argument_Access
+   with
+     Pre =>
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
+       and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) > 1
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Create_Option: Delimiters need an arity maximum > 1 (use Arity_In => Args.One_Plus)")
+       and then (Word_Capture = Aclida.CLI.Arity.One_Word
+                 or else not Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Option: Word_Capture => Variadic"
+                             & " needs Delimiters (declare them, or keep One_Word)")
+       and then (not Required
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Create_Option: Required => True excludes a default (drop the default or Required)");
 
 private
 
