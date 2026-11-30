@@ -115,6 +115,40 @@ Wait for dev report → verify git log/status in worktree → fresh Terra review
   /tmp fixtures: 0, -1, Argument_Count rejected by GNAT 15.2.1), no findings.
 - Next: when smoke runner d0d2129a (VPS, @6e2bad4a) finishes → fresh closing runner on VPS at the HEAD that
   includes this notes commit (58e5d77a + docs(workflow) notes).
+- Smoke run d0d2129a @6e2bad4a cancelled on parent request (chain killed, orphan flock waiter killed, agent told to
+  stop; logs moved to VPS /tmp/k2-gate-smoke-6e2bad4a). Proven by smoke: std RC0; flow ok vs baseline; dco 11 ok;
+  reqs trace 0 err; bbt installed (~/.alire/bin); full prove `-- -k` + prove-diff common/style/cli RC0, cli 112 =
+  baseline NEW 0 (fixed prove.sh); wws common/style + arena(5)/generic/identities RC0; vss arena 5. Not reached:
+  vss generic/identities, cov, bk, e2e-all, trace-check, pot, pre-review → exercised by the final run.
+- FINAL closing gate: fresh Haiku runner b9b927f7-e8ce-486c-ad05-d8787a0840cc on VPS @3e5fbcd3, logs
+  /tmp/k2-final; heartbeat 7f5263b0. Partial: std 0, flow 0 (check 0), prove + prove-diff common/style/cli NEW 0,
+  wws/vss RC 0; cov RC 2: gnatcov instrumentation adds Discard_S_BODY0 in generic_identities.adb whose
+  Refined_State (Issuer_State => Last) → "unused hidden states" compile error. bk/e2e still running.
+  → gate failure (not a review refusal) sent to coder 4fff7244 (investigate gnatcov+abstract state; exemption =
+  human QUESTION). Full gate must rerun on the fixed HEAD.
+- Coder 4fff7244 QUESTION (no commit, HEAD 3e5fbcd3): gnatcov 26.2 witnesses every body declaration → unlisted
+  hidden state; --spark-compat no help. Options: A Makefile --instrument-block (all crates) + init Last in body
+  elaboration [rec; measured: builds, 1 MC/DC violation arena.ads:590 Refers `Ref.Index <= View.Count` fixable by
+  test]; B drop Abstract_State (ADR-0044 §2.1 amendment, Open loses Global); C exclude body (breaks Xcov rule).
+  → second opinion: Codex Astra advisor (id next entry) before QUESTION to human.
+- Advisor Astra 7b95f7b8: documented gnatcov limitation; option D = build instrumented sources with
+  `-cargs:Ada -gnatec=<gnatcov>/share/examples/gnatcoverage/support/instrument-spark.adc` (Makefile:511), proof on
+  original sources; reproduced on real generic: builds, 3/3 stmts covered. A loses stmt precision on exceptions,
+  repo-wide (no per-unit block switch). Doc: gnatcov_ug src_traces "Inhibiting SPARK related pragmas".
+- Final runner b9b927f7 so far: std 0, flow 0, prove+diff NEW 0, wws/vss 0, cov 2, bk 0, e2e waiting lock.
+- QUESTION sent to human: D (rec) / A / B / C + arena.ads:590 MC/DC test; then r5 Terra + full gate rerun.
+- Answers A-K2-5/6 (below) → coder 4fff7244 packet: Makefile D (own commit, path from gnatcov install, doc cite)
+  + MC/DC test (own commit); gate std + full cov all crates vs coverage_baseline.json + pre-review.
+- Parent: runner b9b927f7 stopped (lock released for Track B). Smoke evidence @3e5fbcd3 (/tmp/k2-final on VPS):
+  std 0, flow 0, prove + prove-diff NEW 0, wws/vss 0, cov 2, bk 0, e2e-all 0, reqs 0; pot/dco/pre-review not run.
+  Real final gate only after r5 SHIPS. Heartbeat 7f5263b0 deleted.
+- Coder 4fff7244 done: a702c38e build(coverage) GNATCOV_SPARK_ADC from gnatcov install, loud fail if missing;
+  29975844 test(cli) MC/DC arena.ads:590. Dev gate: tests 2965/2965; coverage all 6 crates RC 0, check-coverage
+  87.64% ≥ baseline 87.34%, none grown, K2 files 0 violations, issuer body 3/3 stmts; pre-review only TREE/BACKENDS.
+  Baselines unchanged vs 1246b703 (verified). 6 non-K2 files below baseline = main's K1a/K1b progress (coder
+  measured main 1246b703: identical counts) → coverage_baseline.json refresh = human decision (Track A owns it).
+- r5 reviewer: Codex Terra 251cf5ef (delta 3e5fbcd3..29975844): **SHIPS**, no findings.
+- Real final closing gate on paseo-agents at the HEAD that commits these notes (fresh runner, logs /tmp/k2-final2).
 
 ## Human answers (2026-11-30, verbatim)
 A-K2-1: option A — `Open (Arena)` issues the identity itself and drops the `Id` parameter (one identity per arena life, no injected identities; ADR-0044 unchanged; no requirement change).
@@ -123,4 +157,8 @@ This attempt is the LAST before returning to the human per the escalation rule: 
 A-K2-3: option B — a FRESH Opus coder (not 4f8e5521) makes the 4th attempt on K2-P1-004 only: constrain the `Last_Identity` formal so a bad value cannot compile or pass proof (formal subtype 1 .. 2**63-1 or a static compile-time check — coder chooses, justify), align the comment, std reprove under flock, then a fresh Terra round 4 on that delta only. Packet must be self-contained (branch, HEAD 6e2bad4a, the finding verbatim, previous rounds' closed findings as "do not reopen", entry points generic_identities.ads:40-54). If round 4 is DO NOT SHIP: stop and send me a self-contained QUESTION.
 A-K2-4: the 5 wide_wide_string/vss unproved arena checks (anystrings' opaque String_Type "=") go to a SEPARATE anystrings lot that I (parent) launch; K2 does not wait for it — record them in the final report as "tracked by the anystrings '=' lot".
 Keep the closing gate on paseo-agents running on 6e2bad4a as a tool/host smoke test; rerun on the final HEAD.
+A-K2-5: option D — compile the INSTRUMENTED copy with gnatcov's shipped `instrument-spark.adc` (`-cargs:Ada -gnatec=<path from the gnatcov install>`, path resolved from the installed gnatcov, not hard-coded to one machine; must work on dev, pc-amd-wsl and paseo-agents where gnatcov lives in ~/.alire/bin), Makefile change authorised, in its OWN commit on the K2 branch; cite the AdaCore doc section in the commit body. Proof keeps running on the real sources.
+A-K2-6: yes — the same coder 4fff7244 adds the MC/DC test for argument_arena.ads:590 (`Refers`, clause `Ref.Index <= View.Count` false with matching identity: View snapshot before an Insert) in a K2 test file, separate commit; then a fresh Terra round 5 on the delta (Makefile + test only), then the full closing gate rerun on the new HEAD.
+Extra checks for the gate: the coverage run must show the issuer body statements covered and no change in coverage figures of other crates vs main's coverage baseline (tools/coverage_baseline.json — Track A owns it; any change to it = human decision). Tell Track B (via me if needed) nothing: I will inform it that the coverage target changes when this merges.
+A-K2-7: do NOT touch tools/coverage_baseline.json in K2. One grouped ratchet lot after K2, lot 3 and the anystring pin bump are merged will refresh the coverage baseline and the proof baselines together (separate commits, gate + review, like the 127→112 ratchet). Put the measured figures (87.64 % vs 87.34 %, the six files with fewer violations, measured identical on main 1246b703) in your final report as input for that lot.
 Side note answered: the prove.sh obj-dir defect is being fixed in a separate lot (branch fix/prove-sh-backend-obj-dir); when merged, rebase and re-run proofs with the fixed tool. Until then, before any prove run make sure only the proven backend's obj dir exists or verify the result dir timestamp.
