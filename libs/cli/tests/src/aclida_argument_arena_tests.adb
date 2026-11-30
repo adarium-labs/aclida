@@ -15,8 +15,8 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Argument_Arena;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Generic_Identities;
 with Aclida.CLI.Identities;
-with Aclida.CLI.Identities.Test_Seam;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_State;
 
@@ -24,12 +24,16 @@ package body Aclida_Argument_Arena_Tests is
 
    package Arena renames Aclida.CLI.Argument_Arena;
    package Ids renames Aclida.CLI.Identities;
-   package Seam renames Aclida.CLI.Identities.Test_Seam;
    package VS renames Aclida.CLI.Value_Source;
    package VST renames Aclida.CLI.Value_State;
 
    use type Arena.Decl_View;
    use type Ids.Root_Identity;
+
+   --  An issuer of three identities: exhaustion is reachable in a test. It
+   --  has its own state and type; the framework's issuer is untouched.
+   package Small_Ids is new Aclida.CLI.Generic_Identities (Last_Identity => 3);
+   use type Small_Ids.Root_Identity;
    use type VS.Value_Source;
    use type VST.Value_State;
 
@@ -78,36 +82,34 @@ package body Aclida_Argument_Arena_Tests is
    begin
       Assert (First_Id /= Ids.NO_IDENTITY, "an issued identity is never NO_IDENTITY");
       Assert (Second_Id = First_Id + 1, "Issue delivers the last identity plus one");
-      Assert (Seam.Current_Last_Issued = Second_Id, "Last_Issued is the identity delivered last");
+      pragma Compile_Time_Error (Ids.MAX_IDENTITY /= Ids.Root_Identity'Last, "MAX_IDENTITY is Root_Identity'Last");
+      pragma Compile_Time_Error (Ids.MAX_IDENTITY /= 2**63 - 1, "the framework's issuer delivers up to 2 ** 63 - 1");
    end Test_Issue_Strictly_Increasing;
 
    procedure Test_Exhausted_Issuer (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: K2 unit not used by the root yet; its statements are traced in K3 and K4 (PLAN K2)
       pragma Unreferenced (T);
-      Saved   : constant Ids.Root_Identity := Seam.Current_Last_Issued;
-      Last_Id : Ids.Root_Identity;
+      Issued  : array (1 .. 3) of Small_Ids.Root_Identity;
+      Last_Id : Small_Ids.Root_Identity := Small_Ids.NO_IDENTITY;
 
       procedure Issue_One_More is
-         Id : Ids.Root_Identity;
+         Id : Small_Ids.Root_Identity;
       begin
-         Ids.Issue (Id);
+         Small_Ids.Issue (Id);
          Last_Id := Id;
       end Issue_One_More;
    begin
-      Seam.Set_Last_Issued (Ids.MAX_IDENTITY - 1);
-      Ids.Issue (Last_Id);
-      Assert (Last_Id = Ids.MAX_IDENTITY, "the last identity MAX_IDENTITY is issued once");
+      pragma Compile_Time_Error (Small_Ids.MAX_IDENTITY /= 3, "the small issuer delivers up to 3");
+      for K in Issued'Range loop
+         Small_Ids.Issue (Issued (K));
+         Assert (Issued (K) = Small_Ids.Root_Identity (K), "identity" & K'Image & " issued in order");
+      end loop;
       Expect_Assertion_Error
         (Issue_One_More'Access,
          "Identities.Issue: the root identities are exhausted (MAX_IDENTITY issued)",
          "exhausted issuer");
-      Assert (Last_Id = Ids.MAX_IDENTITY, "no identity is delivered by an exhausted issuer");
-      Assert (Seam.Current_Last_Issued = Ids.MAX_IDENTITY, "the exhausted issuer never wraps");
-      Seam.Set_Last_Issued (Saved);
-   exception
-      when others =>
-         Seam.Set_Last_Issued (Saved);
-         raise;
+      Expect_Assertion_Error (Issue_One_More'Access, Small_Ids.EXHAUSTED_MESSAGE, "still exhausted, never wraps");
+      Assert (Last_Id = Small_Ids.NO_IDENTITY, "an exhausted issuer delivers no identity");
    end Test_Exhausted_Issuer;
 
    ---------------------------------------------------------------------------
