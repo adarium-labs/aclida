@@ -472,6 +472,11 @@ COVERAGE_LEVEL  ?= stmt+mcdc
 # `alr install gnatcov` lands in ~/.alire/bin, which `alr exec` does not put on
 # PATH: resolve the binary here and pass its absolute path through.
 GNATCOV ?= $(or $(shell command -v gnatcov 2>/dev/null),$(HOME)/.alire/bin/gnatcov)
+# The configuration pragmas gnatcov ships for building instrumented SPARK code
+# (GNATcoverage User's Guide, "Inhibiting SPARK related pragmas"): its witness
+# declarations would otherwise be unlisted hidden state of a body with
+# Refined_State. Resolved from the installed gnatcov (bin/../share), overridable.
+GNATCOV_SPARK_ADC ?= $(abspath $(dir $(or $(realpath $(GNATCOV)),$(GNATCOV)))../share/examples/gnatcoverage/support/instrument-spark.adc)
 GNATCOV_RTS_PREFIX := $(CURDIR)/obj/gnatcov-rts
 GNATCOV_RTS        := $(GNATCOV_RTS_PREFIX)/share/gpr/gnatcov_rts.gpr
 GNATCOV_TRACES     := $(CURDIR)/obj/gnatcov-traces
@@ -496,8 +501,10 @@ $(GNATCOV_RTS):
 # library imports, dependencies and sibling checkouts included), build the
 # suite against the instrumented sources (-m2: checksums, so the switch between
 # plain and instrumented builds recompiles only what changed) and run it; one
-# trace per crate.
+# trace per crate. Only the instrumented build reads GNATCOV_SPARK_ADC; the
+# proofs run on the real sources with every SPARK aspect in force.
 coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the suites of COVERAGE_CRATES under gnatcov
+	test -f "$(GNATCOV_SPARK_ADC)" || { echo "coverage-test: gnatcov SPARK pragma file not found: $(GNATCOV_SPARK_ADC) (set GNATCOV_SPARK_ADC)" >&2; exit 1; }
 	rm -rf "$(GNATCOV_TRACES)"
 	mkdir -p "$(GNATCOV_TRACES)"
 	for spec in $(COVERAGE_CRATES); do
@@ -508,7 +515,8 @@ coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the s
 	  (cd "$$crate" \
 	     && $(ALR) exec -- "$(GNATCOV)" instrument -P "$$gpr" --level=$(COVERAGE_LEVEL) \
 	          --projects "$$lib" --no-subprojects --runtime-project "$(GNATCOV_RTS)" \
-	     && $(ALR) build -- -g -O0 -m2 --src-subdirs=gnatcov-instr --implicit-with="$(GNATCOV_RTS)")
+	     && $(ALR) build -- -g -O0 -m2 --src-subdirs=gnatcov-instr --implicit-with="$(GNATCOV_RTS)" \
+	          -cargs:Ada -gnatec="$(GNATCOV_SPARK_ADC)")
 	  exe="bin/$(STRING_TYPE)/$$name"; [ -x "$$crate/$$exe" ] || exe="bin/$$name"
 	  (cd "$$crate" && $(TEST_ENV) GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" "./$$exe") \
 	    > "$(GNATCOV_TRACES)/$$name.log" 2>&1 || { tail -5 "$(GNATCOV_TRACES)/$$name.log"; exit 1; }
