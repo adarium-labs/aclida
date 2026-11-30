@@ -236,6 +236,22 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
   **Right:** Give the main a `Pre` on that state; GNATprove proves it from the `Initial_Condition`s
   ("precondition of main program proved") and the body may rely on it.
   **Why:** An `Assert` on the state at the start of the main is not proved; the main's `Pre` is.
+- **Wrong:** Porting a spike's postcondition `... and then Value_Count (A, Ref)'Old + 1 = ...` (or a
+  `'Loop_Entry` of a function call after `and then`) into `libs/cli` as is (KI-051 K2, 2026-11-30).
+  **Right:** Add `pragma Unevaluated_Use_Of_Old (Allow);` in the spec and the body of the unit, with a comment saying
+  why the prefix is legal at entry (the precondition makes the read valid there).
+  **Why:** GNAT rejects a potentially unevaluated `'Old` whose prefix is a function call (RM 6.1.1 (27)); the spike
+  compiled because its `spike.adc` set the pragma for every unit, which `libs/cli` does not.
+- **Wrong:** Comparing `Length (V) = 0` of a SPARK formal vector instance in a unit that does not name
+  `Ada.Containers` (KI-051 K2, 2026-11-30).
+  **Right:** `private with Ada.Containers;` and `use type Ada.Containers.Count_Type;` next to the instance.
+  **Why:** `Length` returns `Count_Type`; its operators are not directly visible ("operator for type
+  Ada.Containers.Count_Type is not directly visible").
+- **Wrong:** An owning-table invariant `Table'First = 1 and then Count <= Table'Last` and a `Post` saying
+  `(Capacity = 0) = Is_Reclaimed` (KI-051 K2, 2026-11-30).
+  **Right:** State `Table'Last >= 1` in the invariant (every allocation has at least one slot).
+  **Why:** A non-null access may designate an empty array (`1 .. 0`); GNATprove: "postcondition might fail, cannot
+  prove (Capacity'Result = 0) = Is_Reclaimed (Values)".
 
 ## I/O & Runtime
 
@@ -274,6 +290,11 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
 - **Wrong:** Replacing the environment export with one `pragma Ada_2022;` per library unit, on the theory that the pragma reaches a client's compilation of the same unit.
   **Right:** Keep the manifest export. The pragma does rescue aclida's own units — measured: `pragma Ada_2022;` placed before the context clause of all 144 specs/bodies under `libs/{cli,style,common,aclida_terminal,reflow,layout}/src`, with the `[environment]` block removed, still fails `tools/check_client_no_ada2022.sh`.
   **Why:** gprbuild compiles an imported library's sources with the ROOT project's switches, so the units that need the mode are not the ones the library declares. The pragma route dies on third-party specs in aclida_cli's closure that rely on the command-line mode and carry no pragma: `spark-containers-formal-hash_tables.ads:29:51: error: illegal character, replaced by "("` and `termicap-clipboard.ads:264:06: error: illegal character, replaced by "("` (14 errors over 6 specs; the same class reproduces with a 20-line gprbuild fixture where an importing project's default switches do not apply to the with'ed project). The environment export covers every unit in the solution, which is exactly the requirement.
+
+- **Wrong:** Reading `alr build 2>&1 | grep -E "error|warning"` as the build result (KI-051 K2, 2026-11-30).
+  **Right:** Take the command's own exit code (`alr build > log; echo $?`) and read the log for `(style)` lines too.
+  **Why:** A `-gnatyM` line-length message is a `(style)` line, not an "error" one, but `-gnatwe` still fails the
+  compilation: the filter printed nothing and the unit had no object file.
 
 ## Accessibility & Context Clauses
 
