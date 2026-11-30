@@ -43,7 +43,8 @@ force-checkout sync script); runner uses `git -C ~/workspaces/aclida-next worktr
 - 3-A backends+trace runner 86d2ae8d on paseo-agents (srv_o6Z0bY7MONr7, wks_564d3cfa4c8d0c0d, ~/workspaces/aclida-lot3
   detached d789ee27, locks copied; VPS has libgnutls28-dev). Partial: build rc0 (1 warning from sibling
   termicap/gpr/shared.gpr "no sources of language Ada" — not lot code); uxstring 2950/0/0, wide_wide_string
-  2950/0/0, tree clean. trace-check + pre-review pending (runner monitoring).
+  2950/0/0, tree clean. trace-check RC0 (52 files, 0 err/warn), pre-review RC0 (all PASS). 3-A gate GREEN at
+  d789ee27 (pre-rebase). Closing gate must re-run on final rebased HEAD.
 - 3-B: dc30e7d3 llr_40_typed_booleans.1-.9 (5c580a85); dabce5d0 .ads factories (5f9a6cb0; full build pending —
   spec has no bodies yet, so any full build must be at d789ee27 until impl lands).
 - 3-B open: alias visibility in help/completion/diag/serialization (llr_40 .5-.8 say YES, conflicts llr_21.22 and
@@ -66,6 +67,20 @@ force-checkout sync script); runner uses `git -C ~/workspaces/aclida-next worktr
   init + alias lookup; widen serialization Emit_Type_Info guard ~:1502). Public API grows → QUESTION Q2 sent to
   parent (D / C drop toggles / split 3-B from lot 3). Waiting A3.
 
+- Rebased on main 1246b703 (no conflict) after cd4108c0 committed the Boolean_Forms spec (now d5628e7b).
+- Boolean_Forms spec review r1 Terra d19cb722: DO NOT SHIP (P1-01 pair mapping reversed in docs, P1-02 llr_40.9
+  implemented_by missing Boolean_Forms, P1-03 CHANGELOG ahead of bodies — orch. suggests REFUTE per A4 one
+  delivery). Task "Boolean_Forms spec" DNS count = 1. Fix 6fa32aae (P1-01, P1-02 CONFIRMED); P1-03 REFUTED →
+  d19cb722 ACCEPTED. r2 Terra 86832628 delta: SHIPS.
+- 3-B impl resumed: 73c87458 (Haiku) with A3 design (child body, 2 behaviour-neutral refactors, serialization
+  guard, booleans.adb delegation). Task "3-B impl" DNS count = 0.
+  Result: 180d3c5f refactor (enum suites green, prove-changed 0 new); feature uncommitted, 7/11 typed tests pass.
+  Orchestrator decisions D4 (test-side issues): Q1 test registers `unregistered-probe` once; Q2 Boolean help uses
+  the enumeration help form `Allowed: …` (true/false + enabled pairs, no aliases) — llr_40.6 to be reworded
+  (llr_12_help.5 bracket example is stale vs code: separate defect, NOT fixed in lot 3); Q3 test extraction fix.
+  Completion failure: test-side argv (needs `__complete -- --` for positional). Feature WIP commit 11899547.
+  Test fixes + llr_40.6 rewording → test author 2030ffec. Next: Terra review of 1246b703..HEAD src (3-B impl),
+  then closing gate (fresh runner, VPS) on final HEAD.
 - Before closing gate: rebase on main 1246b703 (prove.sh obj-dir fix; tools-only delta), proofs with fixed tool.
 
 ## Human answers (2026-11-30, verbatim)
