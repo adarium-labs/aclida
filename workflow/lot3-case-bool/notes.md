@@ -79,7 +79,26 @@ force-checkout sync script); runner uses `git -C ~/workspaces/aclida-next worktr
   the enumeration help form `Allowed: …` (true/false + enabled pairs, no aliases) — llr_40.6 to be reworded
   (llr_12_help.5 bracket example is stale vs code: separate defect, NOT fixed in lot 3); Q3 test extraction fix.
   Completion failure: test-side argv (needs `__complete -- --` for positional). Feature WIP commit 11899547.
-  Test fixes + llr_40.6 rewording → test author 2030ffec. Next: Terra review of 1246b703..HEAD src (3-B impl),
+  Test fixes + llr_40.6 rewording → test author 2030ffec → 0786a4e2 (standard 2961/2961); map f5e50c80.
+  3-B impl review r1 Terra affaa340 (6fa32aae..f5e50c80): SHIPS, 0 findings.
+- CLOSING gate: fresh runner 6fd31e0e on paseo-agents (srv_o6Z0bY7MONr7) @1cd8a213 (all backends, e2e all
+  backends, prove + prove-diff with fixed prove.sh, trace-check, pre-review). Cross-host notify may be lost:
+  check get_agent_status with serverId.
+  20:40: builds dev+release done; run-all-backends ALL 2961/0/0 on each backend; e2e log 171 ok, 0 not ok, but
+  stops at "rebuilding with the default backends" with no RC — runner was stuck in a self-matching pgrep loop.
+  Steered (interrupt): get/re-run e2e with .rc file, then proof, prove-diff, trace-check, pre-review.
+  Lesson for runner packets: wait on PID or .rc file, never `pgrep -f` a pattern in own command line.
+  21:25 e2e --all-backends rerun RC 0 (171 ok, 0 not ok). 21:45 prove.sh queued on flock behind another
+  track's e2e. Heartbeat c1c0a5c1 exhausted; new safety net heartbeat created.
+  CLOSING gate #1 result @1cd8a213: builds 0 (sibling termicap notice only); all 5 backends 2961/0/0; e2e 171 ok
+  RC0; prove.sh RC0 (cli 112, common 26, style 26, others 0) prove-diff NEW 0 all crates; trace-check 0;
+  validate-reqs 0; pre-review RC2: MASKING (new SPARK_Mode Off boolean_forms.adb:11, .ads:92) + FORMAT
+  (command-serialization.adb). Enum-test diff = 3-A commits only (23bd31f5, c0aee788), refactor 180d3c5f touches
+  no test → behaviour-neutral evidence holds (orchestrator's step-7 grep was too broad).
+  → impl agent 73c87458: 01e6faeb gnatformat serialization (main copy also not clean → whole-file churn),
+  af72632f Boolean_Forms spec SPARK On (prove-unit 0 unproved). Remaining MASKING: boolean_forms.adb:11 body Off.
+  Delta review r2 Terra 766ce402 (1cd8a213..af72632f): SHIPS, 0 findings. QUESTION Q3 (body Off) sent to parent.
+  After A5: closing gate #2 on final HEAD (fresh runner, VPS). Next: Terra review of 1246b703..HEAD src (3-B impl),
   then closing gate (fresh runner, VPS) on final HEAD.
 - Before closing gate: rebase on main 1246b703 (prove.sh obj-dir fix; tools-only delta), proofs with fixed tool.
 
@@ -88,6 +107,8 @@ A1 (typed Booleans API): PROPOSITION accepted as you wrote it — Booleans.Creat
 A3 (implementation of the per-declaration switches): option 1 — new public opt-in generic child `Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms`, instantiated by Booleans; derived types override value parsing, help, completion, accepted values and type info; two private refactorings in the enumerations body with NO behaviour change (prove it with the existing enumeration tests unchanged and green); widen the serialization guard for boolean Values; requirements and tests unchanged (A1 applied as is).
 A4 (schedule): (a) deliver lot 3 as ONE delivery on the current branch (case + typed Booleans together).
 Consequences to apply (human): the new generic is public API → document it in the .ads with contracts, add it to CHANGELOG [Unreleased]; its spec is reviewed by a fresh Terra round before bodies are trusted. Keep the 3-A gate results (backends green on the VPS) but the closing gate must re-run on the final HEAD. Escalation counts continue per task.
+A5: option 1 — the body of Enumerations.Boolean_Forms (aclida-cli-types-constrained-enumerations-boolean_forms.adb:11) stays `SPARK_Mode => Off`, same boundary as the enumerations parent body (enumerations.adb:21) and Booleans (booleans.adb:10); it joins the Off set the T3 proof lots will handle with the enumerations body. Make the decision traceable in the code: a comment at the Off pragma citing this human decision (date + "A5, lot 3") and the T3 follow-up, consistent with how the neighbouring Off boundaries are justified (check docs/proof-boundaries.md or the project's Off register, if any, and add the entry there too).
+Closing gate on the final HEAD: `PRE_REVIEW_ALLOW=MASKING gmake pre-review` is authorised for THIS single Off block only — the runner must paste the MASKING line and verify it lists exactly boolean_forms.adb:11 and nothing else (no baseline change). Then the full closing gate by a fresh runner, then report ready-to-merge.
 A2 (D1): KEEP full Unicode uppercase derivation for env names (straße → STRASSE, as click), specified in llr_18.4 and tested; embedders wanting a portable POSIX name declare it explicitly.
 
 ## Refusal counters (per task)
