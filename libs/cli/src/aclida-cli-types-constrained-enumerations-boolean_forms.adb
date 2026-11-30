@@ -7,6 +7,14 @@
 
 with Aclida.CLI.I18n.Call_Sites;
 
+--  SPARK_Mode Off boundary (human decision A5, lot 3, 2026-11-30). The body
+--  allocates the tagged extensions of the parent's private Enum_Argument and
+--  Enum_Option that carry the Enable_* toggles, as the body of Booleans does
+--  (booleans.adb:10); the parent body is Off too (enumerations.adb:21). The
+--  specification is SPARK On. This body is entry B-BOOL-1 of
+--  docs/proof/boundaries.md, and it is proved together with the enumerations
+--  body in the Track 3 (T3) follow-up.
+
 package body Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms
   with SPARK_Mode => Off
 is
