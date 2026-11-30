@@ -33,7 +33,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Flags report `Absent` or `Given`; positionals never report `Bare`.
 - An optional-value option may declare no implicit value (`Implicit_Values => No_Implicit_Values`): a bare occurrence
   is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
-
+- Typed Boolean positional arguments and options: `Aclida.CLI.Types.Constrained.Booleans.Create_Argument` and
+  `Create_Option` return a captured handle whose value is read as `Standard.Boolean`. Accepted spellings are `true` and
+  `false` always, plus the `1`/`0`, `yes`/`no` and `on`/`off` pairs, each pair disableable per declaration through
+  `Enable_Numeric`, `Enable_Yes_No` and `Enable_On_Off`; registered aliases (`Add_Alias_For`) apply to every declaration
+  of the instantiation. Help, completion and `acceptedValues` list `true`, `false` and the enabled pairs; the rejection
+  diagnostic lists the registered aliases too.
+- New public opt-in generic child `Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms`, instantiated through an
+  instance of `Enumerations` (`Bool_Enums.Boolean_Forms (False_Value => ..., True_Value => ...)`). It provides the
+  Boolean-shaped argument and option factories over any two-literal enumeration and is what `Booleans` instantiates.
 ### Changed
 - The documentation is licensed under the same licence as the code, Apache-2.0 WITH LLVM-exception; only the
   vendored portions listed in `NOTICE.md` keep Apache-2.0 OR CC-BY-4.0 (or MIT for `tools/ste_lint/`).
