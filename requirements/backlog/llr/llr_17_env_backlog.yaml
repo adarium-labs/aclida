@@ -1,0 +1,26 @@
+# Approved low-level requirements for the environment ingress (CONOPS §3.5), companion of llr_17_env.yaml.
+#
+# Authored by utf8-string-type sub-lot U-R: the statements describe code that
+# sub-lots U0, U3 and U3w write. They are approved, not implemented, and live
+# outside the trace chain until the code lands; then each moves to llr_17_env.yaml
+# under a new id (README § Backlog).
+context: |-
+  Environment values: the same text and raw treatment as argv, on every
+  platform, including the variables the framework reads for its own use.
+description:
+  1:
+    text: |-
+      The framework shall give environment-variable values the same text and raw treatment as command-line values on every platform (POSIX: the exact octets; Windows: `GetEnvironmentVariableW` and `GetEnvironmentStringsW`, WTF-8), building paths from the raw octets of `HOME` and `XDG_*` when it reads them for its own use.
+    parent_req:
+      - hlr_6_cli_env_config_backlog.1
+    verification:
+      - method: test
+    # verification evidence: test with ACLIDA_X=$'\xff' (POSIX) and an unpaired surrogate value (Windows); completion install under a non-UTF-8 HOME (POSIX)
+    implemented_by:
+      - Aclida.UTF_8
+      - Aclida.CLI.Arguments
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4; utf8-string-type A5 2026-12-01: raw octets for argv and environment-sourced values; Aclida reads HOME and XDG_* raw; utf8-string-type A3 2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide environment), raw octets in WTF-8, UTF-16 return path for wide Windows calls"

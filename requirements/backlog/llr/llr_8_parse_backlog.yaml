@@ -1,0 +1,94 @@
+# Approved low-level requirements for the argv ingress of the parsing domain (CONOPS §3.5), companion of llr_8_parse.yaml.
+#
+# Authored by utf8-string-type sub-lot U-R: the statements describe code that
+# sub-lots U0, U3 and U3w write. They are approved, not implemented, and live
+# outside the trace chain until the code lands; then each moves to llr_8_parse.yaml
+# under a new id (README § Backlog).
+context: |-
+  Argument ingress: how a process command line becomes text values and raw
+  values before tokenization, on POSIX and on Windows, and the return path of
+  a raw value to a wide Windows call.
+description:
+  1:
+    text: |-
+      When the framework receives the process arguments on a POSIX system, it shall replace each argument by the well-formed text of Algorithm R (Unicode Standard § 3.9, one U+FFFD per maximal ill-formed subpart) before tokenization, an injected `Run (Root, Argv)` vector taking the same path.
+    parent_req:
+      - hlr_2_cli_parsing_backlog.1
+    verification:
+      - method: test
+    # verification evidence: test: invalid octets C3 28, E0 80 80, F4 90 80 80, ED A0 80 and truncated E2 82 give the U+FFFD counts of the Unicode Standard Table 3-8 example
+    implemented_by:
+      - Aclida.UTF_8
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Arguments
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4"
+  2:
+    text: |-
+      When the framework receives a command-line value, it shall retain the octets received and return them through `Get_Raw_Value` and `Get_Raw_Value_At` with `'First = 1`, a value whose octets were valid returning the same octets as the text getter.
+    parent_req:
+      - hlr_2_cli_parsing_backlog.1
+    verification:
+      - method: test
+    # verification evidence: test: caf\xE9.txt gives text 63 61 66 EF BF BD 2E 74 78 74 and raw 63 61 66 E9 2E 74 78 74; e2e: opening a Latin-1 file name passed on argv
+    implemented_by:
+      - Aclida.UTF_8
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Arguments
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4"
+  3:
+    text: |-
+      When the framework runs on Windows, it shall read the command line with `GetCommandLineW` and split it with the Microsoft C run-time rules (backslashes literal except before `"`; 2n backslashes and `"` give n backslashes and a delimiter, 2n+1 give n backslashes and a literal `"`; quotes group; program-name rule), so that for every well-formed command line the split equals the one `Ada.Command_Line` gives with the same GNAT run-time.
+    parent_req:
+      - hlr_2_cli_parsing_backlog.1
+    verification:
+      - method: test
+      - method: proof
+    # verification evidence: Windows: differential test over a fixed vector set (quotes, backslashes, empty strings, empty arguments, non-BMP, *.txt) against Ada.Command_Line
+    implemented_by:
+      - Aclida.UTF_8
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4; utf8-string-type A3 2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide environment), raw octets in WTF-8, UTF-16 return path for wide Windows calls"
+  4:
+    text: |-
+      When the framework reads a Windows argument, it shall return as raw value the WTF-8 form of the argument's UTF-16 code units (an unpaired surrogate D800 giving ED A0 80) and as text value the UTF-16 value decoded with one U+FFFD per unpaired surrogate.
+    parent_req:
+      - hlr_2_cli_parsing_backlog.1
+    verification:
+      - method: test
+    # verification evidence: AUnit on every host (pure functions); Windows e2e: a child started with CreateProcessW and an unpaired surrogate gets raw ED A0 80 and text EF BF BD
+    implemented_by:
+      - Aclida.UTF_8
+      - Aclida.UTF_8.WTF_8
+      - Aclida.CLI.Arguments
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4; utf8-string-type A3 2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide environment), raw octets in WTF-8, UTF-16 return path for wide Windows calls"
+  5:
+    text: |-
+      The framework shall provide `Aclida.UTF_8.WTF_8.To_UTF_16 (Raw)` with precondition `Is_WTF_8 (Raw)`, returning the UTF-16 code units a raw value came from, so that `To_UTF_16` composed with the ingress encoder is the identity.
+    parent_req:
+      - hlr_2_cli_parsing_backlog.1
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.UTF_8.WTF_8
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4; utf8-string-type A3 2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide environment), raw octets in WTF-8, UTF-16 return path for wide Windows calls"

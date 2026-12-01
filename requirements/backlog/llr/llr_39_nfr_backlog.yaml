@@ -195,3 +195,53 @@ description:
         Scoped to the parsed AST/command model (pass-3, contradiction K13):
         the execution context (Aclida.CLI.Context) is mutable by design
         (Set_Metadata, Set_Error; llr_3_hooks.6) and is not covered.
+
+  # --- utf8-string-type (U-R) ---
+  11:
+    text: |-
+      The framework shall declare `Aclida.UTF_8.Is_Well_Formed` as an expression function visible in the specification, equal to SPARKlib's `Is_Valid_UTF_8` by a proved lemma, so that a client call with an ASCII literal, a non-ASCII literal and a 200-octet literal proves with 0 unproved check at `--level=2`.
+    parent_req:
+      - hlr_13_nfr_backlog.5
+    verification:
+      - method: proof
+    # verification evidence: gmake prove-unit on a client example unit
+    implemented_by:
+      - Aclida.UTF_8
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "synthesized (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
+
+  12:
+    text: |-
+      The framework shall store text under a type invariant of well-formedness, every getter returning `UTF_8_String` having `Result'First = 1`.
+    parent_req:
+      - hlr_13_nfr_backlog.5
+    verification:
+      - method: proof
+    # verification evidence: proof (flow + prove-diff)
+    implemented_by:
+      - Aclida.UTF_8
+      - Aclida.UTF_8_Storage
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "synthesized (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
+
+  13:
+    text: |-
+      The framework shall take the Unicode data it uses (case mapping tables in `libs/common`, width and grapheme tables of umwi) from the same UCD version, 18.0.0, recorded in `Aclida.UTF_8.UNICODE_VERSION`.
+    parent_req:
+      - hlr_13_nfr_backlog.5
+    verification:
+      - method: test
+    # verification evidence: test comparing the constant with the version recorded for the umwi pin; review of the generator inputs
+    implemented_by:
+      - Aclida.UTF_8
+    meta:
+      priority: should
+      status: approved
+      origin: synthesized
+      decision: "synthesized (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006; utf8-string-type A2 2026-12-01: anystrings Unicode helpers copied into libs/common with tables at the latest released Unicode version (18.0.0), the same version as umwi"
