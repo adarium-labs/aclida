@@ -126,8 +126,7 @@ begin
 
    Root.Set_Long_Description
      (App,
-      To_String_Type
-        ("A deployment tool demonstrating advanced parsing features:"
+       ("A deployment tool demonstrating advanced parsing features:"
          & ASCII.LF
          & "  - Per-command option registration"
          & ASCII.LF

@@ -229,7 +229,7 @@ package Doc_Producer_Demo_Args is
         Arity_In    => Args.One_Plus,
         Delimiters  => ",;",
         Occurrences => Args.Repeatable,
-        Defaults    => [To_String_Type ("*.tmp"), To_String_Type ("*.bak")]);
+        Defaults    => Strings_Pkg.Value_Vectors.From_Array ([To_String_Type ("*.tmp"), To_String_Type ("*.bak")]));
 
    ---------------------------------------------------------------------------
    --  6. `sync` — command with prerequisites

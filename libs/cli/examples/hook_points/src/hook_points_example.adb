@@ -86,8 +86,7 @@ begin
    Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
    Root.Set_Long_Description
      (App,
-      To_String_Type
-        ("A deploy CLI demonstrating the Aclida named hook points system."
+       ("A deploy CLI demonstrating the Aclida named hook points system."
          & ASCII.LF
          & "Hook pipeline: On_Initialize -> On_Pre_Parse -> [parse] ->"
          & ASCII.LF

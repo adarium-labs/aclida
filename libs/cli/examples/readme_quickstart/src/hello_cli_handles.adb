@@ -7,7 +7,7 @@ package body Hello_CLI_Handles is
    begin
       Ada.Text_IO.Put_Line
         ("Hello, "
-         & (if Strings.Has_Value (Name_Arg) then To_Latin_1 (Strings.Get_Value (Name_Arg)) else "World")
+         & (if Strings.Has_Value (Name_Arg) then Strings.Get_Value (Name_Arg) else "World")
          & "!");
    end Greet;
 

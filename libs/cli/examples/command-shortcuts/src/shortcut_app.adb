@@ -12,9 +12,9 @@ package body Shortcut_App is
    begin
       Put_Line
         ("Added remote '"
-         & To_Latin_1 (Strings.Get_Value (Remote_Name_Arg))
+         & Strings.Get_Value (Remote_Name_Arg)
          & "' -> "
-         & To_Latin_1 (Strings.Get_Value (Remote_URL_Arg)));
+         & Strings.Get_Value (Remote_URL_Arg));
    end Handle_Remote_Add;
 
    procedure Handle_Status (Context : in out Aclida.CLI.Context.Execution_Context) is

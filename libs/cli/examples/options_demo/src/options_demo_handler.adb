@@ -38,7 +38,7 @@ package body Options_Demo_Handler is
               ("    ["
                & Ada.Strings.Fixed.Trim (Natural'Image (I), Ada.Strings.Left)
                & "]  "
-               & To_Latin_1 (Types.Strings.Get_Value_At (Option, I)));
+               & Types.Strings.Get_Value_At (Option, I));
          end loop;
       else
          IO.Put_Line ("  " & Empty_Notice);

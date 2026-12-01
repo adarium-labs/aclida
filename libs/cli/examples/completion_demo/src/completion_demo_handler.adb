@@ -61,9 +61,9 @@ package body Completion_Demo_Handler is
    procedure Handle_Generate (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
       Output_Path : constant String :=
-        (if Strings.Has_Value (Output_Option) then To_Latin_1 (Strings.Get_Value (Output_Option)) else "stdout");
+        (if Strings.Has_Value (Output_Option) then Strings.Get_Value (Output_Option) else "stdout");
       Format_Name : constant String :=
-        (if Strings.Has_Value (Format_Option) then To_Latin_1 (Strings.Get_Value (Format_Option)) else "text");
+        (if Strings.Has_Value (Format_Option) then Strings.Get_Value (Format_Option) else "text");
    begin
       IO.Put_Line ("=== Completion Generate Demo ===");
       IO.Put_Line ("Output option (--output, Value_Hint => File_Path): " & Output_Path);
@@ -74,7 +74,7 @@ package body Completion_Demo_Handler is
       pragma Unreferenced (Context);
       Config_Directory : constant String :=
         (if Strings.Has_Value (Config_Dir_Option)
-         then To_Latin_1 (Strings.Get_Value (Config_Dir_Option))
+         then Strings.Get_Value (Config_Dir_Option)
          else "<unset>");
    begin
       IO.Put_Line ("=== Completion Inspect Demo ===");

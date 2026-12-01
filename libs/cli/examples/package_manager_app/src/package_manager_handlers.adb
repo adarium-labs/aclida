@@ -85,7 +85,7 @@ package body Package_Manager_Handlers is
       Dev     : constant Boolean := Args.Get_Flag (Install_Dev_Flag);
    begin
       declare
-         Pkg_Name : constant String := To_Latin_1 (Strings.Get_Value (Install_Package_Arg));
+         Pkg_Name : constant String := Strings.Get_Value (Install_Package_Arg);
       begin
          if not Quiet then
             IO.Put_Line ("Resolving dependencies...");
@@ -96,7 +96,7 @@ package body Package_Manager_Handlers is
 
          IO.Put ("Installing " & Pkg_Name);
          if Strings.Has_Value (Install_Version_Option) then
-            IO.Put ("@" & To_Latin_1 (Strings.Get_Value (Install_Version_Option)));
+            IO.Put ("@" & Strings.Get_Value (Install_Version_Option));
          end if;
          IO.Put_Line ("...");
 
@@ -108,7 +108,7 @@ package body Package_Manager_Handlers is
       pragma Unreferenced (Context);
    begin
       declare
-         Pkg_Name : constant String := To_Latin_1 (Strings.Get_Value (Remove_Package_Arg));
+         Pkg_Name : constant String := Strings.Get_Value (Remove_Package_Arg);
       begin
          IO.Put_Line ("Removing " & Pkg_Name & "...");
          IO.Put_Line ("Successfully removed " & Pkg_Name);
@@ -121,7 +121,7 @@ package body Package_Manager_Handlers is
       Json  : constant Boolean := Args.Get_Flag (Json_Flag);
    begin
       declare
-         Query : constant String := To_Latin_1 (Strings.Get_Value (Search_Query_Arg));
+         Query : constant String := Strings.Get_Value (Search_Query_Arg);
          Limit : constant Result_Limit :=
            (if Limit_Options.Has_Value (Search_Limit_Option)
             then Limit_Options.Get_Value (Search_Limit_Option)
@@ -216,7 +216,7 @@ package body Package_Manager_Handlers is
       Json : constant Boolean := Args.Get_Flag (Json_Flag);
    begin
       declare
-         Pkg_Name : constant String := To_Latin_1 (Strings.Get_Value (Info_Package_Arg));
+         Pkg_Name : constant String := Strings.Get_Value (Info_Package_Arg);
       begin
          for Pkg of Packages loop
             if Pkg.Name.all = Pkg_Name then

@@ -76,7 +76,7 @@ package body Telemetry_Hooks is
             --  Read positional argument value through captured handle
             Deploy_Env : constant String_Type :=
               (if Args.Is_Set (Telemetry_Handlers.Environment_Arg)
-               then Args.Get_Value (Telemetry_Handlers.Environment_Arg)
+               then To_String_Type (Args.Get_Value (Telemetry_Handlers.Environment_Arg))
                else To_String_Type ("unknown"));
 
             --  Read flag values through captured handles

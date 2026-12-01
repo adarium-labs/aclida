@@ -169,8 +169,7 @@ begin
 
    Root.Set_Long_Description
      (App,
-      To_String_Type
-        ("doc_producer_demo is a documentation producer: its command registry"
+       ("doc_producer_demo is a documentation producer: its command registry"
          & ASCII.LF
          & "exists to be exported, not executed.  Dump it with __dump-registry"
          & ASCII.LF
@@ -222,8 +221,7 @@ begin
    --  (FUNC-MAN-007).
    Cmd.Set_Long_Description
      (Serve_Cmd,
-      To_String_Type
-        ("Start a long-lived demo server that hands the rendered documents to"
+       ("Start a long-lived demo server that hands the rendered documents to"
          & ASCII.LF
          & "callers.  The server binds to --bind and exits non-zero when the"
          & ASCII.LF

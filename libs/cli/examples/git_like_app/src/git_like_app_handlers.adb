@@ -49,7 +49,7 @@ package body Git_Like_App_Handlers is
    procedure Handle_Commit (Context : in out Ctx.Execution_Context) is
       Message_Set : constant Boolean := Strings.Has_Value (Commit_Message_Option);
       Message_Str : constant String :=
-        (if Message_Set then To_Latin_1 (Strings.Get_Value (Commit_Message_Option)) else "");
+        (if Message_Set then Strings.Get_Value (Commit_Message_Option) else "");
       All_Set     : constant Boolean := Args.Get_Flag (Commit_All_Flag);
    begin
       --  "Not given" and "given empty" are two different facts (FUNC-PARSE-030):
@@ -107,9 +107,9 @@ package body Git_Like_App_Handlers is
 
       IO.Put_Line
         ("Added remote '"
-         & To_Latin_1 (Strings.Get_Value (Remote_Add_Name_Arg))
+         & Strings.Get_Value (Remote_Add_Name_Arg)
          & "' -> "
-         & To_Latin_1 (Strings.Get_Value (Remote_Add_URL_Arg)));
+         & Strings.Get_Value (Remote_Add_URL_Arg));
    end Handle_Remote_Add;
 
    procedure Handle_Remote_Remove (Context : in out Ctx.Execution_Context) is
@@ -121,7 +121,7 @@ package body Git_Like_App_Handlers is
          return;
       end if;
 
-      IO.Put_Line ("Removed remote '" & To_Latin_1 (Strings.Get_Value (Remote_Remove_Name_Arg)) & "'");
+      IO.Put_Line ("Removed remote '" & Strings.Get_Value (Remote_Remove_Name_Arg) & "'");
    end Handle_Remote_Remove;
 
    procedure Handle_Remote_List (Context : in out Ctx.Execution_Context) is
@@ -152,7 +152,7 @@ package body Git_Like_App_Handlers is
       pragma Unreferenced (Context);
       Message_Set : constant Boolean := Strings.Has_Value (Stash_Push_Message_Option);
       Message_Str : constant String :=
-        (if Message_Set then To_Latin_1 (Strings.Get_Value (Stash_Push_Message_Option)) else "");
+        (if Message_Set then Strings.Get_Value (Stash_Push_Message_Option) else "");
    begin
       IO.Put_Line ("Saved working directory and index state");
       if Message_Str /= "" then

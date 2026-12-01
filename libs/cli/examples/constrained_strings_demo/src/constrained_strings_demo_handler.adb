@@ -10,14 +10,12 @@
 --
 
 with Ada.Text_IO;
-with String_Types;
 with Constrained_Strings_Demo_Types;
 
 package body Constrained_Strings_Demo_Handler is
 
    package IO renames Ada.Text_IO;
    package Types renames Constrained_Strings_Demo_Types;
-   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Handle_Register
@@ -40,21 +38,21 @@ package body Constrained_Strings_Demo_Handler is
 
       --  Username (positional argument)
       if Username_Set then
-         IO.Put_Line ("  username : " & To_Latin_1 (Types.Strings.Get_Value (Types.Username_Arg)));
+         IO.Put_Line ("  username : " & Types.Strings.Get_Value (Types.Username_Arg));
       else
          IO.Put_Line ("  username : (not provided)");
       end if;
 
       --  Email option
       if Email_Set then
-         IO.Put_Line ("  email    : " & To_Latin_1 (Types.Strings.Get_Value (Types.Email_Option)));
+         IO.Put_Line ("  email    : " & Types.Strings.Get_Value (Types.Email_Option));
       else
          IO.Put_Line ("  email    : (not provided)");
       end if;
 
       --  Format option (has default "text")
       if Format_Set then
-         IO.Put_Line ("  format   : " & To_Latin_1 (Types.Strings.Get_Value (Types.Format_Option)));
+         IO.Put_Line ("  format   : " & Types.Strings.Get_Value (Types.Format_Option));
       else
          IO.Put_Line ("  format   : text (default)");
       end if;
@@ -82,13 +80,13 @@ package body Constrained_Strings_Demo_Handler is
       IO.New_Line;
 
       if Tag_Name_Set then
-         IO.Put_Line ("  tag name : " & To_Latin_1 (Types.Strings.Get_Value (Types.Tag_Name_Arg)));
+         IO.Put_Line ("  tag name : " & Types.Strings.Get_Value (Types.Tag_Name_Arg));
       else
          IO.Put_Line ("  tag name : (not provided)");
       end if;
 
       if Output_Set then
-         IO.Put_Line ("  output   : " & To_Latin_1 (Types.Strings.Get_Value (Types.Output_Option)));
+         IO.Put_Line ("  output   : " & Types.Strings.Get_Value (Types.Output_Option));
       else
          IO.Put_Line ("  output   : (not logged)");
       end if;

@@ -97,8 +97,7 @@ begin
    --  Set long description for detailed help output
    Root.Set_Long_Description
      (App,
-      To_String_Type
-        ("A package manager for Ada libraries and dependencies."
+       ("A package manager for Ada libraries and dependencies."
          & ASCII.LF
          & "Use 'pkg install' to add packages, 'pkg search' to find packages,"
          & ASCII.LF
@@ -144,8 +143,7 @@ begin
    ---------------------------------------------------------------------------
    Cmd.Set_Long_Description
      (Install_Cmd,
-      To_String_Type
-        ("Install a package and all its dependencies from the package index."
+       ("Install a package and all its dependencies from the package index."
          & ASCII.LF
          & "Use --version to install a specific version. The package will be"
          & ASCII.LF
@@ -168,8 +166,7 @@ begin
    ---------------------------------------------------------------------------
    Cmd.Set_Long_Description
      (Search_Cmd,
-      To_String_Type
-        ("Search for packages in the index by name or description."
+       ("Search for packages in the index by name or description."
          & ASCII.LF
          & "Use --limit to control the number of results returned."));
    Root.Add_Subcommand (App, Search_Cmd, Search_Id, Handler.Handle_Search'Access);

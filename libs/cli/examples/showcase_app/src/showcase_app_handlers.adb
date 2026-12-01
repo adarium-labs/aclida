@@ -33,7 +33,7 @@ package body Showcase_App_Handlers is
    is (if Args.Get_Flag (Flag) then "yes" else "no");
 
    function Str_Or (Opt : Args.Argument_Access; Fallback : String) return String
-   is (if T.Strings_Pkg.Has_Value (Opt) then To_Latin_1 (T.Strings_Pkg.Get_Value (Opt)) else Fallback);
+   is (if T.Strings_Pkg.Has_Value (Opt) then T.Strings_Pkg.Get_Value (Opt) else Fallback);
 
    ---------------------------------------------------------------------------
    --  Verbosity helper — driven by the captured global flags
@@ -101,7 +101,7 @@ package body Showcase_App_Handlers is
 
       --  Repeatable --tag: one value per occurrence, in command-line order.
       for I in 1 .. T.Strings_Pkg.Value_Count (A.Install_Extra_Tags_Opt) loop
-         Echo ("install: tag             = " & To_Latin_1 (T.Strings_Pkg.Get_Value_At (A.Install_Extra_Tags_Opt, I)));
+         Echo ("install: tag             = " & T.Strings_Pkg.Get_Value_At (A.Install_Extra_Tags_Opt, I));
       end loop;
 
       if Is_Verbose then
@@ -126,7 +126,7 @@ package body Showcase_App_Handlers is
          & "  dry-run="
          & Yes_No (A.Remove_Dry_Run_Flag));
       for I in 1 .. Count loop
-         Echo ("  - " & To_Latin_1 (T.Strings_Pkg.Get_Value_At (A.Remove_Packages_Arg, I)));
+         Echo ("  - " & T.Strings_Pkg.Get_Value_At (A.Remove_Packages_Arg, I));
       end loop;
    end Handle_Remove;
 
@@ -198,7 +198,7 @@ package body Showcase_App_Handlers is
    begin
       Echo ("stats: " & Ada.Strings.Fixed.Trim (Natural'Image (Count), Ada.Strings.Left) & " path(s) inspected");
       for I in 1 .. Count loop
-         Echo ("  " & To_Latin_1 (T.Strings_Pkg.Get_Value_At (A.Stats_Paths_Arg, I)));
+         Echo ("  " & T.Strings_Pkg.Get_Value_At (A.Stats_Paths_Arg, I));
       end loop;
    end Handle_Stats;
 

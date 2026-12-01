@@ -159,8 +159,7 @@ begin
    --  Set long description for detailed help output
    Root.Set_Long_Description
      (App,
-      To_String_Type
-        ("A git-like version control tool demonstrating nested subcommands."
+       ("A git-like version control tool demonstrating nested subcommands."
          & ASCII.LF
          & "This application showcases the Aclida framework's support for"
          & ASCII.LF
@@ -208,8 +207,7 @@ begin
    ---------------------------------------------------------------------------
    Cmd.Set_Long_Description
      (Remote_Cmd,
-      To_String_Type
-        ("Manage the set of remote repositories whose branches you track."
+       ("Manage the set of remote repositories whose branches you track."
          & ASCII.LF
          & "You can add, remove, and list remote repositories. When invoked"
          & ASCII.LF
@@ -234,8 +232,7 @@ begin
    ---------------------------------------------------------------------------
    Cmd.Set_Long_Description
      (Stash_Cmd,
-      To_String_Type
-        ("Stash the changes in a dirty working directory away."
+       ("Stash the changes in a dirty working directory away."
          & ASCII.LF
          & "Use 'stash push' to save your local modifications to a new stash"
          & ASCII.LF

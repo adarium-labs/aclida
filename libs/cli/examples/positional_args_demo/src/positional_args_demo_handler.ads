@@ -12,12 +12,10 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Context;
-with String_Types;
 
 package Positional_Args_Demo_Handler is
 
    package Ctx renames Aclida.CLI.Context;
-   use String_Types;
 
    --  Handler for the converter root command.
    --  Displays each positional argument's kind, declaration pattern, and value.

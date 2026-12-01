@@ -85,8 +85,7 @@ package body Help_Demo_Scenarios is
 
       Root.Set_Long_Description
         (App,
-         To_String_Type
-           ("myserver is a multi-mode network server used to demonstrate "
+          ("myserver is a multi-mode network server used to demonstrate "
             & "how the Aclida help pipeline produces structured, readable "
             & "output from a strongly-typed intermediate representation."));
 

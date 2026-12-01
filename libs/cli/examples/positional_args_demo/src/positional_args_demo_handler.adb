@@ -48,9 +48,9 @@ package body Positional_Args_Demo_Handler is
       Output_Set : constant Boolean := String_Opts.Has_Value (Types.Output_Arg);
 
       Input_Value  : constant String :=
-        (if Input_Set then To_Latin_1 (String_Opts.Get_Value (Types.Input_Arg)) else "(not provided)");
+        (if Input_Set then String_Opts.Get_Value (Types.Input_Arg) else "(not provided)");
       Output_Value : constant String :=
-        (if Output_Set then To_Latin_1 (String_Opts.Get_Value (Types.Output_Arg)) else "(not provided)");
+        (if Output_Set then String_Opts.Get_Value (Types.Output_Arg) else "(not provided)");
 
       -------------------------------------------------------------------------
       --  3. Typed enum positional argument
@@ -154,7 +154,7 @@ package body Positional_Args_Demo_Handler is
 
       Output_Set   : constant Boolean := String_Opts.Has_Value (Types.Archive_Output_Arg);
       Output_Value : constant String :=
-        (if Output_Set then To_Latin_1 (String_Opts.Get_Value (Types.Archive_Output_Arg)) else "(not provided)");
+        (if Output_Set then String_Opts.Get_Value (Types.Archive_Output_Arg) else "(not provided)");
 
       Source_Count : constant Natural := String_Opts.Value_Count (Types.Archive_Sources_Arg);
 
@@ -185,7 +185,7 @@ package body Positional_Args_Demo_Handler is
          IO.Put_Line ("   Sources:");
          for I in 1 .. Source_Count loop
             declare
-               Source_Value : constant String := To_Latin_1 (String_Opts.Get_Value_At (Types.Archive_Sources_Arg, I));
+               Source_Value : constant String := String_Opts.Get_Value_At (Types.Archive_Sources_Arg, I);
             begin
                IO.Put_Line
                  ("     [" & Ada.Strings.Fixed.Trim (Natural'Image (I), Ada.Strings.Left) & "]  " & Source_Value);
@@ -207,7 +207,7 @@ package body Positional_Args_Demo_Handler is
          IO.Put_Line ("Files included:   " & Ada.Strings.Fixed.Trim (Natural'Image (Source_Count), Ada.Strings.Left));
          for I in 1 .. Source_Count loop
             declare
-               Source_Value : constant String := To_Latin_1 (String_Opts.Get_Value_At (Types.Archive_Sources_Arg, I));
+               Source_Value : constant String := String_Opts.Get_Value_At (Types.Archive_Sources_Arg, I);
             begin
                IO.Put_Line ("  + " & Source_Value);
             end;

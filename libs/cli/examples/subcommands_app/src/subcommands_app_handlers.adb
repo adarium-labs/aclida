@@ -34,7 +34,7 @@ package body Subcommands_App_Handlers is
       end if;
 
       declare
-         Key : constant String := To_Latin_1 (Strings.Get_Value (Key_Arg));
+         Key : constant String := Strings.Get_Value (Key_Arg);
       begin
          for Item of Config_Store loop
             if Item.Key.all = Key then
@@ -64,8 +64,8 @@ package body Subcommands_App_Handlers is
       end if;
 
       declare
-         Key   : constant String := To_Latin_1 (Strings.Get_Value (Key_Arg));
-         Value : constant String := To_Latin_1 (Strings.Get_Value (Value_Arg));
+         Key   : constant String := Strings.Get_Value (Key_Arg);
+         Value : constant String := Strings.Get_Value (Value_Arg);
       begin
          for Item of Config_Store loop
             if Item.Key.all = Key then

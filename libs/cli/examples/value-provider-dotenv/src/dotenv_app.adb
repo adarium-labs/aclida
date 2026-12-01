@@ -21,7 +21,7 @@ package body Dotenv_App is
         (if Args.Is_Sensitive (Opt)
          then "<redacted>"
          elsif Strings.Has_Value (Opt)
-         then To_Latin_1 (Strings.Get_Value (Opt))
+         then Strings.Get_Value (Opt)
          else "<unset>");
    begin
       Ada.Text_IO.Put_Line (Label & " = " & Shown & " (source: " & VS.Value_Source'Image (Source) & ")");

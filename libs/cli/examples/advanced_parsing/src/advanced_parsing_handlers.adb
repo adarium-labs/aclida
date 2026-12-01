@@ -124,7 +124,7 @@ package body Advanced_Parsing_Handlers is
       Verbose     : constant Boolean := Args.Get_Flag (Verbose_Flag);
       Host_Is_Set : constant Boolean := Strings.Has_Value (Host_Arg);
       Host        : constant String_Type :=
-        (if Host_Is_Set then Strings.Get_Value (Host_Arg) else To_String_Type ("localhost"));
+        (if Host_Is_Set then To_String_Type (Strings.Get_Value (Host_Arg)) else To_String_Type ("localhost"));
    begin
       IO.Put_Line ("=== deploy run ===");
       IO.New_Line;

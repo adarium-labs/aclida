@@ -123,7 +123,7 @@ package body Hook_Points_Handlers is
    is
       pragma Unreferenced (Context);
       Environment : constant String :=
-        (if Strings.Has_Value (Environment_Arg) then To_Latin_1 (Strings.Get_Value (Environment_Arg)) else "");
+        (if Strings.Has_Value (Environment_Arg) then Strings.Get_Value (Environment_Arg) else "");
       --  Only the three documented environments are authorized.  The decision
       --  is published in Hook_Context so the next hook at this point reads it
       --  and can reject the run with Hook_Error (FUNC-HOOK-004).
@@ -203,7 +203,7 @@ package body Hook_Points_Handlers is
            (Context,
             To_String_Type
               ("authentication rejected for environment '"
-               & (if Strings.Has_Value (Environment_Arg) then To_Latin_1 (Strings.Get_Value (Environment_Arg)) else "")
+               & (if Strings.Has_Value (Environment_Arg) then Strings.Get_Value (Environment_Arg) else "")
                & "'"));
          Result := Hks.Hook_Types.Hook_Error;
          return;
@@ -214,7 +214,7 @@ package body Hook_Points_Handlers is
          IO.Put_Line
            ("[On_Pre_Handler] Would deploy to: "
             & (if Strings.Has_Value (Environment_Arg)
-               then To_Latin_1 (Strings.Get_Value (Environment_Arg))
+               then Strings.Get_Value (Environment_Arg)
                else "(unspecified)"));
 
          --  Set metadata so On_Finalize can report it
@@ -271,7 +271,7 @@ package body Hook_Points_Handlers is
       IO.Put_Line ("[Handler:deploy] Executing deployment...");
 
       if Strings.Has_Value (Environment_Arg) then
-         IO.Put_Line ("[Handler:deploy] Deploying to: " & To_Latin_1 (Strings.Get_Value (Environment_Arg)));
+         IO.Put_Line ("[Handler:deploy] Deploying to: " & Strings.Get_Value (Environment_Arg));
       end if;
 
       --  Store deployment info in context metadata for later hooks
@@ -279,7 +279,7 @@ package body Hook_Points_Handlers is
         (Context,
          To_String_Type ("last_environment"),
          (if Strings.Has_Value (Environment_Arg)
-          then Strings.Get_Value (Environment_Arg)
+          then To_String_Type (Strings.Get_Value (Environment_Arg))
           else To_String_Type ("unknown")));
 
       Ctx.Set_Metadata (Context, To_String_Type ("deploy_result"), To_String_Type ("success"));
@@ -306,7 +306,7 @@ package body Hook_Points_Handlers is
       IO.Put_Line ("[Handler:rollback] Rolling back deployment...");
 
       if Strings.Has_Value (Environment_Arg) then
-         IO.Put_Line ("[Handler:rollback] Rolling back: " & To_Latin_1 (Strings.Get_Value (Environment_Arg)));
+         IO.Put_Line ("[Handler:rollback] Rolling back: " & Strings.Get_Value (Environment_Arg));
       end if;
 
       Ctx.Set_Metadata (Context, To_String_Type ("deploy_result"), To_String_Type ("rolled_back"));
@@ -321,7 +321,7 @@ package body Hook_Points_Handlers is
       IO.Put_Line ("[Handler:status] Checking deployment status...");
 
       if Strings.Has_Value (Environment_Arg) then
-         IO.Put_Line ("[Handler:status] Status for: " & To_Latin_1 (Strings.Get_Value (Environment_Arg)));
+         IO.Put_Line ("[Handler:status] Status for: " & Strings.Get_Value (Environment_Arg));
       end if;
 
       IO.Put_Line ("[Handler:status] Status: healthy");
