@@ -149,6 +149,15 @@ Wait for dev report → verify git log/status in worktree → fresh Terra review
   measured main 1246b703: identical counts) → coverage_baseline.json refresh = human decision (Track A owns it).
 - r5 reviewer: Codex Terra 251cf5ef (delta 3e5fbcd3..29975844): **SHIPS**, no findings.
 - Real final closing gate on paseo-agents at the HEAD that commits these notes (fresh runner, logs /tmp/k2-final2).
+- FINAL GATE GREEN: Haiku runner 3091e2bc-24e0-4865-a05a-35e2ba29869c, paseo-agents, HEAD 5b32c237, all under flock:
+  std 2965/2965; flow ok vs baseline; prove `-- -k` common 26 / style 26 / cli 112 = baselines, prove-diff NEW 0,
+  no K2 unit in captures; wws+vss: generic_identities 0, identities 0, arena 5 (anystrings '=' lot, A-K2-4),
+  common/style 29 each (pre-existing: K2 changes nothing in libs/common, libs/style); cov RC 0 87.64 % ≥ 87.34 %,
+  none grown, K2 files 0 violations, issuer body 3/3, coverage_baseline.json md5 unchanged; bk 5 backends × 2965
+  pass; e2e-all 0 FAIL (34–35 ok, ≤1 skip per backend); reqs 0/0 + trace-check 0; pot up to date; dco 16 signed;
+  pre-review BASE=1246b703 RC 0 (BACKENDS NEEDS-EVIDENCE informational, covered by bk row). Anomaly: check_prove_flow
+  `comm: file 2 is not in sorted order` (tool issue, result ok). No K2 process left; worktree clean.
+  Heartbeat b229ed48 deleted. Lot ready for merge decision (orchestrator does not merge).
 
 ## Human answers (2026-11-30, verbatim)
 A-K2-1: option A — `Open (Arena)` issues the identity itself and drops the `Id` parameter (one identity per arena life, no injected identities; ADR-0044 unchanged; no requirement change).
