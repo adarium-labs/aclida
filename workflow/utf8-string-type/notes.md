@@ -19,3 +19,4 @@
   the forum-timing question (Q-F1) if still open.
 - r2 813e1501 SHIPS on c47f28e8; P3 UTF8-R3 (Q-R2 label) fixed by orchestrator. Next: report to parent.
 - Phase 1 reported to parent (HEAD after this commit). Waiting: human answers Q1–Q5, Q-R1, Q-M2, Q-F1 + gnat16-toolchain merge before phase 2. Agents ec6b7388/3892da65/813e1501/6fa635c6 idle.
+- 2026-12-01 answers update: A1–A9 recorded (0e0b6be9..fde75b28), r1 DO NOT SHIP (F-001/F-002 fixed a5e1a445), r2 SHIPS; A-W1 (Windows CI, orchestrator + Astra 69cd20e5) recorded; ADR-0045 accepted; no open human question; next: gnat16-toolchain merge, then phase 2 (U-R, U0).

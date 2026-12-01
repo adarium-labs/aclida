@@ -40,7 +40,7 @@ Cost classes as in the road plan: **S** ≤ 1 day, **M** 1–3 days, **L** > 3 d
 | **U2** | `libs/common` without anystrings (decision A2): Algorithm R decoder (proved; today body `Off`), validator with error offset, case mapping copied with its generator (`anystring/tools/ucd`: `regenerate.sh`, `src/ucd_generator.adb`) and **regenerated from UCD 18.0.0** (today 15.1.0, `anystring/src/anystrings_ucd_case.ads:4-6`): fetch the 18.0.0 data files, regenerate, review the case-mapping diff 15.1 → 18.0, extend the regression cases, re-prove the table unit; `UNICODE_VERSION` constant and the umwi consistency check (§ 2.1); `Aclida.Containers.String_Vectors` on stored text, `Aclida.Conversion` on `UTF_8_String`, `Aclida.Errors.String_Error.Message` | `libs/common/src/*` (10 files, 61 refs) + 5–7 copied units + the generator | ~90 (61 in common + callers' conversions) | common baseline 26 (`tools/proof_baseline/common.txt`) re-measured; decoder proof and the regenerated case tables are new work | `prove-diff CRATE=common`; cli dependents rebuild | L (4.5 d: 3 + 1.5 for the 18.0.0 regeneration) |
 | **U3** | Ingress and raw octets everywhere: `Run` (process and injected argv), environment readers (`aclida-cli-environment.adb:65`, `:70`; `i18n.adb:233-234`; `completion-shells-detect.adb:257-258`; `prerequisites-predicates.adb:53-60`; `completion-install.adb:146-196`; `root_command.adb:4319-4320`, `:9763-9768`, `:9806-9808`); `Get_Raw_Value*` mirrors for every value getter; raw retention for environment-sourced values, and Aclida's own `HOME`/`XDG_*` path reads use the raw octets (decision A5); the OS ingress seam `Aclida.OS_Ingress` with its POSIX body (the Windows body is U3w) | ~10 units | ~60 | arena and root reads; new raw getters proved | `prove-unit`; `prove-diff CRATE=cli` at merge | M (3.5 d: 3 + 0.5 for the environment raw octets) |
 | **U3w** (Windows ingress, A3) | `Aclida.OS_Ingress` Windows body: `GetCommandLineW`, `GetEnvironmentVariableW`, `GetEnvironmentStringsW` / `FreeEnvironmentStringsW` bindings (`Off`, a few lines each); SPARK argument splitter on `Wide_String` (Microsoft C run-time rules, ADR-0045 § 4.1); UTF-16 → WTF-8 encoder and UTF-16 → text decoder (one U+FFFD per unpaired surrogate); `Aclida.UTF_8.WTF_8` (`Is_WTF_8`, `To_UTF_16`, round-trip proved); differential test of the splitter against `Ada.Command_Line` on a Windows host; Windows e2e (non-BMP, unpaired surrogate via `CreateProcessW`, empty argument, quoted spaces, environment value); check of GNAT's file-name encoding on Windows; guide note | new: `libs/common/src/aclida-utf_8-wtf_8.ad[sb]`, `aclida-os_ingress*` Windows body and its project-file selection; tests | ~20 (ingress seam only; the raw storage comes from U3) | splitter, encoder, decoder and round trip proved; `Off` bodies listed in `docs/proof/boundaries.md` | `prove-unit` on the new units; `prove-diff CRATE=common` and `CRATE=cli` at merge; Windows job (CI-W) green | L (5 d, upper end of the 3–5 d estimate: the C run-time splitting rules and the differential oracle are the uncertain part) |
-| **CI-W** (Windows CI job) | One Windows job: install the GNAT 16 toolchain through Alire, build `libs/common` and `libs/cli`, run the ingress unit tests and the Windows e2e. Trigger and runner per Q-W1 (recommended: GitHub-hosted `windows-latest`, push to `main` with a paths filter on the ingress units, weekly schedule, manual dispatch) | `.github/workflows/ci.yml` (new job) or a new `windows.yml`; `tools/ci/ci_plan.sh` | — | none | — | S (1 d) |
+| **CI-W** (Windows CI job, A-W1) | One job on GitHub-hosted `windows-latest` x64, triggered by every pull request targeting `main`, every push to `main` (no path filter), a weekly schedule and manual dispatch; a required check from U3w's merge on. Content: install `gnat_native` 16.1.0 and `gnatprove` 16.1.0 through Alire (Windows x86-64 manifests; installation time unmeasured), build `libs/common` and `libs/cli`, run the ingress unit tests, launch a child through `CreateProcessW` with a UTF-16 command line and environment block (empty arguments, quotes, backslashes, non-BMP, lone surrogates), and assert the exact WTF-8 octets and the UTF-16 code units returned through a wide Windows call. The pure splitter proof stays on Linux. Wine on Linux is optional, for local feedback only | `.github/workflows/ci.yml` (new job) or a new `windows.yml`; `tools/ci/ci_plan.sh`; branch protection (required check, human setting) | — | none | — | M (1.5 d: the toolchain installation on the hosted image is unmeasured) |
 | **UM1** (umwi hygiene, optional) | umwi is already on UCD 18.0.0 (`tools/ci/siblings.txt:31-32`, umwi `20ffbd5`), so A2 needs **no** umwi update. Optional: pin the UCD version in `umwi/generator/refresh.sh:20-23` (today `…/UCD/latest/…`), record it in the generated header and as a constant, and fix the stale 15.0.0 comment (`umwi/src/umwi.ads:84`). Own worktree and branch in `../umwi`, pin bump in `tools/ci/siblings.txt`; the human OK for umwi updates is given (A2); push needs the parent's OK; upstream is `mosteo/umwi` (`siblings.txt:32`), so an upstream pull request is opened by the human | umwi: 3 files; Aclida: `tools/ci/siblings.txt` | — | none in Aclida | — | S (0.5 d) |
 | **U4** | Terminal stack: `aclida_terminal` (40 refs; `Put_To_Sink` drops `To_UTF_8`, `aclida-terminal.adb:182`), `style` (64; `Visible_Width` without `To_UTF_8`), `reflow` (60; removes `To_Latin_1`, fixes the study § 2.7 defect, with a regression test on `"é"` and `"→"`), `layout` (1) | 8 src files + their tests (style 9, reflow 9, terminal 4 test files `with String_Types`) | ~165 | style baseline 26 re-measured; reflow/terminal baselines | `prove-diff` per crate | M (3 d) |
 | **U5a** | CLI typed generics: `aclida-cli-types-*` (constrained strings, enumerations, integers, modular, floats, fixed point, booleans, boolean forms) | 19 files | 1,303 | largest public surface (study § 5: 96 + 68 + 4×60 + 37 + 30 visible) | `prove-unit` per unit; `prove-diff CRATE=cli` at merge | L (5 d) |
@@ -49,11 +49,11 @@ Cost classes as in the road plan: **S** ≤ 1 day, **M** 1–3 days, **L** > 3 d
 | **U5d** | Help, completion, serialization, shortcuts | 43 files (`help*` 10, `completion*` 26, `command-serialization*` 2, `shortcuts*` 5) | 304 + 328 + 123 + 53 = 808 | `Conversion_Boundary.To_Wide` sites (22) replaced by `Aclida.UTF_8` decoding; IR dump `llr_21_command_ir_json_dump.12` simplification | `prove-unit`; `prove-diff CRATE=cli` at merge | L (4 d) |
 | **U5e** | Root command, execution/hooks/middleware, environment/providers, arena/identities, the rest | `commands-root_command*` 4, `execution*`/`hooks*`/`middleware*` 10, environment/providers 7, `argument_arena*`/`identities*` 3, remaining ~10 | 319 + 48 + 55 + 7 + ~210 = ~640 | `root_command.adb` (the KI-051 K3–K8 target) | `prove-diff CRATE=cli` at merge; full `closing` gate | L (4 d) |
 | **U6** | Examples and docgen: 28 example crates (848 literal wraps, 119 refs), `libs/docgen` (12 refs, 32 `To_String_Type`); `readme_quickstart` and `tools/check_readme_example.sh`; e2e goldens re-checked (`env_mapping.md:172`) | 28 crates + docgen | ~1,000 | examples' SPARK mains (`prove-unit` where present) | `prove-diff CRATE=cli` at merge (SPARK example mains) | M (3 d) |
-| **U7** | Close: anystrings, uxstrings, vss_text out of every manifest and `tools/ci/siblings.txt`; project docs (AGENTS.md § Backend portability, CONTRIBUTING, lessons learned § String Types, engine/workflow tasks); interop how-to guide page with verified conversion examples compiled and run in a guide example crate (decision A4); KI-001/004/037/046 closed as obsolete; ADR-0045 → accepted; ADR-0006/0018 tombstones checked; STATUS and road plan criterion (`requirements-changes.md` § 6); grouped proof/coverage ratchet (human decision) | ~30 files | — | baselines ratcheted once | final `prove` + coverage | M (2 d) |
+| **U7** | Close: anystrings, uxstrings, vss_text out of every manifest and `tools/ci/siblings.txt`; project docs (AGENTS.md § Backend portability, CONTRIBUTING, lessons learned § String Types, engine/workflow tasks); interop how-to guide page with verified conversion examples compiled and run in a guide example crate (decision A4); KI-001/004/037/046 closed as obsolete; ADR-0045 text checked against what was built (accepted 2026-12-01); ADR-0006/0018 tombstones checked; STATUS and road plan criterion (`requirements-changes.md` § 6); grouped proof/coverage ratchet (human decision) | ~30 files | — | baselines ratcheted once | final `prove` + coverage | M (2 d) |
 
-Total ≈ 51 developer days (U-R 1.5, U0 5, U1 2.5, U2 4.5, U3 3.5, U3w 5, CI-W 1, U4 3, U5a–e 20, U6 3, U7 2), plus
-0.5 d if the optional UM1 is done. The previous total was 43 d; the recorded answers add 8 d (A2 regeneration 1.5,
-A5 environment raw 0.5, A3 Windows ingress 5 and CI job 1). The 3,336 test
+Total ≈ 51.5 developer days (U-R 1.5, U0 5, U1 2.5, U2 4.5, U3 3.5, U3w 5, CI-W 1.5, U4 3, U5a–e 20, U6 3, U7 2), plus
+0.5 d if the optional UM1 is done. The previous total was 43 d; the recorded answers add 8.5 d (A2 regeneration 1.5,
+A5 environment raw 0.5, A3 Windows ingress 5, and the Windows CI job 1.5 under A-W1). The 3,336 test
 literal wraps (1,069 test refs) are **not** in this total. They go to KI-051 K6 (principle 5); the test edits that
 U5 batches need for compiling (variables declared `String_Type` in tests) are included in each batch.
 
@@ -151,7 +151,7 @@ terminal stack.
 | Behaviour drift (rendered bytes, IR dump) | Byte-compare e2e goldens and the IR dump before/after each U5 batch; non-ASCII cases of lot 3 kept |
 | Windows splitting differs from `Ada.Command_Line` (`""` in quotes, program name, wildcards) | U3w differential oracle on a fixed vector set; each difference resolved in the lot, never silently shipped |
 | GNAT's narrow file APIs on Windows do not use UTF-8 for file names | U3w checks it; the guide states the GNAT setting, and `To_UTF_16` covers wide calls |
-| The repository goes private again and the Windows job draws on the compute allowance | CI-W trigger limited to `main` (paths filter), weekly and dispatch; see Q-W1 |
+| The repository goes private again and the Windows job draws on the compute allowance | A-W1 reopens as a human choice only if the allowance forces a trade between spending and pre-merge coverage |
 
 ## 6. Answers recorded 2026-12-01 and open questions
 
@@ -160,38 +160,9 @@ terminal stack.
 - **Q-M1** was dropped in review round 1 (the merge gate is not relaxed, principle 4).
 - Verbatim record: `workflow/utf8-string-type/questions.md`.
 
-### Q-W1. Which runner and which trigger should the new Windows CI job use?
+- **Q-W1** (Windows CI runner and triggers): **decided, see A-W1** (`questions.md`). It is a planning decision of the
+  orchestrator, with an Astra second opinion (`second-opinion-astra-ci.md`): GitHub-hosted `windows-latest`, every
+  pull request to `main` and every push to `main` plus weekly and dispatch, and a required check from U3w on. Applied
+  in the CI-W row of § 2.
 
-- **Context.** Aclida (Ada 2022/SPARK command-line framework, pre-1.0) is replacing its five build-time string
-  backends with one UTF-8 type. You decided (A3) that Windows command-line and environment ingress is lossless from
-  1.0.0: Aclida reads the UTF-16 command line itself, splits it with the Microsoft C run-time rules, and returns raw
-  values in WTF-8. That code can only be tested on Windows, so lot U3w needs a Windows CI job (CI-W). You asked for
-  the cheapest scheme that respects the Actions budget (your premise is recorded verbatim in `questions.md`, A3).
-- **Current behaviour.** Today CI has no Windows job, so Windows-only input is never exercised. For example, an
-  argument holding an unpaired surrogate, passed to a child process through `CreateProcessW`, is never tested.
-- **Fact that changes the premise.** On 2026-12-01, `gh repo view --json visibility,isPrivate` reports
-  `adarium-labs/aclida` as `"visibility": "PUBLIC"`, `"isPrivate": false`. GitHub states that "Standard GitHub-hosted
-  runners in public repositories" and "Self-hosted runners" remain free and do not reduce the included compute usage
-  (<https://docs.github.com/en/billing/concepts/product-billing/github-actions>, read 2026-12-01). While the repository
-  stays public, a GitHub-hosted Windows job costs nothing.
-- **If the repository became private again.** GitHub now expresses the included usage as a compute allowance that
-  per-minute rates draw from. The current standard rates are $0.010 per minute for Windows 2-core and $0.006 for
-  Linux 2-core (<https://docs.github.com/en/billing/reference/actions-runner-pricing>, read 2026-12-01). The cost
-  would then have to be computed from the account's allowance at that time, those rates, and a measured Windows job
-  length (not measured yet). This plan gives no figure, because none can be sourced today.
-- **Options.**
-  - (a) **GitHub-hosted `windows-latest`, triggered on push to `main` with a paths filter on the ingress units, a
-    weekly schedule, and manual dispatch.** Free while public. If private, it is the trigger set with the fewest runs.
-    No machine to maintain.
-    Reversible: changing the triggers is a one-line edit. Manual dispatch stays human-only (AGENTS.md: `gh workflow
-    run`).
-  - (b) GitHub-hosted `windows-latest` on every pull request and every push. Free while public. If private, it is
-    the trigger set with the most runs. It catches a Windows regression before merge, at the price of longer CI wall-clock time
-    on every pull request.
-  - (c) A self-hosted Windows runner (for example on the Windows side of the pc-amd tower). Free in minutes, but you
-    maintain the machine and its toolchain. Not verified here: on a public repository a self-hosted runner can be
-    reached by workflow runs from fork pull requests unless they are restricted, which is a security exposure to
-    weigh.
-- **Recommendation:** (a). It is free today, needs no machine, and if the repository turns private it keeps the
-  number of billed runs smallest (cost then computed from GitHub's pricing).
-- **Without an answer:** (a) is planned in CI-W; nothing runs until the job is merged.
+Open questions for the human: none.

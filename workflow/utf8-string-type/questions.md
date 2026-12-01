@@ -60,3 +60,16 @@ Decision text: `utf8-string-type A8 2026-12-01: two forum messages, drafted by t
 A9 — 2026-12-01 — human (relayed by parent): ADR-0045 + migration plan: accepted in principle (the human answered every question on that basis). Keep ADR status Proposed (the orchestrator flips it to Accepted after the delta review SHIPS — do not do it yourself).
 
 Decision text: `utf8-string-type A9 2026-12-01: ADR-0045 and the migration plan accepted in principle`
+
+## Q-W1 — 2026-12-01 — Which runner and which trigger should the new Windows CI job use? (migration-plan.md)
+
+A-W1 — 2026-12-01 — orchestrator (planning decision; Astra second opinion):
+- Runner: GitHub-hosted `windows-latest` x64.
+- Triggers: every pull request targeting main + every push to main (no path filter: shared strings, build files and pins can break Windows ingress indirectly), plus weekly schedule (runner-image drift) and manual dispatch.
+- The Windows check is required before U3w merges and stays required afterwards.
+- Job content: build libs/common and libs/cli on Windows (gnat_native 16.1.0 + gnatprove 16.1.0 have Windows x86-64 Alire manifests, installation and duration unmeasured); a child launched through CreateProcessW with a UTF-16 command line and environment block covering empty arguments, quotes, backslashes, non-BMP characters and lone surrogates; assert the exact WTF-8 octets and the UTF-16 code units returned through a wide Windows call. The pure splitter proof stays on Linux. Wine on Linux hosts optional for local feedback only; self-hosted Windows runner rejected (public repo + fork PRs, no host, maintenance).
+- Reopen as a human choice only if the repo goes private and the allowance (GitHub Free org: $12/month compute ≈ 1,200 standard Windows minutes at $0.010/min; https://docs.github.com/en/billing/reference/actions-runner-pricing) forces a trade between spending and pre-merge coverage.
+
+Advisor's view: `workflow/utf8-string-type/second-opinion-astra-ci.md`.
+
+Decision text: `utf8-string-type A-W1 2026-12-01: Windows CI on GitHub-hosted windows-latest, every PR to main and push to main plus weekly and dispatch, required check from U3w on`

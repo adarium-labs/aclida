@@ -1,11 +1,11 @@
 # One UTF-8 String Type at the Public API: `UTF_8_String`, Private Owned Storage, Text and Raw Argument Values
 
-* Status: proposed
+* Status: accepted (human answers A1–A9 of 2026-12-01 in `workflow/utf8-string-type/questions.md`; planning decision A-W1)
 * Deciders: Project maintainers. Human decisions D1–D4 of 2026-12-01 (`workflow/utf8-string-type/brief.md`) and the
   answers A1–A9 of 2026-12-01 (`workflow/utf8-string-type/questions.md`; the ADR and the migration plan are accepted
-  in principle, A9). The decisions are listed in § Decisions recorded 2026-12-01. The status stays `proposed` until
-  the delta review of the recorded answers.
-* Date: 2026-12-01
+  in principle, A9), plus the orchestrator's planning decision A-W1 (Windows CI). The decisions are listed in
+  § Decisions recorded 2026-12-01. Accepted on 2026-12-01, after the delta review of the recorded answers (r2 SHIPS).
+* Date: 2026-12-01 (accepted 2026-12-01)
 * Supersedes: ADR-0006 (whole record: the build-time anystrings backend), ADR-0018 (whole record: `String_Type` getter
   results)
 * Constrained by: ADR-0003 (verification ladder, no `pragma Assume`), ADR-0015 (captured handles only), ADR-0019
@@ -340,8 +340,9 @@ lossless on Windows too.
   Windows share one path and one set of tests. Placement and size: migration plan, lot U3w.
 * **Verification.** AUnit tests of the splitter, the encoder and the decoder run on every host, since they are pure
   functions. A Windows job runs the ingress tests and a small e2e: non-BMP argument, unpaired surrogate through
-  `CreateProcessW`, empty argument, quoted spaces, a non-UTF-8-representable environment value. The CI scheme is in
-  the migration plan, Q-W1.
+  `CreateProcessW`, empty argument, quoted spaces, a non-UTF-8-representable environment value. The CI scheme is
+  decision A-W1: GitHub-hosted `windows-latest`, every pull request to `main` and every push to `main` plus weekly
+  and dispatch, a required check from U3w on (migration plan, CI-W).
 
 ### 5. Terminal width
 
@@ -577,9 +578,10 @@ the stable `meta.decision` text that requirement yaml cites.
 | A6 | CONOPS changes | `utf8-string-type A6 2026-12-01: CONOPS leaf 3.5 added under Values; backend clauses removed from 5.2 and 7.2` | `requirements-changes.md` § 2 |
 | A7 | Frozen lot 3b | `utf8-string-type A7 2026-12-01: lot 3b stays frozen, rebased after U7, merged before KI-051 K3` | migration plan § 3, § 4 |
 | A8 | Forum reply | `utf8-string-type A8 2026-12-01: two forum messages, drafted by the parent with the human` | `forum-draft.md` (not edited by this lot) |
-| A9 | This record and the plan | `utf8-string-type A9 2026-12-01: ADR-0045 and the migration plan accepted in principle` | Status stays `proposed` until the delta review SHIPS |
+| A9 | This record and the plan | `utf8-string-type A9 2026-12-01: ADR-0045 and the migration plan accepted in principle` | Status `accepted` 2026-12-01 after the delta review (r2 SHIPS) |
 
 ## Open questions for the human
 
-No design question of this record is open. The one remaining choice is a planning question: the Windows CI scheme
-needed by A3. It is asked, self-contained, in the migration plan (§ 6, Q-W1).
+None. The Windows CI scheme needed by A3 was decided by the orchestrator as a planning decision, A-W1
+(`workflow/utf8-string-type/questions.md`; decision text `utf8-string-type A-W1 2026-12-01: Windows CI on GitHub-hosted
+windows-latest, every PR to main and push to main plus weekly and dispatch, required check from U3w on`).

@@ -1,6 +1,6 @@
 # Study: one UTF-8 string type for Aclida (lot `utf8-string-type`, phase 1)
 
-**Date:** 2026-12-01. **Status:** input to [ADR-0045](../../adr/0045-utf8-string-type.md) (proposed).
+**Date:** 2026-12-01. **Status:** input to [ADR-0045](../../adr/0045-utf8-string-type.md) (accepted 2026-12-01).
 **Scope:** the human decisions D1–D4 of 2026-12-01 (`workflow/utf8-string-type/brief.md`) are taken. This study does
 not reopen them. It answers ksson's question on ada-lang.io (topic 4999), "where does the [UTF_8_String] model break
 down?", point by point. It also measures the API surface and weighs the remaining options.
@@ -120,7 +120,7 @@ SPARK.Strings.Unicode.UTF_8.Is_Valid_UTF_8 (UTF_8_String);` used for setters and
     the behavioural oracle.
   - Environment lookups go through `GetEnvironmentVariableW` and iteration through `GetEnvironmentStringsW`.
   - The return path `Aclida.UTF_8.WTF_8.To_UTF_16` feeds wide Windows calls.
-  - Sizing and the Windows CI scheme are in the migration plan (lot U3w, question Q-W1).
+  - Sizing is in the migration plan (lot U3w). The Windows CI scheme is planning decision A-W1 (lot CI-W).
 
 ### 2.7 Terminal width (umwi)
 
@@ -352,5 +352,5 @@ applied in ADR-0045 § Decisions recorded 2026-12-01:
 - **A4:** how-to guide with verified conversions; adapters on demand (§ 4.8).
 - **A5:** raw octets for argv and environment values; `HOME`/`XDG_*` read raw (§ 2.1).
 
-Open questions: none on the design. The Windows CI scheme is a planning question, asked in the migration plan, § 6
-(Q-W1).
+Open questions: none. The Windows CI scheme was decided by the orchestrator as a planning decision (A-W1,
+`questions.md`).
