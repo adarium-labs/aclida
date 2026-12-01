@@ -1,28 +1,28 @@
 #mode=full
 #args=-k
-cli|aclida-cli-command-options.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Result in a loop invariant]
-cli|aclida-cli-command-options.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Result in a loop invariant]
-cli|aclida-cli-command-options.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Result in a loop invariant]
-cli|aclida-cli-command-options.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Result in a loop invariant]
-cli|aclida-cli-command-options.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-command-options.ads:N should mention Options in a precondition]
-cli|aclida-cli-command-options.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-command-options.ads:N should mention Options in a precondition]
-cli|aclida-cli-command.adb|check|medium|discriminant check might fail [possible fix: subprogram at aclida-cli-command.ads:N should mention Path in a precondition]
+cli|aclida-cli-command-options.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Result in a loop invariant] [provers reached step limit before completing the proof]
+cli|aclida-cli-command-options.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Result in a loop invariant] [provers reached step limit before completing the proof]
+cli|aclida-cli-command-options.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Result in a loop invariant] [provers reached step limit before completing the proof]
+cli|aclida-cli-command-options.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Result in a loop invariant] [provers reached step limit before completing the proof]
+cli|aclida-cli-command-options.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-command-options.ads:N should mention Options in a precondition] [provers reached step limit before completing the proof]
+cli|aclida-cli-command-options.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-command-options.ads:N should mention Options in a precondition] [provers reached step limit before completing the proof]
+cli|aclida-cli-command.adb|check|medium|discriminant check might fail [possible fix: subprogram at aclida-cli-command.ads:N should mention Path in a precondition] [provers reached step limit before completing the proof]
 cli|aclida-cli-command.adb|check|medium|implicit aspect Always_Terminates on "Resolve_Command" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
-cli|aclida-cli-command.adb|check|medium|overflow check might fail, cannot prove upper bound for I + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-command.adb|check|medium|overflow check might fail, cannot prove upper bound for Natural (Alias_Vectors.Length (Arguments)) + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: add precondition (Natural (Alias_Vectors.Length (Arguments)) <= Integer'Last - 1) to subprogram at aclida-cli-command.ads:N]
-cli|aclida-cli-command.adb|check|medium|precondition might fail
-cli|aclida-cli-command.adb|check|medium|precondition might fail
-cli|aclida-cli-command.adb|check|medium|precondition might fail
-cli|aclida-cli-command.adb|check|medium|precondition might fail
-cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Cmd in a loop invariant]
-cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant]
-cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant]
-cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant]
-cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant]
-cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Sub_Id in a loop invariant]
-cli|aclida-cli-command.adb|check|medium|range check might fail, cannot prove lower bound for Current_Id [reason for check: value must be convertible to the target type of the conversion] [possible fix: loop at line N should mention Current_Id in a loop invariant]
-cli|aclida-cli-command.adb|check|medium|range check might fail, cannot prove lower bound for Current_Id [reason for check: value must be convertible to the target type of the conversion] [possible fix: loop at line N should mention Current_Id in a loop invariant]
-cli|aclida-cli-command.ads|check|medium|postcondition might fail, cannot prove Get_Description (Make_Topic'Result) = Description
+cli|aclida-cli-command.adb|check|medium|overflow check might fail, cannot prove upper bound for I + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [provers reached step limit before completing the proof]
+cli|aclida-cli-command.adb|check|medium|overflow check might fail, cannot prove upper bound for Natural (Alias_Vectors.Length (Arguments)) + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: add precondition (Natural (Alias_Vectors.Length (Arguments)) <= Integer'Last - 1) to subprogram at aclida-cli-command.ads:N] [provers reached step limit before completing the proof]
+cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Cmd in a loop invariant] [provers reached step limit before completing the proof]
+cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant] [provers reached step limit before completing the proof]
+cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant] [provers reached step limit before completing the proof]
+cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant] [provers reached step limit before completing the proof]
+cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant] [provers reached step limit before completing the proof]
+cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Sub_Id in a loop invariant] [provers reached step limit before completing the proof]
+cli|aclida-cli-command.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-command.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-command.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-command.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-command.adb|check|medium|range check might fail, cannot prove lower bound for Current_Id [reason for check: value must be convertible to the target type of the conversion] [possible fix: loop at line N should mention Current_Id in a loop invariant] [provers reached step limit before completing the proof]
+cli|aclida-cli-command.adb|check|medium|range check might fail, cannot prove lower bound for Current_Id [reason for check: value must be convertible to the target type of the conversion] [possible fix: loop at line N should mention Current_Id in a loop invariant] [provers reached step limit before completing the proof]
+cli|aclida-cli-command.ads|check|medium|postcondition might fail, cannot prove Get_Description (Make_Topic'Result) = Description [provers reached step limit before completing the proof]
 cli|aclida-cli-parsing-lexer.adb|check|high|"Result.Error.Kind" is not initialized
 cli|aclida-cli-parsing-lexer.adb|check|high|"Result.Error.Kind" is not initialized
 cli|aclida-cli-parsing-lexer.adb|check|medium|implicit aspect Always_Terminates on "Decimal_Image" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
@@ -30,30 +30,30 @@ cli|aclida-cli-parsing-lexer.adb|check|medium|implicit aspect Always_Terminates 
 cli|aclida-cli-parsing-lexer.adb|check|medium|implicit aspect Always_Terminates on "Skip_Whitespace" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
 cli|aclida-cli-parsing-lexer.adb|check|medium|implicit aspect Always_Terminates on "Tokenize" could be incorrect, call to "Extract_Word" might be nonterminating [possible fix: annotate "Extract_Word" with aspect Always_Terminates]
 cli|aclida-cli-parsing-lexer.adb|check|medium|implicit aspect Always_Terminates on "Tokenize" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
-cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Input_Len + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: use pragma Overflow_Mode or switch -gnato13 or unit SPARK.Big_Integers]
-cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Input_Len + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: use pragma Overflow_Mode or switch -gnato13 or unit SPARK.Big_Integers]
-cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Name_Start + Eq_Pos [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 (e.g. when Pos = Positive'Last) [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 (e.g. when Pos = Positive'Last) [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail
-cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail
-cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result]
-cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result]
-cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result]
-cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result]
-cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result]
-cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result]
-cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result]
-cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: subprogram at line N should mention Tokens in a precondition]
-cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail, cannot prove High <= Length (Source)
-cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail, cannot prove Starts_With (Arg, To_String_Type (")) [possible fix: subprogram at aclida-cli-parsing-lexer.ads:N should mention Arg in a precondition]
-cli|aclida-cli-parsing-lexer.ads|check|medium|overflow check might fail, cannot prove upper bound for Tok.Length (Result_Tokens)'Old + 2 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: use pragma Overflow_Mode or switch -gnato13 or unit SPARK.Big_Integers]
-cli|aclida-cli-parsing-lexer.ads|check|medium|postcondition might fail
-cli|aclida-cli-parsing-lexer.ads|check|medium|postcondition might fail [possible fix: call at aclida-cli-parsing-lexer.adb:N should mention Tokens (for argument Result_Tokens) in a postcondition]
-cli|aclida-cli-parsing-lexer.ads|check|medium|postcondition might fail, cannot prove Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens'Old)
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Input_Len + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: use pragma Overflow_Mode or switch -gnato13 or unit SPARK.Big_Integers] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Input_Len + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: use pragma Overflow_Mode or switch -gnato13 or unit SPARK.Big_Integers] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Name_Start + Eq_Pos [reason for check: result of addition must fit in a 32-bits machine integer] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: subprogram at line N should mention Tokens in a precondition] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail, cannot prove High <= Length (Source) [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail, cannot prove Starts_With (Arg, To_String_Type (")) [possible fix: subprogram at aclida-cli-parsing-lexer.ads:N should mention Arg in a precondition] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.ads|check|medium|overflow check might fail, cannot prove upper bound for Tok.Length (Result_Tokens)'Old + 2 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: use pragma Overflow_Mode or switch -gnato13 or unit SPARK.Big_Integers] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.ads|check|medium|postcondition might fail [possible fix: call at aclida-cli-parsing-lexer.adb:N should mention Tokens (for argument Result_Tokens) in a postcondition] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.ads|check|medium|postcondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-lexer.ads|check|medium|postcondition might fail, cannot prove Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens'Old) [provers reached step limit before completing the proof]
 cli|aclida-cli-parsing-parser.adb|check|high|"Result.Error.Kind" is not initialized
 cli|aclida-cli-parsing-parser.adb|check|high|"Result.Error.Kind" is not initialized
 cli|aclida-cli-parsing-parser.adb|check|high|"Result.Error.Kind" is not initialized
@@ -67,40 +67,40 @@ cli|aclida-cli-parsing-parser.adb|check|medium|implicit aspect Always_Terminates
 cli|aclida-cli-parsing-parser.adb|check|medium|implicit aspect Always_Terminates on "Parse" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
 cli|aclida-cli-parsing-parser.adb|check|medium|implicit aspect Always_Terminates on "Parse_With_Options" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
 cli|aclida-cli-parsing-parser.adb|check|medium|implicit aspect Always_Terminates on "Parse_With_Options" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
-cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context]
-cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context]
-cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Index + 1 (e.g. when Index = Token_Index'Last and Next_Idx = 0) [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: add precondition (Index <= Integer'Last - 1) to subprogram at aclida-cli-parsing-parser.ads:N]
-cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: add precondition (Index <= Integer'Last - 1) to subprogram at aclida-cli-parsing-parser.ads:N]
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Best in a loop invariant]
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Best in a loop invariant]
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context and Tokens]
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context and Tokens]
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-parsing-parser.ads:N should mention Opt in a precondition]
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens)
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens)
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens)
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens)
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens)
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens)
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens) [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context and Tokens]
-cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens) [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context and Tokens]
-cli|aclida-cli-parsing-parser.ads|check|high|overflow check might fail, cannot prove upper bound for Index + 1 (e.g. when Index = Token_Index'Last) [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: add precondition (Index <= Integer'Last - 1) to subprogram at line N]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Index + 1 (e.g. when Index = Token_Index'Last) [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: add precondition (Index <= Integer'Last - 1) to subprogram at aclida-cli-parsing-parser.ads:N] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: add precondition (Index <= Integer'Last - 1) to subprogram at aclida-cli-parsing-parser.ads:N] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Best in a loop invariant] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Best in a loop invariant] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context and Tokens] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context and Tokens] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-parsing-parser.ads:N should mention Opt in a precondition] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens) [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context and Tokens] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens) [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context and Tokens] [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens) [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens) [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens) [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens) [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens) [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens) [provers reached step limit before completing the proof]
+cli|aclida-cli-parsing-parser.ads|check|high|overflow check might fail, cannot prove upper bound for Index + 1 (e.g. when Index = Token_Index'Last) [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: add precondition (Index <= Integer'Last - 1) to subprogram at line N] [provers gave up before completing the proof]
 cli|aclida-cli-parsing-parser.ads|check|low|"Error.Is_Long" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Is_Long" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
 cli|aclida-cli-parsing-parser.ads|check|low|"Error.Loc.Arg" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Loc.Arg" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
 cli|aclida-cli-parsing-parser.ads|check|low|"Error.Loc.First" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Loc.First" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
@@ -109,6 +109,6 @@ cli|aclida-cli-parsing-parser.ads|check|low|"Error.Message" might not be set in 
 cli|aclida-cli-parsing-parser.ads|check|low|"Error.Position" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Position" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
 cli|aclida-cli-parsing-parser.ads|check|low|"Error.Token" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Token" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
 cli|aclida-cli-parsing-parser.ads|check|medium|"Error.Kind" might not be initialized in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Kind" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-parser.ads:N [possible fix: you should consider adding a postcondition to function Options_Equal or turning it into an expression function]
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-parser.ads:N [possible fix: you should consider adding a postcondition to function Options_Equal or turning it into an expression function]
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-parser.ads:N [possible fix: you should consider adding a postcondition to function Options_Equal or turning it into an expression function]
+cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-parser.ads:N [possible fix: you should consider adding a postcondition to function "Options_Equal" or turning it into an expression function] [provers reached step limit before completing the proof]
+cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-parser.ads:N [possible fix: you should consider adding a postcondition to function "Options_Equal" or turning it into an expression function] [provers reached step limit before completing the proof]
+cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-parser.ads:N [possible fix: you should consider adding a postcondition to function "Options_Equal" or turning it into an expression function] [provers reached step limit before completing the proof]
