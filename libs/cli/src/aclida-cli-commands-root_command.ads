@@ -86,6 +86,7 @@ with Ada.Containers.Indefinite_Vectors;
 with Aclida.Defaults;
 with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
+with Aclida.UTF_8;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Arguments.Handle;
 with Aclida.CLI.Command;
@@ -196,7 +197,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  Set the root command long description for detailed help output. @relation(FUNC-HELP-011)
    --  The long description is shown when the root command's own help is displayed.
    --  Multi-line descriptions are supported and line breaks are preserved.
-   procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : String_Type);
+   procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : Aclida.UTF_8.UTF_8_String);
 
    --  Set the execution mode for the root command (FUNC-CMD-006,
    --  FUNC-CMD-007). @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)

@@ -81,4 +81,7 @@ is
       Append_Bytes (Target.Bytes, Item);
    end Append;
 
+   function "=" (Left, Right : Stored_String) return Boolean
+   is (Value (Left) = Value (Right));
+
 end Aclida.UTF_8_Storage;

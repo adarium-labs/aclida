@@ -559,28 +559,32 @@ is
    --  Application Diagnostics (ADR-0030)  @relation(FUNC-DIAG-009)
    ---------------------------------------------------------------------------
 
-   procedure Report (Ctx : in out Execution_Context; D : Aclida.CLI.Diagnostics.Diagnostic) with SPARK_Mode => Off is
-      use type Aclida.CLI.Diagnostics.Severity_Level;
-   begin
-      Aclida.CLI.Diagnostics.Record_Reported (D);
-      if Aclida.CLI.Diagnostics.Severity (D) = Aclida.CLI.Diagnostics.Error then
-         Set_Error (Ctx, Aclida.CLI.Diagnostics.Message (D).Text);
-         Set_Exit_Code
-           (Ctx,
-            (if Aclida.CLI.Diagnostics.Has_Explicit_Exit_Code (D)
-             then Aclida.CLI.Diagnostics.Exit_Code (D)
-             else Integer (Aclida.Defaults.Exit_Usage_Error)));
-      end if;
-   end Report;
+   package body Diagnostic_Reports with SPARK_Mode => Off is
 
-   procedure Report_Error
-     (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type)
-   with SPARK_Mode => Off
-   is
-      D : Aclida.CLI.Diagnostics.Diagnostic := Aclida.CLI.Diagnostics.Error ("application", Message);
-   begin
-      Aclida.CLI.Diagnostics.Point_At (D, Handle);
-      Report (Ctx, D);
-   end Report_Error;
+      procedure Report (Ctx : in out Execution_Context; D : Aclida.CLI.Diagnostics.Diagnostic) with SPARK_Mode => Off is
+         use type Aclida.CLI.Diagnostics.Severity_Level;
+      begin
+         Aclida.CLI.Diagnostics.Record_Reported (D);
+         if Aclida.CLI.Diagnostics.Severity (D) = Aclida.CLI.Diagnostics.Error then
+            Set_Error (Ctx, Aclida.CLI.Diagnostics.Message (D).Text);
+            Set_Exit_Code
+              (Ctx,
+               (if Aclida.CLI.Diagnostics.Has_Explicit_Exit_Code (D)
+                then Aclida.CLI.Diagnostics.Exit_Code (D)
+                else Integer (Aclida.Defaults.Exit_Usage_Error)));
+         end if;
+      end Report;
+
+      procedure Report_Error
+        (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type)
+      with SPARK_Mode => Off
+      is
+         D : Aclida.CLI.Diagnostics.Diagnostic := Aclida.CLI.Diagnostics.Error ("application", Message);
+      begin
+         Aclida.CLI.Diagnostics.Point_At (D, Handle);
+         Report (Ctx, D);
+      end Report_Error;
+
+   end Diagnostic_Reports;
 
 end Aclida.CLI.Context;

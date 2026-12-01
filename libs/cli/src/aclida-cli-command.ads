@@ -50,6 +50,9 @@ with SPARK.Containers.Formal.Unbounded_Vectors;
 with SPARK.Containers.Formal.Vectors;
 with Aclida_Cli_Config;
 with Aclida.CLI.Arguments;
+with Ada.Strings.Unbounded;
+with Aclida.UTF_8;
+private with Aclida.UTF_8_Storage;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Prerequisites;
@@ -260,6 +263,7 @@ is
      (Name : String_Type; Description : String_Type := Empty_String; Long_Description : String_Type := Empty_String)
       return Command
    with
+     Pre  => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Long_Description)),
      Post =>
        Get_Mode (Make_Topic'Result) = Mode_Topic
        and then Get_Name (Make_Topic'Result) = Name
@@ -469,8 +473,8 @@ is
    with Post => Is_Hybrid_Mode (Cmd);
 
    --  Set long description for detailed help output.
-   procedure Set_Long_Description (Cmd : in out Command; Long_Description : String_Type)
-   with Post => Has_Long_Description (Cmd) or else Is_Empty (Long_Description);
+   procedure Set_Long_Description (Cmd : in out Command; Long_Description : Aclida.UTF_8.UTF_8_String)
+   with Post => Has_Long_Description (Cmd) or else Long_Description'Length = 0;
 
    --  Mark command as deprecated with optional message.
    procedure Set_Deprecated (Cmd : in out Command; Message : String_Type := Empty_String)
@@ -752,7 +756,7 @@ private
       --  Command identity
       Name             : String_Type;  --  Primary command name
       Description      : String_Type;  --  Short description (for listings)
-      Long_Description : String_Type;  --  Extended description (for own help)
+      Long_Description : Aclida.UTF_8_Storage.Stored_String;  --  Extended description (for own help)
       Aliases          : Alias_Store;  --  Alternative names
       --  Category for help grouping; null = uncategorised.  See
       --  Aclida.CLI.Arguments.Category_Description / Category_Access.
@@ -822,10 +826,10 @@ private
    is (Cmd.Description);
 
    function Get_Long_Description (Cmd : Command) return String_Type
-   is (Cmd.Long_Description);
+   is (To_String_Type (Aclida.UTF_8_Storage.Value (Cmd.Long_Description)));
 
    function Has_Long_Description (Cmd : Command) return Boolean
-   is (not Is_Empty (Cmd.Long_Description));
+   is (Aclida.UTF_8_Storage.Length (Cmd.Long_Description) > 0);
 
    function Is_Root_Command (Cmd : Command) return Boolean
    is (Cmd.Is_Root);

@@ -19,6 +19,7 @@
 --    @relation(FUNC-HELP-009)
 
 with Ada.Containers;
+with Ada.Strings.Unbounded;
 with Aclida.CLI.Conversion_Boundary;
 
 package body Aclida.CLI.Arguments is
@@ -316,21 +317,30 @@ package body Aclida.CLI.Arguments is
    function Is_Set (Argument_Instance : access Argument) return Boolean is
       use type Ada.Containers.Count_Type;
    begin
-      return String_Type_Vectors.Length (Argument_Instance.Values) > 0;
+      return Stored_Vectors.Length (Argument_Instance.Values) > 0;
    end Is_Set;
 
    overriding
    procedure Add_Value_From_String
-     (Argument_Instance : in out Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Argument_Instance : in out Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+      Text : constant String := Ada.Strings.Unbounded.To_String (Value);
    begin
-      String_Type_Vectors.Append (Argument_Instance.Values, Value);
+      --  Seam: the text is not proved well-formed here (ingress is T4, D-T4); an
+      --  ill-formed value is rejected with a message, never truncated or replaced.
+      if not Aclida.UTF_8.Is_Well_Formed (Text) then
+         Outcome :=
+           Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
+         return;
+      end if;
+      Stored_Vectors.Append (Argument_Instance.Values, Aclida.UTF_8_Storage.To_Stored (Text));
       Outcome := Aclida.CLI.Types.Validation_Success;
    end Add_Value_From_String;
 
    overriding
    procedure Reset (Argument_Instance : in out Argument) is
    begin
-      String_Type_Vectors.Clear (Argument_Instance.Values);
+      Stored_Vectors.Clear (Argument_Instance.Values);
       Argument_Instance.Occurrence := Aclida.CLI.Value_State.Absent;
       Argument_Instance.Arg_Value_Source := Aclida.CLI.Value_Source.Unset;
    end Reset;
@@ -697,34 +707,39 @@ package body Aclida.CLI.Arguments is
    --  Value Accessors for Argument/Option
    ---------------------------------------------------------------------------
 
-   function Get_Value (Argument_Instance : Argument_Access) return String_Type is
+   function Get_Value (Argument_Instance : Argument_Access) return Aclida.UTF_8.UTF_8_String is
    begin
       if Argument_Instance.all in Argument'Class then
          declare
             Arg : constant access Argument'Class := Argument'Class (Argument_Instance.all)'Access;
          begin
-            if String_Type_Vectors.Is_Empty (Arg.Values) then
-               return Empty_String;
+            if Stored_Vectors.Is_Empty (Arg.Values) then
+               return "";
             else
-               return String_Type_Vectors.First_Element (Arg.Values);
+               return Aclida.UTF_8_Storage.Value (Stored_Vectors.First_Element (Arg.Values));
             end if;
          end;
       else
-         return Empty_String;
+         return "";
       end if;
    end Get_Value;
 
    function Get_Values (Argument_Instance : Argument_Access) return String_Type_Vectors.Vector is
+      Result : String_Type_Vectors.Vector := String_Type_Vectors.Empty_Vector;
    begin
       if Argument_Instance.all in Argument'Class then
          declare
             Arg : constant access Argument'Class := Argument'Class (Argument_Instance.all)'Access;
          begin
-            return Arg.Values;
+            --  Copy for the existing readers; the stored form stays in Arg.Values.
+            for I in 1 .. Stored_Vectors.Length (Arg.Values) loop
+               String_Type_Vectors.Append
+                 (Result,
+                  To_String_Type (Aclida.UTF_8_Storage.Value (Stored_Vectors.Element (Arg.Values, Positive (I)))));
+            end loop;
          end;
-      else
-         return String_Type_Vectors.Empty_Vector;
       end if;
+      return Result;
    end Get_Values;
 
    ---------------------------------------------------------------------------

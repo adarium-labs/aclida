@@ -42,6 +42,11 @@ is
    function Value (Item : Stored_String) return Aclida.UTF_8.UTF_8_String
    with Global => null, Post => Value'Result'First = 1 and then Value'Result'Length = Length (Item);
 
+   --  Equality of the stored text (octets). Needed by the generic containers
+   --  whose element type is Stored_String (SPARK formal vectors take "=").
+   function "=" (Left, Right : Stored_String) return Boolean
+   with Global => null;
+
    --  Stores a copy of Item.
    function To_Stored (Item : Aclida.UTF_8.UTF_8_String) return Stored_String
    with Global => null, Post => Value (To_Stored'Result) = Item;

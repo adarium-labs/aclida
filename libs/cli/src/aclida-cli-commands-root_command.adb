@@ -1401,7 +1401,7 @@ package body Aclida.CLI.Commands.Root_Command is
    function Rel_Get_Argument_Value (Argument_Ref : Args.Argument_Access) return String_Type is
    begin
       if Args.Is_Set (Argument_Ref) then
-         return Args.Get_Value (Argument_Ref);
+         return To_String_Type (Args.Get_Value (Argument_Ref));
       else
          return Empty_String;
       end if;
@@ -1550,7 +1550,7 @@ package body Aclida.CLI.Commands.Root_Command is
       return Cmd.Get_Long_Description (Root_Cmd);
    end Get_Long_Description;
 
-   procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : String_Type) is
+   procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : Aclida.UTF_8.UTF_8_String) is
       Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
       Cmd.Set_Long_Description (Root_Cmd, Long_Description);
@@ -3133,7 +3133,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Child_Id : Cmd.Command_Id;
    begin
       --  Set long description for the help command
-      Cmd.Set_Long_Description (Help_Cmd, To_String_Type ("Display help information for any command."));
+      Cmd.Set_Long_Description (Help_Cmd, "Display help information for any command.");
 
       --  Add the help subcommand to root
       Cmd.Add_Subcommand (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Help_Cmd, Child_Id => Child_Id);
@@ -9354,10 +9354,9 @@ package body Aclida.CLI.Commands.Root_Command is
       --  double-translate).
       Cmd.Set_Long_Description
         (Completion_Cmd,
-         To_String_Type
-           ("Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell."
-            & " When SHELL is omitted, the current shell is auto-detected from"
-            & " the environment."));
+         ("Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell."
+          & " When SHELL is omitted, the current shell is auto-detected from"
+          & " the environment."));
 
       --  Add the visible completion subcommand
       Cmd.Add_Subcommand
@@ -9656,7 +9655,9 @@ package body Aclida.CLI.Commands.Root_Command is
             Selected : Shell_Backend.Nullable_Shell_Backend_Access;
          begin
             Shell_Registry.Find
-              (Current_Root.Shell_Backends, Args.Get_Value (Running_Builtins.Completion_Shell_Arg), Selected);
+              (Current_Root.Shell_Backends,
+               To_String_Type (Args.Get_Value (Running_Builtins.Completion_Shell_Arg)),
+               Selected);
             if Selected = null then
                --  Defensive: the parser rejects unknown shells before the
                --  handler runs; keep the diagnostic registry-derived.
@@ -9667,10 +9668,10 @@ package body Aclida.CLI.Commands.Root_Command is
                      I18n_Calls.Tr_Text
                        (Msgid   => "the current shell '{0}' is not supported",
                         Ctxt    => "error",
-                        Params  => [1 => Args.Get_Value (Running_Builtins.Completion_Shell_Arg)],
+                        Params  => [1 => To_String_Type (Args.Get_Value (Running_Builtins.Completion_Shell_Arg))],
                         Default =>
                           To_String_Type ("the current shell ")
-                          & Quoted (Args.Get_Value (Running_Builtins.Completion_Shell_Arg))
+                          & Quoted (To_String_Type (Args.Get_Value (Running_Builtins.Completion_Shell_Arg)))
                           & To_String_Type (" is not supported"))));
                return;
             end if;

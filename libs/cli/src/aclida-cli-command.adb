@@ -37,7 +37,7 @@ is
       return
         (Name                       => Name,
          Description                => Description,
-         Long_Description           => Empty_String,
+         Long_Description           => Aclida.UTF_8_Storage.To_Stored (""),
          Aliases                    => Alias_Store_Vectors.Empty_Vector,
          Category                   => null,
          Subcommands                => Subcommand_Store_Vectors.Empty_Vector,
@@ -86,7 +86,7 @@ is
    is
       Cmd : Command := Make_Command (Name, Description);
    begin
-      Cmd.Long_Description := Long_Description;
+      Cmd.Long_Description := Aclida.UTF_8_Storage.To_Stored (Ada.Strings.Unbounded.To_String (Long_Description));
       Cmd.Mode := Mode_Topic;
       return Cmd;
    end Make_Topic;
@@ -155,9 +155,9 @@ is
       Cmd.Mode := Mode_Hybrid;
    end Set_Hybrid_Mode;
 
-   procedure Set_Long_Description (Cmd : in out Command; Long_Description : String_Type) is
+   procedure Set_Long_Description (Cmd : in out Command; Long_Description : Aclida.UTF_8.UTF_8_String) is
    begin
-      Cmd.Long_Description := Long_Description;
+      Cmd.Long_Description := Aclida.UTF_8_Storage.To_Stored (Long_Description);
    end Set_Long_Description;
 
    procedure Set_Deprecated (Cmd : in out Command; Message : String_Type := Empty_String) is

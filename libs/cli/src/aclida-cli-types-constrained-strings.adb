@@ -30,6 +30,43 @@ package body Aclida.CLI.Types.Constrained.Strings
   with SPARK_Mode => Off
 is
 
+   --  Facade over the stored values (D-T2, A-T2-1): view conversions to the
+   --  stored vector of Aclida.CLI.Stored_String_Vectors.
+   package body Value_Vectors is
+
+      function Empty_Vector return Value_Vector is
+        (Value_Vector (Aclida.CLI.Stored_String_Vectors.Empty_Vector));
+
+      function Length (Container : Value_Vector) return Ada.Containers.Count_Type is
+        (Aclida.CLI.Stored_String_Vectors.Length (Aclida.CLI.Stored_String_Vectors.Vector (Container)));
+
+      function Is_Empty (Container : Value_Vector) return Boolean is
+        (Aclida.CLI.Stored_String_Vectors.Is_Empty (Aclida.CLI.Stored_String_Vectors.Vector (Container)));
+
+      function Element (Container : Value_Vector; Index : Positive) return String_Type is
+        (Aclida.CLI.Stored_String_Vectors.Element (Aclida.CLI.Stored_String_Vectors.Vector (Container), Index));
+
+      function First_Element (Container : Value_Vector) return String_Type is
+        (Aclida.CLI.Stored_String_Vectors.First_Element (Aclida.CLI.Stored_String_Vectors.Vector (Container)));
+
+      function Text_At (Container : Value_Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String is
+        (Aclida.CLI.Stored_String_Vectors.Text_At (Aclida.CLI.Stored_String_Vectors.Vector (Container), Index));
+
+      function First_Text (Container : Value_Vector) return Aclida.UTF_8.UTF_8_String is
+        (Aclida.CLI.Stored_String_Vectors.First_Text (Aclida.CLI.Stored_String_Vectors.Vector (Container)));
+
+      procedure Append (Container : in out Value_Vector; Item : String_Type) is
+      begin
+         Aclida.CLI.Stored_String_Vectors.Append (Aclida.CLI.Stored_String_Vectors.Vector (Container), Item);
+      end Append;
+
+      procedure Clear (Container : in out Value_Vector) is
+      begin
+         Aclida.CLI.Stored_String_Vectors.Clear (Aclida.CLI.Stored_String_Vectors.Vector (Container));
+      end Clear;
+
+   end Value_Vectors;
+
    --  I18N-LOCALIZATION (§4.6.Z, ctxt "error", D4): the constraint-
    --  violation and conversion messages below are routed through the seam.
    --  A constraint violation is returned as a Validation_Failure whose
@@ -1107,17 +1144,17 @@ is
       end if;
    end Value_Count;
 
-   function Get_Value (Arg : Argument_Access) return String_Type is
+   function Get_Value (Arg : Argument_Access) return Aclida.UTF_8.UTF_8_String is
    begin
       if Arg.all in String_Argument'Class then
          declare
             A : String_Argument'Class renames String_Argument'Class (Arg.all);
          begin
             if Value_Vectors.Length (A.Typed_Values) > 0 then
-               return Value_Vectors.First_Element (A.Typed_Values);
+               return Value_Vectors.First_Text (A.Typed_Values);
             else
                return
-                 Value_Vectors.First_Element
+                 Value_Vectors.First_Text
                    (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg) then A.Default_Values else A.Typed_Values);
             end if;
          end;
@@ -1126,10 +1163,10 @@ is
             O : String_Option'Class renames String_Option'Class (Arg.all);
          begin
             if Value_Vectors.Length (O.Typed_Values) > 0 then
-               return Value_Vectors.First_Element (O.Typed_Values);
+               return Value_Vectors.First_Text (O.Typed_Values);
             else
                return
-                 Value_Vectors.First_Element
+                 Value_Vectors.First_Text
                    (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg) then O.Default_Values else O.Typed_Values);
             end if;
          end;
@@ -1138,10 +1175,10 @@ is
             V : String_Environment_Variable'Class renames String_Environment_Variable'Class (Arg.all);
          begin
             if Value_Vectors.Length (V.Typed_Values) > 0 then
-               return Value_Vectors.First_Element (V.Typed_Values);
+               return Value_Vectors.First_Text (V.Typed_Values);
             else
                return
-                 Value_Vectors.First_Element
+                 Value_Vectors.First_Text
                    (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg) then V.Default_Values else V.Typed_Values);
             end if;
          end;
@@ -1178,10 +1215,10 @@ is
       end if;
    end Get_Values;
 
-   function Get_Value_At (Arg : Argument_Access; Index : Positive) return String_Type is
+   function Get_Value_At (Arg : Argument_Access; Index : Positive) return Aclida.UTF_8.UTF_8_String is
       Values : constant Value_Vector := Get_Values (Arg);
    begin
-      return Value_Vectors.Element (Values, Index);
+      return Value_Vectors.Text_At (Values, Index);
    end Get_Value_At;
 
    ---------------------------------------------------------------------------
@@ -1375,6 +1412,12 @@ is
    procedure Add_Value_From_String
      (Arg : in out String_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
+      --  Ill-formed text is rejected before it is stored (ADR-0045 section 4).
+      if not Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Value)) then
+         Outcome :=
+           Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
+         return;
+      end if;
       --  Call parent to store string value in base class storage
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
       --  Store typed value (for strings, typed = raw)
@@ -1449,6 +1492,12 @@ is
    procedure Add_Value_From_String
      (Arg : in out String_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
+      --  Ill-formed text is rejected before it is stored (ADR-0045 section 4).
+      if not Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Value)) then
+         Outcome :=
+           Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
+         return;
+      end if;
       --  Call parent to store string value in base class storage
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
       --  Store typed value (for strings, typed = raw)
@@ -2572,6 +2621,12 @@ is
      (Arg : in out String_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
    begin
+      --  Ill-formed text is rejected before it is stored (ADR-0045 section 4).
+      if not Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Value)) then
+         Outcome :=
+           Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
+         return;
+      end if;
       Value_Vectors.Append (Arg.Typed_Values, Value);
       Outcome := Aclida.CLI.Types.Validation_Success;
    end Add_Value_From_String;
@@ -2954,8 +3009,8 @@ is
            Allow_Empty_Env     => Allow_Empty_Env);
       Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
    begin
-      for V of Implicit_Values loop
-         Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, V);
+      for I in 1 .. Natural (Value_Vectors.Length (Implicit_Values)) loop
+         Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Value_Vectors.Element (Implicit_Values, I));
       end loop;
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
@@ -3009,8 +3064,8 @@ is
            Defaults            => Defaults);
       Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
    begin
-      for V of Implicit_Values loop
-         Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, V);
+      for I in 1 .. Natural (Value_Vectors.Length (Implicit_Values)) loop
+         Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Value_Vectors.Element (Implicit_Values, I));
       end loop;
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;

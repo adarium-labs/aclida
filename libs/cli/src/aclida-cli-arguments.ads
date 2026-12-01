@@ -116,6 +116,8 @@
 
 with Ada.Assertions;
 with SPARK.Containers.Formal.Unbounded_Vectors;
+with Aclida.UTF_8;
+private with Aclida.UTF_8_Storage;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Completion;
@@ -1348,7 +1350,8 @@ package Aclida.CLI.Arguments is
    --  @param Argument_Instance Captured Argument_Access handle
    --  @return First parsed string value (empty string if none)
    --  @relation(FUNC-HCAA-002)
-   function Get_Value (Argument_Instance : Argument_Access) return String_Type;
+   function Get_Value (Argument_Instance : Argument_Access) return Aclida.UTF_8.UTF_8_String
+   with Post => Get_Value'Result'First = 1;
 
    --  Returns all values as a vector (for variadic arguments/options).
    --
@@ -1591,9 +1594,14 @@ private
    --  Argument Type - Private Part
    ---------------------------------------------------------------------------
 
+   --  Stored values of an argument (D-T2, A-T2-1): Stored_String, not String_Type.
+   package Stored_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors
+       (Index_Type => Positive, Element_Type => Aclida.UTF_8_Storage.Stored_String, "=" => Aclida.UTF_8_Storage."=");
+
    type Argument is new Abstract_Argument with record
       --  Stored string values
-      Values : String_Type_Vectors.Vector;
+      Values : Stored_Vectors.Vector;
    end record;
 
    --  Override abstract primitives for Argument

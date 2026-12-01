@@ -73,7 +73,10 @@
 
 with Ada.Containers;
 with Ada.Assertions;
+with Ada.Strings.Unbounded;
 with SPARK.Containers.Formal.Unbounded_Vectors;
+with Aclida.UTF_8;
+private with Aclida.CLI.Stored_String_Vectors;
 with Aclida.CLI.Arguments; use Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Occurrences;
@@ -107,15 +110,49 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  Value Vector Type
    ---------------------------------------------------------------------------
 
-   --  Vector of String_Type values for multi-value storage.
-   package Value_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
+   --  Vector of string values for multi-value storage (D-T2, A-T2-1). The
+   --  elements are kept as Stored_String; the operations below keep the
+   --  String_Type reading API of the callers, and Text_* return the UTF-8 text
+   --  with a proof of well-formedness (ADR-0045 section 4).
+   --  Typed string values (D-T2, A-T2-1): the elements are kept as Stored_String
+   --  (see the private part). The facade reads them as String_Type, or as UTF-8
+   --  text with a proof of well-formedness (Text_At, First_Text).
+   type Value_Vector is private;
 
-   subtype Value_Vector is Value_Vectors.Vector;
+   package Value_Vectors is
+
+      subtype Vector is Value_Vector;
+
+      function Empty_Vector return Value_Vector;
+
+      function Length (Container : Value_Vector) return Ada.Containers.Count_Type;
+
+      function Is_Empty (Container : Value_Vector) return Boolean;
+
+      function Element (Container : Value_Vector; Index : Positive) return String_Type
+      with Pre => Index <= Natural (Length (Container));
+
+      function First_Element (Container : Value_Vector) return String_Type
+      with Pre => not Is_Empty (Container);
+
+      function Extended_Index (Index : Positive) return Positive is (Index);
+
+      function Text_At (Container : Value_Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
+      with Pre => Index <= Natural (Length (Container)), Post => Text_At'Result'First = 1;
+
+      function First_Text (Container : Value_Vector) return Aclida.UTF_8.UTF_8_String
+      with Pre => not Is_Empty (Container), Post => First_Text'Result'First = 1;
+
+      procedure Append (Container : in out Value_Vector; Item : String_Type)
+      with Pre => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Item));
+
+      procedure Clear (Container : in out Value_Vector);
+
+   end Value_Vectors;
 
    --  No implicit value: the implicit-value list of an optional-value option
    --  whose bare occurrence binds nothing (ADR-0043 D16a).
-   No_Implicit_Values : constant Value_Vector := Value_Vectors.Empty_Vector;
+   No_Implicit_Values : constant Value_Vector;
 
    --  Word_Capture equality in the option factory preconditions.
    use type Aclida.CLI.Arity.Word_Capture_Mode;
@@ -836,8 +873,8 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --
    --  @param Arg Captured Argument_Access handle
    --  @return First stored string value
-   function Get_Value (Arg : Argument_Access) return String_Type
-   with Pre => Has_Value (Arg);
+   function Get_Value (Arg : Argument_Access) return Aclida.UTF_8.UTF_8_String
+   with Pre => Has_Value (Arg), Post => Get_Value'Result'First = 1;
 
    --  Returns all typed string values as a Value_Vector.
    --
@@ -855,8 +892,8 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @param Arg   Captured Argument_Access handle
    --  @param Index 1-based position (1 .. Value_Count)
    --  @return String value at the given position
-   function Get_Value_At (Arg : Argument_Access; Index : Positive) return String_Type
-   with Pre => Index <= Value_Count (Arg);
+   function Get_Value_At (Arg : Argument_Access; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   with Pre => Index <= Value_Count (Arg), Post => Get_Value_At'Result'First = 1;
 
    ---------------------------------------------------------------------------
    --  Built-In String Validation Operations                          @relation(FUNC-CS-005)
@@ -1202,6 +1239,12 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
 
 private
 
+   type Value_Vector is new Aclida.CLI.Stored_String_Vectors.Vector;
+
+   Empty_Value_Vector : constant Value_Vector := Value_Vector (Aclida.CLI.Stored_String_Vectors.Empty_Vector);
+
+   No_Implicit_Values : constant Value_Vector := Value_Vector (Aclida.CLI.Stored_String_Vectors.Empty_Vector);
+
    ---------------------------------------------------------------------------
    --  Built-In String Constraint Record
    ---------------------------------------------------------------------------
@@ -1230,9 +1273,9 @@ private
       Has_Required_Substring : Boolean := False;
 
       --  Allowed / forbidden value sets
-      Allowed_Values       : Value_Vector := Value_Vectors.Empty_Vector;
+      Allowed_Values       : Value_Vector := Empty_Value_Vector;
       Has_Allowed_Values   : Boolean := False;
-      Forbidden_Values     : Value_Vector := Value_Vectors.Empty_Vector;
+      Forbidden_Values     : Value_Vector := Empty_Value_Vector;
       Has_Forbidden_Values : Boolean := False;
    end record;
 
@@ -1250,9 +1293,9 @@ private
       Has_Required_Suffix      => False,
       Required_Substring       => Empty_String,
       Has_Required_Substring   => False,
-      Allowed_Values           => Value_Vectors.Empty_Vector,
+      Allowed_Values           => Empty_Value_Vector,
       Has_Allowed_Values       => False,
-      Forbidden_Values         => Value_Vectors.Empty_Vector,
+      Forbidden_Values         => Empty_Value_Vector,
       Has_Forbidden_Values     => False);
 
    ---------------------------------------------------------------------------
@@ -1291,8 +1334,8 @@ private
    ---------------------------------------------------------------------------
 
    type String_Argument is new Aclida.CLI.Arguments.Argument with record
-      Typed_Values   : Value_Vector := Value_Vectors.Empty_Vector;
-      Default_Values : Value_Vector := Value_Vectors.Empty_Vector;
+      Typed_Values   : Value_Vector := Empty_Value_Vector;
+      Default_Values : Value_Vector := Empty_Value_Vector;
       Constraints    : String_Constraint_Set := Default_String_Constraints;
       Validators     : Validator_List := Empty_Validators;
       Type_Validator : Type_Validator_Access := null;
@@ -1337,8 +1380,8 @@ private
    ---------------------------------------------------------------------------
 
    type String_Option is new Aclida.CLI.Arguments.Option with record
-      Typed_Values   : Value_Vector := Value_Vectors.Empty_Vector;
-      Default_Values : Value_Vector := Value_Vectors.Empty_Vector;
+      Typed_Values   : Value_Vector := Empty_Value_Vector;
+      Default_Values : Value_Vector := Empty_Value_Vector;
       Constraints    : String_Constraint_Set := Default_String_Constraints;
       Validators     : Validator_List := Empty_Validators;
       Type_Validator : Type_Validator_Access := null;
@@ -1383,8 +1426,8 @@ private
    ---------------------------------------------------------------------------
 
    type String_Environment_Variable is new Aclida.CLI.Arguments.Environment_Variable with record
-      Typed_Values   : Value_Vector := Value_Vectors.Empty_Vector;
-      Default_Values : Value_Vector := Value_Vectors.Empty_Vector;
+      Typed_Values   : Value_Vector := Empty_Value_Vector;
+      Default_Values : Value_Vector := Empty_Value_Vector;
       Constraints    : String_Constraint_Set := Default_String_Constraints;
       Validators     : Validator_List := Empty_Validators;
       Type_Validator : Type_Validator_Access := null;

@@ -653,14 +653,27 @@ is
    --  the diagnostic, else the usage-error code of the root.  A warning
    --  changes nothing else.
    --  @relation(FUNC-DIAG-009)
+   --  The two Off subprograms sit in a nested non-primitive package and are
+   --  re-exported by renaming (GNAT 16.1.0 expansion defect, A-T2-4).
+   package Diagnostic_Reports
+     with SPARK_Mode => Off
+   is
+
+      procedure Report (Ctx : in out Execution_Context; D : Aclida.CLI.Diagnostics.Diagnostic);
+
+      procedure Report_Error
+        (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type);
+
+   end Diagnostic_Reports;
+
    procedure Report (Ctx : in out Execution_Context; D : Aclida.CLI.Diagnostics.Diagnostic)
-   with SPARK_Mode => Off;
+   renames Diagnostic_Reports.Report;
 
    --  Report an error with Message and one primary span on Handle.
    --  @relation(FUNC-DIAG-009)
    procedure Report_Error
      (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type)
-   with SPARK_Mode => Off;
+   renames Diagnostic_Reports.Report_Error;
 
 private
 
