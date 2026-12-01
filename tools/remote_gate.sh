@@ -22,14 +22,24 @@
 #              The whole host preparation holds flock on /tmp/aclida-shared-clone.lock
 #              (REMOTE_GATE_SHARED_LOCK; waits REMOTE_GATE_LOCK_WAIT seconds, then exit 3).
 #              Per slug, the run takes a reservation ~/remote-gate/<slug>/.owner (run id, commit).
-#              A second run on the same slug is refused (exit 3, nothing touched) while the
-#              owner heartbeats within REMOTE_GATE_RESERVE_TTL seconds (default 600). --resume on
-#              the same commit takes the reservation over. It is released at the end of a run
-#              that reaches its report; a run lost by SSH expires after the TTL.
+#              Liveness is decided on the host, by the detached runners: a runner of the slug is
+#              alive when its pid file names a live process whose command line holds
+#              ~/remote-gate/<slug>/<step>.runner (the command-line check guards against pid reuse).
+#              While a runner of the slug is alive the reservation is LIVE, whatever the TTL:
+#              a run without --resume is refused (exit 3, names the owner run, the commit and the
+#              live step); --resume on the SAME commit takes it over without resetting the worktree
+#              and without clearing any step state (it then waits for the live step); --resume on
+#              another commit is refused (exit 3). With no runner alive, the owner is a local poller:
+#              a second run is refused (exit 3, nothing touched) while it heartbeats within
+#              REMOTE_GATE_RESERVE_TTL seconds (default 600), --resume on the same commit takes it
+#              over, and past the TTL the reservation is taken over (the reset is safe then).
+#              The reservation is released by the end of a run, and by the exit trap (EXIT, INT,
+#              TERM, HUP) only if no runner of the slug is alive; otherwise it is kept and the exact
+#              --resume command line is printed. The trap never kills a detached step.
 #   3. steps   each step is launched DETACHED on the host (setsid; pid in <step>.pid). It writes
 #              ~/remote-gate/<slug>/<step>.log, then .meta (start, end, head), then .rc (exit
 #              code). This script polls the .rc every REMOTE_GATE_POLL_SECONDS (default 20).
-#              An SSH drop does not kill a step: rerun with --resume to pick results up.
+#              An SSH drop or Ctrl-C does not kill a step: rerun with --resume to pick results up.
 #              Heavy steps run under flock /tmp/aclida-heavy.lock (one heavy job per host).
 #              Steps run one after another; a failing step is recorded and the next one runs.
 #   4. report  table: step | RC | duration | host | tested HEAD (HEAD read on the host worktree).
@@ -38,9 +48,9 @@
 # Options
 #   --dry-run  print the plan (push targets, worktree, sibling pins, commands). No ssh, no push.
 #   --resume   a step whose .rc matches the commit is reused, not re-run; a step still running
-#              (pid alive) is waited for; any other step runs. Without --resume, the stale
-#              .rc/.meta of the requested steps are removed first, and a step still running
-#              makes the run fail with exit 3.
+#              (runner alive) is waited for; any other step runs. Without --resume, the stale
+#              .rc/.meta of the requested steps are removed first, and a runner still alive on the
+#              slug makes the run fail with exit 3 (before anything is reset or cleared).
 #
 # Exit codes
 #   0  every step RC 0
@@ -82,8 +92,9 @@
 #   REMOTE_GATE_SHARED_LOCK      host lock for the shared-clone preparation (default:
 #                                /tmp/aclida-shared-clone.lock)
 #   REMOTE_GATE_LOCK_WAIT        seconds to wait for that lock (default: 300)
-#   REMOTE_GATE_RESERVE_TTL      seconds without a heartbeat before a slug reservation expires
-#                                (default: 600; keep it above the poll interval)
+#   REMOTE_GATE_RESERVE_TTL      seconds without a heartbeat before a slug reservation expires,
+#                                when no runner of the slug is alive (default: 600; keep it above
+#                                the poll interval)
 #   REMOTE_GATE_HEAVY_LOCK       lock file on the host for heavy steps (default:
 #                                /tmp/aclida-heavy.lock, shared with the other heavy jobs)
 #   REMOTE_GATE_STEP_TABLE       TEST ONLY: a file of lines name|heavy|ARGNAME|command that
@@ -94,7 +105,8 @@
 # ~/remote-gate/<slug>/ (<step>.log .rc .meta .pid .runner). Each remote command exports
 # ~/.alire/bin and ~/.local/bin on PATH, because non-login SSH shells do not have them.
 #
-# Ctrl-C stops only the local wait. Detached steps keep running; rerun with --resume.
+# Ctrl-C stops only the local wait. Detached steps keep running (the reservation stays while one
+# runs); rerun with --resume.
 
 set -euo pipefail
 
@@ -107,7 +119,7 @@ LOCK_WAIT=${REMOTE_GATE_LOCK_WAIT:-300}
 RESERVE_TTL=${REMOTE_GATE_RESERVE_TTL:-600}
 # Preset `closing`: the full project closing line, in this order (given alone).
 CLOSING_STEPS=(build-dev build-release all-backends e2e-all prove prove-diff flow coverage reqs pot dco pre-review:BASE=main)
-SSH_OPTS=(-o BatchMode=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=6)
+SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=6)
 # The remote shell expands $HOME and $PATH, so the single quotes are intended.
 # shellcheck disable=SC2016
 REMOTE_PATH_CMD='export PATH="$HOME/.alire/bin:$HOME/.local/bin:$PATH"'
@@ -226,12 +238,53 @@ fi
 EOF
 }
 
+# Assignment of the host state directory, evaluated on the host ($HOME and $SLUG expand there).
+host_dir_line() {
+   # shellcheck disable=SC2016
+   printf 'D="$HOME/remote-gate/$SLUG"\n'
+}
+
+# Host-side liveness of a detached runner (shell function text, needs $D = ~/remote-gate/<slug>).
+# A runner is alive when its pid file names a live process whose command line holds the path
+# "$D/<step>.runner" (launched as `setsid bash $D/<step>.runner`). The command-line check guards
+# against pid reuse: a recycled pid that belongs to another program is not our runner.
+liveness_lib() {
+   cat <<'EOF'
+runner_alive() { # $1: step
+  local pid cmd
+  [ -f "$D/$1.pid" ] || return 1
+  pid=$(cat "$D/$1.pid" 2>/dev/null) || return 1
+  [[ "$pid" =~ ^[0-9]+$ ]] || return 1
+  kill -0 "$pid" 2>/dev/null || return 1
+  if [ -r "/proc/$pid/cmdline" ]; then
+    cmd=$(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null) || return 1
+  else
+    cmd=$(ps -p "$pid" -o args= 2>/dev/null) || return 1
+  fi
+  case "$cmd" in *"$D/$1.runner"*) return 0 ;; *) return 1 ;; esac
+}
+# Prints the first step of the slug whose runner is alive; non-zero when none is.
+live_runner_step() {
+  local pf s
+  for pf in "$D"/*.pid; do
+    [ -f "$pf" ] || continue
+    s=$(basename "$pf" .pid)
+    if runner_alive "$s"; then printf '%s' "$s"; return 0; fi
+  done
+  return 1
+}
+EOF
+}
+
 # State of one step, read on the host: "running", "lost", or "done <rc> <head> <start> <end>".
 state_script() { # $1: step
    printf 'STEP=%q\nSLUG=%q\nRUN_ID=%q\n' "$1" "$SLUG" "$RUN_ID"
    cat <<'EOF'
 D="$HOME/remote-gate/$SLUG"
-# heartbeat: keep this run's reservation alive while it polls
+EOF
+   liveness_lib
+   cat <<'EOF'
+# state poll: heartbeat, keeps this run's reservation fresh while it polls
 if grep -qx "run=$RUN_ID" "$D/.owner" 2>/dev/null; then touch "$D/.owner"; fi
 if [ -f "$D/$STEP.rc" ]; then
   # sed fails when .meta is missing; the empty fields then make the result not match the commit.
@@ -239,7 +292,7 @@ if [ -f "$D/$STEP.rc" ]; then
   start=$(sed -n 's/^start=//p' "$D/$STEP.meta" 2>/dev/null)
   end=$(sed -n 's/^end=//p' "$D/$STEP.meta" 2>/dev/null)
   printf 'done %s %s %s %s\n' "$(cat "$D/$STEP.rc")" "${head:-?}" "${start:-0}" "${end:-0}"
-elif [ -f "$D/$STEP.pid" ] && kill -0 "$(cat "$D/$STEP.pid")" 2>/dev/null; then
+elif runner_alive "$STEP"; then
   echo running
 else
   echo lost
@@ -281,23 +334,38 @@ launch_script() { # $1: step  $2: runner text
    local runner_b64
    runner_b64=$(printf '%s\n' "$2" | base64 | tr -d '\n')
    printf 'SLUG=%q\nSTEP=%q\nRUNNER_B64=%q\n' "$SLUG" "$1" "$runner_b64"
+   host_dir_line
+   liveness_lib
    cat <<'EOF'
 set -euo pipefail
-D="$HOME/remote-gate/$SLUG"
 mkdir -p "$D"
 printf '%s' "$RUNNER_B64" | base64 -d > "$D/$STEP.runner"
 rm -f "$D/$STEP.rc" "$D/$STEP.meta"
 setsid bash "$D/$STEP.runner" </dev/null >/dev/null 2>&1 &
 echo "$!" > "$D/$STEP.pid"
+# Return once the runner shows its own command line (or already finished), so the next poll
+# cannot read a half-started process as lost.
+for _ in $(seq 50); do
+  runner_alive "$STEP" && break
+  [ -f "$D/$STEP.rc" ] && break
+  sleep 0.1
+done
 EOF
 }
 
-# Releases this run's reservation of the slug (only if it still holds it).
+# Guarded release of this run's reservation of the slug. Prints "notours" (not the owner),
+# "kept <step>" (a runner of the slug is still alive on the host: nothing is released) or
+# "released". Never touches a runner.
 release_script() {
    printf 'SLUG=%q\nRUN_ID=%q\n' "$SLUG" "$RUN_ID"
+   host_dir_line
+   liveness_lib
    cat <<'EOF'
-D="$HOME/remote-gate/$SLUG"
-if grep -qx "run=$RUN_ID" "$D/.owner" 2>/dev/null; then rm -f "$D/.owner"; fi
+# guarded release: only when no runner of the slug is alive
+if ! grep -qx "run=$RUN_ID" "$D/.owner" 2>/dev/null; then echo notours
+elif live=$(live_runner_step); then echo "kept $live"
+else rm -f "$D/.owner"; echo released
+fi
 EOF
 }
 
@@ -310,12 +378,14 @@ prepare_script() {
    printf 'pins=('
    for i in "${!PIN_NAMES[@]}"; do printf ' %q' "${PIN_NAMES[$i]} ${PIN_SHAS[$i]}"; done
    printf ' )\n'
+   host_dir_line
+   liveness_lib
    cat <<'EOF'
 set -euo pipefail
 die() { echo "remote-gate: $*" >&2; exit 3; }
 SHARED="$HOME/workspaces/aclida-next"
 WT="$HOME/workspaces/aclida-$SLUG"
-STATE="$HOME/remote-gate/$SLUG"
+STATE=$D
 
 [ -d "$SHARED/.git" ] || die "shared clone missing: $SHARED (see AGENTS.md, Remote hosts)"
 
@@ -325,11 +395,28 @@ mkdir -p "$STATE"
 exec 9>"$LOCK_FILE" || die "cannot open $LOCK_FILE"
 flock -w "$LOCK_WAIT" 9 || die "shared clone busy: $LOCK_FILE held for ${LOCK_WAIT}s by another gate run on this host"
 
-# Reservation of the slug: refuse while another run holds it live (heartbeat within TTL).
+# Reservation of the slug. A runner of the slug that is alive on the host decides first, whatever
+# the owner file or its age say: the worktree must not be reset under a running step.
 OWNER="$STATE/.owner"
+o_run=unknown
+o_sha=""
 if [ -f "$OWNER" ]; then
   o_run=$(sed -n 's/^run=//p' "$OWNER")
   o_sha=$(sed -n 's/^sha=//p' "$OWNER")
+fi
+KEEP_WT=0
+if live_step=$(live_runner_step); then
+  live_sha=$(git -C "$WT" rev-parse HEAD 2>/dev/null) || live_sha=$o_sha
+  if [ "$RESUME" = 1 ] && [ "$live_sha" = "$SHA" ]; then
+    echo "remote-gate: taking over the reservation of run $o_run (same commit, --resume): step $live_step is still running, worktree and step state kept"
+    KEEP_WT=1
+  elif [ "$RESUME" = 1 ]; then
+    die "slug $SLUG is busy: run $o_run holds it for ${live_sha:0:12} (step $live_step still running on the host); --resume only takes over the same commit, wait for that step"
+  else
+    die "slug $SLUG is busy: run $o_run holds it for ${live_sha:0:12} (step $live_step still running on the host); wait for it, or rerun with --resume on the same commit"
+  fi
+elif [ -f "$OWNER" ]; then
+  # No runner alive: the owner is a local poller that is alive (heartbeat within the TTL) or gone.
   mtime=$(stat -c %Y "$OWNER" 2>/dev/null) || mtime=0
   age=$(( $(date +%s) - mtime ))
   if [ "$age" -lt "$RESERVE_TTL" ] && [ "$o_run" != "$RUN_ID" ]; then
@@ -373,8 +460,12 @@ if [ -e "$WT" ]; then
   wt_common=$(cd "$WT" 2>/dev/null && cd "$(git rev-parse --git-common-dir)" && pwd -P) || wt_common=""
   sh_common=$(cd "$SHARED/.git" && pwd -P)
   [ -n "$wt_common" ] && [ "$wt_common" = "$sh_common" ] || die "$WT exists but is not a worktree of $SHARED"
-  git -C "$WT" reset -q --hard "$SHA" || die "reset of $WT to ${SHA:0:12} failed"
-  echo "remote-gate: reused worktree $WT"
+  if [ "$KEEP_WT" = 1 ]; then
+    echo "remote-gate: kept worktree $WT (a step is running on it)"
+  else
+    git -C "$WT" reset -q --hard "$SHA" || die "reset of $WT to ${SHA:0:12} failed"
+    echo "remote-gate: reused worktree $WT"
+  fi
 else
   git -C "$SHARED" worktree add -q --detach "$WT" "$SHA" || die "git worktree add $WT failed"
   echo "remote-gate: created worktree $WT"
@@ -395,12 +486,10 @@ if [ ! -e "$WT/.proof-cache" ] && [ -d "$SHARED/.proof-cache" ]; then
   echo "remote-gate: seeded .proof-cache from the shared clone"
 fi
 
-# 6. step state: refuse a live step without --resume, clear stale results with it
+# 6. step state: without --resume, clear the stale results of the requested steps (no runner of
+#    the slug is alive here: a live one was refused above)
 mkdir -p "$STATE"
 for s in "${steps[@]}"; do
-  if [ -f "$STATE/$s.pid" ] && kill -0 "$(cat "$STATE/$s.pid")" 2>/dev/null; then
-    [ "$RESUME" = 1 ] || die "step $s is still running on the host (pid $(cat "$STATE/$s.pid")); rerun with --resume to wait for it"
-  fi
   [ "$RESUME" = 1 ] || rm -f "$STATE/$s.rc" "$STATE/$s.meta"
 done
 printf 'run=%s\nsha=%s\nstarted=%s\n' "$RUN_ID" "$SHA" "$(date +%s)" > "$OWNER.tmp"
@@ -480,6 +569,39 @@ run_step() { # $1: step  $2: command  $3: heavy
    record "$step" "$rc" "$((end - start))s" "${head:0:12}"
 }
 
+# The exact command line that picks the run up again.
+resume_command() {
+   local c s
+   c=$(printf 'tools/remote_gate.sh --resume %q %q' "$HOST" "$REF")
+   for s in "${ARG_STEPS[@]}"; do c+=$(printf ' %q' "$s"); done
+   printf '%s' "$c"
+}
+
+# Releases the reservation unless a runner of the slug is still alive on the host. Used at the
+# end of a run and by the exit trap. Never kills a runner: a live step keeps the reservation.
+RESERVED=0
+finish_reservation() {
+   local out
+   RESERVED=0
+   if out=$(remote_bash "$(release_script)"); then
+      case "$out" in
+         kept\ *)
+            echo "remote-gate: reservation of $SLUG kept: step ${out#kept } is still running on $HOST (never killed)" >&2
+            echo "remote-gate: pick the results up with: $(resume_command)" >&2 ;;
+      esac
+   else
+      echo "remote-gate: warning: $HOST unreachable, reservation of $SLUG not released; steps may still be running there" >&2
+      echo "remote-gate: pick the results up with: $(resume_command)" >&2
+   fi
+}
+
+on_exit() {
+   local rc=$?
+   trap - EXIT INT TERM HUP
+   if [ "$RESERVED" = 1 ]; then finish_reservation; fi
+   exit "$rc"
+}
+
 print_table() {
    printf '%-14s | %4s | %8s | %-22s | %s\n' step RC duration host "tested HEAD"
    local i
@@ -503,7 +625,7 @@ print_plan() {
    echo "worktree:      ~/workspaces/aclida-$SLUG at ${SHA:0:12} (created, or reused with reset --hard)"
    echo "lock files:    missing alire.lock copied from the shared clone; .proof-cache seeded when absent"
    echo "shared lock:   $SHARED_LOCK held for the whole host preparation (waits ${LOCK_WAIT}s)"
-   echo "reservation:   ~/remote-gate/$SLUG/.owner, refused while another live run holds it (TTL ${RESERVE_TTL}s)"
+   echo "reservation:   ~/remote-gate/$SLUG/.owner, refused while a runner of the slug is alive on the host, or another run heartbeats (TTL ${RESERVE_TTL}s)"
    echo "siblings (read-only check against the commit's tools/ci/siblings.txt, mismatch = exit 3):"
    for i in "${!PIN_NAMES[@]}"; do
       printf '  %-14s %s\n' "${PIN_NAMES[$i]}" "${PIN_SHAS[$i]}"
@@ -542,6 +664,7 @@ MODE=""
 BRANCH=""
 SLUG=""
 URL=""
+ARG_STEPS=()
 
 main() {
    while [ $# -gt 0 ]; do
@@ -558,6 +681,7 @@ main() {
    HOST=$1
    REF=$2
    shift 2
+   ARG_STEPS=("$@")
 
    [[ "$HOST" =~ ^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+$ ]] || die_usage "host must be user@host, got '$HOST'"
 
@@ -610,6 +734,13 @@ main() {
 
    # 2. host preparation (ff, siblings, worktree)
    remote_bash "$(prepare_script)" >&2 || die "host preparation failed on $HOST (see the message above)"
+   # From here on the slug is reserved. Whatever ends this run (Ctrl-C, ssh exhausted, error), the
+   # trap releases it only if no step of the slug is still running on the host.
+   RESERVED=1
+   trap on_exit EXIT
+   trap 'exit 130' INT
+   trap 'exit 143' TERM
+   trap 'exit 129' HUP
 
    # 3. steps, one after another
    local i
@@ -619,9 +750,7 @@ main() {
 
    # 4. report
    print_table
-   # Explicit warning, not a silent failure: an unreleased reservation expires after RESERVE_TTL.
-   remote_bash "$(release_script)" >&2 \
-      || echo "remote-gate: warning: could not release the reservation of $SLUG on $HOST; it expires after ${RESERVE_TTL}s" >&2
+   finish_reservation
    local failed=0
    for i in "${!R_STEP[@]}"; do
       [ "${R_RC[$i]}" = 0 ] || failed=$((failed + 1))

@@ -12,7 +12,20 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 SCRIPT=$HERE/remote_gate.sh
 T=$(mktemp -d "${TMPDIR:-/tmp}/remote-gate-test.XXXXXX")
-cleanup() { rm -rf "$T"; }
+LIVE_PID=""
+SPARE_PID=""
+stop_live() { # kills the fixture runner and the spare process, if any (test fixtures only)
+   local p
+   for p in "$LIVE_PID" "$SPARE_PID"; do
+      [ -n "$p" ] || continue
+      pkill -P "$p" 2>/dev/null || true
+      kill "$p" 2>/dev/null || true
+      wait "$p" 2>/dev/null || true
+   done
+   LIVE_PID=""
+   SPARE_PID=""
+}
+cleanup() { stop_live; rm -rf "$T"; }
 trap cleanup EXIT
 
 FIX=$T/home
@@ -24,6 +37,7 @@ CASES=0
 
 export FIXTURE_HOME=$FIX
 export SSH_SHIM_LOG=$T/ssh.log
+export SSH_SHIM_FAIL=$T/ssh.fail
 export REMOTE_GATE_SSH=$T/bin/ssh
 export REMOTE_GATE_POLL_SECONDS=0.2
 export REMOTE_GATE_STEP_TABLE=$T/steps.table
@@ -67,9 +81,14 @@ mkdir -p "$T/bin" "$FIX/workspaces" "$DEV"
 : >"$SSH_SHIM_LOG"
 cat >"$T/bin/ssh" <<'EOF'
 #!/usr/bin/env bash
-# ssh stand-in for the self-test: logs the call, runs the last argument locally with bash
+# ssh stand-in for the self-test: logs the call, runs the last argument locally with bash.
+# While $SSH_SHIM_FAIL exists, a call whose script contains one of its lines fails like a dead link.
 printf '%s\n' "$*" >>"$SSH_SHIM_LOG"
 for last; do :; done
+if [ -s "$SSH_SHIM_FAIL" ]; then
+   dec=$(sed -n "s/.*printf '%s' '\([^']*\)'.*/\1/p" <<<"$last" | base64 -d 2>/dev/null || true)
+   if grep -qF -f "$SSH_SHIM_FAIL" <<<"$dec"; then exit 255; fi
+fi
 HOME="$FIXTURE_HOME" exec bash -c "$last"
 EOF
 chmod +x "$T/bin/ssh"
@@ -80,7 +99,11 @@ ok-step|no||true
 bad-step|no||exit 3
 count-step|no||echo run >> "$FIXTURE_HOME/count.txt"
 pre-review|yes|BASE|echo pre-review-stub
+live-step|no||true
 EOF
+# hold-step: raises the poll failure, then keeps running; flash-step: ends right after it
+printf 'hold-step|no||printf "state poll\\n" > %s; sleep 4\n' "$SSH_SHIM_FAIL" >>"$T/steps.table"
+printf 'flash-step|no||sleep 1; printf "state poll\\n" > %s\n' "$SSH_SHIM_FAIL" >>"$T/steps.table"
 
 for n in umwi termicap; do
    mkdir -p "$FIX/workspaces/$n"
@@ -263,6 +286,108 @@ printf 'run=other-run\nsha=%s\nstarted=0\n' "$CUR" >"$OWN"
 gate --resume tester@fakehost tools/remote-gate build-dev
 check "live reservation, --resume on the same commit: taken over, exit 0" [ "$RC" -eq 0 ]
 check "--resume takeover: released at the end" [ ! -e "$OWN" ]
+
+# ---------------------------------------------------------------------------
+# Case 8d (F1, round 3): a runner alive on the host keeps the slug reserved whatever the TTL
+# ---------------------------------------------------------------------------
+SD=$FIX/remote-gate/tools-remote-gate
+start_live() { # $1: seconds the fixture runner lives; the owner file is stale by TTL
+   cat >"$SD/live-step.runner" <<EOS
+sleep $1
+printf 'start=1\nend=2\nhead=%s\n' '$CUR' > '$SD/live-step.meta'
+echo 0 > '$SD/live-step.rc'
+rm -f '$SD/live-step.pid'
+EOS
+   rm -f "$SD/live-step.rc" "$SD/live-step.meta"
+   bash "$SD/live-step.runner" </dev/null >/dev/null 2>&1 &
+   LIVE_PID=$!
+   echo "$LIVE_PID" >"$SD/live-step.pid"
+   printf 'run=other-run\nsha=%s\nstarted=0\n' "$CUR" >"$OWN"
+   touch -d '2 hours ago' "$OWN"
+}
+echo dirty >>"$WT/a.txt"   # a reset --hard would revert this tracked change
+rc_before=$(cat "$SD/build-dev.rc")
+
+start_live 6
+gate tester@fakehost tools/remote-gate build-dev
+check "live runner, stale owner, no --resume: exit 3" [ "$RC" -eq 3 ]
+check "live runner: message names owner run, commit and live step" \
+   grep -q "run other-run holds it for ${CUR:0:12} (step live-step still running" "$T/err"
+check "live runner: worktree not reset" grep -qx dirty "$WT/a.txt"
+check "live runner: worktree HEAD unchanged" [ "$(git -C "$WT" rev-parse HEAD)" = "$CUR" ]
+check "live runner: step state untouched" [ "$(cat "$SD/build-dev.rc")" = "$rc_before" ]
+check "live runner: owner kept" grep -qx 'run=other-run' "$OWN"
+check "live runner: pid file kept, runner alive" kill -0 "$LIVE_PID"
+
+gate --resume tester@fakehost tools/remote-gate live-step
+check "live runner, --resume same commit: exit per the step RC (0)" [ "$RC" -eq 0 ]
+check "--resume same commit: takeover announced" grep -q "taking over the reservation of run other-run" "$T/err"
+check "--resume same commit: worktree kept, no reset" grep -qx dirty "$WT/a.txt"
+check "--resume same commit: waited for the live step" grep -q "live-step is still running on the host; waiting" "$T/err"
+check "--resume same commit: table row" has_row live-step 0 tester@fakehost "${CUR:0:12}"
+check "--resume same commit: released at the end" [ ! -e "$OWN" ]
+stop_live
+git -C "$WT" checkout -q -- a.txt
+
+git -C "$DEV" checkout -q tools/remote-gate
+echo d >"$DEV/d.txt"
+git -C "$DEV" add -A
+git -C "$DEV" commit -q -m "feat: d"
+C4=$(git -C "$DEV" rev-parse HEAD)
+git -C "$DEV" checkout -q main
+start_live 30
+gate --resume tester@fakehost tools/remote-gate build-dev
+check "live runner, --resume on another commit: exit 3" [ "$RC" -eq 3 ]
+check "--resume on another commit: message" grep -q "only takes over the same commit" "$T/err"
+check "--resume on another commit: worktree not moved" [ "$(git -C "$WT" rev-parse HEAD)" = "$CUR" ]
+check "--resume on another commit: owner kept" grep -qx 'run=other-run' "$OWN"
+stop_live
+
+# the runner is dead now (its pid file is left behind): stale by TTL, takeover and reset are safe
+check "dead pid left behind: pid file still there" [ -f "$SD/live-step.pid" ]
+touch -d '2 hours ago' "$OWN"
+gate tester@fakehost tools/remote-gate build-dev
+check "stale TTL + dead pid: taken over, exit 0" [ "$RC" -eq 0 ]
+check "stale TTL + dead pid: worktree reset to the new commit" [ "$(git -C "$WT" rev-parse HEAD)" = "$C4" ]
+CUR=$C4
+
+# pid reuse guard: the pid file names a live process that is not our runner
+sleep 300 &
+SPARE_PID=$!
+echo "$SPARE_PID" >"$SD/live-step.pid"
+printf 'run=other-run\nsha=%s\nstarted=0\n' "$CUR" >"$OWN"
+touch -d '2 hours ago' "$OWN"
+gate tester@fakehost tools/remote-gate build-dev
+check "pid of another program (reuse guard): not a live runner, taken over, exit 0" [ "$RC" -eq 0 ]
+check "pid reuse guard: the other program was not touched" kill -0 "$SPARE_PID"
+stop_live
+rm -f "$SD/live-step.pid"
+
+# ---------------------------------------------------------------------------
+# Case 8e: the exit trap keeps the reservation while a step runs, releases it otherwise
+# ---------------------------------------------------------------------------
+rm -f "$SSH_SHIM_FAIL"
+REMOTE_GATE_MAX_POLL_FAILS=3 gate tester@fakehost tools/remote-gate hold-step
+rm -f "$SSH_SHIM_FAIL"
+check "trap, step alive: polling gave up, exit 3" [ "$RC" -eq 3 ]
+check "trap, step alive: reservation kept" grep -qx 'run=.*' "$OWN"
+check "trap, step alive: kept message" grep -q "reservation of tools-remote-gate kept: step hold-step is still running" "$T/err"
+check "trap, step alive: resume command printed" \
+   grep -qF "tools/remote_gate.sh --resume tester@fakehost tools/remote-gate hold-step" "$T/err"
+check "trap, step alive: step not killed" [ -f "$SD/hold-step.pid" ]
+gate tester@fakehost tools/remote-gate hold-step
+check "trap, step alive: a new run without --resume is refused (exit 3)" [ "$RC" -eq 3 ]
+check "trap, step alive: refusal names the live step" grep -q "step hold-step still running" "$T/err"
+gate --resume tester@fakehost tools/remote-gate hold-step
+check "trap, step alive: --resume picks the result up, exit 0" [ "$RC" -eq 0 ]
+check "trap, step alive: released after the resume" [ ! -e "$OWN" ]
+
+REMOTE_GATE_MAX_POLL_FAILS=3 gate tester@fakehost tools/remote-gate flash-step
+rm -f "$SSH_SHIM_FAIL"
+check "trap, no step alive: polling gave up, exit 3" [ "$RC" -eq 3 ]
+check "trap, no step alive: reservation released" [ ! -e "$OWN" ]
+no_resume_hint() { ! grep -q "pick the results up with" "$T/err"; }
+check "trap, no step alive: no resume hint" no_resume_hint
 
 # ---------------------------------------------------------------------------
 # Case 8c (F2): the shared-clone lock serialises preparations; two slugs both prepare
