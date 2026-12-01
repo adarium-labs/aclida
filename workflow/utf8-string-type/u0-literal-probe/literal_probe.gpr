@@ -1,0 +1,27 @@
+--  Proof-only probe: measures client-literal provability of
+--  Aclida.UTF_8.UTF_8_String (lot utf8-string-type U0). Not built by any gate.
+
+with "aclida_common";
+
+project Literal_Probe is
+
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj";
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa", "-gnatwe");
+   end Compiler;
+
+   package Prove is
+      --  The proof switches of libs/common/aclida_common.gpr, unchanged.
+      for Proof_Switches ("Ada") use
+        ("--level=2",
+         "--steps=11200",
+         "--timeout=0",
+         "--ce-steps=2000",
+         "--prover=cvc5,z3",
+         "--warnings=continue");
+   end Prove;
+
+end Literal_Probe;

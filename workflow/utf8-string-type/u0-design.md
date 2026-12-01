@@ -1,0 +1,119 @@
+# utf8-string-type U0 — design note: what T1 built, and the coder packets T2–T5
+
+Lot: `utf8-string-type`, sub-lot U0 (phase 2 prototype of ADR-0045). Branch `feat/utf8-u0-prototype`, base
+`ed260ed0`. Measurements: [`u0-measurements.md`](u0-measurements.md). Plan row: `migration-plan.md` § 2, U0.
+
+## 1. What T1 built (libs/common only)
+
+| Unit | File | Role | Proof (GNATprove 16.1.0, project switches) |
+|---|---|---|---|
+| `Aclida.UTF_8` | `libs/common/src/aclida-utf_8.ad[sb]` | `Octet_At`, `Sequence_Width_At` (Table 3-7, nine rows), `Is_Covered`, `Is_Well_Formed`, `subtype UTF_8_String is String with Dynamic_Predicate => Is_Well_Formed (UTF_8_String)`, ghost `Lemma_Concatenation`, ghost `Lemma_Equal_Content`; private ghost helpers `Lemma_Same_Width`, `Lemma_Covered_Inside`, `Lemma_Covered_Transfer`, `Lemma_Next_Sequence` | see `u0-measurements.md` § 2 |
+| `Aclida.UTF_8_Storage` (private child of `Aclida`) | `libs/common/src/aclida-utf_8_storage.ad[sb]` | `Stored_String` private, full view `Unbounded_String`, `Type_Invariant => Is_Well_Formed (To_String (Bytes))`, DIC `Length = 0`; `Length`, `Value` (`'First = 1`), `To_Stored`, `Append` | idem |
+| `Aclida.UTF_8.SPARKlib_Bridge` (private child) | `libs/common/src/aclida-utf_8-sparklib_bridge.ad[sb]` | `Lemma_Equivalent_To_SPARKlib (S) with Ghost => Static, Post => Is_Well_Formed (S) = Is_Valid_UTF_8 (S)`, proved in **both directions from SPARKlib's public contracts only** (cursor walk `First`/`Has_Element`/`Next`; `Validate` for the converse) — no extra exposure of `Is_Valid_UTF_8` was needed | idem |
+| `Aclida.UTF_8.Vendored_SPARKlib[.Unicode[.Models,.UTF_8]]` | `libs/common/src/aclida-utf_8-vendored_sparklib*.ad[sb]` + `.patch` + `.README.md` | SPARKlib master `82358bd0`, renamed, private, minimal (4 units); patch = rename + `Body_Mode` → `On` + 2 listed extras | idem |
+
+Tests: `libs/common/tests/src/aclida_utf_8_tests.ad[sb]` (11 routines, predicate and every invalid-octet class of
+`requirements-changes.md` § 4.5), `aclida-utf_8_storage_tests.ad[sb]` (3 routines; a child of `Aclida` because the
+storage package is private).
+
+Probe (not a gate): `workflow/utf8-string-type/u0-literal-probe/` (proof-only Alire crate, pins `libs/common`). It
+lives with the run state because no `gmake prove-unit` crate exists yet for client code; T5 moves the client unit
+into a proved crate once `llr_39_nfr.<n1>` has an id (that LLR names `gmake prove-unit` as its verification).
+
+### 1.1 Deviations from ADR-0045 § 2–§ 3 (to fold into the ADR at U0 closure)
+
+1. `Lemma_Concatenation` precondition is `(if Left'Length > 0 then Right'Length <= Positive'Last - Left'Last)`, not
+   `Left'Length <= Natural'Last - Right'Length`. The ADR's form does not imply the range check of `Left & Right` when
+   `Left'First > 1` (RM 4.5.3: the result starts at `Left'First`); GNATprove reported it ("range check might fail,
+   cannot prove upper bound for Left & Right"). Both forms are equal for `Left'First = 1`, which every Aclida result
+   has.
+2. New public ghost lemma `Lemma_Equal_Content (Left, Right : String)`: `Pre => Left = Right`, `Post =>
+   Is_Well_Formed (Left) = Is_Well_Formed (Right)`. Needed because Ada `=` on `String` ignores bounds and the prover
+   does not carry the quantified predicate across it unaided (the storage invariant after `To_Unbounded_String` /
+   `Append` failed without it). Clients need it for the same reason.
+3. `Sequence_Width_At` keeps SPARKlib's second postcondition conjunct (`if Result > 0 then Result <= S'Length -
+   Offset`), as in SPARKlib.
+4. `Lemma_Equivalent_To_SPARKlib` is `Ghost => Static` (not plain `Ghost`): its proof names SPARKlib's
+   `Is_Valid_Cursor`, a `Static` ghost function, in loop invariants.
+5. **GNAT 16.1.0 crash (compiler bug), worked around.** An unconstrained ghost constant (`Before : constant String :=
+   To_String (Target.Bytes) with Ghost`) in the body of `Aclida.UTF_8_Storage.Append` makes GNAT 16.1.0 stop with
+   "GNAT BUG DETECTED … in gnat_to_gnu_entity, at ada/gcc-interface/decl.cc:489" when the unit is compiled with `-O2`
+   and without `-gnata` (ghost code ignored), which is how the `libs/cli` build compiled it. Reproduced with `gcc -c
+   -gnat2022 -O2` and `-O3`; not with `-gnata` or without `-O`. A constrained ghost constant fails SPARK legality
+   (E0007) or proof; a ghost copy of the record compiles but proof gets fragile. Adopted: `Append` calls a local
+   `Append_Bytes` whose postcondition names the old value through `'Old` and a ghost function stating the lemma. Rule
+   for T2+: **no unconstrained ghost object in a non-ghost body**; use `'Old` in a local postcondition or a ghost
+   procedure. A reduced reproducer for a GCC bug report is a candidate follow-up (not done).
+6. **`To_Byte_Span` decision (ADR-0045 § 8, "U0 decides how").** Per-file proof switches for the vendored UTF-8 unit
+   (`--steps=100000 --prover=cvc5,z3,altergo`, `libs/common/aclida_common.gpr`), plus two vendored extras beyond
+   rename + `Body_Mode`: the proof hint `Lemma_Shifted_Same_Bytes` and a `--!format off` marker (README of the copy,
+   changes 4–5). Evidence: `u0-measurements.md` § 3.
+7. `Aclida.UTF_8` is `Pure` (as in the ADR). Consequence for T2+: a body of `Aclida.UTF_8` cannot `with` the bridge
+   or the vendored units (not pure). Aclida's own operations that call SPARKlib (code-point length, decoding) go in a
+   non-pure child (for example `Aclida.UTF_8.Text`, U2) or `Pure` is dropped; decide in U2.
+
+### 1.2 Intended `--@covers` mapping (ids pending on branch `docs/utf8-ur-requirements`)
+
+The tests carry `--@covers none: U0 prototype; the UTF-8 LLR ids are pending …` until the U-R ids exist. Mapping to
+apply then (requirement texts of `requirements-changes.md` § 4.5):
+
+| Test routine | Intended LLR |
+|---|---|
+| `Aclida_UTF_8_Tests.Test_Well_Formed_Widths`, `Test_Table_3_7_Bounds`, `Test_Overlong_Forms`, `Test_Surrogates`, `Test_Above_Last_Code_Point`, `Test_Truncated_Sequences`, `Test_Lone_Continuation`, `Test_Bad_Continuation`, `Test_Never_Occurring_Octets`, `Test_Bounds_Independence`, `Test_Concatenation` | `llr_39_nfr.<n1>` (predicate is an expression function equal to SPARKlib's; its verification is proof, these tests are the run-time evidence of the octet classes) |
+| `Aclida.UTF_8_Storage_Tests.Test_Default_Is_Empty`, `Test_Round_Trip`, `Test_Append` | `llr_39_nfr.<n2>` (stored text invariant, `Result'First = 1`) |
+| (T3) raw-value tests | `llr_8_parse.<n2>` |
+| (T4) ingress tests `C3 28`, `E0 80 80`, `F4 90 80 80`, `ED A0 80`, `E2 82` → U+FFFD counts | `llr_8_parse.<n1>` |
+
+## 2. Remaining U0 tasks (coder packets)
+
+Common rules for every packet: SPARK way (Pre/subtypes, no guards, no clamps, no `Assume`); `-gnatwe` zero messages
+in both alr profiles; `flock /tmp/aclida-heavy.lock` on every build/prove/test; `gmake prove-unit` on each changed
+unit and `gmake prove-diff CRATE=cli` NEW = 0; standard backend only (U1 drops the matrix; principle 2). The CLI
+still uses `String_Type` = `Unbounded_String` on `standard`, so each seam converts with
+`Ada.Strings.Unbounded.To_String` / `To_Unbounded_String` (principle 2) until U5.
+
+**Test-support identity (principle 5).** T2 is the first packet whose public signatures take `UTF_8_String`. The
+3,336 test literal wraps `To_String_Type ("…")` then need an overload `function To_String_Type (Item : String) return
+String is (Item)` in the test support package of `libs/cli/tests` (not in `libs/cli/src`), so a wrap passed to a
+`UTF_8_String` parameter compiles and the predicate is checked on the literal. Add it in T2, only if the build needs it.
+
+### T2 — `Set_Long_Description` ×2 and `Get_Value` ×2 end to end (Haiku coder)
+
+| Entry point | Today | Change |
+|---|---|---|
+| `libs/cli/src/aclida-cli-command.ads:472-473` | `procedure Set_Long_Description (Cmd : in out Command; Long_Description : String_Type) with Post => Has_Long_Description (Cmd) or else Is_Empty (Long_Description)` | parameter `Aclida.UTF_8.UTF_8_String`; post with `Long_Description'Length = 0` |
+| `libs/cli/src/aclida-cli-command.adb:158-160` | `Cmd.Long_Description := Long_Description` | `To_Unbounded_String (Long_Description)` into the `String_Type` component (`.ads:755`) until U5 moves components to `Stored_String` |
+| `libs/cli/src/aclida-cli-commands-root_command.ads:199` / `.adb:1553-1558` | root forwarder, `String_Type` | `UTF_8_String`, forwards to `Cmd.Set_Long_Description` |
+| `libs/cli/src/aclida-cli-arguments.ads:1351` / `.adb:700-712` | `function Get_Value (Argument_Instance : Argument_Access) return String_Type` | `return Aclida.UTF_8.UTF_8_String with Post => Get_Value'Result'First = 1`; the value read from `String_Type_Vectors` is converted with `To_String`; its well-formedness needs ingress (T4) or a stored type: until then the body establishes the predicate with `Aclida.UTF_8.Is_Well_Formed` on a value that ingress already made well formed — **decide in the packet** whether T2 waits for T4 or stores `Stored_String` in the vector |
+| `libs/cli/src/aclida-cli-types-constrained-strings.ads:839-840` / `.adb:1110-1153` | `Get_Value (Arg) return String_Type with Pre => Has_Value (Arg)` | `return UTF_8_String`, `Post => 'First = 1` |
+| `libs/cli/src/aclida-cli-types-constrained-strings.ads:858-859` / `.adb:1181` | `Get_Value_At` | idem |
+| Callers | `grep -rn 'Set_Long_Description\|Get_Value (' libs/cli/src libs/cli/examples libs/cli/tests/src` | add `To_String` at `String_Type` call sites; examples keep literals |
+
+Inputs: ADR-0045 § 2, § 4 (text getter); `Aclida.UTF_8_Storage` (T1). Oracle: build both profiles, `gmake test`
+(standard), `prove-unit` on the 6 changed units, `prove-diff CRATE=cli` NEW = 0.
+
+### T3 — `Get_Raw_Value` ×2 and raw octets in the arena (Haiku coder; Opus if the arena proof resists)
+
+| Entry point | Change |
+|---|---|
+| `libs/cli/src/aclida-cli-types-constrained-strings.ads` after `:858` | `function Get_Raw_Value (Arg : Argument_Access) return String with Pre => Has_Value (Arg), Post => Get_Raw_Value'Result'First = 1;` and `Get_Raw_Value_At (Arg; Index)` mirroring `Get_Value_At` (ADR-0045 § 4 D3 b) |
+| `libs/cli/src/aclida-cli-argument_arena.ads:598-599` (`Text_Vectors` of `String_Type`), `:603-609` (`Value_Record`), `:526` (`Append_Text`), `:703-705` (`Text_At`) | `Value_Record` gains the raw octets per value, stored only when ingress replaced something (ADR § 4: "the arena keeps a separate raw copy only when ingress replaced something"); `Append_Text` takes text + raw; `Raw_At` returns `String` with `'First = 1`. Note: the arena is a K2 unit not yet called by the root (`--@covers none: K2 unit not used by the root yet`), so T3's raw path is unit-tested on the arena and wired by T4 through the argument records |
+| Tests | `caf\xE9.txt` → text `63 61 66 EF BF BD 2E 74 78 74`, raw `63 61 66 E9 2E 74 78 74` (`llr_8_parse.<n2>`); a valid value: raw = text |
+
+### T4 — argv ingress in `Run` (Opus or Sonnet: proof of the replacement decoder)
+
+| Entry point | Change |
+|---|---|
+| `libs/cli/src/aclida-cli-commands-root_command.adb:9210-9226` (`Run`, `OS_Args.Argument (I)` at `:9222`; `OS_Args renames String_Types.Command_Line` at `:108`) | read `Ada.Command_Line.Argument (I)` (raw octets), keep them as the raw value, and pass `Replace_Ill_Formed (Raw)` (Algorithm R, one U+FFFD per maximal ill-formed subpart) as the text |
+| `libs/cli/src/aclida-cli-commands-root_command.adb:9238-9245` (`Run (Root, Argv)`) | an injected vector takes the same path (`llr_8_parse.<n1>`: "An injected `Run (Root, Argv)` vector takes the same path") |
+| `libs/common` | the Algorithm R decoder. ADR § 4 and plan U2 move `anystrings_utf_8_replace` into `libs/common` and prove it. For U0, either pull that piece forward (proved, in `Aclida.UTF_8`'s non-pure child, see § 1.1 item 5) or call the anystrings body (SPARK_Mode Off, `anystring/src/strings/standard/standard_command_line.adb:25-27`) as today — **orchestrator decides**; the second option leaves the ingress unproved until U2 |
+| Tests | `C3 28`, `E0 80 80`, `F4 90 80 80`, `ED A0 80`, truncated `E2 82` → expected U+FFFD counts (Unicode Table 3-8) |
+
+### T5 — tests, e2e, client example (Haiku coder)
+
+| Item | Where |
+|---|---|
+| Move the literal probe into a proved crate (a SPARK client example under `libs/cli/examples/` or a unit of `libs/common` that `gmake prove-unit` reaches) and cite `llr_39_nfr.<n1>` | from `workflow/utf8-string-type/u0-literal-probe/src/literal_probe.ad[sb]` |
+| e2e: a Latin-1 file name on argv reaches the handler byte-exact through `Get_Raw_Value` (`llr_8_parse.<n2>`) | `tests/e2e/` (bbt), standard backend |
+| Replace the `--@covers none:` tags of T1 by the mapping of § 1.2 | `libs/common/tests/src/aclida_utf_8_tests.adb`, `aclida-utf_8_storage_tests.adb` |
+| Closing gate of U0 | `gmake build`, `gmake test`, `gmake e2e`, `gmake prove-diff CRATE=common` and `CRATE=cli`, `gmake trace-check` |

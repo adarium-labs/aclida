@@ -1,0 +1,17 @@
+name = "literal_probe"
+description = "Proof-only probe: client literals vs Aclida.UTF_8.UTF_8_String"
+version = "0.1.0-dev"
+
+authors = ["Aclida Contributors"]
+maintainers = ["Quentin DAUPRAT (Heziode) <contact@adarium.dev>"]
+maintainers-logins = ["heziode"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+project-files = ["literal_probe.gpr"]
+
+[[depends-on]]
+aclida_common = "*"
+gnatprove = "^16.1.0"
+
+[[pins]]
+aclida_common = { path = "../../../libs/common" }
