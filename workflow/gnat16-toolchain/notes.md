@@ -71,3 +71,10 @@
   RC 2 (TESTS: help-builder + user_code exceptions; MASKING passes with PRE_REVIEW_ALLOW=MASKING). Terra review T5 r1.
 - T5 reviews: r1 Terra 69e973a8 DNS (T5-F1 false causal sentence in boundaries.md:73; T5 refusals: 1), fix ea4dc8fe,
   r2 Terra 8ceb0ac3 SHIPS. All tasks SHIPS. Next: T6 local closing gate (fresh Haiku runner, A3).
+- T6 closing gate (local, runner 685188a3) on 06dec70d, logs /tmp/g16-close/: build-dev 0, build-release 0,
+  all-backends 0 (5 × 2980/2980), e2e-all 0 (171 ok / 4 skip / 0 FAIL), prove 0, prove-diff 0 (cli 112, common 26,
+  style 26), flow 0 (29), coverage 2, reqs 0, pot 0, dco 0 (25 commits), pre-review 2 (TESTS only, documented).
+  Coverage RC 2 = booleans.adb 20→22, boolean_forms.adb 0→10: identical to the KNOWN RED on main 8214bf34
+  (parent-handoff.md:24, fixed by frozen lot 3b T0 195a3222); this lot changes neither file, their tests, nor
+  tools/coverage_baseline.json (`git diff --stat 8214bf34..06dec70d` on them is empty) → pre-existing, not this lot's.
+- Lot ready to merge (report sent to parent). Heartbeat 7dd0c440 deleted.
