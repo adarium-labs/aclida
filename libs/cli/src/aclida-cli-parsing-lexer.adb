@@ -100,10 +100,10 @@ is
         Position => Position));
 
    --  Append Item when a real-token slot is free; Appended is False once
-   --  the capacity is reached, leaving the vector untouched.  The guard
-   --  tests the vector's own capacity too: it is the precondition of
-   --  Tok.Append, which the callee must establish for the proof.
-   procedure Append_Token (Tokens : in out Tok.Token_Vector; Item : Tok.Token; Appended : out Boolean)
+   --  the capacity is reached, leaving the vector untouched.  The vector
+   --  subtype fixes its capacity at Max_Tokens, so Length < Max_Real_Tokens
+   --  already gives the precondition of Tok.Append (Length < Capacity).
+   procedure Append_Token (Tokens : in out Max_Token_Vector; Item : Tok.Token; Appended : out Boolean)
    with
      Post =>
        (if Appended
@@ -111,7 +111,7 @@ is
         else Tok.Length (Tokens) = Tok.Length (Tokens'Old))
    is
    begin
-      if Natural (Tok.Length (Tokens)) < Max_Real_Tokens and then Tok.Length (Tokens) < Tok.Capacity (Tokens) then
+      if Natural (Tok.Length (Tokens)) < Max_Real_Tokens then
          Tok.Append (Tokens, Item);
          Appended := True;
       else
@@ -264,7 +264,8 @@ is
    ---------------------------------------------------------------------------
 
    procedure Process_Long_Option
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector; Success : out Boolean)
+     (Arg : String_Type; Context : in out Lexer_Context;
+      Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
    is
       pragma Unreferenced (Context);
       Name_Start : constant Positive := 3;
@@ -311,7 +312,8 @@ is
    ---------------------------------------------------------------------------
 
    procedure Process_Short_Options
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector; Success : out Boolean)
+     (Arg : String_Type; Context : in out Lexer_Context;
+      Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
    is
       pragma Unreferenced (Context);
       Arg_Len   : constant Natural := Length (Arg);
@@ -377,7 +379,7 @@ is
    procedure Process_Short_Options_With_Defs
      (Arg           : String_Type;
       Context       : in out Lexer_Context;
-      Result_Tokens : in out Tok.Token_Vector;
+      Result_Tokens : in out Max_Token_Vector;
       Option_Defs   : Lexer_Option_Def_Array;
       Success       : out Boolean)
    is
@@ -474,7 +476,8 @@ is
    ---------------------------------------------------------------------------
 
    procedure Process_Argument
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector; Success : out Boolean)
+     (Arg : String_Type; Context : in out Lexer_Context;
+      Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
    is
       Appended : Boolean;
    begin
