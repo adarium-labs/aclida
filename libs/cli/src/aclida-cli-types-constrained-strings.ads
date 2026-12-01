@@ -148,6 +148,12 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
 
       procedure Clear (Container : in out Value_Vector);
 
+      --  The values of Items, in order (the aggregate of the formal containers).
+      function From_Array (Items : Aclida.CLI.Arguments.String_Type_Array) return Value_Vector
+      with
+        Pre =>
+          (for all I in Items'Range => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Items (I))));
+
    end Value_Vectors;
 
    --  No implicit value: the implicit-value list of an optional-value option
@@ -270,7 +276,8 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
       Allow_Empty_Env : Boolean := False;
-      Default         : String_Type) return Argument_Access;
+      Default         : String_Type) return Argument_Access
+     with Pre => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Default));
 
    --  Creates a string environment variable with a default value collection.
    --
@@ -355,7 +362,8 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
-      Default             : String_Type) return Argument_Access;
+      Default             : String_Type) return Argument_Access
+     with Pre => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Default));
 
    ---------------------------------------------------------------------------
    --  Constructor: Argument with default value collection           @relation(FUNC-CS-004)
@@ -540,7 +548,8 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
                              & " needs Delimiters (declare them, or keep One_Word)")
        and then (not Required
                  or else raise Ada.Assertions.Assertion_Error
-                           with "Create_Option: Required => True excludes a default (drop the default or Required)");
+                           with "Create_Option: Required => True excludes a default (drop the default or Required)")
+       and then (Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Default)));
 
    ---------------------------------------------------------------------------
    --  Constructor: Option with default value collection             @relation(FUNC-CS-004)
@@ -744,7 +753,8 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
                  or else raise Ada.Assertions.Assertion_Error
                            with
                              "Create_Optional_Value_Option: Required => True"
-                             & " excludes a default (drop the default or Required)");
+                             & " excludes a default (drop the default or Required)")
+       and then (Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Default)));
 
    --  Overload C: implicit value collection, no default.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024) @relation(FUNC-HELP-020)

@@ -65,6 +65,15 @@ is
          Aclida.CLI.Stored_String_Vectors.Clear (Aclida.CLI.Stored_String_Vectors.Vector (Container));
       end Clear;
 
+      function From_Array (Items : Aclida.CLI.Arguments.String_Type_Array) return Value_Vector is
+         Result : Value_Vector := Empty_Vector;
+      begin
+         for I in Items'Range loop
+            Append (Result, Items (I));
+         end loop;
+         return Result;
+      end From_Array;
+
    end Value_Vectors;
 
    --  I18N-LOCALIZATION (§4.6.Z, ctxt "error", D4): the constraint-
