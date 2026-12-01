@@ -53,6 +53,10 @@
   Decision (orchestrator): T4 = same step list run LOCALLY on dev in the sandbox by a runner (no host change);
   tower re-run after the parent's sibling cutover offered as a QUESTION in the report.
 
+- 2026-12-01 human answers (questions.md A1–A4): World fix option A; baselines regenerated after it (cli 112);
+  closing gate local in the sandbox; parent pushes termicap a5401a2.
+- T5 (World fix + baseline regeneration) → Terra review → T6 local closing gate runner → report "ready to merge".
+
 ## For the parent report
 - CLAUDE.md is gitignored (local): parent updates line 77 termicap pin 2883ec6 -> a5401a2 + toolchain lines.
 - termicap a5401a2 must be pushed (GitHub) before the CI sibling checkout works; needs parent/human OK.
