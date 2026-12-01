@@ -1,0 +1,15 @@
+crate=layout old=0 new=0
+raw   : NEW=0 FIXED=0
+norm  : NEW=0 FIXED=0
+core  : NEW=0 FIXED=0
+--- normalised NEW (multiset surplus in new):
+--- normalised FIXED (multiset surplus in old):
+--- core-only NEW (ignores [possible fix] hint):
+--- core-only FIXED (ignores [possible fix] hint):
+--- raw gate (gmake prove-diff, 2026-12-01, GNATprove 16.1.0, STRING_TYPE=standard, after SPARKlib manifest fix ee553e7d)
+prove_diff: layout: 0 finding(s) now (0 error(s), 0 unproved check(s)), 0 in the baseline
+--- normalisation: strip patterns, in order:
+---   " \[provers reached [^\]]*\]"  (step limit / step and memory limit)
+---   " \[provers gave up [^\]]*\]"
+---   " \(e\.g\. when [^)]*\)"        (overflow-check example clause, reworded by GNATprove 16)
+---   "\""                           (quote marks around identifiers, GNATprove 16 style)
