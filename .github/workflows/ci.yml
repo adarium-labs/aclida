@@ -49,6 +49,10 @@
 #   * `ALIRE_TOOLCHAIN_LIBADALANG` (gnatformat and tools/i18n_extract): stays
 #     on gnat_native=15.2.1. Index stable-1.4.0 declares libgpr2 26.0.0
 #     `gnat = "<16"`, which libadalang 26 and gnatformat 26 pull in.
+#   * `ALIRE_TOOLCHAIN_TRACER` (engine/ada_tracer, its build-tracer cache
+#     entries in trace-check and report): gnat_native=15.1.2, the exact pin of
+#     engine/ada_tracer/alire.toml, so the cache key names the compiler its
+#     objects were built with.
 #
 # Build-tree caching (T3-2). `.github/actions/cache-build` restores and saves
 # one entry per (crate-or-closure, backend), keyed by the toolchain and by the
@@ -193,6 +197,9 @@ env:
   # Index stable-1.4.0 declares libgpr2 26.0.0 `gnat = "<16"` and libadalang /
   # gnatformat depend on it, so these closures have no GNAT 16 solution.
   ALIRE_TOOLCHAIN_LIBADALANG: 'gnat_native=15.2.1 gprbuild'
+  # Tracer closure (engine/ada_tracer): its alire.toml pins gnat = "=15.1.2",
+  # so its build tree and its cache entry are GNAT 15.1.2 objects.
+  ALIRE_TOOLCHAIN_TRACER: 'gnat_native=15.1.2 gprbuild'
   # Bump to force a cold run of every cached tree (see the reference page).
   BUILD_CACHE_VERSION: v1
   # gprbuild switches for a build that consumes a restored tree:
@@ -1306,7 +1313,7 @@ jobs:
       - uses: alire-project/setup-alire@v4
         with:
           version: ${{ env.ALIRE_VERSION }}
-          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          toolchain: ${{ env.ALIRE_TOOLCHAIN_TRACER }}
           alr-version: ${{ env.ALIRE_VERSION }}
       - uses: astral-sh/setup-uv@v6
       - name: Libadalang needs libgmp
@@ -1328,7 +1335,7 @@ jobs:
         with:
           crate: engine/ada_tracer
           backend: default
-          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          toolchain: ${{ env.ALIRE_TOOLCHAIN_TRACER }}
           alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
@@ -1347,7 +1354,7 @@ jobs:
         with:
           crate: engine/ada_tracer
           backend: default
-          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          toolchain: ${{ env.ALIRE_TOOLCHAIN_TRACER }}
           alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
@@ -1389,7 +1396,7 @@ jobs:
           crate: engine/ada_tracer
           backend: default
           mode: restore
-          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          toolchain: ${{ env.ALIRE_TOOLCHAIN_TRACER }}
           alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
