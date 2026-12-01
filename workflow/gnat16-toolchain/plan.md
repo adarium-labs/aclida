@@ -10,10 +10,10 @@ frozen lots. Machine lock: `flock /tmp/aclida-heavy.lock` on every heavy job.
 | # | Tâche | Agent / rôle | Statut | Refus | Preuve |
 |---|-------|--------------|--------|-------|--------|
 | T1 | Sandbox siblings + build bump (alire.toml pins, compiler floor, termicap sparklib 16, help-builder SPARKlib 16 API) ; build dev+release 0 msg, tests standard/uxstring/wide_wide_string | codeur Haiku fa5f83d8 | oracle-passed (own gate; closing gate in T4) | 0 | c5cfa430, fa141649; termicap 8516092. Builds RC 0 (0 Aclida msgs), tests 2980/2980 ×3 backends, e2e std 35 ok, spikes RC 0, solve gnat 16.1.0 via sparklib 16 (>=16) |
-| T2 | termicap rebase onto its origin/main 1.0.1 + pin; tools/engine toolchain decision (ada_tracer, i18n_extract), CI ALIRE_TOOLCHAIN, toolchain.expected + check_toolchain, requirement floor, docs, CHANGELOG | codeur Haiku | in-progress | 0 | |
-| T3 | Re-prove every crate with GNATprove 16 (-k), rebuild .proof-cache, normalised old/new diff, baseline candidates (NOT committed) | codeur Haiku | todo | 0 | |
-| T4 | Rebase on main, closing gate `tools/remote_gate.sh <host> <branch> closing` (all backends, e2e, prove, coverage) | runner Haiku | todo | 0 | |
-| R | Terra review (fresh per round) after T2 and after T3 | reviewer Terra | todo | — | |
+| T2 | termicap rebase onto its origin/main 1.0.1 + pin; tools/engine toolchain decision (ada_tracer, i18n_extract), CI ALIRE_TOOLCHAIN, toolchain.expected + check_toolchain, requirement floor, docs, CHANGELOG | Haiku 29b41da2, then Sonnet e48a5b14 (escalation) | SHIPS r3 | 2 | 4e39cf9e..16c93a0f + a23015e3 c870f230 2e0fd824; termicap daafc44 a5401a2 |
+| T3 | Re-prove every crate with GNATprove 16 (-k), rebuild .proof-cache, normalised old/new diff, baseline candidates (NOT committed) | Haiku d1c754ea | SHIPS r2; blocked on QUESTION (User_Code.World flow) | 1 | 47eb41c8, 8f32528f (sparklib gpr), 2030fd2d (candidates); prove RC 0 1324 s; prove-diff/flow RC 1 on 1 NEW |
+| T4 | Rebase on main, closing gate (closing step list of tools/remote_gate.sh; host or local per parent answer) | runner Haiku | blocked (QUESTION) | 0 | |
+| R | Terra reviews: T1+T2 r1 e0dd2b42 DNS, r2 7842ed53 DNS, r3 59a1ce9a SHIPS; T3 r1 de00fe45 DNS, r2 487b8e79 SHIPS | Terra | done | — | |
 
 ## Orchestrator decisions on T1 questions (2026-12-01)
 - Zero-messages rule = Aclida's own sources (CLAUDE.md: every library .gpr under libs/). Messages printed while
