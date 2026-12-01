@@ -5,6 +5,9 @@ edits it freely. Facts behind each paragraph: `docs/adr/0045-utf8-string-type.md
 `docs/plans/studies/2026-12-01-utf8-string-type-study.md` (sections named in brackets are for the human only;
 remove them before posting).
 
+Recommended split (Q-F1 (c)): **post 1 now** = everything below except the bracketed "[post 2]" sentence; **post 2
+after the prototype (lot U0)** = the measured result of Aclida's own predicate on client literals.
+
 ---
 
 Thanks a lot for taking the time to look at this, and for the very concrete question. Short version: we are
@@ -30,27 +33,29 @@ answer:
    as clap's `get_one::<String>` / `get_raw` + `OsString`. [ADR-0045 § Decision 4]
 2. **The predicate is lost once the text is stored.** A subtype predicate protects parameters and results, not
    what sits in a record. We keep validity with a type invariant on the private storage type (first version:
-   `Unbounded_String` in the full view, whose GNAT 16 contracts state the content, e.g.
+   `Unbounded_String` in the full view, whose contracts in the GNAT 16.1.0 run-time state the content, e.g.
    `To_String (To_Unbounded_String (S)) = S`). Every getter can then return `UTF_8_String` with a proof, not a
    check. [ADR-0045 § Decision 3]
 3. **Proving the predicate at the client.** This one surprised us. With exactly your declaration
    (`Dynamic_Predicate => SPARK.Strings.Unicode.UTF_8.Is_Valid_UTF_8 (UTF_8_String)`), a SPARK client calling
-   `Set ("abc")` gets "predicate check might fail" (GNATprove 16.1.0, `--level=2`). The reason: `Is_Valid_UTF_8`
+   `Set ("abc")` gets "predicate check might fail" (GNAT 16.1.0 and GNATprove 16.1.0 from Alire, `--level=2`,
+   sparklib master `82358bd0`). The reason: `Is_Valid_UTF_8`
    is completed as an expression function in the package body, so callers only see its declaration and its
    postcondition, which only says that the empty string is valid. So Aclida's predicate will be its own
    expression function, visible in the spec, with the same meaning, and we will prove a lemma linking it to
-   SPARKlib's `Is_Valid_UTF_8`. That way we can use SPARKlib's operations inside the library. [ADR-0045 § Decision 2]
+   SPARKlib's `Is_Valid_UTF_8`. That way we can use SPARKlib's operations inside the library. [post 2: "With that
+   predicate, `Set ("abc")`, a non-ASCII literal and a 200-byte literal prove with GNATprove 16.1.0 at `--level=2`" —
+   only once measured in U0.] [ADR-0045 § Decision 2]
 4. **Bounds.** A `String` handed to us may not start at 1 (a slice) or may be empty with odd bounds. The predicate
    and every operation work on zero-based byte offsets, like SPARKlib's package. Every function result has
    `'First = 1` in its postcondition.
 5. **`&` and lengths.** A client `A & B` must prove `A'Length <= Natural'Last - B'Length`. Aclida's own
    concatenations carry that precondition. For clients we will provide a ghost lemma saying that concatenating two
    valid strings gives a valid string, so `Set (A & B)` stays provable.
-6. **Windows.** The command line is UTF-16 and may contain unpaired surrogates. As far as we can tell, the GNAT
-   run-time converts it to UTF-8 before the first Ada statement (`WideCharToMultiByte`, UTF-8 code page by default).
-   Unless it passes `WC_ERR_INVALID_CHARS`, that call replaces an unpaired surrogate with U+FFFD. So on Windows, the "exact bytes" getter returns the run-time's
-   UTF-8, not the original UTF-16. Being lossless there would need our own `GetCommandLineW` binding and a WTF-8
-   form, as Rust does. We document the asymmetry for 1.0 and will test it on a real Windows host.
+6. **Windows.** The command line is UTF-16 and may contain unpaired surrogates, which no UTF-8 string can hold. We
+   have not tested yet what the GNAT run-time hands to Ada there, and whether the "exact bytes" getter should be
+   lossless on Windows (our own `GetCommandLineW` binding and a WTF-8 form, as Rust does) is still open on our side.
+   We will report once tested on a Windows host.
 7. **Text the library builds itself.** Help, diagnostics, "did you mean", shortcut expansions and translated
    messages have no caller-owned array behind them, so the library has to own some text anyway. That is fine with
    your model, since storage is internal. It is also why "push storage to the user" alone would not be enough.
@@ -60,13 +65,14 @@ answer:
 **Notes on `SPARK.Strings.Unicode.UTF_8`** (sparklib master `82358bd0`, built from the source tree, since it is in no
 Alire sparklib release yet):
 
-- With GNAT/GNATprove 15.2 it does not compile. All 115 error lines come from ghost assertion levels, a GNAT 16
+- With GNAT 15.2 it does not compile. All 115 error lines come from ghost assertion levels, a GNAT 16
   feature: "`Static` is undefined", "expression of aspect GHOST must be static" (`Ghost => Static`), and level-tagged
   contracts such as `Post => (Runtime => …, Static => …)` read as aggregates ("expected type Boolean" / "found a
   composite type").
-- With GNAT 16.1.0 there are two errors only: `pragma SPARK_Mode (SPARKlib_Config.Body_Mode)` (spec, line 512) and
+- With GNAT 16.1.0 (Alire `gnat_native` 16.1.0) there are two errors only: `pragma SPARK_Mode (SPARKlib_Config.Body_Mode)` (spec, line 512) and
   `SPARK_Mode => SPARKlib_Config.Body_Mode` (body, line 8) are rejected ("argument for pragma SPARK_MODE must be
-  identifier"). After patching both to `On`: 1059 checks, 3 not proved. Two are our client's literal predicate checks
+  identifier"). After patching both to `On`, GNATprove 16.1.0 at `--level=2` (`-j4`, default timeouts) reports
+  1059 checks, 3 not proved. Two are our client's literal predicate checks
   (point 3 above). One is a postcondition of `To_Byte_Span` that times out
   (`Scalar_Sequences.Get (Result, I) = Scalar_Sequences.Get (Source, First + I - 1)`).
 
@@ -101,23 +107,30 @@ Sources for the human (not for posting):
   recorded in the log; the brief states GNAT 15.2.
 - `Is_Valid_UTF_8` completion in the body: `spark-strings-unicode-utf_8.adb:687-688` (`is (Valid_From (S, 0))`);
   its spec has only `Post => (if S'Length = 0 then Is_Valid_UTF_8'Result)` (`.ads:146-147`).
-- Windows: `WideCharToMultiByte` reference (https://learn.microsoft.com/en-us/windows/win32/api/stringapiset/nf-stringapiset-widechartomultibyte)
-  and https://unicodebook.readthedocs.io/operating_systems.html (flags 0 on Vista or later: lone surrogates become
-  U+FFFD). GNAT `rtinit.c` call: Fable research § 6.2 (web check). Not tested on a Windows host.
+- Windows (not stated in the post): `WideCharToMultiByte` reference
+  (https://learn.microsoft.com/en-us/windows/win32/api/stringapiset/nf-stringapiset-widechartomultibyte) and
+  https://unicodebook.readthedocs.io/operating_systems.html (flags 0 on Vista or later: lone surrogates become
+  U+FFFD). GNAT `rtinit.c` call: Fable research § 6.2 (web check); flags not verified. Not tested on a Windows host.
+- Tool versions: Alire releases `gnat_native_16.1.0_9f74f58a` and `gnatprove_16.1.0_82528bef` (`~/.local/share/alire/`),
+  selected by `/tmp/gnat16-check/scripts/sel.sh`. The GNAT 15.2 run's exact version is not recorded in its log.
 
 ## Open questions for the human
 
-### Q-F1. Should the reply go out before or after the prototype confirms the client-proof claims?
+### Q-F1. Should the reply go out now, after the prototype, or in two parts?
 
 - **Context.** Aclida's forum thread on ada-lang.io (topic 4999): ksson proposed the `UTF_8_String` model, which you
   adopted on 2026-12-01. This draft states two things not yet proved in Aclida itself:
   - Aclida's own expression-function predicate makes `Set ("abc")` provable. This is expected, not measured; only the
     SPARKlib-predicate failure is measured.
-  - The Windows behaviour (unpaired surrogate → U+FFFD). This comes from Microsoft's documentation, not from a test.
+  - The Windows behaviour. The draft now states it only as untested and open, not as fact.
 - **Options.**
-  - (a) **Post now** with the draft's wording, which already says "we will" and "as far as we can tell". That gives
-    ksson early feedback while the SPARKlib suggestions are still useful to AdaCore.
-  - (b) Post after the phase-2 prototype (lot U0) proves the literal calls, adding the measured result. That is about
-    a week later.
-- **Recommendation:** (a). The SPARKlib findings are independent of Aclida's prototype.
+  - (a) Post everything now, without the "[post 2]" sentence. ksson gets early feedback, but the thread never
+    hears whether Aclida's own predicate works.
+  - (b) Post everything after the phase-2 prototype (lot U0) has measured the literal proofs, about a week later.
+    The SPARKlib suggestions wait for no reason.
+  - (c) **Split.** Post 1 now: the design decision, the break points and the measured SPARKlib results with tool
+    versions and proof level. Post 2 after U0: the measured result of Aclida's own predicate on client literals. It
+    costs one extra short post.
+- **Recommendation:** (c). The SPARKlib findings are measured and independent of Aclida's prototype; the
+  literal-proof claim is not measured yet.
 - **Without an answer:** nothing is posted. Agents never post.

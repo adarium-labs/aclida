@@ -35,7 +35,7 @@ Base `8214bf34`. Line numbers are those of the base. The scan commands are in §
 |---|---|---|---|
 | 5.2 ◆ | `requirements/conops.md:151-154` | "…Unicode-aware (display width, grapheme clusters, East-Asian width) and never corrupt non-Latin content, **on every supported string backend**. — *ADR-0006, ADR-0019; external `umwi`*" | Drop "on every supported string backend". Traces: ADR-0006 → ADR-0045. Proposed: "…and never corrupt non-Latin content. — *ADR-0045, ADR-0019; external `umwi`*" |
 | 7.2 ◆ | `requirements/conops.md:183-192` (clause at `:188-189`) | "…builds and behaves identically on Linux, macOS and Windows **and on each supported string backend**, and identical declarations, inputs and environment yield byte-identical output. — *…ADR-0005, ADR-0006, ADR-0024, ADR-0025; backend-portability policy (AGENTS.md); former VIS-003*" | Drop the backend clause and the "backend-portability policy" trace. Add: "…on Linux, macOS and Windows, and exchanges every text with the embedder as UTF-8…". Traces: ADR-0006 → ADR-0045. Keep the Windows clause, but see new leaf 3.5 for the raw-octets asymmetry |
-| new 3.5 ◆ (proposal) | after `requirements/conops.md:129` | — | "**3.5 ◆** Text crosses the framework's interface as UTF-8 whose validity the embedder's code proves; a command-line or environment value that is not valid UTF-8 reaches the handler both as text, with each ill-formed part replaced by U+FFFD, and as the exact octets the operating system supplied (on Windows, the octets the Ada run-time produced). — *ADR-0045; clap `get_raw`*". Parent of the new HLR statements of § 3.2 |
+| new 3.5 ◆ (proposal, under § 3 Values) | after `requirements/conops.md:129` | — | "**3.5 ◆** Text crosses the framework's interface as well-formed UTF-8 whose validity the embedder's code proves. A command-line value **[and an environment-variable value — only if Q-R2 (a)]** that is not well-formed UTF-8 reaches the handler both as text, in which each maximal ill-formed subpart is replaced by one U+FFFD, and, for each occurrence, as the exact octets supplied **[Windows: the octets the Ada run-time produced, if ADR-0045 Q3 (a) is approved as an exception]**. — *ADR-0045; clap `get_raw`*". The bracketed parts are kept or dropped according to the answers. The verification mechanism belongs to the LLRs (§ 4.5). Parent of the new HLR statements of § 3.2 |
 | 1.3 ◆ | `requirements/conops.md:71-75` (`:73` "locale and encoding") | Terminal environment observed, including encoding | **No change** (the terminal encoding is not the API representation). Listed because the scan hits it |
 
 ## 3. HLR
@@ -59,7 +59,7 @@ Base `8214bf34`. Line numbers are those of the base. The scan commands are in §
 | Proposed id | File | Text (EARS) | meta.decision |
 |---|---|---|---|
 | `hlr_2_cli_parsing.<next>` | `requirements/hlr/hlr_2_cli_parsing.yaml` | "When a command-line value is not valid UTF-8, the framework shall deliver it to the handler as UTF-8 text in which each maximal ill-formed subpart is replaced by one U+FFFD, and shall also deliver the exact octets received." | `synthesized (human decision 2026-12-01, utf8-string-type D3): …` (D-C) |
-| `hlr_6_cli_env_config.<next>` | `requirements/hlr/hlr_6_cli_env_config.yaml` | Same statement for environment-variable values | D-C |
+| `hlr_6_cli_env_config.<next>` (only if Q-R2 (a)) | `requirements/hlr/hlr_6_cli_env_config.yaml` | Same statement for environment-variable values. Under Q-R2 (b), a statement that environment values reach the handler as U+FFFD-replaced text and that their raw value is that text | D-C, plus the Q-R2 answer |
 | `hlr_13_nfr.<next>` | `requirements/hlr/hlr_13_nfr.yaml` | "The framework shall accept and return text only as `UTF_8_String`, a `String` subtype whose UTF-8 validity predicate is provable by GNATprove at the caller for a string literal." | `synthesized (human decision 2026-12-01, utf8-string-type D2): …` (D-B) |
 
 ## 4. LLR
@@ -136,8 +136,8 @@ meaning; the implementation counts with `Aclida.UTF_8` (or SPARKlib `Code_Point_
 |---|---|---|---|
 | `llr_8_parse.<n1>` | `llr_8_parse.yaml` | Argv ingress: each process argument is replaced by Algorithm R (Unicode 15.1 § 3.9, one U+FFFD per maximal ill-formed subpart) before tokenization. An injected `Run (Root, Argv)` vector takes the same path | test: invalid octets `C3 28`, `E0 80 80`, `F4 90 80 80`, `ED A0 80`, truncated `E2 82` → expected U+FFFD counts (the Unicode 15.1 Table 3-8 example) |
 | `llr_8_parse.<n2>` | `llr_8_parse.yaml` | Raw octets: for each value the framework retains the octets received; `Get_Raw_Value` / `Get_Raw_Value_At` return them with `'First = 1`; a value whose octets were valid returns the same octets as the text getter | test: `caf\xE9.txt` → text `63 61 66 EF BF BD 2E 74 78 74`, raw `63 61 66 E9 2E 74 78 74`; e2e: opening a Latin-1 file name passed on argv |
-| `llr_8_parse.<n3>` | `llr_8_parse.yaml` | Windows: the raw octets are those produced by the Ada run-time from the UTF-16 command line (an unpaired surrogate arrives as `EF BF BD`) | Windows smoke test (manual until a Windows runner exists) |
-| `llr_17_env.<n>` | `llr_17_env.yaml` | Environment values: same replacement and raw retention as argv | test with `ACLIDA_X=$'\xff'` |
+| `llr_8_parse.<n3>` | `llr_8_parse.yaml` | Windows, under ADR-0045 Q3 (a): the raw octets are those produced by the Ada run-time from the UTF-16 command line, so an unpaired surrogate arrives as `EF BF BD` (approved exception). Under Q3 (b): the lossless ingress statement instead | Windows smoke test (manual until a Windows runner exists) |
+| `llr_17_env.<n>` | `llr_17_env.yaml` | Environment values: same replacement as argv; raw retention only if Q-R2 (a), otherwise the raw value is the text | test with `ACLIDA_X=$'\xff'` |
 | `llr_39_nfr.<n1>` | `llr_39_nfr.yaml` | `Aclida.UTF_8.Is_Well_Formed` is an expression function visible in the spec, equal to SPARKlib's `Is_Valid_UTF_8` (proved lemma); a client call with an ASCII literal, a non-ASCII literal and a 200-octet literal proves with 0 unproved check at `--level=2` (D-B) | `gmake prove-unit` on a client example unit |
 | `llr_39_nfr.<n2>` | `llr_39_nfr.yaml` | Stored text satisfies a type invariant of well-formedness; every getter returning `UTF_8_String` has `Result'First = 1` (D-B) | proof (flow + prove-diff) |
 | `llr_39_nfr.2` (no text change) | `llr_39_nfr.yaml:39-50` | "admitting a third-party crate only when a recorded architecture decision requires it" (names no crate) | No change to the text. ADR-0045 is the recorded decision that drops anystrings and admits the vendored SPARKlib units (study Q1); the review evidence (per-crate manifests) changes |
@@ -226,3 +226,25 @@ lots" (`:109-112`, vss legality) and mark the "anystring pin bump" item (`:102-1
 - **Recommendation:** (a).
 - **Without an answer:** the requirement lot (U-R) cannot add the new HLR statements. The backend-clause removals of
   § 3–§ 4 can still be prepared; they trace to existing leaves.
+
+### Q-R2. Does 1.0.0 also guarantee recovery of the raw octets of environment-variable values, not only of argv?
+
+- **Context.** Aclida (Ada 2022/SPARK command-line framework) is replacing its five build-time string backends with
+  one UTF-8 type (lot `utf8-string-type`). On 2026-12-01 you decided that a command-line value which is not valid
+  UTF-8 reaches the handler as U+FFFD-replaced text **and** as the exact native bytes. That decision names argv
+  only. The proposed CONOPS leaf 3.5 (§ 2) would extend it to environment variables.
+- **Current behaviour.** Environment values take the same U+FFFD replacement as argv. On Unix,
+  `ACLIDA_CONFIG=$'/tmp/caf\xe9'` reaches the handler as `/tmp/caf�`, with no way back to the file name. Aclida
+  itself reads `HOME` and `XDG_*` to install completion scripts. On Windows, how the run-time converts environment
+  values is not verified.
+- **Options.**
+  - (a) **Argv and environment values.** `Get_Raw_Value` returns the octets of whichever source supplied the value,
+    and Aclida's own path reads use raw octets. Leaf 3.5 keeps its environment clause, and the new HLR in
+    `hlr_6_cli_env_config` is added. Cost: about half a day in migration lot U3, because the per-value raw copy
+    already exists for argv. On Windows, the same exception as for argv applies (ADR-0045 Q3).
+  - (b) Argv only. For an environment-sourced value, the raw getter returns the text. Leaf 3.5 drops the environment
+    clause. Simplest, but a path held in an environment variable can stay unrecoverable.
+  - Reversible before 1.0.0. After 1.0.0, a change alters `Get_Raw_Value` results.
+- **Recommendation:** (a). Paths in environment variables are as common as on the command line, and clap keeps raw
+  values for every argument whatever its source.
+- **Without an answer:** (b), the literal scope of your decision. This is the same question as ADR-0045 Q5.
