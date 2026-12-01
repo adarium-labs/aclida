@@ -115,10 +115,19 @@ is
      Pre  => Left'Length <= Natural'Last - Right'Length,
      Post => Is_Well_Formed (Left & Right);
 
+   --  Aclida's own operations (code-point length, decoding with U+FFFD,
+   --  iteration, validation with error offset) follow; their contracts name
+   --  only Is_Well_Formed and UTF_8_String, never a SPARKlib unit.
+end Aclida.UTF_8;
+
+--  Not visible to clients: the bridge to the vendored SPARKlib units.
+private package Aclida.UTF_8.SPARKlib_Bridge
+  with SPARK_Mode, Always_Terminates
+is
    procedure Lemma_Equivalent_To_SPARKlib (S : String)
    with Ghost, Global => null,
-     Post => Is_Well_Formed (S) = <SPARKlib>.Is_Valid_UTF_8 (S);
-end Aclida.UTF_8;
+     Post => Is_Well_Formed (S) = <vendored SPARKlib UTF_8>.Is_Valid_UTF_8 (S);
+end Aclida.UTF_8.SPARKlib_Bridge;
 ```
 
 * **Expression function, not SPARKlib's function (P2).** With `Dynamic_Predicate =>
@@ -135,9 +144,14 @@ end Aclida.UTF_8;
   sequences. This form has no recursion and no hidden body. For an ASCII literal each offset is discharged by the
   first disjunct (`Sequence_Width_At = 1`). The prototype must measure provability on a short ASCII literal, a
   200-byte help text and a non-ASCII literal (migration plan, lot U0).
-* **Same meaning as SPARKlib (equivalence lemma).** `Lemma_Equivalent_To_SPARKlib` lets Aclida bodies call SPARKlib
-  operations (`Decode_One`, cursors, `Code_Point_Length`, `Slice`, the ghost `Model`), whose preconditions are stated
-  with `Is_Valid_UTF_8`, and return their results as `UTF_8_String`. Proof plan: the direction "well formed implies
+* **Same meaning as SPARKlib (equivalence lemma, private).** `Lemma_Equivalent_To_SPARKlib` lets the bodies of
+  `Aclida.UTF_8` call SPARKlib operations (`Decode_One`, cursors, `Code_Point_Length`, `Slice`, the ghost `Model`),
+  whose preconditions are stated with `Is_Valid_UTF_8`, and return their results as `UTF_8_String`. The lemma and
+  every mention of the vendored unit live in the private child `Aclida.UTF_8.SPARKlib_Bridge`. Other Aclida units
+  call `Aclida.UTF_8` operations, never SPARKlib directly. Replacing the vendored copy with a released sparklib (§ 8)
+  then changes one private unit and nothing a client can see. If Gold contracts later need a ghost code-point model
+  in public specs (lib-split decision D4), `Aclida.UTF_8` declares its own model type for them and does not re-export
+  SPARKlib's `Text`. Proof plan: the direction "well formed implies
   valid" by induction over the sequence decomposition with SPARKlib's `Lemma_Append`; the other direction needs a
   characterization of `Is_Valid_UTF_8` that the public spec does not give. If the prototype cannot prove it from the
   public contracts, the vendored copy (§ 8) exposes `Is_Valid_UTF_8` as an expression function. That is the same
@@ -224,7 +238,7 @@ end Aclida.UTF_8_Storage;
   Argv and environment ingress keep Algorithm R of `anystrings_utf_8_replace` (Unicode 15.1 § 3.9, "U+FFFD
   Substitution of Maximal Subparts": one U+FFFD per maximal ill-formed subpart; `anystrings_utf_8_replace.ads:12-13`).
   Today that body is `SPARK_Mode => Off` (`.adb:16-17`) and is called without checking its precondition
-  (`standard_command_line.adb:25-27`). It moves into `libs/common` and is proved (migration plan U1).
+  (`standard_command_line.adb:25-27`). It moves into `libs/common` and is proved there (migration plan U2).
 * **Raw bytes (D3 b): `Get_Raw_Value` / `Get_Raw_Value_At` returning `String`.** The name follows the majority of the
   surveyed frameworks that expose one: clap `get_raw` / `get_raw_occurrences`
   (`clap/clap_builder/src/parser/matches/arg_matches.rs:313`, `:367`), commander `rawArgs`
@@ -247,9 +261,10 @@ end Aclida.UTF_8_Storage;
     String` would add a conversion at each of those calls and protect nothing more.
   * **Scope.** Every value-carrying argument, string or typed, like clap, which keeps `raw_vals` beside the typed
     values for every argument (`clap/clap_builder/src/parser/matches/matched_arg.rs:20-21`). For argv the raw value is
-    the token's octets (for `--opt=value` and clusters, the octets of the value part). For an environment variable it
-    is the value's octets. For a default, a value provider or an injected `Run (Root, Argv)` vector, it is the text
-    that was supplied. The arena keeps a separate raw copy only when ingress replaced something. Otherwise the raw
+    the token's octets (for `--opt=value` and clusters, the octets of the value part). For a default, a value provider
+    or an injected `Run (Root, Argv)` vector, it is the text that was supplied. **For an environment variable** the
+    recommendation is the value's octets too, but D3 names argv only, so that scope is **[human choice]** (Q5).
+    Without an answer, an environment-sourced value's raw value is its text. The arena keeps a separate raw copy only when ingress replaced something. Otherwise the raw
     value is the text.
   * **Survey note.** No surveyed framework returns U+FFFD-replaced text from its main getter: clap rejects invalid
     UTF-8 in its `String` parser (`ErrorKind::InvalidUtf8`, `value_parser.rs:932-937`, `error/kind.rs:256`). clap and
@@ -265,10 +280,14 @@ end Aclida.UTF_8_Storage;
     (`EF BF BD`).
   * The raw getter returns the run-time's UTF-8 octets, **not** the original UTF-16. That is lossless for every
     well-formed command line and lossy only for unpaired surrogates.
-  * clap documents its invalid-UTF-8 error as "Non-Windows platforms only" (`clap_builder/src/error/kind.rs:231-233`);
-    Aclida documents the same asymmetry. A lossless Windows path (own `GetCommandLineW` binding, WTF-8 octets as Rust
-    does) can come after 1.0.0 without an API change, because the raw result is octets with no encoding promise.
-    **[human choice]**
+  * D3 (b) promises "the exact native bytes". On Windows the native argument is UTF-16, so returning the run-time's
+    converted octets is an **exception to D3 that needs explicit human approval** (Q3). clap documents its
+    invalid-UTF-8 error as "Non-Windows platforms only" (`clap_builder/src/error/kind.rs:231-233`), and Aclida would
+    document the same asymmetry.
+  * The alternative is lossless ingress: an own `GetCommandLineW` binding, with the raw value either as WTF-8 octets
+    (as Rust's `OsString` does) or as a Windows-only UTF-16 accessor. Either needs a way back to the wide OS calls
+    (`CreateFileW` …), because WTF-8 is not accepted by the narrow Windows APIs. Changing the raw octets after 1.0.0
+    is observable by users, so this choice belongs before 1.0.0. **[human choice]**
   * To verify on a Windows host before 1.0.0: a non-BMP argument, an unpaired surrogate, an empty argument, quoted
     spaces. This is not tested today.
 
@@ -291,8 +310,16 @@ The core depends on none of them. A user converts at the boundary:
 |---|---|---|
 | `Unbounded_String` holding UTF-8 | `To_String (U)` | `To_Unbounded_String (S)` |
 | VSS `Virtual_String` | `VSS.Strings.Conversions.To_UTF_8_String (V)` | `VSS.Strings.Conversions.To_Virtual_String (S)` (`vss-strings-conversions.ads:17-29`) |
-| UXStrings `UXString` | its UTF-8 export (name to confirm in the adapter lot) | its UTF-8 import |
+| UXStrings `UXString` (UXS5, 0.9.2) | `To_UTF_8 (U)` (`uxstrings5.ads:172`, `Output_BOM => False` by default) | `From_UTF_8 (S)` (`uxstrings5.ads:174`) |
 | anystrings `String_Type` | `To_UTF_8 (S)` (byte-identical on every backend, `anystring/docs/text-model.md` § 5) | checked `From_UTF_8` |
+
+The UXStrings lines were read in the Alire cache: `~/.local/share/alire/releases/uxstrings_0.9.2_985379d8/src/uxstrings5.ads`.
+That is the version the current anystrings resolution uses; anystrings selects the `UXS5` variant (Fable research
+§ 4.1). Their behaviour on ill-formed input was not checked. A SPARK caller holding the result of a conversion has a
+plain `String`, whose validity the prover cannot know. It establishes the predicate with a run-time test
+(`if Aclida.UTF_8.Is_Well_Formed (S) then Set_Long_Description (Cmd, S); end if;`, after which the predicate holds
+by flow), or with the checked constructor of `Aclida.UTF_8` that returns a `Result` with the error offset. The guide
+page shows both.
 
 Recommendation **[human choice]**: 1.0.0 documents these one-line conversions in a how-to guide page. Adapters
 (validation with a `Result`, typed readers) ship only on demand, as **separate optional Alire crates**
@@ -336,17 +363,30 @@ Options:
   closure and every Aclida client must repeat the pin. It cannot be published in the Alire index.
 * **L2, vendored copy under the original names.** It works today and breaks the build of any client whose closure
   later contains a sparklib release that ships the same units (two sources for one unit name).
-* **L3, recommended: a vendored copy renamed into Aclida's namespace** (for example
-  `Aclida.Vendored_SPARKlib.Strings.Unicode.UTF_8`), with the `Body_Mode` patch applied and the AdaCore copyright and
-  license header kept (listed in `NOTICE.md`). It depends on sparklib 16.1.0 for `SPARK.Big_Integers` and the
-  functional containers, to confirm in U0; if those differ, they are vendored too. Delete it when an Alire sparklib
-  release ships the units, then point `Lemma_Equivalent_To_SPARKlib` at the released unit.
+* **L3, recommended: a vendored, renamed, private, minimal subset.**
+  * **Renamed** into Aclida's namespace, as **private** children (for example `private package
+    Aclida.UTF_8.Vendored_SPARKlib…`). Only `Aclida.UTF_8.SPARKlib_Bridge` and the `Aclida.UTF_8` bodies can name
+    them (§ 2), so no client spec ever depends on them.
+  * **Minimal.** U0 starts from the four units missing from sparklib 16.1.0 (`SPARK.Strings`,
+    `SPARK.Strings.Unicode`, `.Models`, `.UTF_8`) over the released sparklib 16.1.0. It vendors another unit of the
+    18-file test closure only if GNAT 16.1.0 requires it, and the U0 report lists which ones and why.
+  * **Pinned and recorded.** Source commit `82358bd0` is pinned. The rename and the `Body_Mode` → `On` patch are
+    recorded as a patch file next to the copy, the AdaCore copyright and license headers are kept, and the copy is
+    listed in `NOTICE.md`.
+  * **Removal.** When an Alire sparklib release ships the units, the copy is deleted and only the bridge changes.
+* **Proof budget for L3 (in U0, +1 d).** Three checks are open in the measured run
+  (`/tmp/gnat16-check/sparkutf8/obj/gnatprove/gnatprove.out:37`, `:165`):
+  * The 2 client literal predicate checks: closed by design with Aclida's expression-function predicate (P2), and
+    measured in U0.
+  * The 1 library postcondition of `To_Byte_Span`, which times out. Options: a per-unit proof level or timeout for
+    the vendored unit, a proof hint recorded in the patch file, or a baseline entry approved by the human. A vendored
+    check is never assumed.
 * **L4, no SPARKlib for 1.0.0.** Aclida's own package covers validation, replacement and case mapping. It loses the
   ghost code-point model (`Model`, `Text`), which is what "Gold over text content" (lib-split decision D4, option A)
   needs.
 
-The one timeout (`To_Byte_Span`) enters `common`'s proof gate under L2 or L3. Options: a per-unit proof level, or a
-recorded baseline entry. Decided in U0 from the measurement.
+Under L2 or L3 the vendored units enter `common`'s proof gate, so the `To_Byte_Span` timeout must be handled as above.
+U0 decides how from the measurement.
 
 ### Positive Consequences
 
@@ -364,7 +404,8 @@ recorded baseline entry. Decided in U0 from the measurement.
   order relative to KI-051, T3-13, the 2b split and KI-045 is fixed in the migration plan.
 * `Unbounded_String` contracts stay trusted (as today on `standard`). umwi and `Ada.Command_Line` stay `Off` boundaries.
 * Applications built on VSS or UXStrings convert at the boundary; the `custom` backend disappears.
-* Windows: the raw getter is lossy for unpaired surrogates until a native ingress exists.
+* Windows: unless lossless ingress is chosen (Q3), the raw getter is lossy for unpaired surrogates, an exception to
+  "exact native bytes" that needs human approval.
 * The `UTF_8_String` name clashes with `Ada.Strings.UTF_Encoding.UTF_8_String` under two `use` clauses.
 * Requirements, CONOPS § 5.2 and § 7.2, the 1.0.0 criterion and the project's backend-portability rules change
   (`workflow/utf8-string-type/requirements-changes.md`).
@@ -447,11 +488,129 @@ See § 8.
 
 ## Open questions for the human
 
-The full, self-contained versions are in the study, § 8. Summary:
+The same questions close the study (§ 8).
 
-1. SPARKlib UTF-8 units: renamed vendored copy (recommended), path pin, original-name copy, or none for 1.0.0.
-2. Case mapping and the U+FFFD decoder: copy into `libs/common` (recommended), or keep an anystrings dependency.
-3. Windows raw values: run-time UTF-8 with lossy unpaired surrogates for 1.0.0 (recommended), or a native
-   `GetCommandLineW` ingress before 1.0.0.
-4. Interop: documented one-line conversions for 1.0.0 and optional adapter crates on demand (recommended), or adapter
-   crates shipped with 1.0.0.
+Each question is self-contained. Context for all of them: Aclida is an Ada 2022/SPARK command-line framework heading
+for 1.0.0. The lot `utf8-string-type` replaces the five build-time string backends of anystrings (`standard`,
+`wide_string`, `wide_wide_string`, `uxstring`, `vss`) with one UTF-8 type, `UTF_8_String`: a `String` subtype whose
+predicate says "well-formed UTF-8". Already decided by the human on 2026-12-01:
+- one UTF-8 representation before 1.0.0;
+- ksson's `UTF_8_String` model for parameters and getter results, with storage hidden;
+- for command-line arguments, the text getter keeps today's U+FFFD replacement, and a raw getter returns the exact
+  native bytes;
+- toolchain GNAT 16.1.0.
+
+### Q1. How should Aclida get SPARKlib's new UTF-8 package before AdaCore releases it?
+
+- **Current behaviour.** `SPARK.Strings.Unicode.UTF_8` (validation with error offset, decoding, cursors, slicing,
+  and a ghost code-point model for functional proofs) exists only in SPARKlib's git master `82358bd0`. It is in no
+  Alire release, and the repository has no Alire manifest.
+  - GNAT 15.2 cannot compile it.
+  - GNAT 16.1.0 needs a 2-line patch (`SPARK_Mode (SPARKlib_Config.Body_Mode)` → `On`).
+  - Then GNATprove 16.1.0 at `--level=2` gives 1059 checks, with 1 timeout inside the package (`To_Byte_Span`
+    postcondition).
+  - Example: Aclida's `Code_Point_Length ("héllo")` = 5 could be implemented and proved with SPARKlib's
+    `Code_Point_Length`, or with Aclida's own code.
+- **Already decided.** Aclida's public predicate is its own expression function (with SPARKlib's, client literals
+  are unprovable). Whatever is chosen here stays private: no client spec names SPARKlib (ADR-0045 § 2).
+- **Options.**
+  - (a) **Vendored, renamed, private, minimal subset.** Start from the 4 units missing from sparklib 16.1.0, pin
+    commit `82358bd0`, record the rename and patch in a patch file, keep the AdaCore header, add a NOTICE entry.
+    Cost: about 1 extra day in the prototype (U0), including the timeout (per-unit proof level, proof hint, or a
+    human-approved baseline entry). Reversible: deleted when sparklib ships it, and only one private unit changes.
+  - (b) Copy under the original unit names. Same cost. A client whose closure later contains a sparklib release with
+    these units gets a duplicate-unit build failure. Reversible, but the breakage lands on users.
+  - (c) Alire path pin to a local checkout with a hand-written manifest. It replaces sparklib for the whole closure,
+    every client repeats the pin, and Aclida cannot be published in the Alire index. Cheap now, expensive at release.
+  - (d) No SPARKlib UTF-8 for 1.0.0. Aclida's own package covers validation, replacement and code-point counting.
+    It loses the ghost model that "Gold over text content" (proving e.g. that wrapping preserves the text) needs.
+    Cheapest now, and reversible after 1.0.0 because the use is private.
+- **Recommendation:** (a).
+- **Without an answer:** U0 uses (a) and keeps the use behind the private bridge, so a later switch to (d) only drops
+  the bridge.
+
+### Q2. Should the proved Unicode helpers of anystrings be copied into Aclida, stay a dependency, or move to a shared crate?
+
+- **Current behaviour.** Aclida uses four backend-independent units of the sibling crate anystrings:
+  - the U+FFFD replacement decoder. Its body is not proved (`SPARK_Mode => Off`), and its precondition
+    `Source'Length <= Natural'Last / 3` (3× expansion) is not established by the argv wrapper today;
+  - the UTF-8 validator;
+  - the proved case mapping, with its Unicode 15.1 tables. `Simple_To_Lower` is used in 14 CLI source files, e.g.
+    case-insensitive option matching, so `--Straße` is compared with `--strasse` through it.
+- **Already decided.** anystrings leaves Aclida's public API; its backend facade has no place in Aclida.
+- **Options.**
+  - (a) **Copy them into `libs/common`** with their tables, generator provenance and regression cases, and prove the
+    decoder there. anystrings, uxstrings and vss_text then leave Aclida's closure entirely. Cost: part of U2 (3 days).
+    Aclida becomes the owner of Unicode-version updates for these units.
+  - (b) Keep depending on anystrings. Its per-build backend facade stays in the closure, so a VSS application using
+    Aclida still selects a backend for it, and the sibling keeps being pinned.
+  - (c) Extract them into a shared Unicode-only crate that both anystrings and Aclida depend on. One owner and no
+    duplication, but one more crate to publish before 1.0.0.
+  - All three are reversible.
+- **Recommendation:** (a) for 1.0.0, naming the Aclida maintainer as owner of Unicode updates. (c) remains possible
+  later. anystrings is a sibling library you own, so copying from it is your decision.
+- **Without an answer:** U2 cannot start; U0 and U1 can.
+
+### Q3. On Windows, what should the raw-bytes getter return, given that the native argument is UTF-16?
+
+- **Current behaviour.** The GNAT run-time converts the UTF-16 command line to UTF-8 before Aclida runs. The flags
+  it passes are not verified, and nothing is tested on a Windows host. Per Microsoft's documentation, with flags 0
+  an unpaired surrogate becomes U+FFFD. Example: a file name holding a lone `U+D800` (possible on NTFS) would reach
+  Aclida as `EF BF BD`, and the original cannot be recovered.
+- **Already decided.** On Unix the raw getter returns the exact native octets. Your decision says "exact native
+  bytes"; on Windows the native form is UTF-16 code units, which a `String` of octets cannot hold.
+- **Options.**
+  - (a) **Return the run-time's UTF-8 octets.** This is lossless for every well-formed command line and lossy only
+    for unpaired surrogates. It is an **explicit exception to "exact native bytes"**, which you would approve and
+    which is documented. Cost: a Windows smoke test before 1.0.0. Changing the raw octets after 1.0.0 is a visible
+    behaviour change.
+  - (b) **Lossless ingress before 1.0.0.** An own `GetCommandLineW` binding (one more `SPARK_Mode Off` unit, its own
+    argument splitting), with either WTF-8 octets in the same raw getter (Rust's model) or a Windows-only UTF-16
+    accessor. Either needs a route back to wide OS calls (`CreateFileW` …), since narrow Windows APIs do not accept
+    WTF-8. Cost: about 3–5 days and a Windows CI runner.
+  - (c) (a) for 1.0.0, then (b) after 1.0.0 behind the same getter. That changes results for unpaired surrogates
+    only, which is observable but rare.
+- **Recommendation:** (a), with the exception written into CONOPS leaf 3.5 and the guide. (b) only if Windows path
+  fidelity is a 1.0.0 goal.
+- **Without an answer:** (a) is implemented, but the exception is not documented as approved, and the release notes
+  must say so.
+
+### Q4. What interop with VSS, UXStrings and anystrings ships with 1.0.0?
+
+- **Current behaviour.** Users on VSS or UXStrings build Aclida on their backend and need no conversion. After the
+  change they convert at the boundary:
+  - VSS: `VSS.Strings.Conversions.To_UTF_8_String (V)` into Aclida, `To_Virtual_String (S)` out of it;
+  - UXStrings 0.9.2 (UXS5): `To_UTF_8 (U)` / `From_UTF_8 (S)`;
+  - anystrings: `To_UTF_8` / checked `From_UTF_8`.
+
+  A SPARK caller must then establish the predicate, either with `if Aclida.UTF_8.Is_Well_Formed (S) then … end if`
+  or with the checked constructor that returns a `Result`.
+- **Already decided.** The core depends on none of these libraries.
+- **Options.**
+  - (a) **A how-to guide page** with verified conversion examples for all three libraries, including the SPARK
+    validity step. Adapter crates (validation result, typed readers) come later, on demand, as separate optional
+    Alire crates. Cost: part of U7.
+  - (b) Ship the adapter crates with 1.0.0. That is 2–3 more crates to build, test, prove and publish before the
+    release.
+  - Both are reversible: adapters can be added at any time.
+- **Recommendation:** (a).
+- **Without an answer:** (a).
+
+### Q5. Does 1.0.0 also guarantee recovery of the raw octets of environment-variable values, not only of argv?
+
+- **Current behaviour.** Environment values take the same U+FFFD replacement as argv. On Unix,
+  `ACLIDA_CONFIG=$'/tmp/caf\xe9'` reaches the handler as `/tmp/caf�`, with no way back to the file name. Aclida
+  itself reads `HOME` and `XDG_*` to install completion scripts. On Windows, how the run-time converts environment
+  values is not verified.
+- **Already decided.** Raw-octet recovery for **command-line** values. Your decision names argv only.
+- **Options.**
+  - (a) **Argv and environment values.** `Get_Raw_Value` returns the octets of whichever source supplied the value,
+    and Aclida's own path reads (`HOME`, `XDG_*`) use raw octets. Cost: small, because the per-value raw copy is
+    already kept for argv (about half a day in U3). On Windows the same exception as Q3 applies.
+  - (b) Argv only. For an environment-sourced value, the raw getter returns the text. Simplest, but a configuration
+    path in an environment variable can still be unrecoverable.
+  - Reversible before 1.0.0. Changing it after 1.0.0 changes `Get_Raw_Value` results.
+- **Recommendation:** (a). Paths in environment variables are as common as paths on the command line, and clap's
+  raw values cover every argument whatever its source.
+- **Without an answer:** (b), the literal scope of your decision. The proposed CONOPS leaf 3.5 then mentions argv
+  only.
