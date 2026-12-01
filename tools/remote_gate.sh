@@ -28,8 +28,10 @@
 #              While a runner of the slug is alive the reservation is LIVE, whatever the TTL:
 #              a run without --resume is refused (exit 3, names the owner run, the commit and the
 #              live step); --resume on the SAME commit takes it over without resetting the worktree
-#              and without clearing any step state (it then waits for the live step); --resume on
-#              another commit is refused (exit 3). With no runner alive, the owner is a local poller:
+#              and without clearing any step state; before ANY requested step starts, every live
+#              step of the slug is waited for (steps never share the worktree), and a live step that
+#              was not requested is reported as an extra table row "<step> (inherited)" with its RC
+#              (it counts in the failure total); --resume on another commit is refused (exit 3). With no runner alive, the owner is a local poller:
 #              a second run is refused (exit 3, nothing touched) while it heartbeats within
 #              REMOTE_GATE_RESERVE_TTL seconds (default 600), --resume on the same commit takes it
 #              over, and past the TTL the reservation is taken over (the reset is safe then).
@@ -353,6 +355,20 @@ done
 EOF
 }
 
+# Steps of the slug whose runner is alive on the host, one per line.
+live_steps_script() {
+   printf 'SLUG=%q\n' "$SLUG"
+   host_dir_line
+   liveness_lib
+   cat <<'EOF'
+for pf in "$D"/*.pid; do
+  [ -f "$pf" ] || continue
+  s=$(basename "$pf" .pid)
+  if runner_alive "$s"; then echo "$s"; fi
+done
+EOF
+}
+
 # Guarded release of this run's reservation of the slug. Prints "notours" (not the owner),
 # "kept <step>" (a runner of the slug is still alive on the host: nothing is released) or
 # "released". Never touches a runner.
@@ -602,11 +618,30 @@ on_exit() {
    exit "$rc"
 }
 
+# --resume on a slug whose runner is still alive: every live step is waited for BEFORE any
+# requested step starts (two steps must never share the worktree). A live step that is not
+# requested is reported as an extra "<step> (inherited)" row; a requested one is reused later.
+wait_inherited() {
+   local live step rc head start end
+   live=$(remote_bash "$(live_steps_script)") || die "ssh to $HOST failed while listing the live steps of $SLUG"
+   for step in $live; do
+      echo "remote-gate: $step is still running on $HOST from an earlier run; waiting before any step starts" >&2
+      wait_done "$step"
+      if [[ " ${REQ_NAMES[*]} " == *" $step "* ]]; then continue; fi
+      if [ "$QSTATE" = lost ]; then
+         record "$step (inherited)" "lost" "-" "-"
+      else
+         read -r _ rc head start end <<<"$QSTATE"
+         record "$step (inherited)" "$rc" "$((end - start))s" "${head:0:12}"
+      fi
+   done
+}
+
 print_table() {
-   printf '%-14s | %4s | %8s | %-22s | %s\n' step RC duration host "tested HEAD"
+   printf '%-24s | %4s | %8s | %-22s | %s\n' step RC duration host "tested HEAD"
    local i
    for i in "${!R_STEP[@]}"; do
-      printf '%-14s | %4s | %8s | %-22s | %s\n' "${R_STEP[$i]}" "${R_RC[$i]}" "${R_DUR[$i]}" "$HOST" "${R_HEAD[$i]}"
+      printf '%-24s | %4s | %8s | %-22s | %s\n' "${R_STEP[$i]}" "${R_RC[$i]}" "${R_DUR[$i]}" "$HOST" "${R_HEAD[$i]}"
    done
 }
 
@@ -742,8 +777,9 @@ main() {
    trap 'exit 143' TERM
    trap 'exit 129' HUP
 
-   # 3. steps, one after another
+   # 3. steps, one after another (after the live steps of an earlier run, with --resume)
    local i
+   if [ "$RESUME" = 1 ]; then wait_inherited; fi
    for i in "${!REQ_NAMES[@]}"; do
       run_step "${REQ_NAMES[$i]}" "${REQ_CMDS[$i]}" "${REQ_HEAVY[$i]}"
    done

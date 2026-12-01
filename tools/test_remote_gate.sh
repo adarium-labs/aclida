@@ -15,11 +15,14 @@ T=$(mktemp -d "${TMPDIR:-/tmp}/remote-gate-test.XXXXXX")
 LIVE_PID=""
 SPARE_PID=""
 stop_live() { # kills the fixture runner and the spare process, if any (test fixtures only)
-   local p
+   local p kids
    for p in "$LIVE_PID" "$SPARE_PID"; do
       [ -n "$p" ] || continue
-      pkill -P "$p" 2>/dev/null || true
+      # the runner first: killing its sleep first would let it run on and remove its pid file
+      kids=$(pgrep -P "$p" || true)
       kill "$p" 2>/dev/null || true
+      # shellcheck disable=SC2086
+      [ -z "$kids" ] || kill $kids 2>/dev/null || true
       wait "$p" 2>/dev/null || true
    done
    LIVE_PID=""
@@ -100,6 +103,7 @@ bad-step|no||exit 3
 count-step|no||echo run >> "$FIXTURE_HOME/count.txt"
 pre-review|yes|BASE|echo pre-review-stub
 live-step|no||true
+after-step|no||[ ! -e "$FIXTURE_HOME/remote-gate/tools-remote-gate/live-step.pid" ]
 EOF
 # hold-step: raises the poll failure, then keeps running; flash-step: ends right after it
 printf 'hold-step|no||printf "state poll\\n" > %s; sleep 4\n' "$SSH_SHIM_FAIL" >>"$T/steps.table"
@@ -323,7 +327,7 @@ gate --resume tester@fakehost tools/remote-gate live-step
 check "live runner, --resume same commit: exit per the step RC (0)" [ "$RC" -eq 0 ]
 check "--resume same commit: takeover announced" grep -q "taking over the reservation of run other-run" "$T/err"
 check "--resume same commit: worktree kept, no reset" grep -qx dirty "$WT/a.txt"
-check "--resume same commit: waited for the live step" grep -q "live-step is still running on the host; waiting" "$T/err"
+check "--resume same commit: waited for the live step" grep -q "live-step is still running on tester@fakehost from an earlier run; waiting" "$T/err"
 check "--resume same commit: table row" has_row live-step 0 tester@fakehost "${CUR:0:12}"
 check "--resume same commit: released at the end" [ ! -e "$OWN" ]
 stop_live
@@ -362,6 +366,19 @@ check "pid of another program (reuse guard): not a live runner, taken over, exit
 check "pid reuse guard: the other program was not touched" kill -0 "$SPARE_PID"
 stop_live
 rm -f "$SD/live-step.pid"
+
+# F4: --resume with a step set that omits the live step waits for it first, then lists it
+start_live 4
+gate --resume tester@fakehost tools/remote-gate after-step
+check "resume, live step not requested: exit 0" [ "$RC" -eq 0 ]
+check "resume, live step not requested: waited before launching" \
+   grep -q "live-step is still running on tester@fakehost from an earlier run; waiting before any step starts" "$T/err"
+check "resume, live step not requested: requested step ran after the live one ended (RC 0)" \
+   grep -Eq "^after-step +\\| +0 \\|" <<<"$OUT"
+check "resume, live step not requested: inherited row with its RC" \
+   grep -Eq "^live-step \\(inherited\\) +\\| +0 \\| +1s \\| tester@fakehost +\\| ${CUR:0:12}\$" <<<"$OUT"
+check "resume, live step not requested: released at the end" [ ! -e "$OWN" ]
+stop_live
 
 # ---------------------------------------------------------------------------
 # Case 8e: the exit trap keeps the reservation while a step runs, releases it otherwise
