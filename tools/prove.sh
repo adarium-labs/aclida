@@ -33,7 +33,7 @@
 # crate's dependencies keep their own obj trees, so clean ONE crate at a time.
 #
 # The VC cache is gnatprove's file-backed memcached replacement
-# (--memcached-server=file:DIR, gnatprove 15.1) rooted OUTSIDE obj/, so it
+# (--memcached-server=file:DIR, gnatprove 15.1 and 16.1.0) rooted OUTSIDE obj/, so it
 # survives --clean and can be restored in CI: .proof-cache/<crate>/vc/. Each
 # run's raw output is captured next to it (.proof-cache/<crate>/last-run.txt)
 # for tools/prove_diff.sh.
