@@ -53,7 +53,7 @@ aclida_terminal = "*"
 
 functional = { path = "../../../functional" }  # clone of abitofhelp/functional at 9795914
 anystrings = { path = "../../../anystring" }
-termicap = { path = "../../../termicap" }  # clone of adarium-labs/termicap at 2883ec6
+termicap = { path = "../../../termicap" }  # clone of adarium-labs/termicap at a5401a2 (edef90f + GNAT 16 commits; push pending)
 aclida_style = { path = "../style" }
 aclida_terminal = { path = "../aclida_terminal" }
 

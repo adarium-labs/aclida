@@ -13,8 +13,8 @@
 # anystring base+patch fallback and the umwi `refs/pull/1/head` workaround are
 # gone.
 #
-# Pins follow AGENTS.md / CLAUDE.md where documented (termicap 2883ec6,
-# functional 9795914, vss_text 7dd4c48) and each local sibling's HEAD
+# Pins follow AGENTS.md / CLAUDE.md where documented (termicap a5401a2 since
+# the GNAT 16 lot, functional 9795914, vss_text 7dd4c48) and each local sibling's HEAD
 # otherwise. The umwi pin moved from the fork commit b7b0e10 to the upstream
 # merge 9b9bd64, whose tree is byte-identical to b7b0e10 (`git rev-parse
 # 9b9bd64^{tree}` == `b7b0e10^{tree}` == 985a054ccb227039ec59b28d6db279af8e1af61e),
@@ -31,6 +31,8 @@ anystring|https://github.com/adarium-labs/anystring.git|914f551483099595235bd023
 # umwi: dual licence LGPL-3.0-or-later OR Apache-2.0 (8033181); UCD 18.0.0 tables (20ffbd5); pin moved 2026-11-28.
 umwi|https://github.com/mosteo/umwi.git|20ffbd514bd3f062f83a56f85b6a5af662894d05
 radix_literals|https://github.com/adarium-labs/radix_literals.git|7fcdeb1e5f81acda27cd79aa1a64c53510afaa33
-termicap|https://github.com/adarium-labs/termicap.git|2883ec6f3ba8fb2b5a9bf8d7c9ef3e9eebaa620d
+# termicap: a5401a2 = origin/main edef90f (1.0.1) + the sparklib 16 commits (GNAT 16 toolchain, lot gnat16-toolchain).
+# Not yet published: push pending (parent OK). CI cannot fetch this commit until it is pushed.
+termicap|https://github.com/adarium-labs/termicap.git|a5401a29fca6ef4b2a10c606779c3fd7a3022b5f
 functional|https://github.com/abitofhelp/functional.git|9795914f8c0c3ad82921ddf2f589b8d5413a2014
 vss_text|https://github.com/AdaCore/vss-text.git|7dd4c487cac67b822104f65160c97aa252055c96
