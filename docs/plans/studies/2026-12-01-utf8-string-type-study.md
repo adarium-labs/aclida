@@ -160,7 +160,7 @@ Clone: `/tmp/sparklib-utf8-check/sparklib`, commit `82358bd0` (2026-11-27). Pack
 
 | Toolchain | Result | Evidence |
 |---|---|---|
-| GNAT 15.2 | does not compile: 115 lines match `error:`, e.g. "`Static` is undefined" (ghost assertion levels), "expected type Boolean, found a composite type" on sequence equality | `/tmp/sparklib-utf8-check/build.log` (`grep -c 'error:'`); the log does not record the toolchain, the brief states 15.2 |
+| GNAT 15.2 | does not compile: 115 lines match `error:`, all from ghost assertion levels: "`Static` is undefined", "expression of aspect GHOST must be static" (17), and level-tagged contracts `(Runtime => …, Static => …)` read as aggregates, "expected type Boolean" (38) / "found a composite type" (39) (`grep -o 'error: .*' build.log \| sort \| uniq -c`) | `/tmp/sparklib-utf8-check/build.log` (`grep -c 'error:'`); the log does not record the toolchain, the brief states 15.2 |
 | GNAT 16.1.0 | 2 errors, "argument for pragma SPARK_MODE must be identifier" on `SPARKlib_Config.Body_Mode` | `/tmp/gnat16-check/sparkutf8-compile.log`; `.ads:512`, `.adb:8` |
 | GNATprove 16.1.0 after the 2-line patch to `On` | 1059 checks; 926 proved by provers, 130 by flow; 3 unproved: 2 client predicate checks (`Demo.Run`) and the `To_Byte_Span` postcondition `Scalar_Sequences.Get (Result, I) = Scalar_Sequences.Get (Source, First + I - 1)` | `/tmp/gnat16-check/sparkutf8/obj/gnatprove/gnatprove.out` (summary table, `:37`, `:165`); patch = `diff` of `vendor/` vs the clone |
 | Alire | sparklib 16.1.0 ships no `spark-strings*` unit except `spark-c-strings` | `ls ~/.local/share/alire/releases/sparklib_16.1.0_6d13c714/src` |

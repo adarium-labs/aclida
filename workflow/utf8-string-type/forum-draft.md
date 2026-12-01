@@ -47,8 +47,8 @@ answer:
    concatenations carry that precondition. For clients we will provide a ghost lemma saying that concatenating two
    valid strings gives a valid string, so `Set (A & B)` stays provable.
 6. **Windows.** The command line is UTF-16 and may contain unpaired surrogates. As far as we can tell, the GNAT
-   run-time converts it to UTF-8 before the first Ada statement (`WideCharToMultiByte (CP_UTF8, 0, …)`), and that
-   call replaces an unpaired surrogate with U+FFFD. So on Windows, the "exact bytes" getter returns the run-time's
+   run-time converts it to UTF-8 before the first Ada statement (`WideCharToMultiByte`, UTF-8 code page by default).
+   Unless it passes `WC_ERR_INVALID_CHARS`, that call replaces an unpaired surrogate with U+FFFD. So on Windows, the "exact bytes" getter returns the run-time's
    UTF-8, not the original UTF-16. Being lossless there would need our own `GetCommandLineW` binding and a WTF-8
    form, as Rust does. We document the asymmetry for 1.0 and will test it on a real Windows host.
 7. **Text the library builds itself.** Help, diagnostics, "did you mean", shortcut expansions and translated
@@ -60,9 +60,10 @@ answer:
 **Notes on `SPARK.Strings.Unicode.UTF_8`** (sparklib master `82358bd0`, built from the source tree, since it is in no
 Alire sparklib release yet):
 
-- With GNAT/GNATprove 15.2 it does not compile. The 115 error lines come from the 16-only features it uses: ghost
-  assertion levels (`Ghost => Static`, `(Runtime => …, Static => …)` contracts; "`Static` is undefined"), and
-  equality on functional sequences rejected as "expected type Boolean, found a composite type".
+- With GNAT/GNATprove 15.2 it does not compile. All 115 error lines come from ghost assertion levels, a GNAT 16
+  feature: "`Static` is undefined", "expression of aspect GHOST must be static" (`Ghost => Static`), and level-tagged
+  contracts such as `Post => (Runtime => …, Static => …)` read as aggregates ("expected type Boolean" / "found a
+  composite type").
 - With GNAT 16.1.0 there are two errors only: `pragma SPARK_Mode (SPARKlib_Config.Body_Mode)` (spec, line 512) and
   `SPARK_Mode => SPARKlib_Config.Body_Mode` (body, line 8) are rejected ("argument for pragma SPARK_MODE must be
   identifier"). After patching both to `On`: 1059 checks, 3 not proved. Two are our client's literal predicate checks

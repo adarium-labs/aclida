@@ -258,8 +258,8 @@ end Aclida.UTF_8_Storage;
     path that clap and click users rely on.
 * **Windows command line.** The process receives UTF-16, which may hold unpaired surrogates. The GNAT run-time
   converts it to UTF-8 before the first Ada statement (`rtinit.c`, `WideCharToMultiByte` on the UTF-8 code page; Fable
-  research § 6.2, web check). With flags 0 on Windows Vista or later, that call replaces an unpaired surrogate with
-  U+FFFD ([WideCharToMultiByte](https://learn.microsoft.com/en-us/windows/win32/api/stringapiset/nf-stringapiset-widechartomultibyte);
+  research § 6.2, web check; the flags GNAT passes are not verified). With flags 0 on Windows Vista or later, that
+  call replaces an unpaired surrogate with U+FFFD ([WideCharToMultiByte](https://learn.microsoft.com/en-us/windows/win32/api/stringapiset/nf-stringapiset-widechartomultibyte);
   [Unicode book, operating systems](https://unicodebook.readthedocs.io/operating_systems.html)). Consequences:
   * The text getter returns the same text as on Unix for well-formed input. An unpaired surrogate arrives as U+FFFD
     (`EF BF BD`).
