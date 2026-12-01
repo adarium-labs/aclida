@@ -6,9 +6,7 @@ package body Hello_CLI_Handles is
       pragma Unreferenced (Context);
    begin
       Ada.Text_IO.Put_Line
-        ("Hello, "
-         & (if Strings.Has_Value (Name_Arg) then Strings.Get_Value (Name_Arg) else "World")
-         & "!");
+        ("Hello, " & (if Strings.Has_Value (Name_Arg) then Strings.Get_Value (Name_Arg) else "World") & "!");
    end Greet;
 
 end Hello_CLI_Handles;

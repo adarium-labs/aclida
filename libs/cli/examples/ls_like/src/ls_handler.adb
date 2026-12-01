@@ -145,7 +145,8 @@ begin
    --  List each directory operand.
    for I in 1 .. Arg_Count loop
       declare
-         Value    : constant String_Type := To_String_Type (Ls_Flags.Strings.Get_Value_At (Ls_Flags.Directories_Arg, I));
+         Value    : constant String_Type :=
+           To_String_Type (Ls_Flags.Strings.Get_Value_At (Ls_Flags.Directories_Arg, I));
          Dir_Path : constant String := (if Length (Value) > 0 then To_Latin_1 (Value) else Current_Directory);
       begin
          List_Directory (Dir_Path, With_Header => Arg_Count > 1);

@@ -86,13 +86,13 @@ begin
    Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
    Root.Set_Long_Description
      (App,
-       ("A deploy CLI demonstrating the Aclida named hook points system."
-         & ASCII.LF
-         & "Hook pipeline: On_Initialize -> On_Pre_Parse -> [parse] ->"
-         & ASCII.LF
-         & "On_Post_Parse -> [validate] -> On_Validation_Success ->"
-         & ASCII.LF
-         & "On_Pre_Handler -> [handler] -> On_Post_Handler -> On_Finalize"));
+      ("A deploy CLI demonstrating the Aclida named hook points system."
+       & ASCII.LF
+       & "Hook pipeline: On_Initialize -> On_Pre_Parse -> [parse] ->"
+       & ASCII.LF
+       & "On_Post_Parse -> [validate] -> On_Validation_Success ->"
+       & ASCII.LF
+       & "On_Pre_Handler -> [handler] -> On_Post_Handler -> On_Finalize"));
 
    ---------------------------------------------------------------------------
    --  Configure Root Command (direct mode: deploy <env>)

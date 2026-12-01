@@ -97,14 +97,14 @@ begin
    --  Set long description for detailed help output
    Root.Set_Long_Description
      (App,
-       ("A package manager for Ada libraries and dependencies."
-         & ASCII.LF
-         & "Use 'pkg install' to add packages, 'pkg search' to find packages,"
-         & ASCII.LF
-         & "and 'pkg list' to see what's installed."
-         & " Run 'pkg update' to refresh"
-         & ASCII.LF
-         & "the package index."));
+      ("A package manager for Ada libraries and dependencies."
+       & ASCII.LF
+       & "Use 'pkg install' to add packages, 'pkg search' to find packages,"
+       & ASCII.LF
+       & "and 'pkg list' to see what's installed."
+       & " Run 'pkg update' to refresh"
+       & ASCII.LF
+       & "the package index."));
 
    --  Set epilogue with examples and documentation link
    Root.Set_Epilogue
@@ -143,11 +143,11 @@ begin
    ---------------------------------------------------------------------------
    Cmd.Set_Long_Description
      (Install_Cmd,
-       ("Install a package and all its dependencies from the package index."
-         & ASCII.LF
-         & "Use --version to install a specific version. The package will be"
-         & ASCII.LF
-         & "added to your project's dependencies."));
+      ("Install a package and all its dependencies from the package index."
+       & ASCII.LF
+       & "Use --version to install a specific version. The package will be"
+       & ASCII.LF
+       & "added to your project's dependencies."));
    Root.Add_Subcommand (App, Install_Cmd, Install_Id, Handler.Handle_Install'Access);
 
    --  Register per-command argument/option handles after Add_Subcommand
@@ -166,9 +166,9 @@ begin
    ---------------------------------------------------------------------------
    Cmd.Set_Long_Description
      (Search_Cmd,
-       ("Search for packages in the index by name or description."
-         & ASCII.LF
-         & "Use --limit to control the number of results returned."));
+      ("Search for packages in the index by name or description."
+       & ASCII.LF
+       & "Use --limit to control the number of results returned."));
    Root.Add_Subcommand (App, Search_Cmd, Search_Id, Handler.Handle_Search'Access);
    Root.Add_Option (App, Search_Id, Handler.Search_Query_Arg);
    Root.Add_Option (App, Search_Id, Handler.Search_Limit_Option);

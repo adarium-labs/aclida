@@ -213,9 +213,7 @@ package body Hook_Points_Handlers is
          IO.Put_Line ("[On_Pre_Handler] --dry-run flag set; skipping actual deployment.");
          IO.Put_Line
            ("[On_Pre_Handler] Would deploy to: "
-            & (if Strings.Has_Value (Environment_Arg)
-               then Strings.Get_Value (Environment_Arg)
-               else "(unspecified)"));
+            & (if Strings.Has_Value (Environment_Arg) then Strings.Get_Value (Environment_Arg) else "(unspecified)"));
 
          --  Set metadata so On_Finalize can report it
          Ctx.Set_Metadata (Context, To_String_Type ("dry_run"), To_String_Type ("true"));

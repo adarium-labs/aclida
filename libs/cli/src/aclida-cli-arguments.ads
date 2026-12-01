@@ -1597,7 +1597,9 @@ private
    --  Stored values of an argument (D-T2, A-T2-1): Stored_String, not String_Type.
    package Stored_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors
-       (Index_Type => Positive, Element_Type => Aclida.UTF_8_Storage.Stored_String, "=" => Aclida.UTF_8_Storage."=");
+       (Index_Type   => Positive,
+        Element_Type => Aclida.UTF_8_Storage.Stored_String,
+        "="          => Aclida.UTF_8_Storage."=");
 
    type Argument is new Abstract_Argument with record
       --  Stored string values

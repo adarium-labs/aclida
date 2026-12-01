@@ -135,7 +135,8 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       function First_Element (Container : Value_Vector) return String_Type
       with Pre => not Is_Empty (Container);
 
-      function Extended_Index (Index : Positive) return Positive is (Index);
+      function Extended_Index (Index : Positive) return Positive
+      is (Index);
 
       function Text_At (Container : Value_Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
       with Pre => Index <= Natural (Length (Container)), Post => Text_At'Result'First = 1;
@@ -151,8 +152,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       --  The values of Items, in order (the aggregate of the formal containers).
       function From_Array (Items : Aclida.CLI.Arguments.String_Type_Array) return Value_Vector
       with
-        Pre =>
-          (for all I in Items'Range => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Items (I))));
+        Pre => (for all I in Items'Range => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Items (I))));
 
    end Value_Vectors;
 
@@ -277,7 +277,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Sensitive       : Boolean := False;
       Allow_Empty_Env : Boolean := False;
       Default         : String_Type) return Argument_Access
-     with Pre => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Default));
+   with Pre => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Default));
 
    --  Creates a string environment variable with a default value collection.
    --
@@ -363,7 +363,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Default             : String_Type) return Argument_Access
-     with Pre => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Default));
+   with Pre => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Default));
 
    ---------------------------------------------------------------------------
    --  Constructor: Argument with default value collection           @relation(FUNC-CS-004)

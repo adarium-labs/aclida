@@ -197,10 +197,10 @@ begin
 
    Root.Set_Long_Description
      (App,
-       ("showcase_app is a synthetic command-line tool whose only purpose is to"
-         & ASCII.LF
-         & "exercise every public feature of the Aclida CLI framework"
-         & " in a single example."));
+      ("showcase_app is a synthetic command-line tool whose only purpose is to"
+       & ASCII.LF
+       & "exercise every public feature of the Aclida CLI framework"
+       & " in a single example."));
 
    Root.Set_Epilogue
      (App,

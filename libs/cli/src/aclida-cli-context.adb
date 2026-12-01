@@ -559,7 +559,9 @@ is
    --  Application Diagnostics (ADR-0030)  @relation(FUNC-DIAG-009)
    ---------------------------------------------------------------------------
 
-   package body Diagnostic_Reports with SPARK_Mode => Off is
+   package body Diagnostic_Reports
+     with SPARK_Mode => Off
+   is
 
       procedure Report (Ctx : in out Execution_Context; D : Aclida.CLI.Diagnostics.Diagnostic) with SPARK_Mode => Off is
          use type Aclida.CLI.Diagnostics.Severity_Level;

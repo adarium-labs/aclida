@@ -1632,9 +1632,8 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  The same capacity rule on a SUBCOMMAND.  @relation(REQ-EXIT-004)
    function Can_Set_Exit_Code_Style
-     (Root  : Root_Command_Access;
-      Id    : Aclida.CLI.Command.Command_Id;
-      Style : Aclida.CLI.Command.Exit_Code_Style) return Boolean;
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Style : Aclida.CLI.Command.Exit_Code_Style)
+      return Boolean;
 
    --  Install a conventional exit-code bundle on the ROOT command
    --  (Style_Plain: conventional 0/1/2/3/4; Style_Sysexits: BSD sysexits
@@ -1647,9 +1646,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  Install a conventional exit-code bundle on a SUBCOMMAND (same capacity
    --  precondition).  @relation(REQ-EXIT-004)
    procedure Set_Exit_Code_Style
-     (Root  : Root_Command_Access;
-      Id    : Aclida.CLI.Command.Command_Id;
-      Style : Aclida.CLI.Command.Exit_Code_Style)
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Style : Aclida.CLI.Command.Exit_Code_Style)
    with Pre => Can_Set_Exit_Code_Style (Root, Id, Style);  --  @relation(REQ-EXIT-004)
 
    --  Get the conventional bundle flavour installed on the ROOT command

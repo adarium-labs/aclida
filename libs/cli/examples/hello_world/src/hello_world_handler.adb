@@ -43,8 +43,7 @@ package body Hello_World_Handler is
 
       --  Resolve the name from the captured positional handle.
       --  No context lookup — read directly through Name_Arg.
-      Name : constant String :=
-        (if Strings.Has_Value (Name_Arg) then Strings.Get_Value (Name_Arg) else "World");
+      Name : constant String := (if Strings.Has_Value (Name_Arg) then Strings.Get_Value (Name_Arg) else "World");
 
       --  Read the exclamation flag from the captured flag handle.
       --  No context lookup -- read directly through Excited_Flag.

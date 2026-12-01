@@ -42,11 +42,8 @@ is
          Category                   => null,
          Subcommands                => Subcommand_Store_Vectors.Empty_Vector,
          Options                    => Option_Store_Vectors.Empty_Vector,
-         Exit_Codes                 =>
-           (Entries         => Exit_Code_Store_Vectors.Empty_Vector,
-            Style_Installed => Style_None),
-         Prerequisites              =>
-           Prerequisite_Store_Vectors.Empty_Vector,
+         Exit_Codes                 => (Entries => Exit_Code_Store_Vectors.Empty_Vector, Style_Installed => Style_None),
+         Prerequisites              => Prerequisite_Store_Vectors.Empty_Vector,
          Is_Root                    => False,
          Mode                       => Mode_Normal,
          Deprecated                 => False,
@@ -272,19 +269,17 @@ is
        = Explicit_Count
            (Cmd.Exit_Codes.Entries'Old, Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries'Old)))
        --  What remains is explicit entries of the table as it was ...
-       and then
-         (for all I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries))
-          => not Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).From_Style
-             and then
-               Has_Explicit_Code
-                 (Cmd.Exit_Codes.Entries'Old, Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).Code))
+       and then (for all I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries)) =>
+                   not Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).From_Style
+                   and then Has_Explicit_Code
+                              (Cmd.Exit_Codes.Entries'Old,
+                               Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).Code))
        --  ... and every explicit entry of it remains.
-       and then
-         (for all I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries'Old))
-          => (if not Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries'Old, I).From_Style
-              then
-                Has_Code
-                  (Cmd.Exit_Codes.Entries, Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries'Old, I).Code)))
+       and then (for all I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries'Old)) =>
+                   (if not Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries'Old, I).From_Style
+                    then
+                      Has_Code
+                        (Cmd.Exit_Codes.Entries, Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries'Old, I).Code)))
    is
       Kept : Exit_Code_Store_Vectors.Vector := Exit_Code_Store_Vectors.Empty_Vector;
       Last : constant Natural := Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
@@ -295,15 +290,14 @@ is
              (Natural (Exit_Code_Store_Vectors.Length (Kept)) = Explicit_Count (Cmd.Exit_Codes.Entries, Idx - 1));
          pragma
            Loop_Invariant
-             (for all I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Kept))
-              => not Exit_Code_Store_Vectors.Element (Kept, I).From_Style
-                 and then
-                   Has_Explicit_Code (Cmd.Exit_Codes.Entries, Exit_Code_Store_Vectors.Element (Kept, I).Code));
+             (for all I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Kept)) =>
+                not Exit_Code_Store_Vectors.Element (Kept, I).From_Style
+                and then Has_Explicit_Code (Cmd.Exit_Codes.Entries, Exit_Code_Store_Vectors.Element (Kept, I).Code));
          pragma
            Loop_Invariant
-             (for all I in 1 .. Idx - 1
-              => (if not Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).From_Style
-                  then Has_Code (Kept, Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).Code)));
+             (for all I in 1 .. Idx - 1 =>
+                (if not Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).From_Style
+                 then Has_Code (Kept, Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).Code)));
          declare
             E : constant Exit_Code_Entry := Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx);
          begin
@@ -332,17 +326,15 @@ is
          + (if Has_Code (Cmd.Exit_Codes.Entries'Old, Code) then 0 else 1)
        --  The codes present afterwards are the earlier ones and Code ...
        and then Has_Code (Cmd.Exit_Codes.Entries, Code)
-       and then
-         (for all I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries))
-          => Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).Code = Code
-             or else
-               Has_Code
-                 (Cmd.Exit_Codes.Entries'Old, Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).Code))
+       and then (for all I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries)) =>
+                   Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).Code = Code
+                   or else Has_Code
+                             (Cmd.Exit_Codes.Entries'Old,
+                              Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).Code))
        --  ... and none of the earlier ones is lost.
-       and then
-         (for all I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries'Old))
-          => Has_Code
-               (Cmd.Exit_Codes.Entries, Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries'Old, I).Code))
+       and then (for all I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries'Old)) =>
+                   Has_Code
+                     (Cmd.Exit_Codes.Entries, Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries'Old, I).Code))
    is
       Last : constant Natural := Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
    begin
@@ -363,7 +355,7 @@ is
    is
    begin
       case Style is
-         when Style_Plain    =>
+         when Style_Plain =>
             case Position is
                when 1      =>
                   return To_String_Type ("Success");
@@ -381,7 +373,7 @@ is
                   return To_String_Type ("Rejected by a hook");
             end case;
 
-         when others         =>
+         when others      =>
             case Position is
                when 1      =>
                   return To_String_Type ("Usage error (EX_USAGE)");
@@ -437,8 +429,8 @@ is
    with
      Ghost,
      Post =>
-       (for all A in 1 .. Bundle_Size (Style)
-        => (for all B in 1 .. Bundle_Size (Style) => (if A /= B then Bundle_Code (Style, A) /= Bundle_Code (Style, B))))
+       (for all A in 1 .. Bundle_Size (Style) =>
+          (for all B in 1 .. Bundle_Size (Style) => (if A /= B then Bundle_Code (Style, A) /= Bundle_Code (Style, B))))
    is
    begin
       null;
@@ -446,7 +438,8 @@ is
 
    procedure Set_Exit_Code_Style (Cmd : in out Command; Style : Exit_Code_Style) is
       --  The table as the caller left it: the capacity rule is stated on it.
-      Before : constant Exit_Code_Store_Vectors.Vector := Cmd.Exit_Codes.Entries with Ghost;
+      Before : constant Exit_Code_Store_Vectors.Vector := Cmd.Exit_Codes.Entries
+      with Ghost;
    begin
       Bundle_Codes_Are_Distinct (Style);
       Remove_Style_Bundle (Cmd);
@@ -456,13 +449,13 @@ is
          pragma
            Loop_Invariant
              (Natural (Exit_Code_Store_Vectors.Length (Cmd.Exit_Codes.Entries)) + Fresh_Count (Before, Style, Position)
-              <= Max_Exit_Codes);
+                <= Max_Exit_Codes);
          --  A code still to install is present exactly when an explicit entry declares it.
          pragma
            Loop_Invariant
-             (for all Next in Position .. Bundle_Size (Style)
-              => Has_Code (Cmd.Exit_Codes.Entries, Bundle_Code (Style, Next))
-                 = Has_Explicit_Code (Before, Bundle_Code (Style, Next)));
+             (for all Next in Position .. Bundle_Size (Style) =>
+                Has_Code (Cmd.Exit_Codes.Entries, Bundle_Code (Style, Next))
+                = Has_Explicit_Code (Before, Bundle_Code (Style, Next)));
          Install_Style_Entry (Cmd, Bundle_Code (Style, Position), Bundle_Description (Style, Position));
       end loop;
    end Set_Exit_Code_Style;
@@ -590,6 +583,7 @@ is
 
          if Current = Command_Id_Extended (New_Child_Id) then
             return True;  --  Circular dependency detected
+
          end if;
 
          Current := Get_Parent_Command (Registry, Command_Id (Current));

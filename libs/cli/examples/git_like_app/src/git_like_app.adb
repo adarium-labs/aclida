@@ -159,13 +159,13 @@ begin
    --  Set long description for detailed help output
    Root.Set_Long_Description
      (App,
-       ("A git-like version control tool demonstrating nested subcommands."
-         & ASCII.LF
-         & "This application showcases the Aclida framework's support for"
-         & ASCII.LF
-         & "multi-level command hierarchies with commands like 'remote add'"
-         & ASCII.LF
-         & "and 'stash push'."));
+      ("A git-like version control tool demonstrating nested subcommands."
+       & ASCII.LF
+       & "This application showcases the Aclida framework's support for"
+       & ASCII.LF
+       & "multi-level command hierarchies with commands like 'remote add'"
+       & ASCII.LF
+       & "and 'stash push'."));
 
    ---------------------------------------------------------------------------
    --  Add Global Flags to Root
@@ -207,11 +207,11 @@ begin
    ---------------------------------------------------------------------------
    Cmd.Set_Long_Description
      (Remote_Cmd,
-       ("Manage the set of remote repositories whose branches you track."
-         & ASCII.LF
-         & "You can add, remove, and list remote repositories. When invoked"
-         & ASCII.LF
-         & "without a subcommand, displays a list of existing remotes."));
+      ("Manage the set of remote repositories whose branches you track."
+       & ASCII.LF
+       & "You can add, remove, and list remote repositories. When invoked"
+       & ASCII.LF
+       & "without a subcommand, displays a list of existing remotes."));
    --  Add remote to root and get its ID for nesting
    Root.Add_Subcommand (App, Remote_Cmd, Remote_Id, Handler.Handle_Remote'Access);
    Root.Add_Flag (App, Remote_Id, Handler.Remote_Verbose_Flag);
@@ -232,11 +232,11 @@ begin
    ---------------------------------------------------------------------------
    Cmd.Set_Long_Description
      (Stash_Cmd,
-       ("Stash the changes in a dirty working directory away."
-         & ASCII.LF
-         & "Use 'stash push' to save your local modifications to a new stash"
-         & ASCII.LF
-         & "entry and roll them back. Use 'stash pop' to restore them."));
+      ("Stash the changes in a dirty working directory away."
+       & ASCII.LF
+       & "Use 'stash push' to save your local modifications to a new stash"
+       & ASCII.LF
+       & "entry and roll them back. Use 'stash pop' to restore them."));
 
    --  Add stash to root and get its ID for nesting
    Root.Add_Subcommand (App, Stash_Cmd, Stash_Id, Handler.Handle_Stash'Access);

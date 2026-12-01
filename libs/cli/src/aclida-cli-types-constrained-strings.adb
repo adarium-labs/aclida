@@ -34,26 +34,26 @@ is
    --  stored vector of Aclida.CLI.Stored_String_Vectors.
    package body Value_Vectors is
 
-      function Empty_Vector return Value_Vector is
-        (Value_Vector (Aclida.CLI.Stored_String_Vectors.Empty_Vector));
+      function Empty_Vector return Value_Vector
+      is (Value_Vector (Aclida.CLI.Stored_String_Vectors.Empty_Vector));
 
-      function Length (Container : Value_Vector) return Ada.Containers.Count_Type is
-        (Aclida.CLI.Stored_String_Vectors.Length (Aclida.CLI.Stored_String_Vectors.Vector (Container)));
+      function Length (Container : Value_Vector) return Ada.Containers.Count_Type
+      is (Aclida.CLI.Stored_String_Vectors.Length (Aclida.CLI.Stored_String_Vectors.Vector (Container)));
 
-      function Is_Empty (Container : Value_Vector) return Boolean is
-        (Aclida.CLI.Stored_String_Vectors.Is_Empty (Aclida.CLI.Stored_String_Vectors.Vector (Container)));
+      function Is_Empty (Container : Value_Vector) return Boolean
+      is (Aclida.CLI.Stored_String_Vectors.Is_Empty (Aclida.CLI.Stored_String_Vectors.Vector (Container)));
 
-      function Element (Container : Value_Vector; Index : Positive) return String_Type is
-        (Aclida.CLI.Stored_String_Vectors.Element (Aclida.CLI.Stored_String_Vectors.Vector (Container), Index));
+      function Element (Container : Value_Vector; Index : Positive) return String_Type
+      is (Aclida.CLI.Stored_String_Vectors.Element (Aclida.CLI.Stored_String_Vectors.Vector (Container), Index));
 
-      function First_Element (Container : Value_Vector) return String_Type is
-        (Aclida.CLI.Stored_String_Vectors.First_Element (Aclida.CLI.Stored_String_Vectors.Vector (Container)));
+      function First_Element (Container : Value_Vector) return String_Type
+      is (Aclida.CLI.Stored_String_Vectors.First_Element (Aclida.CLI.Stored_String_Vectors.Vector (Container)));
 
-      function Text_At (Container : Value_Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String is
-        (Aclida.CLI.Stored_String_Vectors.Text_At (Aclida.CLI.Stored_String_Vectors.Vector (Container), Index));
+      function Text_At (Container : Value_Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.CLI.Stored_String_Vectors.Text_At (Aclida.CLI.Stored_String_Vectors.Vector (Container), Index));
 
-      function First_Text (Container : Value_Vector) return Aclida.UTF_8.UTF_8_String is
-        (Aclida.CLI.Stored_String_Vectors.First_Text (Aclida.CLI.Stored_String_Vectors.Vector (Container)));
+      function First_Text (Container : Value_Vector) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.CLI.Stored_String_Vectors.First_Text (Aclida.CLI.Stored_String_Vectors.Vector (Container)));
 
       procedure Append (Container : in out Value_Vector; Item : String_Type) is
       begin
@@ -1423,8 +1423,7 @@ is
    begin
       --  Ill-formed text is rejected before it is stored (ADR-0045 section 4).
       if not Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Value)) then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
          return;
       end if;
       --  Call parent to store string value in base class storage
@@ -1503,8 +1502,7 @@ is
    begin
       --  Ill-formed text is rejected before it is stored (ADR-0045 section 4).
       if not Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Value)) then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
          return;
       end if;
       --  Call parent to store string value in base class storage
@@ -2632,8 +2630,7 @@ is
    begin
       --  Ill-formed text is rejected before it is stored (ADR-0045 section 4).
       if not Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Value)) then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
          return;
       end if;
       Value_Vectors.Append (Arg.Typed_Values, Value);
@@ -2701,8 +2698,7 @@ is
      (Arg        : Argument_Access;
       Is_Present : not null Cond_If.Argument_Present_Function;
       Holds      : Boolean;
-      Into       : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
-   is
+      Into       : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome is
    begin
       if Is_Present (Arg) then
          Cond_If.Add (Into, Arg, Cond_If.Role_Value);

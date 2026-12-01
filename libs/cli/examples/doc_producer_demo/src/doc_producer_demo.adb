@@ -169,13 +169,13 @@ begin
 
    Root.Set_Long_Description
      (App,
-       ("doc_producer_demo is a documentation producer: its command registry"
-         & ASCII.LF
-         & "exists to be exported, not executed.  Dump it with __dump-registry"
-         & ASCII.LF
-         & "and pipe the document into the external aclida-doc renderer to"
-         & ASCII.LF
-         & "obtain one man(7) page per command."));
+      ("doc_producer_demo is a documentation producer: its command registry"
+       & ASCII.LF
+       & "exists to be exported, not executed.  Dump it with __dump-registry"
+       & ASCII.LF
+       & "and pipe the document into the external aclida-doc renderer to"
+       & ASCII.LF
+       & "obtain one man(7) page per command."));
 
    Root.Set_Epilogue
      (App,
@@ -221,11 +221,11 @@ begin
    --  (FUNC-MAN-007).
    Cmd.Set_Long_Description
      (Serve_Cmd,
-       ("Start a long-lived demo server that hands the rendered documents to"
-         & ASCII.LF
-         & "callers.  The server binds to --bind and exits non-zero when the"
-         & ASCII.LF
-         & "document store is unavailable (see EXIT STATUS)."));
+      ("Start a long-lived demo server that hands the rendered documents to"
+       & ASCII.LF
+       & "callers.  The server binds to --bind and exits non-zero when the"
+       & ASCII.LF
+       & "document store is unavailable (see EXIT STATUS)."));
 
    --  `sync` prerequisites: declared on the Command VALUE before Add_Subcommand
    --  (x-aclida-prerequisites, REQ-IRJSON-007).

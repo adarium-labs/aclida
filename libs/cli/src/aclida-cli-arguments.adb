@@ -329,8 +329,7 @@ package body Aclida.CLI.Arguments is
       --  Seam: the text is not proved well-formed here (ingress is T4, D-T4); an
       --  ill-formed value is rejected with a message, never truncated or replaced.
       if not Aclida.UTF_8.Is_Well_Formed (Text) then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
          return;
       end if;
       Stored_Vectors.Append (Argument_Instance.Values, Aclida.UTF_8_Storage.To_Stored (Text));

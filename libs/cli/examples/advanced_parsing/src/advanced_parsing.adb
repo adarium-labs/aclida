@@ -126,19 +126,19 @@ begin
 
    Root.Set_Long_Description
      (App,
-       ("A deployment tool demonstrating advanced parsing features:"
-         & ASCII.LF
-         & "  - Per-command option registration"
-         & ASCII.LF
-         & "  - Unknown parameter collection (FUNC-PARSE-007)"
-         & ASCII.LF
-         & "  - Conflict resolution strategy (FUNC-PARSE-005)"
-         & ASCII.LF
-         & "  - Typed integer options with range validation"
-         & ASCII.LF
-         & "  - Typed enum positional arguments (build <target>)"
-         & ASCII.LF
-         & "  - String positional arguments (run <host>)"));
+      ("A deployment tool demonstrating advanced parsing features:"
+       & ASCII.LF
+       & "  - Per-command option registration"
+       & ASCII.LF
+       & "  - Unknown parameter collection (FUNC-PARSE-007)"
+       & ASCII.LF
+       & "  - Conflict resolution strategy (FUNC-PARSE-005)"
+       & ASCII.LF
+       & "  - Typed integer options with range validation"
+       & ASCII.LF
+       & "  - Typed enum positional arguments (build <target>)"
+       & ASCII.LF
+       & "  - String positional arguments (run <host>)"));
 
    ---------------------------------------------------------------------------
    --  1. Set Unknown Parameter Mode to Collector (FUNC-PARSE-007)

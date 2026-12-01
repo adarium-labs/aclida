@@ -126,8 +126,9 @@ package body Aclida.CLI.Commands.Root_Command is
    --  double-encodes non-ASCII text on the wide backends.
    function Message_Of (Occurrence : Ada.Exceptions.Exception_Occurrence) return String_Type is
    begin
-      return String_Types.From_Wide_Wide_String
-        (Anystrings_UTF_8_Replace.Decode_Replacing (Ada.Exceptions.Exception_Message (Occurrence)));
+      return
+        String_Types.From_Wide_Wide_String
+          (Anystrings_UTF_8_Replace.Decode_Replacing (Ada.Exceptions.Exception_Message (Occurrence)));
    end Message_Of;
 
    --  The translated diagnostic of a rejected value conversion (ADR-0041):
@@ -224,8 +225,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  text stands.  Record it as a numbered callback-error with exit code 3 and
    --  the bounded identity text (llr_7_exit_codes.20).  It calls no translator.
    procedure Record_Translator_Failure (Name : String_Type; Message : String_Type) is
-      Text : constant String_Type :=
-        (if Length (Message) = 0 then Name else Name & To_String_Type (": ") & Message);
+      Text : constant String_Type := (if Length (Message) = 0 then Name else Name & To_String_Type (": ") & Message);
       D    : Diag.Diagnostic := Diag.Error ("callback-error", Text);
    begin
       Diag.Set_Exit_Code (D, Integer (Exit_Internal));
@@ -247,9 +247,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  fails while the text is built is numbered after D, and the help and version
    --  drain, which orders the failures by their numbers, sees the same order as the
    --  exit decision.
-   procedure Append_Reserved
-     (List : in out Diag.Diagnostic_List; D : Diag.Diagnostic; Number : Diag.Sequence_Number)
-   is
+   procedure Append_Reserved (List : in out Diag.Diagnostic_List; D : Diag.Diagnostic; Number : Diag.Sequence_Number) is
       Item : Diag.Diagnostic := D;
    begin
       Aclida.CLI.Recording.Set_Sequence (Item, Number);
@@ -264,9 +262,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             D : constant Diag.Diagnostic := Diag.Element (List, K);
          begin
-            if Diag."=" (Diag.Severity (D), Diag.Error)
-              and then (Lowest = 0 or else Diag.Sequence (D) < Lowest)
-            then
+            if Diag."=" (Diag.Severity (D), Diag.Error) and then (Lowest = 0 or else Diag.Sequence (D) < Lowest) then
                Lowest := Diag.Sequence (D);
             end if;
          end;
@@ -1569,7 +1565,7 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode) return Aclida.CLI.Types.Validation_Result is
    begin
       case Mode is
-         when Aclida.CLI.Command.Mode_Topic =>
+         when Aclida.CLI.Command.Mode_Topic                                                                    =>
             return
               Aclida.CLI.Types.Validation_Results.Err
                 (Aclida.Errors.Make_Error (To_String_Type ("the root command cannot be a topic (Mode_Topic)")));
@@ -2481,9 +2477,8 @@ package body Aclida.CLI.Commands.Root_Command is
    end Can_Set_Exit_Code_Style;
 
    function Can_Set_Exit_Code_Style
-     (Root  : Root_Command_Access;
-      Id    : Aclida.CLI.Command.Command_Id;
-      Style : Aclida.CLI.Command.Exit_Code_Style) return Boolean
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Style : Aclida.CLI.Command.Exit_Code_Style)
+      return Boolean
    is
       Target_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
    begin
@@ -2783,8 +2778,8 @@ package body Aclida.CLI.Commands.Root_Command is
    with
      Pre =>
        Index_Of (Current_Root, Running_Builtins.Help_Command_Path_Arg) > 0
-       and then
-         Index <= Natural (Run_Locations (Index_Of (Current_Root, Running_Builtins.Help_Command_Path_Arg)).Length);
+       and then Index
+                <= Natural (Run_Locations (Index_Of (Current_Root, Running_Builtins.Help_Command_Path_Arg)).Length);
 
    --  A built-in handler failure: one span-less error diagnostic on stderr,
    --  exit code 1 (unchanged).  @relation(FUNC-DIAG-010)
@@ -2978,8 +2973,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Handle_Shortcut_Remove (Context : in out Ctx.Execution_Context) is
       package Shr renames Aclida.CLI.Shortcuts;
       --  The captured handle is set with the tree (Pre of this handler).
-      Values : constant Args.String_Type_Vectors.Vector :=
-        Args.Get_Values (Running_Builtins.Shortcut_Remove_Token_Arg);
+      Values : constant Args.String_Type_Vectors.Vector := Args.Get_Values (Running_Builtins.Shortcut_Remove_Token_Arg);
       Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
    begin
       if Count = 0 then
@@ -3429,9 +3423,9 @@ package body Aclida.CLI.Commands.Root_Command is
        Custom_Arg_Slot'Result <= Root.Custom_Args.Count
        and then Root.Custom_Args.Args (Custom_Arg_Slot'Result).Command_Id = Cmd.Command_Id_Extended (Command_Id)
    is
-      Target     : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Command_Id);
-      Count      : Natural := 0;
-      Found       : Natural := 0;
+      Target : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Command_Id);
+      Count  : Natural := 0;
+      Found  : Natural := 0;
    begin
       for I in 1 .. Root.Custom_Args.Count loop
          if Root.Custom_Args.Args (I).Command_Id = Target then
@@ -3841,8 +3835,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Def_Count   : Natural := 0;
             Parser_Defs : Par.Option_Vector (Par.Max_Options);
          begin
-            Build_Option_Definitions
-              (Root_Cmd, Path, Help_Short, Version_Short, Lexer_Defs, Def_Count, Parser_Defs);
+            Build_Option_Definitions (Root_Cmd, Path, Help_Short, Version_Short, Lexer_Defs, Def_Count, Parser_Defs);
             declare
                Lex_Result : constant Lex.Tokenize_Result :=
                  Lex.Tokenize_Args_Leveled (Argv, Lexer_Defs (1 .. Def_Count), Levels);
@@ -3887,10 +3880,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Version_Short : Character_Type;
       Should_Return : out Boolean;
       Exit_Code_Out : out Exit_Code)
-   with Pre =>
-     Current_Root /= null
-     and then Levels'First = 1
-     and then Levels'Length = Natural (Str_Vec.Length (Argv))
+   with Pre => Current_Root /= null and then Levels'First = 1 and then Levels'Length = Natural (Str_Vec.Length (Argv))
    is
       Arg_Count : constant Natural := Natural (Str_Vec.Length (Argv));
    begin
@@ -3933,8 +3923,7 @@ package body Aclida.CLI.Commands.Root_Command is
             --  hidden-child dispatch path; this branch covers only the
             --  shapes that cannot reach it.  Emission contract unchanged:
             --  stdout, exit 0, self-excluded.
-            if String_Types."=" (Str_Vec.Element (Raw_Argv, 1), To_String_Type (Ser.Dump_Command_Name))
-            then
+            if String_Types."=" (Str_Vec.Element (Raw_Argv, 1), To_String_Type (Ser.Dump_Command_Name)) then
                Handle_Dump_Registry (Dump_Context);
                Should_Return := True;
                if Ctx.Has_Error (Dump_Context) then
@@ -4378,8 +4367,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  The text of the argv token at Loc (the character range when set).
    function Loc_Text (Loc : Source_Loc) return String_Type is
-      Whole : constant String_Type :=
-        Current_Run.Argv.Element (Loc.Arg + 1);
+      Whole : constant String_Type := Current_Run.Argv.Element (Loc.Arg + 1);
    begin
       --  The code-point slice (KI-046 L6): a byte slice would cut multibyte text.
       return Aclida.CLI.Code_Point_Slice.Slice (Whole, Loc.First, Loc.Last);
@@ -4403,9 +4391,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  The same when only the spelling is known: the registered option with
    --  that short name gives the long name.
-   function Typed_Name (Spelling : String_Type) return String_Type
-   with Pre => Current_Root /= null
-   is
+   function Typed_Name (Spelling : String_Type) return String_Type with Pre => Current_Root /= null is
    begin
       --  Only a two-character short spelling can equal "-" & Short, so a
       --  long or other spelling matches no option and no test is needed.
@@ -4504,7 +4490,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  condition's witnesses come from the evaluation, apart from these.
    function Effect_Involved_Of
      (Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule)
-     return Aclida.CLI.Validation.Condition_Interface.Involvement_List
+      return Aclida.CLI.Validation.Condition_Interface.Involvement_List
    is
       package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
       Result : Cond_If.Involvement_List;
@@ -4513,8 +4499,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  the call in the typed-rule loop), and a rule with no effect never
       --  fails (Evaluate_With_Witnesses returns success), so the effect is
       --  non-null.
-      Aclida.CLI.Validation.Effect_Interface.Collect_Involved
-        (Rule.Effect.all, Rel_Is_Argument_Present'Access, Result);
+      Aclida.CLI.Validation.Effect_Interface.Collect_Involved (Rule.Effect.all, Rel_Is_Argument_Present'Access, Result);
       return Result;
    end Effect_Involved_Of;
 
@@ -4628,18 +4613,18 @@ package body Aclida.CLI.Commands.Root_Command is
          J : constant Natural := Index_Of (Root_Cmd, Item.Arg);
       begin
          case Item.Role is
-            when Cond_If.Role_Present =>
+            when Cond_If.Role_Present                                                     =>
                if J > 0 and then (From_Effect or else not Exclusion) then
                   Add_Cond (J);
                end if;
 
-            when Cond_If.Role_Value =>
+            when Cond_If.Role_Value                                                       =>
                if J > 0 then
                   Has_Value_Role := True;
                   Add_Cond (J);
                end if;
 
-            when Cond_If.Role_Absent =>
+            when Cond_If.Role_Absent                                                      =>
                Has_Absence := True;
 
             when Cond_If.Role_Missing | Cond_If.Role_Missing_Any | Cond_If.Role_Forbidden =>
@@ -4686,8 +4671,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  ('--nightclub') cannot be used"); the options are not
          --  incompatible as such.  @relation(FUNC-DIAG-007)
          declare
-            When_Text : constant String_Type :=
-              When_Phrase;
+            When_Text : constant String_Type := When_Phrase;
          begin
             Any_Of := Any_Of and then N_Missing > 1;
             if N_Forbidden > 0 then
@@ -4811,8 +4795,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  A condition on a value with no forbidden and no missing
          --  argument: the message states the condition (llr_15_diagnostics.7)
          declare
-            When_Text : constant String_Type :=
-              When_Phrase;
+            When_Text : constant String_Type := When_Phrase;
          begin
             D :=
               Diag.Error
@@ -4860,8 +4843,7 @@ package body Aclida.CLI.Commands.Root_Command is
             if Is_Value (Conds (K)) then
                Point_At_Argument (Root_Cmd, D, Conds (K), Primary => False);
             else
-               Point_At_Word
-                 (Root_Cmd, D, Conds (K), (if K = Primary_Requirer then Diag.Primary else Diag.Secondary));
+               Point_At_Word (Root_Cmd, D, Conds (K), (if K = Primary_Requirer then Diag.Primary else Diag.Secondary));
             end if;
          end loop;
          --  The insertion point at the end of the command line: the primary
@@ -5421,7 +5403,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Custom_Args (J): counted toward the open occurrence (Step 7.6),
          --  located, converted, mirrored.
          procedure Bind_One_Value (J : Positive; Value : String_Type; Word_Loc, Value_Loc : Source_Loc)
-           with Pre => Open_Entry > 0
+         with Pre => Open_Entry > 0
          is
             Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
          begin
@@ -6835,11 +6817,10 @@ package body Aclida.CLI.Commands.Root_Command is
      (Taken  : Diag.Diagnostic_List;
       Number : Diag.Sequence_Number;
       Before : out Diag.Diagnostic_List;
-      After  : out Diag.Diagnostic_List)
-   is
+      After  : out Diag.Diagnostic_List) is
    begin
       Before := Diag.Empty_List;
-      After  := Diag.Empty_List;
+      After := Diag.Empty_List;
       for K in 1 .. Diag.Length (Taken) loop
          declare
             D   : constant Diag.Diagnostic := Diag.Element (Taken, K);
@@ -7446,14 +7427,7 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
 
          Classify_Levels
-           (Root_Cmd,
-            Args_Vector,
-            Help_Short,
-            Version_Short,
-            Classified_Path,
-            Command_Words,
-            Levels,
-            Classified);
+           (Root_Cmd, Args_Vector, Help_Short, Version_Short, Classified_Path, Command_Words, Levels, Classified);
 
          --  A91: the parser's own attribution record for this run.
          Current_Parse_Tree := Classified.Tree;
@@ -7477,14 +7451,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Exit_Code_Out : Exit_Code;
          begin
             Process_Early_Exit
-              (Root_Cmd,
-               Raw_Argv,
-               Args_Vector,
-               Levels,
-               Help_Short,
-               Version_Short,
-               Should_Return,
-               Exit_Code_Out);
+              (Root_Cmd, Raw_Argv, Args_Vector, Levels, Help_Short, Version_Short, Should_Return, Exit_Code_Out);
             if Should_Return then
                return Exit_Code_Out;
             end if;
@@ -7677,13 +7644,14 @@ package body Aclida.CLI.Commands.Root_Command is
                      Mode_Allows_Check  : Boolean;
                   begin
                      case Cmd.Get_Mode (Resolved_Cmd_Check) is
-                        when Cmd.Mode_Normal =>
+                        when Cmd.Mode_Normal                  =>
                            Mode_Allows_Check := True;
 
-                        when Cmd.Mode_Hybrid =>
+                        when Cmd.Mode_Hybrid                  =>
                            Mode_Allows_Check := not Has_Positional_Arguments (Root_Cmd, Resolved_Id);
 
                         --  Mode_Topic: unreachable here (Step 6.2 returned; the root is never a topic).
+
                         when Cmd.Mode_Direct | Cmd.Mode_Topic =>
                            Mode_Allows_Check := False;
                      end case;
@@ -8136,8 +8104,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                     After);
                                  Emit_Each (Before);
                                  Report_Raised_Hook
-                                   (Joined_Failure (Diag.Message (Diag.Element (Diags, 1)).Text,
-                                                    Pending_Failure.Message),
+                                   (Joined_Failure
+                                      (Diag.Message (Diag.Element (Diags, 1)).Text, Pending_Failure.Message),
                                     Hook_Raised);
                                  Emit_Diagnostics (After_First (Diags));
                                  Emit_Each (After);
@@ -8162,8 +8130,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                     After);
                                  Emit_Each (Before);
                                  Emit_Hook_Rejection
-                                   (Joined_Failure (Diag.Message (Diag.Element (Diags, 1)).Text,
-                                                    Pending_Failure.Message));
+                                   (Joined_Failure
+                                      (Diag.Message (Diag.Element (Diags, 1)).Text, Pending_Failure.Message));
                                  Emit_Diagnostics (After_First (Diags));
                                  Emit_Each (After);
                                  return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Concat (Before, Diags));
@@ -8305,8 +8273,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
                         --  The text of the token at Loc, as typed
                         function Token_Text (Loc : Source_Loc) return String_Type is
-                           Whole : constant String_Type :=
-                             Str_Vec.Element (Args_Vector, Loc.Arg);
+                           Whole : constant String_Type := Str_Vec.Element (Args_Vector, Loc.Arg);
                         begin
                            --  The code-point slice (KI-046 L6; see Loc_Text).
                            return Aclida.CLI.Code_Point_Slice.Slice (Whole, Loc.First, Loc.Last);
@@ -8357,7 +8324,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                     --  "The argument 'file' is deprecated"); the
                                     --  word token of an option is typed as written.
                                     D     : Diag.Diagnostic :=
-                                      (if Args.Is_Argument (Reg_Arg) then
+                                      (if Args.Is_Argument (Reg_Arg)
+                                       then
                                          Diag.Warning
                                            ("deprecated-argument",
                                             I18n_Calls.Tr_Text
@@ -8425,7 +8393,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                 and then not Run_Conversion_Failed (J)
                               then
                                  declare
-                                    Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
+                                    Reserve      : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                                     Count        : constant Natural := Parsed_Value_Count (Reg_Arg);
                                     Arity_Result : constant Ari.Arity_Result :=
                                       Ari.Validate_Arity (Args.Get_Arity (Reg_Arg), Count);
@@ -8491,7 +8459,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                                     and then Args.Implicit_Count (Reg_Arg) = 0)
                                     then
                                        declare
-                                          Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
+                                          Reserve      : constant Diag.Sequence_Number :=
+                                            Aclida.CLI.Recording.Take_Sequence;
                                           Arity_Result : constant Ari.Arity_Result :=
                                             Ari.Validate_Arity
                                               (Args.Get_Arity (Reg_Arg), Occurrence_Log.Entries (K).Value_Count);
@@ -8527,7 +8496,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  declare
                                     Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                                     Name    : constant String_Type := Display_Name (Reg_Arg);
-                                    D    : Diag.Diagnostic :=
+                                    D       : Diag.Diagnostic :=
                                       Diag.Error
                                         ("missing-required-option",
                                          I18n_Calls.Tr_Text
@@ -8571,7 +8540,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  "Validation failed:" prefix).
                               if not Run_Conversion_Failed (J) then
                                  declare
-                                    Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
+                                    Reserve  : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                                     V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Reg_Arg);
                                  begin
                                     if Validator_Raised (Reg_Arg) then
@@ -8631,7 +8600,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               use type Aclida.CLI.Validation.Typed_Rules.Severity_Level;
                               Blocking     : Boolean;
                               Witnesses    : Aclida.CLI.Validation.Condition_Interface.Involvement_List;
-                              Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
+                              Reserve      : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                               Typed_Result : constant Val.Validation_Result :=
                                 Aclida.CLI.Rule_Witnesses.Evaluate_With_Witnesses
                                   (Reg.Rule,
@@ -8643,8 +8612,9 @@ package body Aclida.CLI.Commands.Root_Command is
                            begin
                               if Val.Single_Results.Is_Failure (Typed_Result) then
                                  Append_Reserved
-                                   (Diags, Constraint_Diagnostic (Root_Cmd, Reg.Rule, Typed_Result, Witnesses),
-                                     Reserve);
+                                   (Diags,
+                                    Constraint_Diagnostic (Root_Cmd, Reg.Rule, Typed_Result, Witnesses),
+                                    Reserve);
                                  --  A declared Fatal rule, or a rule whose
                                  --  evaluated condition was Unknown (a
                                  --  value-dependent leaf actually read a
@@ -8785,8 +8755,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  hook reported) does not decide the code: the handler's failure
                         --  does, and the exit code the handler left is restored
                         --  (first failure wins, llr_1_cmd.22, llr_7_exit_codes.20).
-                        if Reported_Failed
-                          and then not (Handler_Number > 0 and then Handler_Number < Reported_Number)
+                        if Reported_Failed and then not (Handler_Number > 0 and then Handler_Number < Reported_Number)
                         then
                            return Reported_Code;
                         end if;
@@ -9077,9 +9046,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Lowest : constant Diag.Sequence_Number := Lowest_Translator_Record;
          begin
             if Lowest > 0
-              and then
-                (Integer (Code) = Integer (Exit_Success)
-                 or else (Decided_By > 0 and then Lowest < Decided_By))
+              and then (Integer (Code) = Integer (Exit_Success) or else (Decided_By > 0 and then Lowest < Decided_By))
             then
                Code := Exit_Internal;
             end if;
@@ -9725,8 +9692,7 @@ package body Aclida.CLI.Commands.Root_Command is
       pragma Unreferenced (Context);
       use Aclida.CLI.Completion.Engine;
 
-      Word_Values : constant Args.String_Type_Vectors.Vector :=
-        Args.Get_Values (Running_Builtins.Complete_Words_Arg);
+      Word_Values : constant Args.String_Type_Vectors.Vector := Args.Get_Values (Running_Builtins.Complete_Words_Arg);
       Arg_Count   : constant Natural := Natural (Args.String_Type_Vectors.Length (Word_Values));
    begin
       if Arg_Count = 0 then

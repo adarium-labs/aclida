@@ -10,11 +10,7 @@ package body Shortcut_App is
    procedure Handle_Remote_Add (Context : in out Aclida.CLI.Context.Execution_Context) is
       pragma Unreferenced (Context);
    begin
-      Put_Line
-        ("Added remote '"
-         & Strings.Get_Value (Remote_Name_Arg)
-         & "' -> "
-         & Strings.Get_Value (Remote_URL_Arg));
+      Put_Line ("Added remote '" & Strings.Get_Value (Remote_Name_Arg) & "' -> " & Strings.Get_Value (Remote_URL_Arg));
    end Handle_Remote_Add;
 
    procedure Handle_Status (Context : in out Aclida.CLI.Context.Execution_Context) is

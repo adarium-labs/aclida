@@ -340,9 +340,7 @@ is
 
    --  Add an alias to the command
    procedure Add_Alias (Cmd : in out Command; Alias : String_Type)
-   with
-     Pre  => Alias_Count (Cmd) < Max_Aliases,
-     Post => Alias_Count (Cmd) = Alias_Count (Cmd)'Old + 1;
+   with Pre => Alias_Count (Cmd) < Max_Aliases, Post => Alias_Count (Cmd) = Alias_Count (Cmd)'Old + 1;
 
    --  Number of option definitions of the command.
    function Option_Definition_Count (Cmd : Command) return Natural;
@@ -593,9 +591,7 @@ is
    --  (parent, Subcommands, Is_Root) is kept whatever Cmd carries, so a
    --  stale or foreign copy cannot detach or re-root a command.
    procedure Update_Command (Registry : in out Command_Registry; Id : Command_Id; Cmd : Command)
-   with
-     Pre  => Natural (Id) <= Command_Count (Registry) and then Is_Tree (Registry),
-     Post => Is_Tree (Registry);
+   with Pre => Natural (Id) <= Command_Count (Registry) and then Is_Tree (Registry), Post => Is_Tree (Registry);
 
    ---------------------------------------------------------------------------
    --  Command Navigation
@@ -707,7 +703,7 @@ private
 
    --  Full view of the opaque exit-code store (see Exit_Code_Store above).
    type Exit_Code_Store is record
-      Entries : Exit_Code_Store_Vectors.Vector;
+      Entries         : Exit_Code_Store_Vectors.Vector;
       --  Installed conventional bundle flavour (llr_7_exit_codes.16).  Written
       --  only by Set_Exit_Code_Style, together with the bundle entries it installs.
       Style_Installed : Exit_Code_Style := Style_None;
@@ -747,7 +743,8 @@ private
    use type Aclida.CLI.Prerequisites.Prerequisite_Definition;
    package Prerequisite_Store_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors
-       (Index_Type => Positive, Element_Type => Aclida.CLI.Prerequisites.Prerequisite_Definition);
+       (Index_Type   => Positive,
+        Element_Type => Aclida.CLI.Prerequisites.Prerequisite_Definition);
 
    subtype Prerequisite_Store is Prerequisite_Store_Vectors.Vector;
 
@@ -885,23 +882,22 @@ private
 
    --  True if an entry of Code is in Store.
    function Has_Code (Store : Exit_Code_Store_Vectors.Vector; Code : Exit_Code) return Boolean
-   is (for some I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Store))
-       => Exit_Code_Store_Vectors.Element (Store, I).Code = Code);
+   is (for some I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Store)) =>
+         Exit_Code_Store_Vectors.Element (Store, I).Code = Code);
 
    --  True if an entry of Code was declared explicitly (the bundle flag is
    --  clear): the entries a style change keeps.
    function Has_Explicit_Code (Store : Exit_Code_Store_Vectors.Vector; Code : Exit_Code) return Boolean
-   is (for some I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Store))
-       => Exit_Code_Store_Vectors.Element (Store, I).Code = Code
-          and then not Exit_Code_Store_Vectors.Element (Store, I).From_Style);
+   is (for some I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Store)) =>
+         Exit_Code_Store_Vectors.Element (Store, I).Code = Code
+         and then not Exit_Code_Store_Vectors.Element (Store, I).From_Style);
 
    --  Number of explicit entries among the first Upto entries.
    function Explicit_Count (Store : Exit_Code_Store_Vectors.Vector; Upto : Natural) return Natural
    is (if Upto = 0
        then 0
        else
-         Explicit_Count (Store, Upto - 1)
-         + (if Exit_Code_Store_Vectors.Element (Store, Upto).From_Style then 0 else 1))
+         Explicit_Count (Store, Upto - 1) + (if Exit_Code_Store_Vectors.Element (Store, Upto).From_Style then 0 else 1))
    with
      Pre                => Upto <= Natural (Exit_Code_Store_Vectors.Last_Index (Store)),
      Post               => Explicit_Count'Result <= Upto,
@@ -957,22 +953,19 @@ private
    with Ghost, Post => (if Commands_Equal (X, Y) then Commands_Equal (Y, X));
 
    procedure Commands_Equal_Transitive (X, Y, Z : Command)
-   with
-     Ghost,
-     Post =>
-       (if Commands_Equal (X, Y) and then Commands_Equal (Y, Z) then Commands_Equal (X, Z));
+   with Ghost, Post => (if Commands_Equal (X, Y) and then Commands_Equal (Y, Z) then Commands_Equal (X, Z));
 
    --  Vector of commands; full view of the opaque Command_Registry.  Unbounded:
    --  storage grows with the entries on the heap, the capacity bound is the
    --  Max_Commands precondition of the registry operations (KI-051, K1a).
    package Command_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors
-       (Index_Type      => Command_Id,
-        Element_Type    => Command,
-        "="             => Commands_Equal,
-        Eq_Reflexive    => Commands_Equal_Reflexive,
-        Eq_Symmetric    => Commands_Equal_Symmetric,
-        Eq_Transitive   => Commands_Equal_Transitive);
+       (Index_Type    => Command_Id,
+        Element_Type  => Command,
+        "="           => Commands_Equal,
+        Eq_Reflexive  => Commands_Equal_Reflexive,
+        Eq_Symmetric  => Commands_Equal_Symmetric,
+        Eq_Transitive => Commands_Equal_Transitive);
 
    subtype Command_Vector is Command_Vectors.Vector;
 

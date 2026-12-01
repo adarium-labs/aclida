@@ -73,9 +73,7 @@ package body Completion_Demo_Handler is
    procedure Handle_Inspect (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
       Config_Directory : constant String :=
-        (if Strings.Has_Value (Config_Dir_Option)
-         then Strings.Get_Value (Config_Dir_Option)
-         else "<unset>");
+        (if Strings.Has_Value (Config_Dir_Option) then Strings.Get_Value (Config_Dir_Option) else "<unset>");
    begin
       IO.Put_Line ("=== Completion Inspect Demo ===");
       IO.Put_Line ("Config directory (--config-dir, Value_Hint => Dir_Path): " & Config_Directory);
