@@ -69,3 +69,5 @@
 - T5 Haiku ed5d9493: a30b70d8 (User_Code option A + B-CB-1), 20bfc366 (baselines: common 26, style 26, cli 112,
   others 0; text-only). Flow RC 0 (29, World absent), prove RC 0, prove-diff RC 0, reqs/trace/pot RC 0, pre-review
   RC 2 (TESTS: help-builder + user_code exceptions; MASKING passes with PRE_REVIEW_ALLOW=MASKING). Terra review T5 r1.
+- T5 reviews: r1 Terra 69e973a8 DNS (T5-F1 false causal sentence in boundaries.md:73; T5 refusals: 1), fix ea4dc8fe,
+  r2 Terra 8ceb0ac3 SHIPS. All tasks SHIPS. Next: T6 local closing gate (fresh Haiku runner, A3).
