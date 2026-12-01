@@ -10,3 +10,14 @@ Constraint: no build/prove on this machine (lot gnat16-toolchain owns heavy jobs
 | 3 | Second opinion on open human questions | Astra 6fa635c6 | done | – | second-opinion-astra.md |
 | 4 | Report to parent (human gate: ADR + migration plan) | orchestrator | done | – | ae7363aa |
 | 5 | Answers update (A1–A9 recorded, A-W1, ADR-0045 accepted) | author ec6b7388 (Opus); Terra r1 DO NOT SHIP (F-001 P1, F-002 P3), r2 SHIPS | done | 1 | 0e0b6be9 → a5e1a445; acceptance commit |
+
+## Phase 2 — sub-lot U-R (requirements), session 2026-12-01 (orchestrator Opus 5.5)
+Base: ed260ed0  Worktree: /home/heziode/.paseo/worktrees/2sulhz1d/utf8-ur  Branche: docs/utf8-ur-requirements
+Spec: requirements-changes.md § 1–§ 4 (+ § 6 road-plan wording); answers A1–A9, A-W1 not reopened.
+Human-only kept: `gmake signoff` / `signoffs.yaml` (AGENTS.md:187-190). CONOPS § 2 text = A6 verbatim, applied in its own commit, flagged to the human.
+
+| # | Tâche | Agent / rôle | Statut | Refus | Preuve |
+|---|-------|--------------|--------|-------|--------|
+| UR-1 | Apply requirements-changes § 2–§ 4, § 6 | coder Sonnet 5.5 (docs-lot exception, skill rule 4) | in-progress | 0 | – |
+| UR-2 | Fresh Terra review | reviewer | todo | – | – |
+| UR-3 | Closing gate (full line) | runner Haiku | todo | – | – |
