@@ -1,0 +1,62 @@
+# utf8-string-type — questions and answers (append-only)
+
+Format (`workflow/README.md`): one `## Q<n>` block per question, answered by an `A<n>` line. Answers are recorded
+verbatim as relayed by the parent orchestrator. The short decision text after each answer is the stable
+`meta.decision` text that requirement yaml cites. Question numbers follow ADR-0045 § Decisions recorded 2026-12-01:
+Q1–Q5 are the ADR questions, Q6–Q8 the requirement, plan and forum questions, Q9 the gate on the ADR and the plan.
+
+## Q1 — 2026-12-01 — How should Aclida get SPARKlib's new UTF-8 package before AdaCore releases it?
+
+A1 — 2026-12-01 — human (relayed by parent): Q1 = (a) private, renamed, minimal vendored copy of SPARKlib UTF_8 at a pinned commit, patch traced.
+
+Decision text: `utf8-string-type A1 2026-12-01: private, renamed, minimal vendored copy of SPARKlib UTF_8 at a pinned commit, patch traced`
+
+## Q2 — 2026-12-01 — Should the proved Unicode helpers of anystrings be copied into Aclida, stay a dependency, or move to a shared crate?
+
+A2 — 2026-12-01 — human (relayed by parent): Q2 = (a) copy anystrings' Unicode helpers into libs/common, BUT update the Unicode tables to the latest released Unicode version (human believes there was a recent release; verify the current version on unicode.org — do not assume 15.1), and keep it consistent with umwi (sibling ../umwi, display width / graphemes), which must also be on that same Unicode version. Add to the plan: check umwi's Unicode version; if behind, a umwi update task (sibling lib: own worktree/branch in ../umwi, pin bump in Aclida; human OK given for the update itself, push still needs parent OK). Size it.
+
+Decision text: `utf8-string-type A2 2026-12-01: anystrings Unicode helpers copied into libs/common with tables at the latest released Unicode version (18.0.0), the same version as umwi`
+
+## Q3 — 2026-12-01 — On Windows, what should the raw-bytes getter return, given that the native argument is UTF-16?
+
+A3 — 2026-12-01 — human (relayed by parent): Q3 = (b) lossless Windows ingress from 1.0: bind GetCommandLineW (+ environment via GetEnvironmentStringsW/_wgetenv equivalent), WTF-8 for raw octets (or a Windows-only UTF-16 accessor — pick in the ADR with framework survey), and the return path for UTF-16 Windows calls. Size it in the plan (3–5 d estimate) and plan the Windows CI runner — mind the GitHub Actions quota (private repo, 2,000 min/month, $0 budget, Windows minutes count 2×): propose the cheapest scheme (e.g. Windows job only on main/weekly/dispatch, or a local Windows VM/WSL-less runner) as a question if it needs a human choice.
+
+Decision text: `utf8-string-type A3 2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide environment), raw octets in WTF-8, UTF-16 return path for wide Windows calls`
+
+## Q4 — 2026-12-01 — What interop with VSS, UXStrings and anystrings ships with 1.0.0?
+
+A4 — 2026-12-01 — human (relayed by parent): Q4 = (a) how-to guide page with verified conversion examples; adapters later on demand.
+
+Decision text: `utf8-string-type A4 2026-12-01: interop through a how-to guide page with verified conversion examples; adapters later on demand`
+
+## Q5 — 2026-12-01 — Does 1.0.0 also guarantee recovery of the raw octets of environment-variable values, not only of argv?
+
+A5 — 2026-12-01 — human (relayed by parent): Q5 = (a) raw octets for argv AND environment-sourced values; Aclida reads HOME/XDG_* raw.
+
+Decision text: `utf8-string-type A5 2026-12-01: raw octets for argv and environment-sourced values; Aclida reads HOME and XDG_* raw`
+
+(Q-R2 of `requirements-changes.md` is the same question; A5 answers it.)
+
+## Q6 — 2026-12-01 — Do you accept the CONOPS changes of § 2 (wording of 5.2 and 7.2, new leaf 3.5)? (requirements-changes.md Q-R1)
+
+A6 — 2026-12-01 — human (relayed by parent): Q-R1 = (a) apply CONOPS changes as proposed (leaf 3.5 under Values; backend clauses removed from 5.2/7.2); wording follows Q3=(b) (no Windows exception needed) and Q5=(a).
+
+Decision text: `utf8-string-type A6 2026-12-01: CONOPS leaf 3.5 added under Values; backend clauses removed from 5.2 and 7.2`
+
+## Q7 — 2026-12-01 — Should the frozen shortcut lot 3b resume now, or wait for the string migration? (migration-plan.md Q-M2)
+
+A7 — 2026-12-01 — human (relayed by parent): Q-M2 = (b) lot 3b stays frozen, rebased after U7, merged before KI-051 K3.
+
+Decision text: `utf8-string-type A7 2026-12-01: lot 3b stays frozen, rebased after U7, merged before KI-051 K3`
+
+## Q8 — 2026-12-01 — Should the reply go out now, after the prototype, or in two parts? (forum-draft.md Q-F1)
+
+A8 — 2026-12-01 — human (relayed by parent): Q-F1 = (c) two forum messages; the parent drafts them with the human — do NOTHING more on forum-draft.md.
+
+Decision text: `utf8-string-type A8 2026-12-01: two forum messages, drafted by the parent with the human`
+
+## Q9 — 2026-12-01 — Human gate on ADR-0045 and the migration plan
+
+A9 — 2026-12-01 — human (relayed by parent): ADR-0045 + migration plan: accepted in principle (the human answered every question on that basis). Keep ADR status Proposed (the orchestrator flips it to Accepted after the delta review SHIPS — do not do it yourself).
+
+Decision text: `utf8-string-type A9 2026-12-01: ADR-0045 and the migration plan accepted in principle`
