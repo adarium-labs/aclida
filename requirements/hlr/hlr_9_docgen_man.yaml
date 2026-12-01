@@ -34,7 +34,7 @@ description:
       The documentation tool shall emit every page as ``man(7)`` ROFF source
       that ``groff(1)`` and ``man(1)`` consume directly, with special
       characters escaped and the full text preserved without truncation or
-      replacement, independently of the producing application's string backend.
+      replacement.
     source:
       - CONOPS §5.3
       - CONOPS §7.2
@@ -42,7 +42,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "umbrella: groups FUNC-MAN-002, FUNC-MAN-013, FUNC-MAN-014, REQ-MAN-004"
+      decision: "umbrella: groups FUNC-MAN-002, FUNC-MAN-013, FUNC-MAN-014, REQ-MAN-004; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
   3:
     text: |-
       The documentation tool shall produce one page per non-hidden command,

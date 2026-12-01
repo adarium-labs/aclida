@@ -15,7 +15,7 @@ context: |-
 description:
   1:
     text: |-
-      The style library shall render text into the requested string type
+      The style library shall render text as UTF-8 text (`UTF_8_String`)
       wrapped in a single combined ANSI SGR sequence appropriate for the
       supplied terminal capabilities, followed by a full reset, consuming the
       caller's pre-resolved capability value and returning the text unchanged
@@ -27,7 +27,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "umbrella: groups FUNC-STYLE-020, FUNC-STYLE-021, FUNC-STYLE-022, FUNC-STYLE-023, FUNC-STYLE-024, FUNC-STYLE-025, FUNC-STYLE-026, FUNC-STYLE-027, FUNC-STYLE-028"
+      decision: "umbrella: groups FUNC-STYLE-020, FUNC-STYLE-021, FUNC-STYLE-022, FUNC-STYLE-023, FUNC-STYLE-024, FUNC-STYLE-025, FUNC-STYLE-026, FUNC-STYLE-027, FUNC-STYLE-028; amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
   2:
     text: |-
       The style library shall provide an immutable style value that carries

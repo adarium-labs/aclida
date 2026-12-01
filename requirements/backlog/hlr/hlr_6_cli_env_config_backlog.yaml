@@ -1,0 +1,27 @@
+# Approved high-level requirements for the "value sources" domain
+# (CONOPS §3, §3.5), companion of hlr_6_cli_env_config.yaml.
+#
+# Authored by utf8-string-type sub-lot U-R: approved, not implemented; lives
+# outside the trace chain until its LLRs land (then it moves to
+# hlr_6_cli_env_config.yaml under a new id).
+context: |-
+  Given environment variables whose values may not be well formed in the
+  platform's native encoding, including the variables the framework reads for
+  its own use. The umbrella states what a handler and the framework observe.
+description:
+  1:
+    text: |-
+      When an environment-variable value is not well formed in the platform's
+      native encoding, the framework shall deliver it to the handler as UTF-8
+      text in which each maximal ill-formed subpart is replaced by one U+FFFD,
+      and also deliver the native value without loss (the exact octets,
+      or on Windows the WTF-8 form of its UTF-16 code units), including for the
+      values the framework reads for its own use (``HOME``, ``XDG_*``).
+    source:
+      - CONOPS §3.5
+      - CONOPS §3.3
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4; utf8-string-type A5 2026-12-01: raw octets for argv and environment-sourced values; Aclida reads HOME and XDG_* raw; utf8-string-type A3 2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide environment), raw octets in WTF-8, UTF-16 return path for wide Windows calls"

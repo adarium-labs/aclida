@@ -11,7 +11,7 @@ context: |-
   ``__dump-registry`` subcommand. The umbrellas state what an external consumer
   observes in the emitted document: its envelope, dialect, command tree, value
   and environment facts, settings, constraints, documentation facts and its
-  deterministic, backend-portable bytes.
+  deterministic bytes.
 meta:
   legacy_file: docs/requirements/02-functional/cli/command-ir-json-dump.sdoc
 description:
@@ -59,15 +59,14 @@ description:
   4:
     text: |-
       The framework shall produce a structurally valid description whose bytes
-      are identical across repeated runs and across every supported string
-      backend, with non-ASCII content escaped so the output stays pure ASCII.
+      are identical across repeated runs and platforms, with non-ASCII content escaped so the output stays pure ASCII.
     source:
       - CONOPS §7.2
     meta:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "umbrella: groups REQ-IRJSON-009, REQ-IRJSON-010"
+      decision: "umbrella: groups REQ-IRJSON-009, REQ-IRJSON-010; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
   5:
     text: |-
       The framework shall carry in the description the value facts of every

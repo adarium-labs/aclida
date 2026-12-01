@@ -58,3 +58,16 @@ description:
       status: draft
       origin: synthesized
       decision: "umbrella: groups NFR-SPARK-001, NFR-SPARK-002"
+  5:
+    text: |-
+      The framework shall accept and return text only as ``UTF_8_String``, a
+      ``String`` subtype whose UTF-8 validity predicate is provable by
+      GNATprove at the caller for a string literal.
+    source:
+      - CONOPS §3.5
+      - CONOPS §7.2
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "synthesized (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"

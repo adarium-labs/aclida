@@ -154,7 +154,7 @@ description:
   11:
     text: |-
       The documentation tool shall be delivered with real-producer golden
-      fixtures, a structural Markdown lint gate and backend-independent goldens
+      fixtures, a structural Markdown lint gate and one golden set
       that pin its output and enforce its decoupling from the framework.
     source:
       - CONOPS §5.3
@@ -163,7 +163,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "umbrella: groups REQ-MKDN-002, REQ-MKDN-003, REQ-MKDN-004, REQ-MKDN-005, REQ-MKDN-012"
+      decision: "umbrella: groups REQ-MKDN-002, REQ-MKDN-003, REQ-MKDN-004, REQ-MKDN-005, REQ-MKDN-012; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
   12:
     text: |-
       The documentation tool shall render a command's declared examples as a

@@ -22,7 +22,7 @@ context: |-
   width, hyphen and ANSI policies, ambiguous-width policy, long-word policy).
   The umbrellas state what an embedder and an end-user observe: lines fitted to
   the terminal width, paragraphs preserved, styling kept through reflow, columns
-  measured Unicode-aware, and the same text accepted on every string backend.
+  measured Unicode-aware, and UTF-8 text accepted and returned unchanged in content.
 description:
   1:
     text: |-
@@ -165,10 +165,9 @@ description:
       decision: "umbrella: groups FUNC-REFLOW-005, FUNC-REFLOW-006, FUNC-REFLOW-008"
   11:
     text: |-
-      The reflow library shall accept and return every piece of text through the
-      project's portable string type on every supported string backend, exposing
-      no raw ``String``, ``Wide_String`` or ``Wide_Wide_String`` in its public
-      interface.
+      The reflow library shall accept and return every piece of text as
+      ``Aclida.UTF_8.UTF_8_String``, exposing no other string type in its
+      public interface.
     source:
       - CONOPS §7.2
       - CONOPS §5.2
@@ -176,4 +175,4 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "umbrella: groups FUNC-REFLOW-007"
+      decision: "umbrella: groups FUNC-REFLOW-007; amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
