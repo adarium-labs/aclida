@@ -5,10 +5,12 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
---  Why this body exists: GNATprove 16 needs the package to state that it
---  initializes nothing for its External abstract state, so the spec states
---  Initializes => null. The spec also states Elaborate_Body, and that aspect
---  requires a package body, so the body is declared here, empty.
+--  Why this body exists: the spec states Elaborate_Body, and that aspect
+--  requires a package body, so the body is declared here, empty. The spec
+--  also states Initializes => null. The combination of Initializes => null,
+--  Elaborate_Body and this empty body is the remedy validated for the
+--  GNATprove 16 finding on World (the former bodyless package reported it;
+--  GNATprove 15 did not).
 --
 --  Why it is Off: World has no SPARK refinement and nothing executes in it.
 --  The body declares nothing and runs nothing, so there is nothing for the

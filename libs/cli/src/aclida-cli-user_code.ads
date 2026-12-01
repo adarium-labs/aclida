@@ -26,8 +26,7 @@
 --  External Effects: Whatever user code does; modelled as World.
 --  Thread Safety:    Not analysed.
 --  SPARK Status:     Abstract state only; no subprograms. Initializes => null
---                    states that the package initializes nothing (World is
---                    External, so no elaboration writes it). The body is
+--                    states that the package initializes nothing. The body is
 --                    empty and SPARK_Mode Off: World has no SPARK refinement
 --                    and nothing executes in it (B-CB-1, docs/proof/boundaries.md).
 
