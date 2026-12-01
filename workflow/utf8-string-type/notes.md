@@ -1,0 +1,12 @@
+# utf8-string-type — notes (orchestrator handoff)
+
+## Session 1 (2026-12-01, orchestrator Opus 5.5)
+- Worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-string-type (Paseo workspace wks_b1098f4cb780bfcc),
+  branch docs/utf8-string-type off main 8214bf34. Phase 1 only (docs). No builds/proofs: gnat16-toolchain owns
+  heavy jobs.
+- Task 1 author: Paseo agent ec6b7388 (Opus 5.5, thinking high, profile architecte equivalent). Deliverables:
+  docs/adr/0045-utf8-string-type.md, docs/plans/studies/2026-12-01-utf8-string-type-study.md,
+  workflow/utf8-string-type/{requirements-changes,migration-plan,forum-draft}.md.
+- Next: on report → verify commits (git log 8214bf34..HEAD, status) → fresh Reviewer (Terra) round 1 →
+  Astra second opinion on the open human questions → report to parent with QUESTION section.
+- Refusals: task 1 = 0.
