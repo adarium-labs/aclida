@@ -227,7 +227,7 @@ lots" (`:109-112`, vss legality) and mark the "anystring pin bump" item (`:102-1
 - **Without an answer:** the requirement lot (U-R) cannot add the new HLR statements. The backend-clause removals of
   § 3–§ 4 can still be prepared; they trace to existing leaves.
 
-### Q-R2. Does 1.0.0 also guarantee recovery of the raw octets of environment-variable values, not only of argv?
+### Q-R2. Does 1.0.0 also guarantee recovery of the raw octets of environment-variable values, not only of argv? (same question as ADR-0045 Q5 and study Q5)
 
 - **Context.** Aclida (Ada 2022/SPARK command-line framework) is replacing its five build-time string backends with
   one UTF-8 type (lot `utf8-string-type`). On 2026-12-01 you decided that a command-line value which is not valid
