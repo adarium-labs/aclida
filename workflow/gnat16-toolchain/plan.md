@@ -27,3 +27,8 @@ frozen lots. Machine lock: `flock /tmp/aclida-heavy.lock` on every heavy job.
   some fixing the same GNAT 16 warnings). The sparklib-16 commit is rebased onto edef90f so it can land on
   termicap main; the aclida pin moves 2883ec6 → that commit (push of termicap needs the parent's OK).
 - Sandbox caveat: Alire regenerates sibling config/* files inside the sandbox worktrees (umwi, vss_text); sandbox only.
+- 2026-12-01 (T5): `gmake pre-review` TESTS FAIL on libs/cli/src/aclida-cli-user_code.{ads,adb} is a second
+  orchestrator-documented exception: the human-approved contract change (questions.md A1) adds only aspects and an
+  empty SPARK_Mode Off body; there is no executable behaviour to test, and a test written only for the gate would be
+  masking. MASKING on that body and on tools/proof_baseline/* is waived with the documented PRE_REVIEW_ALLOW=MASKING
+  (A1, A2).

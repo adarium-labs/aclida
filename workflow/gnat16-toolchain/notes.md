@@ -66,3 +66,6 @@
 
 ## Pitfalls
 - Hook blocks any command line containing the literal word for the prover binary outside `alr exec --`.
+- T5 Haiku ed5d9493: a30b70d8 (User_Code option A + B-CB-1), 20bfc366 (baselines: common 26, style 26, cli 112,
+  others 0; text-only). Flow RC 0 (29, World absent), prove RC 0, prove-diff RC 0, reqs/trace/pot RC 0, pre-review
+  RC 2 (TESTS: help-builder + user_code exceptions; MASKING passes with PRE_REVIEW_ALLOW=MASKING). Terra review T5 r1.
