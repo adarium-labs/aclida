@@ -158,6 +158,21 @@ Wait for dev report → verify git log/status in worktree → fresh Terra review
   pre-review BASE=1246b703 RC 0 (BACKENDS NEEDS-EVIDENCE informational, covered by bk row). Anomaly: check_prove_flow
   `comm: file 2 is not in sorted order` (tool issue, result ok). No K2 process left; worktree clean.
   Heartbeat b229ed48 deleted. Lot ready for merge decision (orchestrator does not merge).
+- Lot 3 merged on main bf05aac6. Rebased K2 onto it (orchestrator): one conflict CHANGELOG [Unreleased] Added →
+  both entries kept (diff vs bf05aac6 = +6 lines only); new HEAD ef352ec7, 17 commits, dco 17 signed. Pushed to VPS.
+  Reduced combined gate (build both profiles, bk all 5, prove -k + prove-diff, cov, pre-review BASE=bf05aac6) by
+  fresh Haiku runner b8de0cd6-f236-4a7d-8483-8a4976ef4784 on VPS, logs /tmp/k2-combined; heartbeat 0b81bbea.
+- Combined gate @ef352ec7: build dev/release 0, bk 5 backends 0, prove -k 0 + prove-diff NEW 0 all crates,
+  pre-review BASE=bf05aac6 RC 0, dco 17 signed; coverage RC 2: lot 3 files grew — booleans.adb 20→22,
+  boolean_forms.adb 0→10 (new file, no baseline entry). Boolean_Forms instruments/builds fine. instrument-spark.adc
+  ignores only SPARK aspects (SPARK_Mode, states, Global, Depends, Part_Of, Initializes), not Annotate → exemptions
+  intact. Attribution run on main bf05aac6 (unmodified Makefile) launched on VPS to see if pre-existing.
+- Attribution runner aeb489ff: main bf05aac6 fails identically (same 2 "grew" lines, 32 violation lines file:line
+  identical, empty diff; overall main 87.53 % vs K2 87.59 %) → lot-3 regression, pre-existing on main, not K2.
+  QUESTION sent to human: A merge K2 with pre-existing red recorded [rec] / B hold until lot-3 follow-up / C fix
+  in K2 (out of scope). Heartbeats deleted; no agent in flight.
+- K2 MERGED: main = ef352ec7 (ff) per A-K2-9. Host worktrees ~/workspaces/aclida-k2 removed on pc-amd-wsl and
+  paseo-agents; all heartbeats deleted; lot closed.
 
 ## Human answers (2026-11-30, verbatim)
 A-K2-1: option A — `Open (Arena)` issues the identity itself and drops the `Id` parameter (one identity per arena life, no injected identities; ADR-0044 unchanged; no requirement change).
@@ -170,4 +185,6 @@ A-K2-5: option D — compile the INSTRUMENTED copy with gnatcov's shipped `instr
 A-K2-6: yes — the same coder 4fff7244 adds the MC/DC test for argument_arena.ads:590 (`Refers`, clause `Ref.Index <= View.Count` false with matching identity: View snapshot before an Insert) in a K2 test file, separate commit; then a fresh Terra round 5 on the delta (Makefile + test only), then the full closing gate rerun on the new HEAD.
 Extra checks for the gate: the coverage run must show the issuer body statements covered and no change in coverage figures of other crates vs main's coverage baseline (tools/coverage_baseline.json — Track A owns it; any change to it = human decision). Tell Track B (via me if needed) nothing: I will inform it that the coverage target changes when this merges.
 A-K2-7: do NOT touch tools/coverage_baseline.json in K2. One grouped ratchet lot after K2, lot 3 and the anystring pin bump are merged will refresh the coverage baseline and the proof baselines together (separate commits, gate + review, like the 127→112 ratchet). Put the measured figures (87.64 % vs 87.34 %, the six files with fewer violations, measured identical on main 1246b703) in your final report as input for that lot.
+A-K2-8 (2026-12-01): rebase + reduced combined gate + merge.
+A-K2-9 (2026-12-01): option A — merge now with the pre-existing lot-3 coverage row recorded; lot 3b fixes it as its first task.
 Side note answered: the prove.sh obj-dir defect is being fixed in a separate lot (branch fix/prove-sh-backend-obj-dir); when merged, rebase and re-run proofs with the fixed tool. Until then, before any prove run make sure only the proven backend's obj dir exists or verify the result dir timestamp.
