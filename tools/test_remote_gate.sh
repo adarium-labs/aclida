@@ -41,6 +41,8 @@ CASES=0
 export FIXTURE_HOME=$FIX
 export SSH_SHIM_LOG=$T/ssh.log
 export SSH_SHIM_FAIL=$T/ssh.fail
+export SSH_SHIM_GRAB=$T/ssh.grab
+export SSH_SHIM_GRAB_LOCK=$T/home/remote-gate/tools-remote-gate/.lock
 export REMOTE_GATE_SSH=$T/bin/ssh
 export REMOTE_GATE_POLL_SECONDS=0.2
 export REMOTE_GATE_STEP_TABLE=$T/steps.table
@@ -87,10 +89,14 @@ cat >"$T/bin/ssh" <<'EOF'
 # ssh stand-in for the self-test: logs the call, runs the last argument locally with bash.
 # While $SSH_SHIM_FAIL exists, a call whose script contains one of its lines fails like a dead link.
 printf '%s\n' "$*" >>"$SSH_SHIM_LOG"
+# While $SSH_SHIM_GRAB exists, a call whose script contains one of its lines first has a fixture
+# process hold flock on $SSH_SHIM_GRAB_LOCK for 4 s ($SSH_SHIM_GRAB.held marks it as held).
 for last; do :; done
-if [ -s "$SSH_SHIM_FAIL" ]; then
-   dec=$(sed -n "s/.*printf '%s' '\([^']*\)'.*/\1/p" <<<"$last" | base64 -d 2>/dev/null || true)
-   if grep -qF -f "$SSH_SHIM_FAIL" <<<"$dec"; then exit 255; fi
+dec=$(sed -n "s/.*printf '%s' '\([^']*\)'.*/\1/p" <<<"$last" | base64 -d 2>/dev/null || true)
+if [ -s "$SSH_SHIM_FAIL" ] && grep -qF -f "$SSH_SHIM_FAIL" <<<"$dec"; then exit 255; fi
+if [ -s "$SSH_SHIM_GRAB" ] && grep -qF -f "$SSH_SHIM_GRAB" <<<"$dec"; then
+   (flock "$SSH_SHIM_GRAB_LOCK" sh -c 'touch "$0"; sleep 4' "$SSH_SHIM_GRAB.held" </dev/null >/dev/null 2>&1 &)
+   while [ ! -e "$SSH_SHIM_GRAB.held" ]; do sleep 0.05; done
 fi
 HOME="$FIXTURE_HOME" exec bash -c "$last"
 EOF
@@ -104,6 +110,8 @@ count-step|no||echo run >> "$FIXTURE_HOME/count.txt"
 pre-review|yes|BASE|echo pre-review-stub
 live-step|no||true
 after-step|no||[ ! -e "$FIXTURE_HOME/remote-gate/tools-remote-gate/live-step.pid" ]
+swap-step|no||printf 'run=intruder-run\nsha=x\nstarted=0\n' > "$HOME/remote-gate/tools-remote-gate/.owner"; touch -d '2 hours ago' "$HOME/remote-gate/tools-remote-gate/.owner"
+grab-step|no||(flock "$HOME/remote-gate/tools-remote-gate/.lock" sh -c 'touch "$HOME/grabbed"; sleep 6' </dev/null >/dev/null 2>&1 &); while [ ! -e "$HOME/grabbed" ]; do sleep 0.05; done
 EOF
 # hold-step: raises the poll failure, then keeps running; flash-step: ends right after it
 printf 'hold-step|no||printf "state poll\\n" > %s; sleep 4\n' "$SSH_SHIM_FAIL" >>"$T/steps.table"
@@ -405,6 +413,67 @@ check "trap, no step alive: polling gave up, exit 3" [ "$RC" -eq 3 ]
 check "trap, no step alive: reservation released" [ ! -e "$OWN" ]
 no_resume_hint() { ! grep -q "pick the results up with" "$T/err"; }
 check "trap, no step alive: no resume hint" no_resume_hint
+
+# ---------------------------------------------------------------------------
+# Case 8f (F5): controller fence. swap-step hands the token to another run (a takeover); the
+# superseded controller launches nothing more and never touches .owner (heartbeat, release).
+# ---------------------------------------------------------------------------
+rm -f "$SD/ok-step.pid" "$SD/ok-step.runner" "$SD/ok-step.rc"
+gate tester@fakehost tools/remote-gate swap-step ok-step
+check "superseded controller: exit 3" [ "$RC" -eq 3 ]
+check "superseded controller: message" \
+   grep -qF "remote-gate: controller superseded by run intruder-run — not launching ok-step" "$T/err"
+check "superseded controller: no ok-step pid" [ ! -e "$SD/ok-step.pid" ]
+check "superseded controller: no ok-step runner" [ ! -e "$SD/ok-step.runner" ]
+check "superseded controller: no ok-step rc" [ ! -e "$SD/ok-step.rc" ]
+check "superseded controller: release left the token" grep -qx 'run=intruder-run' "$OWN"
+owner_not_touched() { [ -n "$(find "$OWN" -mmin +60)" ]; }
+check "superseded controller: heartbeat left .owner unchanged (mtime)" owner_not_touched
+rm -f "$OWN"
+
+# a launch waits for the slug lock at most REMOTE_GATE_LOCK_WAIT s; the release then keeps .owner
+rm -f "$FIX/grabbed" "$SD/ok-step.pid" "$SD/ok-step.runner"
+REMOTE_GATE_LOCK_WAIT=1 gate tester@fakehost tools/remote-gate grab-step ok-step
+check "slug lock busy at launch: exit 3" [ "$RC" -eq 3 ]
+check "slug lock busy at launch: message" \
+   grep -qF "remote-gate: slug tools-remote-gate busy: ~/remote-gate/tools-remote-gate/.lock held for 1s on tester@fakehost — not launching ok-step" "$T/err"
+check "slug lock busy at launch: no ok-step pid" [ ! -e "$SD/ok-step.pid" ]
+check "slug lock busy at launch: no ok-step runner" [ ! -e "$SD/ok-step.runner" ]
+check "slug lock busy at release: warning" \
+   grep -qF "remote-gate: warning: reservation of tools-remote-gate not released: ~/remote-gate/tools-remote-gate/.lock held for 1s" "$T/err"
+check "slug lock busy at release: owner kept" grep -qx 'run=.*' "$OWN"
+flock "$SD/.lock" true   # waits for the fixture lock holder to end
+rm -f "$OWN" "$FIX/grabbed"
+
+# the preparation (reservation decision, reset, token switch) waits for the slug lock too
+wt_before=$(git -C "$WT" rev-parse HEAD)
+flock "$SD/.lock" sleep 4 &
+SPARE_PID=$!
+sleep 0.5
+REMOTE_GATE_LOCK_WAIT=1 gate tester@fakehost tools/remote-gate build-dev
+check "slug lock busy at preparation: exit 3" [ "$RC" -eq 3 ]
+check "slug lock busy at preparation: message" \
+   grep -qF "remote-gate: slug tools-remote-gate busy: $SD/.lock held for 1s" "$T/err"
+check "slug lock busy at preparation: no owner written" [ ! -e "$OWN" ]
+check "slug lock busy at preparation: worktree untouched" [ "$(git -C "$WT" rev-parse HEAD)" = "$wt_before" ]
+wait "$SPARE_PID" || true
+SPARE_PID=""
+
+# --resume: the live-step snapshot is taken under the slug lock (the ssh shim has a fixture
+# process hold it just before the snapshot script runs)
+rm -f "$SD/ok-step.pid" "$SD/ok-step.runner" "$SSH_SHIM_GRAB.held"
+# shellcheck disable=SC2016
+printf '%s\n' 'echo "remote-gate: slug lock $D/.lock busy' >"$SSH_SHIM_GRAB"
+REMOTE_GATE_LOCK_WAIT=1 gate --resume tester@fakehost tools/remote-gate ok-step
+rm -f "$SSH_SHIM_GRAB"
+check "slug lock busy at the live-step snapshot: exit 3" [ "$RC" -eq 3 ]
+check "slug lock busy at the live-step snapshot: host message" \
+   grep -qF "remote-gate: slug lock $SD/.lock busy for 1s" "$T/err"
+check "slug lock busy at the live-step snapshot: message" \
+   grep -qF "remote-gate: could not list the live steps of tools-remote-gate on tester@fakehost (ssh failure or slug lock busy, see above)" "$T/err"
+check "slug lock busy at the live-step snapshot: nothing launched" [ ! -e "$SD/ok-step.pid" ]
+flock "$SD/.lock" true   # waits for the fixture lock holder to end
+rm -f "$OWN" "$SSH_SHIM_GRAB.held"
 
 # ---------------------------------------------------------------------------
 # Case 8c (F2): the shared-clone lock serialises preparations; two slugs both prepare

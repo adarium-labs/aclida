@@ -38,6 +38,12 @@
 #              The reservation is released by the end of a run, and by the exit trap (EXIT, INT,
 #              TERM, HUP) only if no runner of the slug is alive; otherwise it is kept and the exact
 #              --resume command line is printed. The trap never kills a detached step.
+#              Controller fence: the run id is the controller token written in .owner; a takeover
+#              replaces it. Every step launch, the --resume live-step snapshot, the heartbeat, the
+#              release and the reservation decision run under flock ~/remote-gate/<slug>/.lock,
+#              and a launch first checks that .owner still carries this run's token: a superseded
+#              controller launches nothing (exit 3, "controller superseded by run <owner>") and
+#              never touches .owner.
 #   3. steps   each step is launched DETACHED on the host (setsid; pid in <step>.pid). It writes
 #              ~/remote-gate/<slug>/<step>.log, then .meta (start, end, head), then .rc (exit
 #              code). This script polls the .rc every REMOTE_GATE_POLL_SECONDS (default 20).
@@ -278,6 +284,15 @@ live_runner_step() {
 EOF
 }
 
+# Per-slug controller fence (shell function text, needs $D): slug_lock takes flock on $D/.lock
+# through fd 8, held until the host script ends. A runner is started with fd 8 closed.
+slug_lock_lib() {
+   printf 'LOCK_WAIT=%q\n' "$LOCK_WAIT"
+   cat <<'EOF'
+slug_lock() { mkdir -p "$D" && exec 8>>"$D/.lock" && flock -w "$LOCK_WAIT" 8; }
+EOF
+}
+
 # State of one step, read on the host: "running", "lost", or "done <rc> <head> <start> <end>".
 state_script() { # $1: step
    printf 'STEP=%q\nSLUG=%q\nRUN_ID=%q\n' "$1" "$SLUG" "$RUN_ID"
@@ -286,8 +301,12 @@ D="$HOME/remote-gate/$SLUG"
 EOF
    liveness_lib
    cat <<'EOF'
-# state poll: heartbeat, keeps this run's reservation fresh while it polls
-if grep -qx "run=$RUN_ID" "$D/.owner" 2>/dev/null; then touch "$D/.owner"; fi
+# state poll: heartbeat, keeps this run's reservation fresh while it polls; under the slug lock
+# (skipped when busy) and only while .owner carries this run's token
+if [ -d "$D" ] && exec 8>>"$D/.lock" && flock -n 8 && grep -qx "run=$RUN_ID" "$D/.owner" 2>/dev/null; then
+  touch "$D/.owner"
+fi
+exec 8>&-
 if [ -f "$D/$STEP.rc" ]; then
   # sed fails when .meta is missing; the empty fields then make the result not match the commit.
   head=$(sed -n 's/^head=//p' "$D/$STEP.meta" 2>/dev/null)
@@ -335,32 +354,41 @@ EOF
 launch_script() { # $1: step  $2: runner text
    local runner_b64
    runner_b64=$(printf '%s\n' "$2" | base64 | tr -d '\n')
-   printf 'SLUG=%q\nSTEP=%q\nRUNNER_B64=%q\n' "$SLUG" "$1" "$runner_b64"
+   printf 'SLUG=%q\nSTEP=%q\nRUN_ID=%q\nRUNNER_B64=%q\n' "$SLUG" "$1" "$RUN_ID" "$runner_b64"
    host_dir_line
    liveness_lib
+   slug_lock_lib
    cat <<'EOF'
 set -euo pipefail
-mkdir -p "$D"
+# Controller fence: prints "launched", "superseded <owner run>" (nothing launched) or "busy".
+slug_lock || { echo busy; exit 0; }
+owner=$(sed -n 's/^run=//p' "$D/.owner" 2>/dev/null) || owner=""
+if [ "$owner" != "$RUN_ID" ]; then echo "superseded ${owner:-none}"; exit 0; fi
 printf '%s' "$RUNNER_B64" | base64 -d > "$D/$STEP.runner"
 rm -f "$D/$STEP.rc" "$D/$STEP.meta"
-setsid bash "$D/$STEP.runner" </dev/null >/dev/null 2>&1 &
+setsid bash "$D/$STEP.runner" </dev/null >/dev/null 2>&1 8>&- &
 echo "$!" > "$D/$STEP.pid"
 # Return once the runner shows its own command line (or already finished), so the next poll
-# cannot read a half-started process as lost.
+# cannot read a half-started process as lost, and a --resume snapshot taken after this lock
+# sees the runner.
 for _ in $(seq 50); do
   runner_alive "$STEP" && break
   [ -f "$D/$STEP.rc" ] && break
   sleep 0.1
 done
+echo launched
 EOF
 }
 
-# Steps of the slug whose runner is alive on the host, one per line.
+# Steps of the slug whose runner is alive on the host, one per line. Taken under the slug lock,
+# after this run's token is in .owner: no runner of a former controller can start after it.
 live_steps_script() {
    printf 'SLUG=%q\n' "$SLUG"
    host_dir_line
    liveness_lib
+   slug_lock_lib
    cat <<'EOF'
+slug_lock || { echo "remote-gate: slug lock $D/.lock busy for ${LOCK_WAIT}s" >&2; exit 3; }
 for pf in "$D"/*.pid; do
   [ -f "$pf" ] || continue
   s=$(basename "$pf" .pid)
@@ -370,15 +398,18 @@ EOF
 }
 
 # Guarded release of this run's reservation of the slug. Prints "notours" (not the owner),
-# "kept <step>" (a runner of the slug is still alive on the host: nothing is released) or
-# "released". Never touches a runner.
+# "kept <step>" (a runner of the slug is still alive on the host: nothing is released),
+# "busy" (slug lock not obtained: nothing is released) or "released". Never touches a runner.
 release_script() {
    printf 'SLUG=%q\nRUN_ID=%q\n' "$SLUG" "$RUN_ID"
    host_dir_line
    liveness_lib
+   slug_lock_lib
    cat <<'EOF'
-# guarded release: only when no runner of the slug is alive
-if ! grep -qx "run=$RUN_ID" "$D/.owner" 2>/dev/null; then echo notours
+# guarded release, under the slug lock: only by the token owner, only when no runner is alive
+if [ ! -f "$D/.owner" ]; then echo notours
+elif ! slug_lock; then echo busy
+elif ! grep -qx "run=$RUN_ID" "$D/.owner" 2>/dev/null; then echo notours
 elif live=$(live_runner_step); then echo "kept $live"
 else rm -f "$D/.owner"; echo released
 fi
@@ -396,6 +427,7 @@ prepare_script() {
    printf ' )\n'
    host_dir_line
    liveness_lib
+   slug_lock_lib
    cat <<'EOF'
 set -euo pipefail
 die() { echo "remote-gate: $*" >&2; exit 3; }
@@ -410,6 +442,9 @@ STATE=$D
 mkdir -p "$STATE"
 exec 9>"$LOCK_FILE" || die "cannot open $LOCK_FILE"
 flock -w "$LOCK_WAIT" 9 || die "shared clone busy: $LOCK_FILE held for ${LOCK_WAIT}s by another gate run on this host"
+# Controller fence: the reservation decision, the worktree reset and the token switch below are
+# atomic against step launches of the slug (a launch holds the same lock and checks the token).
+slug_lock || die "slug $SLUG busy: $D/.lock held for ${LOCK_WAIT}s"
 
 # Reservation of the slug. A runner of the slug that is alive on the host decides first, whatever
 # the owner file or its age say: the worktree must not be reset under a running step.
@@ -573,8 +608,15 @@ run_step() { # $1: step  $2: command  $3: heavy
       esac
       break
    done
-   remote_bash "$(launch_script "$step" "$(runner_script "$step" "$cmd" "$heavy")")" >/dev/null \
+   local out
+   out=$(remote_bash "$(launch_script "$step" "$(runner_script "$step" "$cmd" "$heavy")")") \
       || die "ssh to $HOST failed while launching $step"
+   case "$out" in
+      launched) ;;
+      superseded\ *) die "controller superseded by run ${out#superseded } — not launching $step" ;;
+      busy) die "slug $SLUG busy: ~/remote-gate/$SLUG/.lock held for ${LOCK_WAIT}s on $HOST — not launching $step" ;;
+      *) die "unexpected answer from $HOST while launching $step: $out" ;;
+   esac
    echo "remote-gate: launched $step on $HOST (polling every ${POLL_SECONDS}s)" >&2
    wait_done "$step"
    if [ "$QSTATE" = lost ]; then
@@ -604,6 +646,8 @@ finish_reservation() {
          kept\ *)
             echo "remote-gate: reservation of $SLUG kept: step ${out#kept } is still running on $HOST (never killed)" >&2
             echo "remote-gate: pick the results up with: $(resume_command)" >&2 ;;
+         busy)
+            echo "remote-gate: warning: reservation of $SLUG not released: ~/remote-gate/$SLUG/.lock held for ${LOCK_WAIT}s on $HOST (it expires after ${RESERVE_TTL}s)" >&2 ;;
       esac
    else
       echo "remote-gate: warning: $HOST unreachable, reservation of $SLUG not released; steps may still be running there" >&2
@@ -623,7 +667,7 @@ on_exit() {
 # requested is reported as an extra "<step> (inherited)" row; a requested one is reused later.
 wait_inherited() {
    local live step rc head start end
-   live=$(remote_bash "$(live_steps_script)") || die "ssh to $HOST failed while listing the live steps of $SLUG"
+   live=$(remote_bash "$(live_steps_script)") || die "could not list the live steps of $SLUG on $HOST (ssh failure or slug lock busy, see above)"
    for step in $live; do
       echo "remote-gate: $step is still running on $HOST from an earlier run; waiting before any step starts" >&2
       wait_done "$step"
