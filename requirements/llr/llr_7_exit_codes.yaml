@@ -279,7 +279,7 @@ description:
       priority: must
       status: implemented
       decision: >-
-        split: the rendered section format is independent of its cross-backend
+        split: the rendered section format is independent of its
         determinism;
         amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006
   13:

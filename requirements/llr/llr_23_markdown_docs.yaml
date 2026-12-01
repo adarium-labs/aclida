@@ -962,7 +962,7 @@ description:
       legacy_parent: [FUNC-MKDN-017]
       priority: must
       status: implemented
-      decision: "split: REQ-MAN-004's single backend-independent golden set is stated format-neutrally here, its pure-ASCII ROFF encoding stays in the manual-page document; split: the backend-independent golden set and the single-backend build exemption are independent obligations; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
+      decision: "split: REQ-MAN-004's single golden set is stated format-neutrally here, its pure-ASCII ROFF encoding stays in the manual-page document; split: the golden set and the single-backend build exemption are independent obligations; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
   46:
     text: |-
       The documentation tool's Markdown renderer shall build single-backend,
@@ -982,7 +982,7 @@ description:
       legacy_parent: [FUNC-MKDN-017]
       priority: must
       status: retired
-      decision: "split: the backend-independent golden set and the single-backend build exemption are independent obligations; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006; retired 2026-12-01: the single-backend exemption from libs/cli's four-backend test battery has no object once the backends are removed"
+      decision: "split: the golden set and the single-backend build exemption are independent obligations; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006; retired 2026-12-01: the single-backend exemption from libs/cli's four-backend test battery has no object once the backends are removed"
 
   # --- REQ-MKDN-006 (split) ---
   47:
