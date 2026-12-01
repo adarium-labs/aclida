@@ -139,3 +139,16 @@ Without an answer: T2 stays blocked at the build. Remaining T2 items that do not
 Answer needed: (a), (b), (c) or (d).
 
 A-T2-4 — 2026-12-02 — orchestrator: option (e), keep D-T2 (Command.Long_Description stays Stored_String). Root cause (architect, reproducer `workflow/utf8-string-type/gnat16-spark-mode-repro/`): GNAT 16.1.0 expansion defect under -gnata. A visible primitive with SPARK_Mode => Off, in a package whose body is SPARK On, of a type with a part that has a Type_Invariant (or a Post), has its body split into an outer and `___wrapped_statements`; the Off pragma moves to the inner one and Check_Pragma_Conformance rejects the outer. The source is legal. Only Report and Report_Error (aclida-cli-context.ads:656, :661) match. Fix: move both Off subprograms into a nested non-primitive `Diagnostic_Reports with SPARK_Mode => Off` and re-export by renaming in the visible part; bodies unchanged; no call-site change. Validated by the architect on a copy of the tree (libs/cli RC 0).
+
+## Q-T2-3 — 2026-12-02 — T2 gate step 2: the F5 probe (llr_9_val.17) feeds an ill-formed byte that the new seam rejects first
+
+Context: `libs/cli/tests/src/aclida_constraint_diagnostics_tests.adb:1675-1708` (probe F5). The test builds `Bad : constant String := "--x " & Character'Val (16#FF#)` and asserts that a string leaf (Equals, Length_Less_Than, Starts_With, One_Of) is never blocked by a conversion failure (`Equals: not blocked`). After T2 the value is stored as Stored_String, so `Argument.Add_Value_From_String` (and the constrained-string seams) reject an ill-formed value with `Validation_Failure ("argument value is not well-formed UTF-8")` before any leaf is evaluated. Observed: `Equals: not blocked, got 2 error: argument value is not well-formed UTF-8`.
+
+The test assertion is unchanged (I have not edited it). Gate step 2 is red on this one test: 2984 run, 2983 pass, 1 fail. All other tests pass, including the new non-ASCII default, value, long-description and ill-formed rejection tests.
+
+Options:
+(a) Keep the seam and change the probe input to a well-formed value that still fails a conversion (the probe's intent is "a string leaf is not blocked by a failed conversion of the value"). Cost: one test input changed; the assertion is kept. Reversible.
+(b) Keep the probe input and move the ill-formed-byte case to the ingress path (T4, D-T4). Cost: F5 stays red until T4; T2 cannot pass the gate.
+(c) Let Add_Value_From_String store ill-formed text without the check. Cost: violates the Stored_String invariant; rejected by the design (no silent acceptance).
+
+Recommendation: (a). Without an answer: T2 gate stops at step 2 (one red test); no commit of the tests group.
