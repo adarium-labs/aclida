@@ -215,7 +215,7 @@ is
       Group_Index : constant Natural := Find_Group_Index (Groups, Title);
    begin
       if Group_Index /= 0 then
-         Add_Entry (Group_Vectors.Reference (Groups'Access, Group_Index).all, Def_Entry);
+         Add_Entry (Group_Vectors.Reference (Groups, Group_Index).all, Def_Entry);
          return;
       end if;
 
@@ -225,7 +225,7 @@ is
          Group_Vectors.Append (Groups, Blank_Group);
          declare
             Group : constant not null access Section_Group :=
-              Group_Vectors.Reference (Groups'Access, Group_Vectors.Last_Index (Groups));
+              Group_Vectors.Reference (Groups, Group_Vectors.Last_Index (Groups));
          begin
             Group.Title := Title;
             Group.Description := Description;
@@ -243,13 +243,13 @@ is
          Overflow_Index : constant Natural := Find_Overflow_Group (Groups);
       begin
          if Overflow_Index /= 0 then
-            Add_Entry (Group_Vectors.Reference (Groups'Access, Overflow_Index).all, Def_Entry);
+            Add_Entry (Group_Vectors.Reference (Groups, Overflow_Index).all, Def_Entry);
          elsif Natural (Group_Vectors.Length (Groups)) < Limit then
             --  The reserved slot is free: create the overflow group.
             Group_Vectors.Append (Groups, Blank_Group);
             declare
                Group : constant not null access Section_Group :=
-                 Group_Vectors.Reference (Groups'Access, Group_Vectors.Last_Index (Groups));
+                 Group_Vectors.Reference (Groups, Group_Vectors.Last_Index (Groups));
             begin
                Group.Title := Overflow_Title;
                Group.Description := Empty_String;
@@ -262,7 +262,7 @@ is
             --  category.  Retitle it to the overflow group so the
             --  new-category entry is not shown under that category's title.
             declare
-               Group : constant not null access Section_Group := Group_Vectors.Reference (Groups'Access, 1);
+               Group : constant not null access Section_Group := Group_Vectors.Reference (Groups, 1);
             begin
                Group.Title := Overflow_Title;
                Group.Description := Empty_String;
@@ -287,9 +287,11 @@ is
       Ptr : Group_Access := null;
    end record;
 
-   overriding procedure Finalize (Holder : in out Scratch_Holder);
+   overriding
+   procedure Finalize (Holder : in out Scratch_Holder);
 
-   overriding procedure Finalize (Holder : in out Scratch_Holder) is
+   overriding
+   procedure Finalize (Holder : in out Scratch_Holder) is
    begin
       Free_Group (Holder.Ptr);
    end Finalize;
@@ -309,11 +311,11 @@ is
 
       --  One scratch element serves every swap; it is allocated on the first
       --  move and released when Scratch leaves scope, however the sort ends.
-      Scratch       : Scratch_Holder;
+      Scratch : Scratch_Holder;
 
       procedure Swap_Groups (Left, Right : Positive) is
-         Left_Group  : constant not null access Section_Group := Group_Vectors.Reference (Groups'Access, Left);
-         Right_Group : constant not null access Section_Group := Group_Vectors.Reference (Groups'Access, Right);
+         Left_Group  : constant not null access Section_Group := Group_Vectors.Reference (Groups, Left);
+         Right_Group : constant not null access Section_Group := Group_Vectors.Reference (Groups, Right);
       begin
          if Scratch.Ptr = null then
             Scratch.Ptr := new Section_Group;
@@ -1635,7 +1637,7 @@ is
                   Section_Vectors.Append (IR.Sections, IR.Seed_Section);
                   declare
                      S : constant not null access Help_Section :=
-                       Section_Vectors.Reference (IR.Sections'Access, Section_Vectors.Last_Index (IR.Sections));
+                       Section_Vectors.Reference (IR.Sections, Section_Vectors.Last_Index (IR.Sections));
                   begin
                      S.Kind := Kind;
                      S.Title := Empty_String;
@@ -1652,7 +1654,7 @@ is
                            null;
                      end case;
                   end;
-                  return Section_Vectors.Reference (IR.Sections'Access, Section_Vectors.Last_Index (IR.Sections));
+                  return Section_Vectors.Reference (IR.Sections, Section_Vectors.Last_Index (IR.Sections));
                end Begin_Section;
 
                procedure Drop_Last_Section is
