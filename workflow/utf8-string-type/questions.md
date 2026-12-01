@@ -73,3 +73,17 @@ A-W1 — 2026-12-01 — orchestrator (planning decision; Astra second opinion):
 Advisor's view: `workflow/utf8-string-type/second-opinion-astra-ci.md`.
 
 Decision text: `utf8-string-type A-W1 2026-12-01: Windows CI on GitHub-hosted windows-latest, every PR to main and push to main plus weekly and dispatch, required check from U3w on`
+
+## Q-UR1 — 2026-12-01 — How should the new CONOPS leaf 3.5 pass `gmake validate-reqs` while its requirements are not implemented yet? (U-R)
+
+Project Aclida, lot utf8-string-type, sub-lot U-R (requirements text only, no Ada). U-R applies `requirements-changes.md` § 2–§ 4: it adds CONOPS leaf 3.5 (text crosses the interface as UTF-8; an ill-formed command-line or environment value reaches the handler as U+FFFD text plus the native octets) and three new HLR statements below it, whose LLRs describe code that U0/U3/U3w will write.
+
+Current behaviour: I put the three new HLRs in the backlog containers `requirements/backlog/hlr/hlr_2_cli_parsing_backlog.yaml` (.1), `hlr_6_cli_env_config_backlog.yaml` (.1) and `hlr_13_nfr_backlog.yaml` (.5), with `status: approved`, as `requirements/README.md` § Backlog prescribes for a requirement with nothing to trace to. Schema and EARS checks pass (0 errors). `gmake validate-reqs` then fails with exactly one error: `requirements/conops.md:130: [ERROR E-TRACE-UNCOVERED] CONOPS node '3.5' is covered by no HLR and no waiver`. README says the remedy is a waiver in `requirements/trace_waivers.yaml` with the reason `backlog: <statement ids>`. A waiver is a reviewed decision that needs a human sign-off (header of `trace_waivers.yaml`, AGENTS.md human-only list). The sandbox also denied me writing that waiver, so I did not add it.
+
+Already decided, not reopened: D1–D4, A1–A9 and A-W1; the CONOPS wording of leaf 3.5 (A6); ADR-0045 accepted.
+
+Options:
+- (a) Human adds the waiver for leaf 3.5 to `trace_waivers.yaml` (proposed text: `backlog: realized only by hlr_2_cli_parsing_backlog.1, hlr_6_cli_env_config_backlog.1 and hlr_13_nfr_backlog.5 (leaf added by human decision 2026-12-01, utf8-string-type A6), whose LLRs are approved and land with sub-lots U0, U3 and U3w; removed when the umbrellas move to the traced containers`) and re-signs. Same pattern as leaves 1.4 and 7.3. Cheap, reversible; the waiver is deleted when U3 moves the statements. Recommended.
+- (b) Authorize me to put the new HLR and LLRs in the traced containers (`hlr_2_cli_parsing.yaml`, `llr_8_parse.yaml`, …, ids as in § 3.2/§ 4.5) with `status: approved`. Then `trace-check` fails on missing code/test links until U3 lands, so the closing gate stays red for the whole migration. Not recommended.
+
+Without an answer: U-R stays blocked at gate 1. I commit what is done (CONOPS, HLR) and stop before the LLR edits (§ 4) and the road plan, since the gate result would not change.
