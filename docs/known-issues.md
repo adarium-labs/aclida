@@ -759,18 +759,22 @@ and `gmake trace-check`; an agent downgraded the global selection to 15.1.2 as a
 **temporary** measure (the operator owns that decision, not the repository).
 
 **Why a global check was wrong.** The library crates do not pin a compiler:
-their manifests constrain only the SPARK prover (`gnatprove ^15.1.0`,
-`sparklib ^15.1.0`), so they support a RANGE — floor GNAT 15 (llr_39_nfr.5),
-validated with both 16.1.0 (KI-001's `-fno-tree-loop-vectorize` workaround and
-the 16.1.0 CI build) and 15.1.2 (the 2026-10-14/15 gates). Pinning the
-libraries to the tracer's exact 15.1.2 blocked every operator and CI job on
-16.1.0.
+their manifests constrain only the SPARK prover (`gnatprove ^16.1.0`,
+`sparklib ^16.1.0`), so they support a RANGE — floor GNAT 16 (llr_39_nfr.5,
+human decision 2026-12-01; the GNAT 15 floor is withdrawn). The library family
+is validated on `gnat_native 16.1.0` with GNATprove 16.1.0 and sparklib 16.1.0.
+Historical record: on 2026-10-14/15 the floor was GNAT 15 and the family was
+validated on 15.1.2 and 16.1.0. Pinning the libraries to the tracer's exact
+15.1.2 blocked every operator and CI job on 16.1.0.
 
-**Policy (human decision 2026-10-15).** `tools/toolchain.expected` declares two
+**Policy (current, 2026-12-01).** `tools/toolchain.expected` declares two
 scoped policies: library crates (`libs/*` and their tests/examples) require
-`gnat_native` major >= 15; the tracer (`engine/ada_tracer`) and the i18n
-extractor (`tools/i18n_extract`) require the exact pinned 15.1.2 their manifest
-pins / solution fix. `tools/check_toolchain.sh` asks Alire what each crate
+`gnat_native` major >= 16 (validated: 16.1.0); the tracer (`engine/ada_tracer`)
+and the i18n extractor (`tools/i18n_extract`) keep their own exact pinned
+compilers, 15.1.2 and 15.2.1, because on the current Alire index the libadalang
+26 closure has no GNAT 16 solution (`libgpr2` 26.0.0 declares `gnat < 16`).
+Historical policy (2026-10-15, human decision): the libraries required GNAT
+major >= 15 and the tracer and i18n extractor were pinned to 15.1.2. `tools/check_toolchain.sh` asks Alire what each crate
 RESOLVES (`alr show --solve`, reading `gnat=<v> (gnat_native)`) and compares it
 with that crate's policy — it never reads the global selection as a gate and
 never changes it. `gmake doctor` prints the global selection as information
@@ -790,8 +794,9 @@ build-path prerequisite (`gmake build`) stays per-crate policy only, because
 closure consistency is a diagnostic, not a build gate.
 
 **How to satisfy it.** A library crate out of policy: install or select a
-GNAT 15+ compiler (advice in the message). A pinned crate out of policy: restore
-its `gnat = "=15.1.2"` pin and re-solve. The machine-global selection itself is
+GNAT 16+ compiler (`gnatprove`/`sparklib` 16.1.0 via the manifest; advice in
+the message). A pinned crate out of policy: restore its pin (`gnat = "=15.1.2"`
+for the tracer, `15.2.1` for the i18n extractor's policy key) and re-solve. The machine-global selection itself is
 the operator's decision — the repository no longer depends on it.
 
 **Alignment (2026-10-27).** Twelve library-family crates had drifted to
