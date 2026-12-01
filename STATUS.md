@@ -3,10 +3,10 @@
 > Last updated: 2026-12-01 (main ef352ec7: cli proof baseline 112; KI-048 closed; lot 3 and KI-051 K2 merged)
 >
 > Release target: **1.0.0**. There is no 0.1.0. 1.0.0 ships when `libs/cli` is
-> formally proved on the `standard` string backend, every backend builds and passes the
-> CLI suite and e2e, and a `wide_wide_string` and `vss` proof run is published with it
-> (human decisions `workflow/track2-remnants/study.md` § H, 2026-11-20, and KI-051 study
-> § 13 Q2, 2026-11-28; criterion text in `docs/plans/2026-11-22-road-to-1.0.0.md`).
+> formally proved (0 unproved check on all `SPARK_Mode => On` code), the CLI suite, the e2e
+> and the Windows ingress tests pass, and text is one UTF-8 representation (`UTF_8_String`,
+> ADR-0045; human decision 2026-12-01, utf8-string-type D1; criterion text in
+> `docs/plans/2026-11-22-road-to-1.0.0.md`).
 
 ## Lot 3 and KI-051 K2 merged (2026-12-01)
 
