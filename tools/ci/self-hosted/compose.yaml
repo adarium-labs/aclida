@@ -44,7 +44,8 @@ services:
           cpus: "2"
           memory: 2g
     volumes:
-      # Warm caches. The Alire toolchain (gnat_native 15.1.2 + gprbuild) is a
+      # Warm caches. The Alire toolchain (gnat_native 16.1.0 + gprbuild for the
+      # libraries; 15.2.1 for gnatformat and the i18n extractor) is a
       # ~700 MB download per job otherwise; uv caches the engine wheels. All
       # of these are safe across jobs: Alire re-solves from the manifests and
       # uv keys by lockfile.
