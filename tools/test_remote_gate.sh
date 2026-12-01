@@ -1,0 +1,264 @@
+#!/usr/bin/env bash
+# test_remote_gate.sh - self-test of tools/remote_gate.sh against a fake host.
+#
+# The fake host is a local shim for ssh (it runs the last argument with bash and
+# HOME pointing to a fixture directory), a fixture bare repo, a fixture shared clone
+# and fixture sibling checkouts. Fake step commands come from a test-only step table
+# (REMOTE_GATE_STEP_TABLE). Nothing touches the network or the real hosts.
+#
+# Usage: tools/test_remote_gate.sh        (also: gmake test-remote-gate)
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+SCRIPT=$HERE/remote_gate.sh
+T=$(mktemp -d "${TMPDIR:-/tmp}/remote-gate-test.XXXXXX")
+cleanup() { rm -rf "$T"; }
+trap cleanup EXIT
+
+FIX=$T/home
+DEV=$T/dev
+BARE=$FIX/git/aclida-next.git
+SHARED=$FIX/workspaces/aclida-next
+FAILS=0
+CASES=0
+
+export FIXTURE_HOME=$FIX
+export SSH_SHIM_LOG=$T/ssh.log
+export REMOTE_GATE_SSH=$T/bin/ssh
+export REMOTE_GATE_POLL_SECONDS=0.2
+export REMOTE_GATE_STEP_TABLE=$T/steps.table
+# Never contend with real heavy jobs on this machine: the fixture host has its own lock.
+export REMOTE_GATE_HEAVY_LOCK=$T/heavy.lock
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
+export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
+export GIT_CONFIG_NOSYSTEM=1
+
+check() { # name command...
+   local name=$1
+   shift
+   CASES=$((CASES + 1))
+   if "$@"; then
+      echo "ok - $name"
+   else
+      echo "not ok - $name"
+      FAILS=$((FAILS + 1))
+   fi
+}
+
+# gate [args...]: run the script in $DEV; sets RC, OUT (stdout), ERR (stderr)
+gate() {
+   set +e
+   OUT=$(cd "$DEV" && bash "$SCRIPT" "$@" 2>"$T/err")
+   RC=$?
+   set -e
+}
+
+has_row() { # step rc host sha12: a table row
+   grep -Eq "^$1 +\| +$2 \| +[0-9]+s \| $3 +\| $4\$" <<<"$OUT"
+}
+
+ssh_calls() { wc -l <"$SSH_SHIM_LOG"; }
+
+# ---------------------------------------------------------------------------
+# Fixture: ssh shim, step table, dev repo with siblings
+# ---------------------------------------------------------------------------
+mkdir -p "$T/bin" "$FIX/workspaces" "$DEV"
+: >"$SSH_SHIM_LOG"
+cat >"$T/bin/ssh" <<'EOF'
+#!/usr/bin/env bash
+# ssh stand-in for the self-test: logs the call, runs the last argument locally with bash
+printf '%s\n' "$*" >>"$SSH_SHIM_LOG"
+for last; do :; done
+HOME="$FIXTURE_HOME" exec bash -c "$last"
+EOF
+chmod +x "$T/bin/ssh"
+
+cat >"$T/steps.table" <<'EOF'
+build-dev|yes||printf 'built\n' > built.txt
+ok-step|no||true
+bad-step|no||exit 3
+count-step|no||echo run >> "$FIXTURE_HOME/count.txt"
+pre-review|yes|BASE|echo pre-review-stub
+EOF
+
+for n in umwi termicap; do
+   mkdir -p "$FIX/workspaces/$n"
+   git -C "$FIX/workspaces/$n" init -q -b main
+   git -C "$FIX/workspaces/$n" commit -q --allow-empty -m "$n pin"
+done
+PIN_UMWI=$(git -C "$FIX/workspaces/umwi" rev-parse HEAD)
+PIN_TERMI=$(git -C "$FIX/workspaces/termicap" rev-parse HEAD)
+
+git -C "$DEV" init -q -b main
+mkdir -p "$DEV/tools/ci"
+cat >"$DEV/tools/ci/siblings.txt" <<EOF
+# fixture pins
+umwi|https://invalid.example/umwi.git|$PIN_UMWI
+termicap|https://invalid.example/termicap.git|$PIN_TERMI
+EOF
+echo base >"$DEV/README"
+git -C "$DEV" add -A
+git -C "$DEV" commit -q -m "chore: fixture main"
+git -C "$DEV" checkout -q -b tools/remote-gate
+echo a >"$DEV/a.txt"
+git -C "$DEV" add -A
+git -C "$DEV" commit -q -m "feat: a"
+git -C "$DEV" checkout -q main
+
+# ---------------------------------------------------------------------------
+# Case 0: missing bare repo is created; missing shared clone is exit 3
+# ---------------------------------------------------------------------------
+gate tester@fakehost tools/remote-gate build-dev
+check "missing shared clone: exit 3" [ "$RC" -eq 3 ]
+check "missing shared clone: message" grep -q "shared clone missing" "$T/err"
+check "missing bare repo: created over ssh" [ -d "$BARE" ]
+check "push before the host check: branch on the bare repo" \
+   [ "$(git -C "$BARE" rev-parse --verify -q refs/heads/tools/remote-gate)" = "$(git -C "$DEV" rev-parse tools/remote-gate)" ]
+
+git clone -q --branch main "$BARE" "$SHARED"
+mkdir -p "$SHARED/libs/cli/alire" "$SHARED/libs/cli/tests" "$SHARED/.proof-cache"
+echo lock-cli >"$SHARED/libs/cli/alire/alire.lock"
+echo lock-tests >"$SHARED/libs/cli/tests/alire.lock"
+echo vc >"$SHARED/.proof-cache/vc"
+
+# ---------------------------------------------------------------------------
+# Case 1: push, worktree creation, lock copy, cache seed, heavy step, table
+# ---------------------------------------------------------------------------
+C1=$(git -C "$DEV" rev-parse tools/remote-gate)
+WT=$FIX/workspaces/aclida-tools-remote-gate
+gate tester@fakehost tools/remote-gate build-dev
+check "push+worktree: exit 0" [ "$RC" -eq 0 ]
+check "push+worktree: table row" has_row build-dev 0 tester@fakehost "${C1:0:12}"
+check "push+worktree: main pushed" \
+   [ "$(git -C "$BARE" rev-parse refs/heads/main)" = "$(git -C "$DEV" rev-parse main)" ]
+check "push+worktree: worktree at the commit" [ "$(git -C "$WT" rev-parse HEAD)" = "$C1" ]
+check "push+worktree: alire.lock copied (nested)" [ "$(cat "$WT/libs/cli/alire/alire.lock")" = lock-cli ]
+check "push+worktree: alire.lock copied (crate root)" [ -f "$WT/libs/cli/tests/alire.lock" ]
+check "push+worktree: .proof-cache seeded" [ -f "$WT/.proof-cache/vc" ]
+check "push+worktree: step ran in the worktree" [ -f "$WT/built.txt" ]
+check "push+worktree: step log on the host" grep -q "== build-dev at $C1" "$FIX/remote-gate/tools-remote-gate/build-dev.log"
+check "push+worktree: rc file written" [ "$(cat "$FIX/remote-gate/tools-remote-gate/build-dev.rc")" = 0 ]
+check "push+worktree: heavy step took the heavy lock" [ -f "$REMOTE_GATE_HEAVY_LOCK" ]
+
+# ---------------------------------------------------------------------------
+# Case 2: reuse the worktree, reset to a new commit, re-run the step
+# ---------------------------------------------------------------------------
+git -C "$DEV" checkout -q tools/remote-gate
+echo b >"$DEV/b.txt"
+git -C "$DEV" add -A
+git -C "$DEV" commit -q -m "feat: b"
+C2=$(git -C "$DEV" rev-parse HEAD)
+git -C "$DEV" checkout -q main
+gate tester@fakehost tools/remote-gate build-dev
+check "reuse: exit 0" [ "$RC" -eq 0 ]
+check "reuse: reset to the new commit" [ "$(git -C "$WT" rev-parse HEAD)" = "$C2" ]
+check "reuse: table shows the new commit" has_row build-dev 0 tester@fakehost "${C2:0:12}"
+check "reuse: worktree reported as reused" grep -q "reused worktree" "$T/err"
+
+# ---------------------------------------------------------------------------
+# Case 3: sibling pin mismatch is exit 3; siblings and worktree untouched
+# ---------------------------------------------------------------------------
+git -C "$FIX/workspaces/umwi" commit -q --allow-empty -m drift
+UMWI_NOW=$(git -C "$FIX/workspaces/umwi" rev-parse HEAD)
+gate tester@fakehost tools/remote-gate build-dev
+check "pin mismatch: exit 3" [ "$RC" -eq 3 ]
+check "pin mismatch: message" grep -q "sibling umwi: host $UMWI_NOW != pin $PIN_UMWI" "$T/err"
+check "pin mismatch: sibling not touched" [ "$(git -C "$FIX/workspaces/umwi" rev-parse HEAD)" = "$UMWI_NOW" ]
+check "pin mismatch: worktree not moved" [ "$(git -C "$WT" rev-parse HEAD)" = "$C2" ]
+git -C "$FIX/workspaces/umwi" reset -q --hard "$PIN_UMWI"
+
+# ---------------------------------------------------------------------------
+# Case 4: unknown step is exit 2 before any push or ssh call
+# ---------------------------------------------------------------------------
+git -C "$DEV" branch -q probe main
+calls_before=$(ssh_calls)
+gate tester@fakehost probe bogus-step
+check "unknown step: exit 2" [ "$RC" -eq 2 ]
+check "unknown step: message" grep -q "unknown step 'bogus-step'" "$T/err"
+check "unknown step: no branch pushed" \
+   [ -z "$(git -C "$BARE" for-each-ref refs/heads/probe)" ]
+check "unknown step: no ssh call" [ "$(ssh_calls)" = "$calls_before" ]
+gate tester@fakehost tools/remote-gate build-dev:BASE=main
+check "argument on a step without one: exit 2" [ "$RC" -eq 2 ]
+gate tester@fakehost tools/remote-gate 'pre-review:BASE=a;rm'
+check "invalid argument value: exit 2" [ "$RC" -eq 2 ]
+
+# ---------------------------------------------------------------------------
+# Case 5: result aggregation: one RC 0, one RC 3, table and exit 1
+# ---------------------------------------------------------------------------
+gate tester@fakehost tools/remote-gate ok-step bad-step build-dev
+check "aggregation: exit 1" [ "$RC" -eq 1 ]
+check "aggregation: ok-step row" has_row ok-step 0 tester@fakehost "${C2:0:12}"
+check "aggregation: bad-step row" has_row bad-step 3 tester@fakehost "${C2:0:12}"
+check "aggregation: build-dev still ran after the failure" has_row build-dev 0 tester@fakehost "${C2:0:12}"
+check "aggregation: summary on stderr" grep -q "1 of 3 step(s) failed" "$T/err"
+
+# ---------------------------------------------------------------------------
+# Case 6: step argument is passed to the command
+# ---------------------------------------------------------------------------
+gate tester@fakehost tools/remote-gate pre-review:BASE=main
+check "pre-review:BASE=main: exit 0" [ "$RC" -eq 0 ]
+check "pre-review:BASE=main: argument in the command" \
+   grep -q "pre-review-stub BASE=main" "$FIX/remote-gate/tools-remote-gate/pre-review.log"
+
+# ---------------------------------------------------------------------------
+# Case 7: --resume reuses a same-commit result, re-runs for a new commit
+# ---------------------------------------------------------------------------
+rm -f "$FIX/count.txt"
+gate tester@fakehost tools/remote-gate count-step
+check "resume setup: first run exit 0" [ "$RC" -eq 0 ]
+check "resume setup: count-step ran once" [ "$(wc -l <"$FIX/count.txt")" -eq 1 ]
+gate --resume tester@fakehost tools/remote-gate count-step
+check "resume same commit: exit 0" [ "$RC" -eq 0 ]
+check "resume same commit: not re-run" [ "$(wc -l <"$FIX/count.txt")" -eq 1 ]
+check "resume same commit: reuse reported" grep -q "reused count-step" "$T/err"
+git -C "$DEV" checkout -q tools/remote-gate
+echo c >"$DEV/c.txt"
+git -C "$DEV" add -A
+git -C "$DEV" commit -q -m "feat: c"
+C3=$(git -C "$DEV" rev-parse HEAD)
+git -C "$DEV" checkout -q main
+gate --resume tester@fakehost tools/remote-gate count-step
+check "resume new commit: re-run" [ "$(wc -l <"$FIX/count.txt")" -eq 2 ]
+check "resume new commit: table shows the new commit" has_row count-step 0 tester@fakehost "${C3:0:12}"
+
+# ---------------------------------------------------------------------------
+# Case 8: --dry-run makes no remote change and runs no ssh
+# ---------------------------------------------------------------------------
+refs_before=$(git -C "$BARE" for-each-ref)
+wt_before=$(git -C "$WT" rev-parse HEAD)
+calls_before=$(ssh_calls)
+gate --dry-run tester@fakehost tools/remote-gate build-dev ok-step
+check "dry-run: exit 0" [ "$RC" -eq 0 ]
+check "dry-run: plan printed" grep -q "DRY RUN" <<<"$OUT"
+check "dry-run: plan lists the commands" grep -q "build-dev .*printf 'built" <<<"$OUT"
+check "dry-run: plan lists the siblings" grep -q "umwi" <<<"$OUT"
+check "dry-run: no ssh call" [ "$(ssh_calls)" = "$calls_before" ]
+check "dry-run: bare repo unchanged" [ "$refs_before" = "$(git -C "$BARE" for-each-ref)" ]
+check "dry-run: worktree unchanged" [ "$wt_before" = "$(git -C "$WT" rev-parse HEAD)" ]
+
+# ---------------------------------------------------------------------------
+# Case 9: shared clone on a detached HEAD, main cannot fast-forward: exit 3
+# ---------------------------------------------------------------------------
+git -C "$SHARED" checkout -q --detach
+unrelated=$(git -C "$SHARED" commit-tree "$(git -C "$SHARED" rev-parse 'HEAD^{tree}')" -m unrelated)
+git -C "$SHARED" update-ref refs/heads/main "$unrelated"
+gate tester@fakehost tools/remote-gate build-dev
+check "ff impossible: exit 3" [ "$RC" -eq 3 ]
+check "ff impossible: message" grep -q "cannot fast-forward main" "$T/err"
+
+# ---------------------------------------------------------------------------
+# Static checks: the header documents every allowlisted step
+# ---------------------------------------------------------------------------
+STEPS=$(env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --help | sed -n 's/^  \([a-z0-9-]*\) .*/\1/p')
+check "help lists the allowlist" [ -n "$STEPS" ]
+for step in $STEPS; do
+   check "header documents step $step" grep -Eq "^#   $step " "$SCRIPT"
+done
+
+echo "1..$CASES"
+if [ "$FAILS" -gt 0 ]; then
+   echo "remote-gate self-test: $FAILS of $CASES check(s) failed" >&2
+   exit 1
+fi
+echo "remote-gate self-test: all $CASES checks passed"

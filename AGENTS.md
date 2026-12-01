@@ -241,6 +241,17 @@ CONOPS leaf: when none covers the behavior it proposes one there and blocks
 until a human extends `requirements/conops.md`. Running `gmake signoff` and
 writing `requirements/signoffs.yaml` are forbidden to every agent.
 
+## Remote hosts
+
+Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-wsl` (tower) with `tools/remote_gate.sh` (`gmake remote-gate REMOTE_ARGS="..."`; self-test `gmake test-remote-gate`). Full description in the script header.
+
+- Usage: `tools/remote_gate.sh [--dry-run] [--resume] <user@host> <branch|commit> <step>...`. It pushes `main` and the commit to the host bare repo `~/git/aclida-next.git`, fast-forwards the host shared clone, runs each step detached in a host worktree `~/workspaces/aclida-<slug>`, and prints `step | RC | duration | host | tested HEAD`. Exit 1 when a step fails.
+- Steps: the allowlist in the script header and in `--help`. `pre-review:BASE=<ref>` passes `BASE`. Heavy steps take `flock /tmp/aclida-heavy.lock` on the host, so one heavy job runs per host.
+- `--resume` after an SSH drop or an interrupted run: a step with a result for the same commit is reused, a running step is waited for, the others run. Without it, a running step makes the run fail with exit 3.
+- Refusals (exit 3): a sibling HEAD that differs from its pin in `tools/ci/siblings.txt`, or a shared clone whose main cannot fast-forward. Siblings are never modified, and the shared clone is never checked out or reset.
+- The user is always part of the `<user@host>` argument; no default user.
+- Supersedes `workflow/session-study/remote-host/sync_to_remote.sh`, which hard-codes `heziode@` and force-checks-out the shared clone.
+
 ## NOTES
 - Roadmap: **67/81 features done** (11 pending, 3 skipped); **no feature has status `next`**. Pending: DOC-PIVOT-OPENCLI (T3) and ten T4 features (prompts, progress, terminal integration, Unicode, layout)
 - Pre-release campaign (`docs/plans/2026-10-05-pre-release-verification.md`): Track 0 and Track 1 merged; Track 2 (code review) merged, with its remnants study of 2026-11-20 (`workflow/track2-remnants/study.md`); Track 3 (SPARK prep) in progress, S2 lots on main (`docs/plans/2026-10-31-track3-spark-prep.md`). Release target 1.0.0, not 0.1.0 (study § H, 2026-11-20)

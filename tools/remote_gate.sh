@@ -1,0 +1,559 @@
+#!/usr/bin/env bash
+# remote_gate.sh - run Aclida gate steps on a remote host over SSH, reliably.
+#
+#   tools/remote_gate.sh [--dry-run] [--resume] <user@host> <branch|commit> <step>...
+#   tools/remote_gate.sh --help
+#
+# Run it from inside the Aclida checkout (any subdirectory). What it does, in order:
+#
+#   1. push    local main -> host bare repo ~/git/aclida-next.git (fast-forward only).
+#              The commit -> refs/heads/<branch> (forced). A bare commit argument goes to
+#              refs/heads/remote-gate/<short12>. The bare repo is created (git init --bare)
+#              when missing.
+#   2. host    fast-forward the shared clone ~/workspaces/aclida-next to main: detached HEAD
+#              -> fetch origin main:main; on main -> pull --ff-only origin main. The shared
+#              clone is never checked out or reset. Each sibling of the commit's
+#              tools/ci/siblings.txt must sit at its pin (read-only check: a mismatch is
+#              exit 3 and no sibling is touched). The worktree ~/workspaces/aclida-<slug> is
+#              created detached at the commit, or reused and `git reset --hard <commit>`ed
+#              (untracked files are kept on purpose: obj/, lib/, bin/, .proof-cache/ and the
+#              alire state survive for incremental builds). Missing alire.lock files are copied
+#              from the shared clone; .proof-cache is seeded with cp -a when absent.
+#   3. steps   each step is launched DETACHED on the host (setsid; pid in <step>.pid). It writes
+#              ~/remote-gate/<slug>/<step>.log, then .meta (start, end, head), then .rc (exit
+#              code). This script polls the .rc every REMOTE_GATE_POLL_SECONDS (default 20).
+#              An SSH drop does not kill a step: rerun with --resume to pick results up.
+#              Heavy steps run under flock /tmp/aclida-heavy.lock (one heavy job per host).
+#              Steps run one after another; a failing step is recorded and the next one runs.
+#   4. report  table: step | RC | duration | host | tested HEAD (HEAD read on the host worktree).
+#              Duration includes the wait for the heavy lock.
+#
+# Options
+#   --dry-run  print the plan (push targets, worktree, sibling pins, commands). No ssh, no push.
+#   --resume   a step whose .rc matches the commit is reused, not re-run; a step still running
+#              (pid alive) is waited for; any other step runs. Without --resume, the stale
+#              .rc/.meta of the requested steps are removed first, and a step still running
+#              makes the run fail with exit 3.
+#
+# Exit codes
+#   0  every step RC 0
+#   1  a step failed (RC != 0) or was lost (its runner died without an .rc)
+#   2  usage: unknown step or argument, malformed host, unknown ref. Nothing is pushed.
+#   3  preflight or host error: sibling pin mismatch, cannot fast-forward main, shared clone
+#      missing, push rejected, host unreachable while polling
+#
+# <user@host> has no default user: heziode@paseo-agents (VPS), pc-amd@pc-amd-wsl (tower).
+#
+# Step allowlist. cwd = host worktree root. Argument syntax: step:ARGNAME=value (pre-review only).
+#
+#   step           command                                                     heavy
+#   build-dev      gmake build                                                 yes
+#   build-release  cd libs/cli && alr build --release                          yes
+#   test-std       cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests   yes
+#   all-backends   libs/cli/tests/scripts/run-all-backends.sh                  yes
+#   e2e-all        tools/run_e2e.sh --all-backends                             yes
+#   prove          tools/prove.sh -- -k                                        yes
+#   prove-diff     gmake prove-diff                                            no
+#   flow           tools/prove.sh cli -- -k --mode=flow, then tools/ci/check_prove_flow.sh
+#                  against tools/proof_baseline/cli.txt (as CI does)            yes
+#   coverage       gmake coverage-test coverage-report-xml check-coverage      yes
+#   reqs           gmake validate-reqs                                         no
+#   pot            tools/i18n_extract/scripts/regen_pot.sh --check             no
+#   dco            tools/ci/check_dco.sh main HEAD                             no
+#   pre-review     gmake pre-review, or pre-review:BASE=<ref> for gmake pre-review BASE=<ref>   yes
+#   ci-local-fast  gmake ci-local-fast (needs docker and act on the host)      yes
+#
+# Environment (ops and test overrides)
+#   REMOTE_GATE_SSH              ssh executable (default: ssh; a path without spaces)
+#   REMOTE_GATE_POLL_SECONDS     poll interval in seconds (default: 20)
+#   REMOTE_GATE_MAX_POLL_FAILS   consecutive ssh failures tolerated while polling (default: 30)
+#   REMOTE_GATE_HEAVY_LOCK       lock file on the host for heavy steps (default:
+#                                /tmp/aclida-heavy.lock, shared with the other heavy jobs)
+#   REMOTE_GATE_STEP_TABLE       TEST ONLY: a file of lines name|heavy|ARGNAME|command that
+#                                replaces the allowlist (an empty ARGNAME means no argument)
+#
+# Host layout: ~/git/aclida-next.git (bare repo), ~/workspaces/aclida-next (shared clone),
+# ~/workspaces/aclida-<slug> (worktrees), ~/workspaces/<sibling> (checked, never modified),
+# ~/remote-gate/<slug>/ (<step>.log .rc .meta .pid .runner). Each remote command exports
+# ~/.alire/bin and ~/.local/bin on PATH, because non-login SSH shells do not have them.
+#
+# Ctrl-C stops only the local wait. Detached steps keep running; rerun with --resume.
+
+set -euo pipefail
+
+SHARED_NAME=aclida-next
+SSH_BIN=${REMOTE_GATE_SSH:-ssh}
+POLL_SECONDS=${REMOTE_GATE_POLL_SECONDS:-20}
+MAX_POLL_FAILS=${REMOTE_GATE_MAX_POLL_FAILS:-30}
+SSH_OPTS=(-o BatchMode=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=6)
+# The remote shell expands $HOME and $PATH, so the single quotes are intended.
+# shellcheck disable=SC2016
+REMOTE_PATH_CMD='export PATH="$HOME/.alire/bin:$HOME/.local/bin:$PATH"'
+
+die_usage() { echo "remote-gate: $*" >&2; exit 2; }
+die() { echo "remote-gate: $*" >&2; exit 3; }
+
+# ---------------------------------------------------------------------------
+# Step allowlist: name|heavy|ARGNAME|command (the command runs in the worktree root)
+# ---------------------------------------------------------------------------
+step_table() {
+   if [ -n "${REMOTE_GATE_STEP_TABLE:-}" ]; then
+      [ -r "$REMOTE_GATE_STEP_TABLE" ] || die_usage "REMOTE_GATE_STEP_TABLE: cannot read $REMOTE_GATE_STEP_TABLE"
+      echo "remote-gate: WARNING: step table overridden by REMOTE_GATE_STEP_TABLE (test only)" >&2
+      cat -- "$REMOTE_GATE_STEP_TABLE"
+      return 0
+   fi
+   cat <<'EOF'
+build-dev|yes||gmake build
+build-release|yes||cd libs/cli && alr build --release
+test-std|yes||cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests
+all-backends|yes||libs/cli/tests/scripts/run-all-backends.sh
+e2e-all|yes||tools/run_e2e.sh --all-backends
+prove|yes||tools/prove.sh -- -k
+prove-diff|no||gmake prove-diff
+flow|yes||tools/prove.sh cli -- -k --mode=flow > prove-flow.txt 2>&1 || true; tools/ci/check_prove_flow.sh prove-flow.txt tools/proof_baseline/cli.txt cli
+coverage|yes||gmake coverage-test coverage-report-xml check-coverage
+reqs|no||gmake validate-reqs
+pot|no||tools/i18n_extract/scripts/regen_pot.sh --check
+dco|no||tools/ci/check_dco.sh main HEAD
+pre-review|yes|BASE|gmake pre-review
+ci-local-fast|yes||gmake ci-local-fast
+EOF
+}
+
+declare -A T_HEAVY=() T_ARG=() T_CMD=()
+ALL_STEPS=()
+
+load_step_table() {
+   local table name heavy argname cmd
+   table=$(step_table) || die_usage "cannot read the step table"
+   while IFS='|' read -r name heavy argname cmd; do
+      case "$name" in ''|'#'*) continue ;; esac
+      ALL_STEPS+=("$name")
+      T_HEAVY[$name]=$heavy
+      T_ARG[$name]=$argname
+      T_CMD[$name]=$cmd
+   done <<<"$table"
+}
+
+print_help() {
+   cat <<EOF
+usage: tools/remote_gate.sh [--dry-run] [--resume] <user@host> <branch|commit> <step>...
+
+Runs gate steps on a remote host over SSH. Full description: head of tools/remote_gate.sh.
+
+steps (heavy steps run under flock /tmp/aclida-heavy.lock):
+EOF
+   local name
+   for name in "${ALL_STEPS[@]}"; do
+      printf '  %-14s heavy=%-3s %s\n' "$name" "${T_HEAVY[$name]}" "${T_CMD[$name]}"
+   done
+}
+
+# ---------------------------------------------------------------------------
+# Requested steps: validated before anything is pushed
+# ---------------------------------------------------------------------------
+REQ_NAMES=()
+REQ_CMDS=()
+REQ_HEAVY=()
+
+parse_request() {
+   local tok=$1 name arg="" value
+   name=${tok%%:*}
+   if [ "$name" != "$tok" ]; then arg=${tok#*:}; fi
+   [[ -n ${T_CMD[$name]+x} ]] || die_usage "unknown step '$name' (allowed: ${ALL_STEPS[*]})"
+   local cmd=${T_CMD[$name]}
+   if [ -n "$arg" ]; then
+      [ -n "${T_ARG[$name]}" ] || die_usage "step '$name' takes no argument"
+      value=${arg#"${T_ARG[$name]}="}
+      [[ "$arg" == "${T_ARG[$name]}="* ]] || die_usage "step '$name': argument must be ${T_ARG[$name]}=<ref>, got '$arg'"
+      [[ "$value" =~ ^[A-Za-z0-9._/-]+$ ]] || die_usage "step '$name': invalid ${T_ARG[$name]} value '$value'"
+      cmd="$cmd ${T_ARG[$name]}=$value"
+   fi
+   local existing
+   for existing in "${REQ_NAMES[@]}"; do
+      [ "$existing" != "$name" ] || die_usage "step '$name' requested twice"
+   done
+   REQ_NAMES+=("$name")
+   REQ_CMDS+=("$cmd")
+   REQ_HEAVY+=("${T_HEAVY[$name]}")
+}
+
+# ---------------------------------------------------------------------------
+# Remote transport: the script travels base64-encoded on stdin of a remote bash,
+# so no remote quoting is needed. Every call goes through $SSH_BIN.
+# ---------------------------------------------------------------------------
+remote_bash() { # $1: script text
+   local payload
+   payload=$(printf '%s\n' "$1" | base64 | tr -d '\n')
+   "$SSH_BIN" "${SSH_OPTS[@]}" "$HOST" "$REMOTE_PATH_CMD; printf '%s' '$payload' | base64 -d | bash"
+}
+
+ensure_bare_script() {
+   cat <<'EOF'
+set -eu
+mkdir -p "$HOME/git"
+if [ ! -d "$HOME/git/aclida-next.git" ]; then
+  git init -q --bare "$HOME/git/aclida-next.git"
+  echo "remote-gate: created bare repo ~/git/aclida-next.git"
+fi
+EOF
+}
+
+# State of one step, read on the host: "running", "lost", or "done <rc> <head> <start> <end>".
+state_script() { # $1: step
+   printf 'STEP=%q\nSLUG=%q\n' "$1" "$SLUG"
+   cat <<'EOF'
+D="$HOME/remote-gate/$SLUG"
+if [ -f "$D/$STEP.rc" ]; then
+  # sed fails when .meta is missing; the empty fields then make the result not match the commit.
+  head=$(sed -n 's/^head=//p' "$D/$STEP.meta" 2>/dev/null)
+  start=$(sed -n 's/^start=//p' "$D/$STEP.meta" 2>/dev/null)
+  end=$(sed -n 's/^end=//p' "$D/$STEP.meta" 2>/dev/null)
+  printf 'done %s %s %s %s\n' "$(cat "$D/$STEP.rc")" "${head:-?}" "${start:-0}" "${end:-0}"
+elif [ -f "$D/$STEP.pid" ] && kill -0 "$(cat "$D/$STEP.pid")" 2>/dev/null; then
+  echo running
+else
+  echo lost
+fi
+EOF
+}
+
+# The runner executes one step on the host, fully detached from the SSH session.
+runner_script() { # $1: step  $2: command  $3: heavy
+   local cmd_b64
+   cmd_b64=$(printf '%s' "$2" | base64 | tr -d '\n')
+   printf 'SLUG=%q\nSTEP=%q\nHEAVY=%q\nHEAVY_LOCK=%q\nCMD_B64=%q\n' \
+      "$SLUG" "$1" "$3" "${REMOTE_GATE_HEAVY_LOCK:-/tmp/aclida-heavy.lock}" "$cmd_b64"
+   cat <<'EOF'
+export PATH="$HOME/.alire/bin:$HOME/.local/bin:$PATH"
+D="$HOME/remote-gate/$SLUG"
+WT="$HOME/workspaces/aclida-$SLUG"
+CMD=$(printf '%s' "$CMD_B64" | base64 -d)
+cd "$WT" || exit 125
+head=$(git rev-parse HEAD)
+printf '== %s at %s\n' "$STEP" "$head" > "$D/$STEP.log"
+start=$(date +%s)
+if [ "$HEAVY" = yes ]; then
+  flock "$HEAVY_LOCK" bash -c "$CMD" >> "$D/$STEP.log" 2>&1
+else
+  bash -c "$CMD" >> "$D/$STEP.log" 2>&1
+fi
+rc=$?
+end=$(date +%s)
+printf 'start=%s\nend=%s\nhead=%s\n' "$start" "$end" "$head" > "$D/$STEP.meta.tmp"
+mv -f "$D/$STEP.meta.tmp" "$D/$STEP.meta"
+printf '%s\n' "$rc" > "$D/$STEP.rc.tmp"
+mv -f "$D/$STEP.rc.tmp" "$D/$STEP.rc"
+rm -f "$D/$STEP.pid"
+EOF
+}
+
+launch_script() { # $1: step  $2: runner text
+   local runner_b64
+   runner_b64=$(printf '%s\n' "$2" | base64 | tr -d '\n')
+   printf 'SLUG=%q\nSTEP=%q\nRUNNER_B64=%q\n' "$SLUG" "$1" "$runner_b64"
+   cat <<'EOF'
+set -euo pipefail
+D="$HOME/remote-gate/$SLUG"
+mkdir -p "$D"
+printf '%s' "$RUNNER_B64" | base64 -d > "$D/$STEP.runner"
+rm -f "$D/$STEP.rc" "$D/$STEP.meta"
+setsid bash "$D/$STEP.runner" </dev/null >/dev/null 2>&1 &
+echo "$!" > "$D/$STEP.pid"
+EOF
+}
+
+# Host preparation: shared clone ff, sibling pins, worktree, lock files, cache seed.
+prepare_script() {
+   local i
+   printf 'SHA=%q\nMAIN_SHA=%q\nBRANCH=%q\nSLUG=%q\nRESUME=%q\n' "$SHA" "$MAIN_SHA" "$BRANCH" "$SLUG" "$RESUME"
+   printf 'steps=('; printf ' %q' "${REQ_NAMES[@]}"; printf ' )\n'
+   printf 'pins=('
+   for i in "${!PIN_NAMES[@]}"; do printf ' %q' "${PIN_NAMES[$i]} ${PIN_SHAS[$i]}"; done
+   printf ' )\n'
+   cat <<'EOF'
+set -euo pipefail
+die() { echo "remote-gate: $*" >&2; exit 3; }
+SHARED="$HOME/workspaces/aclida-next"
+WT="$HOME/workspaces/aclida-$SLUG"
+STATE="$HOME/remote-gate/$SLUG"
+
+[ -d "$SHARED/.git" ] || die "shared clone missing: $SHARED (see AGENTS.md, Remote hosts)"
+
+# 1. shared clone to main: never checked out, never reset
+if head_ref=$(git -C "$SHARED" symbolic-ref -q HEAD); then
+  [ "$head_ref" = refs/heads/main ] || die "shared clone is on $head_ref; expected main or a detached HEAD"
+  git -C "$SHARED" pull -q --ff-only origin main \
+    || die "shared clone: cannot fast-forward main to ${MAIN_SHA:0:12} (diverged?)"
+else
+  git -C "$SHARED" fetch -q origin main:main \
+    || die "shared clone: cannot fast-forward main to ${MAIN_SHA:0:12} (diverged?)"
+fi
+[ "$(git -C "$SHARED" rev-parse refs/heads/main)" = "$MAIN_SHA" ] \
+  || die "shared clone: main is not at ${MAIN_SHA:0:12} after the update"
+
+# 2. the commit, from the bare repo
+git -C "$SHARED" fetch -q origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH" \
+  || die "fetch of refs/heads/$BRANCH from the host bare repo failed"
+[ "$(git -C "$SHARED" rev-parse --verify -q "$SHA^{commit}")" = "$SHA" ] \
+  || die "commit ${SHA:0:12} is not reachable from refs/heads/$BRANCH"
+
+# 3. siblings at their pins (read only)
+for p in "${pins[@]}"; do
+  read -r name pin <<<"$p"
+  dir="$HOME/workspaces/$name"
+  [ -d "$dir" ] || die "sibling $name: directory $dir is missing"
+  have=$(git -C "$dir" rev-parse HEAD 2>/dev/null) || die "sibling $name: $dir is not a git checkout"
+  [ "$have" = "$pin" ] || die "sibling $name: host $have != pin $pin"
+done
+
+# 4. worktree: create detached, or reuse and reset
+if [ -e "$WT" ]; then
+  wt_common=$(cd "$WT" 2>/dev/null && cd "$(git rev-parse --git-common-dir)" && pwd -P) || wt_common=""
+  sh_common=$(cd "$SHARED/.git" && pwd -P)
+  [ -n "$wt_common" ] && [ "$wt_common" = "$sh_common" ] || die "$WT exists but is not a worktree of $SHARED"
+  git -C "$WT" reset -q --hard "$SHA" || die "reset of $WT to ${SHA:0:12} failed"
+  echo "remote-gate: reused worktree $WT"
+else
+  git -C "$SHARED" worktree add -q --detach "$WT" "$SHA" || die "git worktree add $WT failed"
+  echo "remote-gate: created worktree $WT"
+fi
+[ "$(git -C "$WT" rev-parse HEAD)" = "$SHA" ] || die "worktree $WT HEAD is not ${SHA:0:12}"
+
+# 5. alire.lock files missing from the worktree; proof cache seed
+while IFS= read -r -d '' f; do
+  if [ ! -e "$WT/$f" ]; then
+    mkdir -p "$(dirname "$WT/$f")"
+    cp "$SHARED/$f" "$WT/$f"
+    touch "$WT/$f"
+    echo "remote-gate: copied $f from the shared clone"
+  fi
+done < <(cd "$SHARED" && find . \( -name .git -o -name obj -o -name lib -o -name bin -o -name .proof-cache \) -prune -o -name alire.lock -type f -print0)
+if [ ! -e "$WT/.proof-cache" ] && [ -d "$SHARED/.proof-cache" ]; then
+  cp -a "$SHARED/.proof-cache" "$WT/.proof-cache"
+  echo "remote-gate: seeded .proof-cache from the shared clone"
+fi
+
+# 6. step state: refuse a live step without --resume, clear stale results with it
+mkdir -p "$STATE"
+for s in "${steps[@]}"; do
+  if [ -f "$STATE/$s.pid" ] && kill -0 "$(cat "$STATE/$s.pid")" 2>/dev/null; then
+    [ "$RESUME" = 1 ] || die "step $s is still running on the host (pid $(cat "$STATE/$s.pid")); rerun with --resume to wait for it"
+  fi
+  [ "$RESUME" = 1 ] || rm -f "$STATE/$s.rc" "$STATE/$s.meta"
+done
+echo "remote-gate: host worktree $WT at ${SHA:0:12}"
+EOF
+}
+
+# ---------------------------------------------------------------------------
+# Polling and results
+# ---------------------------------------------------------------------------
+QSTATE=""
+query_state() { # $1: step; sets QSTATE; returns non-zero on an SSH failure
+   local out
+   if out=$(remote_bash "$(state_script "$1")"); then
+      QSTATE=$out
+      return 0
+   fi
+   return 1
+}
+
+# Waits until the step is no longer running. Sets QSTATE to "done ..." or "lost".
+wait_done() { # $1: step
+   local step=$1 fails=0
+   while :; do
+      if query_state "$step"; then
+         fails=0
+         case "$QSTATE" in
+            running) ;;
+            *) return 0 ;;
+         esac
+      else
+         fails=$((fails + 1))
+         echo "remote-gate: ssh to $HOST failed while polling $step ($fails/$MAX_POLL_FAILS)" >&2
+         if [ "$fails" -ge "$MAX_POLL_FAILS" ]; then
+            die "giving up on $step: $HOST unreachable; the step keeps running detached, rerun with --resume"
+         fi
+      fi
+      sleep "$POLL_SECONDS"
+   done
+}
+
+R_STEP=()
+R_RC=()
+R_DUR=()
+R_HEAD=()
+record() { R_STEP+=("$1"); R_RC+=("$2"); R_DUR+=("$3"); R_HEAD+=("$4"); }
+
+run_step() { # $1: step  $2: command  $3: heavy
+   local step=$1 cmd=$2 heavy=$3 rc head start end
+   while :; do
+      query_state "$step" || die "ssh to $HOST failed while reading the state of $step"
+      case "$QSTATE" in
+         running)
+            echo "remote-gate: $step is still running on the host; waiting" >&2
+            wait_done "$step"
+            continue ;;
+         done\ *)
+            read -r _ rc head start end <<<"$QSTATE"
+            if [ "$RESUME" = 1 ] && [ "$head" = "$SHA" ]; then
+               echo "remote-gate: reused $step (RC $rc at ${head:0:12})" >&2
+               record "$step" "$rc" "$((end - start))s" "${head:0:12}"
+               return 0
+            fi ;;
+      esac
+      break
+   done
+   remote_bash "$(launch_script "$step" "$(runner_script "$step" "$cmd" "$heavy")")" >/dev/null \
+      || die "ssh to $HOST failed while launching $step"
+   echo "remote-gate: launched $step on $HOST (polling every ${POLL_SECONDS}s)" >&2
+   wait_done "$step"
+   if [ "$QSTATE" = lost ]; then
+      record "$step" "lost" "-" "-"
+      return 0
+   fi
+   read -r _ rc head start end <<<"$QSTATE"
+   record "$step" "$rc" "$((end - start))s" "${head:0:12}"
+}
+
+print_table() {
+   printf '%-14s | %4s | %8s | %-22s | %s\n' step RC duration host "tested HEAD"
+   local i
+   for i in "${!R_STEP[@]}"; do
+      printf '%-14s | %4s | %8s | %-22s | %s\n' "${R_STEP[$i]}" "${R_RC[$i]}" "${R_DUR[$i]}" "$HOST" "${R_HEAD[$i]}"
+   done
+}
+
+# ---------------------------------------------------------------------------
+# Push, plan
+# ---------------------------------------------------------------------------
+print_plan() {
+   local i
+   echo "remote-gate: DRY RUN (no ssh, no push, no remote change)"
+   echo "host:          $HOST"
+   echo "commit:        $SHA ($MODE: $BRANCH)"
+   echo "resume:        $([ "$RESUME" = 1 ] && echo yes || echo no)"
+   echo "push:          main ($MAIN_SHA) -> $URL refs/heads/main (fast-forward only)"
+   echo "               $SHA -> $URL refs/heads/$BRANCH (forced)"
+   echo "shared clone:  ~/workspaces/$SHARED_NAME: detached -> fetch origin main:main; on main -> pull --ff-only"
+   echo "worktree:      ~/workspaces/aclida-$SLUG at ${SHA:0:12} (created, or reused with reset --hard)"
+   echo "lock files:    missing alire.lock copied from the shared clone; .proof-cache seeded when absent"
+   echo "siblings (read-only check against the commit's tools/ci/siblings.txt, mismatch = exit 3):"
+   for i in "${!PIN_NAMES[@]}"; do
+      printf '  %-14s %s\n' "${PIN_NAMES[$i]}" "${PIN_SHAS[$i]}"
+   done
+   echo "steps (in order, cwd = worktree, logs ~/remote-gate/$SLUG/<step>.{log,rc,meta}):"
+   for i in "${!REQ_NAMES[@]}"; do
+      printf '  %-14s heavy=%-3s %s\n' "${REQ_NAMES[$i]}" "${REQ_HEAVY[$i]}" "${REQ_CMDS[$i]}"
+   done
+}
+
+PIN_NAMES=()
+PIN_SHAS=()
+load_pins() {
+   local text name _remote pin
+   text=$(git -C "$ROOT" show "$SHA:tools/ci/siblings.txt") || die "commit $SHA has no tools/ci/siblings.txt"
+   while IFS='|' read -r name _remote pin; do
+      case "$name" in ''|'#'*) continue ;; esac
+      [[ "$name" =~ ^[A-Za-z0-9_.-]+$ ]] || die "siblings.txt: bad sibling name '$name'"
+      [[ "$pin" =~ ^[0-9a-f]{40}$ ]] || die "siblings.txt: bad pin for $name: '$pin'"
+      PIN_NAMES+=("$name")
+      PIN_SHAS+=("$pin")
+   done <<<"$text"
+}
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+DRY_RUN=0
+RESUME=0
+HOST=""
+REF=""
+ROOT=""
+SHA=""
+MAIN_SHA=""
+MODE=""
+BRANCH=""
+SLUG=""
+URL=""
+
+main() {
+   while [ $# -gt 0 ]; do
+      case "$1" in
+         --dry-run) DRY_RUN=1 ;;
+         --resume) RESUME=1 ;;
+         -h|--help) load_step_table; print_help; exit 0 ;;
+         -*) die_usage "unknown option '$1' (see --help)" ;;
+         *) break ;;
+      esac
+      shift
+   done
+   [ $# -ge 3 ] || die_usage "usage: tools/remote_gate.sh [--dry-run] [--resume] <user@host> <branch|commit> <step>... (see --help)"
+   HOST=$1
+   REF=$2
+   shift 2
+
+   [[ "$HOST" =~ ^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+$ ]] || die_usage "host must be user@host, got '$HOST'"
+
+   load_step_table
+   local tok
+   for tok in "$@"; do parse_request "$tok"; done
+
+   ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || die_usage "run from inside the Aclida checkout"
+   if git -C "$ROOT" show-ref --verify --quiet "refs/heads/$REF"; then
+      MODE=branch
+      BRANCH=$REF
+      SHA=$(git -C "$ROOT" rev-parse --verify "refs/heads/$REF^{commit}")
+   else
+      SHA=$(git -C "$ROOT" rev-parse --verify -q "$REF^{commit}") \
+         || die_usage "'$REF' is neither a local branch nor a commit"
+      MODE=commit
+      BRANCH="remote-gate/${SHA:0:12}"
+   fi
+   SLUG=$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')
+   [ -n "$SLUG" ] || die_usage "cannot derive a host directory name from '$BRANCH'"
+   MAIN_SHA=$(git -C "$ROOT" rev-parse --verify -q "refs/heads/main^{commit}") \
+      || die_usage "no local main branch to publish"
+   URL="ssh://$HOST/~/git/aclida-next.git"
+   load_pins
+
+   if [ "$DRY_RUN" = 1 ]; then
+      print_plan
+      exit 0
+   fi
+
+   export GIT_SSH_COMMAND="$SSH_BIN ${SSH_OPTS[*]}"
+
+   # 1. push
+   remote_bash "$(ensure_bare_script)" >&2 || die "ssh to $HOST failed while preparing the bare repo"
+   git -C "$ROOT" push -q "$URL" "$MAIN_SHA:refs/heads/main" \
+      || die "push of main to $URL was rejected (host main is not an ancestor of local main?)"
+   git -C "$ROOT" push -q --force "$URL" "$SHA:refs/heads/$BRANCH" \
+      || die "push of ${SHA:0:12} to refs/heads/$BRANCH failed"
+   echo "remote-gate: pushed main and $BRANCH ($SHA) to $URL" >&2
+
+   # 2. host preparation (ff, siblings, worktree)
+   remote_bash "$(prepare_script)" >&2 || die "host preparation failed on $HOST (see the message above)"
+
+   # 3. steps, one after another
+   local i
+   for i in "${!REQ_NAMES[@]}"; do
+      run_step "${REQ_NAMES[$i]}" "${REQ_CMDS[$i]}" "${REQ_HEAVY[$i]}"
+   done
+
+   # 4. report
+   print_table
+   local failed=0
+   for i in "${!R_STEP[@]}"; do
+      [ "${R_RC[$i]}" = 0 ] || failed=$((failed + 1))
+   done
+   if [ "$failed" -gt 0 ]; then
+      echo "remote-gate: $failed of ${#R_STEP[@]} step(s) failed" >&2
+      exit 1
+   fi
+   echo "remote-gate: all ${#R_STEP[@]} step(s) passed" >&2
+}
+
+main "$@"

@@ -101,7 +101,7 @@ ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
 STRING_TYPE ?= standard
 
 .PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow pre-review test-pre-review test-prove-tools check-client check-readme-example \
-        ci-local-fast ci-local-full ci-local-plan \
+        ci-local-fast ci-local-full ci-local-plan remote-gate test-remote-gate \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
@@ -234,6 +234,20 @@ e2e: ## Run the bbt end-to-end scenarios (tools/run_e2e.sh; E2E_ARGS, e.g. --all
 	tools/run_e2e.sh $(E2E_ARGS)
 check-client: ## Build a fresh `alr init` client against aclida_cli with no -gnat2022 (W5-Q5)
 	tools/check_client_no_ada2022.sh
+
+# ----------------------------------------------------------------------------
+##@ Remote gate (SSH hosts)
+# ----------------------------------------------------------------------------
+
+# Runs gate steps on a remote host (tools/remote_gate.sh). REMOTE_ARGS carries the
+# script arguments, for example:
+#   gmake remote-gate REMOTE_ARGS="--dry-run heziode@paseo-agents tools/remote-gate build-dev test-std"
+remote-gate: ## Run gate steps on a remote host over SSH (REMOTE_ARGS="[--dry-run] [--resume] user@host branch|commit step...")
+	@test -n "$(REMOTE_ARGS)" || { echo "remote-gate: set REMOTE_ARGS (see tools/remote_gate.sh --help)" >&2; exit 2; }
+	bash tools/remote_gate.sh $(REMOTE_ARGS)
+
+test-remote-gate: ## Self-test of the remote gate (fake host via an ssh shim; no network)
+	bash tools/test_remote_gate.sh
 
 # ----------------------------------------------------------------------------
 ##@ CI locally (act)
