@@ -44,6 +44,16 @@ project Aclida_Common is
          "--ce-steps=2000",      --  the counterexample search gets a step budget
          "--prover=cvc5,z3",
          "--warnings=continue");
+
+      --  The vendored SPARKlib UTF-8 body (ADR-0045 section 8) needs a larger
+      --  step budget and Alt-Ergo: at the crate budget the postconditions of
+      --  To_Byte_Span and Next and an assertion of Lemma_Rebased_Valid_Range
+      --  stay unproved. Measured in workflow/utf8-string-type/u0-measurements.md.
+      --  Still a step budget, so the result does not depend on the machine.
+      for Proof_Switches ("aclida-utf_8-vendored_sparklib-unicode-utf_8.adb") use
+        ("--steps=100000", "--prover=cvc5,z3,altergo");
+      for Proof_Switches ("aclida-utf_8-vendored_sparklib-unicode-utf_8.ads") use
+        ("--steps=100000", "--prover=cvc5,z3,altergo");
    end Prove;
 
    package Format is

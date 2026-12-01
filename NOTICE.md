@@ -28,6 +28,16 @@ vendored unmodified except for the local changes listed in
 for the vendored portions; everything else remains under the repository's own
 license (see `LICENSE`).
 
+## Vendored portions (SPARKlib UTF-8 units)
+
+The files `libs/common/src/aclida-utf_8-vendored_sparklib*.ad[sb]` are a renamed, minimal copy of the units
+`SPARK.Strings`, `SPARK.Strings.Unicode`, `SPARK.Strings.Unicode.Models` and `SPARK.Strings.Unicode.UTF_8` of
+AdaCore SPARKlib (https://github.com/AdaCore/SPARKlib, commit 82358bd0dff6d56a935e502405ff67ab188dd7f2,
+2026-11-27), Copyright (C) 2026, AdaCore, licensed under Apache-2.0 WITH LLVM-exception, the licence of this
+repository. The copyright and licence headers are kept. The local changes are recorded in
+`libs/common/src/aclida-utf_8-vendored_sparklib.patch` and described in
+`libs/common/src/aclida-utf_8-vendored_sparklib.README.md` (ADR-0045 § 8).
+
 ## `tools/ste_lint/`
 
 The ASD-STE100 writing-rule checker (`ste_lint.py`, with `lint_pot.py` and
