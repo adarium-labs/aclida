@@ -61,10 +61,8 @@ libs_min_gnat_major=16
 #         is missing (same `gnat = "<16"` entry as above). Rejected, not committed;
 #       - at 15.2.1 (pinned): `alr build` RC 0; `tools/lint_messages.sh` RC 0
 #         (0 SimpleEnglish warnings); `tools/i18n_extract/scripts/regen_pot.sh --check`
-#         RC 1: the committed `libs/cli/po/aclida_cli.pot` differs only by
-#         `#:` source line references in `aclida-cli-help-builder.adb` (fa141649
-#         moved lines). The catalogue needs regenerating, which is a separate
-#         decision (generated file); this lot does not regenerate it.
+#         RC 0 after the catalogue was regenerated (`#:` line references only,
+#         fix(i18n) commit after the SPARKlib 16 adaptation).
 #     The 2026-11-03 validation on 15.2.1 (fix(i18n) catalogue commit) is
 #     historical. No gettext tool (`msgfmt`/`msgcmp`) is installed on this host
 #     and the Makefile has no .po check.
