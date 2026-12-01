@@ -33,8 +33,7 @@ is
    --  No loop invariant: -gnata evaluates it at run time, and its scan over
    --  Element is cubic on the vss backend (each Element converts the whole
    --  string), so a 4096-character option name took minutes (llr_8_parse.55).
-   function Find_Char (S : String_Type; C : Character_Type) return Natural
-   with Post => Find_Char'Result <= Length (S)
+   function Find_Char (S : String_Type; C : Character_Type) return Natural with Post => Find_Char'Result <= Length (S)
    is
       S_Len : constant Natural := Length (S);
    begin
@@ -264,8 +263,7 @@ is
    ---------------------------------------------------------------------------
 
    procedure Process_Long_Option
-     (Arg : String_Type; Context : in out Lexer_Context;
-      Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
+     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
    is
       pragma Unreferenced (Context);
       Name_Start : constant Positive := 3;
@@ -312,13 +310,12 @@ is
    ---------------------------------------------------------------------------
 
    procedure Process_Short_Options
-     (Arg : String_Type; Context : in out Lexer_Context;
-      Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
+     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
    is
       pragma Unreferenced (Context);
-      Arg_Len   : constant Natural := Length (Arg);
-      First_Opt : constant Character_Type := Element (Arg, 2);
-      Appended  : Boolean;
+      Arg_Len      : constant Natural := Length (Arg);
+      First_Opt    : constant Character_Type := Element (Arg, 2);
+      Appended     : Boolean;
       --  The entry length: the loop below never shrinks the vector, which
       --  is what the postcondition of Process_Short_Options states.
       Start_Length : constant Tok.Token_Count := Tok.Length (Result_Tokens);
@@ -476,8 +473,7 @@ is
    ---------------------------------------------------------------------------
 
    procedure Process_Argument
-     (Arg : String_Type; Context : in out Lexer_Context;
-      Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
+     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
    is
       Appended : Boolean;
    begin

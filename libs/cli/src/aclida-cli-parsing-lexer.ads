@@ -240,16 +240,14 @@ private
    --  An empty Arg is a valid, present argument (an explicitly quoted empty
    --  word); the body handles it before any length-sensitive classification.
    procedure Process_Argument
-     (Arg : String_Type; Context : in out Lexer_Context;
-      Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
+     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
    with Post => (if Success then Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens'Old));
 
    --  Append one long option (and its attached value, if any).  Success is
    --  False only when the token capacity is exhausted; the appends never
    --  exceed it (llr_8_parse.50).
    procedure Process_Long_Option
-     (Arg : String_Type; Context : in out Lexer_Context;
-      Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
+     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
    with
      Pre  => Length (Arg) >= 3 and then Starts_With (Arg, To_String_Type ("--")),
      Post => Tok.Length (Result_Tokens) in Tok.Length (Result_Tokens)'Old .. Tok.Length (Result_Tokens)'Old + 2;
@@ -262,8 +260,7 @@ private
    --  cluster is left for the caller to discard with the error status.
    --  @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018) @relation(FUNC-PARSE-019)
    procedure Process_Short_Options
-     (Arg : String_Type; Context : in out Lexer_Context;
-      Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
+     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
    with
      Pre  => Length (Arg) >= 2 and then Element (Arg, 1) = '-' and then Element (Arg, 2) /= '-',
      Post => Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens)'Old;
