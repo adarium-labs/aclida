@@ -18,6 +18,6 @@ Human-only kept: `gmake signoff` / `signoffs.yaml` (AGENTS.md:187-190). CONOPS �
 
 | # | Tâche | Agent / rôle | Statut | Refus | Preuve |
 |---|-------|--------------|--------|-------|--------|
-| UR-1 | Apply requirements-changes § 2–§ 4, § 6 | coder Sonnet 5.5 (docs-lot exception, skill rule 4) | in-progress | 0 | – |
-| UR-2 | Fresh Terra review | reviewer | todo | – | – |
-| UR-3 | Closing gate (full line) | runner Haiku | todo | – | – |
+| UR-1 | Apply requirements-changes § 2–§ 4, § 6 | coder 9a8844d3 Sonnet 5.5 (docs-lot exception, skill rule 4) | oracle-passed | 1 | f3d715df → 3a47287c (Q-UR1/A-UR1 waiver leaf 3.5) |
+| UR-2 | Fresh Terra review | r1 77279ddd DO NOT SHIP (F1 P1, F2 P3); r2 b4eaaf47 SHIPS | done | – | 3a47287c |
+| UR-3 | Closing gate (full line, local fallback: tower slug would copy GNAT-15 locks) | runners 00bc2161 + 5500981d, driver in Paseo terminal | done, ready to merge | – | 3a47287c: all RC 0 except coverage 2 (known ratchet booleans 20→22, boolean_forms 0→10 only); /home/heziode/utf8ur-gate/*.rc, diag-*.rc |
