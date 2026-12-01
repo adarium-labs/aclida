@@ -87,3 +87,5 @@ Options:
 - (b) Authorize me to put the new HLR and LLRs in the traced containers (`hlr_2_cli_parsing.yaml`, `llr_8_parse.yaml`, …, ids as in § 3.2/§ 4.5) with `status: approved`. Then `trace-check` fails on missing code/test links until U3 lands, so the closing gate stays red for the whole migration. Not recommended.
 
 Without an answer: U-R stays blocked at gate 1. I commit what is done (CONOPS, HLR) and stop before the LLR edits (§ 4) and the road plan, since the gate result would not change.
+
+A-UR1 — 2026-12-01 — orchestrator: option (a); the agent writes the leaf 3.5 waiver in trace_waivers.yaml (pattern of leaves 1.4/7.3), the human signs it off with the CONOPS re-sign (gmake signoff is human-only).
