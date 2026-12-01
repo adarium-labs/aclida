@@ -20,3 +20,8 @@
 - r2 813e1501 SHIPS on c47f28e8; P3 UTF8-R3 (Q-R2 label) fixed by orchestrator. Next: report to parent.
 - Phase 1 reported to parent (HEAD after this commit). Waiting: human answers Q1–Q5, Q-R1, Q-M2, Q-F1 + gnat16-toolchain merge before phase 2. Agents ec6b7388/3892da65/813e1501/6fa635c6 idle.
 - 2026-12-01 answers update: A1–A9 recorded (0e0b6be9..fde75b28), r1 DO NOT SHIP (F-001/F-002 fixed a5e1a445), r2 SHIPS; A-W1 (Windows CI, orchestrator + Astra 69cd20e5) recorded; ADR-0045 accepted; no open human question; next: gnat16-toolchain merge, then phase 2 (U-R, U0).
+
+## Session 2 (2026-12-01, orchestrator Opus 5.5) — phase 2: U-R then U0
+- U-R: worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-ur (wks_7793b7e956f9b2e2), branch docs/utf8-ur-requirements off ed260ed0. Coder 9a8844d3 (Sonnet 5.5: docs-lot exception of skill rule 4). Refusals 0.
+- U0: worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944ff), branch feat/utf8-u0-prototype off ed260ed0. T1 architect 082fe996 (Opus 5.5 high, plan names Opus for U0): UTF_8 core + vendored SPARKlib bridge + client-literal measurement + design note splitting T2–T5. U0 rebases on main after U-R merges (needs LLR ids for --@covers).
+- Rules held: signoff/signoffs.yaml human-only (AGENTS.md:187-190) → reported as human step; CONOPS A6 wording applied in its own commit. Heavy jobs under flock /tmp/aclida-heavy.lock. Known red on main: coverage ratchet booleans.adb 20→22, boolean_forms.adb 0→10 (lot 3b T0 195a3222) — not ours.
