@@ -33,7 +33,9 @@ is
    --  No loop invariant: -gnata evaluates it at run time, and its scan over
    --  Element is cubic on the vss backend (each Element converts the whole
    --  string), so a 4096-character option name took minutes (llr_8_parse.55).
-   function Find_Char (S : String_Type; C : Character_Type) return Natural is
+   function Find_Char (S : String_Type; C : Character_Type) return Natural
+   with Post => Find_Char'Result <= Length (S)
+   is
       S_Len : constant Natural := Length (S);
    begin
       for I in 1 .. S_Len loop
@@ -98,10 +100,18 @@ is
         Position => Position));
 
    --  Append Item when a real-token slot is free; Appended is False once
-   --  the capacity is reached, leaving the vector untouched.
-   procedure Append_Token (Tokens : in out Tok.Token_Vector; Item : Tok.Token; Appended : out Boolean) is
+   --  the capacity is reached, leaving the vector untouched.  The guard
+   --  tests the vector's own capacity too: it is the precondition of
+   --  Tok.Append, which the callee must establish for the proof.
+   procedure Append_Token (Tokens : in out Tok.Token_Vector; Item : Tok.Token; Appended : out Boolean)
+   with
+     Post =>
+       (if Appended
+        then Tok.Length (Tokens) = Tok.Length (Tokens'Old) + 1
+        else Tok.Length (Tokens) = Tok.Length (Tokens'Old))
+   is
    begin
-      if Natural (Tok.Length (Tokens)) < Max_Real_Tokens then
+      if Natural (Tok.Length (Tokens)) < Max_Real_Tokens and then Tok.Length (Tokens) < Tok.Capacity (Tokens) then
          Tok.Append (Tokens, Item);
          Appended := True;
       else
@@ -264,8 +274,6 @@ is
       Opt_Value  : String_Type;
       Appended   : Boolean;
    begin
-      Success := True;
-
       --  Find '=' in the option name part (positions 3..Arg_Len)
       Eq_Pos := Find_Char (Slice (Arg, Name_Start, Arg_Len), '=');
 
@@ -309,6 +317,9 @@ is
       Arg_Len   : constant Natural := Length (Arg);
       First_Opt : constant Character_Type := Element (Arg, 2);
       Appended  : Boolean;
+      --  The entry length: the loop below never shrinks the vector, which
+      --  is what the postcondition of Process_Short_Options states.
+      Start_Length : constant Tok.Token_Count := Tok.Length (Result_Tokens);
    begin
       Success := True;
 
@@ -349,6 +360,7 @@ is
                   Success := False;
                   return;
                end if;
+               pragma Loop_Invariant (Tok.Length (Result_Tokens) >= Start_Length);
             end loop;
          else
             Append_Token (Result_Tokens, Tok.Make_Option_Value (Remainder), Appended);
@@ -466,8 +478,6 @@ is
    is
       Appended : Boolean;
    begin
-      Success := True;
-
       --  An explicitly quoted empty word is a present argument holding ""
       --  (B7/llr_8_parse.48).
       if Length (Arg) = 0 then
