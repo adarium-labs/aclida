@@ -110,8 +110,9 @@ inputs:
     description: >
       The setup-alire selection this entry was built with, verbatim
       ("gnat_native=16.1.0 gprbuild"). Passed from the workflow's
-      ALIRE_TOOLCHAIN (library closure) or ALIRE_TOOLCHAIN_LIBADALANG
-      (gnatformat, i18n extractor) env so each pin lives in one place.
+      ALIRE_TOOLCHAIN (library closure), ALIRE_TOOLCHAIN_LIBADALANG
+      (formatter, tools/i18n_extract) or ALIRE_TOOLCHAIN_TRACER
+      (engine/ada_tracer) env so each pin lives in one place.
     required: true
   alr-version:
     description: >

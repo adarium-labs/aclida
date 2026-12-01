@@ -313,7 +313,7 @@ arm64 image, running the real jobs from this workflow:
 | Tool | aarch64-linux | Evidence |
 |---|---|---|
 | `alr` 2.1.1 | yes | `setup-alire` downloads `alr-2.1.1-bin-aarch64-linux.zip` |
-| `gnat_native=15.1.2` | yes | Alire index has an `aarch64` binary origin (GNAT 15.1.0 build) |
+| `gnat_native=15.1.2` | yes | Alire index has an `aarch64` binary origin (GNAT 15.1.0 build). Historical measurement: CI now selects 16.1.0 for the libraries, 15.2.1 for the formatter / i18n and 15.1.2 for the tracer; the arm64 binary for 16.1.0 is not re-measured |
 | `gprbuild` (26.0.1) | yes | installed by the toolchain selection |
 | `gnatcov` 26.2.1 | yes | `alr install gnatcov` deploys `gnatcov-aarch64-linux` |
 | `gnatprove` 16.1.0 | yes | binary origin `gnatprove-aarch64-linux` |

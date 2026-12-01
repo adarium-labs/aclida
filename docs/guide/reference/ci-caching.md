@@ -30,7 +30,7 @@ Together they make the decision content-based. Every CI build passes
 list (override with `ACLIDA_CI_BUILD_SWITCHES`, empty for gprbuild's default
 rule), and the Makefile's `test` target and the CI scripts source it.
 
-Measured on a 13-unit project (gprbuild 26.0.1, GNAT 15.1.2), counting
+Measured on a 13-unit project (gprbuild 26.0.1, GNAT 15.1.2; historical measurement, taken before the library move to GNAT 16.1.0), counting
 `[Ada]` compile lines and excluding the binder's `main.ali` line:
 
 | Scenario | Compiles |
@@ -104,7 +104,7 @@ prove-linux-<version>-<crate>-<backend>-<toolchain-hash>-<sources-hash>
 | `version` | `env.BUILD_CACHE_VERSION` (`v1`) — the schema/escape-hatch knob |
 | `crate` | the crate directory (`libs/cli`), a `tests` directory (`libs/cli/tests`), `libs` for the whole library closure, or a tool (`engine/ada_tracer`) |
 | `backend` | `STRING_TYPE`, with the wide encoding folded in (`wide_string-utf_8`); `default` for a crate with no backend split |
-| `toolchain-hash` | sha256 of `tools/toolchain.expected` + `tools/ci/siblings.txt` + `env.ALIRE_VERSION` (the `alr` release) + `env.ALIRE_TOOLCHAIN` (the compiler selection) + the content of every **tracked** `**/alire.lock` |
+| `toolchain-hash` | sha256 of `tools/toolchain.expected` + `tools/ci/siblings.txt` + `env.ALIRE_VERSION` (the `alr` release) + the `toolchain` input (the compiler selection of the entry's job: `env.ALIRE_TOOLCHAIN`, `env.ALIRE_TOOLCHAIN_LIBADALANG` or `env.ALIRE_TOOLCHAIN_TRACER`) + the content of every **tracked** `**/alire.lock` |
 | `sources-hash` | sha256 over `git ls-files` of the crate and of every crate in its `deps`, filtered to `*.ads`, `*.adb`, `*.gpr`, `alire.toml`, `*.c`, `*.h`, minus the `exclude` pathspecs; each line carries the path *and* its digest |
 
 Restore-keys fall back **only** to the same `crate-backend-toolchain` prefix:
@@ -142,7 +142,8 @@ Two entries can overlap in the tree they cover, so each lists what it must
 | a source under `libs/cli/tests` | the `libs/cli/tests` entries only — the closure excludes them (verified: a test edit leaves the closure key unchanged) |
 | a source under `libs/cli/src` | closure, the cli test entries, prove entry — not `libs/style` or `libs/reflow` trees (verified: a `libs/docgen/src` edit leaves the cli-tests key unchanged) |
 | `libs/aclida_terminal/tests/support/*` | **every test-crate entry that lists `libs/aclida_terminal`**: `aclida_cli_tests.gpr` also compiles `../../aclida_terminal/tests/support/`, so that crate must stay in the cli-tests `deps` even though it is "only" a test directory |
-| `tools/toolchain.expected`, `tools/ci/siblings.txt`, `env.ALIRE_TOOLCHAIN` | **every** entry (toolchain hash) |
+| `tools/toolchain.expected`, `tools/ci/siblings.txt` | **every** entry (toolchain hash) |
+| `env.ALIRE_TOOLCHAIN` / `env.ALIRE_TOOLCHAIN_LIBADALANG` / `env.ALIRE_TOOLCHAIN_TRACER` | the entries built with that selection (library closure and test crates / `tools/ci` and `tools/i18n_extract` / `engine/ada_tracer`) |
 | `BUILD_CACHE_VERSION` | every entry |
 | a change that only affects the `vss` backend's job | only the `libs/cli/tests` + `vss` entry — the other backends' keys are untouched, because the backend is in the key |
 | a workflow edit that changes a `dirs` list | the entry whose list changed, since the next restore no longer matches what was saved; review the edit as a cache decision |
