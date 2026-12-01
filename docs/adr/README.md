@@ -43,7 +43,7 @@ An ADR amended in place records the date in its `* Date:` line (`2026-09-28; ame
 | [0003](0003-spark-gold-target.md) | Target SPARK Gold Level for Core | accepted |
 | [0004](0004-local-priority-conflict-resolution.md) | Local Priority for Conflict Resolution | accepted |
 | [0005](0005-mono-repo-structure.md) | Mono-repo Structure with Separate Libraries | accepted |
-| [0006](0006-generic-string-abstraction.md) | Generic String Abstraction for User-Chosen String Types | accepted |
+| [0006](0006-generic-string-abstraction.md) | Generic String Abstraction for User-Chosen String Types | superseded |
 | [0007](0007-lexer-parser-architecture.md) | Separate Lexer and Parser Architecture | accepted |
 | [0008](0008-vaton-integration.md) | Vaton Library Integration for Numeric Conversion | accepted |
 | [0009](0009-generic-type-system.md) | Generic Type System for Constrained Value Types | accepted |
@@ -55,7 +55,7 @@ An ADR amended in place records the date in its `* Date:` line (`2026-09-28; ame
 | [0015](0015-ban-name-and-index-lookups-in-handlers.md) | Ban Name and Index Lookups in Handlers | accepted |
 | [0016](0016-discriminated-terminal-width-configuration.md) | Discriminated Terminal Width Configuration with Auto-Detection | accepted |
 | [0017](0017-pluggable-value-providers-instead-of-bundled-config-parsers.md) | Pluggable Value Providers Instead of Bundled Config Parsers | accepted |
-| [0018](0018-string-type-for-user-value-getters.md) | String_Type Return for User-Value Getters | accepted |
+| [0018](0018-string-type-for-user-value-getters.md) | String_Type Return for User-Value Getters | superseded |
 | [0019](0019-terminal-output-abstraction.md) | Terminal Output Abstraction with Deferred-Style Buffer | accepted |
 | [0020](0020-provider-pattern-conventions.md) | Provider Pattern Conventions | accepted |
 | [0021](0021-radix-literals-front-end.md) | Radix_Literals as Multi-Radix Front-End to Vaton | accepted |
@@ -82,3 +82,4 @@ An ADR amended in place records the date in its `* Date:` line (`2026-09-28; ame
 | [0042](0042-callback-carriers-documented-off-boundary.md) | Callback Carriers: Opaque Handles, a Documented SPARK_Mode Off Dispatch Boundary, E-pull as the Terminal Layer | accepted |
 | [0043](0043-option-occurrence-state-and-registry-queries.md) | Option Occurrence State, Value Source and the No-Copy Registry Queries | accepted |
 | [0044](0044-root-ownership-argument-arena-opaque-handles.md) | Root Ownership, Argument Arena and Opaque Handles | accepted |
+| [0045](0045-utf8-string-type.md) | One UTF-8 String Type at the Public API: `UTF_8_String`, Private Owned Storage, Text and Raw Argument Values | proposed |

@@ -1,8 +1,9 @@
 # String_Type Return for User-Value Getters
 
-* Status: accepted
+* Status: superseded by [ADR-0045](0045-utf8-string-type.md) (human decision 2026-12-01, utf8-string-type D2)
 * Deciders: Aclida Contributors
-* Date: 2026-06-09; amended 2026-10-06 (removed getters, T3 follow-up closed, backend list)
+* Date: 2026-06-09; amended 2026-10-06 (removed getters, T3 follow-up closed, backend list); superseded 2026-12-01
+* Superseded by: ADR-0045 (whole record: getters return `UTF_8_String`, plus the raw-octets getter)
 
 ## Context and Problem Statement
 

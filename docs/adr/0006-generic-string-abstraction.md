@@ -1,8 +1,9 @@
 # Generic String Abstraction for User-Chosen String Types
 
-* Status: accepted
+* Status: superseded by [ADR-0045](0045-utf8-string-type.md) (human decision 2026-12-01, utf8-string-type D1)
 * Deciders: Project maintainers
-* Date: 2025-12-24; amended 2026-10-06 (outcome rewritten around anystrings)
+* Date: 2025-12-24; amended 2026-10-06 (outcome rewritten around anystrings); superseded 2026-12-01
+* Superseded by: ADR-0045 (whole record: one UTF-8 representation replaces the build-time anystrings backend)
 
 ## Context and Problem Statement
 
