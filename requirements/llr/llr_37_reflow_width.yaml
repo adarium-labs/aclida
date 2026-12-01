@@ -25,7 +25,7 @@ description:
       The reflow library shall compute every visible-width measurement it
       performs — for word tokens, whitespace runs, indent prefixes and any other
       string fragment — by calling the project's Unicode width engine
-      (``Umwi.Count (Umwi.UTF8_String (raw_bytes), config).Width``) with a
+      (``Umwi.Count (Umwi.UTF8_String (Text), config).Width``, where ``Text`` is the ``UTF_8_String`` itself and the measured text is well formed) with a
       ``Umwi.Configuration`` record constructed for the current call context,
       implementing no Unicode width table or column-counting logic of its own
       (the same ``umwi`` delegation that llr_29_style_width.2 states for the
@@ -39,6 +39,7 @@ description:
       legacy: [FUNC-REFLOW-050]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D1/D2): the String_Type to UTF-8 conversion is the identity and is removed; ADR-0045 § 5"
 
   # --- FUNC-REFLOW-051 ---
   2:

@@ -190,15 +190,15 @@ description:
   7:
     text: |-
       The framework shall provide in `Aclida.CLI.I18n` the total function
-      `Compose_Identity (Request : Translation_Request) return String_Type`,
+      `Compose_Identity (Request : Translation_Request) return UTF_8_String`,
       which selects `Msgid`, or for a `Message_Plural` request `Msgid` when
       `N = 1` and `Msgid_Plural` otherwise, and returns it with every
       `{k}` token whose decimal index `k` is less than `Param_Count` replaced by
       `Params (k + 1)` and every other character, an out-of-range or malformed
       token included, copied verbatim, so that a translation callback that
       overrides some msgids can delegate every other request to it. If the
-      composed result would exceed the representational length limit of
-      `String_Type`, the selected template is returned unchanged.
+      composed result would exceed the octet limit (`Natural'Last`) of
+      `UTF_8_String`, the selected template is returned unchanged.
     parent_req:
       - hlr_5_cli_diagnostics.5
     verification:
@@ -210,7 +210,7 @@ description:
       priority: should
       status: approved
       origin: synthesized
-      decision: "synthesized (Track 2 A29, ADR-0037, config-v2 design-gate answer A3): installing any callback switches templated messages to the D4 path where the framework substitutes nothing; with the Config text fields removed, the helper keeps an override-only callback to a few lines. Pure and SPARK_Mode On (proof: absence of run-time errors, total without Pre); scanned through To_Wide_Wide_String so it is backend-portable. A50 (human, 2026-10-12): the representational-limit fallback of the proved total implementation is stated (config-v2 re-review P1)."
+      decision: "synthesized (Track 2 A29, ADR-0037, config-v2 design-gate answer A3): installing any callback switches templated messages to the D4 path where the framework substitutes nothing; with the Config text fields removed, the helper keeps an override-only callback to a few lines. Pure and SPARK_Mode On (proof: absence of run-time errors, total without Pre); scanned through To_Wide_Wide_String so it is backend-portable. A50 (human, 2026-10-12): the representational-limit fallback of the proved total implementation is stated (config-v2 re-review P1).; amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
   8:
     text: |-
       While the failure policy in effect is Fallback, when a translation callback

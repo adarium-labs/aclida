@@ -17,11 +17,10 @@ context: |-
   ``libs/cli/src/aclida-cli-types-constrained-strings.adb``.
 preconditions:
   - The base argument hierarchy and the constrained-family packages exist, and
-    the string backend is selected at build time (standard, wide_string,
-    wide_wide_string or uxstring).
+    text is ``UTF_8_String``.
 algorithm_aspects: |-
   The package owns ``String_Argument`` and ``String_Option`` derived from the
-  base hierarchy, stores ``String_Type`` values, and validates through the same
+  base hierarchy, stores its values privately, and validates through the same
   ``Validation_Result`` pipeline as the constrained numeric and enumeration
   packages. Regex matching is deliberately not built in; applications attach a
   custom validator.
@@ -37,7 +36,7 @@ description:
       arguments and options as a full constrained-type package, not as a thin
       accessor wrapper. The package is generic to match the constrained-type
       family; its initial generic formal list may be empty because the stored
-      value type is the project ``String_Type``, and future generic formals may
+      value type is ``UTF_8_String``, and future generic formals may
       be added for string policy knobs when they can be supplied with
       backward-compatible defaults.
     parent_req:
@@ -50,6 +49,7 @@ description:
       legacy_parent: [FUNC-VAL-001]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-CS-002 (child of FUNC-PARSE-016, outside this batch) ---
   2:
@@ -125,8 +125,7 @@ description:
       forbidden character set, required prefix, required suffix, and required
       substring containment.  Minimum length, maximum length and the inclusive
       length range count Unicode code points (the code-point length of the
-      value), not storage units: the value "été" has length 3 on every back
-      end, so it satisfies a length range of 3 to 3.
+      value), not storage units: the value "été" has length 3, so it satisfies a length range of 3 to 3.
     parent_req:
       - hlr_3_cli_validation.2
     verification: test
@@ -135,7 +134,7 @@ description:
     meta:
       legacy: [FUNC-CS-005]
       legacy_parent: [FUNC-VAL-006]
-      decision: "KI-046 H, 2026-11-18: length bounds count code points"
+      decision: "KI-046 H, 2026-11-18: length bounds count code points; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
       priority: must
       status: implemented
 
@@ -166,7 +165,7 @@ description:
       existing constrained packages, executing built-in string constraints, the
       optional type-level validator and the instance-level validators in a
       deterministic order before command handlers are invoked, with validator
-      functions receiving ``String_Type`` values and returning
+      functions receiving ``UTF_8_String`` values and returning
       ``Validation_Result`` so they integrate with the existing validation and
       error-formatting pipeline.
     parent_req:
@@ -179,6 +178,7 @@ description:
       legacy_parent: [FUNC-VAL-002]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-CS-008 (child of FUNC-VAL-010) ---
   8:

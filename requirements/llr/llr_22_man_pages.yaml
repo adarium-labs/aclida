@@ -580,9 +580,7 @@ description:
   # --- REQ-MAN-004 ---
   26:
     text: |-
-      The documentation tool shall emit pure-ASCII ROFF text regardless of the
-      string backend of the producing application and of its own build,
-      preserving every non-ASCII code point without silent truncation,
+      The documentation tool shall emit pure-ASCII ROFF text preserving every non-ASCII code point without silent truncation,
       replacement or omission and rendering it so that groff on a UTF-8 device
       displays the original characters.
     parent_req:
@@ -600,7 +598,7 @@ description:
       legacy_parent: [FUNC-MAN-014]
       priority: must
       status: implemented
-      decision: "split: REQ-MAN-004's pure-ASCII ROFF encoding stays here, its single backend-independent golden set is stated format-neutrally with REQ-MKDN-005"
+      decision: "split: REQ-MAN-004's pure-ASCII ROFF encoding stays here, its single golden set is stated format-neutrally with REQ-MKDN-005; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
 
   # --- REQ-MAN-007 ---
   27:

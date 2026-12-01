@@ -25,7 +25,7 @@ description:
   1:
     text: |-
       The style library shall provide a ``Hex`` convenience function that
-      accepts a ``String_Types.String_Type`` value in either the
+      accepts a ``UTF_8_String`` value in either the
       case-insensitive ``"#RRGGBB"`` form (each pair ``RR``, ``GG``, ``BB`` an
       8-bit component) or the ``"#RGB"`` form (each digit duplicated, so
       ``"#f80"`` equals ``"#ff8800"``) and returns a
@@ -39,7 +39,7 @@ description:
       no alpha channel.
 
       ```ada
-      function Hex (Hex_String : String_Type) return Hex_Result;
+      function Hex (Hex_String : UTF_8_String) return Hex_Result;
       ```
     parent_req:
       - hlr_11_style.4
@@ -51,6 +51,7 @@ description:
       legacy: [FUNC-STYLE-005]
       priority: could
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-STYLE-006 ---
   2:
@@ -187,7 +188,7 @@ description:
       ``Color_Profile_Results`` (``Success_Type => Color_Profile``,
       ``Error_Type => Aclida.Errors.String_Error``), the subtype
       ``Color_Profile_Result``, and a builder ``With_True_Color
-      (Profile : Color_Profile; Hex_String : String_Types.String_Type)`` that
+      (Profile : Color_Profile; Hex_String : UTF_8_String)`` that
       delegates hex parsing to the existing ``Hex`` function (llr_24_style_color.1),
       sets the true-color slot of ``Profile`` to the parsed ``RGB`` and returns
       ``Color_Profile_Results.Ok`` on success, propagates the ``String_Error``
@@ -207,6 +208,7 @@ description:
       legacy_parent: [FUNC-STYLE-070]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-STYLE-074 ---
   8:

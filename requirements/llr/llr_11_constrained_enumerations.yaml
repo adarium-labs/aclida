@@ -36,7 +36,7 @@ description:
       (ADR-0009) shall support registering one or more string aliases per
       enumeration value through an operation of the form
       ``procedure Add_Alias_For (Instance : in out Enum_Argument_Or_Option;
-      Value : Enum_Type; Alias : String_Type)``: multiple aliases may be
+      Value : Enum_Type; Alias : UTF_8_String)``: multiple aliases may be
       registered for the same enumeration value; a given alias string is never
       registered for more than one value within the same instantiation, with a
       conflicting registration producing an error Result or a precondition
@@ -53,7 +53,7 @@ description:
       legacy_parent: [FUNC-VAL-001]
       priority: must
       status: implemented
-      decision: "split: registration, resolution, pipeline integration and scope are independent behaviors"
+      decision: "split: registration, resolution, pipeline integration and scope are independent behaviors; amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-CE-001 resolution ---
   2:
@@ -128,9 +128,9 @@ description:
       The ``Aclida.CLI.Types.Constrained.Enumerations`` generic package
       (ADR-0009) shall support attaching an optional human-readable description
       to each enumeration value through
-      ``procedure Set_Value_Description (Value : T; Description : String_Type)``,
+      ``procedure Set_Value_Description (Value : T; Description : UTF_8_String)``,
       ``procedure Clear_Value_Description (Value : T)`` and
-      ``function Description_Of (Value : T) return String_Type``: a later
+      ``function Description_Of (Value : T) return UTF_8_String``: a later
       ``Set_Value_Description`` for the same value replaces the previous
       description, ``Clear_Value_Description`` removes any description
       registered for the value, ``Description_Of`` returns the registered
@@ -150,7 +150,7 @@ description:
       legacy_parent: [FUNC-VAL-001]
       priority: should
       status: implemented
-      decision: "split: registration, the no-regression baseline, the help display and the display-only/scope rules are independent behaviors"
+      decision: "split: registration, the no-regression baseline, the help display and the display-only/scope rules are independent behaviors; amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-CE-002 no-regression baseline ---
   6:

@@ -121,7 +121,7 @@ description:
       the projection table and the detection cache while ``termicap`` owns the
       detection logic and the binary ``Theme_Kind``, and using a cache key
       captured once at the first detection call as ``Key := (Stdin_Is_TTY :
-      Boolean, COLORFGBG_Env : String_Type, TERM_Env : String_Type)``.
+      Boolean, COLORFGBG_Env : UTF_8_String, TERM_Env : UTF_8_String)``.
     parent_req:
       - hlr_11_style.6
     verification:
@@ -133,6 +133,7 @@ description:
       legacy: [FUNC-STYLE-064]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-STYLE-080 ---
   6:

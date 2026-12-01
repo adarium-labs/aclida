@@ -259,12 +259,12 @@ description:
       long name together with the command path under which the argument was
       declared (the empty path for a root-level entity, and the declaring
       command scope — not the runtime-resolved invocation path — for an
-      inherited option), and `Name`, which returns a `String_Type` identifying
+      inherited option), and `Name`, which returns a `UTF_8_String` identifying
       the provider for diagnostics (for example `"TOML provider"`).
       `Lookup` returns a result whose outcome is one of four states:
 
       * **Found** — the provider resolved a value, carrying the raw
-        `String_Type` value or values together with a `Sensitive` boolean.
+        `UTF_8_String` value or values together with a `Sensitive` boolean.
       * **Absent** — the provider has no value and raises no error; resolution
         continues with the next provider.
       * **Skipped** — the provider deliberately declined to participate for
@@ -273,7 +273,7 @@ description:
       * **Failed** — the provider attempted resolution and encountered an
         error, carrying an `Aclida.Results.Result_Type` describing the failure.
 
-      Multi-valued results are `String_Type` values that flow through the
+      Multi-valued results are `UTF_8_String` values that flow through the
       existing decoding and arity pipeline, and provider implementations never
       propagate exceptions across the package boundary.
     parent_req:
@@ -296,7 +296,8 @@ description:
         provider contract; an exception a provider raises anyway is caught at the dispatch
         boundary and reported as callback-error during Run (llr_20_shell.54, .55, .57). The
         public surfaces outside Run keep propagating until their error surface is decided
-        (ADR-0042 layer 7).
+        (ADR-0042 layer 7);
+        amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018
 
   11:
     text: |-
@@ -378,7 +379,7 @@ description:
       the raw value in every error message and diagnostic it emits — allowing
       only the argument long name (or, for an environment-sourced value, the
       variable name) with a fixed redacted placeholder (for example
-      `[redacted]`), never printing or hinting at the resolved `String_Type`
+      `[redacted]`), never printing or hinting at the resolved `UTF_8_String`
       value — and suppress the provider's error text of a **Failed** result
       marked `Sensitive`, emitting only the generic provider-failure line
       naming the provider and the affected argument.  This redaction duty
@@ -394,11 +395,11 @@ description:
       legacy_parent: [llr_20_shell.9]
       priority: must
       status: implemented
-      decision: "A80/A82 (human, 2026-10-12): split — the help/log masking clauses moved to llr_20_shell.50 (review-only); the error/diagnostic and sensitive Failed-payload clauses are test-verified"
+      decision: "A80/A82 (human, 2026-10-12): split — the help/log masking clauses moved to llr_20_shell.50 (review-only); the error/diagnostic and sensitive Failed-payload clauses are test-verified; amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   15:
     text: |-
-      The framework shall pass the raw `String_Type` values returned by a
+      The framework shall pass the raw `UTF_8_String` values returned by a
       `Value_Provider` in the **Found** state through the same type-coercion
       and constraint-validation pipeline used for command-line and
       environment-variable values — type coercion, constraint checking and any
@@ -437,6 +438,7 @@ description:
       legacy_parent: [llr_20_shell.9]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   16:
     text: |-
@@ -483,11 +485,11 @@ description:
     text: |-
       The framework shall define `Shortcut_Provider` in package
       `Aclida.CLI.Shortcuts` as an abstract limited tagged type exposing the
-      dispatching primitives `Name` (a `String_Type` identifying the provider
+      dispatching primitives `Name` (a `UTF_8_String` identifying the provider
       for diagnostics, for example `"file:.myapp/shortcuts.toml"`, included in
-      every shortcut-related error message), `Lookup (Token : String_Type)`
+      every shortcut-related error message), `Lookup (Token : UTF_8_String)`
       returning a three-state `Lookup_Result` — **Found** carrying the ordered
-      expansion as a vector of `String_Type` tokens, **Absent**, or **Failed**
+      expansion as a vector of `UTF_8_String` tokens, **Absent**, or **Failed**
       carrying an `Aclida.Results.Result_Type` payload — and `List`, which
       enumerates all `(token, expansion)` pairs for collision detection at
       registration time and for populating `shortcut list` output. Provider
@@ -511,6 +513,7 @@ description:
       legacy_parent: [llr_20_shell.16]
       priority: should
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   19:
     text: |-
@@ -543,7 +546,7 @@ description:
       The framework shall provide `Static_Shortcut_Provider` as a concrete
       `Shortcut_Provider` backed by in-memory storage, suitable for shortcuts
       defined at application start-up, exposing `Add (Provider; Token;
-      Expansion : String_Type)` which registers a shortcut mapping `Token` to
+      Expansion : UTF_8_String)` which registers a shortcut mapping `Token` to
       the whitespace-delimited token sequence in `Expansion` (replacing any
       previous expansion and returning a failure result when the token
       collides with an existing subcommand name), `Remove (Provider; Token)`
@@ -562,6 +565,7 @@ description:
       legacy_parent: [llr_20_shell.16]
       priority: should
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   21:
     text: |-
@@ -905,7 +909,7 @@ description:
         `Reload_Hint` and `Unsupported_Message`.
 
       Every name, alias, script, formatted-output, probe and install-path
-      value crossed by the contract is a `String_Type`; the convenience totals
+      value crossed by the contract is a `UTF_8_String`; the convenience totals
       `Matches_Name`, `Is_Version_Supported` and
       `Generate_Install_Instructions` are procedures reporting through an
       output parameter, `Aliases`, `Reload_Hint` and `Unsupported_Message` are
@@ -924,7 +928,7 @@ description:
       legacy: [FUNC-SHELL-009]
       priority: could
       status: implemented
-      decision: "split: the interface contract is one behaviour of the extensible backend architecture; the registry, its policies and the integration points are the others (llr_20_shell.39-49). Amended (human decision 2026-11-03: developer-data contracts for shell completion): a function that dispatches carries an implicit Always_Terminates obligation GNATprove cannot discharge, and an abstract function cannot carry a provable bound, so the dispatching derived operations become procedures and the bounded identity primitives and the descriptor arrays become concrete with an empty default."
+      decision: "split: the interface contract is one behaviour of the extensible backend architecture; the registry, its policies and the integration points are the others (llr_20_shell.39-49). Amended (human decision 2026-11-03: developer-data contracts for shell completion): a function that dispatches carries an implicit Always_Terminates obligation GNATprove cannot discharge, and an abstract function cannot carry a provable bound, so the dispatching derived operations become procedures and the bounded identity primitives and the descriptor arrays become concrete with an empty default.; amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   33:
     text: |-
@@ -1322,7 +1326,7 @@ description:
       While a `Lookup` result is marked `Sensitive`, or the target argument is
       itself marked sensitive, the framework shall suppress the raw value in
       the help output and in any log entries it emits, never printing or
-      logging the resolved `String_Type` value; help may show only the
+      logging the resolved `UTF_8_String` value; help may show only the
       argument long name with a fixed redacted placeholder (for example
       `[redacted]`).  A provider value is bound only during a run, so it is
       never reachable in help rendered before binding; the framework emits no
@@ -1340,7 +1344,7 @@ description:
       legacy_parent: [llr_20_shell.9]
       priority: must
       status: implemented
-      decision: "A80/A82 (human, 2026-10-12): split from llr_20_shell.14 — help/log masking is review-only; the diagnostic and sensitive Failed-payload clauses stay test-verified in .14"
+      decision: "A80/A82 (human, 2026-10-12): split from llr_20_shell.14 — help/log masking is review-only; the diagnostic and sensitive Failed-payload clauses stay test-verified in .14; amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   51:
     text: |-

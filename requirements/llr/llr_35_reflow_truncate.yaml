@@ -9,7 +9,7 @@ context: |-
   Cluster-walk truncation to a column budget with a styled ellipsis, its
   no-op guarantee when the text already fits, and its ANSI preservation rule.
 preconditions:
-  - The input is a portable string carrying optional ANSI escape sequences and
+  - The input is a ``UTF_8_String`` carrying optional ANSI escape sequences and
     a positive column budget.
 algorithm_aspects: |-
   Truncate scans the input once, interleaving an ANSI tokeniser with the umwi
@@ -23,12 +23,12 @@ description:
     text: |-
       The reflow library shall provide the function
 
-      ``function Truncate (Text : String_Types.String_Type; Width : Positive; Ellipsis : String_Types.String_Type := To_String_Type ("…")) return String_Types.String_Type``
+      ``function Truncate (Text : UTF_8_String; Width : Positive; Ellipsis : UTF_8_String := "…") return UTF_8_String``
 
       and return the input ``Text`` unchanged when its visible width, measured
       through the project's Unicode width engine with a default configuration,
       is already less than or equal to ``Width``, all string parameters using
-      the portable string type.
+      ``UTF_8_String``.
     parent_req:
       - hlr_12_reflow.6
     verification: test
@@ -38,6 +38,7 @@ description:
       legacy: [FUNC-REFLOW-030]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-REFLOW-031 ---
   2:

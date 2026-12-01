@@ -22,7 +22,7 @@ description:
   1:
     text: |-
       The style library shall provide a ``Render`` function returning
-      ``String_Types.String_Type`` that wraps ``Text`` in the ANSI escape
+      ``UTF_8_String`` that wraps ``Text`` in the ANSI escape
       sequences appropriate for the detected terminal capabilities, consuming
       the caller-supplied ``Termicap.Capabilities.Terminal_Capabilities`` value
       and performing no capability detection or environment-variable parsing
@@ -31,9 +31,9 @@ description:
       ```ada
       function Render
         (Style_Value : Style_Type;
-         Text : String_Types.String_Type;
+         Text : UTF_8_String;
          Capabilities : Termicap.Capabilities.Terminal_Capabilities)
-         return String_Types.String_Type;
+         return UTF_8_String;
       ```
     parent_req:
       - hlr_11_style.1
@@ -45,6 +45,7 @@ description:
       legacy: [FUNC-STYLE-020]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-STYLE-021 ---
   2:

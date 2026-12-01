@@ -22,15 +22,13 @@ description:
   1:
     text: |-
       The style library shall provide a ``Strip_Ansi`` function that returns a
-      ``String_Types.String_Type`` containing all bytes of ``Input_Text`` except
+      ``UTF_8_String`` containing all bytes of ``Input_Text`` except
       those belonging to recognized ANSI escape sequences, preserving the
-      remaining bytes in their original order, where the output is the
-      round-trip-equivalent re-encoding of the stripped UTF-8 bytes (the
-      implementation may convert to a UTF-8 byte sequence internally).
+      remaining bytes in their original order, where the output is the stripped UTF-8 bytes, with no re-encoding step.
 
       ```ada
       function Strip_Ansi
-        (Input_Text : String_Types.String_Type) return String_Types.String_Type;
+        (Input_Text : UTF_8_String) return UTF_8_String;
       ```
     parent_req:
       - hlr_11_style.9
@@ -42,6 +40,7 @@ description:
       legacy: [FUNC-STYLE-040]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018; amended (human decision 2026-12-01, utf8-string-type D1/D2): the String_Type to UTF-8 conversion is the identity and is removed; ADR-0045 § 5"
 
   # --- FUNC-STYLE-041 ---
   2:
@@ -147,9 +146,9 @@ description:
     text: |-
       The style library shall satisfy the idempotence invariant
       ``Strip_Ansi (Strip_Ansi (S)) = Strip_Ansi (S)`` for any
-      ``String_Types.String_Type`` value ``S``, so that applying ``Strip_Ansi``
+      ``UTF_8_String`` value ``S``, so that applying ``Strip_Ansi``
       to an already-stripped
-      ``String_Type`` returns an identical value.
+      ``UTF_8_String`` returns an identical value.
     parent_req:
       - hlr_11_style.9
     verification: test
@@ -160,3 +159,4 @@ description:
       legacy: [FUNC-STYLE-046]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"

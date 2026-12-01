@@ -699,8 +699,7 @@ description:
       format for a given dump document and a given set of generation options
       (for manual pages including the section number, the separator and the
       ``.TH`` fields) across multiple invocations, across separate process
-      runs, and across all four ``STRING_TYPE`` backends of the producing
-      application, embedding no wall-clock timestamp or process identifier
+      runs, embedding no wall-clock timestamp or process identifier
       that would cause non-determinism between runs.
     parent_req:
       - hlr_10_docgen_markdown.10
@@ -717,7 +716,7 @@ description:
       legacy: [FUNC-MKDN-018, FUNC-MAN-015]
       priority: must
       status: implemented
-      decision: "merged: FUNC-MAN-015 duplicated the byte-identical output contract for manual pages; split: the byte-identical contract and the no-run-dependent-values rule are independent behaviors"
+      decision: "merged: FUNC-MAN-015 duplicated the byte-identical output contract for manual pages; split: the byte-identical contract and the no-run-dependent-values rule are independent behaviors; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
   35:
     text: |-
       The documentation tool shall not embed wall-clock timestamps, process
@@ -947,9 +946,7 @@ description:
   # --- REQ-MKDN-005 (split) ---
   45:
     text: |-
-      The documentation tool's golden fixtures of every output format shall be
-      backend-independent by construction, forming a single golden set per
-      format with no per-backend variants.
+      The documentation tool's golden fixtures of every output format shall form one golden set per format.
     parent_req:
       - hlr_10_docgen_markdown.11
       - hlr_9_docgen_man.2
@@ -965,7 +962,7 @@ description:
       legacy_parent: [FUNC-MKDN-017]
       priority: must
       status: implemented
-      decision: "split: REQ-MAN-004's single backend-independent golden set is stated format-neutrally here, its pure-ASCII ROFF encoding stays in the manual-page document; split: the backend-independent golden set and the single-backend build exemption are independent obligations"
+      decision: "split: REQ-MAN-004's single backend-independent golden set is stated format-neutrally here, its pure-ASCII ROFF encoding stays in the manual-page document; split: the backend-independent golden set and the single-backend build exemption are independent obligations; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
   46:
     text: |-
       The documentation tool's Markdown renderer shall build single-backend,
@@ -984,8 +981,8 @@ description:
       legacy: [REQ-MKDN-005]
       legacy_parent: [FUNC-MKDN-017]
       priority: must
-      status: implemented
-      decision: "split: the backend-independent golden set and the single-backend build exemption are independent obligations"
+      status: retired
+      decision: "split: the backend-independent golden set and the single-backend build exemption are independent obligations; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006; retired 2026-12-01: the single-backend exemption from libs/cli's four-backend test battery has no object once the backends are removed"
 
   # --- REQ-MKDN-006 (split) ---
   47:

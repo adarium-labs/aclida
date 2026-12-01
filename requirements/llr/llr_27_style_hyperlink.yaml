@@ -45,18 +45,18 @@ description:
       ``Termicap.Capabilities.Terminal_Capabilities`` value, a
       ``Fallback_Policy`` defaulting to ``Plain_Text``, and the destination
       ``Stream`` (a ``Termicap.TTY.Stream_Kind``) defaulting to
-      ``Termicap.TTY.Stdout``, returns ``String_Types.String_Type``, performs
+      ``Termicap.TTY.Stdout``, returns ``UTF_8_String``, performs
       no capability detection of its own, and uses ``Fallback_Policy`` to
       control rendering when hyperlinks are not emitted.
 
       ```ada
       function Hyperlink
-        (Url_Text : String_Types.String_Type;
-         Label_Text : String_Types.String_Type;
+        (Url_Text : UTF_8_String;
+         Label_Text : UTF_8_String;
          Capabilities : Termicap.Capabilities.Terminal_Capabilities;
          Fallback_Policy : Hyperlink_Fallback := Plain_Text;
          Stream : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout)
-         return String_Types.String_Type;
+         return UTF_8_String;
       ```
     parent_req:
       - hlr_11_style.8
@@ -68,6 +68,7 @@ description:
       legacy: [FUNC-STYLE-031]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-STYLE-032 ---
   3:
@@ -115,8 +116,8 @@ description:
       and not use ``BEL`` (0x07) unless the ``Hyperlinks_Result`` record
       explicitly indicates a BEL-only terminal, emitting the byte structure
       Open ``ESC ] 8 ; ; <Url_Text bytes> ESC \``, Content ``<Label_Text
-      bytes>`` and Close ``ESC ] 8 ; ; ESC \``, with both values converted to
-      their UTF-8 byte representation before embedding.
+      bytes>`` and Close ``ESC ] 8 ; ; ESC \``, with both values embedded as they are, since
+      ``UTF_8_String`` is already UTF-8.
     parent_req:
       - hlr_11_style.8
     verification: test
@@ -127,13 +128,14 @@ description:
       legacy: [FUNC-STYLE-033]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D1/D2): the String_Type to UTF-8 conversion is the identity and is removed; ADR-0045 § 5"
 
   # --- FUNC-STYLE-034 ---
   5:
     text: |-
       When the ``Hyperlink`` function does not emit OSC 8 sequences and
       ``Fallback_Policy = Plain_Text``, the style library shall return
-      ``Label_Text`` unchanged as a ``String_Types.String_Type``, without any
+      ``Label_Text`` unchanged as a ``UTF_8_String``, without any
       URL suffix or escape sequences.
     parent_req:
       - hlr_11_style.8
@@ -145,13 +147,14 @@ description:
       legacy: [FUNC-STYLE-034]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-STYLE-035 ---
   6:
     text: |-
       When the ``Hyperlink`` function does not emit OSC 8 sequences and
       ``Fallback_Policy = Text_Then_URL``, the style library shall return a
-      ``String_Types.String_Type`` of the form ``"<Label_Text> (<Url_Text>)"``.
+      ``UTF_8_String`` of the form ``"<Label_Text> (<Url_Text>)"``.
     parent_req:
       - hlr_11_style.8
     verification: test
@@ -162,6 +165,7 @@ description:
       legacy: [FUNC-STYLE-035]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-STYLE-036 ---
   7:
@@ -203,7 +207,7 @@ description:
       The style library shall provide a ``Try_Hyperlink`` function alongside
       the total ``Hyperlink`` that returns a ``Hyperlink_Result`` — an
       instantiation of ``Aclida.Results`` with ``Ok_Type =>
-      String_Types.String_Type`` and ``Error_Type => Hyperlink_Error_Record``,
+      UTF_8_String`` and ``Error_Type => Hyperlink_Error_Record``,
       where ``Hyperlink_Error_Record`` has ``Kind : Hyperlink_Error_Kind``
       (``Url_Contains_Control_Char`` or ``Url_Contains_ST_Sequence``) and
       ``Offending_Index : Natural`` — sharing the URL validation routine of
@@ -228,3 +232,4 @@ description:
       legacy: [FUNC-STYLE-037]
       priority: should
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"

@@ -262,13 +262,12 @@ description:
       priority: must
       status: implemented
       decision: >-
-        split: the rendered section format is independent of its cross-backend
-        determinism.
+        split: the rendered section format is independent of its determinism;
+        amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006
   12:
     text: |-
-      The framework shall produce the rendered exit-code section deterministically
-      on all supported string backends (standard, wide string, wide wide string
-      and uxstring), with the same code order and the same wrapping.
+      The framework shall produce the rendered exit-code section deterministically,
+      with the same code order and the same wrapping.
     parent_req:
       - hlr_1_cli_commands.9
     verification: test
@@ -281,7 +280,8 @@ description:
       status: implemented
       decision: >-
         split: the rendered section format is independent of its cross-backend
-        determinism.
+        determinism;
+        amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006
   13:
     text: |-
       The framework shall keep the existing runtime exit-code mechanism as the
@@ -335,9 +335,8 @@ description:
       ``description`` (text), the API field names ``Code`` and ``Description``
       match those tokens, localization hooks are not introduced in the in-code
       API, the showcase example declares the codes documented in the pivot
-      example for matching commands, and the exit-code test battery, the
-      proofs on touched files and the build on a wide backend and on uxstring
-      stay clean.
+      example for matching commands, and and the exit-code test battery and the
+      proofs on touched files stay clean.
     parent_req:
       - hlr_1_cli_commands.9
     verification:
@@ -350,6 +349,7 @@ description:
       legacy: [REQ-EXIT-009]
       priority: should
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
   16:
     text: |-
       The framework shall reserve its own exit-class codes — ``Exit_Usage_Error``
@@ -426,7 +426,7 @@ description:
       origin: synthesized
       decision: >-
         D-n (workflow/track2-p7e/study.md § 0.2): the message clause above, one
-        U+FFFD per ill-formed sequence, decoded by the anystrings replacement decoder.
+        U+FFFD per ill-formed sequence, decoded by the Aclida.UTF_8 replacement decoder (moved from anystrings).
         amended: human decision 2026-11-03, ADR-0041 — value conversion reports
         failure as a result, so no ``Constraint_Error`` is expected at
         ``Run_Core``; every exception is a defect and is printed with its
@@ -446,7 +446,8 @@ description:
         (for example a translation callback), which still re-raise.
         T3-6c 2026-11-13: validator exceptions follow ADR-0042 § 3, human decision
         (llr_9_val.33): a validator exception is caught at its dispatch boundary
-        and does not reach this rule; item 17 text corrected to match.
+        and does not reach this rule; item 17 text corrected to match;
+        amended (human decision 2026-12-01, utf8-string-type D1/D2): the replacement decoder moves from anystrings to Aclida.UTF_8; exception messages are plain String, so the replacement stays; ADR-0045 § 5
   18:
     text: |-
       The framework shall decide the exit code of a failed parse or binding by its

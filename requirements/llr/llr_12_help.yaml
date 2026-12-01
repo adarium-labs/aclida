@@ -332,7 +332,7 @@ description:
         width, padding, wrapping) is measured in terminal display columns, never
         in bytes or code points, so that ANSI escape sequences count 0 and wide
         characters count 2, and a left column containing `…` (U+2026) is padded
-        as one column wide on every string backend.
+        as one column wide.
       * Hanging indent: in a two-column row (options, inherited options,
         positional arguments, sub-commands, environment variables), a description
         or annotation line that does not fit is wrapped at word boundaries, and
@@ -357,7 +357,7 @@ description:
       - Aclida.CLI.Help.Renderer
       - Aclida.CLI.Help.List_Layout
     meta:
-      decision: "amended (Track 2 A23 / ADR-0036, design-gate answer A2): the two-column measurement and hanging-indent row rendering (Measure_Definition_Width, Render_Definition_List) moved from Help.Layout to the private child Aclida.CLI.Help.List_Layout; the String_Type wrapping and padding primitives stay in Help.Layout; behavior unchanged. amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): the resolved width is llr_19_config.4; indent, gap and cap come from the per-root Help_Layout copied into the document (llr_19_config.3)."
+      decision: "amended (Track 2 A23 / ADR-0036, design-gate answer A2): the two-column measurement and hanging-indent row rendering (Measure_Definition_Width, Render_Definition_List) moved from Help.Layout to the private child Aclida.CLI.Help.List_Layout; the String_Type wrapping and padding primitives stay in Help.Layout; behavior unchanged. amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): the resolved width is llr_19_config.4; indent, gap and cap come from the per-root Help_Layout copied into the document (llr_19_config.3).; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
       legacy: [FUNC-HELP-016]
       priority: must
       status: approved
@@ -545,7 +545,7 @@ description:
         `access function (Document : Help_Document; Section : Section_Index)
         return Aclida.Terminal.Terminal_Buffer`; the rendering width is
         `Document_Width (Document)`, not a parameter. A function of the v1
-        profile `(Section : Help_Section; Width : Positive) return String_Type`
+        profile `(Section : Help_Section; Width : Positive) return UTF_8_String`
         is not accepted by `Set_Section_Renderer`.
       * Materialisation: the returned buffer is rendered to text once per
         call against the same terminal capabilities as the default rendering,
@@ -576,7 +576,8 @@ description:
         owning handle plus a position and takes back a styled, ANSI-free
         Terminal_Buffer (ADR-0019), so the contract survives the pending
         renderer migration to styled spans unchanged. Refines the override
-        mechanism of llr_12_help.3.
+        mechanism of llr_12_help.3;
+        amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018
   22:
     text: |-
       The framework shall provide, for a built help document, total read-only
@@ -737,8 +738,9 @@ description:
         synthesized: Track 2 decision A23, ADR-0036 (tech spec §5.5), A1 —
         picocli's help.optionList() from inside a section renderer. The
         unstyled interim buffer is a recorded limitation: the default path
-        still produces ANSI inside a String_Type, which must never be lifted
-        into a Terminal_Buffer; the signature is final.
+        still produces ANSI inside a UTF_8_String, which must never be lifted
+        into a Terminal_Buffer; the signature is final;
+        amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018
   26:
     text: |-
       While a custom section renderer runs, the framework shall keep the help
@@ -777,13 +779,10 @@ description:
   27:
     text: |-
       The framework shall not pass or return, through any public help
-      extension contract, an object larger than 8 KiB on any supported string
-      backend: at the maximum configuration of the help bounds, the size of
+      extension contract, an object larger than 8 KiB: at the maximum configuration of the help bounds, the size of
       every public help type an application can name — `Help_Document`,
       `Definition_Entry`, `Annotation`, `Annotation_List`, `Example_Entry` and
-      `Aclida.Terminal.Terminal_Buffer` — is at most 8192 bytes on the
-      `standard`, `wide_string`, `wide_wide_string`, `uxstring` and `vss`
-      backends; the example collection (`Example_Vector`) is not nameable by
+      `Aclida.Terminal.Terminal_Buffer` — is at most 8192 bytes; the example collection (`Example_Vector`) is not nameable by
       an application (examples are read through `Root_Command.Example_Count`
       / `Example_At`); and the help document is reachable from an extension
       only through its owning handle.
@@ -800,14 +799,14 @@ description:
       decision: >-
         synthesized: Track 2 decision A23, ADR-0036, design-gate answer A4 —
         records the 8 KiB threshold as a requirement and gives the positive
-        compile probe of check_help_surface.sh (run per backend by
-        run-all-backends.sh) a --@covers target. By-reference passing of a
+        compile probe of check_help_surface.sh a --@covers target. By-reference passing of a
         large by-copy record is a GNAT choice, not a language guarantee
         (RM 6.2); bounding every crossing object removes the dependency on
         it (AoRTE by design). Amended: help-extension-contract-v2 A8 (human,
-        2026-10-10) — Example_Vector measured 10,248 B on vss at
-        Max_Examples = 64; it leaves the public surface and examples are read
-        through Root_Command.Example_Count / Example_At (option c of Q8).
+        2026-10-10) — Example_Vector measured 10,248 B on the former vss backend at
+        Max_Examples = 64 (measured before ADR-0045); it leaves the public surface and examples are read
+        through Root_Command.Example_Count / Example_At (option c of Q8);
+        amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006; the 8 KiB bound now holds on the single representation
   28:
     text: |-
       The framework shall keep the help IR records and the definition-list
@@ -820,7 +819,7 @@ description:
         in the private child package `Aclida.CLI.Help.List_Layout`, which only
         the help subsystem and the test project's seams may name.
       * `Aclida.CLI.Help.Layout` keeps, as public primitives, only the
-        `String_Type` operations `Percent_Of`, `Word_Wrap`, `Hanging_Wrap`,
+        `UTF_8_String` operations `Percent_Of`, `Word_Wrap`, `Hanging_Wrap`,
         `Wrap_Lines` and `Pad_Right`.
       * The internal help test seams are compiled by the test project and are
         not shipped with the library.
@@ -846,7 +845,8 @@ description:
         47 KB to 121 KB Definition_List move to a private child, so an
         application can no longer declare a list-sized or section-sized help
         object. Pinned by the negative compile probes of
-        check_help_surface.sh.
+        check_help_surface.sh;
+        amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018
   29:
     text: |-
       When the framework builds a help document, it shall construct each
@@ -871,9 +871,10 @@ description:
         design-gate answer A3 (a) — the builder allocated every section, group
         list, definition list, registry copy and command copy through local
         access types and never freed them (about 20 MB per --help on standard,
-        50 MB on vss, static reading). In-place construction through the
+        50 MB on the former vss backend, measured before ADR-0045, static reading). In-place construction through the
         section vector's reference accessor removes the temporaries and the
-        last internal by-value Help_Section passing at once.
+        last internal by-value Help_Section passing at once;
+        amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006
   30:
     text: |-
       When a root in direct mode receives, as its first positional word before

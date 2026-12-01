@@ -11,7 +11,7 @@ context: |-
   Line-level indentation primitives: prepending a prefix to the lines of a text
   and removing the longest common leading whitespace.
 preconditions:
-  - The input is a portable string whose lines are delimited by U+000A.
+  - The input is a ``UTF_8_String`` whose lines are delimited by U+000A.
 algorithm_aspects: |-
   Indent splits on U+000A and prefixes the non-empty lines; Dedent first scans
   all non-empty lines for the longest common leading run of spaces and tabs,
@@ -24,7 +24,7 @@ description:
     text: |-
       The reflow library shall provide the function
 
-      ``function Indent (Text : String_Types.String_Type; Prefix : String_Types.String_Type) return String_Types.String_Type``
+      ``function Indent (Text : UTF_8_String; Prefix : UTF_8_String) return UTF_8_String``
 
       which prepends ``Prefix`` to the beginning of every non-empty line of
       ``Text`` — a line holding at least one character other than space,
@@ -32,7 +32,7 @@ description:
       and whitespace-only lines unprefixed (the default predicate of Python's
       ``textwrap.indent``), lines being delimited by U+000A, a non-empty final
       line receiving the prefix even when it does not end with a newline, and
-      both ``Text`` and ``Prefix`` using the portable string type.
+      both ``Text`` and ``Prefix`` using ``UTF_8_String``.
     parent_req:
       - hlr_12_reflow.4
     verification: test
@@ -42,13 +42,14 @@ description:
       legacy: [FUNC-REFLOW-025]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018; amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-REFLOW-027 ---
   2:
     text: |-
       The reflow library shall provide the function
 
-      ``function Dedent (Text : String_Types.String_Type) return String_Types.String_Type``
+      ``function Dedent (Text : UTF_8_String) return UTF_8_String``
 
       which computes the longest common leading whitespace prefix across all
       non-empty lines of ``Text`` and removes that prefix from the beginning of
@@ -65,6 +66,7 @@ description:
       legacy: [FUNC-REFLOW-027]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-REFLOW-028 ---
   3:

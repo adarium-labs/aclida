@@ -31,7 +31,7 @@ description:
       ``aclida-cli-command-serialization.ads/.adb`` in ``libs/cli/src/``) whose
       primary entry point is
 
-        function Serialize_To_JSON (Input : Dump_Input) return String_Type
+        function Serialize_To_JSON (Input : Dump_Input) return UTF_8_String
 
       where ``Dump_Input`` is the supplemental feed record built by the caller
       (registry + root id + identity strings + captured handles + the feed
@@ -43,7 +43,7 @@ description:
         worked example ``existing/spec-cli/examples/aclida-showcase.yaml``), as
         detailed by llr_21_command_ir_json_dump.4..llr_21_command_ir_json_dump.25.
       * SPARK verification level for this package is NONE: no proof aspects are
-        forced; SPARK-Mode/backend portability of the underlying ``String_Type``
+        forced; SPARK-Mode portability of the underlying ``UTF_8_String``
         machinery still applies (llr_21_command_ir_json_dump.12).
     parent_req:
       - hlr_8_cli_ir_dump.13
@@ -57,7 +57,7 @@ description:
       legacy: [REQ-IRJSON-001]
       priority: must
       status: implemented
-      decision: "split: the package/entry-point and schema-fidelity contract is independent of the dependency policy and the feed mechanism"
+      decision: "split: the package/entry-point and schema-fidelity contract is independent of the dependency policy and the feed mechanism; amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
 
   2:
     text: |-
@@ -457,29 +457,18 @@ description:
   # --- REQ-IRJSON-009 ---
   12:
     text: |-
-      The framework shall emit the document as byte-UTF-8 regardless of the
-      underlying ``STRING_TYPE`` backend (standard | wide_string |
-      wide_wide_string | uxstring | vss), via a normalization path in the
-      emitter:
+      The framework shall emit the document as UTF-8. The text it serializes is
+      ``UTF_8_String``, so no normalization step exists; escaping decodes code
+      points with the ``Aclida.UTF_8`` decoder:
 
         * Every non-ASCII code point is emitted as a lowercase ``\uXXXX`` JSON
-          escape (surrogate pairs above U+FFFF, ``\uFFFD`` for an invalid code
-          point) on every backend; the output bytes are pure ASCII, hence valid
-          UTF-8, and byte-identical across backends. The normalization of an
-          invalid code point to U+FFFD takes place at the anystrings ingress or at
-          the conversion to ``Wide_Wide_String`` (``Conversion_Boundary.To_Wide``),
-          not in the emitter; the observable behaviour (``\uFFFD`` in the JSON)
-          is required.
+          escape (surrogate pairs above U+FFFF); the output bytes are pure
+          ASCII, hence valid UTF-8, and byte-identical across runs and
+          platforms.
         * JSON structural escaping is MANDATORY for occurrences of ``"``,
           ``\``, and control characters (including newlines, carriage returns,
           and tabs) inside every emitted string, so descriptions, epilogues,
           and free-form text cannot break the document.
-        * Code compiles and behaves identically on all backends:
-          character/code-point handling uses ``Character_Type`` generic
-          mechanisms (``'Val`` / ``'Pos``), never raw ``Character`` assumptions.
-          Validation runs under at least one wide backend (wide_string or
-          wide_wide_string) AND under uxstring before the feature is claimed
-          portable.
         * No exceptions are raised for content; unrepresentable characters are
           escaped, never fatal.
     parent_req:
@@ -490,7 +479,7 @@ description:
       - Aclida.CLI.Command.Serialization.To_Json_String
     meta:
       legacy: [REQ-IRJSON-009]
-      decision: "2026-11-25 P7e-1c: normalization at the anystrings ingress/conversion (pin 914f551)"
+      decision: "superseded 2026-12-01: the P7e-1c normalization at the anystrings ingress (pin 914f551) no longer exists; amended (human decision 2026-12-01, utf8-string-type D1/D2): the String_Type to UTF-8 conversion is the identity and is removed; ADR-0045 § 5"
       legacy_parent: [REQ-IRJSON-001]
       priority: must
       status: implemented
@@ -507,8 +496,7 @@ description:
           with any standard JSON parser.
         * DETERMINISM: serializing the same registry with the same supplemental
           feed produces BYTE-IDENTICAL output — across repeated invocations in
-          the same run, across separate process runs, and across all string
-          backends. Command ordering follows registration order
+          the same run, across separate process runs, and across platforms. Command ordering follows registration order
           (llr_21_command_ir_json_dump.5) and object member ordering is the fixed order
           documented by the per-object requirements and the emitter's header
           comment; no timestamps, no memory addresses, no hash-iteration or
@@ -534,6 +522,7 @@ description:
       legacy_parent: [REQ-IRJSON-001]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
 
   # --- REQ-IRJSON-011 ---
   14:

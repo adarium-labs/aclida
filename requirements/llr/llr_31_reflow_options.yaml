@@ -8,7 +8,7 @@ visibility: api
 context: |-
   The configuration surface of the reflow library: the long-word policy
   enumeration, the options record shared by Wrap and Fill, the default options
-  value and the portable string type used throughout the public API.
+  value and the UTF-8 string type used throughout the public API.
 meta:
   legacy_file: docs/requirements/02-functional/reflow/options.sdoc
 description:
@@ -42,13 +42,13 @@ description:
     text: |-
       The reflow library shall declare an options record for ``Wrap`` and
       ``Fill`` with the following components and defaults, every string-typed
-      component using the portable string type from the ``anystrings`` library:
+      component using ``UTF_8_String``:
 
       * ``Width : Positive := 80`` — the maximum visible column width of any
         output line, measured in terminal columns, not bytes.
-      * ``Initial_Indent : String_Type := Empty_String`` — text prepended to the
+      * ``Initial_Indent : UTF_8_String := Empty_String`` — text prepended to the
         first output line.
-      * ``Subsequent_Indent : String_Type := Empty_String`` — text prepended to
+      * ``Subsequent_Indent : UTF_8_String := Empty_String`` — text prepended to
         every output line after the first.
       * ``Tab_Width : Positive := 8`` — the column multiple to which a
         horizontal tab (U+0009) is expanded at tokenisation time.
@@ -70,17 +70,15 @@ description:
       legacy: [FUNC-REFLOW-006]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
 
   # --- FUNC-REFLOW-007 ---
   3:
     text: |-
-      The reflow library shall use the portable string type from the
-      ``anystrings`` crate for every parameter and return value of a public
+      The reflow library shall use ``UTF_8_String`` for every parameter and return value of a public
       function that carries text content — the ``Wrap``, ``Fill``, ``Indent``,
       ``Dedent`` and ``Truncate`` signatures and the ``Initial_Indent``,
-      ``Subsequent_Indent`` and ``Ellipsis`` parameters — while exposing no raw
-      ``String``, ``Wide_String`` or ``Wide_Wide_String`` in its public
-      interface.
+      ``Subsequent_Indent`` and ``Ellipsis`` parameters — while exposing no other string type in its public interface.
     parent_req:
       - hlr_12_reflow.11
     verification: test
@@ -91,6 +89,7 @@ description:
       legacy: [FUNC-REFLOW-007]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
 
   # --- FUNC-REFLOW-008 ---
   4:

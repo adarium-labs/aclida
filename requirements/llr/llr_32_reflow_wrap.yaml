@@ -10,7 +10,7 @@ context: |-
   the greedy line-fitting algorithm, indent application, the two long-word
   policies and the two verifiable output properties.
 preconditions:
-  - The input is a portable string carrying optional ANSI escape sequences.
+  - The input is a ``UTF_8_String`` carrying optional ANSI escape sequences.
 algorithm_aspects: |-
   Wrap normalises newlines, tokenises into Word / Whitespace_Run / Ansi_Escape
   tokens with tab expansion, then fits tokens greedily into lines, maintaining
@@ -23,7 +23,7 @@ description:
     text: |-
       The reflow library shall provide the function
 
-      ``function Wrap (Text : String_Types.String_Type; Options : Wrap_Options) return String_Types.String_Type``
+      ``function Wrap (Text : UTF_8_String; Options : Wrap_Options) return UTF_8_String``
 
       which treats its entire input as a single paragraph, normalising every
       newline (U+000A and the sequence U+000D U+000A) to a single space before
@@ -40,6 +40,7 @@ description:
       legacy: [FUNC-REFLOW-010]
       priority: must
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-REFLOW-011 ---
   2:

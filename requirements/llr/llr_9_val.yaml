@@ -179,8 +179,7 @@ description:
       values matching specified patterns), path validation (file or directory
       existence checks), and custom validation through user-defined validation
       functions.  A pattern is made of literal characters, ``*`` (any sequence
-      of Unicode code points) and ``?`` (exactly one Unicode code point), on
-      every string back end.
+      of Unicode code points) and ``?`` (exactly one Unicode code point).
     parent_req:
       - hlr_3_cli_validation.4
     verification: test
@@ -188,7 +187,7 @@ description:
       - Aclida.CLI.Validation
     meta:
       legacy: [FUNC-VAL-006]
-      decision: "KI-046 H, 2026-11-18: pattern '?' matches one code point"
+      decision: "KI-046 H, 2026-11-18: pattern '?' matches one code point; amended (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006"
       priority: should
       status: implemented
 
@@ -675,10 +674,10 @@ description:
   27:
     text: |-
       The conversion package shall provide the floating-point entry points
-      ``To_Float`` and ``To_Long_Float``, each from a ``String_Type`` and from a
+      ``To_Float`` and ``To_Long_Float``, each from a ``UTF_8_String`` and from a
       ``Valid_Big_Real``, returning Success with the value rounded to nearest,
       ties to even, onto ``Float`` or ``Long_Float`` respectively, or Failure
-      when a ``String_Type`` source is not a number or the value lies outside
+      when a ``UTF_8_String`` source is not a number or the value lies outside
       the target's ``First .. Last`` range; no other floating-point type is
       exposed.
     parent_req:
@@ -690,11 +689,11 @@ description:
       origin: synthesized
       priority: must
       status: implemented
-      decision: "human decision 2026-10-31: Long_Long_Float proof is platform-dependent (x87 80-bit on x86_64, GNATprove float model does not cover it); the conversion API exposes Float and Long_Float only"
+      decision: "human decision 2026-10-31: Long_Long_Float proof is platform-dependent (x87 80-bit on x86_64, GNATprove float model does not cover it); the conversion API exposes Float and Long_Float only; amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   28:
     text: |-
-      The conversion package shall read every numeral of a ``String_Type``
+      The conversion package shall read every numeral of a ``UTF_8_String``
       through ``Radix_Literals.Parse_Exact`` and return a Failure, without
       raising a run-time error, for any input the caller supplies: a syntax
       error, a value outside the target range, or a literal beyond the digit
@@ -708,7 +707,7 @@ description:
       origin: synthesized
       priority: must
       status: implemented
-      decision: "human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data"
+      decision: "human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data; amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   29:
     text: |-

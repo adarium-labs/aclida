@@ -10,7 +10,7 @@ context: |-
   from blank lines, intra-paragraph newline normalisation, option inheritance
   across paragraphs and the degenerate single-paragraph cases.
 preconditions:
-  - The input is a portable string whose paragraphs are separated by blank
+  - The input is a ``UTF_8_String`` whose paragraphs are separated by blank
     lines.
 algorithm_aspects: |-
   Fill splits the input into blank-line runs and paragraph regions, applies
@@ -24,7 +24,7 @@ description:
     text: |-
       The reflow library shall provide the function
 
-      ``function Fill (Text : String_Types.String_Type; Options : Wrap_Options) return String_Types.String_Type``
+      ``function Fill (Text : UTF_8_String; Options : Wrap_Options) return UTF_8_String``
 
       which treats sequences of one or more consecutive blank lines (lines
       containing only whitespace, or empty lines) as paragraph separators, wraps
@@ -42,6 +42,7 @@ description:
       legacy: [FUNC-REFLOW-020]
       priority: should
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
 
   # --- FUNC-REFLOW-021 ---
   2:
@@ -101,7 +102,7 @@ description:
       When ``Text`` contains no blank lines, the reflow library shall make
       ``Fill`` behave identically to ``Wrap`` for that single paragraph, and
       when ``Text`` is empty or contains only whitespace it returns an empty
-      portable string.
+      ``UTF_8_String``.
     parent_req:
       - hlr_12_reflow.3
     verification: test
@@ -111,3 +112,4 @@ description:
       legacy: [FUNC-REFLOW-024]
       priority: should
       status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"

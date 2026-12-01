@@ -15,7 +15,7 @@ description:
       issue the root a fresh identity, make the root live and deliver the
       handle of its main command as an ``out`` parameter.
 
-      * ``Initialize (Root : in out Root_Command; Name : String_Type;
+      * ``Initialize (Root : in out Root_Command; Name : UTF_8_String;
         Main : out Command_Handle; …)`` takes the other parameters of the
         former ``New_Root_Command`` except the handler.
       * ``Pre => Is_Reclaimed (Root) and then Last_Issued < MAX_IDENTITY``;
@@ -39,7 +39,8 @@ description:
         synthesized: human decision 2026-11-28, KI-051 study § 13 (direction
         D, limited owning root); ADR-0044 § 1. Parent moved from
         hlr_1_cli_commands.1 to the lifecycle umbrella (human decision
-        2026-11-29, KI-051 K0 Q-B; review K0 r1 F1). Planned K3.
+        2026-11-29, KI-051 K0 Q-B; review K0 r1 F1). Planned K3;
+        amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018
   2:
     text: |-
       The framework shall bound the arguments, options and flags declared on
