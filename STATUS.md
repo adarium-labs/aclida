@@ -38,7 +38,7 @@ K1a and K1b: the command registry and the inner vectors of `Command` grow on dem
 [ADR-0044](docs/adr/0044-root-ownership-argument-arena-opaque-handles.md) (limited owning root, `Initialize` /
 `Destroy`, argument arena, identities never reused, opaque handles with a public `Owns`, `Bind` and the E-pull call of
 ADR-0042), amendments of ADR-0011, ADR-0015, ADR-0042 and ADR-0043, approved backlog LLRs, and the sub-lot plan
-`workflow/ki-051-root-ownership/PLAN.md` (K2–K8 with the pull entry point K4c, about 45 developer days). KI-051 runs
+`workflow/ki-051-root-ownership/PLAN.md` (K2–K8 with the pull entry point K4c, about 45 developer days; K2 done, K3–K8 to do). KI-051 runs
 after lots 3 and 3b and before T3-13 and the library split 2b (human decision Q4).
 
 ## Lot 1b merged — polarity-driven involvement (2026-11-27)
@@ -103,10 +103,9 @@ FG-5 (`--help`-vs-validation LLR gap), FG-6 (RRA3-F1), FG-7 (W-RS3
   (4 skip, 0 FAIL), coverage 82.37 % stmt+mcdc, validate-reqs / trace-check /
   check-workflow / .pot / format clean.
 
-Next: the ordered lots of `docs/plans/2026-11-22-road-to-1.0.0.md` (lot 1b and
-KI-051 K1 done, K0 written; then the case follow-up and the shortcut lot 3b, KI-051
-K2–K8, T3-13, the library split 2b, KI-045, the Track 3 proof lots and the release
-steps). Track 3 item definitions stay in
+Next: the ordered lots of `docs/plans/2026-11-22-road-to-1.0.0.md` (lot 1b, lot 3 and
+KI-051 K0–K2 done; then the shortcut lot 3b, KI-051 K3–K8, T3-13, the library split 2b,
+KI-045, the Track 3 proof lots and the release steps). Track 3 item definitions stay in
 `docs/plans/2026-10-31-track3-spark-prep.md`. KI-039 today: `libs/cli` has 0 legality
 errors and 112 unproved checks (`tools/proof_baseline/cli.txt`, ratcheted 127 → 112
 in 87bca86f, KI-051 K1a/K1b). The 3,150-error
