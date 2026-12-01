@@ -151,7 +151,7 @@ terminal stack.
 | Behaviour drift (rendered bytes, IR dump) | Byte-compare e2e goldens and the IR dump before/after each U5 batch; non-ASCII cases of lot 3 kept |
 | Windows splitting differs from `Ada.Command_Line` (`""` in quotes, program name, wildcards) | U3w differential oracle on a fixed vector set; each difference resolved in the lot, never silently shipped |
 | GNAT's narrow file APIs on Windows do not use UTF-8 for file names | U3w checks it; the guide states the GNAT setting, and `To_UTF_16` covers wide calls |
-| The repository goes private again and the Windows job consumes quota | CI-W trigger limited to `main` (paths filter), weekly and dispatch; see Q-W1 |
+| The repository goes private again and the Windows job draws on the compute allowance | CI-W trigger limited to `main` (paths filter), weekly and dispatch; see Q-W1 |
 
 ## 6. Answers recorded 2026-12-01 and open questions
 
@@ -166,28 +166,32 @@ terminal stack.
   backends with one UTF-8 type. You decided (A3) that Windows command-line and environment ingress is lossless from
   1.0.0: Aclida reads the UTF-16 command line itself, splits it with the Microsoft C run-time rules, and returns raw
   values in WTF-8. That code can only be tested on Windows, so lot U3w needs a Windows CI job (CI-W). You asked for
-  the cheapest scheme within "private repo, 2,000 min/month, $0 budget, Windows minutes count 2×".
+  the cheapest scheme that respects the Actions budget (your premise is recorded verbatim in `questions.md`, A3).
+- **Current behaviour.** Today CI has no Windows job, so Windows-only input is never exercised. For example, an
+  argument holding an unpaired surrogate, passed to a child process through `CreateProcessW`, is never tested.
 - **Fact that changes the premise.** On 2026-12-01, `gh repo view --json visibility,isPrivate` reports
   `adarium-labs/aclida` as `"visibility": "PUBLIC"`, `"isPrivate": false`. GitHub states that "Standard GitHub-hosted
   runners in public repositories" and "Self-hosted runners" remain free and do not reduce the included compute usage
   (<https://docs.github.com/en/billing/concepts/product-billing/github-actions>, read 2026-12-01). While the repository
-  stays public, a GitHub-hosted Windows job costs no quota. The 2,000-minute budget and the 2× Windows rate apply
-  only if it becomes private again.
-- **Example of the cost if the repository were private.** The Windows job length is not measured yet. Assuming 30 to
-  45 minutes (Alire toolchain install, build of `common` and `cli`, ingress tests, small e2e), one run bills 60 to 90
-  minutes at the 2× rate. A weekly run is then about 260 to 390 minutes a month, 13–20 % of the 2,000-minute budget,
-  plus a few runs on `main` pushes during U3w.
+  stays public, a GitHub-hosted Windows job costs nothing.
+- **If the repository became private again.** GitHub now expresses the included usage as a compute allowance that
+  per-minute rates draw from. The current standard rates are $0.010 per minute for Windows 2-core and $0.006 for
+  Linux 2-core (<https://docs.github.com/en/billing/reference/actions-runner-pricing>, read 2026-12-01). The cost
+  would then have to be computed from the account's allowance at that time, those rates, and a measured Windows job
+  length (not measured yet). This plan gives no figure, because none can be sourced today.
 - **Options.**
   - (a) **GitHub-hosted `windows-latest`, triggered on push to `main` with a paths filter on the ingress units, a
-    weekly schedule, and manual dispatch.** Free while public; bounded as above if private. No machine to maintain.
+    weekly schedule, and manual dispatch.** Free while public. If private, it is the trigger set with the fewest runs.
+    No machine to maintain.
     Reversible: changing the triggers is a one-line edit. Manual dispatch stays human-only (AGENTS.md: `gh workflow
     run`).
-  - (b) GitHub-hosted `windows-latest` on every pull request and every push. Free while public; it would consume the
-    budget quickly if private. It catches a Windows regression before merge, at the price of longer CI wall-clock time
+  - (b) GitHub-hosted `windows-latest` on every pull request and every push. Free while public. If private, it is
+    the trigger set with the most runs. It catches a Windows regression before merge, at the price of longer CI wall-clock time
     on every pull request.
   - (c) A self-hosted Windows runner (for example on the Windows side of the pc-amd tower). Free in minutes, but you
     maintain the machine and its toolchain. Not verified here: on a public repository a self-hosted runner can be
     reached by workflow runs from fork pull requests unless they are restricted, which is a security exposure to
     weigh.
-- **Recommendation:** (a). It is free today, stays within budget if the repository turns private, and needs no machine.
+- **Recommendation:** (a). It is free today, needs no machine, and if the repository turns private it keeps the
+  number of billed runs smallest (cost then computed from GitHub's pricing).
 - **Without an answer:** (a) is planned in CI-W; nothing runs until the job is merged.
