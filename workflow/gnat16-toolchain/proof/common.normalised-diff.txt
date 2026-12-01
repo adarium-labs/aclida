@@ -1,0 +1,17 @@
+crate=common old=26 new=26
+raw   : NEW=26 FIXED=26
+norm  : NEW=0 FIXED=0
+core  : NEW=0 FIXED=0
+--- normalised NEW (multiset surplus in new):
+--- normalised FIXED (multiset surplus in old):
+--- core-only NEW (ignores [possible fix] hint):
+--- core-only FIXED (ignores [possible fix] hint):
+--- raw gate (gmake prove-diff, 2026-12-01, GNATprove 16.1.0, STRING_TYPE=standard)
+prove_diff: common: 26 finding(s) now (0 error(s), 26 unproved check(s)), 26 in the baseline
+prove_diff: common: FAIL — 26 NEW finding(s) (raw text only; all carry the suffix below)
+prove_diff: common: FIXED — 26 finding(s) no longer reported (raw text only)
+gmake prove-diff exit: 2 (make wrapper of prove_diff.sh exit 1)
+--- normalisation applied (tools/prove_findings.sh positions erased; then):
+  strip  " [provers reached step limit before completing the proof]"           (25 lines)
+  strip  " [provers reached step and memory limit before completing the proof]" (1 line)
+  pattern used: " \[provers reached [^\]]*\]$" (trailing, repeated)
