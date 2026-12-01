@@ -64,7 +64,7 @@ msgctxt "annotation"
 msgid "({0} to {1} values)"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:1171 src/aclida-cli-help-renderer.adb:361
+#: src/aclida-cli-help-builder.adb:1173 src/aclida-cli-help-renderer.adb:361
 msgctxt "annotation"
 msgid "({0})"
 msgstr ""
@@ -89,7 +89,7 @@ msgctxt "annotation"
 msgid "Allowed: {0}"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:1165
+#: src/aclida-cli-help-builder.adb:1167
 msgctxt "annotation"
 msgid "DEPRECATED"
 msgstr ""
@@ -134,7 +134,7 @@ msgctxt "annotation"
 msgid "{0}, {1}"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:1357
+#: src/aclida-cli-help-builder.adb:1359
 msgctxt "app-text"
 msgid "Options"
 msgstr ""
@@ -144,7 +144,7 @@ msgctxt "builtin-description"
 msgid "Display help for this command"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:710
+#: src/aclida-cli-help-builder.adb:712
 msgctxt "builtin-description"
 msgid "Display this help message and exit"
 msgstr ""
@@ -154,7 +154,7 @@ msgctxt "builtin-description"
 msgid "Display version information"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:713
+#: src/aclida-cli-help-builder.adb:715
 msgctxt "builtin-description"
 msgid "Display version information and exit"
 msgstr ""
@@ -758,7 +758,7 @@ msgctxt "error"
 msgid "value '{0}' is not of the type '{1}'"
 msgstr ""
 
-#: src/aclida-cli-completion-shells-registry.adb:331 src/aclida-cli-types-constrained-booleans.adb:22 src/aclida-cli-types-constrained-enumerations.adb:1000 src/aclida-cli-types-constrained-strings.adb:369
+#: src/aclida-cli-completion-shells-registry.adb:331 src/aclida-cli-types-constrained-booleans.adb:27 src/aclida-cli-types-constrained-enumerations-boolean_forms.adb:237 src/aclida-cli-types-constrained-enumerations.adb:1107 src/aclida-cli-types-constrained-strings.adb:369
 msgctxt "error"
 msgid "value '{0}' is not one of the allowed values: {1}"
 msgstr ""
@@ -842,12 +842,12 @@ msgctxt "error"
 msgid "{0} when {1}"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:1035
+#: src/aclida-cli-help-builder.adb:1037
 msgctxt "header-label"
 msgid "authors:"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:1013
+#: src/aclida-cli-help-builder.adb:1015
 msgctxt "header-label"
 msgid "version:"
 msgstr ""
@@ -1108,42 +1108,42 @@ msgctxt "note"
 msgid "{0}: {1}"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:942
+#: src/aclida-cli-help-builder.adb:944
 msgctxt "section-title"
 msgid "Arguments:"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:1283
+#: src/aclida-cli-help-builder.adb:1285
 msgctxt "section-title"
 msgid "Commands:"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:1431
+#: src/aclida-cli-help-builder.adb:1433
 msgctxt "section-title"
 msgid "Environment variables:"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:1226
+#: src/aclida-cli-help-builder.adb:1228
 msgctxt "section-title"
 msgid "Examples:"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:1486
+#: src/aclida-cli-help-builder.adb:1488
 msgctxt "section-title"
 msgid "Exit status:"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:897
+#: src/aclida-cli-help-builder.adb:899
 msgctxt "section-title"
 msgid "Inherited Options:"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:791
+#: src/aclida-cli-help-builder.adb:793
 msgctxt "section-title"
 msgid "Options:"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:1523
+#: src/aclida-cli-help-builder.adb:1525
 msgctxt "section-title"
 msgid "Topics:"
 msgstr ""
@@ -1178,17 +1178,17 @@ msgctxt "suggestion"
 msgid "similar names exist: {0}"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:1062
+#: src/aclida-cli-help-builder.adb:1064
 msgctxt "usage-prefix"
 msgid "Usage:"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:1082
+#: src/aclida-cli-help-builder.adb:1084
 msgctxt "usage-tag"
 msgid "[COMMAND]"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:1073
+#: src/aclida-cli-help-builder.adb:1075
 msgctxt "usage-tag"
 msgid "[OPTIONS]"
 msgstr ""
@@ -1223,27 +1223,27 @@ msgstr[1] ""
 #  Application-catalogue call sites (no msgid emitted: IR-carried
 #  pass-through strings; see docs/tech-specs/i18n.md section 4
 #  addendum, FUNC-I18N-006):
-#  #: src/aclida-cli-help-builder.adb:682
-#  #: src/aclida-cli-help-builder.adb:735
+#  #: src/aclida-cli-help-builder.adb:684
 #  #: src/aclida-cli-help-builder.adb:737
-#  #: src/aclida-cli-help-builder.adb:747
-#  #: src/aclida-cli-help-builder.adb:873
-#  #: src/aclida-cli-help-builder.adb:919
-#  #: src/aclida-cli-help-builder.adb:993
-#  #: src/aclida-cli-help-builder.adb:1153
-#  #: src/aclida-cli-help-builder.adb:1158
-#  #: src/aclida-cli-help-builder.adb:1167
-#  #: src/aclida-cli-help-builder.adb:1218
-#  #: src/aclida-cli-help-builder.adb:1250
-#  #: src/aclida-cli-help-builder.adb:1253
-#  #: src/aclida-cli-help-builder.adb:1262
-#  #: src/aclida-cli-help-builder.adb:1270
-#  #: src/aclida-cli-help-builder.adb:1293
-#  #: src/aclida-cli-help-builder.adb:1401
-#  #: src/aclida-cli-help-builder.adb:1404
-#  #: src/aclida-cli-help-builder.adb:1411
-#  #: src/aclida-cli-help-builder.adb:1479
-#  #: src/aclida-cli-help-builder.adb:1510
+#  #: src/aclida-cli-help-builder.adb:739
+#  #: src/aclida-cli-help-builder.adb:749
+#  #: src/aclida-cli-help-builder.adb:875
+#  #: src/aclida-cli-help-builder.adb:921
+#  #: src/aclida-cli-help-builder.adb:995
+#  #: src/aclida-cli-help-builder.adb:1155
+#  #: src/aclida-cli-help-builder.adb:1160
+#  #: src/aclida-cli-help-builder.adb:1169
+#  #: src/aclida-cli-help-builder.adb:1220
+#  #: src/aclida-cli-help-builder.adb:1252
+#  #: src/aclida-cli-help-builder.adb:1255
+#  #: src/aclida-cli-help-builder.adb:1264
+#  #: src/aclida-cli-help-builder.adb:1272
+#  #: src/aclida-cli-help-builder.adb:1295
+#  #: src/aclida-cli-help-builder.adb:1403
+#  #: src/aclida-cli-help-builder.adb:1406
+#  #: src/aclida-cli-help-builder.adb:1413
+#  #: src/aclida-cli-help-builder.adb:1481
+#  #: src/aclida-cli-help-builder.adb:1512
 #  #: src/aclida-cli-help-list_layout.adb:223
 #  #: src/aclida-cli-help-list_layout.adb:234
 #  #: src/aclida-cli-help-list_layout.adb:235
