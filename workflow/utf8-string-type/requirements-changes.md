@@ -23,19 +23,38 @@ Base `8214bf34`. Line numbers are those of the base. The scan commands are in §
     maximal ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4`
   - **D-D (conversion removed):** `amended (human decision 2026-12-01, utf8-string-type D1/D2): the String_Type to
     UTF-8 conversion is the identity and is removed; ADR-0045 § 5`
+- **Answers of 2026-12-01** (`workflow/utf8-string-type/questions.md`, A1–A9). When a change follows an answer, its
+  `meta.decision` appends that answer's decision text after the D-text, separated by `; `. These are the texts used
+  below:
+  - **A2:** `utf8-string-type A2 2026-12-01: anystrings Unicode helpers copied into libs/common with tables at the
+    latest released Unicode version (18.0.0), the same version as umwi`
+  - **A3:** `utf8-string-type A3 2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide environment),
+    raw octets in WTF-8, UTF-16 return path for wide Windows calls`
+  - **A5:** `utf8-string-type A5 2026-12-01: raw octets for argv and environment-sourced values; Aclida reads HOME and
+    XDG_* raw`
+  - **A6:** `utf8-string-type A6 2026-12-01: CONOPS leaf 3.5 added under Values; backend clauses removed from 5.2 and
+    7.2`
+
+  Example, a full `meta.decision` for the new Windows LLR: `synthesized (human decision 2026-12-01, utf8-string-type
+  D3): text value with one U+FFFD per maximal ill-formed subpart, plus the exact native octets through Get_Raw_Value;
+  ADR-0045 § 4; utf8-string-type A3 2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide
+  environment), raw octets in WTF-8, UTF-16 return path for wide Windows calls`.
 - **Human-only parts** (AGENTS.md § Global rules): extending or changing `requirements/conops.md`, `gmake signoff`,
   `requirements/signoffs.yaml`. The CONOPS rows of § 2 are proposals for the human to apply and re-sign. The lot
   `hlr` must not invent a CONOPS leaf (AGENTS.md § Feature workflow).
 - Code points stay the user-visible unit (KI-046): the rows marked CP need **no** change of meaning, only a check that
   the wording does not say "characters" where octets are now `'Length`.
 
-## 2. CONOPS (human applies, then re-signs)
+## 2. CONOPS (human applies, then re-signs) — accepted, A6
+
+Final wording per A6, following A3 (lossless Windows ingress) and A5 (environment values
+included).
 
 | Leaf | Where | Current text (strings part) | Proposed change |
 |---|---|---|---|
 | 5.2 ◆ | `requirements/conops.md:151-154` | "…Unicode-aware (display width, grapheme clusters, East-Asian width) and never corrupt non-Latin content, **on every supported string backend**. — *ADR-0006, ADR-0019; external `umwi`*" | Drop "on every supported string backend". Traces: ADR-0006 → ADR-0045. Proposed: "…and never corrupt non-Latin content. — *ADR-0045, ADR-0019; external `umwi`*" |
-| 7.2 ◆ | `requirements/conops.md:183-192` (clause at `:188-189`) | "…builds and behaves identically on Linux, macOS and Windows **and on each supported string backend**, and identical declarations, inputs and environment yield byte-identical output. — *…ADR-0005, ADR-0006, ADR-0024, ADR-0025; backend-portability policy (AGENTS.md); former VIS-003*" | Drop the backend clause and the "backend-portability policy" trace. Add: "…on Linux, macOS and Windows, and exchanges every text with the embedder as UTF-8…". Traces: ADR-0006 → ADR-0045. Keep the Windows clause, but see new leaf 3.5 for the raw-octets asymmetry |
-| new 3.5 ◆ (proposal, under § 3 Values) | after `requirements/conops.md:129` | — | "**3.5 ◆** Text crosses the framework's interface as well-formed UTF-8 whose validity the embedder's code proves. A command-line value **[and an environment-variable value — only if Q-R2 (a)]** that is not well-formed UTF-8 reaches the handler both as text, in which each maximal ill-formed subpart is replaced by one U+FFFD, and, for each occurrence, as the exact octets supplied **[Windows: the octets the Ada run-time produced, if ADR-0045 Q3 (a) is approved as an exception]**. — *ADR-0045; clap `get_raw`*". The bracketed parts are kept or dropped according to the answers. The verification mechanism belongs to the LLRs (§ 4.5). Parent of the new HLR statements of § 3.2 |
+| 7.2 ◆ | `requirements/conops.md:183-192` (clause at `:188-189`) | "…builds and behaves identically on Linux, macOS and Windows **and on each supported string backend**, and identical declarations, inputs and environment yield byte-identical output. — *…ADR-0005, ADR-0006, ADR-0024, ADR-0025; backend-portability policy (AGENTS.md); former VIS-003*" | Drop the backend clause and the "backend-portability policy" trace. Final: "…builds and behaves identically on Linux, macOS and Windows, exchanges every text with the embedder as UTF-8, and identical declarations, inputs and environment yield byte-identical output. — *…ADR-0005, ADR-0045, ADR-0024, ADR-0025; former VIS-003*" (A6) |
+| new 3.5 ◆ (under § 3 Values, A6) | after `requirements/conops.md:129` | — | Final: "**3.5 ◆** Text crosses the framework's interface as well-formed UTF-8 whose validity the embedder's code proves. A command-line or environment-variable value that is not well-formed in the platform's native encoding reaches the handler both as text, in which each maximal ill-formed subpart is replaced by one U+FFFD, and, for each occurrence, as the native value without loss (its exact octets, or on Windows the WTF-8 form of its UTF-16 code units). — *ADR-0045; clap `get_raw`*". The verification mechanism belongs to the LLRs (§ 4.5). Parent of the new HLR statements of § 3.2 |
 | 1.3 ◆ | `requirements/conops.md:71-75` (`:73` "locale and encoding") | Terminal environment observed, including encoding | **No change** (the terminal encoding is not the API representation). Listed because the scan hits it |
 
 ## 3. HLR
@@ -58,8 +77,8 @@ Base `8214bf34`. Line numbers are those of the base. The scan commands are in §
 
 | Proposed id | File | Text (EARS) | meta.decision |
 |---|---|---|---|
-| `hlr_2_cli_parsing.<next>` | `requirements/hlr/hlr_2_cli_parsing.yaml` | "When a command-line value is not valid UTF-8, the framework shall deliver it to the handler as UTF-8 text in which each maximal ill-formed subpart is replaced by one U+FFFD, and shall also deliver the exact octets received." | `synthesized (human decision 2026-12-01, utf8-string-type D3): …` (D-C) |
-| `hlr_6_cli_env_config.<next>` (only if Q-R2 (a)) | `requirements/hlr/hlr_6_cli_env_config.yaml` | Same statement for environment-variable values. Under Q-R2 (b), a statement that environment values reach the handler as U+FFFD-replaced text and that their raw value is that text | D-C, plus the Q-R2 answer |
+| `hlr_2_cli_parsing.<next>` | `requirements/hlr/hlr_2_cli_parsing.yaml` | "When a command-line value is not well formed in the platform's native encoding, the framework shall deliver it to the handler as UTF-8 text in which each maximal ill-formed subpart is replaced by one U+FFFD, and shall also deliver the native value without loss (the exact octets, or on Windows the WTF-8 form of its UTF-16 code units)." | D-C; A3 |
+| `hlr_6_cli_env_config.<next>` | `requirements/hlr/hlr_6_cli_env_config.yaml` | The same statement for environment-variable values, including the values the framework reads for its own use (`HOME`, `XDG_*`) | D-C; A5; A3 |
 | `hlr_13_nfr.<next>` | `requirements/hlr/hlr_13_nfr.yaml` | "The framework shall accept and return text only as `UTF_8_String`, a `String` subtype whose UTF-8 validity predicate is provable by GNATprove at the caller for a string literal." | `synthesized (human decision 2026-12-01, utf8-string-type D2): …` (D-B) |
 
 ## 4. LLR
@@ -134,13 +153,16 @@ meaning; the implementation counts with `Aclida.UTF_8` (or SPARKlib `Code_Point_
 
 | Proposed id | File | Statement (summary) | Verification |
 |---|---|---|---|
-| `llr_8_parse.<n1>` | `llr_8_parse.yaml` | Argv ingress: each process argument is replaced by Algorithm R (Unicode 15.1 § 3.9, one U+FFFD per maximal ill-formed subpart) before tokenization. An injected `Run (Root, Argv)` vector takes the same path | test: invalid octets `C3 28`, `E0 80 80`, `F4 90 80 80`, `ED A0 80`, truncated `E2 82` → expected U+FFFD counts (the Unicode 15.1 Table 3-8 example) |
+| `llr_8_parse.<n1>` | `llr_8_parse.yaml` | Argv ingress (POSIX): each process argument is replaced by Algorithm R (Unicode Standard § 3.9, one U+FFFD per maximal ill-formed subpart) before tokenization. An injected `Run (Root, Argv)` vector takes the same path | test: invalid octets `C3 28`, `E0 80 80`, `F4 90 80 80`, `ED A0 80`, truncated `E2 82` → expected U+FFFD counts (the Unicode Standard Table 3-8 example) |
 | `llr_8_parse.<n2>` | `llr_8_parse.yaml` | Raw octets: for each value the framework retains the octets received; `Get_Raw_Value` / `Get_Raw_Value_At` return them with `'First = 1`; a value whose octets were valid returns the same octets as the text getter | test: `caf\xE9.txt` → text `63 61 66 EF BF BD 2E 74 78 74`, raw `63 61 66 E9 2E 74 78 74`; e2e: opening a Latin-1 file name passed on argv |
-| `llr_8_parse.<n3>` | `llr_8_parse.yaml` | Windows, under ADR-0045 Q3 (a): the raw octets are those produced by the Ada run-time from the UTF-16 command line, so an unpaired surrogate arrives as `EF BF BD` (approved exception). Under Q3 (b): the lossless ingress statement instead | Windows smoke test (manual until a Windows runner exists) |
-| `llr_17_env.<n>` | `llr_17_env.yaml` | Environment values: same replacement as argv; raw retention only if Q-R2 (a), otherwise the raw value is the text | test with `ACLIDA_X=$'\xff'` |
+| `llr_8_parse.<n3>` | `llr_8_parse.yaml` | Windows argv: the framework reads the command line with `GetCommandLineW` and splits it with the Microsoft C run-time rules (backslashes literal except before `"`; 2n backslashes + `"` → n backslashes and a delimiter, 2n+1 → n backslashes and a literal `"`; quotes group; program-name rule). For every well-formed command line, the split equals the one `Ada.Command_Line` gives with the same GNAT run-time (D-C; A3) | Windows: differential test over a fixed vector set (quotes, backslashes, `""`, empty arguments, non-BMP, `*.txt`) against `Ada.Command_Line`; the splitter is proved (pure SPARK) |
+| `llr_8_parse.<n4>` | `llr_8_parse.yaml` | Windows raw and text: the raw value is the WTF-8 form of the argument's UTF-16 code units (an unpaired surrogate `D800` → `ED A0 80`); the text is the UTF-16 value decoded with one U+FFFD per unpaired surrogate (D-C; A3) | AUnit on every host (pure functions); Windows e2e: a child started with `CreateProcessW` and an unpaired surrogate gets raw `ED A0 80` and text `EF BF BD` |
+| `llr_8_parse.<n5>` | `llr_8_parse.yaml` | Return path: `Aclida.UTF_8.WTF_8.To_UTF_16 (Raw)` (pre `Is_WTF_8 (Raw)`) returns the UTF-16 code units the raw value came from; `To_UTF_16` composed with the ingress encoder is the identity (D-C; A3) | proof of the round-trip postcondition; AUnit |
+| `llr_17_env.<n>` | `llr_17_env.yaml` | Environment values: same text and raw treatment as argv on every platform (POSIX: exact octets; Windows: `GetEnvironmentVariableW` / `GetEnvironmentStringsW`, WTF-8); the framework's own reads of `HOME` and `XDG_*` build paths from the raw octets (D-C; A5; A3) | test with `ACLIDA_X=$'\xff'` (POSIX) and an unpaired surrogate value (Windows); completion install under a non-UTF-8 `HOME` (POSIX) |
 | `llr_39_nfr.<n1>` | `llr_39_nfr.yaml` | `Aclida.UTF_8.Is_Well_Formed` is an expression function visible in the spec, equal to SPARKlib's `Is_Valid_UTF_8` (proved lemma); a client call with an ASCII literal, a non-ASCII literal and a 200-octet literal proves with 0 unproved check at `--level=2` (D-B) | `gmake prove-unit` on a client example unit |
 | `llr_39_nfr.<n2>` | `llr_39_nfr.yaml` | Stored text satisfies a type invariant of well-formedness; every getter returning `UTF_8_String` has `Result'First = 1` (D-B) | proof (flow + prove-diff) |
-| `llr_39_nfr.2` (no text change) | `llr_39_nfr.yaml:39-50` | "admitting a third-party crate only when a recorded architecture decision requires it" (names no crate) | No change to the text. ADR-0045 is the recorded decision that drops anystrings and admits the vendored SPARKlib units (study Q1); the review evidence (per-crate manifests) changes |
+| `llr_39_nfr.<n3>` | `llr_39_nfr.yaml` | The Unicode data used by the framework (case mapping tables in `libs/common`, width and grapheme tables of umwi) come from the same UCD version, 18.0.0, recorded in `Aclida.UTF_8.UNICODE_VERSION` (A2) | test comparing the constant with the version recorded for the umwi pin; review of the generator inputs |
+| `llr_39_nfr.2` (no text change) | `llr_39_nfr.yaml:39-50` | "admitting a third-party crate only when a recorded architecture decision requires it" (names no crate) | No change to the text. ADR-0045 is the recorded decision that drops anystrings and admits the vendored SPARKlib units (A1); the review evidence (per-crate manifests) changes |
 
 ## 5. CI, gates, tooling (changes, with locations)
 
@@ -171,6 +193,7 @@ Inventory of 2026-12-01 (explorer scan, spot-checked: `ci.yml:703-710`, `:982-99
 | Test dirs | `libs/cli/tests/{obj,bin}/<backend>[/<enc>]`, `libs/*/{obj,lib}/<backend>`, examples `obj/<backend>` (generated, not in git) | Disappear with the `.gpr` change |
 | e2e scenario | `libs/cli/examples/env_mapping/tests/env_mapping.md:172` ("16 bytes on standard, 8 UTF-16 units on wide_string") | Rewrite to the octet count only |
 | Project docs | `AGENTS.md:25-27`, `:36`, `:56`, `:86`, `:114`, `:119`, `:126-133` (§ Backend portability), `:169-171`, `:249`; `docs/AGENTS.md:20`; `CONTRIBUTING.md:48-50`, `:73-74`, `:82-83`, `:103`, `:128-130`, `:161`, `:204`; `README.md:242`; `.opencode/ada-lessons-learned.md:18-97` (§ String Types) and `:159-165`, `:199-216`, `:286`, `:313-318`, `:339-347`, `:373-376`; `engine/workflow/README.md:43` and `tasks/{implementation,validate,architecture,test-generation,ads,llr}.md`; `.claude/commands/dev.md:123`, `:158`, `.claude/agents/implementation.md:11`, `.opencode/commands/dev.md:122`, `:157`, `.opencode/agents/implementation.md:26`; `.github/pull_request_template.md:25-26`, `.github/ISSUE_TEMPLATE/bug_report.md:32`; `docs/guide/how-to/run-ci-locally.md:4`, `:156-182`, `docs/guide/reference/ci-caching.md` | Replace the backend rules by the UTF-8 rules (ADR-0045). The guide pages are Diátaxis how-to/reference (lot U7) |
+| Windows job (new, A3) | `.github/workflows/ci.yml` (new job) or a self-hosted runner | A Windows job for the ingress tests and the Windows e2e; trigger and runner per `migration-plan.md` Q-W1 |
 | Known issues | `docs/known-issues.md`: KI-001 (`:35`, vss ICE), KI-004 (`:286`, wide backends), KI-037 (`:336`, vss stack), KI-046 (`:928`, uxstring quadratic), KI-051 (`:1206`, vss heap clause) | Close KI-001, KI-004, KI-037 and KI-046 as "obsolete: backend removed (ADR-0045)"; amend the KI-051 vss clause |
 
 ## 6. 1.0.0 criterion (road plan) — proposed wording
@@ -186,7 +209,7 @@ orchestrator):
 > There is no 0.1.0. **1.0.0** ships when `libs/cli` is formally proved: 0 unproved check on all `SPARK_Mode => On`
 > code, and `Off` boundaries reduced to the unavoidable (I/O, calls into user code, the run-time `Unbounded_String`
 > contracts behind the private text storage, umwi), each justified in `docs/proof/boundaries.md`. The CLI suite and
-> the e2e scenarios pass. Text is one UTF-8 representation (`UTF_8_String`, ADR-0045); a client call of the public
+> the e2e scenarios pass, and the Windows ingress tests pass on a Windows host (A3). Text is one UTF-8 representation (`UTF_8_String`, ADR-0045); a client call of the public
 > API with string literals proves with 0 unproved check. (Human decision 2026-12-01, utf8-string-type D1, replacing
 > the backend table and the Q2-bis proof runs; the reserve of 2026-11-28 was exercised.)
 
@@ -207,44 +230,12 @@ lots" (`:109-112`, vss legality) and mark the "anystring pin bump" item (`:102-1
 - Judged not affected: "shell backend" hits (`hlr_7_cli_shell`, most of `llr_20_shell`, `llr_1_cmd_backlog.5`),
   plain "byte-identical" statements, `llr_16_i18n.2` (`fr_FR.UTF-8` locale suffix).
 
-## 8. Open questions for the human
+## 8. Answers recorded 2026-12-01
 
-### Q-R1. Do you accept the CONOPS changes of § 2 (wording of 5.2 and 7.2, new leaf 3.5)?
+- **Q-R1** (CONOPS changes of § 2): answered **A6** — "Q-R1 = (a) apply CONOPS changes as proposed (leaf 3.5 under
+  Values; backend clauses removed from 5.2/7.2); wording follows Q3=(b) (no Windows exception needed) and Q5=(a)."
+  § 2 holds the final wording.
+- **Q-R2** (environment raw octets; same question as ADR-0045 Q5): answered **A5** — "Q5 = (a) raw octets for argv
+  AND environment-sourced values; Aclida reads HOME/XDG_* raw." § 3.2 and § 4.5 apply it.
 
-- **Context.** Aclida (Ada 2022/SPARK command-line framework) is replacing its five build-time string backends with
-  one UTF-8 type (lot `utf8-string-type`; decided by you on 2026-12-01). CONOPS is human-only. Two leaves promise
-  identical behaviour "on every supported string backend" (5.2 and 7.2), and no leaf covers what a program receives
-  for a command-line argument that is not UTF-8.
-- **Example.** Today, `prog caf$'\xe9'.txt` gives the handler `caf�.txt` and nothing else. After the change, the
-  handler also gets the original octets `63 61 66 E9 2E 74 78 74` through `Get_Raw_Value`. That is a new
-  user-visible behaviour, so it needs a CONOPS leaf before any HLR can trace to it.
-- **Options.**
-  - (a) **Apply § 2 as proposed**: drop the backend clauses, add leaf 3.5, then re-sign the digest.
-  - (b) Reword 3.5, e.g. put it under § 7 Trust Basis instead of § 3 Values.
-  - (c) Fold the raw-octets promise into 7.2.
-  - Cost: one editing session and `gmake signoff`. Reversible pre-1.0.
-- **Recommendation:** (a).
-- **Without an answer:** the requirement lot (U-R) cannot add the new HLR statements. The backend-clause removals of
-  § 3–§ 4 can still be prepared; they trace to existing leaves.
-
-### Q-R2. Does 1.0.0 also guarantee recovery of the raw octets of environment-variable values, not only of argv? (same question as ADR-0045 Q5 and study Q5)
-
-- **Context.** Aclida (Ada 2022/SPARK command-line framework) is replacing its five build-time string backends with
-  one UTF-8 type (lot `utf8-string-type`). On 2026-12-01 you decided that a command-line value which is not valid
-  UTF-8 reaches the handler as U+FFFD-replaced text **and** as the exact native bytes. That decision names argv
-  only. The proposed CONOPS leaf 3.5 (§ 2) would extend it to environment variables.
-- **Current behaviour.** Environment values take the same U+FFFD replacement as argv. On Unix,
-  `ACLIDA_CONFIG=$'/tmp/caf\xe9'` reaches the handler as `/tmp/caf�`, with no way back to the file name. Aclida
-  itself reads `HOME` and `XDG_*` to install completion scripts. On Windows, how the run-time converts environment
-  values is not verified.
-- **Options.**
-  - (a) **Argv and environment values.** `Get_Raw_Value` returns the octets of whichever source supplied the value,
-    and Aclida's own path reads use raw octets. Leaf 3.5 keeps its environment clause, and the new HLR in
-    `hlr_6_cli_env_config` is added. Cost: about half a day in migration lot U3, because the per-value raw copy
-    already exists for argv. On Windows, the same exception as for argv applies (ADR-0045 Q3).
-  - (b) Argv only. For an environment-sourced value, the raw getter returns the text. Leaf 3.5 drops the environment
-    clause. Simplest, but a path held in an environment variable can stay unrecoverable.
-  - Reversible before 1.0.0. After 1.0.0, a change alters `Get_Raw_Value` results.
-- **Recommendation:** (a). Paths in environment variables are as common as on the command line, and clap keeps raw
-  values for every argument whatever its source.
-- **Without an answer:** (b), the literal scope of your decision. This is the same question as ADR-0045 Q5.
+Verbatim record: `workflow/utf8-string-type/questions.md`. No requirement question is open.
