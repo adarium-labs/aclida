@@ -19,6 +19,13 @@
 #              (untracked files are kept on purpose: obj/, lib/, bin/, .proof-cache/ and the
 #              alire state survive for incremental builds). Missing alire.lock files are copied
 #              from the shared clone; .proof-cache is seeded with cp -a when absent.
+#              The whole host preparation holds flock on /tmp/aclida-shared-clone.lock
+#              (REMOTE_GATE_SHARED_LOCK; waits REMOTE_GATE_LOCK_WAIT seconds, then exit 3).
+#              Per slug, the run takes a reservation ~/remote-gate/<slug>/.owner (run id, commit).
+#              A second run on the same slug is refused (exit 3, nothing touched) while the
+#              owner heartbeats within REMOTE_GATE_RESERVE_TTL seconds (default 600). --resume on
+#              the same commit takes the reservation over. It is released at the end of a run
+#              that reaches its report; a run lost by SSH expires after the TTL.
 #   3. steps   each step is launched DETACHED on the host (setsid; pid in <step>.pid). It writes
 #              ~/remote-gate/<slug>/<step>.log, then .meta (start, end, head), then .rc (exit
 #              code). This script polls the .rc every REMOTE_GATE_POLL_SECONDS (default 20).
@@ -67,6 +74,11 @@
 #   REMOTE_GATE_SSH              ssh executable (default: ssh; a path without spaces)
 #   REMOTE_GATE_POLL_SECONDS     poll interval in seconds (default: 20)
 #   REMOTE_GATE_MAX_POLL_FAILS   consecutive ssh failures tolerated while polling (default: 30)
+#   REMOTE_GATE_SHARED_LOCK      host lock for the shared-clone preparation (default:
+#                                /tmp/aclida-shared-clone.lock)
+#   REMOTE_GATE_LOCK_WAIT        seconds to wait for that lock (default: 300)
+#   REMOTE_GATE_RESERVE_TTL      seconds without a heartbeat before a slug reservation expires
+#                                (default: 600; keep it above the poll interval)
 #   REMOTE_GATE_HEAVY_LOCK       lock file on the host for heavy steps (default:
 #                                /tmp/aclida-heavy.lock, shared with the other heavy jobs)
 #   REMOTE_GATE_STEP_TABLE       TEST ONLY: a file of lines name|heavy|ARGNAME|command that
@@ -85,6 +97,9 @@ SHARED_NAME=aclida-next
 SSH_BIN=${REMOTE_GATE_SSH:-ssh}
 POLL_SECONDS=${REMOTE_GATE_POLL_SECONDS:-20}
 MAX_POLL_FAILS=${REMOTE_GATE_MAX_POLL_FAILS:-30}
+SHARED_LOCK=${REMOTE_GATE_SHARED_LOCK:-/tmp/aclida-shared-clone.lock}
+LOCK_WAIT=${REMOTE_GATE_LOCK_WAIT:-300}
+RESERVE_TTL=${REMOTE_GATE_RESERVE_TTL:-600}
 SSH_OPTS=(-o BatchMode=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=6)
 # The remote shell expands $HOME and $PATH, so the single quotes are intended.
 # shellcheck disable=SC2016
@@ -202,9 +217,11 @@ EOF
 
 # State of one step, read on the host: "running", "lost", or "done <rc> <head> <start> <end>".
 state_script() { # $1: step
-   printf 'STEP=%q\nSLUG=%q\n' "$1" "$SLUG"
+   printf 'STEP=%q\nSLUG=%q\nRUN_ID=%q\n' "$1" "$SLUG" "$RUN_ID"
    cat <<'EOF'
 D="$HOME/remote-gate/$SLUG"
+# heartbeat: keep this run's reservation alive while it polls
+if grep -qx "run=$RUN_ID" "$D/.owner" 2>/dev/null; then touch "$D/.owner"; fi
 if [ -f "$D/$STEP.rc" ]; then
   # sed fails when .meta is missing; the empty fields then make the result not match the commit.
   head=$(sed -n 's/^head=//p' "$D/$STEP.meta" 2>/dev/null)
@@ -264,10 +281,20 @@ echo "$!" > "$D/$STEP.pid"
 EOF
 }
 
+# Releases this run's reservation of the slug (only if it still holds it).
+release_script() {
+   printf 'SLUG=%q\nRUN_ID=%q\n' "$SLUG" "$RUN_ID"
+   cat <<'EOF'
+D="$HOME/remote-gate/$SLUG"
+if grep -qx "run=$RUN_ID" "$D/.owner" 2>/dev/null; then rm -f "$D/.owner"; fi
+EOF
+}
+
 # Host preparation: shared clone ff, sibling pins, worktree, lock files, cache seed.
 prepare_script() {
    local i
-   printf 'SHA=%q\nMAIN_SHA=%q\nBRANCH=%q\nSLUG=%q\nRESUME=%q\n' "$SHA" "$MAIN_SHA" "$BRANCH" "$SLUG" "$RESUME"
+   printf 'SHA=%q\nMAIN_SHA=%q\nBRANCH=%q\nSLUG=%q\nRESUME=%q\nRUN_ID=%q\nLOCK_FILE=%q\nLOCK_WAIT=%q\nRESERVE_TTL=%q\n' \
+      "$SHA" "$MAIN_SHA" "$BRANCH" "$SLUG" "$RESUME" "$RUN_ID" "$SHARED_LOCK" "$LOCK_WAIT" "$RESERVE_TTL"
    printf 'steps=('; printf ' %q' "${REQ_NAMES[@]}"; printf ' )\n'
    printf 'pins=('
    for i in "${!PIN_NAMES[@]}"; do printf ' %q' "${PIN_NAMES[$i]} ${PIN_SHAS[$i]}"; done
@@ -280,6 +307,28 @@ WT="$HOME/workspaces/aclida-$SLUG"
 STATE="$HOME/remote-gate/$SLUG"
 
 [ -d "$SHARED/.git" ] || die "shared clone missing: $SHARED (see AGENTS.md, Remote hosts)"
+
+# Serialise the whole preparation: git on the shared clone is not safe under concurrent
+# runs (index and ref locks), and the reservation check below must not race another run.
+mkdir -p "$STATE"
+exec 9>"$LOCK_FILE" || die "cannot open $LOCK_FILE"
+flock -w "$LOCK_WAIT" 9 || die "shared clone busy: $LOCK_FILE held for ${LOCK_WAIT}s by another gate run on this host"
+
+# Reservation of the slug: refuse while another run holds it live (heartbeat within TTL).
+OWNER="$STATE/.owner"
+if [ -f "$OWNER" ]; then
+  o_run=$(sed -n 's/^run=//p' "$OWNER")
+  o_sha=$(sed -n 's/^sha=//p' "$OWNER")
+  mtime=$(stat -c %Y "$OWNER" 2>/dev/null) || mtime=0
+  age=$(( $(date +%s) - mtime ))
+  if [ "$age" -lt "$RESERVE_TTL" ] && [ "$o_run" != "$RUN_ID" ]; then
+    if [ "$RESUME" = 1 ] && [ "$o_sha" = "$SHA" ]; then
+      echo "remote-gate: taking over the reservation of run $o_run (same commit, --resume)"
+    else
+      die "slug $SLUG is busy: run $o_run holds it for ${o_sha:0:12} (last heartbeat ${age}s ago, expires after ${RESERVE_TTL}s); wait for that run, or rerun with --resume on the same commit"
+    fi
+  fi
+fi
 
 # 1. shared clone to main: never checked out, never reset
 if head_ref=$(git -C "$SHARED" symbolic-ref -q HEAD); then
@@ -343,7 +392,9 @@ for s in "${steps[@]}"; do
   fi
   [ "$RESUME" = 1 ] || rm -f "$STATE/$s.rc" "$STATE/$s.meta"
 done
-echo "remote-gate: host worktree $WT at ${SHA:0:12}"
+printf 'run=%s\nsha=%s\nstarted=%s\n' "$RUN_ID" "$SHA" "$(date +%s)" > "$OWNER.tmp"
+mv -f "$OWNER.tmp" "$OWNER"
+echo "remote-gate: host worktree $WT at ${SHA:0:12}, slug $SLUG reserved by run $RUN_ID"
 EOF
 }
 
@@ -440,6 +491,8 @@ print_plan() {
    echo "shared clone:  ~/workspaces/$SHARED_NAME: detached -> fetch origin main:main; on main -> pull --ff-only"
    echo "worktree:      ~/workspaces/aclida-$SLUG at ${SHA:0:12} (created, or reused with reset --hard)"
    echo "lock files:    missing alire.lock copied from the shared clone; .proof-cache seeded when absent"
+   echo "shared lock:   $SHARED_LOCK held for the whole host preparation (waits ${LOCK_WAIT}s)"
+   echo "reservation:   ~/remote-gate/$SLUG/.owner, refused while another live run holds it (TTL ${RESERVE_TTL}s)"
    echo "siblings (read-only check against the commit's tools/ci/siblings.txt, mismatch = exit 3):"
    for i in "${!PIN_NAMES[@]}"; do
       printf '  %-14s %s\n' "${PIN_NAMES[$i]}" "${PIN_SHAS[$i]}"
@@ -498,6 +551,7 @@ main() {
    [[ "$HOST" =~ ^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+$ ]] || die_usage "host must be user@host, got '$HOST'"
 
    load_step_table
+   RUN_ID="$(date +%s)-$$-$RANDOM"
    local tok
    for tok in "$@"; do parse_request "$tok"; done
 
@@ -545,6 +599,9 @@ main() {
 
    # 4. report
    print_table
+   # Explicit warning, not a silent failure: an unreleased reservation expires after RESERVE_TTL.
+   remote_bash "$(release_script)" >&2 \
+      || echo "remote-gate: warning: could not release the reservation of $SLUG on $HOST; it expires after ${RESERVE_TTL}s" >&2
    local failed=0
    for i in "${!R_STEP[@]}"; do
       [ "${R_RC[$i]}" = 0 ] || failed=$((failed + 1))

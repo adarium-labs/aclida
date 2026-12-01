@@ -29,6 +29,7 @@ export REMOTE_GATE_POLL_SECONDS=0.2
 export REMOTE_GATE_STEP_TABLE=$T/steps.table
 # Never contend with real heavy jobs on this machine: the fixture host has its own lock.
 export REMOTE_GATE_HEAVY_LOCK=$T/heavy.lock
+export REMOTE_GATE_SHARED_LOCK=$T/shared.lock
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
 export GIT_CONFIG_NOSYSTEM=1
@@ -236,6 +237,51 @@ check "dry-run: plan lists the siblings" grep -q "umwi" <<<"$OUT"
 check "dry-run: no ssh call" [ "$(ssh_calls)" = "$calls_before" ]
 check "dry-run: bare repo unchanged" [ "$refs_before" = "$(git -C "$BARE" for-each-ref)" ]
 check "dry-run: worktree unchanged" [ "$wt_before" = "$(git -C "$WT" rev-parse HEAD)" ]
+
+# ---------------------------------------------------------------------------
+# Case 8b (F1): a slug reservation held by a live run refuses a second run; nothing is touched
+# ---------------------------------------------------------------------------
+OWN=$FIX/remote-gate/tools-remote-gate/.owner
+CUR=$(git -C "$DEV" rev-parse tools/remote-gate)
+printf 'run=other-run\nsha=%s\nstarted=0\n' "$CUR" >"$OWN"
+wt_before=$(git -C "$WT" rev-parse HEAD)
+rc_before=$(cat "$FIX/remote-gate/tools-remote-gate/build-dev.rc")
+gate tester@fakehost tools/remote-gate build-dev
+check "live reservation: second run refused with exit 3" [ "$RC" -eq 3 ]
+check "live reservation: message names the owner run and commit" \
+   grep -q "run other-run holds it for ${CUR:0:12}" "$T/err"
+check "live reservation: worktree untouched" [ "$(git -C "$WT" rev-parse HEAD)" = "$wt_before" ]
+check "live reservation: step state untouched" [ "$(cat "$FIX/remote-gate/tools-remote-gate/build-dev.rc")" = "$rc_before" ]
+check "live reservation: owner kept" grep -qx 'run=other-run' "$OWN"
+
+touch -d '2 hours ago' "$OWN"
+gate tester@fakehost tools/remote-gate build-dev
+check "stale reservation: taken over, exit 0" [ "$RC" -eq 0 ]
+check "reservation released at the end of the run" [ ! -e "$OWN" ]
+
+printf 'run=other-run\nsha=%s\nstarted=0\n' "$CUR" >"$OWN"
+gate --resume tester@fakehost tools/remote-gate build-dev
+check "live reservation, --resume on the same commit: taken over, exit 0" [ "$RC" -eq 0 ]
+check "--resume takeover: released at the end" [ ! -e "$OWN" ]
+
+# ---------------------------------------------------------------------------
+# Case 8c (F2): the shared-clone lock serialises preparations; two slugs both prepare
+# ---------------------------------------------------------------------------
+set +e
+(cd "$DEV" && REMOTE_GATE_LOCK_WAIT=1 flock "$REMOTE_GATE_SHARED_LOCK" -c "bash '$SCRIPT' tester@fakehost tools/remote-gate build-dev") \
+   >"$T/out" 2>"$T/err"
+RC=$?
+set -e
+check "shared lock held by another run: exit 3" [ "$RC" -eq 3 ]
+check "shared lock held by another run: message" grep -q "shared clone busy" "$T/err"
+check "shared lock held: first slug untouched" [ "$(git -C "$WT" rev-parse HEAD)" = "$CUR" ]
+
+gate tester@fakehost probe build-dev
+check "second slug (probe) prepared under the same lock: exit 0" [ "$RC" -eq 0 ]
+check "second slug: worktree at its commit" \
+   [ "$(git -C "$FIX/workspaces/aclida-probe" rev-parse HEAD)" = "$(git -C "$DEV" rev-parse probe)" ]
+gate tester@fakehost tools/remote-gate build-dev
+check "first slug still prepares after the second: exit 0" [ "$RC" -eq 0 ]
 
 # ---------------------------------------------------------------------------
 # Case 9: shared clone on a detached HEAD, main cannot fast-forward: exit 3
