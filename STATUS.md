@@ -91,7 +91,8 @@ FG-5 (`--help`-vs-validation LLR gap), FG-6 (RRA3-F1), FG-7 (W-RS3
   mutual-exclusion msgid with the diagnostic style guide.
 - **Toolchain policy**: `tools/toolchain.expected` now holds a per-crate policy
   (KI-042) instead of one machine-global pin; the whole library family is
-  validated on GNAT 15.1.2 while keeping the GNAT 15 floor.
+  validated on GNAT 16.1.0 since 2026-12-01 (GNAT 16 floor; the full gate is
+  pending the lot gnat16-toolchain closing run).
 - **KI-037**: the help path no longer copies the whole command registry on the
   stack (internal `Copy_Registry` seam); the test registries are on the heap and
   the test scripts run on the default 8 MiB stack (ADR-0043 D20b). The
@@ -227,7 +228,7 @@ counts, not re-run for this page:
 - **anystring pin bump** to `d13a3ef` (`"="` contracted on every back end; Track A): measured, not in main. Handoff figures (`workflow/session-study/anystring-eq-handoff.md`, measured on `6e2bad4a`): `cli` 269 → 171 unproved on `wide_wide_string`, 223 → 140 on `wide_string`, 118 → 102 on `vss` with 985 → 885 legality errors; `common` 29 → 26 on the three non-standard back ends; `standard` unchanged. Four `vss` lexer lines still need weak contracts (handoff item 3). Re-measure after the merge.
 - **Open decision for the T3 lots:** `cli` under `vss` keeps about 885 SPARK legality errors (pre-existing). The release criterion publishes a `vss` proof run, which cannot exist while they remain: decide what 1.0.0 publishes for the non-standard back ends.
 - **KI-042**: closed — the toolchain policy is per crate and the family is
-  validated on GNAT 15.1.2.
+  validated on GNAT 16.1.0 (2026-12-01; GNAT 15.1.2 before).
 
 ## Authoritative sources
 

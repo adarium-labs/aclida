@@ -121,14 +121,14 @@ licenses = "Apache-2.0 WITH LLVM-exception"
 `tools/check_toolchain.sh` against what each crate itself RESOLVES
 (`alr show --solve`), never against the machine-global `alr toolchain --select`
 selection. Library crates (`libs/*` and their tests/examples) support a range
-with a floor of GNAT 15 (llr_39_nfr.5). `gnat_native 15.1.2` is the VALIDATED
-family compiler (2026-10-27): every library-family crate resolves it, and
-`build_all_crates`, `gmake test`, `run-all-backends.sh` (all five anystrings
-backends) and `run_e2e.sh --all-backends` pass on it. 16.1.0 remains admitted by
-the floor and is what CI's library jobs resolve (KI-001). The tracer
-(`engine/ada_tracer`) and the i18n extractor (`tools/i18n_extract`) keep the
-exact `gnat_native 15.1.2` their manifest pins / solution fix; the tracer's
-pins are also drift-checked by `gmake check-tracer-solution`. `gmake doctor`
+with a floor of GNAT 16 (llr_39_nfr.5, `gnatprove ^16.1.0` / `sparklib ^16.1.0`).
+`gnat_native 16.1.0` is the VALIDATED family compiler (2026-12-01, lot
+gnat16-toolchain; the full gate on all backends is still pending). The
+Libadalang-based tools keep their own compiler: the tracer (`engine/ada_tracer`,
+`gnat_native 15.1.2`) and the i18n extractor (`tools/i18n_extract`,
+`gnat_native 15.2.1`), whose solutions cannot resolve GNAT 16 on the current
+Alire index (libgpr2 26 declares `gnat < 16`). The tracer's pins are also
+drift-checked by `gmake check-tracer-solution`. `gmake doctor`
 prints the global selection as information only, then every crate with its
 resolved toolchain and policy; `gmake check-toolchain-libs` and
 `gmake check-toolchain-tracer` gate `build` and the tracer targets. A crate out
@@ -144,8 +144,8 @@ dependency build caches are keyed by dependency hash rather than by compiler, so
 they can hold mixed-compiler `.ali` files after a switch; that state is outside
 the repository and the operator clears it. The build-path prerequisite stays
 per-crate only: closure consistency is a diagnostic, not a build gate. The
-machine-wide toolchain selection stays on 15.1.2 by human decision (2026-10-27);
-the repository still does not depend on it.
+machine-wide toolchain selection stays on 15.2.1 (human decision 2026-11-03,
+kept on 2026-12-01); the repository still does not depend on it.
 
 ### Standard Build
 

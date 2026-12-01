@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Build: the library crates require GNAT 16 with GNATprove 16.1.0 and SPARKlib
+  16.1.0 (`gnat_native 16.1.0` validated; the GNAT 15 floor is withdrawn).
+  The tracer and the i18n extractor keep their GNAT 15 pins, because
+  `libgpr2` 26 declares `gnat < 16` on the Alire index.
+- Build: the help builder uses the SPARKlib 16 formal-vector `Reference (V, I)`
+  API.
+- Build: the termicap sibling pin moves to `a5401a2` (termicap 1.0.1 plus the
+  GNAT 16 commits; not yet published).
+
 ### Added
 - AI use policy (`AI_POLICY.md`): AI-assisted contributions are allowed and declared in the pull request; commits
   carry no AI trailer.
@@ -25,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Per-command built-in `--help` definitions on every Run, with stable help and
   version flag handles and a per-level resolved spelling
 - Per-crate toolchain policy (`tools/toolchain.expected`, KI-042); the whole
-  library family is validated on GNAT 15.1.2
+  library family is validated on GNAT 16.1.0
 - `tools/stack_limit.sh` raises the stack limit inside the scripts (KI-037)
 - Captured option, flag and positional handles expose `State` (`Absent`, `Bare`,
   `Empty`, `Given`, `Aclida.CLI.Value_State`): the state of the counted command-line

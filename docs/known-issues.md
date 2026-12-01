@@ -15,7 +15,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
 | KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | fixed (help extension contract v2, ADR-0036) |
 | KI-041 | Diagnostics / sensitive redaction | A92 redaction over-redaction and scope limits (parser-attributed) | open, accepted for safety |
-| KI-042 | Toolchain / Alire  | Toolchain policy is per-crate resolution, not the machine-global selection | guarded (`gmake doctor`, `check-toolchain-*`); GNAT 15.1.2 validated family-wide 2026-10-27 |
+| KI-042 | Toolchain / Alire  | Toolchain policy is per-crate resolution, not the machine-global selection | guarded (`gmake doctor`, `check-toolchain-*`); GNAT 16.1.0 is the library family compiler since 2026-12-01 (GNAT 15.1.2 validated 2026-10-27, historical); tracer and i18n extractor keep 15.1.2 / 15.2.1 |
 | KI-043 | Exact numeric conversion | GNAT bignum capacity restricts the extended-float input range | bounded: exact conversion through `Radix_Literals.Parse_Exact`, decimal powers at most 10**1900, bit lengths capped at 8,000 |
 | KI-044 | SPARK / float model | GNATprove does not model the x86_64 80-bit `Long_Long_Float` | fixed: no conversion uses `Long_Long_Float`; the public API exposes `Float` and `Long_Float` only |
 | KI-045 | Parsing / capacities | Fixed capacities reachable from the command line are checked usage errors | bounded until T3-3 (unbounded containers) |
@@ -834,9 +834,12 @@ isolated further. That state is outside the repository: a task reports it and
 leaves the cache alone; the remedy — clearing the affected cache directories —
 is the operator's call.
 
-The machine-wide toolchain selection stays on `gnat_native 15.1.2` by human
-decision (2026-10-27). The repository still does not depend on it: the library
-policy remains the GNAT 15 floor, and the pinned crates keep their exact pins.
+The machine-wide toolchain selection stays on `gnat_native 15.2.1` (human
+decision 2026-11-03; it was 15.1.2 on 2026-10-27). The repository still does not
+depend on it. Update 2026-12-01 (lot gnat16-toolchain): the library policy is
+now the GNAT 16 floor (`gnat_native 16.1.0`); the tracer keeps its `15.1.2` pin
+and the i18n extractor its `15.2.1` pin, because `libgpr2 26` declares
+`gnat < 16` on the current index (see `tools/toolchain.expected`, Policy 2).
 Rollback: copy each `alire/alire.lock.bak-<date>` back over the re-solved
 lockfile and run `alr -n build` in that crate, which re-resolves the former
 compiler and recompiles the closure.

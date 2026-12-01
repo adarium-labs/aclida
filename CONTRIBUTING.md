@@ -34,8 +34,8 @@ the [road to 1.0.0](docs/plans/2026-11-22-road-to-1.0.0.md)).
 
 ### Prerequisites
 
-- GNAT: GNAT 15 or later. The validated compiler is listed in
-  `tools/toolchain.expected`.
+- GNAT: GNAT 16 or later (GNATprove and SPARKlib 16.1.0 from Alire). The
+  validated compiler is listed in `tools/toolchain.expected`.
 - [Alire](https://alire.ada.dev/) (`alr`).
 - GNU make 4 or later (`gmake`) for the verification targets of the root
   `Makefile`.

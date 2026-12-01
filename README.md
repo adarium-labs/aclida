@@ -245,8 +245,8 @@ each crate).
 
 ## Requirements
 
-- GNAT 15 or later, with Ada 2022 support (the validated compiler is listed in
-  `tools/toolchain.expected`)
+- GNAT 16 or later, with Ada 2022 support, and GNATprove/SPARKlib 16.1.0 (the
+  validated compiler is listed in `tools/toolchain.expected`)
 - Alire
 - GNU make 4+ (`gmake`) for the verification targets of the root `Makefile`
 
