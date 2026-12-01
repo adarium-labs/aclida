@@ -294,6 +294,23 @@ check "ff impossible: exit 3" [ "$RC" -eq 3 ]
 check "ff impossible: message" grep -q "cannot fast-forward main" "$T/err"
 
 # ---------------------------------------------------------------------------
+# Case 10: the closing preset expands to the full closing line, in order, and only alone
+# ---------------------------------------------------------------------------
+CLOSING_PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run tester@fakehost tools/remote-gate closing)
+ORDER=$(sed -n 's/^  \([a-z0-9-]*\) *heavy=.*/\1/p' <<<"$CLOSING_PLAN" | tr '\n' ' ')
+check "closing expands to the closing line, in order" \
+   [ "$ORDER" = "build-dev build-release all-backends e2e-all prove prove-diff flow coverage reqs pot dco pre-review " ]
+check "closing: coverage runs coverage-test, coverage-report-xml, check-coverage" \
+   grep -Eq 'coverage +heavy=yes gmake coverage-test coverage-report-xml check-coverage$' <<<"$CLOSING_PLAN"
+check "closing: reqs runs validate-reqs and trace-check" \
+   grep -Eq 'reqs +heavy=yes gmake validate-reqs trace-check$' <<<"$CLOSING_PLAN"
+check "closing: pre-review runs with BASE=main" \
+   grep -Eq 'pre-review +heavy=yes gmake pre-review BASE=main$' <<<"$CLOSING_PLAN"
+gate tester@fakehost tools/remote-gate closing build-dev
+check "closing with another step: exit 2" [ "$RC" -eq 2 ]
+check "closing with another step: message" grep -q "give it alone" "$T/err"
+
+# ---------------------------------------------------------------------------
 # Static checks: the header documents every allowlisted step
 # ---------------------------------------------------------------------------
 STEPS=$(env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --help | sed -n 's/^  \([a-z0-9-]*\) .*/\1/p')

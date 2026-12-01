@@ -64,11 +64,16 @@
 #   flow           tools/prove.sh cli -- -k --mode=flow, then tools/ci/check_prove_flow.sh
 #                  against tools/proof_baseline/cli.txt (as CI does)            yes
 #   coverage       gmake coverage-test coverage-report-xml check-coverage      yes
-#   reqs           gmake validate-reqs                                         no
+#   reqs           gmake validate-reqs trace-check                             yes
 #   pot            tools/i18n_extract/scripts/regen_pot.sh --check             no
 #   dco            tools/ci/check_dco.sh main HEAD                             no
 #   pre-review     gmake pre-review, or pre-review:BASE=<ref> for gmake pre-review BASE=<ref>   yes
 #   ci-local-fast  gmake ci-local-fast (needs docker and act on the host)      yes
+#
+# Preset
+#   closing        the full project closing line, in this order, one table row per step:
+#                  build-dev build-release all-backends e2e-all prove prove-diff flow coverage
+#                  reqs pot dco pre-review:BASE=main. Give it alone.
 #
 # Environment (ops and test overrides)
 #   REMOTE_GATE_SSH              ssh executable (default: ssh; a path without spaces)
@@ -100,6 +105,8 @@ MAX_POLL_FAILS=${REMOTE_GATE_MAX_POLL_FAILS:-30}
 SHARED_LOCK=${REMOTE_GATE_SHARED_LOCK:-/tmp/aclida-shared-clone.lock}
 LOCK_WAIT=${REMOTE_GATE_LOCK_WAIT:-300}
 RESERVE_TTL=${REMOTE_GATE_RESERVE_TTL:-600}
+# Preset `closing`: the full project closing line, in this order (given alone).
+CLOSING_STEPS=(build-dev build-release all-backends e2e-all prove prove-diff flow coverage reqs pot dco pre-review:BASE=main)
 SSH_OPTS=(-o BatchMode=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=6)
 # The remote shell expands $HOME and $PATH, so the single quotes are intended.
 # shellcheck disable=SC2016
@@ -128,7 +135,7 @@ prove|yes||tools/prove.sh -- -k
 prove-diff|no||gmake prove-diff
 flow|yes||tools/prove.sh cli -- -k --mode=flow > prove-flow.txt 2>&1 || true; tools/ci/check_prove_flow.sh prove-flow.txt tools/proof_baseline/cli.txt cli
 coverage|yes||gmake coverage-test coverage-report-xml check-coverage
-reqs|no||gmake validate-reqs
+reqs|yes||gmake validate-reqs trace-check
 pot|no||tools/i18n_extract/scripts/regen_pot.sh --check
 dco|no||tools/ci/check_dco.sh main HEAD
 pre-review|yes|BASE|gmake pre-review
@@ -163,6 +170,10 @@ EOF
    for name in "${ALL_STEPS[@]}"; do
       printf '  %-14s heavy=%-3s %s\n' "$name" "${T_HEAVY[$name]}" "${T_CMD[$name]}"
    done
+   echo
+   echo "presets (one table row per expanded step):"
+   echo "  closing        ${CLOSING_STEPS[*]}"
+   echo "                 give closing alone; it is the full project closing line"
 }
 
 # ---------------------------------------------------------------------------
@@ -553,7 +564,16 @@ main() {
    load_step_table
    RUN_ID="$(date +%s)-$$-$RANDOM"
    local tok
-   for tok in "$@"; do parse_request "$tok"; done
+   local -a tokens=()
+   for tok in "$@"; do
+      if [ "$tok" = closing ]; then
+         [ $# -eq 1 ] || die_usage "closing is a preset: give it alone, not with other steps"
+         tokens+=("${CLOSING_STEPS[@]}")
+      else
+         tokens+=("$tok")
+      fi
+   done
+   for tok in "${tokens[@]}"; do parse_request "$tok"; done
 
    ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || die_usage "run from inside the Aclida checkout"
    if git -C "$ROOT" show-ref --verify --quiet "refs/heads/$REF"; then

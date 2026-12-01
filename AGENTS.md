@@ -246,9 +246,11 @@ writing `requirements/signoffs.yaml` are forbidden to every agent.
 Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-wsl` (tower) with `tools/remote_gate.sh` (`gmake remote-gate REMOTE_ARGS="..."`; self-test `gmake test-remote-gate`). Full description in the script header.
 
 - Usage: `tools/remote_gate.sh [--dry-run] [--resume] <user@host> <branch|commit> <step>...`. It pushes `main` and the commit to the host bare repo `~/git/aclida-next.git`, fast-forwards the host shared clone, runs each step detached in a host worktree `~/workspaces/aclida-<slug>`, and prints `step | RC | duration | host | tested HEAD`. Exit 1 when a step fails.
+- Preset `closing` (give it alone) expands to the full project closing line, in order: build-dev, build-release, all-backends, e2e-all, prove, prove-diff, flow, coverage, reqs (validate-reqs and trace-check), pot, dco, pre-review BASE=main. The table has one row per expanded step.
 - Steps: the allowlist in the script header and in `--help`. `pre-review:BASE=<ref>` passes `BASE`. Heavy steps take `flock /tmp/aclida-heavy.lock` on the host, so one heavy job runs per host.
 - `--resume` after an SSH drop or an interrupted run: a step with a result for the same commit is reused, a running step is waited for, the others run. Without it, a running step makes the run fail with exit 3.
 - Refusals (exit 3): a sibling HEAD that differs from its pin in `tools/ci/siblings.txt`, or a shared clone whose main cannot fast-forward. Siblings are never modified, and the shared clone is never checked out or reset.
+- Two runs on one slug: the second is refused (exit 3) while the first holds `~/remote-gate/<slug>/.owner` live (heartbeat within `REMOTE_GATE_RESERVE_TTL`, default 600 s). Preparations on the host are serialised by `/tmp/aclida-shared-clone.lock`.
 - The user is always part of the `<user@host>` argument; no default user.
 - Supersedes `workflow/session-study/remote-host/sync_to_remote.sh`, which hard-codes `heziode@` and force-checks-out the shared clone.
 
