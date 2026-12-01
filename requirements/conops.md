@@ -127,6 +127,13 @@ Three actors meet at the framework boundary (arc42 §01).
   lookup at run time, so a mistyped reference is a compile-time error, never
   a run-time one. — *ADR-0015; design philosophy §1 ("invalid states
   impossible")*
+- **3.5 ◆** Text crosses the framework's interface as well-formed UTF-8
+  whose validity the embedder's code proves. A command-line or
+  environment-variable value that is not well-formed in the platform's native
+  encoding reaches the handler both as text, in which each maximal ill-formed
+  subpart is replaced by one U+FFFD, and, for each occurrence, as the native
+  value without loss (its exact octets, or on Windows the WTF-8 form of its
+  UTF-16 code units). — *ADR-0045; clap `get_raw`*
 
 # 4. Diagnostics & Exit Status
 
@@ -150,8 +157,8 @@ Three actors meet at the framework boundary (arc42 §01).
   `termicap`*
 - **5.2 ◆** Text measurement, wrapping, truncation and alignment are
   Unicode-aware (display width, grapheme clusters, East-Asian width) and
-  never corrupt non-Latin content, on every supported string backend. —
-  *ADR-0006, ADR-0019; external `umwi`*
+  never corrupt non-Latin content. — *ADR-0045, ADR-0019; external
+  `umwi`*
 - **5.3 ◆** From the same declaration the framework produces,
   deterministically and without a second description: shell completion
   scripts (bash, zsh, fish, PowerShell), `man(7)` pages, Markdown
@@ -185,11 +192,10 @@ Three actors meet at the framework boundary (arc42 §01).
   terminal stack, the shared common library, the external documentation
   tool), it depends only on standard Ada and a minimal set of
   SPARK-compatible crates, uses no compiler-specific packages, builds and
-  behaves identically on Linux, macOS and Windows and on each supported
-  string backend, and identical declarations, inputs and environment yield
-  byte-identical output. — *arc42 §02 TC-1, TC-2, TC-4, TC-5, OC-3;
-  ADR-0005, ADR-0006, ADR-0024, ADR-0025; backend-portability policy
-  (AGENTS.md); former VIS-003*
+  behaves identically on Linux, macOS and Windows, exchanges every text with
+  the embedder as UTF-8, and identical declarations, inputs and environment
+  yield byte-identical output. — *arc42 §02 TC-1, TC-2, TC-4, TC-5, OC-3;
+  ADR-0005, ADR-0045, ADR-0024, ADR-0025; former VIS-003*
 - **7.3 ◇** The framework's overhead stays small enough for responsive tools
   and resource-constrained targets: sub-100 ms start-up and a few megabytes
   of footprint for a simple program. — *arc42 §02 PC-1, PC-2, PC-3; former
