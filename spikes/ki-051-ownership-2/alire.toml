@@ -9,8 +9,8 @@ executables = ["ki051_ownership2"]
 
 [[depends-on]]
 anystrings = "*"
-gnatprove = "^15.1.0"
-sparklib = "^15.1.0"
+gnatprove = "^16.1.0"
+sparklib = "^16.1.0"
 
 [[pins]]
 anystrings = { path = "../../../anystring" }
