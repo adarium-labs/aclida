@@ -11,49 +11,63 @@
 # Policy 1 — library crates (libs/* and their tests/examples): a supported
 # compiler RANGE, not an exact version.
 #
-#   Floor: GNAT 15 (`gnatprove ^15.1.0` / `sparklib ^15.1.0`; llr_39_nfr.5).
-#   VALIDATED library compiler: GNAT 15.2.1 (2026-11-03, Linux x86_64). Every
-#   library-family crate resolves 15.2.1 (`gmake check-toolchain-libs`, the
-#   `gmake doctor` listing). Gates run on the libs sources of main 425cf64
-#   (main has since added docs and the regenerated i18n catalogue only):
-#     - `libs/cli/tests/scripts/run-all-backends.sh`: 2319 tests passed and 0
-#       failed assertions on each of standard, wide_string, wide_wide_string,
-#       vss and uxstring (5 backends).
-#     - `bash tools/run_e2e.sh --all-backends`: 161 ok / 4 skip / 0 FAIL.
-#     - `tools/prove.sh -- -k` exits 1 (`failed: cli`); `gmake prove-diff`:
-#       ok, no new finding (cli 3150 findings, equal to the baseline; libs/cli
-#       does not pass GNATprove yet, KI-039).
-#     - `gmake all-coverage check-coverage`: 184 expected sources measured;
-#       83.03% fully covered (22681/27317) at or above the baseline 82.37%.
-#   Previously validated: GNAT 15.1.2 (2026-10-27) with `build_all_crates`,
-#   `gmake test` and the trace / requirement / i18n gates. That validation found
-#   and fixed KI-037's real defect (the by-value `Get_Registry` temporary, which
-#   GNAT 15.1.2 materialises and 16.1.0 elided). GNAT 16.1.0 was validated for
-#   KI-001 (the `libs/cli` `-fno-tree-loop-vectorize` workaround). CI's library
-#   jobs still resolve GNAT 16.1.0 (workflow/track2-review-campaign/W3-census/test_build.log:
-#   `+b gnat 16.1.0 (new,gnat_native,indirect,binary)`), which the floor admits.
+#   Floor: GNAT 16 (`gnatprove ^16.1.0` / `sparklib ^16.1.0`; llr_39_nfr.5,
+#   human decision 2026-12-01). GNAT 15.x is out of policy for the libraries.
+#
+#   VALIDATED library compiler: GNAT 16.1.0 (2026-12-01, Linux x86_64; GNATprove
+#   16.1.0 and sparklib 16.1.0 from the Alire index, the risk accepted by the
+#   human: GNATprove 16.1.0 is built from an intermediate SPARK Pro commit).
+#   Every library-family crate resolves 16.1.0 through its own manifest
+#   (`sparklib = ^16.1.0 --> gnat (>=16)`); the machine-wide selection stays
+#   15.2.1. Measured so far (lot gnat16-toolchain, task T1, commits c5cfa430 and
+#   fa141649, plus the T2 gate for the standard backend):
+#     - `libs/cli` build: RC 0, 0 Aclida messages.
+#     - `libs/cli/tests`, standard backend: 2980 of 2980 pass (T2 re-run);
+#       uxstring and wide_wide_string: 2980 of 2980 each (T1 run, not re-run in T2).
+#     - e2e scenarios on the standard backend: 35 ok (T1).
+#   Not yet run on GNAT 16 (pending the closing gate of lot gnat16-toolchain):
+#     full gate (all backends, e2e all, prove, coverage). The SPARK proof
+#     baseline (tools/proof_baseline/) and the coverage baseline are NOT
+#     re-measured on 16.1.0 yet.
+#   Previously validated: GNAT 15.2.1 (2026-11-03, libs floor 15) with 2319
+#   tests on five backends, e2e 161 ok, coverage 83.03%; GNAT 15.1.2
+#   (2026-10-27). GNAT 16.1.0 had already been used for KI-001 (the `libs/cli`
+#   `-fno-tree-loop-vectorize` workaround).
 #   The machine-wide `alr toolchain` default is 15.2.1 (human decision
 #   2026-11-03); the repository still never depends on it.
-libs_min_gnat_major=15
+libs_min_gnat_major=16
 #
 # ---------------------------------------------------------------------------
 # Policy 2 — pinned-solution crates: the exact `gnat_native` their solution
 # fixes. The check reuses the manifests and lockfiles they already carry.
 #
 #   * engine/ada_tracer: `engine/ada_tracer/alire.toml` pins
-#     `gnat = "=15.1.2"` and `gnat_native = "=15.1.2"` (libadalang < 26 does
-#     not declare its incompatibility with gnat >= 16, so an unpinned solve
-#     could swap the compiler under a green trace gate). `gmake
-#     check-tracer-solution` already checks the fresh solve against every pin.
-#   * tools/i18n_extract: depends on `libadalang ^26.0.0`. VALIDATED on
-#     gnat_native 15.2.1 (2026-11-03): its solution resolves 15.2.1 and the
-#     i18n gates pass on it: `tools/i18n_extract/scripts/regen_pot.sh --check`
-#     ("libs/cli/po/aclida_cli.pot is up to date") and
-#     `tools/lint_messages.sh` (0 SimpleEnglish warnings). The catalogue was
-#     regenerated first in its own commit (fix(i18n)). No gettext tool
-#     (`msgfmt`/`msgcmp`) is installed on this host and the Makefile has no
-#     .po check.
-#     The earlier note that libadalang forces 15.1.2 is superseded.
+#     `gnat = "=15.1.2"` and `gnat_native = "=15.1.2"`. STAYS 15.1.2.
+#     Evidence (2026-12-01, solve only, nothing built): a copy of the manifest
+#     with `gnat`/`gnat_native` = `=16.1.0` gives "New solution is incomplete":
+#     `libgpr2 (=26.0.0) & (^26)` is missing. The index entry
+#     libgpr2-26.0.0.toml declares `gnat = "<16"`, and libadalang 26 needs
+#     libgpr2. A GNAT 16 tracer is therefore not solvable on the current index
+#     (the libadalang closure, not the tracer itself, blocks it). Revisit when
+#     an index release of libgpr2 accepts gnat 16. `gmake
+#     check-tracer-solution` checks the fresh solve against every pin.
+#   * tools/i18n_extract: depends on `libadalang ^26.0.0`. STAYS 15.2.1.
+#     Evidence (2026-12-01):
+#       - a crate-local selection (`alr toolchain --select --local gnat_native=16.1.0`,
+#         written to the gitignored `tools/i18n_extract/alire/settings.toml`)
+#         does NOT move the solution: the solver falls back to gnat 15.2.1;
+#       - the manifest constraint `gnat_native = "^16.1.0"` (its own
+#         [[depends-on]] table) gives "New solution is incomplete": libgpr2 ^26
+#         is missing (same `gnat = "<16"` entry as above). Rejected, not committed;
+#       - at 15.2.1 (pinned): `alr build` RC 0; `tools/lint_messages.sh` RC 0
+#         (0 SimpleEnglish warnings); `tools/i18n_extract/scripts/regen_pot.sh --check`
+#         RC 1: the committed `libs/cli/po/aclida_cli.pot` differs only by
+#         `#:` source line references in `aclida-cli-help-builder.adb` (fa141649
+#         moved lines). The catalogue needs regenerating, which is a separate
+#         decision (generated file); this lot does not regenerate it.
+#     The 2026-11-03 validation on 15.2.1 (fix(i18n) catalogue commit) is
+#     historical. No gettext tool (`msgfmt`/`msgcmp`) is installed on this host
+#     and the Makefile has no .po check.
 #   Each pinned crate has its own key, `pinned_gnat_native_<crate directory name>`
 #   (`tools/check_toolchain.sh`).
 pinned_gnat_native_ada_tracer=15.1.2

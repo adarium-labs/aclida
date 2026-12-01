@@ -5,7 +5,7 @@
 #
 #   * library-family crates (every alire.toml under libs/: the libraries, their
 #     tests, their examples/* and any other, e.g. docgen): a supported compiler
-#     RANGE, floor GNAT 15 (llr_39_nfr.5); 16.1.0, 15.1.2 and 15.2.1 are validated.
+#     RANGE, floor GNAT 16 (llr_39_nfr.5); 16.1.0 is the validated compiler.
 #   * pinned-solution crates (engine/ada_tracer, tools/i18n_extract): the exact
 #     gnat_native their policy key pins (pinned_gnat_native_<dir name>; the
 #     tracer 15.1.2, i18n_extract 15.2.1, KI-042).

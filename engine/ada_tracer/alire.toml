@@ -17,9 +17,10 @@ project-files = ["ada_tracer.gpr"]
 # lockfile: a lock records one host's binary origins, e.g. the macOS aarch64
 # GNAT archive, and is therefore not portable). Exact pins make a re-solve on
 # any platform land on the same versions, while platform-specific releases
-# such as `gnat_native` still resolve to their own host archive. `libadalang
-# < 26` do not declare their incompatibility with `gnat >= 16`, so an
-# unpinned solve could swap the compiler under a green gate.
+# such as `gnat_native` still resolve to their own host archive. The compiler
+# stays GNAT 15.1.2: on the current Alire index the libadalang 26 closure has no
+# GNAT 16 solution (libgpr2 26.0.0 declares `gnat = "<16"`), and an unpinned
+# solve could swap the compiler under a green gate. See tools/toolchain.expected.
 adasat = "=26.0.0"
 gnat = "=15.1.2"
 gnat_native = "=15.1.2"
