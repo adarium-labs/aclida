@@ -89,3 +89,53 @@ Options:
 Without an answer: U-R stays blocked at gate 1. I commit what is done (CONOPS, HLR) and stop before the LLR edits (§ 4) and the road plan, since the gate result would not change.
 
 A-UR1 — 2026-12-01 — orchestrator: option (a); the agent writes the leaf 3.5 waiver in trace_waivers.yaml (pattern of leaves 1.4/7.3), the human signs it off with the CONOPS re-sign (gmake signoff is human-only).
+## Q-T2-1 — 2026-12-01 — T2 scope guard: store argument values in the shared String_Type_Vectors, or in a dedicated vector?
+
+Context: lot utf8-string-type, sub-lot U0, task T2 (`Get_Value` ×2, `Get_Value_At`, `Set_Long_Description` ×2 → `UTF_8_String`, values stored as `Stored_String`, decision D-T2 in `u0-design.md` § 2). The T2 table says the values vector is `String_Type_Vectors` (`Arg.Values`, `Typed_Values`, `Default_Values`) and that it holds `Stored_String`.
+
+Problem: `String_Type_Vectors` (`libs/cli/src/aclida-cli-commands-root_command.ads:2203`) is a general-purpose vector of `String_Type`, not only the argument values. Changing its element type changes every writer. Writers outside the T2 units (command.ads/adb, root_command.ads/adb, arguments.ads/adb, constrained-strings.ads/adb), found by grep on libs/cli/src:
+- `aclida-cli-completion-engine.adb:364, 366, 371, 373, 380, 385, 625` (7)
+- `aclida-cli-command-serialization.adb:1037, 1038, 1044, 1050` (4)
+- `aclida-cli-types-constrained-enumerations.adb:231, 944, 955, 1658, 1711, 1765, 1820, 1855` (8)
+- `aclida-cli-value_providers.adb:32, 47` (2; `Segment_Vectors` renames `String_Type_Vectors`)
+Total 21 > 15, so the scope guard stops T2 before any code change. Nothing is edited in the worktree.
+
+Options:
+(a) Change `String_Type_Vectors` to hold `Stored_String` as the T2 table says. Cost: the 21 sites above change type too, plus every read of the shared vector (completion lists, alias lists, serialization). Largest diff; reversible but cross-cutting.
+(b) (recommended) Add a dedicated vector type for argument values (`Stored_Vectors`, instance of `Ada.Containers.Vectors` or the SPARK formal vector, of `Stored_String`) in `aclida-cli-arguments.ads`. Writers: `aclida-cli-arguments.adb:326, 333` and the string branches in constrained-strings.adb. `Get_Completion_Values` (`aclida-cli-arguments.adb:723`) copies the stored values into a `String_Type_Vectors` for its existing readers. Stays inside the listed units. Keeps D-T2 (values stored as `Stored_String`); it changes the container name in the T2 table only.
+(c) Keep argument values as `String_Type` and convert at the getter. This drops D-T2 (no `Stored_String` in the values path) and the lot would not exercise the type invariant end to end. Not recommended.
+
+Consequence without an answer: T2 stays stopped at the guard. T3, T4 and T5 depend on T2, so the U0 chain is blocked; nothing else in U0 is affected.
+
+Answer needed: (a), (b) or (c). Expected: (b), with the reason that the 21 sites are not argument values.
+
+
+A-T2-1 — 2026-12-01 — orchestrator: option (b), dedicated Stored_Vectors in aclida-cli-arguments; shared String_Type_Vectors untouched until U5.
+
+A-T2-2 — 2026-12-01 — orchestrator: default values take the SPARK way (Pre), not a run-time failure path. The default-value creators of constrained-strings get `Pre => Aclida.UTF_8.Is_Well_Formed (To_String (Default))` (or the equivalent on the String_Type value); the facade Append keeps its Pre. Declarations are developer code: an ill-formed default is a caller bug the caller's proof must exclude. No defensive guard, no silent fallback. Test: a non-ASCII default round-trips exactly. Make_Topic Pre accepted.
+
+A-T2-3 — 2026-12-01 — orchestrator: diagnose the aclida-cli-context.adb:562 SPARK_Mode error on HEAD 3382ae95 in this worktree (git stash, build, pop) before any fix. If HEAD builds, the cause is our change and is fixed in our new code. If HEAD also fails, stop and report the log (main-branch defect).
+
+## Q-T2-2 — 2026-12-02 — T2: Command.Long_Description as Stored_String breaks the build of aclida-cli-context.adb (GNAT 16)
+
+Finding (A-T2-3 diagnosis, this worktree):
+- HEAD 3382ae95 builds: `alr build` RC 0, `aclida-cli-context.adb` compiles (log `head-diag.log`).
+- With our changes: `aclida-cli-context.adb:562:04: error: incorrect application of SPARK_Mode at line 18` / `value Off was set for SPARK_Mode on "Report" at aclida-cli-context.ads:657`.
+- Bisect: new `aclida-cli-command.ads` + HEAD `aclida-cli-command.adb` → error. HEAD `command.ads` + new arguments/common/strings → `context.adb` compiles. So the trigger is the `Command` spec.
+- Cause (likely, not proven): `Command.Long_Description : Aclida.UTF_8_Storage.Stored_String` (D-T2). `Stored_String` has a Type_Invariant (T1). `Execution_Context` (`aclida-cli-context.ads:285-290`) holds `Command_Definition : Cmd.Command` by value, and `Report` (`aclida-cli-context.ads:656-657`, `SPARK_Mode => Off`) takes `Ctx : in out Execution_Context`. GNAT 16 then rejects the code generated for the invariant of the record inside the SPARK-Off body.
+- Not caused by the arguments change: `Argument` values are reached through handles, and context compiles with the new `arguments` spec.
+- Also fixed in our code (not a question): a record default `Value_Vectors.Empty_Vector` was used before its body (Program_Error warning); now a private constant.
+
+Options:
+(a) Keep `Stored_String` in `Command` (D-T2). Change `Execution_Context` so it no longer holds a `Command` by value (e.g. the registry id only). Cost: a context refactor outside T2; reversible but wide.
+(b) `Command.Long_Description` stays `String_Type` (no invariant); `Set_Long_Description` keeps its `UTF_8_String` parameter, so the entry is proved by the caller's contract. Cost: deviates from D-T2 for the long description only; the invariant is not exercised there; the values path (`Stored_Vectors`, constrained strings) keeps Stored_String. Reversible at U5.
+(c) Change T1: drop the Type_Invariant of `Stored_String` (contracts on `To_Stored`/`Append`/`Value` instead). Cost: reopens T1 and ADR-0045 option S2.
+(d) Keep as is, file a reduced GNAT 16 reproducer, and wait. Cost: T2 blocked; no gate can pass.
+
+Recommendation: (b) now; (a) or (c) in U5 if the invariant is needed for the long description.
+
+Without an answer: T2 stays blocked at the build. Remaining T2 items that do not need the build (examples call sites, tests) can be prepared, but no gate and no commit.
+
+Answer needed: (a), (b), (c) or (d).
+
+A-T2-4 — 2026-12-02 — orchestrator: option (e), keep D-T2 (Command.Long_Description stays Stored_String). Root cause (architect, reproducer `workflow/utf8-string-type/gnat16-spark-mode-repro/`): GNAT 16.1.0 expansion defect under -gnata. A visible primitive with SPARK_Mode => Off, in a package whose body is SPARK On, of a type with a part that has a Type_Invariant (or a Post), has its body split into an outer and `___wrapped_statements`; the Off pragma moves to the inner one and Check_Pragma_Conformance rejects the outer. The source is legal. Only Report and Report_Error (aclida-cli-context.ads:656, :661) match. Fix: move both Off subprograms into a nested non-primitive `Diagnostic_Reports with SPARK_Mode => Off` and re-export by renaming in the visible part; bodies unchanged; no call-site change. Validated by the architect on a copy of the tree (libs/cli RC 0).

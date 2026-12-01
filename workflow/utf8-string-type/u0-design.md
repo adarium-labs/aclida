@@ -87,6 +87,9 @@ still uses `String_Type` = `Unbounded_String` on `standard`, so each seam conver
 String is (Item)` in the test support package of `libs/cli/tests` (not in `libs/cli/src`), so a wrap passed to a
 `UTF_8_String` parameter compiles and the predicate is checked on the literal. Add it in T2, only if the build needs it.
 
+
+**Orchestrator answers to T2 questions (A-T2-2, A-T2-3, 2026-12-01).** A-T2-2: default values take the SPARK way: default-value creators of constrained-strings get `Pre => Aclida.UTF_8.Is_Well_Formed (To_String (Default))`; the facade `Append` keeps its Pre; no run-time failure path, no silent fallback; `Make_Topic` already uses this form (accepted). A-T2-3: the `aclida-cli-context.adb:562` SPARK_Mode error is diagnosed on HEAD before any fix.
+
 ### T2 — `Set_Long_Description` ×2 and `Get_Value` ×2 end to end (Haiku coder)
 
 | Entry point | Today | Change |
@@ -94,8 +97,8 @@ String is (Item)` in the test support package of `libs/cli/tests` (not in `libs/
 | `libs/cli/src/aclida-cli-command.ads:472-473` | `procedure Set_Long_Description (Cmd : in out Command; Long_Description : String_Type) with Post => Has_Long_Description (Cmd) or else Is_Empty (Long_Description)` | parameter `Aclida.UTF_8.UTF_8_String`; post with `Long_Description'Length = 0` |
 | `libs/cli/src/aclida-cli-command.adb:158-160` | `Cmd.Long_Description := Long_Description` | D-T2: the component (`.ads:755`) becomes `Aclida.UTF_8_Storage.Stored_String` (`private with` in the spec), set with `To_Stored (Long_Description)`; `Get_Long_Description` (`.ads:280`, `:824`) reads it through `Value` and converts to `String_Type` for its current callers |
 | `libs/cli/src/aclida-cli-commands-root_command.ads:199` / `.adb:1553-1558` | root forwarder, `String_Type` | `UTF_8_String`, forwards to `Cmd.Set_Long_Description` |
-| `libs/cli/src/aclida-cli-arguments.ads:1351` / `.adb:700-712` | `function Get_Value (Argument_Instance : Argument_Access) return String_Type` | `return Aclida.UTF_8.UTF_8_String with Post => Get_Value'Result'First = 1`; D-T2: the values vector (`String_Type_Vectors`, `Arg.Values`) holds `Stored_String`, and the getter returns `Value (…)`, a `UTF_8_String` by proof of the invariant. Values enter the vector through `To_Stored`, whose `UTF_8_String` parameter needs the predicate at the producer: ingress (T4, D-T4), defaults and providers (checked with `Is_Well_Formed` at the seam until they are migrated) |
-| `libs/cli/src/aclida-cli-types-constrained-strings.ads:839-840` / `.adb:1110-1153` | `Get_Value (Arg) return String_Type with Pre => Has_Value (Arg)` | `return UTF_8_String`, `Post => 'First = 1`; D-T2: `Typed_Values` / `Default_Values` (`Value_Vectors`) hold `Stored_String` |
+| `libs/cli/src/aclida-cli-arguments.ads:1351` / `.adb:700-712` | `function Get_Value (Argument_Instance : Argument_Access) return String_Type` | `return Aclida.UTF_8.UTF_8_String with Post => Get_Value'Result'First = 1`; D-T2 (A-T2-1, option b): the values vector (`Stored_Vectors` of `Stored_String`, `Arg.Values`; shared `String_Type_Vectors` untouched until U5) holds `Stored_String`, and the getter returns `Value (…)`, a `UTF_8_String` by proof of the invariant. Values enter the vector through `To_Stored`, whose `UTF_8_String` parameter needs the predicate at the producer: ingress (T4, D-T4), defaults and providers (checked with `Is_Well_Formed` at the seam until they are migrated) |
+| `libs/cli/src/aclida-cli-types-constrained-strings.ads:839-840` / `.adb:1110-1153` | `Get_Value (Arg) return String_Type with Pre => Has_Value (Arg)` | `return UTF_8_String`, `Post => 'First = 1`; D-T2 (A-T2-1): `Typed_Values` / `Default_Values` hold `Stored_String` (`Stored_Vectors`) |
 | `libs/cli/src/aclida-cli-types-constrained-strings.ads:858-859` / `.adb:1181` | `Get_Value_At` | idem |
 | Callers | `grep -rn 'Set_Long_Description\|Get_Value (' libs/cli/src libs/cli/examples libs/cli/tests/src` | add `To_String` at `String_Type` call sites; examples keep literals |
 
@@ -127,3 +130,5 @@ Inputs: ADR-0045 § 2, § 4 (text getter); `Aclida.UTF_8_Storage` (T1). Oracle: 
 | e2e: a Latin-1 file name on argv reaches the handler byte-exact through `Get_Raw_Value` (`llr_8_parse.<n2>`) | `tests/e2e/` (bbt), standard backend |
 | Replace the `--@covers none:` tags of T1 by the mapping of § 1.2 | `libs/common/tests/src/aclida_utf_8_tests.adb`, `aclida-utf_8_storage_tests.adb` |
 | Closing gate of U0 | `gmake build`, `gmake test`, `gmake e2e`, `gmake prove-diff CRATE=common` and `CRATE=cli`, `gmake trace-check` |
+
+**Rule for U3 and U5 (A-T2-4).** No visible `SPARK_Mode => Off` primitive of a type that has a `Stored_String` part, and no `Post` on an Off subprogram in an On body. Put the Off subprogram in a nested non-primitive package `with SPARK_Mode => Off` and re-export it by renaming. Cause: GNAT 16.1.0 expansion defect under `-gnata`, reproducer `workflow/utf8-string-type/gnat16-spark-mode-repro/` (4 files).
