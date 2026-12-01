@@ -10,3 +10,6 @@
 - Next: on report → verify commits (git log 8214bf34..HEAD, status) → fresh Reviewer (Terra) round 1 →
   Astra second opinion on the open human questions → report to parent with QUESTION section.
 - Refusals: task 1 = 0.
+- Task 1 done: commits 7edd26df f2c3dedd 641e75f3 d520b3e8 (verified: clean tree, diff-check RC 0). Open
+  questions Q1–Q4, Q-R1, Q-M1, Q-M2, Q-F1.
+- In flight: Terra r1 reviewer 3892da65 (diff 8214bf34..d520b3e8); Astra advisor 6fa635c6 on open questions.
