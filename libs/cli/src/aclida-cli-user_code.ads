@@ -25,10 +25,14 @@
 --
 --  External Effects: Whatever user code does; modelled as World.
 --  Thread Safety:    Not analysed.
---  SPARK Status:     Abstract state only; no subprograms.
+--  SPARK Status:     Abstract state only; no subprograms. Initializes => null
+--                    states that the package initializes nothing (World is
+--                    External, so no elaboration writes it). The body is
+--                    empty and SPARK_Mode Off: World has no SPARK refinement
+--                    and nothing executes in it (B-CB-1, docs/proof/boundaries.md).
 
 package Aclida.CLI.User_Code
-  with SPARK_Mode, Abstract_State => (World with External)
+  with SPARK_Mode, Abstract_State => (World with External), Initializes => null, Elaborate_Body
 is
 
 end Aclida.CLI.User_Code;
