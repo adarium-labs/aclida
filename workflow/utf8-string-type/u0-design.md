@@ -25,8 +25,8 @@ into a proved crate once `llr_39_nfr.<n1>` has an id (that LLR names `gmake prov
 1. `Lemma_Concatenation` precondition is `(if Left'Length > 0 then Right'Length <= Positive'Last - Left'Last)`, not
    `Left'Length <= Natural'Last - Right'Length`. The ADR's form does not imply the range check of `Left & Right` when
    `Left'First > 1` (RM 4.5.3: the result starts at `Left'First`); GNATprove reported it ("range check might fail,
-   cannot prove upper bound for Left & Right"). Both forms are equal for `Left'First = 1`, which every Aclida result
-   has.
+   cannot prove upper bound for Left & Right"). Both forms are equal for `Left'First = 1`, which every text result of
+   `Aclida.UTF_8` and `Aclida.UTF_8_Storage` has (and which ADR-0045 requires of every migrated getter).
 2. New public ghost lemma `Lemma_Equal_Content (Left, Right : String)`: `Pre => Left = Right`, `Post =>
    Is_Well_Formed (Left) = Is_Well_Formed (Right)`. Needed because Ada `=` on `String` ignores bounds and the prover
    does not carry the quantified predicate across it unaided (the storage invariant after `To_Unbounded_String` /
@@ -66,6 +66,16 @@ apply then (requirement texts of `requirements-changes.md` § 4.5):
 
 ## 2. Remaining U0 tasks (coder packets)
 
+**Orchestrator decisions (2026-12-01, after review r1 of T1):**
+
+* **D-T2: T2 stores the values in the stored form `Aclida.UTF_8_Storage`.** The long description and the string
+  argument values touched by T2 are kept as `Stored_String`, so the prototype exercises the type invariant end to end
+  (store → `Value` → getter result `UTF_8_String` by proof). The T2 table below applies this decision.
+* **D-T4: T4 keeps calling the current anystrings decoder at argv ingress in `Run`.** The proved replacement decoder
+  (Algorithm R in `libs/common`) stays in U2, as the migration plan orders. Consequence: the ingress text is not
+  proved well formed by SPARK in U0; the value enters the stored form through a run-time check of the predicate
+  (`Aclida.UTF_8.Is_Well_Formed`); the T4 packet defines the failure path, with no masking default.
+
 Common rules for every packet: SPARK way (Pre/subtypes, no guards, no clamps, no `Assume`); `-gnatwe` zero messages
 in both alr profiles; `flock /tmp/aclida-heavy.lock` on every build/prove/test; `gmake prove-unit` on each changed
 unit and `gmake prove-diff CRATE=cli` NEW = 0; standard backend only (U1 drops the matrix; principle 2). The CLI
@@ -82,10 +92,10 @@ String is (Item)` in the test support package of `libs/cli/tests` (not in `libs/
 | Entry point | Today | Change |
 |---|---|---|
 | `libs/cli/src/aclida-cli-command.ads:472-473` | `procedure Set_Long_Description (Cmd : in out Command; Long_Description : String_Type) with Post => Has_Long_Description (Cmd) or else Is_Empty (Long_Description)` | parameter `Aclida.UTF_8.UTF_8_String`; post with `Long_Description'Length = 0` |
-| `libs/cli/src/aclida-cli-command.adb:158-160` | `Cmd.Long_Description := Long_Description` | `To_Unbounded_String (Long_Description)` into the `String_Type` component (`.ads:755`) until U5 moves components to `Stored_String` |
+| `libs/cli/src/aclida-cli-command.adb:158-160` | `Cmd.Long_Description := Long_Description` | D-T2: the component (`.ads:755`) becomes `Aclida.UTF_8_Storage.Stored_String` (`private with` in the spec), set with `To_Stored (Long_Description)`; `Get_Long_Description` (`.ads:280`, `:824`) reads it through `Value` and converts to `String_Type` for its current callers |
 | `libs/cli/src/aclida-cli-commands-root_command.ads:199` / `.adb:1553-1558` | root forwarder, `String_Type` | `UTF_8_String`, forwards to `Cmd.Set_Long_Description` |
-| `libs/cli/src/aclida-cli-arguments.ads:1351` / `.adb:700-712` | `function Get_Value (Argument_Instance : Argument_Access) return String_Type` | `return Aclida.UTF_8.UTF_8_String with Post => Get_Value'Result'First = 1`; the value read from `String_Type_Vectors` is converted with `To_String`; its well-formedness needs ingress (T4) or a stored type: until then the body establishes the predicate with `Aclida.UTF_8.Is_Well_Formed` on a value that ingress already made well formed — **decide in the packet** whether T2 waits for T4 or stores `Stored_String` in the vector |
-| `libs/cli/src/aclida-cli-types-constrained-strings.ads:839-840` / `.adb:1110-1153` | `Get_Value (Arg) return String_Type with Pre => Has_Value (Arg)` | `return UTF_8_String`, `Post => 'First = 1` |
+| `libs/cli/src/aclida-cli-arguments.ads:1351` / `.adb:700-712` | `function Get_Value (Argument_Instance : Argument_Access) return String_Type` | `return Aclida.UTF_8.UTF_8_String with Post => Get_Value'Result'First = 1`; D-T2: the values vector (`String_Type_Vectors`, `Arg.Values`) holds `Stored_String`, and the getter returns `Value (…)`, a `UTF_8_String` by proof of the invariant. Values enter the vector through `To_Stored`, whose `UTF_8_String` parameter needs the predicate at the producer: ingress (T4, D-T4), defaults and providers (checked with `Is_Well_Formed` at the seam until they are migrated) |
+| `libs/cli/src/aclida-cli-types-constrained-strings.ads:839-840` / `.adb:1110-1153` | `Get_Value (Arg) return String_Type with Pre => Has_Value (Arg)` | `return UTF_8_String`, `Post => 'First = 1`; D-T2: `Typed_Values` / `Default_Values` (`Value_Vectors`) hold `Stored_String` |
 | `libs/cli/src/aclida-cli-types-constrained-strings.ads:858-859` / `.adb:1181` | `Get_Value_At` | idem |
 | Callers | `grep -rn 'Set_Long_Description\|Get_Value (' libs/cli/src libs/cli/examples libs/cli/tests/src` | add `To_String` at `String_Type` call sites; examples keep literals |
 
@@ -100,13 +110,13 @@ Inputs: ADR-0045 § 2, § 4 (text getter); `Aclida.UTF_8_Storage` (T1). Oracle: 
 | `libs/cli/src/aclida-cli-argument_arena.ads:598-599` (`Text_Vectors` of `String_Type`), `:603-609` (`Value_Record`), `:526` (`Append_Text`), `:703-705` (`Text_At`) | `Value_Record` gains the raw octets per value, stored only when ingress replaced something (ADR § 4: "the arena keeps a separate raw copy only when ingress replaced something"); `Append_Text` takes text + raw; `Raw_At` returns `String` with `'First = 1`. Note: the arena is a K2 unit not yet called by the root (`--@covers none: K2 unit not used by the root yet`), so T3's raw path is unit-tested on the arena and wired by T4 through the argument records |
 | Tests | `caf\xE9.txt` → text `63 61 66 EF BF BD 2E 74 78 74`, raw `63 61 66 E9 2E 74 78 74` (`llr_8_parse.<n2>`); a valid value: raw = text |
 
-### T4 — argv ingress in `Run` (Opus or Sonnet: proof of the replacement decoder)
+### T4 — argv ingress in `Run` (Sonnet coder; decoder unchanged, D-T4)
 
 | Entry point | Change |
 |---|---|
 | `libs/cli/src/aclida-cli-commands-root_command.adb:9210-9226` (`Run`, `OS_Args.Argument (I)` at `:9222`; `OS_Args renames String_Types.Command_Line` at `:108`) | read `Ada.Command_Line.Argument (I)` (raw octets), keep them as the raw value, and pass `Replace_Ill_Formed (Raw)` (Algorithm R, one U+FFFD per maximal ill-formed subpart) as the text |
 | `libs/cli/src/aclida-cli-commands-root_command.adb:9238-9245` (`Run (Root, Argv)`) | an injected vector takes the same path (`llr_8_parse.<n1>`: "An injected `Run (Root, Argv)` vector takes the same path") |
-| `libs/common` | the Algorithm R decoder. ADR § 4 and plan U2 move `anystrings_utf_8_replace` into `libs/common` and prove it. For U0, either pull that piece forward (proved, in `Aclida.UTF_8`'s non-pure child, see § 1.1 item 5) or call the anystrings body (SPARK_Mode Off, `anystring/src/strings/standard/standard_command_line.adb:25-27`) as today — **orchestrator decides**; the second option leaves the ingress unproved until U2 |
+| Decoder (D-T4) | keep calling the current anystrings decoder (`anystrings_utf_8_replace`, reached today through `String_Types.Command_Line`, `anystring/src/strings/standard/standard_command_line.adb:25-27`, `SPARK_Mode => Off`) to build the text; the raw value is `Ada.Command_Line.Argument (I)`. The text enters the stored form through `Aclida.UTF_8.Is_Well_Formed` (run-time check of the predicate, no masking default). The proved decoder in `libs/common` is lot U2 |
 | Tests | `C3 28`, `E0 80 80`, `F4 90 80 80`, `ED A0 80`, truncated `E2 82` → expected U+FFFD counts (Unicode Table 3-8) |
 
 ### T5 — tests, e2e, client example (Haiku coder)

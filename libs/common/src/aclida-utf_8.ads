@@ -10,15 +10,19 @@
 --  its validity predicate.
 --
 --  @description
---  Every piece of text that Aclida accepts, stores or returns is a sequence
---  of UTF-8 code units held in a String (ADR-0045 section 1). One Character
---  is one octet, an index is an octet index and 'Length counts octets.
+--  This package defines the text contract that ADR-0045 (section 1) sets for
+--  the public API of Aclida: text as a sequence of UTF-8 code units held in a
+--  String. One Character is one octet, an index is an octet index and
+--  'Length counts octets. The API adopts it lot by lot (lot utf8-string-type,
+--  sub-lots U0 to U5); until a unit is migrated, its text still crosses the
+--  interface as String_Types.String_Type.
 --
 --  UTF_8_String is a subtype of String whose Dynamic_Predicate states that
 --  the octets are well-formed UTF-8 (Unicode 18.0, Table 3-7). The predicate
 --  is an expression function, visible here and not recursive, so that a
---  client proves a call such as Set_Long_Description (Cmd, "Prints the tree")
---  at the call site (ADR-0045 section 2, option P2).
+--  client can prove at the call site a call that passes a literal to a
+--  UTF_8_String parameter, such as Set_Long_Description (Cmd, "Prints the
+--  tree") once that operation takes UTF_8_String (ADR-0045 section 2, P2).
 --
 --  The formulation is local: a string is well formed exactly when every
 --  octet offset is covered by a well-formed sequence that starts at it or at
@@ -107,7 +111,7 @@ is
    is (S'Length = 0 or else (for all Offset in Natural range 0 .. S'Length - 1 => Is_Covered (S, Offset)))
    with Global => null;
 
-   --  Text as Aclida accepts and returns it: well-formed UTF-8 octets.
+   --  Text under the contract of this package: well-formed UTF-8 octets.
    subtype UTF_8_String is String with Dynamic_Predicate => Is_Well_Formed (UTF_8_String);
 
    --  The concatenation of two well-formed strings is well formed. A client

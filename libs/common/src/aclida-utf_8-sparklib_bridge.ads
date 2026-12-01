@@ -11,9 +11,10 @@
 --  @description
 --  Lemma_Equivalent_To_SPARKlib proves that Aclida's predicate
 --  Is_Well_Formed has the same meaning as SPARKlib's Is_Valid_UTF_8, so that
---  the bodies of Aclida.UTF_8 can call SPARKlib operations (whose
---  preconditions are stated with Is_Valid_UTF_8) on a UTF_8_String and
---  return their results as UTF_8_String (ADR-0045 section 2).
+--  Aclida operations built on SPARKlib (none yet; planned in lot U2) can call
+--  SPARKlib operations, whose preconditions are stated with Is_Valid_UTF_8,
+--  on a UTF_8_String and return their results as UTF_8_String (ADR-0045
+--  section 2).
 --
 --  The proof uses only the public contracts of the vendored package: its
 --  cursors (First, Has_Element, Next) and Validate. Replacing the vendored

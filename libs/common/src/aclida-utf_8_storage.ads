@@ -11,8 +11,9 @@
 --
 --  @description
 --  A Dynamic_Predicate protects parameters and results, not record
---  components. Text that Aclida keeps is therefore stored in Stored_String,
---  whose type invariant states that the octets are well-formed UTF-8
+--  components. Stored_String is the stored form for text under this
+--  contract (Aclida units adopt it lot by lot, ADR-0045): its type invariant
+--  states that the octets are well-formed UTF-8
 --  (ADR-0045 section 3, option S2). GNATprove assumes the invariant on the
 --  inputs of the subprograms below and proves it on their outputs, so Value
 --  returns a UTF_8_String with a proof, not a run-time check.
@@ -20,8 +21,8 @@
 --  The package is a private child of Aclida: only bodies and private parts
 --  of Aclida units can name it, so the storage model is not part of the
 --  public interface (decision D2). The full view is Unbounded_String; its
---  GNAT 16.1.0 content contracts (a-strunb.ads) are trusted, as on the
---  former standard backend.
+--  GNAT 16.1.0 content contracts (a-strunb.ads) are trusted, as they are
+--  today on the standard anystrings backend.
 
 with Aclida.UTF_8;
 
