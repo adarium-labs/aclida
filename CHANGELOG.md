@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   16.1.0 (`gnat_native 16.1.0` validated; the GNAT 15 floor is withdrawn).
   The tracer and the i18n extractor keep their GNAT 15 pins, because
   `libgpr2` 26 declares `gnat < 16` on the Alire index.
+- Build: the library manifests pin GNATprove to exactly 16.1.0
+  (`gnatprove = "=16.1.0"`), so proof results do not drift with the Alire index.
 - Build: the help builder uses the SPARKlib 16 formal-vector `Reference (V, I)`
   API.
 - Build: the termicap sibling pin moves to `a5401a2` (termicap 1.0.1 plus the

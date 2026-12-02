@@ -11,7 +11,7 @@
 # Policy 1 — library crates (libs/* and their tests/examples): a supported
 # compiler RANGE, not an exact version.
 #
-#   Floor: GNAT 16 (`gnatprove ^16.1.0` / `sparklib ^16.1.0`; llr_39_nfr.5,
+#   Floor: GNAT 16 (`gnatprove =16.1.0` / `sparklib ^16.1.0`; llr_39_nfr.5,
 #   human decision 2026-12-01). GNAT 15.x is out of policy for the libraries.
 #
 #   VALIDATED library compiler: GNAT 16.1.0 (2026-12-01, Linux x86_64; GNATprove

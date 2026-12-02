@@ -10,7 +10,7 @@ tags = ["cli", "command-line", "spark", "framework"]
 [[depends-on]]
 anystrings = "~0.1.0"
 functional = "^4.0.0"
-gnatprove = "^16.1.0"
+gnatprove = "=16.1.0"
 vaton = "~0.1.0"
 radix_literals = "~0.1.1"
 termicap = "^1.0.0"
