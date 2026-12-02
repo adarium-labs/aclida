@@ -44,6 +44,7 @@ is
 
    --  Equality of the stored text (octets). Needed by the generic containers
    --  whose element type is Stored_String (SPARK formal vectors take "=").
+   overriding
    function "=" (Left, Right : Stored_String) return Boolean
    with Global => null;
 

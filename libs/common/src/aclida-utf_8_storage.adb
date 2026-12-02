@@ -52,19 +52,26 @@ is
    end Appended_Is_Well_Formed;
 
    --  Appends to the octets and states, in its postcondition, that the result
-   --  is well formed ("and", not "and then": 'Old must not be potentially
-   --  unevaluated, RM 6.1.1 (27)). The old value is named only through 'Old
-   --  in that postcondition, never by a ghost constant in Append: GNAT 16.1.0
-   --  stops with "GNAT BUG DETECTED ... decl.cc:489" on an unconstrained
-   --  ghost constant in this body when it is compiled with -O2 and without
-   --  -gnata (seen in the libs/cli build, reproduced with gcc -c -O2).
+   --  is well formed. The second conjunct names To_String (Bytes)'Old in the
+   --  potentially unevaluated right operand of "and then" (required by
+   --  -gnatyB); RM 6.1.1 (27) rejects that unless Unevaluated_Use_Of_Old is
+   --  Allow, under which the prefix is evaluated on entry, as the previous
+   --  "and" did. The other forms tried (a ghost expression function holding
+   --  the conjunction, To_String (Bytes'Old)) leave checks of this unit at
+   --  the step limit. The old value is named only through 'Old in that
+   --  postcondition, never by a ghost constant in Append: GNAT 16.1.0 stops
+   --  with "GNAT BUG DETECTED ... decl.cc:489" on an unconstrained ghost
+   --  constant in this body when it is compiled with -O2 and without -gnata
+   --  (seen in the libs/cli build, reproduced with gcc -c -O2).
+   pragma Unevaluated_Use_Of_Old (Allow);
+
    procedure Append_Bytes (Bytes : in out Unbounded_String; Item : Aclida.UTF_8.UTF_8_String)
    with
      Global => null,
      Pre    => Aclida.UTF_8.Is_Well_Formed (To_String (Bytes)) and then Item'Length <= Natural'Last - Length (Bytes),
      Post   =>
        To_String (Bytes) = To_String (Bytes)'Old & Item
-       and Appended_Is_Well_Formed (To_String (Bytes)'Old, Item, To_String (Bytes));
+       and then Appended_Is_Well_Formed (To_String (Bytes)'Old, Item, To_String (Bytes));
 
    procedure Append_Bytes (Bytes : in out Unbounded_String; Item : Aclida.UTF_8.UTF_8_String) is
    begin
@@ -79,8 +86,12 @@ is
    begin
       pragma Assert (Length (Target) = Length (Target.Bytes));
       Append_Bytes (Target.Bytes, Item);
+      --  The invariant of Target, stated apart: proved inside the inlined
+      --  invariant check, it reaches the step limit.
+      pragma Assert (Aclida.UTF_8.Is_Well_Formed (To_String (Target.Bytes)));
    end Append;
 
+   overriding
    function "=" (Left, Right : Stored_String) return Boolean
    is (Value (Left) = Value (Right));
 
