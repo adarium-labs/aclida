@@ -25,6 +25,7 @@ package body Aclida.UTF_8_Storage_Tests is
    procedure Test_Default_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Append (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Equality (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Storage_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -37,7 +38,22 @@ package body Aclida.UTF_8_Storage_Tests is
       Register_Routine (T, Test_Default_Is_Empty'Access, "A default stored text is empty");
       Register_Routine (T, Test_Round_Trip'Access, "Value returns the stored octets with lower bound 1");
       Register_Routine (T, Test_Append'Access, "Append adds the octets at the end");
+      Register_Routine (T, Test_Equality'Access, "Equality compares the stored octets");
    end Register_Tests;
+
+   procedure Test_Equality (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_39_nfr_backlog.12 (stored-text invariant and Result'First, proof-verified)
+      pragma Unreferenced (T);
+      Caf    : constant Stored_String := To_Stored ("Café");
+      Same   : constant Stored_String := To_Stored ("Café");
+      Other  : constant Stored_String := To_Stored ("Cafe");
+      Longer : constant Stored_String := To_Stored ("Café!");
+   begin
+      Assert (Caf = Same, "stored texts with the same octets are equal");
+      Assert (not (Caf = Other), "stored texts that differ in one octet are not equal");
+      Assert (not (Caf = Longer), "a stored text is not equal to a longer one");
+      Assert (Caf = Caf, "a stored text is equal to itself");
+   end Test_Equality;
 
    procedure Test_Default_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: backlog llr_39_nfr_backlog.12 (stored-text invariant and Result'First, proof-verified)

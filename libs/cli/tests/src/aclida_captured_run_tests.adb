@@ -3743,6 +3743,8 @@ package body Aclida_Captured_Run_Tests is
    Spy_Seen       : String_Type := Empty_String;
    --  The msgids it was asked for, in order, each followed by '|'.
    Spy_Msgids     : String_Type := Empty_String;
+   --  When set, a failing call raises without a message (an empty Message).
+   Spy_Bare_Raise : Boolean := False;
 
    function Spy_Translation (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
       Fails : Boolean;
@@ -3757,6 +3759,10 @@ package body Aclida_Captured_Run_Tests is
         or else (Spy_Fail_From > 0 and then Spy_Calls >= Spy_Fail_From)
         or else (Length (Spy_Fail_Msgid) > 0 and then Request.Msgid = Spy_Fail_Msgid);
       if Fails then
+         if Spy_Bare_Raise then
+            --  An empty message: GNAT would otherwise add the raise location to it.
+            raise Constraint_Error with "";
+         end if;
          raise Constraint_Error with "translation boom";
       end if;
       return Request.Msgid;
@@ -3771,6 +3777,7 @@ package body Aclida_Captured_Run_Tests is
       Spy_Fail_Msgid := Fail_Msgid;
       Spy_Seen       := Empty_String;
       Spy_Msgids     := Empty_String;
+      Spy_Bare_Raise := False;
    end Spy_Reset;
 
    --  The msgid of the probe hooks below: a translator call of their own, so a
@@ -3888,6 +3895,29 @@ package body Aclida_Captured_Run_Tests is
          Assert (Has (Err, "translation boom"), "the translator record is written: " & Err);
       end;
    end Test_Run_Parse_Error_First_Keeps_Usage_Code;
+
+   --  A translator failure whose exception has no message: the record is the
+   --  exception name alone (Record_Translator_Failure, empty Message).
+   procedure Test_Run_Translator_Failure_Without_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.20 llr_16_i18n.8
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Spy_App;
+      Code : Root.Exit_Code;
+      Out_Text, Err_Text : String_Type;
+   begin
+      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Bare_Raise := True;
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Probe_Hook'Access);
+      Code := Run_Spy (App, "", Out_Text, Err_Text);
+      Spy_Bare_Raise := False;
+      declare
+         Err : constant String := To_UTF_8 (Err_Text);
+      begin
+         Assert (Code = Root.Exit_Internal, "a failing translator ends the run with exit 3, got" & Code'Image);
+         Assert (Has (Err, "error: CONSTRAINT_ERROR" & LF), "the exception name alone is the record: " & Err);
+         Assert (not Has (Err, "translation boom"), "no message is written when the exception has none: " & Err);
+      end;
+   end Test_Run_Translator_Failure_Without_Message;
 
    --  Row 4: a user hook raises while the translator fails building the hook's own
    --  callback-error text: both are written, the hook's first; the code is 3.
@@ -6193,6 +6223,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Run_Hook_Raise_With_Translator_Failure'Access,
           AUnit.Format ("T3-11 row 4: a raised hook with a failing translator on its own text")));
+      Add_Routine
+        (T,
+         (Test_Run_Translator_Failure_Without_Message'Access,
+          AUnit.Format ("T3-11: a failing translator whose exception has no message")));
       Add_Routine
         (T,
          (Test_Run_Rolled_Back_Hook_Restores_Guard'Access,

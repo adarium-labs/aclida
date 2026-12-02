@@ -71,6 +71,74 @@ package body Aclida_UTF_8_Tests is
    procedure Test_Bounds_Independence (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Concatenation (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Literal_Probe (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sequence_Width_Table_3_7 (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  The octets that each side of a range boundary of Table 3-7 is made of.
+   --  Every range of the table is entered and left through one of them.
+   Boundary_Octets : constant Octet_List :=
+     [16#00#, 16#41#, 16#7F#, 16#80#, 16#8F#, 16#90#, 16#9F#, 16#A0#, 16#BF#, 16#C0#,
+      16#C1#, 16#C2#, 16#DF#, 16#E0#, 16#ED#, 16#EF#, 16#F0#, 16#F4#, 16#F5#, 16#FF#];
+
+   --  Width of the sequence that the octets of List start, read from Table 3-7
+   --  (Unicode 18.0) by the rows, not by the formulation of the package.
+   function Table_Width (List : Octet_List) return Natural is
+      N : constant Natural := List'Length;
+
+      function At_Index (K : Positive) return Natural
+      is (List (List'First + K - 1));
+
+      Lead : constant Natural := At_Index (1);
+   begin
+      if Lead <= 16#7F# then
+         return 1;
+      elsif Lead in 16#C2# .. 16#DF#
+        and then N >= 2
+        and then At_Index (2) in 16#80# .. 16#BF#
+      then
+         return 2;
+      elsif Lead = 16#E0#
+        and then N >= 3
+        and then At_Index (2) in 16#A0# .. 16#BF#
+        and then At_Index (3) in 16#80# .. 16#BF#
+      then
+         return 3;
+      elsif (Lead in 16#E1# .. 16#EC# or else Lead in 16#EE# .. 16#EF#)
+        and then N >= 3
+        and then At_Index (2) in 16#80# .. 16#BF#
+        and then At_Index (3) in 16#80# .. 16#BF#
+      then
+         return 3;
+      elsif Lead = 16#ED#
+        and then N >= 3
+        and then At_Index (2) in 16#80# .. 16#9F#
+        and then At_Index (3) in 16#80# .. 16#BF#
+      then
+         return 3;
+      elsif Lead = 16#F0#
+        and then N >= 4
+        and then At_Index (2) in 16#90# .. 16#BF#
+        and then At_Index (3) in 16#80# .. 16#BF#
+        and then At_Index (4) in 16#80# .. 16#BF#
+      then
+         return 4;
+      elsif Lead in 16#F1# .. 16#F3#
+        and then N >= 4
+        and then At_Index (2) in 16#80# .. 16#BF#
+        and then At_Index (3) in 16#80# .. 16#BF#
+        and then At_Index (4) in 16#80# .. 16#BF#
+      then
+         return 4;
+      elsif Lead = 16#F4#
+        and then N >= 4
+        and then At_Index (2) in 16#80# .. 16#8F#
+        and then At_Index (3) in 16#80# .. 16#BF#
+        and then At_Index (4) in 16#80# .. 16#BF#
+      then
+         return 4;
+      else
+         return 0;
+      end if;
+   end Table_Width;
 
    function Name (T : Predicate_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -92,6 +160,8 @@ package body Aclida_UTF_8_Tests is
       Register_Routine (T, Test_Bounds_Independence'Access, "The predicate ignores the string bounds");
       Register_Routine (T, Test_Concatenation'Access, "Concatenation of well-formed strings");
       Register_Routine (T, Test_Literal_Probe'Access, "The client-literal probe runs");
+      Register_Routine
+        (T, Test_Sequence_Width_Table_3_7'Access, "Sequence_Width_At matches Table 3-7 at every range boundary");
    end Register_Tests;
 
    procedure Test_Well_Formed_Widths (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -128,6 +198,43 @@ package body Aclida_UTF_8_Tests is
       Assert_Well_Formed (Octets ([16#F4#, 16#8F#, 16#BF#, 16#BF#]), "U+10FFFF");
       Assert (Sequence_Width_At (Octets ([16#F4#, 16#8F#, 16#BF#, 16#BF#]), 0) = 4, "U+10FFFF has width 4");
    end Test_Table_3_7_Bounds;
+
+   procedure Test_Sequence_Width_Table_3_7 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_39_nfr_backlog.11 (Sequence_Width_At at every Table 3-7 range boundary)
+      pragma Unreferenced (T);
+      Mismatches : Natural := 0;
+      Total      : Natural;
+      Rest       : Natural;
+      Octets_B   : Octet_List (1 .. 4);
+   begin
+      for Lead in Natural range 0 .. 255 loop
+         for Length in Positive range 1 .. 4 loop
+            Total := 1;
+            for Unused in 2 .. Length loop
+               Total := Total * Boundary_Octets'Length;
+            end loop;
+
+            for Code in 0 .. Total - 1 loop
+               Octets_B (1) := Lead;
+               Rest := Code;
+               for Index in 2 .. Length loop
+                  Octets_B (Index) := Boundary_Octets (Boundary_Octets'First + Rest mod Boundary_Octets'Length);
+                  Rest := Rest / Boundary_Octets'Length;
+               end loop;
+
+               declare
+                  Sequence : constant Octet_List := Octets_B (1 .. Length);
+               begin
+                  if Sequence_Width_At (Octets (Sequence), 0) /= Table_Width (Sequence) then
+                     Mismatches := Mismatches + 1;
+                  end if;
+               end;
+            end loop;
+         end loop;
+      end loop;
+
+      Assert (Mismatches = 0, "Sequence_Width_At differs from Table 3-7 for" & Natural'Image (Mismatches));
+   end Test_Sequence_Width_Table_3_7;
 
    procedure Test_Overlong_Forms (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: backlog llr_39_nfr_backlog.11 (Is_Well_Formed, proof-verified; run-time octet classes only)

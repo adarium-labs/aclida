@@ -80,6 +80,7 @@ package body Aclida_UTF_8_Substitution_Tests is
    procedure Test_Mixed_Input (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Unicode_Table_3_8 (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Maximal_Subpart_Length (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Four_Octet_Subpart_Lengths (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Substitution_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -95,6 +96,7 @@ package body Aclida_UTF_8_Substitution_Tests is
       Register_Routine (T, Test_Mixed_Input'Access, "Valid octets around a subpart are kept");
       Register_Routine (T, Test_Unicode_Table_3_8'Access, "The example of Unicode Table 3-8");
       Register_Routine (T, Test_Maximal_Subpart_Length'Access, "Maximal subpart lengths");
+      Register_Routine (T, Test_Four_Octet_Subpart_Lengths'Access, "Subparts of a four-octet lead, by what follows");
    end Register_Tests;
 
    procedure Test_Well_Formed_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -168,6 +170,22 @@ package body Aclida_UTF_8_Substitution_Tests is
       Assert (Maximal_Subpart_Length (Octets ([16#ED#, 16#A0#, 16#80#]), 0) = 1, "ED then A0 is not a prefix");
       Assert (Maximal_Subpart_Length (Octets ([16#F4#, 16#90#]), 0) = 1, "F4 then 90 is not a prefix");
    end Test_Maximal_Subpart_Length;
+
+   procedure Test_Four_Octet_Subpart_Lengths (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.1 (subpart of a four-octet lead: 3, 2 or 2 octets)
+      pragma Unreferenced (T);
+   begin
+      Check (Octets ([16#F0#, 16#90#, 16#80#, 16#41#]), Octets (FFFD & [16#41#]), "F0 90 80 is one subpart of 3");
+      Check (Octets ([16#F0#, 16#90#, 16#80#]), Octets (FFFD), "F0 90 80 at the end is one subpart of 3");
+      Check (Octets ([16#F0#, 16#90#]), Octets (FFFD), "F0 90 at the end is one subpart of 2");
+      Check (Octets ([16#F0#, 16#90#, 16#C0#]), Octets (FFFD & FFFD), "F0 90 C0 is a subpart of 2, then C0");
+      Assert
+        (Maximal_Subpart_Length (Octets ([16#F0#, 16#90#, 16#80#, 16#41#]), 0) = 3,
+         "F0 90 80 41: the subpart is 3 octets");
+      Assert
+        (Maximal_Subpart_Length (Octets ([16#F0#, 16#90#, 16#C0#]), 0) = 2,
+         "F0 90 C0: the subpart is 2 octets");
+   end Test_Four_Octet_Subpart_Lengths;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

@@ -424,6 +424,31 @@ package body Aclida_Option_Delimiter_Tests is
       Assert (Args.Get_Word_Capture (Tag) = Args.Variadic, "015: Set_Word_Capture is stored");
    end Test_Delimiter_Accessors;
 
+   --  Canonical_Delimiter of a code point above Character_Type'Last: the
+   --  character itself where the backend holds it, else '?'. U+0100 is above
+   --  the 8-bit Character of the standard backend.
+   procedure Test_Canonical_Delimiter_Beyond_Character (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse.17 (canonical delimiter above Character_Type'Last)
+      pragma Unreferenced (T);
+      MACRON_A_UTF_8 : constant String := Character'Val (16#C4#) & Character'Val (16#80#);
+      Macron         : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name => +"macron", Arity_In => Ari.One_Plus, Delimiters => Args.Delimiters (Decoded (MACRON_A_UTF_8)));
+      Above_Last     : constant Natural := 16#100#;
+      Canonical      : constant Character_Type := Args.Canonical_Delimiter (Macron);
+   begin
+      --  The test is static under the backends whose Character_Type holds U+0100 (GNAT flags it).
+      pragma Warnings (Off);
+      if Character_Type'Pos (Character_Type'Last) >= Above_Last then
+         Assert
+           (Character_Type'Pos (Canonical) = Above_Last,
+            "015: a backend holding U+0100 gives it as the canonical delimiter");
+      else
+         Assert (Canonical = '?', "015: a delimiter above Character_Type'Last gives '?'");
+      end if;
+      pragma Warnings (On);
+   end Test_Canonical_Delimiter_Beyond_Character;
+
    --  Split_Option_Value: [Raw] without delimiters, "" gives [""], every
    --  declared character splits, empty fields kept.
    --  @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-030)
@@ -1172,6 +1197,10 @@ package body Aclida_Option_Delimiter_Tests is
         (T,
          (Test_Delimiter_Accessors'Access,
           AUnit.Format ("015: Set/Get_Delimiters, Canonical_Delimiter, Word_Capture")));
+      Add_Routine
+        (T,
+         (Test_Canonical_Delimiter_Beyond_Character'Access,
+          AUnit.Format ("015: Canonical_Delimiter above Character_Type'Last")));
       Add_Routine (T, (Test_Split_Option_Value'Access, AUnit.Format ("015: Split_Option_Value")));
       Add_Routine
         (T, (Test_Captures_Following_Words'Access, AUnit.Format ("015: Captures_Following_Words, every branch")));
