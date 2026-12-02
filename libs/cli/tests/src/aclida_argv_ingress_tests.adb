@@ -12,7 +12,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.Terminal;
 with Aclida.UTF_8.Substitution;
-with String_Types; use String_Types;
+with String_Types;     use String_Types;
 
 with Aclida_Occurrence_Test_Support;
 
@@ -56,7 +56,7 @@ package body Aclida_Argv_Ingress_Tests is
          when Attached   =>
             Str_Vec.Append (Argv, To_String_Type ("--name=" & Octets));
 
-         when Next_Token   =>
+         when Next_Token =>
             Str_Vec.Append (Argv, To_String_Type ("--name"));
             Str_Vec.Append (Argv, Injected);
 
@@ -152,9 +152,9 @@ package body Aclida_Argv_Ingress_Tests is
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle   : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option
-          (Long_Name  => To_String_Type ("list"),
-           Arity_In   => Args.One_Plus,
-           Delimiters => ",",
+          (Long_Name   => To_String_Type ("list"),
+           Arity_In    => Args.One_Plus,
+           Delimiters  => ",",
            Occurrences => Args.Repeatable);
       Argv     : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (1));
       Carried  : constant String := To_UTF_8 (To_String_Type (C3_28));
@@ -187,38 +187,17 @@ package body Aclida_Argv_Ingress_Tests is
    overriding
    procedure Register_Tests (T : in out Ingress_Test) is
    begin
+      AUnit.Test_Cases.Add_Routine (T, (Test_C3_28'Access, AUnit.Format ("argv C3 28 gives U+FFFD 28, raw C3 28")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_E0_80_80'Access, AUnit.Format ("argv E0 80 80 gives three U+FFFD")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_F4_90_80_80'Access, AUnit.Format ("argv F4 90 80 80 gives four U+FFFD")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_ED_A0_80'Access, AUnit.Format ("argv ED A0 80 gives three U+FFFD")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_E2_82'Access, AUnit.Format ("argv truncated E2 82 gives one U+FFFD")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_C3_28'Access,
-          AUnit.Format ("argv C3 28 gives U+FFFD 28, raw C3 28")));
+        (T, (Test_Separate_Token'Access, AUnit.Format ("a separate value token keeps its raw octets")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_E0_80_80'Access,
-          AUnit.Format ("argv E0 80 80 gives three U+FFFD")));
+        (T, (Test_Positional'Access, AUnit.Format ("a positional value keeps its raw octets")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_F4_90_80_80'Access,
-          AUnit.Format ("argv F4 90 80 80 gives four U+FFFD")));
-      AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_ED_A0_80'Access,
-          AUnit.Format ("argv ED A0 80 gives three U+FFFD")));
-      AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_E2_82'Access,
-          AUnit.Format ("argv truncated E2 82 gives one U+FFFD")));
-      AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Separate_Token'Access,
-          AUnit.Format ("a separate value token keeps its raw octets")));
-      AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Positional'Access,
-          AUnit.Format ("a positional value keeps its raw octets")));
-      AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Well_Formed_Non_ASCII'Access,
-          AUnit.Format ("a well-formed value has raw = text")));
+        (T, (Test_Well_Formed_Non_ASCII'Access, AUnit.Format ("a well-formed value has raw = text")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Delimited_Field_Is_Text_Derived'Access,

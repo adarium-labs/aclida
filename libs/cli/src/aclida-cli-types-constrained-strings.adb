@@ -1448,10 +1448,8 @@ is
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg     : in out String_Argument;
-      Value   : String_Type;
-      Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Arg : in out String_Argument; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
    begin
       --  Ill-formed text is replaced, not rejected (ADR-0045 D3, design 1.0). A value above the
       --  length limit is a validation failure, not an encoding rejection.
@@ -1545,10 +1543,8 @@ is
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg     : in out String_Option;
-      Value   : String_Type;
-      Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Arg : in out String_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
    begin
       --  Ill-formed text is replaced, not rejected (ADR-0045 D3, design 1.0). A value above the
       --  length limit is a validation failure, not an encoding rejection.

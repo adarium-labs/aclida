@@ -120,8 +120,9 @@ package body Aclida.CLI.Commands.Root_Command is
    --  the value (this also rejects a vector the shortcut expansion rewrote, a delimited
    --  field, and a non-ASCII prefix); otherwise the raw value is the text's own octets
    --  (no raw copy), never a guess.
-   function Native_Value (Native_Argv : Native_Vectors.Vector; Value : String_Type; Loc : Aclida.CLI.Parsing.Source_Loc)
-      return String is
+   function Native_Value
+     (Native_Argv : Native_Vectors.Vector; Value : String_Type; Loc : Aclida.CLI.Parsing.Source_Loc) return String
+   is
       Text : constant String := To_UTF_8 (Value);
    begin
       if Loc.Arg not in 1 .. Natural (Native_Vectors.Length (Native_Argv)) or else Text'Length = 0 then
@@ -8948,8 +8949,8 @@ package body Aclida.CLI.Commands.Root_Command is
    end Injected_Native;
 
    function Run_With_Argv
-     (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector; Native_Argv : Native_Vectors.Vector)
-      return Exit_Code is
+     (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector; Native_Argv : Native_Vectors.Vector) return Exit_Code
+   is
       Code        : Exit_Code;
       --  The run's hook flag (ADR-0042, P-CB): a local of this run, not
       --  package state. Set by a caught hook exception; read after finalization.
