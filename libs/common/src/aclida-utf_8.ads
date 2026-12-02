@@ -188,4 +188,12 @@ private
        and then Is_Covered (S, Start + Sequence_Width_At (S, Start)),
      Post   => Sequence_Width_At (S, Start + Sequence_Width_At (S, Start)) > 0;
 
+   --  A string that is exactly one well-formed sequence is well formed.
+   procedure Lemma_Single_Sequence (T : String)
+   with
+     Ghost,
+     Global => null,
+     Pre    => T'Length > 0 and then Sequence_Width_At (T, 0) = T'Length,
+     Post   => Is_Well_Formed (T);
+
 end Aclida.UTF_8;

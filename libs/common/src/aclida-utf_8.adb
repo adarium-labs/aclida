@@ -60,6 +60,18 @@ is
       end if;
    end Lemma_Covered_Inside;
 
+   ---------------------------
+   -- Lemma_Single_Sequence --
+   ---------------------------
+
+   procedure Lemma_Single_Sequence (T : String) is
+   begin
+      for Inside in 0 .. T'Length - 1 loop
+         Lemma_Covered_Inside (T, 0, Inside);
+         pragma Loop_Invariant (for all O in 0 .. Inside => Is_Covered (T, O));
+      end loop;
+   end Lemma_Single_Sequence;
+
    ----------------------------
    -- Lemma_Covered_Transfer --
    ----------------------------
