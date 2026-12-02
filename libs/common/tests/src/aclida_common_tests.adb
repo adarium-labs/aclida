@@ -17,6 +17,7 @@ with Aclida_Conversion_Tests;
 with Aclida_UTF_8_Tests;
 with Aclida.UTF_8_Storage_Tests;
 with Aclida_UTF_8_Substitution_Tests;
+with Aclida.UTF_8.SPARKlib_Bridge_Tests;
 
 use type AUnit.Status;
 
@@ -34,6 +35,7 @@ procedure Aclida_Common_Tests is
       Result.Add_Test (Aclida_UTF_8_Tests.Suite);
       Result.Add_Test (Aclida.UTF_8_Storage_Tests.Suite);
       Result.Add_Test (Aclida_UTF_8_Substitution_Tests.Suite);
+      Result.Add_Test (Aclida.UTF_8.SPARKlib_Bridge_Tests.Suite);
       return Result;
    end All_Tests;
 
