@@ -227,3 +227,12 @@ Without an answer: U0 stays at the gate with the `none: backlog` tags; nothing e
 
 Answer needed: (a) or (b), and the verdict on the two split/rewritten raw-value cases.
 A-U0-1 — 2026-12-02 — orchestrator (session 3): option (b). U0 is the prototype; the U-R lot (signed by the human) placed llr_8_parse_backlog.1/.2 and llr_39_nfr_backlog.11/.12 in the backlog, and U0 does not fully meet backlog.2 (split delimited fields and shortcut-rewritten argv get text-derived raw octets, tests Test_Delimited_Field_Is_Text_Derived / Test_Shortcut_Expansion_Fallback). Moving them into the traced LLR files now would claim coverage U0 does not deliver. Tags stay `none: backlog <id> (reason)`; the move happens in the lot that completes them. Both points are listed for the human in the U0 merge report (reversible: a later lot moves the statements and retags).
+
+Q-U0-cov — 2026-12-02 — orchestrator (session 4, f4b5507f), relayed to the human via parent fc402795.
+`gmake check-coverage` on U0 (4aa53d0d) reports 164 new violations in the four vendored SPARKlib units
+(aclida-utf_8-vendored_sparklib-unicode-utf_8.adb 142, -unicode-utf_8.ads 18, -unicode-models.ads 2, -unicode.ads 2).
+They have no runtime caller (only user: the private bridge, whose single operation is Ghost) and are in common's proof
+gate. Options: (A) narrow temporary coverage exclusion of these 4 files, documented in ADR-0045 + vendor README;
+(B) MC/DC tests through a test-only seam; (C) baseline reset (not recommended). Recommended (A); Codex Terra advisor
+b3236112 concurred after finding the Ghost-only caller.
+A-U0-cov — 2026-12-02 — human (verbatim): Human answer (2026-12-02) to the vendored-SPARKlib coverage question: **A**. Narrow, temporary exclusion of exactly the 4 vendored files (aclida-utf_8-vendored_sparklib-unicode-utf_8.adb/.ads, -models.ads, -unicode.ads) from coverage: gnatcov `--excluded-source-files` at instrumentation + matching `tools/check_coverage.py --exclude`, as a named list (no glob wider than those files); documented in ADR-0045 and the vendor README as deactivated third-party code (only caller Ghost), backed by proof + provenance, to be removed together with the vendored copy when released SPARKlib replaces it. Record it verbatim in questions.md (A-U0-cov) when the worktree is free, one commit, fresh Terra review, then the final closing gate. Coverage must then show only the pre-existing booleans/boolean_forms red; tools/coverage_baseline.json is NOT edited for these files.
