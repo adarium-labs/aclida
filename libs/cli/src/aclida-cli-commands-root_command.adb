@@ -22,6 +22,7 @@
 --    @relation(FUNC-PARSE-027)
 
 with Ada.Containers;
+with Ada.Command_Line;
 with Ada.Containers.Vectors;
 with Ada.Directories;
 with Ada.Exceptions;
@@ -62,6 +63,7 @@ with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Shortcuts.Handle.Callbacks;
 with Aclida.CLI.Value_Providers.Handle.Callbacks;
 with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.UTF_8.Substitution;
 
 package body Aclida.CLI.Commands.Root_Command is
 
@@ -106,6 +108,49 @@ package body Aclida.CLI.Commands.Root_Command is
    package Shell_Registry_Results renames Shell_Registry.Registry_Results;
    package Shell_Builtins renames Aclida.CLI.Completion.Shells.Builtins;
    package OS_Args renames String_Types.Command_Line;
+
+   --  The native octets of each argv element, beside the decoded text (ADR-0045 section 4).
+   package Native_Vectors is new Ada.Containers.Indefinite_Vectors (Index_Type => Positive, Element_Type => String);
+
+   --  The native octets of a value bound from the command line. Loc places the value in the
+   --  argv (Loc.Arg an element of the decoded vector; Loc.First the code point where an
+   --  attached value starts, 0 for a whole element). An attached value starts after an
+   --  ASCII prefix (`--name=`, `-x`), whose octets and code points coincide, so the raw
+   --  value is the octets from there. The candidate is taken only when its replaced text is
+   --  the value (this also rejects a vector the shortcut expansion rewrote, a delimited
+   --  field, and a non-ASCII prefix); otherwise the raw value is the text's own octets
+   --  (no raw copy), never a guess.
+   function Native_Value (Native_Argv : Native_Vectors.Vector; Value : String_Type; Loc : Aclida.CLI.Parsing.Source_Loc)
+      return String is
+      Text : constant String := To_UTF_8 (Value);
+   begin
+      if Loc.Arg not in 1 .. Natural (Native_Vectors.Length (Native_Argv)) or else Text'Length = 0 then
+         return Text;
+      end if;
+      declare
+         Element : constant String := Native_Vectors.Element (Native_Argv, Loc.Arg);
+         Skip    : constant Natural := (if Loc.First > 1 then Loc.First - 1 else 0);
+      begin
+         if Skip >= Element'Length then
+            return Text;
+         end if;
+         for K in Element'First .. Element'First + Skip - 1 loop
+            if Character'Pos (Element (K)) >= 128 then
+               return Text;
+            end if;
+         end loop;
+         declare
+            Candidate : constant String := Element (Element'First + Skip .. Element'Last);
+         begin
+            if Candidate'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+              and then Aclida.UTF_8.Substitution.To_Well_Formed (Candidate) = Text
+            then
+               return Candidate;
+            end if;
+            return Text;
+         end;
+      end;
+   end Native_Value;
    package VP renames Aclida.CLI.Value_Providers;
    package VPH renames Aclida.CLI.Value_Providers.Handle;
    package VPC renames Aclida.CLI.Value_Providers.Handle.Callbacks;
@@ -5170,6 +5215,7 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root_Cmd            : Root_Command_Access;
       Resolved_Cmd_Id     : Cmd.Command_Id;
       Parse_Tree          : AST.Parse_Tree;
+      Native_Argv         : Native_Vectors.Vector;
       Remaining_Args      : Natural;
       Context             : in out Ctx.Execution_Context;
       Diags               : in out Diag.Diagnostic_List;
@@ -5285,7 +5331,11 @@ package body Aclida.CLI.Commands.Root_Command is
                               declare
                                  Outcome : Aclida.CLI.Types.Validation_Result;
                               begin
-                                 Args.Add_Value_From_String (Reg_Arg.all, Positional_Value, Outcome);
+                                 Args.Add_Value_From_Ingress
+                                   (Reg_Arg.all,
+                                    Positional_Value,
+                                    Native_Value (Native_Argv, Positional_Value, Value_Loc),
+                                    Outcome);
                                  if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                                     --  A conversion error, on the value token
                                     --  (FUNC-DIAG-001); no arity error follows it
@@ -5451,7 +5501,8 @@ package body Aclida.CLI.Commands.Root_Command is
                   declare
                      Outcome : Aclida.CLI.Types.Validation_Result;
                   begin
-                     Args.Add_Value_From_String (Reg_Arg.all, Value, Outcome);
+                     Args.Add_Value_From_Ingress
+                       (Reg_Arg.all, Value, Native_Value (Native_Argv, Value, Value_Loc), Outcome);
                      if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                         --  A conversion error: primary on the value, secondary on
                         --  the option word (FUNC-DIAG-001); no arity error follows
@@ -7065,7 +7116,10 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Hook_Raised is the run's flag: set when a hook raised and was caught.
    --  Run_With_Argv owns the flag and applies the first-failure rule.
    function Run_Core
-     (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector; Hook_Raised : access Boolean) return Exit_Code
+     (Root_Cmd    : Root_Command_Access;
+      Raw_Argv    : Str_Vec.Vector;
+      Native_Argv : Native_Vectors.Vector;
+      Hook_Raised : access Boolean) return Exit_Code
    is
 
       --  Short names for help/version (set after Setup_Builtin_Flags)
@@ -7818,6 +7872,7 @@ package body Aclida.CLI.Commands.Root_Command is
                        (Root_Cmd,
                         Resolved_Cmd_Id,
                         Parse_Result.Tree,
+                        (if Shortcut_Expanded then Native_Vectors.Empty_Vector else Native_Argv),
                         Resolution.Remaining_Args,
                         Context,
                         Diags,
@@ -8882,7 +8937,19 @@ package body Aclida.CLI.Commands.Root_Command is
    --  exits, and the loud-failure re-raise), except the documented topic
    --  dispatch (FUNC-HOOK-006 amended, KI-025, ADR-0022).
    --  @relation(FUNC-HOOK-006)
-   function Run_With_Argv (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
+   --  An injected vector takes the same path: the raw value of an element is its own octets.
+   function Injected_Native (Argv : Str_Vec.Vector) return Native_Vectors.Vector is
+      Result : Native_Vectors.Vector;
+   begin
+      for I in 1 .. Natural (Str_Vec.Length (Argv)) loop
+         Native_Vectors.Append (Result, To_UTF_8 (Str_Vec.Element (Argv, I)));
+      end loop;
+      return Result;
+   end Injected_Native;
+
+   function Run_With_Argv
+     (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector; Native_Argv : Native_Vectors.Vector)
+      return Exit_Code is
       Code        : Exit_Code;
       --  The run's hook flag (ADR-0042, P-CB): a local of this run, not
       --  package state. Set by a caught hook exception; read after finalization.
@@ -9011,7 +9078,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Argv            => Diag.String_Lists.Empty_Vector,
             Path            => Diag.String_Lists.Empty_Vector);
          begin
-            Code := Run_Core (Root_Cmd, Raw_Argv, Hook_Raised'Access);
+            Code := Run_Core (Root_Cmd, Raw_Argv, Native_Argv, Hook_Raised'Access);
          exception
             when E : others =>
                --  A defect on its way out (W2-RD): save the original
@@ -9184,11 +9251,15 @@ package body Aclida.CLI.Commands.Root_Command is
       declare
          Arg_Count : constant Natural := OS_Args.Argument_Count;
          Raw_Argv  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
+         Native    : Native_Vectors.Vector;
       begin
+         --  The text comes from the anystrings decoder (D-T4), the raw value is what the
+         --  process received.
          for I in 1 .. Arg_Count loop
             Str_Vec.Append (Raw_Argv, OS_Args.Argument (I));
+            Native_Vectors.Append (Native, Ada.Command_Line.Argument (I));
          end loop;
-         return Run_With_Argv (Root_Cmd, Raw_Argv);
+         return Run_With_Argv (Root_Cmd, Raw_Argv, Native);
       end;
    end Run;
 
@@ -9208,7 +9279,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if Nested_Run_Rejected then
          return Exit_Internal;
       end if;
-      return Run_With_Argv (Root_Cmd, Argv);
+      return Run_With_Argv (Root_Cmd, Argv, Injected_Native (Argv));
    end Run;
 
    --  Injected-sink entry point (FUNC-CMD-022): the active sinks denote the
@@ -9236,7 +9307,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Active_Stdout := Stdout'Unchecked_Access;
          Active_Stderr := Stderr'Unchecked_Access;
          begin
-            Code := Run_With_Argv (Root_Cmd, Argv);
+            Code := Run_With_Argv (Root_Cmd, Argv, Injected_Native (Argv));
          exception
             when others =>
                Active_Stdout := Saved_Stdout;

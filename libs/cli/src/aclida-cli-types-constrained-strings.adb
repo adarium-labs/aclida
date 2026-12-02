@@ -1442,6 +1442,17 @@ is
    procedure Add_Value_From_String
      (Arg : in out String_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
+      --  Not an ingress path: the value's own octets are its raw value (no raw copy).
+      Add_Value_From_Ingress (Arg, Value, To_UTF_8 (Value), Outcome);
+   end Add_Value_From_String;
+
+   overriding
+   procedure Add_Value_From_Ingress
+     (Arg     : in out String_Argument;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
       --  Ill-formed text is replaced, not rejected (ADR-0045 D3, design 1.0). A value above the
       --  length limit is a validation failure, not an encoding rejection.
       declare
@@ -1452,13 +1463,13 @@ is
             return;
          end if;
          Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
-         --  Store typed value (for strings, typed = raw): the substituted text.
+         --  Store typed value (for strings, typed = raw): the substituted text, and the native octets.
          Aclida.CLI.Stored_String_Vectors.Append_Ingress
            (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values),
             Aclida.UTF_8.Substitution.To_Well_Formed (Text),
-            Text);
+            Raw);
       end;
-   end Add_Value_From_String;
+   end Add_Value_From_Ingress;
 
    overriding
    procedure Reset (Arg : in out String_Argument) is
@@ -1528,6 +1539,17 @@ is
    procedure Add_Value_From_String
      (Arg : in out String_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
+      --  Not an ingress path: the value's own octets are its raw value (no raw copy).
+      Add_Value_From_Ingress (Arg, Value, To_UTF_8 (Value), Outcome);
+   end Add_Value_From_String;
+
+   overriding
+   procedure Add_Value_From_Ingress
+     (Arg     : in out String_Option;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
       --  Ill-formed text is replaced, not rejected (ADR-0045 D3, design 1.0). A value above the
       --  length limit is a validation failure, not an encoding rejection.
       declare
@@ -1538,13 +1560,13 @@ is
             return;
          end if;
          Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
-         --  Store typed value (for strings, typed = raw): the substituted text.
+         --  Store typed value (for strings, typed = raw): the substituted text, and the native octets.
          Aclida.CLI.Stored_String_Vectors.Append_Ingress
            (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values),
             Aclida.UTF_8.Substitution.To_Well_Formed (Text),
-            Text);
+            Raw);
       end;
-   end Add_Value_From_String;
+   end Add_Value_From_Ingress;
 
    overriding
    procedure Reset (Arg : in out String_Option) is

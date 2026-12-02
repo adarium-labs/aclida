@@ -810,6 +810,20 @@ package Aclida.CLI.Arguments is
       Outcome           : out Aclida.CLI.Types.Validation_Result)
    is abstract;
 
+   --  Framework ingress hook, not meant for clients: stores a value read from the
+   --  command line together with Raw, the native octets of that value (ADR-0045
+   --  section 4: the raw copy is kept only when the text replaced something). Value
+   --  is the well-formed text, Raw the octets the process received. The default
+   --  forwards to Add_Value_From_String and ignores Raw (no raw storage); the
+   --  constrained-string arguments override it to keep the raw copy. An empty Raw
+   --  has an empty Value.
+   procedure Add_Value_From_Ingress
+     (Argument_Instance : in out Abstract_Argument;
+      Value             : String_Type;
+      Raw               : String;
+      Outcome           : out Aclida.CLI.Types.Validation_Result)
+   with Pre'Class => Raw'Length > 0 or else Length (Value) = 0;
+
    --  Resets the argument to its initial state (clears values)
    procedure Reset (Argument_Instance : in out Abstract_Argument) is abstract;
 

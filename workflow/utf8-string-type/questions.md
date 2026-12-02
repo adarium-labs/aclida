@@ -171,3 +171,27 @@ My recommendation: (b). It keeps the proven element type (Stored_String) and the
 
 Until answered, the T3 work stays uncommitted; the gate is not run past the proofs (step 3 and 4 fail as above). Pre-review, build, test: not run on the final state.
 A-T3-1 — 2026-12-02 — orchestrator (session 3): not a human question (internal storage design, no public API change). Option (c) rejected: worst-case bounded buffers sized by caller data break the AoRTE/no-bounded-buffer rule. Escalated per u0-design § 2 T3 ("Opus if the arena proof resists") to a fresh Opus architect, who picks between (b), (a), or a simpler carrier (e.g. a separate formal vector whose element is plain `String`, predefined "=" — no private wrapper), criteria: proved with 0 unproved, prove-diff NEW = 0, no Assume/Annotate, smallest diff; the choice and its reason are recorded in u0-design.md § 2 T3.
+
+## Q-T4-1 — 2026-12-02 — U0 T4: how the raw argv octets travel from `Run` to the value seams (plumbing size + public API shape)
+
+Context: lot utf8-string-type / U0 T4. Goal: `Run` keeps the native octets of each argument as the raw value and the U+FFFD text as the value, into the argument records.
+
+Current behaviour (traced, nothing edited): `Run` (root_command.adb:9176) builds `Str_Vec.Vector` of `String_Type` (text, already decoded by anystrings) and calls `Run_With_Argv (Root, Raw_Argv)` -> `Run_Core` -> lexer/parser/AST -> 14 call sites of `Args.Add_Value_From_String (Arg, Value : String_Type, Outcome)` in root_command.adb. That procedure is a dispatching primitive overridden in 9 further units (booleans, enumerations (+ boolean_forms), fixed_point, floats, integers, modular, strings, completion registry). The seams derive raw from `To_UTF_8 (Value)`, so for `C3 28` the raw copy is lost (text `EF BF BD 28` is all they see). Two further facts: (1) the value of `--opt=VALUE` is a substring of the token; the raw octets of that substring must be sliced at the matching raw offset, but text and raw offsets differ once a U+FFFD (3 octets) replaces 1..n octets, so the lexer must carry an offset map or a parallel raw token; (2) plain `Argument` (arguments.adb:324) has no raw storage and no `Get_Raw_Value` today; ADR-0045 § 4 D3 b names it only for constrained strings.
+
+Options:
+(a) Parallel raw vector through the whole parse: `Run_With_Argv`/`Run_Core` take `Raw_Native : Str_Vec`-like vector; lexer tokens gain a `Raw` slice (offset-mapped); `Add_Value_From_String` gets a second parameter `Raw : String` in all 11 units + 14 call sites + tests. Faithful and lossless; touches ~20 units (above the ~15 escalation bound) and changes a public dispatching primitive.
+(b) Keep `Add_Value_From_String (Arg, Value)` untouched; add a second dispatching primitive `Add_Value_From_Ingress (Arg, Value, Raw, Outcome)` whose default calls the first (raw = text), overridden only in `Argument` and the constrained-string unit; the parser calls it only for string-typed arguments. ~8 units, no change for numeric types (a numeric value that is ill-formed cannot parse anyway). Still needs the lexer raw slice.
+(c) Restrict U0 T4 to the entry: only whole-token values (positional, `--opt VALUE`, not `--opt=VALUE`/short-attached/bundled) carry raw; the attached forms keep text-derived raw. Smallest, but the prototype would not show the `--opt=caf\xE9` case end to end, which is the e2e of T5.
+
+Recommendation: (b) with the lexer carrying a raw slice per token (offset map computed once at ingress, where the decoder runs); plus `Get_Raw_Value` on plain `Argument` mirroring the constrained-string API (`Get_Raw_Value (Arg) return String`, `'First = 1`, Pre `Is_Set`). Cost: the offset map must be proved (or kept in an Off body per A-T2-4).
+
+Also open (non-blocking): command.adb:~160 `pragma Assert (Is_Ok ...)` replacement as in `Decode_Stored` is independent and I will do it in the same lot once (a)/(b)/(c) is answered.
+
+Without an answer: T4 does not start; no code changed, no commit.
+
+Answer needed: (a), (b) or (c) (and OK for `Get_Raw_Value` on plain `Argument`).
+A-T4-1 — 2026-12-02 — orchestrator (session 3): option (b), narrowed.
+- New ingress primitive `Add_Value_From_Ingress (Arg, Value, Raw, Outcome)`: default body in `Argument` forwards to `Add_Value_From_String` (raw ignored, no raw storage on plain arguments); override only in constrained-strings (stores raw through T3 `Append_Ingress`). Declare it in the private part if the overriding unit can see it; otherwise visible, documented as a framework ingress hook not meant for clients — flagged to the human in the U0 merge report as a public-surface addition.
+- No `Get_Raw_Value` on plain `Argument`: ADR-0045 § 4 names it for constrained strings only; adding it is a public API decision left to the human (open item in the U0 report).
+- Raw per token: the lexer carries the raw argv element beside the decoded token. Attached values are sliced on ASCII delimiter bytes (`=`, the short-option prefix): one-U+FFFD-per-maximal-subpart replacement never consumes or creates an ASCII byte, so the delimiter index in raw is found by scanning raw for the same delimiter — no offset map. A case that cannot be made exact (e.g. a non-ASCII short-option cluster) keeps text-derived raw and is listed as a deviation with a test showing the behaviour.
+- Escalation bound raised to ~10 units for T4.

@@ -339,6 +339,17 @@ package body Aclida.CLI.Arguments is
       end;
    end Add_Value_From_String;
 
+   procedure Add_Value_From_Ingress
+     (Argument_Instance : in out Abstract_Argument;
+      Value             : String_Type;
+      Raw               : String;
+      Outcome           : out Aclida.CLI.Types.Validation_Result)
+   is
+      pragma Unreferenced (Raw);
+   begin
+      Add_Value_From_String (Abstract_Argument'Class (Argument_Instance), Value, Outcome);
+   end Add_Value_From_Ingress;
+
    overriding
    procedure Reset (Argument_Instance : in out Argument) is
    begin

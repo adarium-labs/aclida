@@ -14,6 +14,8 @@
 --    @relation(FUNC-CMD-007)
 --    @relation(FUNC-PARSE-006)
 
+with Anystrings_UTF_8_Replace;
+
 package body Aclida.CLI.Command
   with SPARK_Mode
 is
@@ -153,12 +155,13 @@ is
    end Set_Hybrid_Mode;
 
    --  Decodes the stored octets into the backend text. The stored text is well-formed by
-   --  the Stored_String invariant, so the decode succeeds; there is no fallback.
+   --  the Stored_String invariant, so Decode_Replacing replaces nothing: it is the exact
+   --  decode, and it is total (no failure branch to assume away).
    function Get_Long_Description (Cmd : Command) return String_Type is
-      Decoded : constant UTF_8_Decode_Result := From_UTF_8 (Aclida.UTF_8_Storage.Value (Cmd.Long_Description));
    begin
-      pragma Assert (Is_Ok (Decoded), "stored long description is well-formed UTF-8");
-      return Get_Value (Decoded);
+      return
+        From_Wide_Wide_String
+          (Anystrings_UTF_8_Replace.Decode_Replacing (Aclida.UTF_8_Storage.Value (Cmd.Long_Description)));
    end Get_Long_Description;
 
    procedure Set_Long_Description (Cmd : in out Command; Long_Description : Aclida.UTF_8.UTF_8_String) is
