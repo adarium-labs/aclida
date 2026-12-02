@@ -1,7 +1,7 @@
 # CI Build-Tree Caching
 
 `.github/workflows/ci.yml` caches each crate's Ada build tree, per string
-backend, in its own `actions/cache` entry. A warm run reuses the objects and
+crate-or-closure, in its own `actions/cache` entry. A warm run reuses the objects and
 skips their compilation; a cold run builds everything. This page is the
 reference for that scheme: what an entry covers, how its key is built, what a
 change invalidates, how big the entries are, and how to force a cold run.
@@ -44,7 +44,7 @@ Measured on a 13-unit project (gprbuild 26.0.1, GNAT 15.1.2; historical measurem
 
 Why `-s` is not optional. Alire builds the crate it was invoked for in the
 **development** profile (`-Og -g`) and each dependency in **release**
-(`-O3 -gnatn`), so one `obj/<backend>` path legitimately holds either:
+(`-O3 -gnatn`), so one `obj` path legitimately holds either:
 `libs/common/obj/standard` is development after its own root build and release
 after `libs/cli` builds it. A cached tree can therefore return in either
 profile, and only `-s` guarantees a mismatch recompiles instead of linking
@@ -56,12 +56,11 @@ is not a key component: it cannot describe a tree whose paths hold both.
 
 ## What each job builds
 
-| Job | Backends | Trees it builds | Cache role |
+| Job | Trees it builds | Cache role |
 |---|---|---|---|
 | `build-crates` | standard | every library crate, development then release, then a release pass over the whole closure from `libs/cli` (`tools/ci/build_all_crates.sh`) | **saves** the library closure entry |
 | `unit-tests` | standard | the six AUnit test crates (`make test`), each its own root | **saves** one entry per test crate; restores the closure |
-| `backend-gates` | all five + wide encodings | `libs/cli/tests` and its library closure, one after another (`run-all-backends.sh`) | **saves** the four non-standard entries; restores standard |
-| `e2e` | all five | the 27 example programs + `aclida-doc` (`run_e2e.sh --all-backends`) | restores the closure and the four non-standard library trees (the example programs themselves are not cached) |
+| `e2e` | one tree | the 27 example programs + `aclida-doc` (`run_e2e.sh`) | restores the closure and the four non-standard library trees (the example programs themselves are not cached) |
 | `pot-check` | — | the Libadalang extractor (`tools/i18n_extract`) | saves its own entry |
 | `trace-check` | — | the Libadalang tracer (`engine/ada_tracer`) | saves its own entry |
 | `report` | standard | coverage-instrumented trees (`obj/coverage/…`) + the gnatcov runtime | restores the tracer only; saves nothing |
@@ -70,32 +69,31 @@ is not a key component: it cannot describe a tree whose paths hold both.
 
 Entries, and which job owns each (one saver per entry):
 
-| Entry (`prefix crate backend`) | Saver | Restorers |
+| Entry (`prefix crate toolchain`) | Saver | Restorers |
 |---|---|---|
-| `build libs standard` (library closure) | `build-crates` | `unit-tests`, `backend-gates`, `e2e`, `prove-flow` |
-| `build libs/cli/tests standard` | `unit-tests` | `backend-gates` |
-| `build libs/cli/tests wide_string-utf_8` / `wide_wide_string-utf_8` / `vss` / `uxstring` | `backend-gates` | `e2e` |
+| `build libs standard` (library closure) | `build-crates` | `unit-tests`, `e2e`, `prove-flow` |
+| `build libs/cli/tests` | `unit-tests` | - |
 | `build libs/<crate>/tests standard` (five crates) | `unit-tests` | — |
 | `build engine/ada_tracer default` | `trace-check` | `report` |
 | `build tools/i18n_extract default` | `pot-check` | — |
 | `build tools/ci gnatformat` (tool prefix) | `format-check` | — |
 | `prove libs/cli standard` | `prove-flow` | — |
 
-Object-tree layout this mirrors (from the `.gpr` files and `run-all-backends.sh`):
+Object-tree layout this mirrors (from the `.gpr` files):
 
-- libraries: `libs/<crate>/obj/<STRING_TYPE>[/<encoding>]` and `lib/<STRING_TYPE>[/<encoding>]`;
-- the `libs/cli` test suite: `libs/cli/tests/obj/<backend>[/<enc>]/<profile>` and `bin/<backend>[/<enc>]`;
-- the other suites: `libs/<crate>/tests/obj` and `bin` (single tree, no backend split);
-- examples and `aclida-doc`: `obj/<STRING_TYPE>`; `bin/` is shared and guarded by `bin/.string_type`;
+- libraries: `libs/<crate>/obj` and `lib`;
+- the `libs/cli` test suite: `libs/cli/tests/obj/<profile>` and `bin/aclida_cli_tests`;
+- the other suites: `libs/<crate>/tests/obj` and `bin` (single tree);
+- examples and `aclida-doc`: `obj`; `bin/` is shared;
 - `sparklib`: `obj/sparklib` in each crate that pins it;
-- gnatprove: `obj/<STRING_TYPE>/gnatprove` per crate, plus the VC/capture tree under
-  `.proof-cache/<gnatprove-version-token>/<STRING_TYPE>/<crate>/` (`tools/prove_lib.sh`, `prove_cache_dir`).
+- gnatprove: `obj/gnatprove` per crate, plus the VC/capture tree under
+  `.proof-cache/<gnatprove-version-token>/<crate>/` (`tools/prove_lib.sh`, `prove_cache_dir`).
 
 ## Key scheme
 
 ```
-build-linux-<version>-<crate>-<backend>-<toolchain-hash>-<sources-hash>
-prove-linux-<version>-<crate>-<backend>-<toolchain-hash>-<sources-hash>
+build-linux-<version>-<crate>-<toolchain-hash>-<sources-hash>
+prove-linux-<version>-<crate>-<toolchain-hash>-<sources-hash>
 ```
 
 | Component | Value |
@@ -103,20 +101,19 @@ prove-linux-<version>-<crate>-<backend>-<toolchain-hash>-<sources-hash>
 | `os` | `linux`, passed explicitly by every call site. It is a constant, not `runner.os`: under act, `runner.os` came back as `Linux` in one job and `linux` in the next, silently splitting an entry in two and turning every cross-job restore into a miss. A literal makes the key identical everywhere, and the workflow is linux-only |
 | `version` | `env.BUILD_CACHE_VERSION` (`v1`) — the schema/escape-hatch knob |
 | `crate` | the crate directory (`libs/cli`), a `tests` directory (`libs/cli/tests`), `libs` for the whole library closure, or a tool (`engine/ada_tracer`) |
-| `backend` | `STRING_TYPE`, with the wide encoding folded in (`wide_string-utf_8`); `default` for a crate with no backend split |
 | `toolchain-hash` | sha256 of `tools/toolchain.expected` + `tools/ci/siblings.txt` + `env.ALIRE_VERSION` (the `alr` release) + the `toolchain` input (the compiler selection of the entry's job: `env.ALIRE_TOOLCHAIN`, `env.ALIRE_TOOLCHAIN_LIBADALANG` or `env.ALIRE_TOOLCHAIN_TRACER`) + the content of every **tracked** `**/alire.lock` |
 | `sources-hash` | sha256 over `git ls-files` of the crate and of every crate in its `deps`, filtered to `*.ads`, `*.adb`, `*.gpr`, `alire.toml`, `*.c`, `*.h`, minus the `exclude` pathspecs; each line carries the path *and* its digest |
 
-Restore-keys fall back **only** to the same `crate-backend-toolchain` prefix:
+Restore-keys fall back **only** to the same `crate-toolchain` prefix:
 
 ```
-build-linux-<version>-<crate>-<backend>-<toolchain-hash>-
+build-linux-<version>-<crate>-<toolchain-hash>-
 ```
 
 A stale-but-same-toolchain tree is a win: with `-m -m2` gprbuild recompiles
 exactly the units whose sources changed. The fallback never crosses a
-toolchain or a backend — a foreign compiler's `.ali` files must not be loaded,
-and one backend's objects must never be offered to another.
+toolchain — a foreign compiler's `.ali` files must not be loaded,
+and objects of another crate must never be offered to it.
 
 ## What invalidates what
 
@@ -138,14 +135,13 @@ Two entries can overlap in the tree they cover, so each lists what it must
 
 | Change | Entries invalidated |
 |---|---|
-| a source under `libs/common` | the library closure, every test-crate entry, the prove entry, all four non-standard backend entries (each lists `libs/common` in `deps`) |
+| a source under `libs/common` | the library closure, every test-crate entry, the prove entry, (each lists `libs/common` in `deps`) |
 | a source under `libs/cli/tests` | the `libs/cli/tests` entries only — the closure excludes them (verified: a test edit leaves the closure key unchanged) |
 | a source under `libs/cli/src` | closure, the cli test entries, prove entry — not `libs/style` or `libs/reflow` trees (verified: a `libs/docgen/src` edit leaves the cli-tests key unchanged) |
 | `libs/aclida_terminal/tests/support/*` | **every test-crate entry that lists `libs/aclida_terminal`**: `aclida_cli_tests.gpr` also compiles `../../aclida_terminal/tests/support/`, so that crate must stay in the cli-tests `deps` even though it is "only" a test directory |
 | `tools/toolchain.expected`, `tools/ci/siblings.txt` | **every** entry (toolchain hash) |
 | `env.ALIRE_TOOLCHAIN` / `env.ALIRE_TOOLCHAIN_LIBADALANG` / `env.ALIRE_TOOLCHAIN_TRACER` | the entries built with that selection (library closure and test crates / `tools/ci` and `tools/i18n_extract` / `engine/ada_tracer`) |
 | `BUILD_CACHE_VERSION` | every entry |
-| a change that only affects the `vss` backend's job | only the `libs/cli/tests` + `vss` entry — the other backends' keys are untouched, because the backend is in the key |
 | a workflow edit that changes a `dirs` list | the entry whose list changed, since the next restore no longer matches what was saved; review the edit as a cache decision |
 
 ## When an entry is written
@@ -174,8 +170,6 @@ entry, after the first successful CI run rewrites it. The sizes exclude
 |---|---|
 | library closure, standard (obj + lib of 7 crates + `obj/sparklib`) | 155 MB (919 MB if a `gnatprove/` tree happens to sit under those `dirs`; the saving job runs only `alr build`, so it never does — measured both ways) |
 | `libs/cli/tests`, standard (suite obj/bin + the libraries on standard) | 221 MB |
-| `libs/cli/tests`, `wide_string` / `wide_wide_string` / `uxstring` | 222 / 222 / 224 MB |
-| `libs/cli/tests`, `vss` | 229 MB |
 | the other five test crates (`common`, `style`, `reflow`, `layout`, `aclida_terminal`, `docgen`) | 73 MB together |
 | `pot-check` extractor | 75 MB |
 | `trace-check` tracer | 77 MB |
@@ -193,10 +187,10 @@ together), then the small test-crate entries, then the extractor/tracer
 entries. Never drop the library closure or the `prove-` entry: they are the
 expensive ones, and the `prove-` entry is the difference between a two-minute
 and a twenty-minute flow job.
-The 27 example programs of `libs/cli` are **not** cached: their `obj/<backend>`
+The 27 example programs of `libs/cli` are **not** cached: their `obj`
 is ~0.5 MB and their `bin/` relinks in seconds, so caching them would add 27 ×
 5 = 135 entries for little gain, and `run_e2e.sh` deletes `bin/` whenever
-`bin/.string_type` disagrees with the backend anyway.
+(no backend level remains; ADR-0045).
 
 ## Tool builds (`format-check`, `pot-check`, `trace-check`)
 
@@ -283,18 +277,15 @@ To count what a warm run actually compiled, grep the step output for
 
 Third-party dependencies are compiled inside Alire's own build store
 (`~/.local/share/alire/builds/<crate>_<version>_<hash>/`), not in this
-repository, so none of the entries above covers them. On the standard backend
-that store is shared across jobs and warm from the `alire-` entry; on the other
-four backends it is not, which is why `backend-gates` keeps compiling `vss`,
-`sparklib`, `spark` and `termicap` units after every entry it owns has been
-restored. That is the largest remaining warm-run cost.
+repository, so none of the entries above covers them. The store is shared across jobs
+and warm from the `alire-` entry.
 
 The shape a fix would take (not implemented):
 
-- a **separate** entry per (dependency crate, backend, profile), keyed on the
+- a **separate** entry per (dependency crate, profile), keyed on the
   resolved dependency identity from Alire (`build_hash_inputs` in the build
   directory, which already encodes the resolved dependency set), plus the
-  toolchain, the backend and the compiler switches — never on the broad
+  toolchain and the compiler switches — never on the broad
   `alire-` release key, and never shared with this repository's `build-*`
   entries, which describe different trees;
 - restoring it into `~/.local/share/alire/builds` before the build, with the

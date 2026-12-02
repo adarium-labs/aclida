@@ -11,8 +11,7 @@ repository's **Security** tab and choose **Report a vulnerability**
 Include, as far as you can:
 
 - the commit SHA you tested;
-- the GNAT and Alire versions, the operating system and the string backend
-  (`standard`, `uxstring`, `vss`, `wide_string`, `wide_wide_string`);
+- the GNAT and Alire versions and the operating system;
 - a minimal reproduction and the observed and expected behaviour;
 - the impact you see (crash, memory safety, wrong output, denial of service).
 

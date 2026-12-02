@@ -40,7 +40,7 @@ strengthening `prove` + `validate`, a coverage closure `coverage` + `validate`.
 | 5 | ads | [`tasks/ads.md`](tasks/ads.md) | the crate's specs compile (`alr build`, bodies absent) and `gmake trace-check-code` | checkpoint: interface summary |
 | 6 | test-generation | [`tasks/test-generation.md`](tasks/test-generation.md) | tests compile and `gmake trace-check`; run expected red | — |
 | 7 | example | [`tasks/example.md`](tasks/example.md) | examples compile, link failure expected | checkpoint: API usability |
-| 8 | implementation | [`tasks/implementation.md`](tasks/implementation.md) | `gmake test` (+ `run-all-backends.sh uxstring wide_wide_string` when string handling changed) and `gmake trace-check-code` | — |
+| 8 | implementation | [`tasks/implementation.md`](tasks/implementation.md) | `gmake test` and `gmake trace-check-code` | — |
 | 9 | prove (optional) | [`tasks/prove.md`](tasks/prove.md) | `gmake prove` and `gmake trace-check-proof`, no escape hatch | — |
 | 10 | coverage (optional) | [`tasks/coverage.md`](tasks/coverage.md) | `gmake all-coverage`, `gmake check-coverage COVERAGE_FILES="<feature files>"` and `gmake trace-check` | — |
 | 11 | validate | [`tasks/validate.md`](tasks/validate.md) | `gmake format` leaves the tree clean, `gmake build`, `gmake test`, `gmake e2e`, `gmake trace-check`, `gmake report` | merge decision |

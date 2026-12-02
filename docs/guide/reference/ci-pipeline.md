@@ -48,7 +48,6 @@ flowchart TD
     A --> A0[text-io-gates]
     A0 --> A1[build-crates]
     A1 --> A2[unit-tests]
-    A1 --> A3[backend-gates]
     A1 --> A4[e2e dumb + xterm]
     A1 --> A5[format-check]
     A1 --> A6[pot-check]
@@ -63,7 +62,7 @@ The two sets, in dependency order (`tools/ci/ci_plan.sh`):
 | Set | Jobs |
 |---|---|
 | push subset | `text-io-gates`, `requirements`, `build-crates`, `unit-tests`, `prove-flow` |
-| full matrix | push subset + `backend-gates`, `e2e` (2 variants), `format-check`, `pot-check`, `trace-check`, `report` |
+| full matrix | push subset + `e2e` (2 variants), `format-check`, `pot-check`, `trace-check`, `report` |
 
 Both sets are dependency closed: `build-crates` needs `text-io-gates`, and
 everything Alire-based needs `build-crates`. A job never waits on a `needs:`
@@ -89,7 +88,7 @@ monthly allowance. A push therefore runs only the jobs that catch the
 mistakes a push actually makes: the cheap static gates, the crate build, the
 AUnit suite and the SPARK flow baseline (~29 minutes; the floor is 6, because
 `plan` and each job bill at a 1-minute minimum). Everything slow — the five
-string backends, e2e, format/.pot drift, traceability, coverage — is the pull
+e2e, format/.pot drift, traceability, coverage — is the pull
 request's job, where it runs once per review instead of once per commit.
 
 Costs below are the observed billable minutes of run `41124901997` (a full
@@ -103,7 +102,6 @@ push, before the per-crate build caches of the caching task landed):
 | `unit-tests` | 17 | 70 |
 | `prove-flow` | 2 | 45 |
 | **push subset** | **≈ 29** | |
-| `backend-gates` (five backends) | 61 | 150 |
 | `e2e (TERM=dumb)` | 49 | 130 |
 | `e2e (TERM=xterm-256color)` | 41 | 130 |
 | `format-check` | 54 | 140 |
@@ -115,7 +113,7 @@ push, before the per-crate build caches of the caching task landed):
 Billable minutes are run `41124901997`, before the per-crate build caches
 (`cache-build`, see [CI Build-Tree Caching](ci-caching.md)); a warm run is
 shorter, and the warm/cold difference is largest in the jobs that compile —
-`build-crates`, `unit-tests`, `backend-gates`, `prove-flow`.
+`build-crates`, `unit-tests`, `prove-flow`.
 
 Timeouts are sized for a **cold** run — the case the cache cannot shorten, and
 the one that must never be killed mid-flight. They are deliberately not 1.5×
@@ -218,7 +216,7 @@ The cost of that choice is stated plainly: **a change merged to `main` is
 matrix-tested by the schedule within at most 7 days**, not the same night.
 Earlier coverage is available on demand — open a pull request (the matrix runs
 there) or *Actions → CI → Run workflow* with `full=true`. What the gap delays is
-the slow, drift-shaped gate only: five backends, e2e, format/.pot drift,
+the slow, drift-shaped gate only: e2e, format/.pot drift,
 traceability, coverage. The push subset (static gates, crate build, AUnit,
 SPARK flow) still runs on every push to `main`.
 

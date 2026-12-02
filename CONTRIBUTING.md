@@ -70,8 +70,6 @@ cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests
 Each library and test project has its own `alire.toml`: always `cd` into the
 right directory before running `alr`.
 
-Build directories are per string backend (`obj/<STRING_TYPE>`,
-`bin/<STRING_TYPE>`). Switch backends without deleting them.
 
 From the repository root:
 
@@ -79,8 +77,7 @@ From the repository root:
 |---------|--------------|
 | `gmake build` | Builds the CLI library |
 | `gmake test` | Builds and runs every library's AUnit suite |
-| `libs/cli/tests/scripts/run-all-backends.sh [backend ...]` | Runs the CLI suite on each backend (default: all five) |
-| `tools/run_e2e.sh` | Runs the end-to-end scenarios on the current backend (`--all-backends` for all of them; `--no-build` to reuse binaries) |
+| `tools/run_e2e.sh` | Runs the end-to-end scenarios (`--no-build` to reuse binaries) |
 | `gmake validate-reqs` | Validates the requirement files and their migration lineage |
 | `gmake trace-check` | Runs the traceability gate (the exit status is the verdict) |
 | `gmake prove-diff` | Compares the SPARK findings with `tools/proof_baseline/` and fails on a new one |
@@ -125,9 +122,6 @@ Its key rules:
 
 - Add a test for each change. A bug fix comes with a regression test where one
   fits.
-- Code that handles strings is validated on `standard` and `uxstring`, and on at
-  least one wide backend (`wide_wide_string`). Run
-  `libs/cli/tests/scripts/run-all-backends.sh` for the full set.
 - Coverage must not fall below the ratchet, and the target is above 95 %.
 
 ### Documentation
@@ -158,7 +152,7 @@ Run `gmake pre-review` on a clean, committed branch before asking for an indepen
 the committed diff against `main` for the findings a script can see: commit subjects and sign-offs,
 proof or coverage masking (`pragma Assume`, `SPARK_Mode => Off`, baseline edits), tests missing for a
 source change or without their `--@covers` tag, requirement traceability, and gnatformat cleanliness.
-Lines marked `NEEDS-EVIDENCE` are yours to run and report (the backend matrix, for instance). The Ada
+Lines marked `NEEDS-EVIDENCE` are yours to run and report. The Ada
 checks look at `libs/**` only; `spikes/` is not checked. A masking construct already in a statement that you modify (say, a parameter added to a header with `SPARK_Mode => Off`) is a `NEEDS-EVIDENCE` note, not a failure; only added masking text fails. It does not build, test or prove: those stay
 in the lot GATE. `gmake test-pre-review` tests the gate itself.
 
@@ -201,7 +195,7 @@ is declared in the pull request description, not in the commit messages; commits
 Open the pull request against `main` with:
 
 - a summary of the change and the related issue;
-- the commands you ran (`alr build`, the test suite, the backends you touched);
+- the commands you ran (`alr build`, the test suite);
 - the result of `gmake validate-reqs`, `gmake trace-check` and
   `gmake prove-diff` when the change touches requirements, traceability or
   proved code;

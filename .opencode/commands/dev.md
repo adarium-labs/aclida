@@ -119,7 +119,7 @@ Default order — a feature uses the subset it needs; write the selected chain i
 | `ads` | specs compile (`alr build`, bodies absent) and `gmake trace-check-code` | checkpoint: interface summary |
 | `test-generation` | tests compile and `gmake trace-check`; run expected red | none |
 | `example` | examples compile, link failure expected | checkpoint: API usability |
-| `implementation` | `gmake test` (+ `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string` when string handling changed) and `gmake trace-check-code` | none |
+| `implementation` | `gmake test` and `gmake trace-check-code` | none |
 | `prove` (optional) | `gmake prove` and `gmake trace-check-proof`, no escape hatch | none |
 | `coverage` (optional) | `gmake all-coverage`, `gmake check-coverage COVERAGE_FILES="<feature files>"` and `gmake trace-check` | none |
 | `validate` | `gmake format` leaves the tree clean, `gmake build`, `gmake test`, `gmake e2e`, `gmake trace-check`, `gmake report` | merge decision |
@@ -152,9 +152,7 @@ Special rules:
 - **Impl-lock:** `rm -f .ai/.impl-lock` before `test-generation`;
   `touch .ai/.impl-lock` before `implementation` (tests become read-only) and
   `rm -f .ai/.impl-lock` after it — always, also on failure or cancellation.
-- **Backend portability** (`AGENTS.md` § Backend portability): when the plan
-  says string handling changed, the `implementation` and `validate` oracles
-  include the wide and `uxstring` backend runs.
+- **String representation** (`AGENTS.md`): one UTF-8 representation (ADR-0045); no backend run belongs to the oracles.
 - **Signoffs:** never run `gmake signoff`, never write
   `requirements/signoffs.yaml`. They are the human's.
 

@@ -172,8 +172,8 @@ conformance contract.
 ## Reproducible output
 
 Markdown output is **deterministic**: for a given dump and options, repeated
-runs are byte-identical across processes and across all four `STRING_TYPE`
-backends of the producing application (llr_23_markdown_docs.34-35). No generation timestamp
+runs are byte-identical across processes and across builds of the producing application
+(llr_23_markdown_docs.34-35). No generation timestamp
 is emitted and the header banner carries no date.
 
 `--date YYYY-MM-DD` is accepted for surface parity with the man format but has

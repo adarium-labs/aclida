@@ -22,9 +22,9 @@ changed anything against a committed baseline.
 
 | Artifact | Where | Survives |
 |---|---|---|
-| Verified VCs (file-backed proof cache) | `.proof-cache/<gnatprove version>/<STRING_TYPE>/<crate>/vc/` | `gmake clean`, `--clean`, a fresh checkout, CI restore |
-| Per-crate proof directory | `libs/<crate>/obj/<backend>/gnatprove/` | ordinary re-runs (until `--clean`) |
-| Capture of the last run | `.proof-cache/<gnatprove version>/<STRING_TYPE>/<crate>/last-run.txt` | ordinary re-runs, and `--clean` |
+| Verified VCs (file-backed proof cache) | `.proof-cache/<gnatprove version>/<crate>/vc/` | `gmake clean`, `--clean`, a fresh checkout, CI restore |
+| Per-crate proof directory | `libs/<crate>/obj/gnatprove/` | ordinary re-runs (until `--clean`) |
+| Capture of the last run | `.proof-cache/<gnatprove version>/<crate>/last-run.txt` | ordinary re-runs, and `--clean` |
 
 `--memcached-server=file:<dir>` is gnatprove's own file-backed replacement for
 a memcached instance: a VC answered from the cache costs a hash lookup instead
@@ -32,13 +32,10 @@ of a solver run. Because the directory lives *outside* `obj/`, the results
 survive `--clean` and can be saved and restored in CI.
 
 The cache is namespaced by crate, by the gnatprove/prover versions the cache
-was produced with, and by the anystrings backend: a VC proved by another solver
-build, or for another `String_Type`, is a different VC and must not be reused.
+was produced with: a VC proved by another solver
+build is a different VC and must not be reused.
 `PROOF_CACHE_DIR` moves the root (everything stays under it, which is what CI
-saves), `PROOF_CACHE=off` disables it. `STRING_TYPE` must name one of the
-backends the crates' projects accept (`standard`, `wide_string`,
-`wide_wide_string`, `uxstring`, `vss`); anything else exits 2 before it can
-select a directory. Within a namespace gnatprove keys the
+saves), `PROOF_CACHE=off` disables it. Within a namespace gnatprove keys the
 entries on the formula itself, so a crate whose dependency contracts changed
 does not silently reuse a stale answer.
 
@@ -148,7 +145,7 @@ run legitimately has no unproved checks).
 
 ## Cost model
 
-Measured on the `standard` backend, 18-core machine, `-j0`:
+Measured on the 18-core machine, `-j0`:
 
 | Run | Wall time |
 |---|---|
@@ -178,7 +175,7 @@ held 21.7 MiB for the whole workspace.
 - The cache directory is git-ignored but *not* authoritative: deleting it only
   costs time.
 - `prove-diff` reads the capture of the **current** namespace only. After a
-  gnatprove upgrade, or under another `STRING_TYPE`, the old captures are
+  gnatprove upgrade, the old captures are
   listed as incomparable and the command exits non-zero rather than comparing
   two different analyses.
 - `--output=oneline` is forced on every run the scripts capture. A capture made

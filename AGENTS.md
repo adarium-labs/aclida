@@ -22,9 +22,6 @@ the `Signed-off-by` trailer.
 - **Oracles ("done")**: per task, the oracle column of `engine/workflow/README.md`; otherwise `gmake build`,
   `gmake test`, `gmake e2e`, `gmake trace-check` (+ `gmake prove-diff`, `gmake check-coverage` when relevant).
   Validation tiers: `CLAUDE.md` § Toolchain.
-- **Variants to validate**: string backends (`standard` hides bugs): string handling touched →
-  `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string`, + `vss` when long-string tests are
-  added; session close → every backend.
 - **Baselines (ratchets)**: `tools/proof_baseline/<crate>.txt` (`gmake prove-diff`, update via
   `gmake prove-baseline-update`), `tools/coverage_baseline.json` (`gmake coverage-baseline-update`, improvements
   only). Updates in a dedicated commit, at lot closure.
@@ -53,7 +50,7 @@ aclida/
 ├── libs/
 │   ├── cli/              # Core CLI library (118 src files — 63 .ads; 1938 AUnit tests, 165 test source files)
 │   │   ├── src/          # All .ads/.adb — flat, dash-encoded package names
-│   │   ├── tests/        # AUnit test suites (multi-backend: bin/{standard,uxstring,vss,wide_string,wide_wide_string}/)
+│   │   ├── tests/        # AUnit test suites (single binary: bin/aclida_cli_tests)
 │   │   ├── scripts/      # run_coverage.sh, …
 │   │   └── examples/     # 25 example apps, each with own .gpr + alire.toml (+ aggregate aclida_cli_examples.gpr)
 │   ├── common/           # Shared utilities (Results, Containers, Strings)
@@ -83,7 +80,7 @@ aclida/
 |------|----------|-------|
 | Add CLI feature | `libs/cli/src/aclida-cli-*.ads` | Spec first, body second |
 | Add shared utility | `libs/common/src/aclida-*.ads` | Used by all libs |
-| Write tests | `libs/cli/tests/src/` | AUnit, 1938 in `libs/cli` (standard back end), multi-backend binaries |
+| Write tests | `libs/cli/tests/src/` | AUnit, 1938 in `libs/cli`, single binary |
 | Add example app | `libs/cli/examples/` | Copy hello_world scaffold |
 | Hooks (lifecycle seams) | `libs/cli/src/aclida-cli-hooks.ads` | 10 named points; example: `examples/hook_points/`, `showcase_app` |
 | Design decision | `docs/adr/` | MADR format, 44 existing |
@@ -123,18 +120,13 @@ aclida/
 - **Coverage**: `ACLIDA_COVERAGE=enabled` adds gcov flags
 - Each example/test has own `.gpr` + `alire.toml`
 
-### Backend portability (anystrings)
-- `anystrings` is the only string type allowed in public APIs. Backend selected at build time via `STRING_TYPE`:
-  `standard` | `wide_string` | `wide_wide_string` | `uxstring` | `vss` (and `custom`, allowed by `aclida_cli.gpr`).
-  Code must compile **and** behave identically on every back end.
-- Test binaries land in backend-specific dirs — `bin/standard/aclida_cli_tests`, `bin/uxstring/…` etc. `alr run` in `libs/cli/tests` fails with "Too many candidates"; invoke the backend binary directly.
-- Default build uses `standard` (`String_Type = Unbounded_String`, `Character_Type = Character`) and **hides most portability bugs**.
-  When touching string-handling code, validate at least once under a wide backend and once under `uxstring`.
-- Local validation: add `[environment] STRING_TYPE.set = "<backend>"` to `libs/cli/alire.toml` (do **not** commit that block),
-  then `cd libs/cli && rm -rf obj lib config && alr build`. Tests: same trick in `libs/cli/tests`, then `alr build` and run the binary.
-- The recurring traps and their fixes live in `.opencode/ada-lessons-learned.md` under **String Types**;
-  the short checklist is in `.opencode/skills/ada-conventions/SKILL.md` under **Backend-Agnostic Code**.
-  Read those before adding `Character_Type`/`String_Type` usages or overloaded `String`/`String_Type` subprograms.
+### String representation (ADR-0045)
+- One string representation: UTF-8 (`UTF_8_String`). The anystrings backend matrix (`STRING_TYPE`:
+  `standard`, `wide_string`, `wide_wide_string`, `uxstring`, `vss`) was removed by lot `utf8-string-type`, sub-lot U1.
+  There is no `STRING_TYPE` scenario, no per-backend `obj/`, `lib/` or `bin/` level and no backend-matrix gate.
+- `anystrings` stays a dependency, used on its `standard` backend only, until sub-lot U7; its default selection is `standard`.
+- Test binaries land in `libs/cli/tests/bin/aclida_cli_tests`; `alr run` in `libs/cli/tests` fails with "Too many candidates", so run the binary directly.
+- The recurring traps and their fixes live in `.opencode/ada-lessons-learned.md` under **String Types** (historical for the backend matrix).
 
 ### Workflow Tooling
 - **Roadmap management**: use `tools/roadmap.ts` as the canonical interface for reading and updating `existing/frameworks-analysis/roadmap.json`
@@ -166,9 +158,9 @@ macOS ships `/usr/bin/make` 3.81, so install GNU make (`brew install make`) and
 run `gmake` (or alias `make=gmake`). `gmake help` lists every public target.
 
 ```bash
-gmake build            # Build the CLI library (libs/cli) on STRING_TYPE
-gmake test             # Build and run every library's AUnit suite on STRING_TYPE
-gmake e2e              # bbt end-to-end scenarios (E2E_ARGS=--all-backends)
+gmake build            # Build the CLI library (libs/cli)
+gmake test             # Build and run every library's AUnit suite
+gmake e2e              # bbt end-to-end scenarios (E2E_ARGS)
 gmake prove            # SPARK proofs, crate by crate
 gmake format           # Reformat the Ada sources
 
@@ -246,7 +238,7 @@ writing `requirements/signoffs.yaml` are forbidden to every agent.
 Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-wsl` (tower) with `tools/remote_gate.sh` (`gmake remote-gate REMOTE_ARGS="..."`; self-test `gmake test-remote-gate`). Full description in the script header.
 
 - Usage: `tools/remote_gate.sh [--dry-run] [--resume] <user@host> <branch|commit> <step>...`. It pushes `main` and the commit to the host bare repo `~/git/aclida-next.git`, fast-forwards the host shared clone, runs each step detached in a host worktree `~/workspaces/aclida-<slug>`, and prints `step | RC | duration | host | tested HEAD`. Exit 1 when a step fails.
-- Preset `closing` (give it alone) expands to the full project closing line, in order: build-dev, build-release, all-backends, e2e-all, prove, prove-diff, flow, coverage, reqs (validate-reqs and trace-check), pot, dco, pre-review BASE=main. The table has one row per expanded step.
+- Preset `closing` (give it alone) expands to the full project closing line, in order: build-dev, build-release, e2e, prove, prove-diff, flow, coverage, reqs (validate-reqs and trace-check), pot, dco, pre-review BASE=main. The table has one row per expanded step.
 - Steps: the allowlist in the script header and in `--help`. `pre-review:BASE=<ref>` passes `BASE`. Heavy steps take `flock /tmp/aclida-heavy.lock` on the host, so one heavy job runs per host.
 - `--resume` after an SSH drop or an interrupted run: a step with a result for the same commit is reused, a running step is waited for, the others run. Without it, a step still running on the slug makes the run fail with exit 3.
 - Refusals (exit 3): a sibling HEAD that differs from its pin in `tools/ci/siblings.txt`, or a shared clone whose main cannot fast-forward. Siblings are never modified, and the shared clone is never checked out or reset.

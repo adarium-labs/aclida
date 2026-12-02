@@ -28,8 +28,8 @@ validate; you do not fix. The outcome feeds the human's merge decision.
 2. Run the oracle steps in order and capture each output.
 3. **Backend-portability gate** (`AGENTS.md` § Backend portability): when string
    handling changed, also run
-   `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string` and
-   the end-to-end scenarios with `E2E_ARGS=--all-backends`.
+   `gmake test` and
+   the end-to-end scenarios with `gmake e2e`.
 4. Record the table and the findings. Do not fix anything: the orchestrator
    decides the remediation path (usually back to `ads` or `implementation`).
 
@@ -44,7 +44,7 @@ gmake trace-check
 gmake report
 ```
 
-**Done when every step is green** (and the backend runs, when they apply).
+**Done when every step is green.**
 
 **Human gate:** the merge decision rests with the human, after `review`.
 

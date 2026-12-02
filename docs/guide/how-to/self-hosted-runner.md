@@ -150,7 +150,7 @@ here: that is `act`, which needs `-P self-hosted=…` to map the label to an
 image. It does not affect GitHub.
 
 **A job is starved** — raise `deploy.resources.limits` in `compose.yaml`;
-`backend-gates` (five backends) and `report` (gnatcov) are the heaviest. The
+`report` (gnatcov) is the heaviest. The
 host has 18 CPUs and ~16 GB in total; leave it at least 4 CPUs.
 
 **Caches are cold after a rebuild** — the volumes are keyed by project name

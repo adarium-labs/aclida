@@ -236,3 +236,22 @@ gate. Options: (A) narrow temporary coverage exclusion of these 4 files, documen
 (B) MC/DC tests through a test-only seam; (C) baseline reset (not recommended). Recommended (A); Codex Terra advisor
 b3236112 concurred after finding the Ghost-only caller.
 A-U0-cov — 2026-12-02 — human (verbatim): Human answer (2026-12-02) to the vendored-SPARKlib coverage question: **A**. Narrow, temporary exclusion of exactly the 4 vendored files (aclida-utf_8-vendored_sparklib-unicode-utf_8.adb/.ads, -models.ads, -unicode.ads) from coverage: gnatcov `--excluded-source-files` at instrumentation + matching `tools/check_coverage.py --exclude`, as a named list (no glob wider than those files); documented in ADR-0045 and the vendor README as deactivated third-party code (only caller Ghost), backed by proof + provenance, to be removed together with the vendored copy when released SPARKlib replaces it. Record it verbatim in questions.md (A-U0-cov) when the worktree is free, one commit, fresh Terra review, then the final closing gate. Coverage must then show only the pre-existing booleans/boolean_forms red; tools/coverage_baseline.json is NOT edited for these files.
+
+## Q-U1-1 (lot utf8-string-type, sub-lot U1): reflow test suite fails on `standard` once its anystrings pin is removed
+
+- Goal in plain words: remove the anystrings 5-backend matrix; build and test on `standard` only, with unchanged behaviour on `standard`.
+- What happened: `gmake test` (U1 working tree) runs libs/reflow/tests on `standard`: 87 tests, 80 pass, 7 failed assertions, all in reflow:
+  - `Truncate: styled emoji + ellipsis preserves ANSI and cluster atomicity` (aclida_reflow_test_support.adb:60): emoji cluster split on `standard` (bytes ?? instead of the emoji's cluster).
+  - `Width-052: 3 CJK chars (6 cols) at Width=4 must be broken across lines` (aclida_reflow_width_tests.adb:277) and `Width-052: 5-CJK paragraph wraps as 2+2/2+2/2+2` (aclida_reflow_test_support.adb:60): umwi cluster-driven width path not taken on `standard`.
+- Cause: libs/reflow/tests/alire.toml had `[environment.'case(os)'.'...'] STRING_TYPE.append="wide_wide_string"` (and libs/reflow/examples/paragraph_demo/alire.toml had `"wide_string"`). I removed both pins as part of U1. Those expectations were written for the wide backend; they never ran on `standard`.
+- Current behaviour on `standard`: the tests above fail; the rest of the gate (e2e, prove, self-tests, pre-review) has not been run.
+- Options:
+  (a) Restore the `wide_wide_string` pin in libs/reflow/tests/alire.toml only: the suite stays green, but one backend is still selected in the build (against the U1 goal) and the pin must be removed in a later sub-lot.
+  (b) Change the Ada test expectations so they hold on `standard`: forbidden in U1 (no Ada source change); would be a behaviour decision for the reflow owner.
+  (c) Mark the 7 assertions as wide-only and skip them on `standard`: needs an Ada change too; loses coverage.
+  (d) Accept the failure temporarily and move the reflow suite to a later sub-lot (needs gate waiver).
+- Cost/reversibility: (a) is one manifest line, fully reversible; (b)/(c) touch Ada tests; (d) leaves the closing gate red.
+- Without an answer: the U1 gate stops at `make test`; no commit of the test-affecting change is made; the remaining gate steps (e2e, prove, self-tests, pre-review) are not run.
+- Recommendation: (a) for U1, with the pin removal scheduled in the sub-lot that changes reflow tests.
+
+A-U1-1 — 2026-12-03 — orchestrator (planning decision): (a) for libs/reflow/tests and libs/reflow/examples/paragraph_demo. The pins keep today's behaviour (these crates have always built anystrings on a wide backend); reflow on standard has the known defect of study § 2.7, whose fix and the "é"/"→" regression tests belong to U4 (migration-plan § 2 row U4). U4 removes both pins and must make the 7 assertions pass on the single representation. (b)/(c) change Ada tests (out of U1 scope); (d) would leave the closing gate red.

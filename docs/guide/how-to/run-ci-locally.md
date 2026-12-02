@@ -1,7 +1,7 @@
 # Run the CI Workflow Locally (`act`)
 
 The GitHub Actions workflow (`.github/workflows/ci.yml`) is the release gate:
-requirements, every crate build, every AUnit suite, the five string backends,
+requirements, every crate build, every AUnit suite,
 e2e, format/.pot drift, traceability, coverage and the SPARK flow baseline. A
 push is a 20-minute round trip per fix, so the workflow is validated here first
 with [`act`](https://github.com/nektos/act), which runs the same YAML in the
@@ -153,7 +153,7 @@ through; use the skip variable to push from a machine without `act`.
 
 All 12 job runs passed under act 0.2.89 on the Ubuntu 24.04 image with
 amd64 emulation on an Apple M5 Max. This includes both e2e matrix variants,
-each exercising all five string backends. Run `all` with `--concurrent-jobs 1`
+Run `all` with `--concurrent-jobs 1`
 as shown above.
 
 The times below sum each job's top-level step durations (nested

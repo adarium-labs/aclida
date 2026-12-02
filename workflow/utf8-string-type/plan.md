@@ -35,6 +35,7 @@ Human decisions of the U0 merge (2026-12-02), ownership:
   getter"), together with the ADR-0045 § 4 amendment and the requirement change (meta.decision). U1 has no Ada
   source and no requirement change, so it does not fit U1.
 - (c) Literal_Probe removed — done (4a6ec2bb).
+- A-U1-1: reflow tests + paragraph_demo keep their wide anystrings pin until U4 (owner of the reflow fix), which removes them.
 
 | # | Tâche | Agent / rôle | Statut | Refus | Preuve |
 |---|-------|--------------|--------|-------|--------|

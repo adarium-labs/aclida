@@ -35,21 +35,19 @@ tests written by `test-generation` pass — without touching those tests.
 2. Implement each LLR statement in the package its `implemented_by` names.
 3. Build and run the suite; iterate on the bodies until green. If a test looks
    wrong, stop and escalate — never edit it.
-4. **Backend-portability gate** (`AGENTS.md` § Backend portability): when the
-   change touches string handling, run the suite under a wide backend and under
-   `uxstring` too.
+4. **String representation** (`AGENTS.md`): one UTF-8 representation (ADR-0045); no backend run.
 5. Run the code trace gate.
 
 ## Oracle
 
 ```bash
 gmake test
-libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string   # only when string handling changed
+
 gmake trace-check-code
 ```
 
-**Done when `gmake test` reports 0 failures and 0 errors, the backend run passes
-when it applies, and `gmake trace-check-code` is clean.**
+**Done when `gmake test` reports 0 failures and 0 errors,
+and `gmake trace-check-code` is clean.**
 
 ## Escalation
 
@@ -72,6 +70,6 @@ test contradicts its requirement, or if the `.ads` interface cannot be honored
   report); edit `requirements/**`, docs, ADRs or the roadmap; change a `.ads`
   interface; add dependencies; use `gprbuild` directly; write
   `requirements/signoffs.yaml` or run `gmake signoff`.
-- **Verification:** the orchestrator re-runs the oracle itself (including the
-  backend run when string handling changed) and reads the raw output; it never
+- **Verification:** the orchestrator re-runs the oracle itself and
+  reads the raw output; it never
   trusts the agent's word.

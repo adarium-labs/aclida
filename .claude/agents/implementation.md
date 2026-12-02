@@ -8,7 +8,7 @@ You perform the **Implementation** task of the feature workflow.
 
 Read `engine/workflow/tasks/implementation.md` and follow it exactly. Your oracle is
 `gmake test` (plus
-`libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string` when
+`gmake test` (no backend matrix since ADR-0045) when
 string handling changed) and `gmake trace-check-code`.
 
 The orchestrator gives you the feature slug.
