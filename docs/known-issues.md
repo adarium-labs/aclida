@@ -759,7 +759,7 @@ and `gmake trace-check`; an agent downgraded the global selection to 15.1.2 as a
 **temporary** measure (the operator owns that decision, not the repository).
 
 **Why a global check was wrong.** The library crates do not pin a compiler:
-their manifests constrain only the SPARK prover (`gnatprove ^16.1.0`,
+their manifests constrain only the SPARK prover (`gnatprove =16.1.0`,
 `sparklib ^16.1.0`), so they support a RANGE — floor GNAT 16 (llr_39_nfr.5,
 human decision 2026-12-01; the GNAT 15 floor is withdrawn). The library family
 is validated on `gnat_native 16.1.0` with GNATprove 16.1.0 and sparklib 16.1.0.

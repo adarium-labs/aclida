@@ -102,14 +102,14 @@ description:
       The framework shall build its library crates in Ada 2022 mode, as its
       minimum language version, with a GNAT toolchain no older than the one
       matching the crates' pinned SPARK prover (GNAT 16, as implied by
-      ``gnatprove ^16.1.0`` and ``sparklib ^16.1.0``).
+      ``gnatprove =16.1.0`` and ``sparklib ^16.1.0``).
 
       Compiler independence (no compiler-specific package) is llr_39_nfr.1.
     parent_req:
       - hlr_13_nfr.1
     verification:
       - method: review
-        justification: "every libs/*/*.gpr passes -gnat2022; every libs/*/alire.toml that pins the prover pins gnatprove ^16.1.0 (and sparklib ^16.1.0); the validated library compiler is GNAT 16.1.0 (2026-12-01, lot gnat16-toolchain: libs/cli builds with 0 Aclida messages and its standard-backend suite passes 2980/2980; the full gate is pending), which satisfies the GNAT 16 floor"
+        justification: "every libs/*/*.gpr passes -gnat2022; every libs/*/alire.toml that pins the prover pins gnatprove =16.1.0 (and sparklib ^16.1.0); the validated library compiler is GNAT 16.1.0 (2026-12-01, lot gnat16-toolchain: libs/cli builds with 0 Aclida messages and its standard-backend suite passes 2980/2980; the full gate is pending), which satisfies the GNAT 16 floor"
     implemented_by:
       - Aclida.CLI
       - Aclida
@@ -117,7 +117,7 @@ description:
       legacy: [NFR-COMPAT-002]
       priority: must
       status: implemented
-      decision: "amended: the legacy Ada 2012 floor was never enforced; the code uses Ada 2022 bracket aggregates and the String_Literal aspect (workflow/track1-docs-cleanup/pass1-reqs.md § NFR-COMPAT-002, Draft A approved by A1 Q-R0); the duplicated no-compiler-specific-package clause dropped in favor of llr_39_nfr.1 (A3 e). Human decision 2026-10-27, toolchain alignment: GNAT 15.1.2 is the validated library compiler for the whole family, the GNAT 15 floor is kept, and the machine-wide toolchain selection stays on 15.1.2. Human decision 2026-12-01 (lot gnat16-toolchain): the floor moves to GNAT 16 (gnatprove and sparklib ^16.1.0); the validated library compiler is GNAT 16.1.0; the GNAT 15 floor is withdrawn; the machine-wide selection stays on 15.2.1 (the tool crates keep their own pins, see tools/toolchain.expected)"
+      decision: "amended: the legacy Ada 2012 floor was never enforced; the code uses Ada 2022 bracket aggregates and the String_Literal aspect (workflow/track1-docs-cleanup/pass1-reqs.md § NFR-COMPAT-002, Draft A approved by A1 Q-R0); the duplicated no-compiler-specific-package clause dropped in favor of llr_39_nfr.1 (A3 e). Human decision 2026-10-27, toolchain alignment: GNAT 15.1.2 is the validated library compiler for the whole family, the GNAT 15 floor is kept, and the machine-wide toolchain selection stays on 15.1.2. Human decision 2026-12-01 (lot gnat16-toolchain): the floor moves to GNAT 16 (gnatprove and sparklib ^16.1.0); the validated library compiler is GNAT 16.1.0; the GNAT 15 floor is withdrawn; the machine-wide selection stays on 15.2.1 (the tool crates keep their own pins, see tools/toolchain.expected). Human decision 2026-12-02: pin GNATprove to exactly 16.1.0 so proofs do not drift with the Alire index; baselines produced with 16.1.0 (gnatprove =16.1.0; sparklib stays ^16.1.0)"
 
   # --- NFR-DEP-002 ---
   6:

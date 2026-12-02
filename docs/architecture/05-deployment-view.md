@@ -121,7 +121,7 @@ licenses = "Apache-2.0 WITH LLVM-exception"
 `tools/check_toolchain.sh` against what each crate itself RESOLVES
 (`alr show --solve`), never against the machine-global `alr toolchain --select`
 selection. Library crates (`libs/*` and their tests/examples) support a range
-with a floor of GNAT 16 (llr_39_nfr.5, `gnatprove ^16.1.0` / `sparklib ^16.1.0`).
+with a floor of GNAT 16 (llr_39_nfr.5, `gnatprove =16.1.0` / `sparklib ^16.1.0`).
 `gnat_native 16.1.0` is the VALIDATED family compiler (2026-12-01, lot
 gnat16-toolchain; the full gate on all backends is still pending). The
 Libadalang-based tools keep their own compiler: the tracer (`engine/ada_tracer`,
