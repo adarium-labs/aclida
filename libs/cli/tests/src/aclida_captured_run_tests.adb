@@ -3914,8 +3914,8 @@ package body Aclida_Captured_Run_Tests is
          Err : constant String := To_UTF_8 (Err_Text);
       begin
          Assert (Code = Root.Exit_Internal, "a failing translator ends the run with exit 3, got" & Code'Image);
-         Assert (Has (Err, "error: CONSTRAINT_ERROR" & LF), "the exception name alone is the record: " & Err);
-         Assert (not Has (Err, "translation boom"), "no message is written when the exception has none: " & Err);
+         Assert_Text (To_UTF_8 (Out_Text), "", "stdout is empty");
+         Assert_Text (Err, "error: CONSTRAINT_ERROR" & LF, "exact stderr: the exception name alone is the record");
       end;
    end Test_Run_Translator_Failure_Without_Message;
 
