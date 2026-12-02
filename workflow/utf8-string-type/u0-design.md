@@ -16,9 +16,12 @@ Tests: `libs/common/tests/src/aclida_utf_8_tests.ad[sb]` (11 routines, predicate
 `requirements-changes.md` § 4.5), `aclida-utf_8_storage_tests.ad[sb]` (3 routines; a child of `Aclida` because the
 storage package is private).
 
-Probe (not a gate): `workflow/utf8-string-type/u0-literal-probe/` (proof-only Alire crate, pins `libs/common`). It
-lives with the run state because no `gmake prove-unit` crate exists yet for client code; T5 moves the client unit
-into a proved crate once `llr_39_nfr.<n1>` has an id (that LLR names `gmake prove-unit` as its verification).
+Probe (moved by T5): `libs/common/src/aclida-utf_8-literal_probe.ad[sb]`, a private child of `Aclida.UTF_8`, proved by
+`gmake prove-unit` (the only client-side place `prove-unit` reaches: it proves the `Source_Dirs` of a crate). It was the
+standalone crate `workflow/utf8-string-type/u0-literal-probe/`, removed by T5. Its `--@covers none:` tag stays until
+`llr_39_nfr.<n1>` has an id (requirements-changes.md). Its `Aclida.UTF_8.Literal_Probe` is proved with the `-gnatWb`
+per-file switch (aclida_common.gpr, aclida_style.gpr): the crate's `Charset utf-8` (`-gnatW8`) rejects a `String` literal
+above Latin-1, so the UTF-8 octets are written as literal bytes, as in the measured probe.
 
 ### 1.0 T2b: U+FFFD substitution (`Aclida.UTF_8.Substitution`)
 

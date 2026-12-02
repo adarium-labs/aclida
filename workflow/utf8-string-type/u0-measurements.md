@@ -91,18 +91,36 @@ not the budget. Run i's switches are the per-file switches now in `aclida_common
 
 ## 4. Client literals
 
-Probe: `workflow/utf8-string-type/u0-literal-probe/` (proof-only Alire crate, pins `libs/common`; `literal_probe.ad[sb]`;
-its proof switches are the crate switches of `libs/common`, copied). Each procedure passes one literal to `procedure
-Consume (Text : Aclida.UTF_8.UTF_8_String)`; GNATprove must prove the predicate check at the call. No ASCII fast path
-was needed: the predicate is the one of § 2.
+Probe: `libs/common/src/aclida-utf_8-literal_probe.ad[sb]` since T5 (a private child of `Aclida.UTF_8`; it was the
+standalone crate `workflow/utf8-string-type/u0-literal-probe/` at `d86a223a`, measured there with the crate switches of
+`libs/common`, copied). Each procedure passes one literal to `procedure Consume (Text : Aclida.UTF_8.UTF_8_String)`;
+GNATprove must prove the predicate check at the call. No ASCII fast path was needed: the predicate is the one of § 2.
 
-Command (`/tmp/u0-gen/measure.sh`, HEAD `d86a223a`):
+Command at `d86a223a` (`/tmp/u0-gen/measure.sh`):
 
 ```sh
 cd workflow/utf8-string-type/u0-literal-probe
 alr -n exec -- gnatprove -P literal_probe.gpr --no-subprojects --report=statistics -j1 --output-header -f
 python3 -I extract.py obj/gnatprove/literal_probe.spark
 ```
+
+Command after T5 (2026-12-02, machine lock held):
+
+```sh
+gmake prove-unit UNIT=libs/common/src/aclida-utf_8-literal_probe.ads
+grep -A10 "in unit aclida-utf_8-literal_probe" libs/common/obj/standard/gnatprove/gnatprove.out
+```
+
+Differences after the move (all of them stated):
+
+* The non-ASCII literals (`"é→日本"`, the mixed 200-octet piece) are compiled with `-gnatWb` (per-file switch in
+  `aclida_common.gpr` and `aclida_style.gpr`): the crate's `Charset utf-8` makes the compiler read `-gnatW8`, which rejects
+  U+2192 or CJK in a `String` literal. The octets are the same (11 octets for `"é→日本"`).
+* `Concatenation_Unaided` is not kept in the proved unit: it is the negative case, and it stays unproved (`not proved,
+  4 checks out of 5 proved`, the same result as the table above, reproduced after the move, `gnatprove.out` of
+  `libs/common`). A proved unit has 0 unproved checks, and no baseline entry is added for a probe.
+* Per-subprogram checks after the move: `Short_ASCII`, `Non_ASCII`, `ASCII_200_One_Line`, `ASCII_200_Pieces`,
+  `Mixed_200_Pieces` "proved (2 checks)" each; `Concatenation_With_Lemma` "proved (6 checks)". Same as above.
 
 `gnatprove.out` header: `Proof_Switches attribute: Ada: --level=2 --steps=11200 --timeout=0 --ce-steps=2000
 --prover=cvc5,z3 --warnings=continue`. Total wall time of the command: 53.6 s (it re-analyses the closure's specs).

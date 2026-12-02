@@ -51,6 +51,9 @@ project Aclida_Style is
             for Default_Switches ("Ada") use Aclida_Style_Config.Ada_Compiler_Switches &
               ("-gnatyM120", "-gnat2022", "-gnatwe") & Coverage_Switches;
       end case;
+      --  Client-literal probe of common/src (see aclida_common.gpr): its UTF-8
+      --  octets are literal bytes, so the source is read in brackets encoding.
+      for Switches ("aclida-utf_8-literal_probe.adb") use ("-gnatWb");
    end Compiler;
 
    package Binder is
