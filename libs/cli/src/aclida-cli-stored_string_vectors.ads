@@ -43,8 +43,7 @@ is
    use type Ada.Containers.Count_Type;
 
    --  The stored texts, in order, with their raw copies.
-   type Vector is private
-   with Default_Initial_Condition => Length (Vector) = 0;
+   type Vector is private with Default_Initial_Condition => Length (Vector) = 0;
 
    Empty_Vector : constant Vector;
 
