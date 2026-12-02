@@ -598,12 +598,16 @@ package body Aclida_Types_Constrained_Strings_Tests is
         "caf" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & ".txt";
    begin
       Aclida_Value_Support.Add_Accepted (Arg.all, Input);
-      Assert (String_Args.Get_Value (Arg) = Replaced, "the text must be the U+FFFD substitution of the native octets");
+      Assert
+        (String_Args.Get_Value (Arg) = Aclida.UTF_8.Substitution.To_Well_Formed (Octets),
+         "the text must be the U+FFFD substitution of the native octets");
       Assert (String_Args.Get_Raw_Value (Arg) = Octets, "Get_Raw_Value must return the native octets");
       Assert (String_Args.Get_Raw_Value (Arg)'First = 1, "Get_Raw_Value must have lower bound 1");
       Assert (String_Args.Get_Raw_Value_At (Arg, 1) = Octets, "Get_Raw_Value_At must return the native octets");
-      --  On the standard backend the input octets are the bytes of Bad, so the exact octets are known.
+      --  On the standard backend the input octets are the bytes of Bad, so the exact octets are known
+      --  (a wide backend decodes the E9 of To_String_Type as U+00E9, so nothing is replaced there).
       if Octets = Bad then
+         Assert (String_Args.Get_Value (Arg) = Replaced, "the ill-formed E9 must become one U+FFFD");
          Assert
            (String_Args.Get_Raw_Value (Arg) = "caf" & Character'Val (16#E9#) & ".txt",
             "the raw value must keep the lone E9 octet");
