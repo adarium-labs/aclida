@@ -102,7 +102,7 @@ package body Aclida_Doc_Facts_Tests is
       Bare : constant Root.Root_Command_Access := New_App;
       App  : constant Root.Root_Command_Access := New_App;
    begin
-      Root.Set_Long_Description (App, +"A longer text.");
+      Root.Set_Long_Description (App, "A longer text.");
       Root.Set_License (App, +"Apache License 2.0", Identifier => +"Apache-2.0");
       Root.Set_Contact (App, Email => +"team@example.com");
       Root.Set_Man_Section (App, 8);

@@ -504,7 +504,7 @@ package body Aclida_Occurrence_Policy_Tests is
          Assert_Success (Root.Run (App, Argv ("--no-section A B")), "AC7 --no-section A B");
          Assert (Values_Image (Opt) = "A", "AC7: the option receives 'A' only, got '" & Values_Image (Opt) & "'");
          Assert
-           (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"B",
+           (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = "B",
             "AC7: 'B' is bound to the positional argument");
       end;
       Reset_Spies;

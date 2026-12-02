@@ -412,7 +412,7 @@ package body Aclida_Root_Command_Tests is
       Assert (Length (Root.Get_Long_Description (R)) = 0, "Long description should start empty");
 
       --  Set long description
-      Root.Set_Long_Description (R, To_String_Type ("Extended description"));
+      Root.Set_Long_Description (R, "Extended description");
       Assert
         (To_Latin_1 (Root.Get_Long_Description (R)) = "Extended description",
          "Long description should be set correctly");
@@ -425,9 +425,7 @@ package body Aclida_Root_Command_Tests is
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Short desc"));
    begin
       Root.Set_Long_Description
-        (R,
-         To_String_Type
-           (String'("This is a detailed long description.") & ASCII.LF & String'("It spans multiple lines.")));
+        (R, String'("This is a detailed long description.") & ASCII.LF & String'("It spans multiple lines."));
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
@@ -463,7 +461,7 @@ package body Aclida_Root_Command_Tests is
       Sub : Cmd.Command := Cmd.Make_Command (To_String_Type ("subcmd"), To_String_Type ("Short sub desc"));
    begin
       --  Set long description on subcommand
-      Cmd.Set_Long_Description (Sub, To_String_Type ("Long subcommand description"));
+      Cmd.Set_Long_Description (Sub, "Long subcommand description");
       Root.Add_Subcommand (R, Sub);
 
       --  Root help should show SHORT description for subcommand

@@ -438,7 +438,7 @@ package body Aclida_Value_State_Tests is
       Assert (not String_Args.Has_Value (Opt), "row 6: no typed value");
       Assert (String_Args.Value_Count (Opt) = 0, "row 6: no typed count");
       Assert (String_Args.Value_Vectors.Is_Empty (String_Args.Get_Values (Opt)), "row 6: no typed values");
-      Assert (Args.Get_Value (Opt) = Empty_String, "row 6: the untyped value is empty");
+      Assert (Args.Get_Value (Opt) = "", "row 6: the untyped value is empty");
       Assert_Context_Bare ("row 6");
    end Test_Row06_Bare_No_Implicit_Cli;
 
@@ -468,7 +468,7 @@ package body Aclida_Value_State_Tests is
       Root.Add_Option (App, Opt);
       Assert (Root.Run (App, Argv ("--opt")) = Root.Exit_Success, "row 8b: the run must succeed");
       Assert_Option (Opt, VST.Bare, VS.CLI, "row 8b");
-      Assert (Args.Get_Value (Opt) = Empty_String, "row 8b: the default 'd' is not bound");
+      Assert (Args.Get_Value (Opt) = "", "row 8b: the default 'd' is not bound");
       Assert (String_Args.Value_Count (Opt) = 0, "row 8b: the declared default is not bound (count)");
       Assert (not String_Args.Has_Value (Opt), "row 8b: the declared default is not bound (typed)");
    end Test_Row08b_Bare_No_Implicit_Default;
@@ -501,7 +501,7 @@ package body Aclida_Value_State_Tests is
       Set_Env (ENV_OPT, "e");
       Assert (Root.Run (App, Argv ("--opt=a --opt")) = Root.Exit_Success, "row 11d: the run must succeed");
       Assert_Option (Opt, VST.Bare, VS.CLI, "row 11d");
-      Assert (Args.Get_Value (Opt) = Empty_String, "row 11d: 'a' is replaced and the environment is blocked");
+      Assert (Args.Get_Value (Opt) = "", "row 11d: 'a' is replaced and the environment is blocked");
       Assert_Context_Bare ("row 11d");
    end Test_Row11d_Last_Wins_Bare_No_Implicit;
 

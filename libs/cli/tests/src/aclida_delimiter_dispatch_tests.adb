@@ -535,7 +535,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert (Code = Root.Exit_Success, "app -- help must succeed");
       Assert (Root_Ran, "app -- help must run the root handler (help NOT printed)");
       Assert
-        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"help",
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = "help",
          "app -- help must bind 'help' to the positional");
    end Test_Delimiter_Help_Word_Binds_As_Operand;
 
@@ -553,7 +553,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert (Code = Root.Exit_Success, "app -- completion must succeed");
       Assert (Root_Ran, "app -- completion must run the root handler");
       Assert
-        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"completion",
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = "completion",
          "app -- completion must bind 'completion' to the positional");
    end Test_Delimiter_Completion_Word_Binds_As_Operand;
 
@@ -592,7 +592,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert (Sub_Ran, "app sub -- sub2 must run sub's handler");
       Assert (not Sub2_Ran, "app sub -- sub2 must NOT run sub2's handler");
       Assert
-        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"sub2",
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = "sub2",
          "app sub -- sub2 must bind 'sub2' to sub's positional");
    end Test_Subcommand_Name_After_Delimiter_Binds_To_Sub_Positional;
 
@@ -614,7 +614,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert (Root_Ran, "hybrid app -- sub must run the root handler");
       Assert (not Sub_Ran, "hybrid app -- sub must NOT run sub's handler");
       Assert
-        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"sub",
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = "sub",
          "hybrid app -- sub must bind 'sub' to the root positional");
    end Test_Hybrid_Delimiter_Sub_Binds_To_Root;
 
@@ -633,7 +633,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert (Code = Root.Exit_Success, "direct app -- version must succeed");
       Assert (Root_Ran, "direct app -- version must run the root handler (version NOT printed)");
       Assert
-        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"version",
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = "version",
          "direct app -- version must bind 'version' to the positional");
    end Test_Direct_Delimiter_Version_Binds;
 
@@ -651,7 +651,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert (Code = Root.Exit_Success, "app -- --help must succeed");
       Assert (Root_Ran, "app -- --help must run the root handler (help NOT printed)");
       Assert
-        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"--help",
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = "--help",
          "app -- --help must bind '--help' to the positional");
    end Test_Delimiter_Help_Flag_Binds_As_Operand;
 
@@ -669,7 +669,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert (Code = Root.Exit_Success, "app -- -V must succeed");
       Assert (Root_Ran, "app -- -V must run the root handler (version NOT printed)");
       Assert
-        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"-V",
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = "-V",
          "app -- -V must bind '-V' to the positional");
    end Test_Delimiter_Version_Flag_Binds_As_Operand;
 
@@ -689,9 +689,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert
         (String_Args.Value_Count (Pos) = 3,
          "app -- a -- b must bind 3 values, got" & String_Args.Value_Count (Pos)'Image);
-      Assert (String_Args.Get_Value_At (Pos, 1) = +"a", "1st value must be 'a'");
-      Assert (String_Args.Get_Value_At (Pos, 2) = +"--", "2nd value must be the literal '--'");
-      Assert (String_Args.Get_Value_At (Pos, 3) = +"b", "3rd value must be 'b'");
+      Assert (String_Args.Get_Value_At (Pos, 1) = "a", "1st value must be 'a'");
+      Assert (String_Args.Get_Value_At (Pos, 2) = "--", "2nd value must be the literal '--'");
+      Assert (String_Args.Get_Value_At (Pos, 3) = "b", "3rd value must be 'b'");
    end Test_Second_Delimiter_Bound_As_Variadic_Value;
 
    --  AC8: without "--", app help still prints help.
@@ -725,7 +725,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert (Code = Root.Exit_Success, "app sub x must succeed");
       Assert (Sub_Ran and then not Root_Ran, "app sub x must run sub's handler");
       Assert
-        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"x",
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = "x",
          "app sub x must bind 'x' to sub's positional");
    end Test_Sub_Without_Delimiter_Still_Resolves;
 
@@ -801,7 +801,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Assert (Code = Root.Exit_Success, "hybrid app y must succeed");
          Assert (Root_Ran and then not Sub_Ran, "hybrid app y must run the root handler");
          Assert
-           (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"y",
+           (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = "y",
             "hybrid app y must bind 'y' to the root positional");
       end;
    end Test_Subcommand_Has_Priority_Over_Positional;
@@ -962,7 +962,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Assert (Code = Root.Exit_Success, Label & " direct app a b: must succeed");
          Assert (Root_Ran, Label & " direct app a b: the root handler must run");
          Assert
-           (String_Args.Value_Count (Pos) = 1 and then String_Args.Get_Value (Pos) = +"a",
+           (String_Args.Value_Count (Pos) = 1 and then String_Args.Get_Value (Pos) = "a",
             Label & " direct app a b: only 'a' is bound");
          Assert
            (Handler_Unknown_Count = Collected (1), Label & " direct app a b: 'b' collected only in Collector mode");
@@ -982,7 +982,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Assert (Code = Root.Exit_Success, Label & " app sub a -- b c: must succeed");
          Assert (Sub_Ran, Label & " app sub a -- b c: sub's handler must run");
          Assert
-           (String_Args.Value_Count (Pos) = 1 and then String_Args.Get_Value (Pos) = +"a",
+           (String_Args.Value_Count (Pos) = 1 and then String_Args.Get_Value (Pos) = "a",
             Label & " app sub a -- b c: only 'a' is bound");
          Assert
            (Handler_Unknown_Count = Collected (2),
@@ -1089,7 +1089,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Assert (Code = Root.Exit_Success, "cmd-mode app -- foo must succeed");
          Assert (Root_Ran, "cmd-mode app -- foo must run the root handler");
          Assert
-           (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"foo",
+           (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = "foo",
             "cmd-mode app -- foo must bind 'foo' to the positional");
          Assert (Spy_Unknown_Command_Calls = 0, "cmd-mode app -- foo must NOT report Unknown command");
       end;
@@ -1112,7 +1112,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert (Code = Root.Exit_Success, "hybrid app foo must succeed");
       Assert (Root_Ran and then not Sub_Ran, "hybrid app foo must run the root handler");
       Assert
-        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"foo",
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = "foo",
          "hybrid app foo must bind 'foo' to the positional");
       Assert (Spy_Unknown_Command_Calls = 0, "hybrid app foo must NOT report Unknown command");
    end Test_Hybrid_Root_With_Positional_Binds_Word;

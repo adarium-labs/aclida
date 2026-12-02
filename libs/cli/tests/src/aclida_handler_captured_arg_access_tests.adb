@@ -110,13 +110,13 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       if Shared_Name_Arg /= null then
          Handler_Arg_Is_Set := Shared_Name_Arg.Is_Set;
          if Shared_Name_Arg.Is_Set then
-            Handler_Arg_Value_Seen := String_Args.Get_Value (Shared_Name_Arg);
+            Handler_Arg_Value_Seen := To_String_Type (String_Args.Get_Value (Shared_Name_Arg));
          end if;
       end if;
       if Shared_Port_Option /= null then
          Handler_Opt_Is_Set := Shared_Port_Option.Is_Set;
          if Shared_Port_Option.Is_Set then
-            Handler_Opt_Value_Seen := String_Args.Get_Value (Shared_Port_Option);
+            Handler_Opt_Value_Seen := To_String_Type (String_Args.Get_Value (Shared_Port_Option));
          end if;
       end if;
       if Shared_Verbose_Flag /= null then
@@ -190,7 +190,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       --  Assert
       Assert (Handle.Is_Set, "Captured argument handle SHALL report Is_Set = True after value population");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Handle)) = "main.adb",
+        (String_Args.Get_Value (Handle) = "main.adb",
          "Get_Value on captured handle SHALL return the populated string value");
    end Test_Captured_Argument_Value_Access;
 
@@ -208,7 +208,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
 
       Assert (Handle.Is_Set, "Captured option handle SHALL report Is_Set = True after value population");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Handle)) = "result.txt",
+        (String_Args.Get_Value (Handle) = "result.txt",
          "Get_Value on captured option handle SHALL return the populated value");
    end Test_Captured_Option_Value_Access;
 
@@ -246,7 +246,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
          "The captured handle SHALL refer to the same object whose runtime state "
          & String'("reflects the value set during execution"));
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Handle)) = "release",
+        (String_Args.Get_Value (Handle) = "release",
          "Registration-to-execution handle identity: value written to the object "
          & String'("SHALL be visible through the captured handle"));
    end Test_Handle_Identity_Registration_To_Execution;

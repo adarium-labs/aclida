@@ -166,7 +166,7 @@ package body Aclida_Integration_Tests is
    begin
       Handler_Called := True;
       if Shared_File_Arg /= null and then Shared_File_Arg.Is_Set then
-         Handler_Arg_Value := +To_Latin_1 (String_Args.Get_Value (Shared_File_Arg));
+         Handler_Arg_Value := +String_Args.Get_Value (Shared_File_Arg);
       end if;
    end Arg_Checking_Handler;
 

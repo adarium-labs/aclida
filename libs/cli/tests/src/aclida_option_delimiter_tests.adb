@@ -78,14 +78,14 @@ package body Aclida_Option_Delimiter_Tests is
    --  Field helpers over the Aclida.CLI.Arity field API.  Positive'Last keeps
    --  every field, so Index addresses the same field as the field-by-index
    --  helpers this file used before Split_Delimited (KI-046 L2).
-   function Field_Count (Raw, Delimiters : String_Type) return Positive is
-     (Ari.Field_Count_Up_To (Raw, Delimiters, Positive'Last));
+   function Field_Count (Raw, Delimiters : String_Type) return Positive
+   is (Ari.Field_Count_Up_To (Raw, Delimiters, Positive'Last));
 
-   function Field_Of (Raw, Delimiters : String_Type; Index : Positive) return String_Type is
-     (Ari.Delimited_Field_Vectors.Element (Ari.Split_Delimited (Raw, Delimiters, Positive'Last).Fields, Index).Value);
+   function Field_Of (Raw, Delimiters : String_Type; Index : Positive) return String_Type
+   is (Ari.Delimited_Field_Vectors.Element (Ari.Split_Delimited (Raw, Delimiters, Positive'Last).Fields, Index).Value);
 
-   function Span_Of (Raw, Delimiters : String_Type; Index : Positive) return Ari.Field_Span is
-     (Ari.Delimited_Field_Vectors.Element (Ari.Split_Delimited (Raw, Delimiters, Positive'Last).Fields, Index).Span);
+   function Span_Of (Raw, Delimiters : String_Type; Index : Positive) return Ari.Field_Span
+   is (Ari.Delimited_Field_Vectors.Element (Ari.Split_Delimited (Raw, Delimiters, Positive'Last).Fields, Index).Span);
 
    --  Plain String search (no anystrings overload involved).
    function Has (S : String; Pattern : String) return Boolean
@@ -804,9 +804,9 @@ package body Aclida_Option_Delimiter_Tests is
       Root.Add_Option (App, Tag);
       Assert_Ok (Root.Run (App, Argv ("--tag a,,b")), "015-AC3");
       Assert (String_Args.Value_Count (Tag) = 3, "015-AC3: three values");
-      Assert (String_Args.Get_Value_At (Tag, 1) = +"a", "015-AC3: value 1 is 'a'");
-      Assert (String_Args.Get_Value_At (Tag, 2) = Empty_String, "015-AC3: value 2 is ''");
-      Assert (String_Args.Get_Value_At (Tag, 3) = +"b", "015-AC3: value 3 is 'b'");
+      Assert (String_Args.Get_Value_At (Tag, 1) = "a", "015-AC3: value 1 is 'a'");
+      Assert (String_Args.Get_Value_At (Tag, 2) = "", "015-AC3: value 2 is ''");
+      Assert (String_Args.Get_Value_At (Tag, 3) = "b", "015-AC3: value 3 is 'b'");
    end Test_AC3_Empty_Field_Kept;
 
    --  AC4: --pair a,b on exactly 2 with ',': accepted; --pair a,b,c: arity
@@ -1047,8 +1047,8 @@ package body Aclida_Option_Delimiter_Tests is
    end Csv;
 
    --  Number of fields kept by a split.
-   function Kept (Pieces : Ari.Delimited_Split) return Natural is
-     (Natural (Ari.Delimited_Field_Vectors.Length (Pieces.Fields)));
+   function Kept (Pieces : Ari.Delimited_Split) return Natural
+   is (Natural (Ari.Delimited_Field_Vectors.Length (Pieces.Fields)));
 
    --  Keeps the first Limit fields, reports the truncation, and
    --  Field_Count_Up_To agrees with the kept count.
@@ -1102,8 +1102,7 @@ package body Aclida_Option_Delimiter_Tests is
                   Expect : constant Natural := (if Count < Limit then Count else Limit);
                begin
                   Assert
-                    (Kept (Pieces) = Expect,
-                     "054: kept count of" & Count'Image & " fields with limit" & Limit'Image);
+                    (Kept (Pieces) = Expect, "054: kept count of" & Count'Image & " fields with limit" & Limit'Image);
                   Assert
                     (Pieces.Truncated = (Count > Limit),
                      "054: truncation of" & Count'Image & " fields with limit" & Limit'Image);
@@ -1150,8 +1149,7 @@ package body Aclida_Option_Delimiter_Tests is
       --  Unit: Arity
       Add_Routine
         (T,
-         (Test_Field_Count_And_Empty_Fields'Access,
-          AUnit.Format ("015: field count and fields, '' 'a,' ',' 'a,,b'")));
+         (Test_Field_Count_And_Empty_Fields'Access, AUnit.Format ("015: field count and fields, '' 'a,' ',' 'a,,b'")));
       Add_Routine
         (T, (Test_Field_Delimiter_Sets'Access, AUnit.Format ("015: empty and multi-character delimiter sets")));
       Add_Routine (T, (Test_Field_Spans'Access, AUnit.Format ("015: field span (empty field First > Last)")));

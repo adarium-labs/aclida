@@ -1711,23 +1711,18 @@ package body Aclida_Typed_Env_Vars_Tests is
         (Args.Get_Value_Source (With_Def) = VS.Default,
          "llr_17_env.5: Empty with a declared default SHALL fall back to Default");
       Assert
-        (To_Latin_1 (Str_Args.Get_Value (With_Def)) = "fallback",
-         "llr_17_env.5: the declared default SHALL be the bound value");
+        (Str_Args.Get_Value (With_Def) = "fallback", "llr_17_env.5: the declared default SHALL be the bound value");
       Assert (Args.Is_Set (By_Set), "llr_17_env.5: Set_Allow_Empty_Env SHALL make the empty value present");
       Assert
         (Args.Get_Value_Source (By_Set) = VS.Environment,
          "llr_17_env.5: the setter opt-in SHALL give the empty value the Environment source");
       Assert (Str_Args.Has_Value (By_Set), "llr_17_env.5: the setter opt-in value SHALL pass through conversion");
-      Assert
-        (To_Latin_1 (Str_Args.Get_Value (By_Set)) = "",
-         "llr_17_env.5: the setter opt-in SHALL bind the empty raw string");
+      Assert (Str_Args.Get_Value (By_Set) = "", "llr_17_env.5: the setter opt-in SHALL bind the empty raw string");
       Assert (Args.Is_Set (By_Fact), "llr_17_env.5: the factory opt-in SHALL make the empty value present too");
       Assert
         (Args.Get_Value_Source (By_Fact) = VS.Environment,
          "llr_17_env.5: the factory opt-in SHALL give the empty value the Environment source");
-      Assert
-        (To_Latin_1 (Str_Args.Get_Value (By_Fact)) = "",
-         "llr_17_env.5: the factory opt-in SHALL bind the empty raw string");
+      Assert (Str_Args.Get_Value (By_Fact) = "", "llr_17_env.5: the factory opt-in SHALL bind the empty raw string");
       Aclida_Integration_Support.Clear_Env (ENV_EMPTY_PLAIN);
       Aclida_Integration_Support.Clear_Env (ENV_EMPTY_DEF);
       Aclida_Integration_Support.Clear_Env (ENV_ALLOW_SETTER);

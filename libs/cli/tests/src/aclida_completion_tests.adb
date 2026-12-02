@@ -3381,7 +3381,7 @@ package body Aclida_Completion_Tests is
 
       Aclida_Value_Support.Add_Accepted (Arg.all, +"pwsh");
       Assert (Args.Is_Set (Arg), "pwsh must set the selector argument");
-      Assert (To_Latin_1 (Args.Get_Value (Arg)) = "pwsh", "The accepted alias must be stored verbatim");
+      Assert (Args.Get_Value (Arg) = "pwsh", "The accepted alias must be stored verbatim");
    end Test_Typed_Shell_Argument_Parses;
 
    --  @relation(FUNC-SHELL-009)

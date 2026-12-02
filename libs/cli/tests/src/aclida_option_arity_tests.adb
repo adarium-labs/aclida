@@ -1252,7 +1252,7 @@ package body Aclida_Option_Arity_Tests is
          Assert (Root_Ran, "030-AC1 " & Label & ": the handler runs");
          Assert (String_Args.Has_Value (Msg), "030-AC1 " & Label & ": the option carries a value");
          Assert (String_Args.Value_Count (Msg) = 1, "030-AC1 " & Label & ": exactly one value");
-         Assert (String_Args.Get_Value_At (Msg, 1) = Empty_String, "030-AC1 " & Label & ": the value is empty");
+         Assert (String_Args.Get_Value_At (Msg, 1) = "", "030-AC1 " & Label & ": the value is empty");
       end Check;
    begin
       Check (Argv_Then_Empty ("-m"), "-m """"");
@@ -1274,7 +1274,7 @@ package body Aclida_Option_Arity_Tests is
          Assert_Ok (Root.Run (App, V), "030-AC2 " & Label);
          Assert (String_Args.Has_Value (Name), "030-AC2 " & Label & ": Has_Value is True");
          Assert (String_Args.Value_Count (Name) = 1, "030-AC2 " & Label & ": one value");
-         Assert (String_Args.Get_Value_At (Name, 1) = Empty_String, "030-AC2 " & Label & ": the value is ''");
+         Assert (String_Args.Get_Value_At (Name, 1) = "", "030-AC2 " & Label & ": the value is ''");
          Assert (Args.Get_Value_Source (Name) = VS.CLI, "030-AC2 " & Label & ": the value source is the command line");
       end Check;
    begin
@@ -1328,7 +1328,7 @@ package body Aclida_Option_Arity_Tests is
          Root.Add_Argument (App, Pos);
          Assert_Ok (Root.Run (App, Argv_Then_Empty ("")), "030-AC5 with positional");
          Assert (String_Args.Value_Count (Pos) = 1, "030-AC5: the positional holds one value");
-         Assert (String_Args.Get_Value_At (Pos, 1) = Empty_String, "030-AC5: the positional holds ''");
+         Assert (String_Args.Get_Value_At (Pos, 1) = "", "030-AC5: the positional holds ''");
       end;
       Reset_Spies;
       declare
@@ -1355,7 +1355,7 @@ package body Aclida_Option_Arity_Tests is
       Root.Add_Argument (App, Pos);
       Assert_Ok (Root.Run (App, Argv_Then_Empty ("--")), "030-AC6");
       Assert
-        (String_Args.Value_Count (Pos) = 1 and then String_Args.Get_Value_At (Pos, 1) = Empty_String,
+        (String_Args.Value_Count (Pos) = 1 and then String_Args.Get_Value_At (Pos, 1) = "",
          "030-AC6: the empty operand is bound");
    end Test_030_AC6_Empty_Operand_After_Double_Dash;
 
@@ -1386,7 +1386,7 @@ package body Aclida_Option_Arity_Tests is
          Root.Add_Option (App, Name);
          Assert_Ok (Root.Run (App, Argv ("")), "030-AC7 Allow_Empty_Env");
          Assert
-           (String_Args.Value_Count (Name) = 1 and then String_Args.Get_Value_At (Name, 1) = Empty_String,
+           (String_Args.Value_Count (Name) = 1 and then String_Args.Get_Value_At (Name, 1) = "",
             "030-AC7: with Allow_Empty_Env the empty value is bound");
          Assert (Args.Get_Value_Source (Name) = VS.Environment, "030-AC7: from the environment");
       end;

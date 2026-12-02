@@ -322,8 +322,7 @@ package body Aclida_Command_Tests is
       --  Verify hierarchy
       Assert (Cmd.Get_Parent_Command (R, L3_Id) = Cmd.Command_Id_Extended (L2_Id), "L3 parent should be L2");
       Assert (Cmd.Get_Parent_Command (R, L2_Id) = Cmd.Command_Id_Extended (L1_Id), "L2 parent should be L1");
-      Assert
-        (Cmd.Get_Parent_Command (R, L1_Id) = Cmd.Command_Id_Extended (Root_Id), "L1 parent should be Root");
+      Assert (Cmd.Get_Parent_Command (R, L1_Id) = Cmd.Command_Id_Extended (Root_Id), "L1 parent should be Root");
    end Test_Nested_Subcommands_3_Levels;
 
    procedure Test_Parent_Child_Relationships (T : in out Command_Test) is
@@ -664,12 +663,15 @@ package body Aclida_Command_Tests is
    procedure Test_Add_Subcommand_Attaches_Fresh_Leaf (T : in out Command_Test) is
       --@covers llr_1_cmd.63
       pragma Unreferenced (T);
-      R_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
-      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
-      Root     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
-      Serve    : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Serve"));
-      Config   : Cmd.Command := Cmd.Make_Command (To_String_Type ("config"), To_String_Type ("Config"));
-      Branch   : Cmd.Command;
+      R_Holder                                : Aclida_Registry_Test_Support.Scoped_Registry;
+      R                                       : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Root                                    : constant Cmd.Command :=
+        Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+      Serve                                   : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Serve"));
+      Config                                  : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("config"), To_String_Type ("Config"));
+      Branch                                  : Cmd.Command;
       Root_Id, Serve_Id, Config_Id, Branch_Id : Cmd.Command_Id;
    begin
       Cmd.Initialize_Root (R, Root, Root_Id);
@@ -700,12 +702,15 @@ package body Aclida_Command_Tests is
    procedure Test_Update_Command_Keeps_Topology (T : in out Command_Test) is
       --@covers llr_1_cmd.63
       pragma Unreferenced (T);
-      R_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
-      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
-      Root     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
-      Serve    : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Serve"));
-      Config   : Cmd.Command := Cmd.Make_Command (To_String_Type ("config"), To_String_Type ("Config"));
-      Stale    : Cmd.Command;
+      R_Holder                     : Aclida_Registry_Test_Support.Scoped_Registry;
+      R                            : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Root                         : constant Cmd.Command :=
+        Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+      Serve                        : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Serve"));
+      Config                       : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("config"), To_String_Type ("Config"));
+      Stale                        : Cmd.Command;
       Root_Id, Serve_Id, Config_Id : Cmd.Command_Id;
    begin
       Cmd.Initialize_Root (R, Root, Root_Id);
@@ -715,7 +720,7 @@ package body Aclida_Command_Tests is
 
       --  A stale copy (taken before serve had its child) updates the metadata
       --  and keeps the child the registry stores.
-      Cmd.Set_Long_Description (Stale, To_String_Type ("Renamed"));
+      Cmd.Set_Long_Description (Stale, "Renamed");
       Cmd.Update_Command (R, Serve_Id, Stale);
       Assert (Cmd.Subcommand_Count (Cmd.Get_Command (R, Serve_Id)) = 1, "a stale copy keeps the stored child");
       Assert
@@ -731,15 +736,30 @@ package body Aclida_Command_Tests is
       Assert (Cmd.Subcommand_Count (Cmd.Get_Command (R, Serve_Id)) = 1, "a foreign copy keeps the stored child");
    end Test_Update_Command_Keeps_Topology;
 
+   --  The long description is stored as Stored_String and read back octet for octet (A-T2-1).
+   procedure Test_Non_ASCII_Long_Description_Round_Trips (T : in out Command_Test) is
+      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      pragma Unreferenced (T);
+      Cafe_UTF_8 : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Item       : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Server commands"));
+   begin
+      Cmd.Set_Long_Description (Item, Cafe_UTF_8);
+      Assert (Cmd.Has_Long_Description (Item), "a non-ASCII long description must be set");
+      Assert
+        (As_UTF_8 (Cmd.Get_Long_Description (Item)) = Cafe_UTF_8,
+         "a non-ASCII long description must round-trip exactly");
+   end Test_Non_ASCII_Long_Description_Round_Trips;
+
    procedure Test_Initialize_Root_Resets_Registry (T : in out Command_Test) is
       --@covers llr_1_cmd.63
       pragma Unreferenced (T);
-      R_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
-      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
-      Root     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
-      Serve    : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Serve"));
+      R_Holder                  : Aclida_Registry_Test_Support.Scoped_Registry;
+      R                         : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Root                      : constant Cmd.Command :=
+        Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+      Serve                     : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Serve"));
       Root_Id, Serve_Id, New_Id : Cmd.Command_Id;
-      Carried  : Cmd.Command;
+      Carried                   : Cmd.Command;
    begin
       Cmd.Initialize_Root (R, Root, Root_Id);
       Cmd.Add_Subcommand (R, Root_Id, Serve, Serve_Id);
@@ -753,9 +773,7 @@ package body Aclida_Command_Tests is
       Assert (Natural (New_Id) = 1, "the new root has ID 1");
       Assert (Cmd.Get_Root_Id (R) = Cmd.Command_Id_Extended (New_Id), "the new root is the registry root");
       Assert (Cmd.Is_Root_Command (Cmd.Get_Command (R, New_Id)), "the new command is a root");
-      Assert
-        (Cmd.Get_Parent_Command (R, New_Id) = Cmd.No_Command,
-         "the new root has no parent");
+      Assert (Cmd.Get_Parent_Command (R, New_Id) = Cmd.No_Command, "the new root has no parent");
       Assert (Cmd.Subcommand_Count (Cmd.Get_Command (R, New_Id)) = 0, "the new root has no subcommand");
    end Test_Initialize_Root_Resets_Registry;
 
@@ -1142,8 +1160,7 @@ package body Aclida_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Matches_Name_With_Aliases", Test_Matches_Name_With_Aliases'Access));
       S.Add_Test (Caller.Create ("Test_Case_Insensitive_Matching", Test_Case_Insensitive_Matching'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Non_ASCII_Case_Insensitive_Matching", Test_Non_ASCII_Case_Insensitive_Matching'Access));
+        (Caller.Create ("Test_Non_ASCII_Case_Insensitive_Matching", Test_Non_ASCII_Case_Insensitive_Matching'Access));
 
       --  Registry tests
       S.Add_Test (Caller.Create ("Test_Default_Registry_Is_Empty", Test_Default_Registry_Is_Empty'Access));
@@ -1154,7 +1171,9 @@ package body Aclida_Command_Tests is
         (Caller.Create ("Test_Add_Subcommand_Attaches_Fresh_Leaf", Test_Add_Subcommand_Attaches_Fresh_Leaf'Access));
       S.Add_Test (Caller.Create ("Test_Update_Command_Keeps_Topology", Test_Update_Command_Keeps_Topology'Access));
       S.Add_Test
-        (Caller.Create ("Test_Circular_Dependency_Deep_Chain", Test_Circular_Dependency_Deep_Chain'Access));
+        (Caller.Create
+           ("Test_Non_ASCII_Long_Description_Round_Trips", Test_Non_ASCII_Long_Description_Round_Trips'Access));
+      S.Add_Test (Caller.Create ("Test_Circular_Dependency_Deep_Chain", Test_Circular_Dependency_Deep_Chain'Access));
       S.Add_Test (Caller.Create ("Test_Get_Command", Test_Get_Command'Access));
       S.Add_Test (Caller.Create ("Test_Root_Command_Detection", Test_Root_Command_Detection'Access));
 

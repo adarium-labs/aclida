@@ -401,7 +401,7 @@ package body Aclida_Value_Providers_Tests is
 
       Assert (Code = Root.Exit_Success, "the run succeeds");
       Assert
-        (To_Latin_1 (Args.Get_Value (Opt)) = "first",
+        (Args.Get_Value (Opt) = "first",
          "Registration order is consultation order: the first registered provider must win");
       Assert
         (Args.Get_Value_Source (Opt) = VS.Configuration_Provider,
@@ -510,8 +510,7 @@ package body Aclida_Value_Providers_Tests is
         (Args.Get_Value_Source (Opt) = VS.Configuration_Provider,
          "Provider-sourced value must record Value_Source = Configuration_Provider");
       Assert
-        (To_Latin_1 (Args.Get_Value (Opt)) = "from-provider",
-         "Provider value must be bound when nothing higher-priority is set");
+        (Args.Get_Value (Opt) = "from-provider", "Provider value must be bound when nothing higher-priority is set");
    end Test_Provider_Value_When_Otherwise_Unset;
 
    procedure Test_Provider_Beats_Default (T : in out Value_Providers_Test) is
@@ -531,7 +530,7 @@ package body Aclida_Value_Providers_Tests is
       Assert
         (Args.Get_Value_Source (Opt) = VS.Configuration_Provider,
          "Provider must take precedence over the declared default");
-      Assert (To_Latin_1 (Args.Get_Value (Opt)) = "provider-name", "Provider value must beat the default value");
+      Assert (Args.Get_Value (Opt) = "provider-name", "Provider value must beat the default value");
    end Test_Provider_Beats_Default;
 
    procedure Test_Skipped_And_Absent_Fall_Through (T : in out Value_Providers_Test) is
@@ -553,9 +552,7 @@ package body Aclida_Value_Providers_Tests is
       --  Both providers decline; resolution must fall through to the default.
       Assert
         (Args.Get_Value_Source (Opt) = VS.Default, "Skipped/Absent providers must fall through to the Default source");
-      Assert
-        (To_Latin_1 (Args.Get_Value (Opt)) = "the-default",
-         "Value must come from the default when all providers decline");
+      Assert (Args.Get_Value (Opt) = "the-default", "Value must come from the default when all providers decline");
    end Test_Skipped_And_Absent_Fall_Through;
 
    procedure Test_First_Found_Wins_No_Merge (T : in out Value_Providers_Test) is
@@ -576,7 +573,7 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (Code);
 
       --  First provider that returns Found wins; no cross-provider merging.
-      Assert (To_Latin_1 (Args.Get_Value (Opt)) = "winner", "First Found provider must win (registration order)");
+      Assert (Args.Get_Value (Opt) = "winner", "First Found provider must win (registration order)");
       Assert
         (Natural (Args.String_Type_Vectors.Length (Args.Get_Values (Opt))) = 1,
          "Values must not be merged across providers (first-Found-wins)");
@@ -602,7 +599,7 @@ package body Aclida_Value_Providers_Tests is
       --  A Failed provider must not abort resolution; the next provider that
       --  returns Found still supplies the value.
       Assert
-        (To_Latin_1 (Args.Get_Value (Opt)) = "recovered",
+        (Args.Get_Value (Opt) = "recovered",
          "A Failed provider must not abort; the next provider must still be consulted");
       Assert
         (Args.Get_Value_Source (Opt) = VS.Configuration_Provider,
@@ -627,8 +624,7 @@ package body Aclida_Value_Providers_Tests is
            Aclida_Integration_Support.Run_Captured (R, "--token from-cli");
       begin
          Assert (Run.Code = Root.Exit_Success, "the run succeeds");
-         Assert
-           (To_Latin_1 (Args.Get_Value (Opt)) = "from-cli", "a command-line value must win over a registered provider");
+         Assert (Args.Get_Value (Opt) = "from-cli", "a command-line value must win over a registered provider");
          Assert (Args.Get_Value_Source (Opt) = VS.CLI, "the source is CLI, never Configuration_Provider");
       end;
    end Test_CLI_Value_Beats_Provider;
@@ -653,8 +649,7 @@ package body Aclida_Value_Providers_Tests is
          Code := Root.Run (R);
 
          Assert (Code = Root.Exit_Success, "the run succeeds");
-         Assert
-           (To_Latin_1 (Args.Get_Value (Opt)) = "from-env", "an environment value must win over a registered provider");
+         Assert (Args.Get_Value (Opt) = "from-env", "an environment value must win over a registered provider");
          Assert
            (Args.Get_Value_Source (Opt) = VS.Environment, "the source is Environment, never Configuration_Provider");
       exception
@@ -1653,8 +1648,7 @@ package body Aclida_Value_Providers_Tests is
 
       Assert (Outcome.Status = CO.Callback_Raised, "a raising shortcut Name is reported as Callback_Raised");
       Assert
-        (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"),
-         "the outcome carries the shortcut Name message");
+        (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"), "the outcome carries the shortcut Name message");
       Assert (Length (Doc) = 0, "no document is returned with a raised outcome");
    end Test_Serialize_Raising_Shortcut_Name_Reports_Outcome;
 
@@ -1694,15 +1688,15 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Serialize_Raise_Skips_Later_Shortcut_Reads (T : in out Value_Providers_Test) is
       --@covers llr_21_command_ir_json_dump.26
       pragma Unreferenced (T);
-      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
-      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Root_Id    : Cmd.Command_Id;
+      Reg_Holder  : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg         : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C      : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_Id     : Cmd.Command_Id;
       Name_Raiser : aliased Name_Raising_Static := (SC.Make (+"name.static") with null record);
-      Counted : aliased Shortcut_Counting_Static := (SC.Make (+"counting.static") with null record);
-      Input      : Ser.Dump_Input;
-      Doc        : String_Type;
-      Outcome    : CO.Outcome;
+      Counted     : aliased Shortcut_Counting_Static := (SC.Make (+"counting.static") with null record);
+      Input       : Ser.Dump_Input;
+      Doc         : String_Type;
+      Outcome     : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Input := Ser.Make_Dump_Input (Reg, Root_Id, (Shortcuts_Enabled => True, others => <>));

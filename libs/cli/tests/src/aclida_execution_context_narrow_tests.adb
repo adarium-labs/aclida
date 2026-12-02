@@ -126,7 +126,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       --  Assert: handler can read value through captured handle (no Ctx lookup)
       Assert (Handle.Is_Set, "Captured handle SHALL report Is_Set = True after population");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Handle)) = "main.adb",
+        (String_Args.Get_Value (Handle) = "main.adb",
          "FUNC-ECN-001/002: argument value SHALL be accessible via captured handle");
    end Test_Argument_Values_Via_Captured_Handle;
 
@@ -148,7 +148,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
 
       Assert (Handle.Is_Set, "Option handle SHALL report Is_Set = True after population");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Handle)) = "result.bin",
+        (String_Args.Get_Value (Handle) = "result.bin",
          "FUNC-ECN-003: option value SHALL be accessible via captured Argument_Access handle");
    end Test_Option_Values_Via_Captured_Handle;
 
@@ -370,7 +370,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       --  Assert: value is observable through the captured handle in the handler
       Assert (Handle.Is_Set, "FUNC-ECN-011: captured handle SHALL report Is_Set = True after population");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Handle)) = Expected,
+        (String_Args.Get_Value (Handle) = Expected,
          "FUNC-ECN-011: option value via captured handle SHALL equal value provided at parse time");
    end Test_Option_Semantics_Preserved;
 
@@ -461,10 +461,10 @@ package body Aclida_Execution_Context_Narrow_Tests is
    begin
       Equivalence_Ran := True;
       if Equivalence_Pos /= null and then Equivalence_Pos.Is_Set then
-         Equivalence_Pos_Seen := String_Args.Get_Value (Equivalence_Pos);
+         Equivalence_Pos_Seen := To_String_Type (String_Args.Get_Value (Equivalence_Pos));
       end if;
       if Equivalence_Opt /= null and then Equivalence_Opt.Is_Set then
-         Equivalence_Opt_Seen := String_Args.Get_Value (Equivalence_Opt);
+         Equivalence_Opt_Seen := To_String_Type (String_Args.Get_Value (Equivalence_Opt));
       end if;
       if Equivalence_Flag /= null then
          Equivalence_Flag_Seen := Equivalence_Flag.Is_Set;

@@ -88,7 +88,7 @@ package body Aclida_Static_Default_Value_Tests is
       if Option_Handle /= null then
          Option_Set := Option_Handle.Is_Set;
          if Option_Set then
-            Option_Value := String_Args.Get_Value (Option_Handle);
+            Option_Value := To_String_Type (String_Args.Get_Value (Option_Handle));
             Option_Source := Args.Get_Value_Source (Option_Handle);
          end if;
       end if;
@@ -96,7 +96,7 @@ package body Aclida_Static_Default_Value_Tests is
       if Positional_Handle /= null then
          Positional_Set := Positional_Handle.Is_Set;
          if Positional_Set then
-            Positional_Value := String_Args.Get_Value (Positional_Handle);
+            Positional_Value := To_String_Type (String_Args.Get_Value (Positional_Handle));
          end if;
       end if;
 

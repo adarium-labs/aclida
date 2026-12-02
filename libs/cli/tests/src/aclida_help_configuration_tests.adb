@@ -146,7 +146,7 @@ package body Aclida_Help_Configuration_Tests is
       Values  : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
    begin
       Root.Set_Version (R, +"1.0.0");
-      Root.Set_Long_Description (R, +"Probe application with a long description");
+      Root.Set_Long_Description (R, "Probe application with a long description");
       String_Args.Value_Vectors.Append (Values, +"always");
       String_Args.Value_Vectors.Append (Values, +"never");
       String_Args.Allow_Values (Colour, Values);

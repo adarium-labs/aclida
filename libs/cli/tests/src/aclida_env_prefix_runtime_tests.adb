@@ -288,7 +288,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
          "Option absent from argv must be bound from the derived env var with Value_Source = Environment");
       Assert (String_Args.Has_Value (Opt), "Env-bound option must expose a typed value through the captured handle");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Opt)) = "env-value-wins",
+        (String_Args.Get_Value (Opt) = "env-value-wins",
          "Env-bound option must carry the env var value 'env-value-wins'");
 
       Clear_Env_Var (Env_Var);
@@ -320,7 +320,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
          "A CLI-supplied value must record Value_Source = CLI even when the env var is set");
       Assert (String_Args.Has_Value (Opt), "The CLI-bound option must expose its value through the typed accessors");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Opt)) = "cli-wins",
+        (String_Args.Get_Value (Opt) = "cli-wins",
          "The CLI value must win over the environment variable (FUNC-SHELL-002-C point 1)");
 
       Clear_Env_Var (Env_Var);
@@ -352,9 +352,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (Args.Get_Value_Source (Opt) = VS.Environment,
          "Env-present entity must be stamped Environment, not left for the Default slot");
       Assert (String_Args.Has_Value (Opt), "The env-bound option must expose its value through the typed accessors");
-      Assert
-        (To_Latin_1 (String_Args.Get_Value (Opt)) = "env-beats-default",
-         "Env value must beat the declared default value");
+      Assert (String_Args.Get_Value (Opt) = "env-beats-default", "Env value must beat the declared default value");
 
       Clear_Env_Var (Env_Var);
    end Test_Env_Value_Beats_Declared_Default;
@@ -386,7 +384,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (String_Args.Has_Value (Opt),
          "The default-stamped entity must expose its declared default through the typed accessors");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Opt)) = "default-origin",
+        (String_Args.Get_Value (Opt) = "default-origin",
          "Value must come from the declared default when no env variable exists");
    end Test_No_Env_Variable_Falls_Through_To_Default;
 
@@ -422,7 +420,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (String_Args.Has_Value (Opt),
          "The default-stamped entity must expose its declared default through the typed accessors");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Opt)) = "fallback-origin",
+        (String_Args.Get_Value (Opt) = "fallback-origin",
          "With an empty prefix the env variable must never be read (derivation disabled)");
 
       Clear_Env_Var (Env_Var);
@@ -486,7 +484,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Assert
         (String_Args.Has_Value (Opt), "The environment-bound option must expose its value through the typed accessors");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Opt)) = "from-environment",
+        (String_Args.Get_Value (Opt) = "from-environment",
          "Provider must not overwrite the environment-bound value ('from-environment' is expected)");
 
       Clear_Env_Var (Env_Var);
@@ -647,7 +645,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (Args.Get_Value_Source (Opt) = VS.Environment,
          "Runtime must bind through the explicit env var and stamp Value_Source = Environment");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Opt)) = "explicit-binding",
+        (String_Args.Get_Value (Opt) = "explicit-binding",
          "Runtime must read APP_TOKEN ('explicit-binding'), not the derived MYAPP_ACLIDA_TOKEN");
 
       Clear_Env_Var (Env_Var_Explicit);
@@ -683,7 +681,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (String_Args.Has_Value (Opt),
          "The default-stamped entity must expose its declared default through the typed accessors");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Opt)) = "default-kept",
+        (String_Args.Get_Value (Opt) = "default-kept",
          "The declared default must survive an empty env value (FUNC-SHELL-002-F)");
 
       Clear_Env_Var (Env_Var);
@@ -716,7 +714,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
          "With Allow_Empty_Env the empty env value must bind and stamp Value_Source = Environment");
       Assert (String_Args.Has_Value (Opt), "The empty-string value must be stored (a String option accepts it)");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Opt)) = "",
+        (String_Args.Get_Value (Opt) = "",
          "The bound value must be the empty string (FUNC-ENV-004-mirrored behaviour)");
 
       Clear_Env_Var (Env_Var);
@@ -844,14 +842,9 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Assert
         (String_Args.Value_Count (Opt) = 3,
          "Env value 'alpha:beta:gamma' must decode to exactly three logical values (':' delimiter)");
-      Assert
-        (To_Latin_1 (String_Args.Get_Value_At (Opt, 1)) = "alpha",
-         "Decoded value 1 must preserve source order: 'alpha'");
-      Assert
-        (To_Latin_1 (String_Args.Get_Value_At (Opt, 2)) = "beta", "Decoded value 2 must preserve source order: 'beta'");
-      Assert
-        (To_Latin_1 (String_Args.Get_Value_At (Opt, 3)) = "gamma",
-         "Decoded value 3 must preserve source order: 'gamma'");
+      Assert (String_Args.Get_Value_At (Opt, 1) = "alpha", "Decoded value 1 must preserve source order: 'alpha'");
+      Assert (String_Args.Get_Value_At (Opt, 2) = "beta", "Decoded value 2 must preserve source order: 'beta'");
+      Assert (String_Args.Get_Value_At (Opt, 3) = "gamma", "Decoded value 3 must preserve source order: 'gamma'");
 
       Clear_Env_Var (Env_Var);
    end Test_Variadic_Env_Value_Splits_On_Colon;
@@ -948,9 +941,9 @@ package body Aclida_Env_Prefix_Runtime_Tests is
          Code := Root.Run (App, Make_Argv);
          Assert (Code = Root.Exit_Success, "002-H AC5 a,,b: the run succeeds");
          Assert (String_Args.Value_Count (Opt) = 3, "002-H AC5 a,,b: three values (empty field kept)");
-         Assert (String_Args.Get_Value_At (Opt, 1) = +"a", "002-H AC5 a,,b: value 1 is 'a'");
-         Assert (String_Args.Get_Value_At (Opt, 2) = Empty_String, "002-H AC5 a,,b: value 2 is ''");
-         Assert (String_Args.Get_Value_At (Opt, 3) = +"b", "002-H AC5 a,,b: value 3 is 'b'");
+         Assert (String_Args.Get_Value_At (Opt, 1) = "a", "002-H AC5 a,,b: value 1 is 'a'");
+         Assert (String_Args.Get_Value_At (Opt, 2) = "", "002-H AC5 a,,b: value 2 is ''");
+         Assert (String_Args.Get_Value_At (Opt, 3) = "b", "002-H AC5 a,,b: value 3 is 'b'");
       end;
 
       Clear_Env_Var (Env_Var);
@@ -1078,8 +1071,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Assert
         (String_Args.Has_Value (Pos), "Env-bound positional must expose a typed value through the captured handle");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Pos)) = "/var/log/aclida",
-         "Env-bound positional must carry the derived env var value");
+        (String_Args.Get_Value (Pos) = "/var/log/aclida", "Env-bound positional must carry the derived env var value");
 
       Clear_Env_Var (Env_Var);
    end Test_Named_Positional_Binds_From_Env;
@@ -1135,7 +1127,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (String_Args.Has_Value (Standalone_Simple),
          "Bound standalone entity must expose its value through the typed accessors (FUNC-ENV-013)");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Standalone_Simple)) = "standalone-value",
+        (String_Args.Get_Value (Standalone_Simple) = "standalone-value",
          "Standalone entity value must come from its explicit variable");
       --  Standalone B: same variable as the option's derived name; the
       --  standalone still binds through ITS explicit registration.
@@ -1146,7 +1138,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (String_Args.Has_Value (Standalone_Collision),
          "Colliding standalone entity must expose its value through the typed accessors");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Standalone_Collision)) = "shared-value",
+        (String_Args.Get_Value (Standalone_Collision) = "shared-value",
          "Colliding standalone entity value must come from the shared variable");
       --  The option, by contrast, resolves its name through derivation and
       --  is bound by the option-bound phase (the two surfaces coexist).
@@ -1157,7 +1149,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (String_Args.Has_Value (Webhook_Opt),
          "The derived-bound option must expose its value through the typed accessors");
       Assert
-        (To_Latin_1 (String_Args.Get_Value (Webhook_Opt)) = "shared-value",
+        (String_Args.Get_Value (Webhook_Opt) = "shared-value",
          "The option's derived binding must read the same variable's value");
 
       --  Value-source stamps (asserted after the value chain so an aborted

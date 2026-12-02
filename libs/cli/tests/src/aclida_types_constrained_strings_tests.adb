@@ -17,6 +17,7 @@ with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.Errors;
+with Aclida.UTF_8.Substitution;
 with String_Types;     use String_Types;
 
 with Aclida_Value_Support;
@@ -379,6 +380,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Absent_Option_Get_Values_Shows_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Fresh_Env_Handle_Shows_Declared_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Other_Family_Handle_Holds_No_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Non_ASCII_Default_Round_Trips (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Non_ASCII_Value_Round_Trips (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ill_Formed_Value_Is_Replaced (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Default_Value_Test_Case) return AUnit.Message_String is
@@ -429,6 +433,15 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (T,
          (Test_Other_Family_Handle_Holds_No_Values'Access,
           AUnit.Format ("Typed accessors of a handle from another family hold no values")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Non_ASCII_Default_Round_Trips'Access, AUnit.Format ("A non-ASCII default value round-trips exactly")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Non_ASCII_Value_Round_Trips'Access, AUnit.Format ("A non-ASCII argument value round-trips exactly")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Ill_Formed_Value_Is_Replaced'Access,
+          AUnit.Format ("An ill-formed UTF-8 argument value is stored with U+FFFD replacement")));
    end Register_Tests;
 
    --  @relation(FUNC-CS-004)
@@ -440,7 +453,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       Assert (String_Args.Has_Value (Arg), "Argument with default must have a value");
       Assert (String_Args.Value_Count (Arg) = 1, "Value count must be 1");
-      Assert (String_Args.Get_Value (Arg) = To_String_Type ("production"), "Default value must be 'production'");
+      Assert (String_Args.Get_Value (Arg) = "production", "Default value must be 'production'");
    end Test_Create_Argument_Single_Default;
 
    --  @relation(FUNC-CS-004)
@@ -453,8 +466,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       Assert (String_Args.Has_Value (Arg), "Argument with defaults collection must have a value");
       Assert (String_Args.Value_Count (Arg) = 2, "Value count must be 2");
-      Assert (String_Args.Get_Value_At (Arg, 1) = To_String_Type ("debug"), "First default must be 'debug'");
-      Assert (String_Args.Get_Value_At (Arg, 2) = To_String_Type ("info"), "Second default must be 'info'");
+      Assert (String_Args.Get_Value_At (Arg, 1) = "debug", "First default must be 'debug'");
+      Assert (String_Args.Get_Value_At (Arg, 2) = "info", "Second default must be 'info'");
    end Test_Create_Argument_Default_Collection;
 
    --  @relation(FUNC-CS-004)
@@ -465,7 +478,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
         String_Args.Create_Option (Long_Name => To_String_Type ("format"), Default => To_String_Type ("json"));
    begin
       Assert (String_Args.Has_Value (Opt), "Option with default must have a value");
-      Assert (String_Args.Get_Value (Opt) = To_String_Type ("json"), "Default value must be 'json'");
+      Assert (String_Args.Get_Value (Opt) = "json", "Default value must be 'json'");
    end Test_Create_Option_Single_Default;
 
    --  @relation(FUNC-CS-004)
@@ -498,9 +511,66 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access :=
         String_Args.Create_Argument (Name => To_String_Type ("region"), Default => To_String_Type ("us-east-1"));
    begin
-      Assert
-        (String_Args.Get_Value (Arg) = To_String_Type ("us-east-1"), "Get_Value must return the default 'us-east-1'");
+      Assert (String_Args.Get_Value (Arg) = "us-east-1", "Get_Value must return the default 'us-east-1'");
    end Test_Get_Value_With_Default;
+
+   --  The backend text of a UTF-8 literal: decoded, not converted octet by octet.
+   function Text_Of (Octets : String) return String_Type is
+      Decoded : constant UTF_8_Decode_Result := From_UTF_8 (Octets);
+   begin
+      Assert (Is_Ok (Decoded), "fixture must be well-formed UTF-8");
+      return Get_Value (Decoded);
+   end Text_Of;
+
+   --  A non-ASCII default is stored as Stored_String and comes back octet for octet (A-T2-2).
+   procedure Test_Non_ASCII_Default_Round_Trips (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      pragma Unreferenced (T);
+      Cafe_UTF_8 : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Arg        : constant String_Args.Argument_Access :=
+        String_Args.Create_Argument (Name => To_String_Type ("city"), Default => Text_Of (Cafe_UTF_8));
+   begin
+      Assert (String_Args.Get_Value (Arg) = Cafe_UTF_8, "a non-ASCII default must round-trip exactly");
+      Assert (String_Args.Get_Value (Arg)'First = 1, "Get_Value must have lower bound 1");
+   end Test_Non_ASCII_Default_Round_Trips;
+
+   --  A non-ASCII value is stored and read back exactly (ADR-0045 section 4).
+   procedure Test_Non_ASCII_Value_Round_Trips (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      pragma Unreferenced (T);
+      Cafe_UTF_8 : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Arg        : constant String_Args.Argument_Access :=
+        String_Args.Create_Argument (Name => To_String_Type ("city"));
+   begin
+      Aclida_Value_Support.Add_Accepted (Arg.all, Text_Of (Cafe_UTF_8));
+      Assert (String_Args.Get_Value (Arg) = Cafe_UTF_8, "a non-ASCII value must round-trip exactly");
+      Assert (String_Args.Get_Value_At (Arg, 1) = Cafe_UTF_8, "Get_Value_At must return the same octets");
+   end Test_Non_ASCII_Value_Round_Trips;
+
+   --  An ill-formed value is replaced, not rejected: each maximal ill-formed subpart becomes U+FFFD (A-T2-5).
+   procedure Test_Ill_Formed_Value_Is_Replaced (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      pragma Unreferenced (T);
+      --  "caf" followed by a lone lead octet E9: a maximal ill-formed subpart of one octet.
+      Bad      : constant String := "caf" & Character'Val (16#E9#);
+      Input    : constant String_Type := To_String_Type (Bad);
+      Octets   : constant String := To_UTF_8 (Input);
+      Expected : constant String := Aclida.UTF_8.Substitution.To_Well_Formed (Octets);
+      Arg      : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("city"));
+   begin
+      --  The value is replaced, not rejected (ADR-0045 D3): the value is accepted and stored.
+      Aclida_Value_Support.Add_Accepted (Arg.all, Input);
+      Assert
+        (String_Args.Get_Value (Arg) = Expected,
+         "the stored value must be the U+FFFD substitution of the input octets");
+      --  On the standard backend the input octets are the bytes of Bad, so the exact result is known.
+      if Octets = Bad then
+         Assert
+           (String_Args.Get_Value (Arg)
+            = "caf" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#),
+            "the ill-formed E9 must become one U+FFFD");
+      end if;
+   end Test_Ill_Formed_Value_Is_Replaced;
 
    --  @relation(FUNC-CS-004)
    procedure Test_Get_Values_Returns_All (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -535,9 +605,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("beta"));
       Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("gamma"));
 
-      Assert (String_Args.Get_Value_At (Arg, 1) = To_String_Type ("alpha"), "Index 1 must be 'alpha'");
-      Assert (String_Args.Get_Value_At (Arg, 2) = To_String_Type ("beta"), "Index 2 must be 'beta'");
-      Assert (String_Args.Get_Value_At (Arg, 3) = To_String_Type ("gamma"), "Index 3 must be 'gamma'");
+      Assert (String_Args.Get_Value_At (Arg, 1) = "alpha", "Index 1 must be 'alpha'");
+      Assert (String_Args.Get_Value_At (Arg, 2) = "beta", "Index 2 must be 'beta'");
+      Assert (String_Args.Get_Value_At (Arg, 3) = "gamma", "Index 3 must be 'gamma'");
    end Test_Get_Value_At_Index;
 
    --  @relation(FUNC-CS-004)
@@ -594,7 +664,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Env : constant String_Args.Argument_Access :=
         String_Args.Create_Environment_Variable (Name => To_String_Type ("APP_LEVEL"), Default => To_String_Type ("d"));
    begin
-      Assert (String_Args.Get_Value (Env) = To_String_Type ("d"), "Get_Value of a fresh env handle must be 'd'");
+      Assert (String_Args.Get_Value (Env) = "d", "Get_Value of a fresh env handle must be 'd'");
       Assert
         (String_Args.Value_Vectors.Length (String_Args.Get_Values (Env)) = 1,
          "Get_Values of a fresh env handle must show its default");
@@ -641,8 +711,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Min_Length_Validator_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Length_Counts_Supplementary_In_Range (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_When_Length_In_Range_Requires_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_When_Length_Greater_Than_Requires_Counts_Code_Points
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_When_Length_Greater_Than_Requires_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_When_Length_In_Range_Requires_Supplementary (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Allow_Only_Characters_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Forbid_Characters_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -697,15 +766,14 @@ package body Aclida_Types_Constrained_Strings_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Length_In_Range_Rejects_Out_Of_Range'Access,
-           AUnit.Format ("Length_In_Range: rejects value outside range")));
+          AUnit.Format ("Length_In_Range: rejects value outside range")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Length_Counts_Code_Points_In_Range'Access,
           AUnit.Format ("KI-046 H: Length_In_Range counts code points")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Length_Counts_Code_Points_At_Most'Access,
-          AUnit.Format ("KI-046 H: Length_At_Most counts code points")));
+         (Test_Length_Counts_Code_Points_At_Most'Access, AUnit.Format ("KI-046 H: Length_At_Most counts code points")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Length_Counts_Code_Points_At_Least'Access,
@@ -1015,8 +1083,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  The relationship tests evaluate their rule with this presence callback:
    --  only Rel_Option is present, the requirement argument is absent.
-   Rel_Option : String_Args.Argument_Access :=
-     String_Args.Create_Argument (Name => To_String_Type ("word"));
+   Rel_Option : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("word"));
 
    function Rel_Present (Argument_Ref : Aclida.CLI.Arguments.Argument_Access) return Boolean is
    begin
@@ -1163,8 +1230,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Assert (Forbid_Fails (E_Acute, E_Acute), "KI-046 H: U+00E9 is forbidden");
       Assert
         (Forbid_Fails (E_Acute, To_String_Type ("a") & E_Acute), "KI-046 H: U+00E9 is forbidden in a longer value");
-      Assert
-        (Forbid_Fails (Smile, To_String_Type ("a") & Smile), "KI-046 H: U+1F600 is forbidden in a longer value");
+      Assert (Forbid_Fails (Smile, To_String_Type ("a") & Smile), "KI-046 H: U+1F600 is forbidden in a longer value");
       Assert (not Forbid_Fails (Smile, E_Acute), "KI-046 H: U+00E9 is not forbidden when only U+1F600 is");
    end Test_Forbid_Characters_Counts_Code_Points;
 
@@ -2376,7 +2442,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --  Handler site: read value through the captured handle, not by name/index
       Assert (String_Args.Has_Value (Arg), "Has_Value must be True when accessed through captured handle");
       Assert
-        (String_Args.Get_Value (Arg) = To_String_Type ("eu-west-1"),
+        (String_Args.Get_Value (Arg) = "eu-west-1",
          "Get_Value must return default 'eu-west-1' through captured handle");
    end Test_Value_Access_Through_Captured_Handle;
 

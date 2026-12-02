@@ -255,7 +255,7 @@ package body Aclida_Occurrence_Test_Support is
          return "";
       end if;
       declare
-         Result : String_Type := String_Args.Get_Value_At (Arg, 1);
+         Result : String_Type := To_String_Type (String_Args.Get_Value_At (Arg, 1));
       begin
          for I in 2 .. Count loop
             Result := Result & String'(", ") & String_Args.Get_Value_At (Arg, I);

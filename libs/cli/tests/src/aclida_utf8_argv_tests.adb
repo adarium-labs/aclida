@@ -130,8 +130,11 @@ package body Aclida_Utf8_Argv_Tests is
       Assert (Handler_Invocations = 1, "the handler must run exactly once, got" & Handler_Invocations'Image);
       Assert (String_Args.Has_Value (Opt), "--name must be bound");
       Assert
-        (String_Args.Get_Value (Opt) = Cafe,
-         "the bound value must be the decoded ""café"", got """ & As_UTF_8 (String_Args.Get_Value (Opt)) & """");
+        (String_Args.Get_Value (Opt) = Cafe_UTF_8,
+         "the bound value must be the decoded ""café"", "
+         & "got """
+         & As_UTF_8 (To_String_Type (String_Args.Get_Value (Opt)))
+         & """");
    end Test_Option_Value_Non_ASCII;
 
    procedure Test_Attached_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -152,8 +155,11 @@ package body Aclida_Utf8_Argv_Tests is
       Assert (Handler_Invocations = 1, "the handler must run exactly once, got" & Handler_Invocations'Image);
       Assert (String_Args.Has_Value (Opt), "--name=... must be bound");
       Assert
-        (String_Args.Get_Value (Opt) = Cafe,
-         "the attached value must be the decoded ""café"", got """ & As_UTF_8 (String_Args.Get_Value (Opt)) & """");
+        (String_Args.Get_Value (Opt) = Cafe_UTF_8,
+         "the attached value must be the decoded ""café"", "
+         & "got """
+         & As_UTF_8 (To_String_Type (String_Args.Get_Value (Opt)))
+         & """");
    end Test_Attached_Option_Value_Non_ASCII;
 
    procedure Test_Positional_After_Delimiter_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -171,8 +177,11 @@ package body Aclida_Utf8_Argv_Tests is
       Assert (Handler_Invocations = 1, "the handler must run exactly once, got" & Handler_Invocations'Image);
       Assert (String_Args.Has_Value (Pos), "the positional after -- must be bound");
       Assert
-        (String_Args.Get_Value (Pos) = Cafe,
-         "the positional must be the decoded ""café"", got """ & As_UTF_8 (String_Args.Get_Value (Pos)) & """");
+        (String_Args.Get_Value (Pos) = Cafe_UTF_8,
+         "the positional must be the decoded ""café"", "
+         & "got """
+         & As_UTF_8 (To_String_Type (String_Args.Get_Value (Pos)))
+         & """");
    end Test_Positional_After_Delimiter_Non_ASCII;
 
    ---------------------------------------------------------------------------

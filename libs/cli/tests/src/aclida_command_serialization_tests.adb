@@ -573,7 +573,7 @@ package body Aclida_Command_Serialization_Tests is
       Level_Id   : Cmd.Command_Id;
       Doc        : String_Type;
    begin
-      Cmd.Set_Long_Description (Root_C, +"Root long description text");
+      Cmd.Set_Long_Description (Root_C, "Root long description text");
       --  Registration-order alias emission: add A then B; A must stay first.
       Cmd.Add_Alias (Zulu_C, +"alpha-alias");
       Cmd.Add_Alias (Zulu_C, +"beta-alias");
@@ -1518,8 +1518,7 @@ package body Aclida_Command_Serialization_Tests is
       Options.App_Version := +"9.9";
       Options.Epilogue := +"Bye now";
       Options.Captured_Args.Append
-        (Ser.Dump_Arg_Entry'
-           (Command_Id => Cmd.No_Command, Handle => Sample_Opt, Env_Bound => True, Builtin => False));
+        (Ser.Dump_Arg_Entry'(Command_Id => Cmd.No_Command, Handle => Sample_Opt, Env_Bound => True, Builtin => False));
 
       Input := Ser.Make_Dump_Input (Reg, Root_Id, Options);
       Assert (Ser.Arg_Count (Input) = 1, "the captured handle of the options is in the request");
@@ -1591,15 +1590,10 @@ package body Aclida_Command_Serialization_Tests is
       --  Global hooks and owners inside the tree of the dump's root are accepted.
       Options := (others => <>);
       Options.Hooks.Append
-        (Ser.Hook_Feed_Entry'
-           (Point      => Aclida.CLI.Hooks.On_Pre_Handler,
-            Priority   => 1,
-            Command_Id => Cmd.No_Command));
+        (Ser.Hook_Feed_Entry'(Point => Aclida.CLI.Hooks.On_Pre_Handler, Priority => 1, Command_Id => Cmd.No_Command));
       Options.Hooks.Append
         (Ser.Hook_Feed_Entry'
-           (Point      => Aclida.CLI.Hooks.On_Pre_Handler,
-            Priority   => 2,
-            Command_Id => Cmd.Command_Id_Extended (Inner_Id)));
+           (Point => Aclida.CLI.Hooks.On_Pre_Handler, Priority => 2, Command_Id => Cmd.Command_Id_Extended (Inner_Id)));
       Input := Ser.Make_Dump_Input (Reg, Inner_Id, Options);
       Doc := Document (Input);
       Assert (Doc_Contains (Doc, """x-aclida-hooks"""), "a request with owners inside the tree is accepted");

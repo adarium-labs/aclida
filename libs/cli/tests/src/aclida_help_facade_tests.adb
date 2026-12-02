@@ -263,7 +263,7 @@ package body Aclida_Help_Facade_Tests is
    begin
       Root.Set_Version (R, To_String_Type ("1.2.3"));
       Root.Set_Authors (R, [To_String_Type ("Alice"), To_String_Type ("Bob")]);
-      Root.Set_Long_Description (R, To_String_Type ("Extended description for the facade fixture."));
+      Root.Set_Long_Description (R, "Extended description for the facade fixture.");
       Root.Add_Option (R, Input);
       Root.Add_Option (R, Output);
       Args.Set_Category (Host.all, Connection_Cat'Access);
@@ -1206,9 +1206,7 @@ package body Aclida_Help_Facade_Tests is
         (Caller.Create
            ("facade: group order ties and middle uncategorised",
             Test_Group_Order_Ties_And_Middle_Uncategorised'Access));
-      S.Add_Test
-        (Caller.Create
-           ("facade: pinned reserved env group", Test_Env_Section_Pinned_Reserved_Group'Access));
+      S.Add_Test (Caller.Create ("facade: pinned reserved env group", Test_Env_Section_Pinned_Reserved_Group'Access));
       S.Add_Test (Caller.Create ("facade: Entry_At round trips", Test_Entry_At_Round_Trips'Access));
       S.Add_Test (Caller.Create ("facade: overflow group exposed", Test_Overflow_Group_Exposed'Access));
       S.Add_Test (Caller.Create ("facade: entry count bounded", Test_Entry_Count_Bounded'Access));

@@ -77,7 +77,7 @@ package body Aclida_Help_Pipeline_Tests is
           (Name        => To_String_Type ("testapp"),
            Description => To_String_Type ("A test application for help pipeline tests"));
    begin
-      Root.Set_Long_Description (R, To_String_Type ("Extended help pipeline test description"));
+      Root.Set_Long_Description (R, "Extended help pipeline test description");
       return R;
    end Make_Test_Root;
 
@@ -527,8 +527,7 @@ package body Aclida_Help_Pipeline_Tests is
          Blanks : constant String (1 .. Width - Code_Point_Length (Text)) := [others => ' '];
       begin
          Assert (Code_Point_Length (Padded) = Width, Label & ": the result must be exactly Width code points");
-         Assert
-           (Padded = Text & To_String_Type (Blanks), Label & ": the text is kept and only spaces are added");
+         Assert (Padded = Text & To_String_Type (Blanks), Label & ": the text is kept and only spaces are added");
       end Check;
    begin
       --  Width equal to the code-point count (below the byte count on standard).
