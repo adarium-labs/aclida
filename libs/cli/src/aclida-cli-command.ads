@@ -50,7 +50,6 @@ with SPARK.Containers.Formal.Unbounded_Vectors;
 with SPARK.Containers.Formal.Vectors;
 with Aclida_Cli_Config;
 with Aclida.CLI.Arguments;
-with Ada.Strings.Unbounded;
 with Aclida.UTF_8;
 private with Aclida.UTF_8_Storage;
 with Aclida.CLI.Parsing.AST;
@@ -263,7 +262,7 @@ is
      (Name : String_Type; Description : String_Type := Empty_String; Long_Description : String_Type := Empty_String)
       return Command
    with
-     Pre  => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Long_Description)),
+     Pre  => Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Long_Description)),
      Post =>
        Get_Mode (Make_Topic'Result) = Mode_Topic
        and then Get_Name (Make_Topic'Result) = Name

@@ -1422,7 +1422,7 @@ is
      (Arg : in out String_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       --  Ill-formed text is rejected before it is stored (ADR-0045 section 4).
-      if not Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Value)) then
+      if not Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Value)) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
          return;
       end if;
@@ -1501,7 +1501,7 @@ is
      (Arg : in out String_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       --  Ill-formed text is rejected before it is stored (ADR-0045 section 4).
-      if not Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Value)) then
+      if not Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Value)) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
          return;
       end if;
@@ -2629,7 +2629,7 @@ is
    is
    begin
       --  Ill-formed text is rejected before it is stored (ADR-0045 section 4).
-      if not Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Value)) then
+      if not Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Value)) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
          return;
       end if;

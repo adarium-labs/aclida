@@ -19,7 +19,6 @@
 --    @relation(FUNC-HELP-009)
 
 with Ada.Containers;
-with Ada.Strings.Unbounded;
 with Aclida.CLI.Conversion_Boundary;
 
 package body Aclida.CLI.Arguments is
@@ -324,7 +323,7 @@ package body Aclida.CLI.Arguments is
    procedure Add_Value_From_String
      (Argument_Instance : in out Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
-      Text : constant String := Ada.Strings.Unbounded.To_String (Value);
+      Text : constant String := To_UTF_8 (Value);
    begin
       --  Seam: the text is not proved well-formed here (ingress is T4, D-T4); an
       --  ill-formed value is rejected with a message, never truncated or replaced.

@@ -73,7 +73,6 @@
 
 with Ada.Containers;
 with Ada.Assertions;
-with Ada.Strings.Unbounded;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.UTF_8;
 private with Aclida.CLI.Stored_String_Vectors;
@@ -145,14 +144,13 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       with Pre => not Is_Empty (Container), Post => First_Text'Result'First = 1;
 
       procedure Append (Container : in out Value_Vector; Item : String_Type)
-      with Pre => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Item));
+      with Pre => Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Item));
 
       procedure Clear (Container : in out Value_Vector);
 
       --  The values of Items, in order (the aggregate of the formal containers).
       function From_Array (Items : Aclida.CLI.Arguments.String_Type_Array) return Value_Vector
-      with
-        Pre => (for all I in Items'Range => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Items (I))));
+      with Pre => (for all I in Items'Range => Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Items (I))));
 
    end Value_Vectors;
 
@@ -277,7 +275,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Sensitive       : Boolean := False;
       Allow_Empty_Env : Boolean := False;
       Default         : String_Type) return Argument_Access
-   with Pre => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Default));
+   with Pre => Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Default));
 
    --  Creates a string environment variable with a default value collection.
    --
@@ -363,7 +361,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Default             : String_Type) return Argument_Access
-   with Pre => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Default));
+   with Pre => Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Default));
 
    ---------------------------------------------------------------------------
    --  Constructor: Argument with default value collection           @relation(FUNC-CS-004)
@@ -549,7 +547,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
        and then (not Required
                  or else raise Ada.Assertions.Assertion_Error
                            with "Create_Option: Required => True excludes a default (drop the default or Required)")
-       and then (Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Default)));
+       and then (Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Default)));
 
    ---------------------------------------------------------------------------
    --  Constructor: Option with default value collection             @relation(FUNC-CS-004)
@@ -754,7 +752,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
                            with
                              "Create_Optional_Value_Option: Required => True"
                              & " excludes a default (drop the default or Required)")
-       and then (Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Default)));
+       and then (Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Default)));
 
    --  Overload C: implicit value collection, no default.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024) @relation(FUNC-HELP-020)

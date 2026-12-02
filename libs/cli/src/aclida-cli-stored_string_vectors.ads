@@ -21,7 +21,6 @@
 --  (no truncation, no replacement).
 
 with Ada.Containers;
-with Ada.Strings.Unbounded;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with String_Types; use String_Types;
 with Aclida.UTF_8;
@@ -71,7 +70,7 @@ is
 
    --  Appends Item. Item must be well-formed UTF-8 (checked by the caller).
    procedure Append (Container : in out Vector; Item : String_Type)
-   with Global => null, Pre => Aclida.UTF_8.Is_Well_Formed (Ada.Strings.Unbounded.To_String (Item));
+   with Global => null, Pre => Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Item));
 
    procedure Clear (Container : in out Vector)
    with Global => null;

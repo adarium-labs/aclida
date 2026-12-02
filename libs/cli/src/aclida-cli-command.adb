@@ -83,7 +83,7 @@ is
    is
       Cmd : Command := Make_Command (Name, Description);
    begin
-      Cmd.Long_Description := Aclida.UTF_8_Storage.To_Stored (Ada.Strings.Unbounded.To_String (Long_Description));
+      Cmd.Long_Description := Aclida.UTF_8_Storage.To_Stored (To_UTF_8 (Long_Description));
       Cmd.Mode := Mode_Topic;
       return Cmd;
    end Make_Topic;

@@ -31,7 +31,7 @@ is
 
    procedure Append (Container : in out Vector; Item : String_Type) is
    begin
-      Stored.Append (Container, Aclida.UTF_8_Storage.To_Stored (Ada.Strings.Unbounded.To_String (Item)));
+      Stored.Append (Container, Aclida.UTF_8_Storage.To_Stored (To_UTF_8 (Item)));
    end Append;
 
    procedure Clear (Container : in out Vector) is
