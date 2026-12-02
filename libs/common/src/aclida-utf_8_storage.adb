@@ -51,20 +51,22 @@ is
       return True;
    end Appended_Is_Well_Formed;
 
-   --  Appends to the octets and states, in its postcondition, that the result
-   --  is well formed. The second conjunct names To_String (Bytes)'Old in the
-   --  potentially unevaluated right operand of "and then" (required by
-   --  -gnatyB); RM 6.1.1 (27) rejects that unless Unevaluated_Use_Of_Old is
-   --  Allow, under which the prefix is evaluated on entry, as the previous
-   --  "and" did. The other forms tried (a ghost expression function holding
-   --  the conjunction, To_String (Bytes'Old)) leave checks of this unit at
-   --  the step limit. The old value is named only through 'Old in that
-   --  postcondition, never by a ghost constant in Append: GNAT 16.1.0 stops
-   --  with "GNAT BUG DETECTED ... decl.cc:489" on an unconstrained ghost
-   --  constant in this body when it is compiled with -O2 and without -gnata
-   --  (seen in the libs/cli build, reproduced with gcc -c -O2).
+   --  RM 6.1.1 (27): the prefix of a potentially unevaluated 'Old must
+   --  statically name an entity, unless Unevaluated_Use_Of_Old is Allow. The
+   --  postcondition of Append_Bytes needs "and then" (-gnatyB) with
+   --  To_String (Bytes)'Old in its right operand; under Allow that 'Old value
+   --  is evaluated on entry, exactly as with the former "and", so the
+   --  contract and its proof are unchanged.
    pragma Unevaluated_Use_Of_Old (Allow);
 
+   --  Appends to the octets and states, in its postcondition, that the result
+   --  is well formed. The other forms tried (a ghost expression function
+   --  holding the conjunction, To_String (Bytes'Old)) leave checks of this
+   --  unit at the step limit. The old value is named only through 'Old in
+   --  that postcondition, never by a ghost constant in Append: GNAT 16.1.0
+   --  stops with "GNAT BUG DETECTED ... decl.cc:489" on an unconstrained
+   --  ghost constant in this body when it is compiled with -O2 and without
+   --  -gnata (seen in the libs/cli build, reproduced with gcc -c -O2).
    procedure Append_Bytes (Bytes : in out Unbounded_String; Item : Aclida.UTF_8.UTF_8_String)
    with
      Global => null,
