@@ -126,6 +126,27 @@ Inputs: ADR-0045 § 2, § 4 (text getter); `Aclida.UTF_8_Storage` (T1). Oracle: 
 | `libs/cli/src/aclida-cli-argument_arena.ads:598-599` (`Text_Vectors` of `String_Type`), `:603-609` (`Value_Record`), `:526` (`Append_Text`), `:703-705` (`Text_At`) | `Value_Record` gains the raw octets per value, stored only when ingress replaced something (ADR § 4: "the arena keeps a separate raw copy only when ingress replaced something"); `Append_Text` takes text + raw; `Raw_At` returns `String` with `'First = 1`. Note: the arena is a K2 unit not yet called by the root (`--@covers none: K2 unit not used by the root yet`), so T3's raw path is unit-tested on the arena and wired by T4 through the argument records |
 | Tests | `caf\xE9.txt` → text `63 61 66 EF BF BD 2E 74 78 74`, raw `63 61 66 E9 2E 74 78 74` (`llr_8_parse.<n2>`); a valid value: raw = text |
 
+**T3 storage design (A-T3-1, 2026-12-02).** A parallel SPARK formal vector of plain `String` (predefined "=",
+`Index_Type => Positive`) beside the texts, one entry per text: the native octets when the ingress replaced
+something, else empty ("no raw copy"). Arena: `Value_Record.Raws` (`Raw_Vectors`), `Value_Fits` gains
+`Length (Raws) = Length (Texts)`. Stored vectors: `Aclida.CLI.Stored_String_Vectors.Vector` becomes a private record
+`{Texts : Stored.Vector; Raws : Raw_Strings.Vector}` with `Type_Invariant => Length (Raws) = Length (Texts)`; every
+append goes through `Append_Ingress` (`Append_Text (X)` = `Append_Ingress (X, X)`). `Raw_At` is an expression
+function: the entry when non-empty, else the text, rebased to `'First = 1`. The empty sentinel is exact under the
+precondition "an empty native value has an empty text" (the replacement of nothing is nothing), so
+`Raw_At (last) = Native` is a proved postcondition. Why: the coder's record wrapper and private `Raw_Octets` element
+types have a user-defined "=" the formal containers cannot prove reflexive (14 + 6 unproved); `String` has the
+predefined "=". Tried first and dropped: a sparse `Unbounded_Ordered_Maps` (position to octets) — exact without a
+sentinel, but its axioms pushed unrelated arena VCs (`Grow`, `Is_Valid`) past the step limit; `Index_Type =>
+Value_Position` on the String vector also left the instance's aggregate checks unproved, `Positive` proves. Option (b)
+(octet to code-point encoding) needs encode/decode loops to prove for the same result. The coder's
+`Aclida.CLI.Raw_Octets` and `Aclida.CLI.Stored_Values` units are dropped. Also closed in the same unit (T2 debt, 6
+unproved in T2's own gate3 log, unseen by prove-diff because it reads the last capture only): the `Stored` instance
+uses a local expression-function equality `Same_Text` (reflexive by construction), the appends carry
+`Length < MAXIMUM_LENGTH`, and `Decode_Stored` uses the total `Anystrings_UTF_8_Replace.Decode_Replacing` +
+`From_Wide_Wide_String` (it replaces nothing on the well-formed stored text) instead of `From_UTF_8` plus an
+unprovable `pragma Assert (Is_Ok ...)`.
+
 ### T4 — argv ingress in `Run` (Sonnet coder; decoder unchanged, D-T4)
 
 | Entry point | Change |
