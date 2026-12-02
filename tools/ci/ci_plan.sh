@@ -49,7 +49,7 @@ SKIP_API="${SKIP_API:-0}"
 # build-crates), so no job is skipped behind a `needs:` that did not run.
 FAST_JOBS=(text-io-gates requirements build-crates unit-tests prove-flow)
 # The full matrix: everything the release gate runs, in dependency order.
-FULL_JOBS=(text-io-gates requirements build-crates unit-tests backend-gates e2e
+FULL_JOBS=(text-io-gates requirements build-crates unit-tests e2e
            format-check pot-check trace-check report prove-flow)
 
 # needs_of JOB: the jobs it depends on, one per line. Empty for the roots.
@@ -57,7 +57,7 @@ needs_of () {
    case "$1" in
       text-io-gates|requirements) ;;
       build-crates) echo "text-io-gates" ;;
-      unit-tests|backend-gates|e2e|format-check|pot-check|trace-check|report|prove-flow)
+      unit-tests|e2e|format-check|pot-check|trace-check|report|prove-flow)
          echo "build-crates" ;;
       *) return 1 ;;
    esac

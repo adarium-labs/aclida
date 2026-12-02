@@ -29,7 +29,6 @@ Smallest Ada program or command line that shows the problem:
 - GNAT version (`gnat --version`):
 - Alire version (`alr version`):
 - Operating system and architecture:
-- String backend (`standard`, `uxstring`, `vss`, `wide_string` or `wide_wide_string`):
 
 ## Additional context
 

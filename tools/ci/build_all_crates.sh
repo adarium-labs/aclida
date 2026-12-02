@@ -20,7 +20,7 @@
 #     development from its own turn and release only if a later crate compiled
 #     it as a dependency.
 #   * `-s` then correctly recompiles any tree whose recorded switches differ
-#     from the current config. A consumer (unit-tests, backend-gates, e2e,
+#     from the current config. A consumer (unit-tests, e2e,
 #     prove) restores the saved tree and builds in *its* root crate, so a
 #     mixed tree would be partly recompiled on every consumer.
 #   * A final `alr build --profiles='*=release'` from libs/cli compiles both the
@@ -32,9 +32,6 @@
 # that selects their build mode, and a future crate may consume it. It does
 # not change a switch today, so the profile switch below is what does the work.
 #
-# Usage:
-#   STRING_TYPE=wide_string tools/ci/build_all_crates.sh
-#
 # Exit codes: 0 every crate built in both modes; 1 a build failed.
 set -euo pipefail
 
@@ -43,8 +40,6 @@ ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 # Dependency order: common first, cli (the aggregation point) last.
 CRATES=(common style reflow layout aclida_terminal docgen cli)
-STRING_TYPE="${STRING_TYPE:-standard}"
-export STRING_TYPE
 
 # shellcheck source=tools/ci/ci_build_switches.sh
 # shellcheck disable=SC1091
@@ -52,7 +47,7 @@ source "$SCRIPT_DIR/ci_build_switches.sh"
 
 for crate in "${CRATES[@]}"; do
    for mode in debug release; do
-      echo "=== build $crate ($mode, STRING_TYPE=$STRING_TYPE)"
+      echo "=== build $crate ($mode)"
       ( cd "$ROOT/libs/$crate" && ACLIDA_BUILD_MODE="$mode" alr -n build -- "${ACLIDA_CI_GPRBUILD_SWITCHES[@]}" )
    done
 done

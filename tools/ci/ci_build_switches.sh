@@ -6,8 +6,8 @@
 # Why these three (the mechanics are in docs/guide/reference/ci-caching.md):
 #
 #   -s   Recompile when the compiler switches changed. A restored tree may
-#        have been built with another profile (-O3 vs -Og) or, for the test
-#        crates, another backend; gprbuild records the switches in the .ali
+#        have been built with another profile (-O3 vs -Og); the compiler
+#        records the switches in the .ali
 #        and -s is the documented way to make a mismatch rebuild. Without it a
 #        warm tree could link objects compiled with the wrong switches.
 #

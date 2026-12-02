@@ -2,10 +2,10 @@ name: Cache Ada build trees
 description: >
   Restore, and (for its owning job) save, one Ada build tree under its own
   actions/cache entry, keyed by
-  (os, crate-or-closure, backend, toolchain, sources).
+  (os, crate-or-closure, toolchain, sources).
 
-# One entry per (crate, backend) — never a shared blob — so a change confined
-# to one backend's job cannot evict or invalidate another backend's entry, and
+# One entry per crate — never a shared blob — so a change confined
+# to one job cannot evict or invalidate another entry, and
 # a change to one crate's sources cannot invalidate another crate's entry
 # beyond the crates that actually compile it.
 #
@@ -19,13 +19,13 @@ description: >
 #
 #   sources hash    sha256 of the crate's own sources AND of every first-party
 #                   crate it compiles against. The restore-key stays inside
-#                   crate+backend+toolchain, so a source change misses the
+#                   crate+toolchain, so a source change misses the
 #                   exact key but still restores the previous tree of the same
-#                   toolchain and backend. gprbuild then recompiles only what
+#                   toolchain. The build tool then recompiles only what
 #                   changed (see the -m -m2 note below).
 #
 # The Alire build PROFILE is deliberately not part of the key. Within a single
-# job the same obj/<backend> path legitimately holds two profiles: `alr build`
+# job the same obj path legitimately holds two profiles: `alr build`
 # builds its ROOT crate in development (-Og -g) and every dependency in
 # release (-O3), so `libs/common` is development after its own root build and
 # release after `libs/cli` builds it. Measured on this tree 2026-10-30. The
@@ -56,14 +56,6 @@ inputs:
       whose paths span several crates; `deps` then lists them all, so their
       sources still enter the hash.
     required: true
-  backend:
-    description: >
-      anystrings backend of the cached tree (STRING_TYPE), with the wide
-      encoding folded in where the object layout has one
-      ("wide_string-utf_8"). "default" for a crate with no backend split,
-      "shared" for a tree that is backend-independent (obj/sparklib).
-    required: false
-    default: default
   dirs:
     description: >
       Newline-separated paths to cache, relative to the repository root.
@@ -258,26 +250,26 @@ runs:
         echo "sources=$(cat "$RUNNER_TEMP/sources-hash")" >> "$GITHUB_OUTPUT"
 
     # Always: a saving job needs the warm start as much as a consumer does.
-    - name: Restore ${{ inputs.crate }} (${{ inputs.backend }})
+    - name: Restore ${{ inputs.crate }}
       id: restore
       uses: actions/cache/restore@v4
       with:
         path: ${{ inputs.dirs }}
         key: >-
-          ${{ inputs.prefix }}-${{ inputs.os }}-${{ inputs.version }}-${{ inputs.crate }}-${{ inputs.backend }}-${{ steps.hashes.outputs.toolchain }}-${{ steps.hashes.outputs.sources }}
+          ${{ inputs.prefix }}-${{ inputs.os }}-${{ inputs.version }}-${{ inputs.crate }}-${{ steps.hashes.outputs.toolchain }}-${{ steps.hashes.outputs.sources }}
         restore-keys: |
-          ${{ inputs.prefix }}-${{ inputs.os }}-${{ inputs.version }}-${{ inputs.crate }}-${{ inputs.backend }}-${{ steps.hashes.outputs.toolchain }}-
+          ${{ inputs.prefix }}-${{ inputs.os }}-${{ inputs.version }}-${{ inputs.crate }}-${{ steps.hashes.outputs.toolchain }}-
 
     # Only for the owning job, and only from a step the workflow places after
     # its build: a step never runs once an earlier step failed, so a saved
     # entry always describes a successful build. actions/cache's post-job save
     # would run on failure too and publish an empty/partial tree under the
     # exact key, which then wins every later restore.
-    - name: Save ${{ inputs.crate }} (${{ inputs.backend }})
+    - name: Save ${{ inputs.crate }}
       id: save
       if: ${{ inputs.mode == 'save' && steps.restore.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@v4
       with:
         path: ${{ inputs.dirs }}
         key: >-
-          ${{ inputs.prefix }}-${{ inputs.os }}-${{ inputs.version }}-${{ inputs.crate }}-${{ inputs.backend }}-${{ steps.hashes.outputs.toolchain }}-${{ steps.hashes.outputs.sources }}
+          ${{ inputs.prefix }}-${{ inputs.os }}-${{ inputs.version }}-${{ inputs.crate }}-${{ steps.hashes.outputs.toolchain }}-${{ steps.hashes.outputs.sources }}
