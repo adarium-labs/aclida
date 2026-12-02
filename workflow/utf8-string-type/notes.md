@@ -75,3 +75,24 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
 - Env gotchas: lean-ctx blocks journalctl and /tmp writes for some agents; Haiku background jobs die silently → run
   long drivers in a Paseo terminal with per-step .rc; ambient gnatprove 15.0 on PATH poisons shared sibling gnatprove
   dirs (vss_text still SPARK 15); heavy lock /tmp/aclida-heavy.lock for every build/prove/test.
+
+## Session 3 (2026-12-02, orchestrator Opus 5.5, agent 79d3db82) — U0 T2..T5
+- T2 (coder 777e3639) + T2b: SHIPS r1 (Terra e8009fb5) at 5b761725; refusals 0. Caveat found later: T2's
+  prove-diff NEW=0 was unreliable — tools/prove_diff.sh reads only the LAST proof capture, so a multi-unit gate with a
+  single final prove-diff checks one unit. T2 had left 6 unproved in stored_string_vectors (closed by T3) and an
+  unprovable `pragma Assert (Is_Ok…)` in command.adb:160 (closed by T4). Rule since: prove-diff right after EACH
+  prove-unit; closing gate runs full `gmake prove` before prove-diff. Tool defect → ticket for the human (not U0).
+- T3: Haiku coder c04f8cc1 hit 20 unproved (wrapper element types in formal containers) → Q-T3-1/A-T3-1 → Opus
+  architect 891e2fa1: parallel formal vector of plain String (empty = no raw copy), commits 55e26a77..aa6bb091;
+  SHIPS r1 (Terra 5c2c1248); refusals 0.
+- T4: Sonnet coder ae656d0a; Q-T4-1/A-T4-1 (visible ingress hook Add_Value_From_Ingress, no Get_Raw_Value on plain
+  Argument — both for the human at merge). b23e05a1, 6fa4cf54; r1 DO NOT SHIP (Terra 92d853fc: F1 P1 hook Pre too
+  weak, F2 P3 tests) → fix 7be42b8e (Pre'Class relation To_Well_Formed(Raw) = To_Well_Formed(To_UTF_8(Value)));
+  refusals 1. r2 delta review: Terra f7c8beb6 on 829a5933..26a77afc (in flight).
+- T5: Haiku coder 14424831: probe → libs/common/src/aclida-utf_8-literal_probe (public child), raw_argv_demo example +
+  bbt e2e (real argv, exact hex), commits b0160180..829a5933; r1 DO NOT SHIP (Terra 540f7fc3: F1 P2 doc path) → fixed
+  26a77afc; refusals 1. Closure decisions pending: keep/drop public probe; Style_Checks(Off) one-line 200-octet case;
+  -gnatWb per-file switch in common+style gpr.
+- Next: r2 verdict → U-R merge on main (not merged as of 06:00) → rebase U0, --@covers mapping (u0-design § 1.2) →
+  closing gate (full line incl. full `gmake prove` then prove-diff common+cli, check-coverage) → report to parent
+  fc402795.
