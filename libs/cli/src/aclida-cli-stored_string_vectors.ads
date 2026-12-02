@@ -65,10 +65,6 @@ is
    function First_Element (Container : Vector) return String_Type
    with Global => null, Pre => not Is_Empty (Container);
 
-   function Extended_Index (Index : Positive) return Positive
-   is (Index)
-   with Global => null;
-
    --  Stored text at Index as UTF-8 text (lower bound 1).
    function Text_At (Container : Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
    with Global => null, Pre => Index <= Natural (Length (Container)), Post => Text_At'Result'First = 1;
