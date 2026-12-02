@@ -105,56 +105,56 @@ package body Aclida_Argv_Ingress_Tests is
    E2_82    : constant String := Character'Val (16#E2#) & Character'Val (16#82#);
 
    procedure Test_C3_28 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: C3 28 attached value, U+FFFD count)
       pragma Unreferenced (T);
    begin
       Check (C3_28, Attached, Replacement & "(", "C3 28 attached");
    end Test_C3_28;
 
    procedure Test_E0_80_80 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: E0 80 80 attached value, U+FFFD count)
       pragma Unreferenced (T);
    begin
       Check (E0_80_80, Attached, Replacement & Replacement & Replacement, "E0 80 80 attached");
    end Test_E0_80_80;
 
    procedure Test_F4_90_80_80 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: F4 90 80 80 attached value, U+FFFD count)
       pragma Unreferenced (T);
    begin
       Check (F4_90, Attached, Replacement & Replacement & Replacement & Replacement, "F4 90 80 80 attached");
    end Test_F4_90_80_80;
 
    procedure Test_ED_A0_80 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: ED A0 80 attached value, U+FFFD count)
       pragma Unreferenced (T);
    begin
       Check (ED_A0_80, Attached, Replacement & Replacement & Replacement, "ED A0 80 attached");
    end Test_ED_A0_80;
 
    procedure Test_E2_82 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: truncated E2 82 attached value, U+FFFD count)
       pragma Unreferenced (T);
    begin
       Check (E2_82, Attached, Replacement, "E2 82 attached");
    end Test_E2_82;
 
    procedure Test_Separate_Token (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: C3 28 as a separate token)
       pragma Unreferenced (T);
    begin
       Check (C3_28, Next_Token, Replacement & "(", "C3 28 as a separate token");
    end Test_Separate_Token;
 
    procedure Test_Positional (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: C3 28 positional value)
       pragma Unreferenced (T);
    begin
       Check (C3_28, Positional, Replacement & "(", "C3 28 positional");
    end Test_Positional;
 
    procedure Test_Well_Formed_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: well-formed non-ASCII passes unchanged)
       pragma Unreferenced (T);
       Cafe : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
    begin
@@ -163,7 +163,7 @@ package body Aclida_Argv_Ingress_Tests is
    end Test_Well_Formed_Non_ASCII;
 
    procedure Test_Short_Attached (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: short option attached value)
       pragma Unreferenced (T);
    begin
       Check (C3_28, Short_Attached, Replacement & "(", "-oC3 28 (short option, attached value)");
@@ -171,7 +171,7 @@ package body Aclida_Argv_Ingress_Tests is
    end Test_Short_Attached;
 
    procedure Test_After_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: values after --)
       pragma Unreferenced (T);
    begin
       Check (C3_28, After_Delimiter, Replacement & "(", "C3 28 after --");
@@ -180,7 +180,7 @@ package body Aclida_Argv_Ingress_Tests is
 
    --  Each occurrence of a repeated option keeps its own raw value, in order.
    procedure Test_Repeated_Occurrences (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      --@covers none: backlog llr_8_parse_backlog.2 (raw octets kept per occurrence of a repeated option)
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -217,7 +217,7 @@ package body Aclida_Argv_Ingress_Tests is
    --  A rewritten argv (shortcut expansion) has no native vector to consult: the raw value is
    --  the text's own octets, never a guess.
    procedure Test_Shortcut_Expansion_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      --@covers none: backlog llr_8_parse_backlog.2 (rewritten argv: raw is the text's octets; U0 deviation, see report)
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -250,7 +250,7 @@ package body Aclida_Argv_Ingress_Tests is
    --  A delimited field before the last one keeps a text-derived raw value (U0 T4 deviation:
    --  the raw octets of a field are not sliced); the last field has no ill-formed octet.
    procedure Test_Delimited_Field_Is_Text_Derived (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      --@covers none: backlog llr_8_parse_backlog.2 (split field: raw is text-derived; U0 deviation, see report)
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);

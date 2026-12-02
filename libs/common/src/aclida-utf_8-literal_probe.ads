@@ -20,7 +20,7 @@
 --  can call it (aclida_utf_8_tests); it is not part of the intended API, and
 --  U0 closure decides whether it stays (open question, lot utf8-string-type).
 --
---@covers none: U0 prototype; llr_39_nfr pending (requirements-changes.md)
+--@covers none: backlog llr_39_nfr_backlog.11 (client-literal proof probe; proof evidence, no run-time clause)
 
 package Aclida.UTF_8.Literal_Probe
   with SPARK_Mode

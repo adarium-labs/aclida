@@ -738,7 +738,7 @@ package body Aclida_Command_Tests is
 
    --  The long description is stored as Stored_String and read back octet for octet (A-T2-1).
    procedure Test_Non_ASCII_Long_Description_Round_Trips (T : in out Command_Test) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      --@covers none: backlog llr_39_nfr_backlog.12 (stored long description round trip)
       pragma Unreferenced (T);
       Cafe_UTF_8 : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
       Item       : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Server commands"));

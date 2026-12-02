@@ -40,7 +40,7 @@ package body Aclida.UTF_8_Storage_Tests is
    end Register_Tests;
 
    procedure Test_Default_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (workflow/utf8-string-type/u0-design.md)
+      --@covers none: backlog llr_39_nfr_backlog.12 (stored-text invariant and Result'First, proof-verified)
       pragma Unreferenced (T);
       Item : Stored_String;
    begin
@@ -49,7 +49,7 @@ package body Aclida.UTF_8_Storage_Tests is
    end Test_Default_Is_Empty;
 
    procedure Test_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (workflow/utf8-string-type/u0-design.md)
+      --@covers none: backlog llr_39_nfr_backlog.12 (stored-text invariant and Result'First, proof-verified)
       pragma Unreferenced (T);
       Line : constant String := "ab" & "é→日本" & "cd";
       Item : constant Stored_String := To_Stored (Line (3 .. 13));
@@ -60,7 +60,7 @@ package body Aclida.UTF_8_Storage_Tests is
    end Test_Round_Trip;
 
    procedure Test_Append (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (workflow/utf8-string-type/u0-design.md)
+      --@covers none: backlog llr_39_nfr_backlog.12 (stored-text invariant and Result'First, proof-verified)
       pragma Unreferenced (T);
       Item : Stored_String := To_Stored ("Caf");
    begin
