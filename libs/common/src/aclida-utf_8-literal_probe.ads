@@ -14,13 +14,15 @@
 --  predicate check at each call. Measured in
 --  workflow/utf8-string-type/u0-measurements.md, section 4.
 --
---  This unit is a private child: no unit of the library withs it, and it has
---  no run-time behaviour. It sits in libs/common/src so that `gmake prove-unit`
---  reaches it (tools/prove.sh only proves the Source_Dirs of a crate).
+--  The procedures have no run-time behaviour. The unit sits in libs/common/src
+--  so that `gmake prove-unit` reaches it (tools/prove.sh only proves the
+--  Source_Dirs of a crate). It is a public child only so that the test suite
+--  can call it (aclida_utf_8_tests); it is not part of the intended API, and
+--  U0 closure decides whether it stays (open question, lot utf8-string-type).
 --
 --@covers none: U0 prototype; llr_39_nfr pending (requirements-changes.md)
 
-private package Aclida.UTF_8.Literal_Probe
+package Aclida.UTF_8.Literal_Probe
   with SPARK_Mode
 is
 

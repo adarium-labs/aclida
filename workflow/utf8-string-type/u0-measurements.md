@@ -91,7 +91,7 @@ not the budget. Run i's switches are the per-file switches now in `aclida_common
 
 ## 4. Client literals
 
-Probe: `libs/common/src/aclida-utf_8-literal_probe.ad[sb]` since T5 (a private child of `Aclida.UTF_8`; it was the
+Probe: `libs/common/src/aclida-utf_8-literal_probe.ad[sb]` since T5 (a public child of `Aclida.UTF_8`; it was the
 standalone crate `workflow/utf8-string-type/u0-literal-probe/` at `d86a223a`, measured there with the crate switches of
 `libs/common`, copied). Each procedure passes one literal to `procedure Consume (Text : Aclida.UTF_8.UTF_8_String)`;
 GNATprove must prove the predicate check at the call. No ASCII fast path was needed: the predicate is the one of § 2.

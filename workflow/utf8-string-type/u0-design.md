@@ -16,7 +16,7 @@ Tests: `libs/common/tests/src/aclida_utf_8_tests.ad[sb]` (11 routines, predicate
 `requirements-changes.md` § 4.5), `aclida-utf_8_storage_tests.ad[sb]` (3 routines; a child of `Aclida` because the
 storage package is private).
 
-Probe (moved by T5): `libs/common/src/aclida-utf_8-literal_probe.ad[sb]`, a private child of `Aclida.UTF_8`, proved by
+Probe (moved by T5): `libs/common/src/aclida-utf_8-literal_probe.ad[sb]`, a public child of `Aclida.UTF_8` (the test suite calls it; not API), proved by
 `gmake prove-unit` (the only client-side place `prove-unit` reaches: it proves the `Source_Dirs` of a crate). It was the
 standalone crate `workflow/utf8-string-type/u0-literal-probe/`, removed by T5. Its `--@covers none:` tag stays until
 `llr_39_nfr.<n1>` has an id (requirements-changes.md). Its `Aclida.UTF_8.Literal_Probe` is proved with the `-gnatWb`
