@@ -132,3 +132,7 @@ Inputs: ADR-0045 § 2, § 4 (text getter); `Aclida.UTF_8_Storage` (T1). Oracle: 
 | Closing gate of U0 | `gmake build`, `gmake test`, `gmake e2e`, `gmake prove-diff CRATE=common` and `CRATE=cli`, `gmake trace-check` |
 
 **Rule for U3 and U5 (A-T2-4).** No visible `SPARK_Mode => Off` primitive of a type that has a `Stored_String` part, and no `Post` on an Off subprogram in an On body. Put the Off subprogram in a nested non-primitive package `with SPARK_Mode => Off` and re-export it by renaming. Cause: GNAT 16.1.0 expansion defect under `-gnata`, reproducer `workflow/utf8-string-type/gnat16-spark-mode-repro/` (4 files).
+
+**Deviation recorded in T2 (2026-12-02).** The seams convert `String_Type` to UTF-8 octets with `String_Types.To_UTF_8` (declared on every backend), not `Ada.Strings.Unbounded.To_String`. The Unbounded form was only valid on the standard backend and failed the uxstring and wide_wide_string gate step (BACKENDS).
+
+**T2 answers (A-T2-5, A-T2-6, 2026-12-02).** Ill-formed text is never rejected: the seams `Add_Value_From_String` (aclida-cli-arguments.adb:330) and the constrained-string write seams (aclida-cli-types-constrained-strings.adb:1425, :1504, :2632) call `Aclida.UTF_8.To_Well_Formed` (replacement, one U+FFFD per maximal ill-formed subpart; exact octets kept for T3). The Pre contracts stay on Make_Topic, the default creators and the facade Append. MASKING: the 4 `SPARK_Mode => Off` locations are the relocated Report/Report_Error (A-T2-4), waived for these 4 only.

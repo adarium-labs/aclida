@@ -152,3 +152,7 @@ Options:
 (c) Let Add_Value_From_String store ill-formed text without the check. Cost: violates the Stored_String invariant; rejected by the design (no silent acceptance).
 
 Recommendation: (a). Without an answer: T2 gate stops at step 2 (one red test); no commit of the tests group.
+
+A-T2-5 — 2026-12-02 — orchestrator (answers Q-T2-3): none of (a)/(b)/(c). An ill-formed value is never rejected (ADR-0045 D3 / § 4): it becomes text in which each maximal ill-formed subpart is replaced by one U+FFFD; the exact native octets are kept separately for Get_Raw_Value (T3). The seams `Add_Value_From_String` (aclida-cli-arguments.adb:330) and the constrained-string write seams (aclida-cli-types-constrained-strings.adb:1425, :1504, :2632) call a replacement function `Aclida.UTF_8.To_Well_Formed (S : String) return UTF_8_String` (name may change) instead of returning Validation_Failure. The probe F5 input and assertion stay unchanged and should pass once the seams replace. The architect adds that function in libs/common (T1 domain) after the T2 stop. Tests asserting the "not well-formed UTF-8" Validation_Failure change to assert the exact U+FFFD-replaced text (new tests of this task).
+
+A-T2-6 — 2026-12-02 — orchestrator (MASKING): the 4 locations are the existing Report/Report_Error Off boundaries relocated into Diagnostic_Reports with unchanged bodies (A-T2-4), not a new Off boundary. PRE_REVIEW_ALLOW="MASKING" is authorised for exactly these 4 locations; the report shows the evidence that the two bodies are identical apart from indentation.
