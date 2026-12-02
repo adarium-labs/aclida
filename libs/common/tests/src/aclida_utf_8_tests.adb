@@ -76,8 +76,26 @@ package body Aclida_UTF_8_Tests is
    --  The octets that each side of a range boundary of Table 3-7 is made of.
    --  Every range of the table is entered and left through one of them.
    Boundary_Octets : constant Octet_List :=
-     [16#00#, 16#41#, 16#7F#, 16#80#, 16#8F#, 16#90#, 16#9F#, 16#A0#, 16#BF#, 16#C0#,
-      16#C1#, 16#C2#, 16#DF#, 16#E0#, 16#ED#, 16#EF#, 16#F0#, 16#F4#, 16#F5#, 16#FF#];
+     [16#00#,
+      16#41#,
+      16#7F#,
+      16#80#,
+      16#8F#,
+      16#90#,
+      16#9F#,
+      16#A0#,
+      16#BF#,
+      16#C0#,
+      16#C1#,
+      16#C2#,
+      16#DF#,
+      16#E0#,
+      16#ED#,
+      16#EF#,
+      16#F0#,
+      16#F4#,
+      16#F5#,
+      16#FF#];
 
    --  Width of the sequence that the octets of List start, read from Table 3-7
    --  (Unicode 18.0) by the rows, not by the formulation of the package.
@@ -91,10 +109,7 @@ package body Aclida_UTF_8_Tests is
    begin
       if Lead <= 16#7F# then
          return 1;
-      elsif Lead in 16#C2# .. 16#DF#
-        and then N >= 2
-        and then At_Index (2) in 16#80# .. 16#BF#
-      then
+      elsif Lead in 16#C2# .. 16#DF# and then N >= 2 and then At_Index (2) in 16#80# .. 16#BF# then
          return 2;
       elsif Lead = 16#E0#
         and then N >= 3

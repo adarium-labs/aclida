@@ -28,13 +28,10 @@ package body Aclida.UTF_8.SPARKlib_Bridge_Tests is
    procedure Assert_Agreement (S : String; Expected : Boolean; Label : String);
 
    procedure Assert_Agreement (S : String; Expected : Boolean; Label : String) is
-      Vendored : constant Boolean :=
-        Aclida.UTF_8.SPARKlib_Bridge.SPARKlib_UTF_8.Is_Valid_UTF_8 (S);
+      Vendored : constant Boolean := Aclida.UTF_8.SPARKlib_Bridge.SPARKlib_UTF_8.Is_Valid_UTF_8 (S);
    begin
       Assert (Vendored = Expected, Label & ": the vendored predicate must be " & Boolean'Image (Expected));
-      Assert
-        (Is_Well_Formed (S) = Vendored,
-         Label & ": Is_Well_Formed must agree with the vendored predicate");
+      Assert (Is_Well_Formed (S) = Vendored, Label & ": Is_Well_Formed must agree with the vendored predicate");
    end Assert_Agreement;
 
    procedure Test_Renamed_Predicate_Agrees (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -51,9 +48,7 @@ package body Aclida.UTF_8.SPARKlib_Bridge_Tests is
       Assert_Agreement (String'(1 => Character'Val (16#80#)), False, "lone continuation octet");
       Assert_Agreement (String'(Character'Val (16#C0#), Character'Val (16#AF#)), False, "overlong form");
       Assert_Agreement
-        (String'(Character'Val (16#ED#), Character'Val (16#A0#), Character'Val (16#80#)),
-         False,
-         "surrogate U+D800");
+        (String'(Character'Val (16#ED#), Character'Val (16#A0#), Character'Val (16#80#)), False, "surrogate U+D800");
       Assert_Agreement
         (String'(Character'Val (16#F4#), Character'Val (16#90#), Character'Val (16#80#), Character'Val (16#80#)),
          False,
@@ -71,8 +66,7 @@ package body Aclida.UTF_8.SPARKlib_Bridge_Tests is
    overriding
    procedure Register_Tests (T : in out Bridge_Test_Case) is
    begin
-      Register_Routine
-        (T, Test_Renamed_Predicate_Agrees'Access, "The vendored predicate agrees with Is_Well_Formed");
+      Register_Routine (T, Test_Renamed_Predicate_Agrees'Access, "The vendored predicate agrees with Is_Well_Formed");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

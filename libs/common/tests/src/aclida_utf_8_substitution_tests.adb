@@ -182,9 +182,7 @@ package body Aclida_UTF_8_Substitution_Tests is
       Assert
         (Maximal_Subpart_Length (Octets ([16#F0#, 16#90#, 16#80#, 16#41#]), 0) = 3,
          "F0 90 80 41: the subpart is 3 octets");
-      Assert
-        (Maximal_Subpart_Length (Octets ([16#F0#, 16#90#, 16#C0#]), 0) = 2,
-         "F0 90 C0: the subpart is 2 octets");
+      Assert (Maximal_Subpart_Length (Octets ([16#F0#, 16#90#, 16#C0#]), 0) = 2, "F0 90 C0: the subpart is 2 octets");
    end Test_Four_Octet_Subpart_Lengths;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

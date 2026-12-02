@@ -115,9 +115,7 @@ package body Aclida_Utf8_Argv_Tests is
          (Test_Positional_After_Delimiter_Non_ASCII'Access,
           AUnit.Format ("-- café binds the same code points (positional after delimiter)")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Stored_Values_Compare'Access,
-          AUnit.Format ("stored value vectors compare by their stored text")));
+        (T, (Test_Stored_Values_Compare'Access, AUnit.Format ("stored value vectors compare by their stored text")));
    end Register_Tests;
 
    procedure Test_Stored_Values_Compare (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -132,9 +130,7 @@ package body Aclida_Utf8_Argv_Tests is
       String_Args.Value_Vectors.Append_Text (Other, "Cafe");
 
       Assert (String_Args."=" (Left, Same), "vectors holding the same stored text are equal");
-      Assert
-        (not String_Args."=" (Left, Other),
-         "a stored text differing in one octet makes the vectors differ");
+      Assert (not String_Args."=" (Left, Other), "a stored text differing in one octet makes the vectors differ");
    end Test_Stored_Values_Compare;
 
    procedure Test_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
