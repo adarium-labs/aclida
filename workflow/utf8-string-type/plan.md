@@ -21,3 +21,23 @@ Human-only kept: `gmake signoff` / `signoffs.yaml` (AGENTS.md:187-190). CONOPS �
 | UR-1 | Apply requirements-changes § 2–§ 4, § 6 | coder 9a8844d3 Sonnet 5.5 (docs-lot exception, skill rule 4) | oracle-passed | 1 | f3d715df → 3a47287c (Q-UR1/A-UR1 waiver leaf 3.5) |
 | UR-2 | Fresh Terra review | r1 77279ddd DO NOT SHIP (F1 P1, F2 P3); r2 b4eaaf47 SHIPS | done | – | 3a47287c |
 | UR-3 | Closing gate (full line, local fallback: tower slug would copy GNAT-15 locks) | runners 00bc2161 + 5500981d, driver in Paseo terminal | done, ready to merge | – | 3a47287c: all RC 0 except coverage 2 (known ratchet booleans 20→22, boolean_forms 0→10 only); /home/heziode/utf8ur-gate/*.rc, diag-*.rc |
+
+## Phase 3 — sub-lot U1 (drop the anystrings backend matrix), session 2026-12-03 (orchestrator Opus 5.5)
+Base: d82c6dc7  Worktree: /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u1 (wks_7b25370c69285c56)  Branche: build/utf8-u1-drop-matrix
+Spec: migration-plan.md § 2 row U1 (+ § 2 gate paragraph: closing preset at U1, without all-backends afterwards);
+requirements-changes.md § 5. No Ada source change. `anystrings` stays a dependency (standard only) until U7.
+Gate: full closing line (build dev+release incl. `libs/style`, tests standard, e2e, prove all crates + prove-diff
+EVERY crate with summary reached, flow, coverage, reqs, pot, dco, pre-review), then `ci-local-fast` on the VPS.
+
+Human decisions of the U0 merge (2026-12-02), ownership:
+- (a) `Add_Value_From_Ingress` stays public — recorded; no U1 work (the primitive is touched again by U3/U5b).
+- (b) `Get_Raw_Value` on plain `Argument` — owned by **U3** (its row: "`Get_Raw_Value*` mirrors for every value
+  getter"), together with the ADR-0045 § 4 amendment and the requirement change (meta.decision). U1 has no Ada
+  source and no requirement change, so it does not fit U1.
+- (c) Literal_Probe removed — done (4a6ec2bb).
+
+| # | Tâche | Agent / rôle | Statut | Refus | Preuve |
+|---|-------|--------------|--------|-------|--------|
+| U1-T1 | Inventory + matrix removal (tools, Makefile, .gpr, CI, docs § 5) | coder (Haiku 5.5) | in progress | 0 | – |
+| U1-T2 | Fresh Terra review | Reviewer | todo | – | – |
+| U1-T3 | Closing gate local + ci-local-fast VPS | runner (Haiku 5.5) | todo | – | – |
