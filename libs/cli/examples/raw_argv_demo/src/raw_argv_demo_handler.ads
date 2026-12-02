@@ -31,9 +31,7 @@ package Raw_Argv_Demo_Handler is
 
    --  Positional argument: a file name, of any octets.
    Path_Arg : constant Args.Argument_Access :=
-     Strings.Create_Argument
-       (Name        => To_String_Type ("path"),
-        Description => To_String_Type ("File name, any octets"));
+     Strings.Create_Argument (Name => To_String_Type ("path"), Description => To_String_Type ("File name, any octets"));
 
    --  Prints "raw : " and "text: " followed by the hex octets of the value
    --  (Get_Raw_Value, then Get_Value), or "path: (not provided)".
