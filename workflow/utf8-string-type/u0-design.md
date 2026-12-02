@@ -164,7 +164,7 @@ unprovable `pragma Assert (Is_Ok ...)`.
 | Item | Where |
 |---|---|
 | Move the literal probe into a proved crate (a SPARK client example under `libs/cli/examples/` or a unit of `libs/common` that `gmake prove-unit` reaches) and cite `llr_39_nfr.<n1>` | from `workflow/utf8-string-type/u0-literal-probe/src/literal_probe.ad[sb]` |
-| e2e: a Latin-1 file name on argv reaches the handler byte-exact through `Get_Raw_Value` (`llr_8_parse.<n2>`) | `tests/e2e/` (bbt), standard backend |
+| e2e: a Latin-1 file name on argv reaches the handler byte-exact through `Get_Raw_Value` (`llr_8_parse.<n2>`) | `libs/cli/examples/raw_argv_demo/tests/raw_argv_demo.md` (example-local bbt scenario, run in `libs/cli/examples/raw_argv_demo`; discovered by `tools/run_e2e.sh` through `libs/<lib>/examples/<example>/tests/*.md`), standard backend |
 | Replace the `--@covers none:` tags of T1 by the mapping of § 1.2 | `libs/common/tests/src/aclida_utf_8_tests.adb`, `aclida-utf_8_storage_tests.adb` |
 | Closing gate of U0 | `gmake build`, `gmake test`, `gmake e2e`, `gmake prove-diff CRATE=common` and `CRATE=cli`, `gmake trace-check` |
 
