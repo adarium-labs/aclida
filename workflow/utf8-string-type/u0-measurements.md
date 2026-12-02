@@ -128,3 +128,27 @@ Observations for the forum reply:
   (the ASCII ones in 1 step).
 * A concatenation of two `UTF_8_String` values needs the ghost call `Lemma_Concatenation`; the prover does not find it
   unaided. A concatenation of static literals is folded into one literal and needs nothing.
+
+## 5. T2b: `Aclida.UTF_8.Substitution` (U+FFFD substitution of maximal subparts)
+
+Command, per unit, no VC cache and forced re-analysis (`/tmp/u0-gen/t2b-gates.sh`, run under the machine lock on the
+T2b sources before their commit; logs `/tmp/t2b-logs/gate-measure-*.log`):
+
+```sh
+PROOF_CACHE=off tools/prove.sh --unit libs/common/src/<unit>.adb common -- -f --report=statistics
+```
+
+| Unit | Proof checks | Proved | Unproved | Flow checks | CVC5 max | Z3 max | Wall |
+|---|---|---|---|---|---|---|---|
+| `aclida-utf_8-substitution.adb` (+ `.ads`) | 56 | 56 | **0** | 14 | 295 steps, 0.13 s | 1 step, 0.03 s | 19.6 s |
+| `aclida-utf_8.adb` (+ `.ads`, with the new `Lemma_Single_Sequence`) | 244 | 244 | **0** | 26 | 306 steps, 0.17 s | 5,373 steps, 3.23 s | 30.5 s |
+
+`tools/prove.sh` summary lines: `ok common (19s) 0 finding(s): 0 error(s), 0 unproved check(s)` and `ok common
+(31s) …` with the same counts. Crate switches only, no per-file switch. Crate gate after T2b: `prove_diff: common:
+26 finding(s) now (0 error(s), 26 unproved check(s)), 26 in the baseline` / `prove_diff: ok — no new finding in
+common`.
+
+One full `tools/prove.sh common` run hung in GNATprove's phase 1: the `gprbuild … --subdirs=gnatprove/phase1 …
+-cargs:Ada -gnatc` process ran at 100 % CPU for 14 min with no child process and no file written after 01:16:45. It was
+killed; the re-run finished in 17 s with the result above. Not reproduced, cause unknown.
+

@@ -20,6 +20,19 @@ Probe (not a gate): `workflow/utf8-string-type/u0-literal-probe/` (proof-only Al
 lives with the run state because no `gmake prove-unit` crate exists yet for client code; T5 moves the client unit
 into a proved crate once `llr_39_nfr.<n1>` has an id (that LLR names `gmake prove-unit` as its verification).
 
+### 1.0 T2b: U+FFFD substitution (`Aclida.UTF_8.Substitution`)
+
+Added for the T2 write seams (answer A-T2-5: ill-formed values are replaced, not rejected, per D3 (a)).
+
+| Item | Content |
+|---|---|
+| Unit | `libs/common/src/aclida-utf_8-substitution.ad[sb]`, public child of `Aclida.UTF_8`, not `Pure` (its body uses `Aclida.UTF_8_Storage`; `Aclida.UTF_8` stays `Pure`) |
+| Function | `function To_Well_Formed (S : String) return UTF_8_String with Pre => S'Length <= MAX_INPUT_LENGTH, Post => To_Well_Formed'Result'First = 1 and then To_Well_Formed'Result'Length <= 3 * S'Length and then (if Is_Well_Formed (S) then To_Well_Formed'Result = S)`; `MAX_INPUT_LENGTH : constant Natural := Natural'Last / 3` |
+| Also public | `Maximal_Subpart_Length (S, Offset) return Positive` (`Pre => Offset < S'Length and then Sequence_Width_At (S, Offset) = 0`, `Post => Result <= 3 and then Result <= S'Length - Offset`), `REPLACEMENT_CHARACTER` (`EF BF BD`) |
+| Proved | that the result is well formed (subtype of the result), its bounds and length, and identity on well-formed input. **Not proved, tested:** that each replaced run is a *maximal* subpart (Unicode § 3.9); `aclida_utf_8_substitution_tests` checks exact octets, including Table 3-8 |
+| Seams | Each caller proves `S'Length <= MAX_INPUT_LENGTH` (715,827,882 octets). Linux limits one argv or environment string to `MAX_ARG_STRLEN` = 131,072 octets, but `Run (Root, Argv)` and `Unbounded_String` values carry no such bound for the prover: a seam whose length is not bounded by its own precondition tests `Value'Length <= MAX_INPUT_LENGTH` once and reports a validation failure above it (a length limit, not an encoding rejection) |
+| Proof helper | `Lemma_Single_Sequence` in the private part of `Aclida.UTF_8` |
+
 ### 1.1 Deviations from ADR-0045 § 2–§ 3 (to fold into the ADR at U0 closure)
 
 1. `Lemma_Concatenation` precondition is `(if Left'Length > 0 then Right'Length <= Positive'Last - Left'Last)`, not
