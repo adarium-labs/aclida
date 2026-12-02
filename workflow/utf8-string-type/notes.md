@@ -102,3 +102,15 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
   no heartbeat.
 
 2026-12-02: the 22:31 e2e death was NOT an OOM (kernel log checked by the human: no oom/killed process); most likely the Haiku runner's background job dying with its task; gates now run in Paseo terminals.
+- 2026-12-02 (session 3, cont.): U-R merged; U0 rebased (eba47eb1, then aa2cad9b = gnatprove pin =16.1.0 lot).
+  Q-U0-1/A-U0-1: UTF-8 LLRs stay in backlog; 42 U0 tags `none: backlog <id>`.
+  Closing gate r1 on da715892 (runner 7ee679c4) RED: prove aborted (mixed gnatprove 16.2.0 in libs/cli vs 16.1.0
+  — local Alire index moved; fixed by the pin lot + `alr -n update` all crates + stale obj/**/gnatprove and
+  .proof-cache/FSF_16.2.0 deleted); e2e env_mapping printed the UTF-8 token on wide backends (U0 regression,
+  fixed 267ce419 — example decoded UTF-8 before Latin-1 presentation); style coverage 2 fails (environment, gone
+  after 16.1.0); pot drift (5e7b01cd); tree dirtied by gate (map/prove-flow.txt, settled by main's idempotent map).
+  prove_diff.sh also exits 0 when the crate proof aborted (2nd defect, human item). Fix coder 2af94290.
+  The 22:31 e2e death was NOT an OOM (kernel log checked by the human: no oom/killed process); most likely the
+  Haiku runner's background job dying with its task; gates now run in Paseo terminals.
+  NEXT: closing gate r2 (fresh runner) on the head after this commit + fresh Terra review of 267ce419..ec0d4de9;
+  then ready-to-merge report to parent fc402795.
