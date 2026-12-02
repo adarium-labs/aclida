@@ -28,11 +28,13 @@ is
    is ((State   => Aclida.CLI.Value_State.Absent,
         Source  => Aclida.CLI.Value_Source.Unset,
         Numbers => Number_Vectors.Empty_Vector,
-        Texts   => Text_Vectors.Empty_Vector))
+        Texts   => Text_Vectors.Empty_Vector,
+        Raws    => Raw_Vectors.Empty_Vector))
    with
      Post =>
        Number_Vectors.Length (Empty_Value'Result.Numbers) = 0
        and then Text_Vectors.Length (Empty_Value'Result.Texts) = 0
+       and then Raw_Vectors.Length (Empty_Value'Result.Raws) = 0
        and then Empty_Value'Result.State = Aclida.CLI.Value_State.Absent
        and then Empty_Value'Result.Source = Aclida.CLI.Value_Source.Unset;
 
@@ -178,10 +180,26 @@ is
    -- Append_Text --
    -----------------
 
-   procedure Append_Text (Values : in out Arena; Ref : Slot_Reference; Expected : Descriptor; Value : String_Type) is
+   procedure Append_Text
+     (Values : in out Arena; Ref : Slot_Reference; Expected : Descriptor; Value : String_Type; Raw : String) is
    begin
       Text_Vectors.Append (Values.Table (Ref.Index).Value.Texts, Value);
+      if To_UTF_8 (Value) = Raw then
+         Raw_Vectors.Append (Values.Table (Ref.Index).Value.Raws, "");
+      else
+         Raw_Vectors.Append (Values.Table (Ref.Index).Value.Raws, Raw);
+      end if;
    end Append_Text;
+
+   -------------
+   -- Rebased --
+   -------------
+
+   function Rebased (Item : String) return String is
+      subtype Result_Range is String (1 .. Item'Length);
+   begin
+      return Result_Range (Item);
+   end Rebased;
 
    ------------------
    -- Clear_Values --
@@ -191,6 +209,7 @@ is
    begin
       Number_Vectors.Clear (Values.Table (Ref.Index).Value.Numbers);
       Text_Vectors.Clear (Values.Table (Ref.Index).Value.Texts);
+      Raw_Vectors.Clear (Values.Table (Ref.Index).Value.Raws);
    end Clear_Values;
 
    ------------------

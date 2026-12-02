@@ -375,6 +375,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Get_Value_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Get_Values_Returns_All (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Get_Value_At_Index (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Value_Keeps_Native_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Value_Equals_Text_When_Well_Formed (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Value_At_Index (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Multi_Value_Storage_After_Parse (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Reset_Clears_Typed_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Absent_Option_Get_Values_Shows_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -442,6 +445,16 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (T,
          (Test_Ill_Formed_Value_Is_Replaced'Access,
           AUnit.Format ("An ill-formed UTF-8 argument value is stored with U+FFFD replacement")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Raw_Value_Keeps_Native_Octets'Access,
+          AUnit.Format ("Get_Raw_Value returns the native octets of a replaced value")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Raw_Value_Equals_Text_When_Well_Formed'Access,
+          AUnit.Format ("Get_Raw_Value of a well-formed value is its text")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Raw_Value_At_Index'Access, AUnit.Format ("Get_Raw_Value_At returns the raw value at each index")));
    end Register_Tests;
 
    --  @relation(FUNC-CS-004)
@@ -571,6 +584,61 @@ package body Aclida_Types_Constrained_Strings_Tests is
             "the ill-formed E9 must become one U+FFFD");
       end if;
    end Test_Ill_Formed_Value_Is_Replaced;
+
+   --  The native octets of a replaced value are kept exactly (ADR-0045 section 4, Get_Raw_Value).
+   procedure Test_Raw_Value_Keeps_Native_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      pragma Unreferenced (T);
+      --  "caf" followed by a lone lead octet E9, then ".txt": the octets of argv (63 61 66 E9 2E 74 78 74).
+      Bad      : constant String := "caf" & Character'Val (16#E9#) & ".txt";
+      Input    : constant String_Type := To_String_Type (Bad);
+      Octets   : constant String := To_UTF_8 (Input);
+      Arg      : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("file"));
+      Replaced : constant String :=
+        "caf" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & ".txt";
+   begin
+      Aclida_Value_Support.Add_Accepted (Arg.all, Input);
+      Assert (String_Args.Get_Value (Arg) = Replaced, "the text must be the U+FFFD substitution of the native octets");
+      Assert (String_Args.Get_Raw_Value (Arg) = Octets, "Get_Raw_Value must return the native octets");
+      Assert (String_Args.Get_Raw_Value (Arg)'First = 1, "Get_Raw_Value must have lower bound 1");
+      Assert (String_Args.Get_Raw_Value_At (Arg, 1) = Octets, "Get_Raw_Value_At must return the native octets");
+      --  On the standard backend the input octets are the bytes of Bad, so the exact octets are known.
+      if Octets = Bad then
+         Assert
+           (String_Args.Get_Raw_Value (Arg) = "caf" & Character'Val (16#E9#) & ".txt",
+            "the raw value must keep the lone E9 octet");
+      end if;
+   end Test_Raw_Value_Keeps_Native_Octets;
+
+   --  A well-formed value has no replacement, so its raw value is its text (ADR-0045 section 4).
+   procedure Test_Raw_Value_Equals_Text_When_Well_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      pragma Unreferenced (T);
+      Cafe_UTF_8 : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Arg        : constant String_Args.Argument_Access :=
+        String_Args.Create_Argument (Name => To_String_Type ("city"));
+   begin
+      Aclida_Value_Support.Add_Accepted (Arg.all, Text_Of (Cafe_UTF_8));
+      Assert (String_Args.Get_Raw_Value (Arg) = Cafe_UTF_8, "a well-formed value's raw value is its text");
+      Assert (String_Args.Get_Raw_Value (Arg)'First = 1, "Get_Raw_Value must have lower bound 1");
+   end Test_Raw_Value_Equals_Text_When_Well_Formed;
+
+   --  Get_Raw_Value_At returns the raw value of each position of a multi-value argument.
+   procedure Test_Raw_Value_At_Index (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      pragma Unreferenced (T);
+      Bad : constant String := "caf" & Character'Val (16#E9#) & ".txt";
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("tags"));
+   begin
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("alpha"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type (Bad));
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("gamma"));
+      Assert (String_Args.Get_Raw_Value_At (Arg, 1) = "alpha", "Index 1 raw value must be 'alpha'");
+      Assert (String_Args.Get_Raw_Value_At (Arg, 3) = "gamma", "Index 3 raw value must be 'gamma'");
+      Assert
+        (String_Args.Get_Raw_Value_At (Arg, 2) = To_UTF_8 (To_String_Type (Bad)),
+         "Index 2 raw value must be the native octets the backend received");
+   end Test_Raw_Value_At_Index;
 
    --  @relation(FUNC-CS-004)
    procedure Test_Get_Values_Returns_All (T : in out AUnit.Test_Cases.Test_Case'Class) is

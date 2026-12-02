@@ -1239,6 +1239,18 @@ is
       return Value_Vectors.Text_At (Values, Index);
    end Get_Value_At;
 
+   function Get_Raw_Value (Arg : Argument_Access) return String is
+      Values : constant Value_Vector := Get_Values (Arg);
+   begin
+      return Aclida.CLI.Stored_String_Vectors.Raw_At (Aclida.CLI.Stored_String_Vectors.Vector (Values), 1);
+   end Get_Raw_Value;
+
+   function Get_Raw_Value_At (Arg : Argument_Access; Index : Positive) return String is
+      Values : constant Value_Vector := Get_Values (Arg);
+   begin
+      return Aclida.CLI.Stored_String_Vectors.Raw_At (Aclida.CLI.Stored_String_Vectors.Vector (Values), Index);
+   end Get_Raw_Value_At;
+
    ---------------------------------------------------------------------------
    --  Internal helpers for constraint modification                   @relation(FUNC-CS-005)
    ---------------------------------------------------------------------------
@@ -1441,7 +1453,10 @@ is
          end if;
          Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
          --  Store typed value (for strings, typed = raw): the substituted text.
-         Value_Vectors.Append_Text (Arg.Typed_Values, Aclida.UTF_8.Substitution.To_Well_Formed (Text));
+         Aclida.CLI.Stored_String_Vectors.Append_Ingress
+           (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values),
+            Aclida.UTF_8.Substitution.To_Well_Formed (Text),
+            Text);
       end;
    end Add_Value_From_String;
 
@@ -1524,7 +1539,10 @@ is
          end if;
          Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
          --  Store typed value (for strings, typed = raw): the substituted text.
-         Value_Vectors.Append_Text (Arg.Typed_Values, Aclida.UTF_8.Substitution.To_Well_Formed (Text));
+         Aclida.CLI.Stored_String_Vectors.Append_Ingress
+           (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values),
+            Aclida.UTF_8.Substitution.To_Well_Formed (Text),
+            Text);
       end;
    end Add_Value_From_String;
 
@@ -2655,7 +2673,10 @@ is
             return;
          end if;
          --  Store typed value (for strings, typed = raw): the substituted text.
-         Value_Vectors.Append_Text (Arg.Typed_Values, Aclida.UTF_8.Substitution.To_Well_Formed (Text));
+         Aclida.CLI.Stored_String_Vectors.Append_Ingress
+           (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values),
+            Aclida.UTF_8.Substitution.To_Well_Formed (Text),
+            Text);
          Outcome := Aclida.CLI.Types.Validation_Success;
       end;
    end Add_Value_From_String;

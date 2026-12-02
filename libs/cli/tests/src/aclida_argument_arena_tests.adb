@@ -413,7 +413,7 @@ package body Aclida_Argument_Arena_Tests is
 
       procedure Append_Text_Foreign is
       begin
-         Arena.Append_Text (Mine, Other_Name, NAME_SLOT, To_String_Type ("x"));
+         Arena.Append_Text (Mine, Other_Name, NAME_SLOT, To_String_Type ("x"), "x");
       end Append_Text_Foreign;
 
       procedure Clear_Values_Foreign is
@@ -428,9 +428,9 @@ package body Aclida_Argument_Arena_Tests is
       Arena.Insert (Mine, Sample.all, LEVEL_SLOT, Mine_Level);
       Arena.Insert (Other, Sample.all, NAME_SLOT, Other_Name);
       Arena.Insert (Other, Sample.all, LEVEL_SLOT, Other_Level);
-      Arena.Append_Text (Mine, Mine_Name, NAME_SLOT, To_String_Type ("kept"));
+      Arena.Append_Text (Mine, Mine_Name, NAME_SLOT, To_String_Type ("kept"), "kept");
       Arena.Append_Number (Mine, Mine_Level, LEVEL_SLOT, 2);
-      Arena.Append_Text (Other, Other_Name, NAME_SLOT, To_String_Type ("other"));
+      Arena.Append_Text (Other, Other_Name, NAME_SLOT, To_String_Type ("other"), "other");
       Arena.Append_Number (Other, Other_Level, LEVEL_SLOT, 8);
       Expect_Assertion_Error (Source_Foreign'Access, Arena.NOT_OWNED_MESSAGE, "foreign Source");
       Expect_Assertion_Error (Number_At_Foreign'Access, Arena.NOT_OWNED_MESSAGE, "foreign Number_At");
@@ -597,7 +597,7 @@ package body Aclida_Argument_Arena_Tests is
 
       procedure Append_Text_To_Integer is
       begin
-         Arena.Append_Text (Values, Level, LEVEL_SLOT, To_String_Type ("x"));
+         Arena.Append_Text (Values, Level, LEVEL_SLOT, To_String_Type ("x"), "x");
       end Append_Text_To_Integer;
 
       procedure Append_Number_To_String is
@@ -629,9 +629,9 @@ package body Aclida_Argument_Arena_Tests is
       Arena.Open (Values);
       Arena.Insert (Values, Sample.all, NAME_SLOT, Name);
       Arena.Insert (Values, Sample.all, LEVEL_SLOT, Level);
-      Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("alpha"));
-      Arena.Append_Text (Values, Name, NAME_SLOT, Empty_String);
-      Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("gamma"));
+      Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("alpha"), "alpha");
+      Arena.Append_Text (Values, Name, NAME_SLOT, Empty_String, "");
+      Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("gamma"), "gamma");
       Arena.Set_Occurrence (Values, Name, NAME_SLOT, VST.Given, VS.CLI);
       Assert (Arena.Value_Count (Values, Name, NAME_SLOT) = 3, "three strings recorded");
       Assert (Arena.Text_At (Values, Name, NAME_SLOT, 1) = To_String_Type ("alpha"), "first string");
@@ -651,6 +651,31 @@ package body Aclida_Argument_Arena_Tests is
       Arena.Clear (Values);
    end Test_String_List;
 
+   --  A raw copy is stored only when the ingress replaced something (ADR-0045 section 4).
+   procedure Test_Raw_Copy_Only_When_Replaced (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: K2 unit not used by the root yet; its statements are traced in K3 and K4 (PLAN K2)
+      pragma Unreferenced (T);
+      Values        : Arena.Arena;
+      Name          : Arena.Slot_Reference;
+      --  "caf" then a lone lead octet E9 then ".txt": replaced by one U+FFFD.
+      Bad_Octets    : constant String := "caf" & Character'Val (16#E9#) & ".txt";
+      Replaced_Text : constant String :=
+        "caf" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & ".txt";
+   begin
+      Arena.Open (Values);
+      Arena.Insert (Values, Sample.all, NAME_SLOT, Name);
+      Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("plain"), "plain");
+      Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type (Replaced_Text), Bad_Octets);
+      Assert (not Arena.Has_Raw_Copy (Values, Name, NAME_SLOT, 1), "an unreplaced value stores no raw copy");
+      Assert (Arena.Raw_At (Values, Name, NAME_SLOT, 1) = "plain", "the raw value of an unreplaced value is its text");
+      Assert (Arena.Has_Raw_Copy (Values, Name, NAME_SLOT, 2), "a replaced value stores its raw copy");
+      Assert (Arena.Raw_At (Values, Name, NAME_SLOT, 2) = Bad_Octets, "the raw value is the native octets");
+      Assert
+        (Arena.Text_At (Values, Name, NAME_SLOT, 2) = To_String_Type (Replaced_Text),
+         "the text of a replaced value is the replacement");
+      Arena.Clear (Values);
+   end Test_Raw_Copy_Only_When_Replaced;
+
    procedure Test_Values_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: K2 unit not used by the root yet; its statements are traced in K3 and K4 (PLAN K2)
       pragma Unreferenced (T);
@@ -660,7 +685,7 @@ package body Aclida_Argument_Arena_Tests is
 
       procedure Append_One_Too_Many is
       begin
-         Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("extra"));
+         Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("extra"), "extra");
       end Append_One_Too_Many;
 
       procedure Append_Number_Too_Many is
@@ -672,7 +697,7 @@ package body Aclida_Argument_Arena_Tests is
       Arena.Insert (Values, Sample.all, NAME_SLOT, Name);
       Arena.Insert (Values, Sample.all, LEVEL_SLOT, Level);
       for K in 1 .. Arena.MAX_VALUES loop
-         Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("v"));
+         Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("v"), "v");
          Arena.Append_Number (Values, Level, LEVEL_SLOT, 9);
       end loop;
       Assert (Arena.Value_Count (Values, Level, LEVEL_SLOT) = Arena.MAX_VALUES, "MAX_VALUES numbers recorded");
@@ -698,7 +723,7 @@ package body Aclida_Argument_Arena_Tests is
       Arena.Set_Occurrence (Values, Flag, FLAG_SLOT, VST.Given, VS.CLI);
       Arena.Append_Number (Values, Level, LEVEL_SLOT, 4);
       Arena.Set_Occurrence (Values, Level, LEVEL_SLOT, VST.Absent, VS.Default);
-      Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("n"));
+      Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("n"), "n");
       Arena.Set_Occurrence (Values, Name, NAME_SLOT, VST.Empty, VS.CLI);
       Before := Arena.View (Values);
       Arena.Reset_Values (Values);
@@ -755,6 +780,8 @@ package body Aclida_Argument_Arena_Tests is
       Register_Routine (T, Test_Integer_List'Access, "integer family, multi-occurrence list");
       Register_Routine (T, Test_Enumeration_Position'Access, "enumeration family by position");
       Register_Routine (T, Test_String_List'Access, "string family, multi-occurrence list");
+      Register_Routine
+        (T, Test_Raw_Copy_Only_When_Replaced'Access, "raw copy stored only when the ingress replaced something");
       Register_Routine (T, Test_Values_Capacity'Access, "MAX_VALUES per slot");
       Register_Routine (T, Test_Reset_Values'Access, "Reset_Values");
    end Register_Tests;

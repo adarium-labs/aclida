@@ -439,6 +439,47 @@ is
                  or else raise Ada.Assertions.Assertion_Error with POSITION_MESSAGE),
      Post   => Number_At'Result in Expected.First .. Expected.Last;
 
+   --  The native octets of the value at Position of a string slot, before UTF-8
+   --  replacement (ADR-0045 section 4): the stored raw copy when one is stored, else the text.
+   --
+   --  @param Values The arena read
+   --  @param Ref A reference the arena owns with Expected
+   --  @param Expected The descriptor of the slot, of the string family
+   --  @param Position The position in the slot's value list
+   --  @return The native octets
+   function Raw_At
+     (Values : Arena; Ref : Slot_Reference; Expected : Descriptor; Position : Value_Position) return String
+   with
+     Global => null,
+     Pre    =>
+       Is_Valid (Values)
+       and then (Owns (View (Values), Ref, Expected)
+                 or else raise Ada.Assertions.Assertion_Error with NOT_OWNED_MESSAGE)
+       and then (Expected.Kind = String_Family or else raise Ada.Assertions.Assertion_Error with WRONG_FAMILY_MESSAGE)
+       and then (Position <= Value_Count (Values, Ref, Expected)
+                 or else raise Ada.Assertions.Assertion_Error with POSITION_MESSAGE),
+     Post   => Raw_At'Result'First = 1;
+
+   --  True when a raw copy is stored for the value at Position: the ingress replaced
+   --  something, so the native octets differ from the text (ADR-0045 section 4).
+   --
+   --  @param Values The arena read
+   --  @param Ref A reference the arena owns with Expected
+   --  @param Expected The descriptor of the slot, of the string family
+   --  @param Position The position in the slot's value list
+   --  @return True when a raw copy is stored
+   function Has_Raw_Copy
+     (Values : Arena; Ref : Slot_Reference; Expected : Descriptor; Position : Value_Position) return Boolean
+   with
+     Global => null,
+     Pre    =>
+       Is_Valid (Values)
+       and then (Owns (View (Values), Ref, Expected)
+                 or else raise Ada.Assertions.Assertion_Error with NOT_OWNED_MESSAGE)
+       and then (Expected.Kind = String_Family or else raise Ada.Assertions.Assertion_Error with WRONG_FAMILY_MESSAGE)
+       and then (Position <= Value_Count (Values, Ref, Expected)
+                 or else raise Ada.Assertions.Assertion_Error with POSITION_MESSAGE);
+
    --  The value at Position of a string slot.
    --
    --  @param Values The arena read
@@ -523,7 +564,12 @@ is
    --  @param Ref A reference the arena owns with Expected
    --  @param Expected The descriptor of the slot, of the string family
    --  @param Value The value
-   procedure Append_Text (Values : in out Arena; Ref : Slot_Reference; Expected : Descriptor; Value : String_Type)
+   --  Raw is the native octets the value was given as, before UTF-8 replacement (ADR-0045
+   --  section 4): a raw copy is stored only when Raw differs from the text of Value. An empty
+   --  Raw has an empty text (the replacement of nothing is nothing).
+   --  @param Raw The native octets of the value
+   procedure Append_Text
+     (Values : in out Arena; Ref : Slot_Reference; Expected : Descriptor; Value : String_Type; Raw : String)
    with
      Global => null,
      Pre    =>
@@ -532,12 +578,14 @@ is
                  or else raise Ada.Assertions.Assertion_Error with NOT_OWNED_MESSAGE)
        and then (Expected.Kind = String_Family or else raise Ada.Assertions.Assertion_Error with WRONG_FAMILY_MESSAGE)
        and then (Value_Count (Values, Ref, Expected) < MAX_VALUES
-                 or else raise Ada.Assertions.Assertion_Error with VALUES_FULL_MESSAGE),
+                 or else raise Ada.Assertions.Assertion_Error with VALUES_FULL_MESSAGE)
+       and then (if Raw'Length = 0 then To_UTF_8 (Value)'Length = 0),
      Post   =>
        Is_Valid (Values)
        and then View (Values) = View (Values)'Old
        and then Value_Count (Values, Ref, Expected) = Value_Count (Values, Ref, Expected)'Old + 1
        and then Text_At (Values, Ref, Expected, Value_Count (Values, Ref, Expected)) = Value
+       and then Raw_At (Values, Ref, Expected, Value_Count (Values, Ref, Expected)) = Raw
        and then State (Values, Ref, Expected) = State (Values, Ref, Expected)'Old
        and then Source (Values, Ref, Expected) = Source (Values, Ref, Expected)'Old;
 
@@ -598,6 +646,11 @@ private
    package Text_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Value_Position, Element_Type => String_Type);
 
+   --  The native octets before UTF-8 replacement, one per text: the octets for a text the
+   --  ingress replaced something in, else empty (no raw copy, ADR-0045 section 4).
+   package Raw_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String);
+
    use type Ada.Containers.Count_Type;
 
    --  The parsed value state of one slot.
@@ -606,6 +659,7 @@ private
       Source  : Aclida.CLI.Value_Source.Value_Source := Aclida.CLI.Value_Source.Unset;
       Numbers : Number_Vectors.Vector;
       Texts   : Text_Vectors.Vector;
+      Raws    : Raw_Vectors.Vector;
    end record;
 
    --  The owning access to an argument object: pool-specific, so no client
@@ -632,6 +686,7 @@ private
    --  family, no value for a flag.
    function Value_Fits (Value : Value_Record; Expected : Descriptor) return Boolean
    is (Is_Consistent_State (Expected.Kind, Value.State, Value.Source)
+       and then Raw_Vectors.Length (Value.Raws) = Text_Vectors.Length (Value.Texts)
        and then (if Expected.Kind in Number_Family
                  then
                    Text_Vectors.Length (Value.Texts) = 0
@@ -703,5 +758,19 @@ private
    function Text_At
      (Values : Arena; Ref : Slot_Reference; Expected : Descriptor; Position : Value_Position) return String_Type
    is (Text_Vectors.Element (Values.Table (Ref.Index).Value.Texts, Position));
+
+   --  Item with lower bound 1.
+   function Rebased (Item : String) return String
+   with Global => null, Post => Rebased'Result'First = 1 and then Rebased'Result = Item;
+
+   function Has_Raw_Copy
+     (Values : Arena; Ref : Slot_Reference; Expected : Descriptor; Position : Value_Position) return Boolean
+   is (Raw_Vectors.Element (Values.Table (Ref.Index).Value.Raws, Position)'Length > 0);
+
+   function Raw_At
+     (Values : Arena; Ref : Slot_Reference; Expected : Descriptor; Position : Value_Position) return String
+   is (if Has_Raw_Copy (Values, Ref, Expected, Position)
+       then Rebased (Raw_Vectors.Element (Values.Table (Ref.Index).Value.Raws, Position))
+       else Rebased (To_UTF_8 (Text_At (Values, Ref, Expected, Position))));
 
 end Aclida.CLI.Argument_Arena;
