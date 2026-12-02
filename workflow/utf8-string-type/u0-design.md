@@ -12,7 +12,7 @@ Lot: `utf8-string-type`, sub-lot U0 (phase 2 prototype of ADR-0045). Branch `fea
 | `Aclida.UTF_8.SPARKlib_Bridge` (private child) | `libs/common/src/aclida-utf_8-sparklib_bridge.ad[sb]` | `Lemma_Equivalent_To_SPARKlib (S) with Ghost => Static, Post => Is_Well_Formed (S) = Is_Valid_UTF_8 (S)`, proved in **both directions from SPARKlib's public contracts only** (cursor walk `First`/`Has_Element`/`Next`; `Validate` for the converse) — no extra exposure of `Is_Valid_UTF_8` was needed | idem |
 | `Aclida.UTF_8.Vendored_SPARKlib[.Unicode[.Models,.UTF_8]]` | `libs/common/src/aclida-utf_8-vendored_sparklib*.ad[sb]` + `.patch` + `.README.md` | SPARKlib master `82358bd0`, renamed, private, minimal (4 units); patch = rename + `Body_Mode` → `On` + 2 listed extras | idem |
 
-Tests: `libs/common/tests/src/aclida_utf_8_tests.ad[sb]` (11 routines, predicate and every invalid-octet class of
+Tests: `libs/common/tests/src/aclida_utf_8_tests.ad[sb]` (12 routines since the probe removal, predicate and every invalid-octet class of
 `requirements-changes.md` § 4.5), `aclida-utf_8_storage_tests.ad[sb]` (3 routines; a child of `Aclida` because the
 storage package is private).
 
@@ -22,6 +22,11 @@ standalone crate `workflow/utf8-string-type/u0-literal-probe/`, removed by T5. I
 `llr_39_nfr.<n1>` has an id (requirements-changes.md). Its `Aclida.UTF_8.Literal_Probe` is proved with the `-gnatWb`
 per-file switch (aclida_common.gpr, aclida_style.gpr): the crate's `Charset utf-8` (`-gnatW8`) rejects a `String` literal
 above Latin-1, so the UTF-8 octets are written as literal bytes, as in the measured probe.
+
+**Removed after measurement (human decision 2026-12-02).** The probe units, their `-gnatWb` switches (aclida_common.gpr,
+aclida_style.gpr) and `Test_Literal_Probe` are deleted (branch `fix/utf8-storage-style`): proved again through the
+`libs/style` closure, its predicate check reached the step limit. The measurements stay in `u0-measurements.md` § 4;
+`llr_39_nfr.<n1>` needs a new proof target when it gets its id.
 
 ### 1.0 T2b: U+FFFD substitution (`Aclida.UTF_8.Substitution`)
 

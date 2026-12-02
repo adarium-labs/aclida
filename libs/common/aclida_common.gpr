@@ -20,13 +20,6 @@ project Aclida_Common is
          "-gnatVa",          --  Validity checks
          "-gnata",           --  Assertions enabled
          "-g");              --  Debug info
-
-      --  The crate reads its sources as UTF-8 (Format Charset, -gnatW8), which
-      --  rejects a String literal holding a code point above Latin-1. The
-      --  client-literal probe writes UTF-8 octets as literal bytes, the way
-      --  a client source does (u0-measurements.md, section 4): brackets
-      --  encoding reads each byte as one Character.
-      for Switches ("aclida-utf_8-literal_probe.adb") use ("-gnatWb");
    end Compiler;
 
    package Prove is

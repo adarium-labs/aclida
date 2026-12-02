@@ -91,6 +91,9 @@ not the budget. Run i's switches are the per-file switches now in `aclida_common
 
 ## 4. Client literals
 
+**Removed after measurement (human decision 2026-12-02):** the probe units and their `-gnatWb` switches are no longer in
+`libs/common` (`u0-design.md`); the results below are the record, and the commands no longer apply to main.
+
 Probe: `libs/common/src/aclida-utf_8-literal_probe.ad[sb]` since T5 (a public child of `Aclida.UTF_8`; it was the
 standalone crate `workflow/utf8-string-type/u0-literal-probe/` at `d86a223a`, measured there with the crate switches of
 `libs/common`, copied). Each procedure passes one literal to `procedure Consume (Text : Aclida.UTF_8.UTF_8_String)`;

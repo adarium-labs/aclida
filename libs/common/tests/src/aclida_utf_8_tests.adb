@@ -8,7 +8,6 @@
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.UTF_8;     use Aclida.UTF_8;
-with Aclida.UTF_8.Literal_Probe;
 
 package body Aclida_UTF_8_Tests is
 
@@ -70,7 +69,6 @@ package body Aclida_UTF_8_Tests is
    procedure Test_Never_Occurring_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Bounds_Independence (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Concatenation (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Literal_Probe (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Sequence_Width_Table_3_7 (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  The octets that each side of a range boundary of Table 3-7 is made of.
@@ -174,7 +172,6 @@ package body Aclida_UTF_8_Tests is
       Register_Routine (T, Test_Never_Occurring_Octets'Access, "C0, C1 and F5 to FF never occur");
       Register_Routine (T, Test_Bounds_Independence'Access, "The predicate ignores the string bounds");
       Register_Routine (T, Test_Concatenation'Access, "Concatenation of well-formed strings");
-      Register_Routine (T, Test_Literal_Probe'Access, "The client-literal probe runs");
       Register_Routine
         (T, Test_Sequence_Width_Table_3_7'Access, "Sequence_Width_At matches Table 3-7 at every range boundary");
    end Register_Tests;
@@ -348,23 +345,6 @@ package body Aclida_UTF_8_Tests is
       Assert_Ill_Formed (Octets ([16#E2#, 16#82#]), 0, "first half of U+20AC");
       Assert_Well_Formed (Octets ([16#E2#, 16#82#]) & Octets ([16#AC#]), "two ill-formed halves of U+20AC");
    end Test_Concatenation;
-
-   procedure Test_Literal_Probe (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (client-literal proof probe; proof evidence, no run-time clause)
-      pragma Unreferenced (T);
-      Left  : constant String := "Caf" & Octets ([16#C3#, 16#A9#]);
-      Right : constant String := Octets ([16#F0#, 16#9F#, 16#98#, 16#80#]);
-   begin
-      --  Run-time smoke test of the proof probe: each client literal is
-      --  accepted by a parameter of UTF_8_String (the predicate is checked
-      --  here too, under -gnata).
-      Aclida.UTF_8.Literal_Probe.Short_ASCII;
-      Aclida.UTF_8.Literal_Probe.Non_ASCII;
-      Aclida.UTF_8.Literal_Probe.ASCII_200_One_Line;
-      Aclida.UTF_8.Literal_Probe.ASCII_200_Pieces;
-      Aclida.UTF_8.Literal_Probe.Mixed_200_Pieces;
-      Aclida.UTF_8.Literal_Probe.Concatenation_With_Lemma (Left, Right);
-   end Test_Literal_Probe;
 
    ---------------------------------------------------------------------------
    --  Suite Construction
