@@ -74,9 +74,8 @@
 #   step           command                                                     heavy
 #   build-dev      gmake build                                                 yes
 #   build-release  cd libs/cli && alr build --release                          yes
-#   test-std       cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests   yes
-#   all-backends   libs/cli/tests/scripts/run-all-backends.sh                  yes
-#   e2e-all        tools/run_e2e.sh --all-backends                             yes
+#   test-cli       cd libs/cli/tests && alr build && ./bin/aclida_cli_tests          yes
+#   e2e            tools/run_e2e.sh                                            yes
 #   prove          tools/prove.sh -- -k                                        yes
 #   prove-diff     gmake prove-diff                                            no
 #   flow           tools/prove.sh cli -- -k --mode=flow, then tools/ci/check_prove_flow.sh
@@ -90,7 +89,7 @@
 #
 # Preset
 #   closing        the full project closing line, in this order, one table row per step:
-#                  build-dev build-release all-backends e2e-all prove prove-diff flow coverage
+#                  build-dev build-release e2e prove prove-diff flow coverage
 #                  reqs pot dco pre-review:BASE=main. Give it alone.
 #
 # Environment (ops and test overrides)
@@ -126,7 +125,7 @@ SHARED_LOCK=${REMOTE_GATE_SHARED_LOCK:-/tmp/aclida-shared-clone.lock}
 LOCK_WAIT=${REMOTE_GATE_LOCK_WAIT:-300}
 RESERVE_TTL=${REMOTE_GATE_RESERVE_TTL:-600}
 # Preset `closing`: the full project closing line, in this order (given alone).
-CLOSING_STEPS=(build-dev build-release all-backends e2e-all prove prove-diff flow coverage reqs pot dco pre-review:BASE=main)
+CLOSING_STEPS=(build-dev build-release e2e prove prove-diff flow coverage reqs pot dco pre-review:BASE=main)
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=6)
 # The remote shell expands $HOME and $PATH, so the single quotes are intended.
 # shellcheck disable=SC2016
@@ -148,9 +147,8 @@ step_table() {
    cat <<'EOF'
 build-dev|yes||gmake build
 build-release|yes||cd libs/cli && alr build --release
-test-std|yes||cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests
-all-backends|yes||libs/cli/tests/scripts/run-all-backends.sh
-e2e-all|yes||tools/run_e2e.sh --all-backends
+test-cli|yes||cd libs/cli/tests && alr build && ./bin/aclida_cli_tests
+e2e|yes||tools/run_e2e.sh
 prove|yes||tools/prove.sh -- -k
 prove-diff|no||gmake prove-diff
 flow|yes||tools/prove.sh cli -- -k --mode=flow > prove-flow.txt 2>&1 || true; tools/ci/check_prove_flow.sh prove-flow.txt tools/proof_baseline/cli.txt cli

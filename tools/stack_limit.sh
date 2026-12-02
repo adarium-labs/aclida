@@ -8,12 +8,12 @@
 #   aclida_require_stack          # strict
 #   aclida_warn_stack             # tolerant
 #
-# KI-037: under the `vss` anystrings backend the help builder holds a ~9 MiB
+# KI-037 (the `vss` anystrings backend, removed by ADR-0045): the help builder held a ~9 MiB
 # `Command_Registry` temporary (`Build_Help_Document_With_Capabilities`, see
 # `-fstack-usage`), above the 8 MiB main-thread stack macOS gives a process.
 # `--help` then dies with `STORAGE_ERROR : stack overflow` instead of printing.
 # The by-value registry is gone (ADR-0043 D20a) and the test registries live on
-# the heap (D20b): tools/run_e2e.sh and run-all-backends.sh run on the default
+# the heap (D20b): tools/run_e2e.sh runs on the default
 # 8 MiB stack and no longer source this file (KI-037, lot L6).
 #
 # Remaining caller (KI-037):
@@ -82,7 +82,7 @@ aclida_ensure_stack () {
    fi
 
    if [[ "$plan" == "refuse" ]]; then
-      printf 'stack: KI-037 — the vss example binaries need a %s KiB stack, but the hard limit is %s KiB\n' \
+      printf 'stack: KI-037 — the prover needs a %s KiB stack, but the hard limit is %s KiB\n' \
          "$required" "$hard" >&2
       printf 'stack: raise the hard limit in the parent shell, or run the binaries on a shell whose hard limit is at least %s KiB\n' \
          "$required" >&2

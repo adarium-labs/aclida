@@ -5,7 +5,7 @@
 #
 # Each library is proved with --no-subprojects: the units of the crate are
 # analysed, its dependencies are read for their contracts but not proved.
-# Third-party code in the closure (vss_text through anystrings) is not
+# Third-party code in the closure (anystrings) is not
 # SPARK-legal and is not ours to prove; proving the whole closure from
 # libs/cli stops on it.
 #
@@ -39,17 +39,14 @@
 # for tools/prove_diff.sh.
 #
 # GNATprove comes from the crate's Alire environment (`alr exec`). Its report
-# per crate is obj/<STRING_TYPE>[/<encoding>]/gnatprove/gnatprove.out (path given
-# by the project's Object_Dir).
+# per crate is obj/gnatprove/gnatprove.out (path given by the project's Object_Dir).
 #
-# Results are read ONLY from the directory of the backend (and, for the wide
-# backends, the encoding) proven in this run: prove_proof_dir (prove_lib.sh)
-# derives it from STRING_TYPE / ANYSTRING_WIDE_ENV_ENCODING, the values the project
-# turns into its Object_Dir, and nothing searches obj/. A missing directory, or a
-# gnatprove.out not newer than the run start, fails the run (exit 1, message on
-# stderr); another backend's tree (obj/wide_wide_string next to a standard run, clean
-# or red) is never consulted, so it can produce neither a false red nor a false
-# green. The Makefile readers use tools/prove_proof_dir.sh, the same derivation.
+# Results are read ONLY from that directory: prove_proof_dir (prove_lib.sh)
+# derives it from the crate's Object_Dir, and nothing searches obj/. A missing
+# directory, or a gnatprove.out not newer than the run start, fails the run
+# (exit 1, message on stderr), so a stale tree can produce neither a false red
+# nor a false green. The Makefile readers use tools/prove_proof_dir.sh, the same
+# derivation.
 #
 # Known: libs/cli does not pass yet (SPARK legality errors in several units,
 # KI-039); the other crates do.
@@ -202,9 +199,6 @@ done
 
 #  The cache layout and the prover identity come from tools/prove_lib.sh, so
 #  that tools/prove_diff.sh reads exactly the directory this script writes.
-#  STRING_TYPE is validated there against the backend names the crates'
-#  projects accept, before it becomes part of any path; a bad value exits 2.
-prove_backend "${STRING_TYPE:-standard}" >/dev/null
 
 #  Where a crate's VC cache and capture live, under the shared root.
 cache_dir_of() {
@@ -557,7 +551,7 @@ crate_deps() {
 }
 
 #  True when a crate has been analysed: gnatprove writes its units' ALI files
-#  into obj/<backend>/gnatprove/. Those are what a dependent crate's analysis
+#  into obj/gnatprove/. Those are what a dependent crate's analysis
 #  reads; without them gnatprove analyses nothing and reports "no checks
 #  generated". The sparklib dependency shares obj/ and is skipped.
 crate_proved() {
@@ -594,10 +588,10 @@ missing_deps() {
 #  Run
 # ---------------------------------------------------------------------------
 
-#  GNATprove recurses deeply on large units and the vss examples need a large
-#  main-thread stack (KI-037); try to raise the soft limit through the shared
-#  helper.  Proof is not fatal without it: warn and continue (the tolerant
-#  entry point), unlike the e2e / backends scripts.
+#  GNATprove recurses deeply on large units and needs a large main-thread
+#  stack; try to raise the soft limit through the shared helper.  Proof is not
+#  fatal without it: warn and continue (the tolerant entry point), unlike the
+#  e2e script.
 # shellcheck source=tools/stack_limit.sh
 # shellcheck disable=SC1091
 source "$REPO_ROOT/tools/stack_limit.sh"
@@ -707,15 +701,15 @@ EOF
       analysed=1
    fi
    #  Every analysed run, full or partial, must have left a fresh result tree in
-   #  the directory of the backend proven (prove_proof_dir); a missing or stale
-   #  one is a failure, never a pass, and publishes no capture.
+   #  the crate's proof directory (prove_proof_dir); a missing or stale one is
+   #  a failure, never a pass, and publishes no capture.
    PROOF_DIR=""
    if [ "$analysed" -eq 1 ]; then
       if ! PROOF_DIR="$(prove_require_proof_dir "$REPO_ROOT" "$crate" "$SCRATCH/run-start")"; then
          status=1
          analysed=0
          PROOF_DIR=""
-         echo "prove.sh: $crate: no fresh proof directory of this backend (STRING_TYPE=${STRING_TYPE:-standard})" >&2
+         echo "prove.sh: $crate: no fresh proof directory" >&2
       fi
    fi
    #  The -u restriction is the whole point of a partial run: check it before

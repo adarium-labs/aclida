@@ -117,9 +117,6 @@ DEMO_CODE='package body Demo is
       null;
    end Nothing;
 end Demo;'
-DEMO_STRING='package body Demo is
-   Label : String_Type;
-end Demo;'
 TEST_TAGGED='package body Demo_Tests is
    procedure Test_Demo (T : in out AUnit.Test_Cases.Test_Case'"'"'Class) is
       --@covers llr_demo.1
@@ -448,30 +445,6 @@ printf 'draft\n' > "$REPO/dirty.txt"
 run_gate
 expect "TREE FAIL: uncommitted file" 1 \
    "PRE-REVIEW TREE FAIL — 1 uncommitted path(s), e.g. ?? dirty.txt"
-
-# --- BACKENDS ----------------------------------------------------------------
-
-new_repo
-printf '%s\n' "$DEMO_STRING" > "$REPO/libs/demo/src/demo.adb"
-commit
-run_gate
-expect "BACKENDS NEEDS-EVIDENCE: string handling added" - \
-   "PRE-REVIEW BACKENDS NEEDS-EVIDENCE — 1 line(s) touch string handling (libs/demo/src/demo.adb:2); run libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string and report its result"
-
-new_repo
-printf 'package body Demo is\n   A : String_Type;\n   B : String_Type;\n   C : String_Type;\n   D : String_Type;\n   E : String_Type;\n   F : String_Type;\nend Demo;\n' > "$REPO/libs/demo/src/demo.adb"
-commit
-run_gate
-expect "BACKENDS NEEDS-EVIDENCE: locations capped at five" - \
-   "PRE-REVIEW BACKENDS NEEDS-EVIDENCE — 6 line(s) touch string handling (libs/demo/src/demo.adb:2; libs/demo/src/demo.adb:3; libs/demo/src/demo.adb:4; libs/demo/src/demo.adb:5; libs/demo/src/demo.adb:6; +1 more); run libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string and report its result"
-
-new_repo
-printf '%s\n' "$DEMO_CODE" > "$REPO/libs/demo/src/demo.adb"
-printf '%s\n' "$TEST_TAGGED" > "$REPO/libs/demo/tests/src/demo_tests.adb"
-commit
-run_gate
-expect "BACKENDS PASS: no string handling" 0 \
-   "PRE-REVIEW BACKENDS PASS — no string-handling line in added Ada sources"
 
 # --- FORMAT ------------------------------------------------------------------
 

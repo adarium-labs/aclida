@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # prove_proof_dir.sh CRATE
-# Print the proof result directory of CRATE for the backend in force (STRING_TYPE,
-# ANYSTRING_WIDE_ENV_ENCODING). Exit 1 when it does not exist, 2 on a bad invocation.
+# Print the proof result directory of CRATE (libs/CRATE/obj/gnatprove).
+# Exit 1 when it does not exist, 2 on a bad invocation.
 # Used by the Makefile targets that read proof results; never searches obj/.
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

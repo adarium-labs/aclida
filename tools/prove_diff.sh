@@ -20,7 +20,7 @@
 #   --help             this text
 #
 # Input is the capture tools/prove.sh leaves in the cache: for each crate,
-# .proof-cache/<prover token>/<backend>/<crate>/last-run.txt (prove_capture_file in
+# .proof-cache/<prover token>/<crate>/last-run.txt (prove_capture_file in
 # prove_lib.sh); the run's metadata is embedded in it as `#key=value` header lines.
 # Run prove.sh first.
 #
@@ -61,10 +61,6 @@ source "$REPO_ROOT/tools/prove_lib.sh"
 source "$REPO_ROOT/tools/prove_findings.sh"
 BASELINE_DIR="$REPO_ROOT/tools/proof_baseline"
 CACHE_ROOT="$(prove_cache_root "$REPO_ROOT")"
-#  STRING_TYPE names the anystrings backend, as in tools/prove.sh: the cache is
-#  partitioned per backend, never shared across them. A name the crates'
-#  projects do not accept exits 2 before it can select a directory.
-prove_backend "${STRING_TYPE:-standard}" >/dev/null
 #  Dependency order, matching tools/prove.sh (docgen imports aclida_cli.gpr).
 ALL_CRATES=("${PROVE_CRATES[@]}")
 
@@ -107,7 +103,7 @@ done
 
 #  The capture of a crate in the CURRENT namespace, or empty. There is no
 #  fallback to another namespace: a capture produced by another gnatprove build
-#  or another backend is a different analysis, and comparing against it would
+#  is a different analysis, and comparing against it would
 #  report deltas that mean nothing. prove_lib.sh owns the layout.
 capture_of() {
    local file
@@ -155,7 +151,7 @@ for crate in "${CRATES[@]}"; do
       echo "prove_diff: $crate: no capture in the current namespace ($(prove_cache_dir "$REPO_ROOT" "$crate"))" >&2
       stale="$(prove_stale_captures "$REPO_ROOT" "$crate")"
       if [ -n "$stale" ]; then
-         echo "  captures exist for another prover build or backend; they are not comparable:" >&2
+         echo "  captures exist for another prover build; they are not comparable:" >&2
          printf '%s\n' "$stale" | sed "s|^|  |" >&2
       fi
       echo "  run tools/prove.sh $crate" >&2

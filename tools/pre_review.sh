@@ -46,13 +46,10 @@
 #   TRACE     when requirements/ or a libs/*/tests/ file changed, `make validate-reqs` passes
 #             (static: schema, EARS, trace and migration lineage; no tracer build, no Ada
 #             toolchain).
-#   BACKENDS  an added Ada line under libs/ handles strings (String_Type, To_String_Type,
-#             To_Latin_1, Wide_*, UTF*, Code_Point, Character_Type, Unbounded_String):
-#             NEEDS-EVIDENCE with the backend command the coder must run and report.
 #   FORMAT    the changed Ada sources under libs/ pass `gnatformat --check` (no file is
 #             rewritten); NEEDS-EVIDENCE when gnatformat is not installed.
 #
-# Scope: the Ada checks (MASKING, TESTS, TRACE, BACKENDS, FORMAT) look at libs/** only;
+# Scope: the Ada checks (MASKING, TESTS, TRACE, FORMAT) look at libs/** only;
 # spikes/ and any other Ada outside libs/ are not checked.
 #
 # Waiver: PRE_REVIEW_ALLOW="MASKING ..." (space-separated IDs) turns a MASKING FAIL into a
@@ -442,19 +439,6 @@ else
       fi
       report TRACE FAIL "make validate-reqs failed$trace_why"
    fi
-fi
-
-# ---------------------------------------------------------------------------
-# BACKENDS
-# ---------------------------------------------------------------------------
-STR_RE='(^|[^a-z0-9_])(string_type|to_string_type|to_latin_1|wide_[a-z0-9_]*|utf[a-z0-9_]*|code_point|character_type|unbounded_string)'
-STR_HITS="$(STR_RE="$STR_RE" awk -F'\t' '
-   $1 == "A" && $2 ~ /^libs\/.*\.ad[sb]$/ && $4 !~ /^[[:space:]]*--/ && tolower($4) ~ ENVIRON["STR_RE"] { print $2 ":" $3 }' "$RECORDS")"
-str_n="$(count_lines "$STR_HITS")"
-if (( str_n == 0 )); then
-   report BACKENDS PASS "no string-handling line in added Ada sources"
-else
-   report BACKENDS NEEDS-EVIDENCE "$str_n line(s) touch string handling ($(join_list "$STR_HITS" 5)); run libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string and report its result"
 fi
 
 # ---------------------------------------------------------------------------
