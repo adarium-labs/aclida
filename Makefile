@@ -483,6 +483,16 @@ COVERAGE_CRATES ?= libs/common/tests:aclida_common libs/style/tests:aclida_style
                    libs/reflow/tests:aclida_reflow libs/docgen/tests:aclida_docgen \
                    libs/aclida_terminal/tests:aclida_terminal libs/cli/tests:aclida_cli
 COVERAGE_LEVEL  ?= stmt+mcdc
+# Vendored third-party SPARKlib UTF-8 units (ADR-0045 section 8, option L3): deactivated
+# code whose only caller is a Ghost lemma. Named files only, no glob. Excluded from the
+# instrumentation and from the inventory, temporary: removed with the vendored copy when
+# a released sparklib ships these units (human decision A-U0-cov, 2026-12-02).
+COVERAGE_EXCLUDED_SOURCES := \
+  aclida-utf_8-vendored_sparklib-unicode-utf_8.adb \
+  aclida-utf_8-vendored_sparklib-unicode-utf_8.ads \
+  aclida-utf_8-vendored_sparklib-unicode-models.ads \
+  aclida-utf_8-vendored_sparklib-unicode.ads
+COVERAGE_EXCLUDE_ARGS := $(foreach src,$(COVERAGE_EXCLUDED_SOURCES),--exclude $(src))
 # `alr install gnatcov` lands in ~/.alire/bin, which `alr exec` does not put on
 # PATH: resolve the binary here and pass its absolute path through.
 GNATCOV ?= $(or $(shell command -v gnatcov 2>/dev/null),$(HOME)/.alire/bin/gnatcov)
@@ -529,6 +539,7 @@ coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the s
 	  (cd "$$crate" \
 	     && $(ALR) exec -- "$(GNATCOV)" instrument -P "$$gpr" --level=$(COVERAGE_LEVEL) \
 	          --projects "$$lib" --no-subprojects --runtime-project "$(GNATCOV_RTS)" \
+	          $(foreach src,$(COVERAGE_EXCLUDED_SOURCES),--excluded-source-files=$(src)) \
 	     && $(ALR) build -- -g -O0 -m2 --src-subdirs=gnatcov-instr --implicit-with="$(GNATCOV_RTS)" \
 	          -cargs:Ada -gnatec="$(GNATCOV_SPARK_ADC)")
 	  exe="bin/$(STRING_TYPE)/$$name"; [ -x "$$crate/$$exe" ] || exe="bin/$$name"
@@ -574,6 +585,7 @@ check-coverage: ## Fail on non-exempted violations (scoped) or a ratchet regress
 	$(UVRP) python tools/check_coverage.py --xml-dir "$(COVERAGE_XML)" \
 	    --baseline "$(COVERAGE_BASELINE)" \
 	    $(foreach root,$(COVERAGE_LIB_ROOTS),--library-root "$(root)") \
+	    $(COVERAGE_EXCLUDE_ARGS) \
 	    $(if $(COVERAGE_FILES),--files $(COVERAGE_FILES))
 
 coverage-baseline-update: ## Refresh tools/coverage_baseline.json (improvements only; RESET=1 to reset)
@@ -582,7 +594,7 @@ coverage-baseline-update: ## Refresh tools/coverage_baseline.json (improvements 
 	  exit 2
 	fi
 	$(UVRP) python tools/check_coverage.py --xml-dir "$(COVERAGE_XML)" \
-	    --baseline "$(COVERAGE_BASELINE)" --update-baseline \
+	    --baseline "$(COVERAGE_BASELINE)" --update-baseline $(COVERAGE_EXCLUDE_ARGS) \
 	    $(if $(filter 1,$(RESET)),--allow-regressions) \
 	    $(foreach root,$(COVERAGE_LIB_ROOTS),--library-root "$(root)")
 

@@ -448,6 +448,14 @@ Options:
     recorded as a patch file next to the copy, the AdaCore copyright and license headers are kept, and the copy is
     listed in `NOTICE.md`.
   * **Removal.** When an Alire sparklib release ships the units, the copy is deleted and only the bridge changes.
+  * **Coverage exclusion (human decision A-U0-cov, 2026-12-02).** The four vendored units with statements
+    (`aclida-utf_8-vendored_sparklib-unicode-utf_8.adb`/`.ads`, `-unicode-models.ads`, `-unicode.ads`) are excluded
+    from gnatcov instrumentation (`--excluded-source-files`) and from the coverage inventory (`--exclude`), through
+    one named list, `COVERAGE_EXCLUDED_SOURCES` in the `Makefile`. No glob, no other unit, and
+    `tools/coverage_baseline.json` is not edited for them. The justification: this is deactivated third-party code,
+    its only caller is a Ghost lemma (`Aclida.UTF_8.SPARKlib_Bridge`), so no executable path reaches it; its
+    correctness rests on the proof gate of `common` and on the recorded provenance (commit `82358bd0`, patch file).
+    The exclusion is temporary: it goes away with the vendored copy when a released sparklib ships these units.
 * **Proof budget for L3 (in U0, +1 d).** Three checks are open in the measured run
   (`/tmp/gnat16-check/sparkutf8/obj/gnatprove/gnatprove.out:37`, `:165`):
   * The 2 client literal predicate checks: closed by design with Aclida's expression-function predicate (P2), and

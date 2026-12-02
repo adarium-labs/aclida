@@ -64,7 +64,18 @@ git apply <aclida>/libs/common/src/aclida-utf_8-vendored_sparklib.patch
 
 The result is byte-identical to the five vendored files.
 
+## Coverage exclusion
+
+The four vendored units with statements (`aclida-utf_8-vendored_sparklib-unicode-utf_8.adb`, `-unicode-utf_8.ads`,
+`-unicode-models.ads`, `-unicode.ads`) are excluded from the gnatcov coverage run: `COVERAGE_EXCLUDED_SOURCES` in the
+`Makefile` passes them to `gnatcov instrument --excluded-source-files` and to `tools/check_coverage.py --exclude`.
+This is deactivated third-party code: its only caller is a Ghost lemma (`Aclida.UTF_8.SPARKlib_Bridge`), so no
+executable path reaches it. Its correctness rests on the proof gate of `common` and on the provenance recorded above.
+The exclusion is temporary (human decision A-U0-cov, 2026-12-02) and is removed with the copy. The baseline
+`tools/coverage_baseline.json` does not list these files.
+
 ## Removal
 
-When an Alire `sparklib` release ships these units, delete the five files, this README and the patch, and point
+When an Alire `sparklib` release ships these units, also delete the coverage exclusion (`COVERAGE_EXCLUDED_SOURCES`
+in the `Makefile`), and delete the five files, this README and the patch, and point
 `Aclida.UTF_8.SPARKlib_Bridge` at `SPARK.Strings.Unicode.UTF_8`. Nothing else changes.
