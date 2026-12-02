@@ -47,17 +47,14 @@ package body Env_Mapping_Handler is
    --  The getters return UTF-8 octets.  Decode them to code points before the
    --  Latin-1 presentation, so every back end prints the same bytes
    --  (To_String_Type would read each octet as one character).
-   function Presented (Value : String) return String is
-     (To_Latin_1
-        (From_Wide_Wide_String (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Value))));
+   function Presented (Value : String) return String
+   is (To_Latin_1 (From_Wide_Wide_String (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Value))));
 
    procedure Handle_Env_Mapping (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
 
       Token_Value      : constant String :=
-        (if Strings.Has_Value (Token_Option)
-         then Presented (Strings.Get_Value (Token_Option))
-         else "<not set>");
+        (if Strings.Has_Value (Token_Option) then Presented (Strings.Get_Value (Token_Option)) else "<not set>");
       Output_Dir_Value : constant String :=
         (if Strings.Has_Value (Output_Dir_Option)
          then Presented (Strings.Get_Value (Output_Dir_Option))
