@@ -1,0 +1,11 @@
+name = "raw_argv_demo"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Raw argv octets and text of a string argument"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }

@@ -31,6 +31,7 @@
 | `command-shortcuts` | Single-token argv expansion via providers |
 | `doc_producer_demo` | Producer app whose registry dump feeds aclida-doc |
 | `custom_shell` | Application-registered completion shell backend (ADR-0038) |
+| `raw_argv_demo` | Raw argv octets and UTF-8 text of a string argument (`Get_Raw_Value`, `Get_Value`) |
 
 ## HOW TO ADD
 1. Copy `hello_world/` as scaffold

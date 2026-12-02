@@ -16,6 +16,7 @@ aggregate project Aclida_Cli_Examples is
       "flags_demo/flags_demo.gpr",
       "git_like_app/git_like_app.gpr",
       "hello_world/hello_world.gpr",
+      "raw_argv_demo/raw_argv_demo.gpr",
       "help_demo/help_demo.gpr",
       "help_styles_demo/help_styles_demo.gpr",
       "hook_points/hook_points_example.gpr",
