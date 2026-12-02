@@ -72,6 +72,14 @@ project Aclida_Style is
          "--ce-steps=2000",      --  the counterexample search gets a step budget
          "--prover=cvc5,z3",
          "--warnings=continue");
+
+      --  The vendored SPARKlib UTF-8 unit of common/src: the same per-unit
+      --  budget as in aclida_common.gpr (see its comment), so that proving
+      --  this project gives the result of proving aclida_common.
+      for Proof_Switches ("aclida-utf_8-vendored_sparklib-unicode-utf_8.adb") use
+        ("--steps=100000", "--prover=cvc5,z3,altergo");
+      for Proof_Switches ("aclida-utf_8-vendored_sparklib-unicode-utf_8.ads") use
+        ("--steps=100000", "--prover=cvc5,z3,altergo");
    end Prove;
 
    package Format is
