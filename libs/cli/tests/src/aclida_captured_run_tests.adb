@@ -2056,10 +2056,7 @@ package body Aclida_Captured_Run_Tests is
    --  unchanged, with nothing on stdout and the internal-error diagnostic on
    --  stderr (exact text). A later run is then not rejected as nested
    --  (Run_In_Progress is reset on the exception path).
-   procedure Assert_Help_Section_Raise
-     (Renderer     : Aclida.CLI.Help.Renderer_Func;
-      Expected_Err : String;
-      Label        : String)
+   procedure Assert_Help_Section_Raise (Renderer : Aclida.CLI.Help.Renderer_Func; Expected_Err : String; Label : String)
    is
       App      : constant Root.Root_Command_Access := New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -2088,13 +2085,16 @@ package body Aclida_Captured_Run_Tests is
       end;
       Root.Clear_Section_Renderer (App, Help.Section_Usage);
       declare
-         Out_Next : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-         Err_Next : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+         Out_Next  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+         Err_Next  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
          Code_Next : constant Root.Exit_Code := Root.Run (App, Occ.Argv ("--help"), Out_Next, Err_Next);
       begin
          Assert
            (Code_Next = Root.Exit_Success,
-            Label & ": a later run is not rejected as nested, got" & Code_Next'Image & " stderr: "
+            Label
+            & ": a later run is not rejected as nested, got"
+            & Code_Next'Image
+            & " stderr: "
             & To_UTF_8 (Term.Captured (Err_Next)));
       end;
    end Assert_Help_Section_Raise;
@@ -2107,9 +2107,7 @@ package body Aclida_Captured_Run_Tests is
       Name : constant String := Ada.Exceptions.Exception_Name (Section_Shape_Error'Identity);
    begin
       Assert_Help_Section_Raise
-        (Raise_Plain_Section'Access,
-         "error: " & Name & ": boom" & Ada.Characters.Latin_1.LF,
-         "plain message");
+        (Raise_Plain_Section'Access, "error: " & Name & ": boom" & Ada.Characters.Latin_1.LF, "plain message");
    end Test_Help_Section_Raise_Propagates_Through_Run;
 
    --  Message_Of / Exception_Identity_Text, empty message: the identity alone.
@@ -2119,9 +2117,7 @@ package body Aclida_Captured_Run_Tests is
       Name : constant String := Ada.Exceptions.Exception_Name (Section_Shape_Error'Identity);
    begin
       Assert_Help_Section_Raise
-        (Raise_Empty_Section'Access,
-         "error: " & Name & Ada.Characters.Latin_1.LF,
-         "empty message");
+        (Raise_Empty_Section'Access, "error: " & Name & Ada.Characters.Latin_1.LF, "empty message");
    end Test_Help_Section_Raise_Empty_Message;
 
    --  Message_Of, valid UTF-8 message: decoded, then written as text.
@@ -2132,8 +2128,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Assert_Help_Section_Raise
         (Raise_Utf8_Section'Access,
-         "error: " & Name & ": caf" & Character'Val (16#C3#) & Character'Val (16#A9#)
-         & Ada.Characters.Latin_1.LF,
+         "error: " & Name & ": caf" & Character'Val (16#C3#) & Character'Val (16#A9#) & Ada.Characters.Latin_1.LF,
          "valid UTF-8 message");
    end Test_Help_Section_Raise_Utf8_Message;
 
@@ -2144,8 +2139,7 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_7_exit_codes.17 llr_12_help.26
       pragma Unreferenced (T);
       Name        : constant String := Ada.Exceptions.Exception_Name (Section_Shape_Error'Identity);
-      Replacement : constant String :=
-        Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#);
+      Replacement : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#);
    begin
       Assert_Help_Section_Raise
         (Raise_Invalid_Utf8_Section'Access,
@@ -3685,16 +3679,14 @@ package body Aclida_Captured_Run_Tests is
          Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
       begin
          Assert
-           (Code = Root.Exit_Internal,
-            "a contained translator failure ends the run with exit 3, got" & Code'Image);
+           (Code = Root.Exit_Internal, "a contained translator failure ends the run with exit 3, got" & Code'Image);
          Assert
            (Has (Err_Text, "CONSTRAINT_ERROR: translation boom"),
             "the translator failure must be written at the final reporting point: " & Err_Text);
       end;
       Assert
         (Translation_Calls = 2,
-         "the translator must not be called again after its failure, calls:"
-         & Natural'Image (Translation_Calls));
+         "the translator must not be called again after its failure, calls:" & Natural'Image (Translation_Calls));
    end Test_Failure_Report_Raise_Keeps_Original;
 
    --  A flag declared without a value given an attached value from the same
@@ -3768,15 +3760,14 @@ package body Aclida_Captured_Run_Tests is
       return Request.Msgid;
    end Spy_Translation;
 
-   procedure Spy_Reset
-     (Fail_At : Natural := 0; Fail_From : Natural := 0; Fail_Msgid : String_Type := Empty_String) is
+   procedure Spy_Reset (Fail_At : Natural := 0; Fail_From : Natural := 0; Fail_Msgid : String_Type := Empty_String) is
    begin
-      Spy_Calls      := 0;
-      Spy_Fail_At    := Fail_At;
-      Spy_Fail_From  := Fail_From;
+      Spy_Calls := 0;
+      Spy_Fail_At := Fail_At;
+      Spy_Fail_From := Fail_From;
       Spy_Fail_Msgid := Fail_Msgid;
-      Spy_Seen       := Empty_String;
-      Spy_Msgids     := Empty_String;
+      Spy_Seen := Empty_String;
+      Spy_Msgids := Empty_String;
       Spy_Bare_Raise := False;
    end Spy_Reset;
 
@@ -3840,8 +3831,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Translator_First_Decides_Over_Parse_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20 llr_16_i18n.8 llr_16_i18n.9 llr_16_i18n.10
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
@@ -3854,13 +3845,20 @@ package body Aclida_Captured_Run_Tests is
          Assert (Has (Err, "unknown option"), "the parse error is written: " & Err);
          Assert (Has (Err, "translation boom"), "the translator record is written: " & Err);
          Assert
-           (Pos (Err, "unknown option") < Pos (Err, "translation boom"),
-            "the record follows the parse error: " & Err);
+           (Pos (Err, "unknown option") < Pos (Err, "translation boom"), "the record follows the parse error: " & Err);
          Assert_Text (To_UTF_8 (Out_Text), "", "row 2: stdout is empty");
          Assert_Text
            (Err,
-            "error: unknown option '--nope'" & LF & "  |" & LF & "  | app --nope" & LF & "  |     ^^^^^^" & LF
-            & "error: CONSTRAINT_ERROR: translation boom" & LF,
+            "error: unknown option '--nope'"
+            & LF
+            & "  |"
+            & LF
+            & "  | app --nope"
+            & LF
+            & "  |     ^^^^^^"
+            & LF
+            & "error: CONSTRAINT_ERROR: translation boom"
+            & LF,
             "row 2: exact stderr");
       end;
    end Test_Run_Translator_First_Decides_Over_Parse_Error;
@@ -3870,8 +3868,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Parse_Error_First_Keeps_Usage_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20 llr_16_i18n.8 llr_16_i18n.10
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_Msgid => To_String_Type ("unknown option '{0}'"));
@@ -3879,18 +3877,22 @@ package body Aclida_Captured_Run_Tests is
       declare
          Err : constant String := To_UTF_8 (Err_Text);
       begin
-         Assert
-           (Code = Root.Exit_Usage_Error,
-            "a parse error taken first keeps the usage code, got" & Code'Image);
+         Assert (Code = Root.Exit_Usage_Error, "a parse error taken first keeps the usage code, got" & Code'Image);
          Assert (Has (Err, "unknown option"), "the parse error uses its default text: " & Err);
-         Assert
-           (Pos (Err, "unknown option") < Pos (Err, "translation boom"),
-            "the parse error comes first: " & Err);
+         Assert (Pos (Err, "unknown option") < Pos (Err, "translation boom"), "the parse error comes first: " & Err);
          Assert_Text (To_UTF_8 (Out_Text), "", "row 3: stdout is empty");
          Assert_Text
            (Err,
-            "error: unknown option '--nope'" & LF & "  |" & LF & "  | app --nope" & LF & "  |     ^^^^^^" & LF
-            & "error: CONSTRAINT_ERROR: translation boom" & LF,
+            "error: unknown option '--nope'"
+            & LF
+            & "  |"
+            & LF
+            & "  | app --nope"
+            & LF
+            & "  |     ^^^^^^"
+            & LF
+            & "error: CONSTRAINT_ERROR: translation boom"
+            & LF,
             "row 3: exact stderr");
          Assert (Has (Err, "translation boom"), "the translator record is written: " & Err);
       end;
@@ -3901,8 +3903,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Translator_Failure_Without_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20 llr_16_i18n.8
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
@@ -3924,8 +3926,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Hook_Raise_With_Translator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20 llr_3_hooks.8 llr_16_i18n.8
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_Msgid => To_String_Type ("the hook at {0} raised the exception '{1}': {2}"));
@@ -3939,8 +3941,13 @@ package body Aclida_Captured_Run_Tests is
          Assert (Has (Err, "translation boom"), "the translator failure is reported too: " & Err);
          Assert (Pos (Err, "hook boom") < Pos (Err, "translation boom"), "the hook's report comes first: " & Err);
          Assert_Text (To_UTF_8 (Out_Text), "", "row 4: stdout is empty");
-         Assert_Text (Err, "error: the hook at On_Pre_Parse raised the exception 'CONSTRAINT_ERROR': hook boom" & LF
-            & "error: CONSTRAINT_ERROR: translation boom" & LF, "row 4: exact stderr");
+         Assert_Text
+           (Err,
+            "error: the hook at On_Pre_Parse raised the exception 'CONSTRAINT_ERROR': hook boom"
+            & LF
+            & "error: CONSTRAINT_ERROR: translation boom"
+            & LF,
+            "row 4: exact stderr");
       end;
    end Test_Run_Hook_Raise_With_Translator_Failure;
 
@@ -3950,8 +3957,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Rolled_Back_Hook_Restores_Guard (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.9 llr_7_exit_codes.20
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
@@ -3978,9 +3985,9 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Finalize_Translator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20 llr_3_hooks.12 llr_16_i18n.10
       pragma Unreferenced (T);
-      App_Ok  : constant Root.Root_Command_Access := Spy_App;
-      App_Bad : constant Root.Root_Command_Access := Spy_App;
-      Code    : Root.Exit_Code;
+      App_Ok             : constant Root.Root_Command_Access := Spy_App;
+      App_Bad            : constant Root.Root_Command_Access := Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
@@ -4002,16 +4009,22 @@ package body Aclida_Captured_Run_Tests is
       declare
          Err : constant String := To_UTF_8 (Err_Text);
       begin
-         Assert
-           (Code = Root.Exit_Usage_Error,
-            "a usage error decided first keeps its code, got" & Code'Image);
+         Assert (Code = Root.Exit_Usage_Error, "a usage error decided first keeps its code, got" & Code'Image);
          Assert
            (Pos (Err, "unknown option") > 0 and then Pos (Err, "unknown option") < Pos (Err, "translation boom"),
             "the parse error is written, then the record: " & Err);
          Assert_Text
            (Err,
-            "error: unknown option '{0}'" & LF & "  |" & LF & "  | app --nope" & LF & "  |     ^^^^^^" & LF
-            & "error: CONSTRAINT_ERROR: translation boom" & LF,
+            "error: unknown option '{0}'"
+            & LF
+            & "  |"
+            & LF
+            & "  | app --nope"
+            & LF
+            & "  |     ^^^^^^"
+            & LF
+            & "error: CONSTRAINT_ERROR: translation boom"
+            & LF,
             "row 8: exact stderr");
       end;
    end Test_Run_Finalize_Translator_Failure;
@@ -4021,8 +4034,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Help_With_Translator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20 llr_16_i18n.8 llr_16_i18n.10
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_At => 1);
@@ -4033,9 +4046,7 @@ package body Aclida_Captured_Run_Tests is
       Assert
         (To_UTF_8 (Out_Text) = Run_Captured (New_App, "--help").Stdout,
          "the help text is the complete default text: " & To_UTF_8 (Out_Text));
-      Assert
-        (Has (To_UTF_8 (Err_Text), "translation boom"),
-         "the record is written on stderr: " & To_UTF_8 (Err_Text));
+      Assert (Has (To_UTF_8 (Err_Text), "translation boom"), "the record is written on stderr: " & To_UTF_8 (Err_Text));
       Assert_Text (To_UTF_8 (Err_Text), "error: CONSTRAINT_ERROR: translation boom" & LF, "row 13: exact stderr");
    end Test_Run_Help_With_Translator_Failure;
 
@@ -4044,15 +4055,15 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Help_After_Earlier_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20 llr_16_i18n.9
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
       Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Probe_Hook'Access);
       Code := Run_Spy (App, "--help", Out_Text, Err_Text);
       declare
-         Err : constant String := To_UTF_8 (Err_Text);
+         Err   : constant String := To_UTF_8 (Err_Text);
          First : constant Natural := Pos (Err, "translation boom");
       begin
          Assert (Code = Root.Exit_Internal, "the earlier failure decides the help run: 3, got" & Code'Image);
@@ -4060,9 +4071,7 @@ package body Aclida_Captured_Run_Tests is
          Assert_Text
            (To_UTF_8 (Out_Text), Run_Captured (New_App, "--help").Stdout, "row 14: the help text is the default text");
          Assert_Text (Err, "error: CONSTRAINT_ERROR: translation boom" & LF, "row 14: exact stderr");
-         Assert
-           (Pos (Err (First + 1 .. Err'Last), "translation boom") = 0,
-            "the record is written once: " & Err);
+         Assert (Pos (Err (First + 1 .. Err'Last), "translation boom") = 0, "the record is written once: " & Err);
       end;
    end Test_Run_Help_After_Earlier_Failure;
 
@@ -4072,11 +4081,11 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Standalone_Help_Propagates_And_Guard_Is_Run_Scoped (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.8 llr_16_i18n.9
       pragma Unreferenced (T);
-      App        : constant Root.Root_Command_Access := Spy_App;
-      Propagated : Boolean := False;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Propagated         : Boolean := False;
       Out_Text, Err_Text : String_Type;
-      Code       : Root.Exit_Code;
-      Calls_Before : Natural;
+      Code               : Root.Exit_Code;
+      Calls_Before       : Natural;
    begin
       Spy_Reset (Fail_At => 1);
       begin
@@ -4113,8 +4122,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Severity_Lookup_Failure_Is_Contained (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.8 llr_7_exit_codes.20
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_Msgid => To_String_Type ("error"));
@@ -4131,7 +4140,7 @@ package body Aclida_Captured_Run_Tests is
    --  llr_16_i18n.11: a redacted sensitive value reaches the translator as the
    --  marker, and the callback-error report masks the exception message.
    Observed_Redacted_Message : String_Type := Empty_String;
-   Observed_Redacted_Calls  : Natural := 0;
+   Observed_Redacted_Calls   : Natural := 0;
 
    procedure Capture_Redacted (Name : String_Type; Message : String_Type) is
       pragma Unreferenced (Name);
@@ -4160,15 +4169,12 @@ package body Aclida_Captured_Run_Tests is
               Params  => [1 => To_String_Type ("<redacted>")],
               Default => Default);
          Assert (Shown = Default, "the default stands for the failing call");
-         Assert
-           (Observed_Redacted_Calls = 1,
-            "the failure is observed once, calls:" & Observed_Redacted_Calls'Image);
+         Assert (Observed_Redacted_Calls = 1, "the failure is observed once, calls:" & Observed_Redacted_Calls'Image);
          Assert
            (Observed_Redacted_Message = To_String_Type ("<redacted>"),
             "a redacted consultation masks the report: " & To_UTF_8 (Observed_Redacted_Message));
          Assert
-           (Spy_Seen = To_String_Type ("<redacted>|"),
-            "the translator sees the marker only: " & To_UTF_8 (Spy_Seen));
+           (Spy_Seen = To_String_Type ("<redacted>|"), "the translator sees the marker only: " & To_UTF_8 (Spy_Seen));
       exception
          when others =>
             --  Restore the process-wide state whatever failed, so no later test inherits it.
@@ -4234,8 +4240,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Translator_Failure_In_Successful_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20 llr_16_i18n.8 llr_16_i18n.10
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Handler_Calls := 0;
@@ -4265,8 +4271,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Binding_Error_First_Keeps_Usage_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20 llr_7_exit_codes.19
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Slot_Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Slot_Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_Msgid => To_String_Type (Integer_Msgid));
@@ -4287,8 +4293,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Binding_Error_First_With_Help_Keeps_Usage_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20 llr_7_exit_codes.19
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Slot_Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Slot_Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_Msgid => To_String_Type (Integer_Msgid));
@@ -4311,8 +4317,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Required_Option_Error_First_Keeps_Usage_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Root.Add_Option (App, New_Output (With_Default => False));
@@ -4333,8 +4339,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Handler_Error_First_Keeps_Handler_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20 llr_3_hooks.8
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
@@ -4363,8 +4369,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Translator_First_Then_Handler_Error_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
@@ -4444,10 +4450,10 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Shortcut_Provider_Failure_Leaves_No_Guard (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.9 llr_7_exit_codes.20
       pragma Unreferenced (T);
-      App     : constant Root.Root_Command_Access := Spy_App;
-      Result  : SC.Result_Type := SC.Make_Success;
-      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
-      Code    : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Result             : SC.Result_Type := SC.Make_Success;
+      Outcome            : Aclida.CLI.Callback_Outcome.Outcome;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Root.Enable_Shortcuts (App);
@@ -4568,8 +4574,8 @@ package body Aclida_Captured_Run_Tests is
    --  is answered unchanged.
    function Translating_Expansion (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
    begin
-      if String_Types."=" (Request.Msgid,
-                          To_String_Type ("the command line comes from the shortcut '{0}' provided by {1}"))
+      if String_Types."="
+           (Request.Msgid, To_String_Type ("the command line comes from the shortcut '{0}' provided by {1}"))
       then
          return
            To_String_Type ("la ligne de commande vient du raccourci '")
@@ -4711,7 +4717,7 @@ package body Aclida_Captured_Run_Tests is
    UNKNOWN_BOGUS_OUTPUT : constant String :=
      "error: unknown option '--bogus'" & LF & "  |" & LF & "  | app --bogus" & LF & "  |     ^^^^^^^" & LF;
 
-   UNKNOWN_SHORT_X_OUTPUT : constant String :=
+   UNKNOWN_SHORT_X_OUTPUT  : constant String :=
      "error: unknown option '-x'" & LF & "  |" & LF & "  | app -x" & LF & "  |     ^^" & LF;
    UNKNOWN_SHORT_XY_OUTPUT : constant String :=
      "error: unknown option '-x'" & LF & "  |" & LF & "  | app -xy" & LF & "  |      ^" & LF;
@@ -4775,9 +4781,7 @@ package body Aclida_Captured_Run_Tests is
       begin
          Assert (R.Code = Root.Exit_Usage_Error, "an out-of-scope flag is a usage error, got" & R.Code'Image);
          Assert (Has (R.Stderr, "unknown option '-q'"), "stderr names the flag; got: " & R.Stderr);
-         Assert
-           (Has (R.Stderr, "after the command 'sub'"),
-            "stderr says where the flag belongs; got: " & R.Stderr);
+         Assert (Has (R.Stderr, "after the command 'sub'"), "stderr says where the flag belongs; got: " & R.Stderr);
          Assert (not Occ.Sub_Ran, "the subcommand handler must not run");
       end;
    end Test_Out_Of_Scope_Short_Flag_Is_Unknown_Option;
@@ -4801,8 +4805,7 @@ package body Aclida_Captured_Run_Tests is
          Bad : constant Captured_Run := Run_Captured (App, "--bogus");
       begin
          Assert
-           (Bad.Code = Root.Exit_Internal,
-            "the root hook runs before an invalid command line, got" & Bad.Code'Image);
+           (Bad.Code = Root.Exit_Internal, "the root hook runs before an invalid command line, got" & Bad.Code'Image);
          Assert (Has (Bad.Stderr, "hook boom"), "stderr reports the raise for the invalid line; got: " & Bad.Stderr);
       end;
    end Test_On_Initialize_Raise_Exits_Internal;
@@ -4893,12 +4896,10 @@ package body Aclida_Captured_Run_Tests is
          R : constant Captured_Run := Run_Captured (App, "help nonexistent");
       begin
          Assert
-           (R.Code = Root.Exit_Usage_Error,
-            "the unknown help target is the first error: exit 2, got" & R.Code'Image);
+           (R.Code = Root.Exit_Usage_Error, "the unknown help target is the first error: exit 2, got" & R.Code'Image);
          Assert (Has (R.Stderr, "careful probe"), "stderr carries the hook's warning; got: " & R.Stderr);
          Assert
-           (Has (R.Stderr, "unknown command 'nonexistent'"),
-            "stderr carries the unknown target; got: " & R.Stderr);
+           (Has (R.Stderr, "unknown command 'nonexistent'"), "stderr carries the unknown target; got: " & R.Stderr);
          Assert
            (Pos (R.Stderr, "careful probe") > 0
             and then Pos (R.Stderr, "careful probe") < Pos (R.Stderr, "unknown command 'nonexistent'"),
@@ -4908,8 +4909,7 @@ package body Aclida_Captured_Run_Tests is
 
    --  An empty first word after a command with sub-commands is an unknown
    --  command: the usage error, and no handler runs (llr_8_parse.56, KI-048 D-k).
-   procedure Test_Empty_First_Word_After_Sub_Commands_Is_Unknown_Command
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   procedure Test_Empty_First_Word_After_Sub_Commands_Is_Unknown_Command (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       --@covers llr_8_parse.56
       pragma Unreferenced (T);
@@ -4994,7 +4994,8 @@ package body Aclida_Captured_Run_Tests is
             "the reported error's code decides, got" & Code'Image & " stderr: " & Err_Text);
          Assert
            (Err_Text
-            = "error: hook report check" & Ada.Characters.Latin_1.LF
+            = "error: hook report check"
+              & Ada.Characters.Latin_1.LF
               & "error: value 'abc' is not an integer in the range 1 .. 16; "
               & "the hook at On_Post_Parse raised the exception 'PROGRAM_ERROR': hook boom"
               & Ada.Characters.Latin_1.LF,
@@ -5028,7 +5029,8 @@ package body Aclida_Captured_Run_Tests is
             "the reported error's code decides, got" & Code'Image & " stderr: " & Err_Text);
          Assert
            (Err_Text
-            = "error: hook report check" & Ada.Characters.Latin_1.LF
+            = "error: hook report check"
+              & Ada.Characters.Latin_1.LF
               & "error: value 'abc' is not an integer in the range 1 .. 16; hook rejection check"
               & Ada.Characters.Latin_1.LF,
             "stderr is the reported error, then the joined line; got: " & Err_Text);
@@ -5038,9 +5040,7 @@ package body Aclida_Captured_Run_Tests is
    --  A binding error joined with an On_Post_Parse rejection, then an error reported by that
    --  hook (42): the joined line comes first and the usage code decides, the later report
    --  does not change the code (llr_7_exit_codes.19, llr_3_hooks.14).
-   procedure Test_Post_Parse_Rejection_Later_Report_Keeps_Usage_Code
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Post_Parse_Rejection_Later_Report_Keeps_Usage_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.19 llr_3_hooks.14
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
@@ -5072,9 +5072,7 @@ package body Aclida_Captured_Run_Tests is
    --  A binding error, then an On_Post_Parse hook that reports an error (42) and a second one
    --  that raises: the report of the first is kept and written after the joined line, and the
    --  usage code decides (llr_7_exit_codes.19).
-   procedure Test_Post_Parse_Raise_Later_Report_Keeps_Usage_Code
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Post_Parse_Raise_Later_Report_Keeps_Usage_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.19
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
@@ -5131,7 +5129,8 @@ package body Aclida_Captured_Run_Tests is
             "the binding error's usage code decides, got" & Code'Image & " stderr: " & Err_Text);
          Assert
            (Err_Text
-            = "warning: careful probe" & Ada.Characters.Latin_1.LF
+            = "warning: careful probe"
+              & Ada.Characters.Latin_1.LF
               & "error: value 'abc' is not an integer in the range 1 .. 16; "
               & "the hook at On_Post_Parse raised the exception 'PROGRAM_ERROR': hook boom"
               & Ada.Characters.Latin_1.LF,
@@ -5163,7 +5162,8 @@ package body Aclida_Captured_Run_Tests is
             "the binding error's usage code decides, got" & Code'Image & " stderr: " & Err_Text);
          Assert
            (Err_Text
-            = "warning: careful probe" & Ada.Characters.Latin_1.LF
+            = "warning: careful probe"
+              & Ada.Characters.Latin_1.LF
               & "error: value 'abc' is not an integer in the range 1 .. 16; hook rejection check"
               & Ada.Characters.Latin_1.LF,
             "stderr is the warning, then the binding error joined with the rejection; got: " & Err_Text);
@@ -5173,8 +5173,7 @@ package body Aclida_Captured_Run_Tests is
    --  A binding error, then an On_Post_Parse hook that reports a warning, then a second one that
    --  raises: the joined line comes first, then the warning recorded after the binding error
    --  (llr_7_exit_codes.19).
-   procedure Test_Post_Parse_Raise_Writes_Later_Warning_After_Joined_Line
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   procedure Test_Post_Parse_Raise_Writes_Later_Warning_After_Joined_Line (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       --@covers llr_7_exit_codes.19
       pragma Unreferenced (T);
@@ -5229,15 +5228,23 @@ package body Aclida_Captured_Run_Tests is
          Assert (Code = Root.Exit_Usage_Error, "the usage code decides, got" & Code'Image & " stderr: " & Err_Text);
          Assert
            (Err_Text
-            = "error: value 'abc' is not an integer in the range 1 .. 16" & Ada.Characters.Latin_1.LF
-              & "  |" & Ada.Characters.Latin_1.LF
-              & "  | app --slot abc --second xyz" & Ada.Characters.Latin_1.LF
-              & "  |     ------ ^^^" & Ada.Characters.Latin_1.LF
+            = "error: value 'abc' is not an integer in the range 1 .. 16"
               & Ada.Characters.Latin_1.LF
-              & "error: value 'xyz' is not an integer in the range 1 .. 16" & Ada.Characters.Latin_1.LF
-              & "  |" & Ada.Characters.Latin_1.LF
-              & "  | app --slot abc --second xyz" & Ada.Characters.Latin_1.LF
-              & "  |                -------- ^^^" & Ada.Characters.Latin_1.LF,
+              & "  |"
+              & Ada.Characters.Latin_1.LF
+              & "  | app --slot abc --second xyz"
+              & Ada.Characters.Latin_1.LF
+              & "  |     ------ ^^^"
+              & Ada.Characters.Latin_1.LF
+              & Ada.Characters.Latin_1.LF
+              & "error: value 'xyz' is not an integer in the range 1 .. 16"
+              & Ada.Characters.Latin_1.LF
+              & "  |"
+              & Ada.Characters.Latin_1.LF
+              & "  | app --slot abc --second xyz"
+              & Ada.Characters.Latin_1.LF
+              & "  |                -------- ^^^"
+              & Ada.Characters.Latin_1.LF,
             "stderr is both binding errors in argument order; got: " & Err_Text);
       end;
    end Test_Two_Binding_Errors_Without_Hook_Are_Written_In_Order;
@@ -5269,10 +5276,14 @@ package body Aclida_Captured_Run_Tests is
             = "error: value 'abc' is not an integer in the range 1 .. 16; "
               & "the hook at On_Post_Parse raised the exception 'PROGRAM_ERROR': hook boom"
               & Ada.Characters.Latin_1.LF
-              & "error: value 'xyz' is not an integer in the range 1 .. 16" & Ada.Characters.Latin_1.LF
-              & "  |" & Ada.Characters.Latin_1.LF
-              & "  | app --slot abc --second xyz" & Ada.Characters.Latin_1.LF
-              & "  |                -------- ^^^" & Ada.Characters.Latin_1.LF,
+              & "error: value 'xyz' is not an integer in the range 1 .. 16"
+              & Ada.Characters.Latin_1.LF
+              & "  |"
+              & Ada.Characters.Latin_1.LF
+              & "  | app --slot abc --second xyz"
+              & Ada.Characters.Latin_1.LF
+              & "  |                -------- ^^^"
+              & Ada.Characters.Latin_1.LF,
             "stderr is the joined line, then the second binding error; got: " & Err_Text);
       end;
    end Test_Post_Parse_Raise_Keeps_Every_Binding_Error;
@@ -5303,10 +5314,14 @@ package body Aclida_Captured_Run_Tests is
            (Err_Text
             = "error: value 'abc' is not an integer in the range 1 .. 16; hook rejection check"
               & Ada.Characters.Latin_1.LF
-              & "error: value 'xyz' is not an integer in the range 1 .. 16" & Ada.Characters.Latin_1.LF
-              & "  |" & Ada.Characters.Latin_1.LF
-              & "  | app --slot abc --second xyz" & Ada.Characters.Latin_1.LF
-              & "  |                -------- ^^^" & Ada.Characters.Latin_1.LF,
+              & "error: value 'xyz' is not an integer in the range 1 .. 16"
+              & Ada.Characters.Latin_1.LF
+              & "  |"
+              & Ada.Characters.Latin_1.LF
+              & "  | app --slot abc --second xyz"
+              & Ada.Characters.Latin_1.LF
+              & "  |                -------- ^^^"
+              & Ada.Characters.Latin_1.LF,
             "stderr is the joined line, then the second binding error; got: " & Err_Text);
       end;
    end Test_Post_Parse_Rejection_Keeps_Every_Binding_Error;
@@ -5342,15 +5357,21 @@ package body Aclida_Captured_Run_Tests is
             "the earlier report's code decides, got" & Code'Image & " stderr: " & Err_Text);
          Assert
            (Err_Text
-            = "error: hook report check" & Ada.Characters.Latin_1.LF
+            = "error: hook report check"
+              & Ada.Characters.Latin_1.LF
               & "error: value 'abc' is not an integer in the range 1 .. 16; "
               & "the hook at On_Post_Parse raised the exception 'PROGRAM_ERROR': hook boom"
               & Ada.Characters.Latin_1.LF
-              & "error: value 'xyz' is not an integer in the range 1 .. 16" & Ada.Characters.Latin_1.LF
-              & "  |" & Ada.Characters.Latin_1.LF
-              & "  | app --slot abc --second xyz" & Ada.Characters.Latin_1.LF
-              & "  |                -------- ^^^" & Ada.Characters.Latin_1.LF
-              & "warning: careful probe" & Ada.Characters.Latin_1.LF,
+              & "error: value 'xyz' is not an integer in the range 1 .. 16"
+              & Ada.Characters.Latin_1.LF
+              & "  |"
+              & Ada.Characters.Latin_1.LF
+              & "  | app --slot abc --second xyz"
+              & Ada.Characters.Latin_1.LF
+              & "  |                -------- ^^^"
+              & Ada.Characters.Latin_1.LF
+              & "warning: careful probe"
+              & Ada.Characters.Latin_1.LF,
             "stderr is the report, the joined line, the second error, the warning; got: " & Err_Text);
       end;
    end Test_Post_Parse_Raise_Orders_Reports_Around_Every_Binding_Error;
@@ -5408,13 +5429,13 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Bare_Group_With_Translator_Failure_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20
       pragma Unreferenced (T);
-      App       : constant Root.Root_Command_Access :=
+      App                : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Test application");
-      Remote    : Cmd.Command := Cmd.Make_Command (+"remote", +"Remote repositories");
-      Remote_Id : Cmd.Command_Id;
-      List      : Cmd.Command := Cmd.Make_Command (+"list", +"List remotes");
-      List_Id   : Cmd.Command_Id;
-      Code      : Root.Exit_Code;
+      Remote             : Cmd.Command := Cmd.Make_Command (+"remote", +"Remote repositories");
+      Remote_Id          : Cmd.Command_Id;
+      List               : Cmd.Command := Cmd.Make_Command (+"list", +"List remotes");
+      List_Id            : Cmd.Command_Id;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Root.Add_Subcommand (App, Remote, Remote_Id, null);
@@ -5561,8 +5582,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Sensitive_Conversion_Value_Is_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.11
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Secret_Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Secret_Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset;
@@ -5582,8 +5603,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Sensitive_Conversion_Failure_Report_Is_Masked (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.11 llr_17_env.23
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Secret_Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Secret_Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_Msgid => To_String_Type (Integer_Msgid));
@@ -5612,8 +5633,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Sensitive_Value_In_Hook_Message_Is_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.11
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Secret_Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Secret_Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset;
@@ -5632,14 +5653,11 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Sensitive_Env_Value_Is_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.11
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Spy_App;
-      Pin  : constant Args.Argument_Access :=
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Pin                : constant Args.Argument_Access :=
         Slot_Args.Create_Option
-          (Long_Name       => +"pin",
-           Sensitive       => True,
-           Env_Name        => +"CAPTURED_PIN_SECRET",
-           Env_Is_Explicit => True);
-      Code : Root.Exit_Code;
+          (Long_Name => +"pin", Sensitive => True, Env_Name => +"CAPTURED_PIN_SECRET", Env_Is_Explicit => True);
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Root.Add_Option (App, Pin);
@@ -5659,8 +5677,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Handler_Exit_Code_Kept_Over_Translator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
@@ -5687,8 +5705,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Hook_Set_Exit_Code_Kept_Over_Translator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.20
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
@@ -5704,7 +5722,7 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Short_Secret_Masks_Only_The_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.11
       pragma Unreferenced (T);
-      Code : Root.Exit_Code;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       --  The value "b" of the sensitive --token is registered; an unrelated parameter that
@@ -5734,8 +5752,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Folded_Echo_In_Hook_Message_Is_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.11
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Secret_Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Secret_Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset;
@@ -5752,8 +5770,8 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Run_Without_Sensitive_Value_Passes_Parameters (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.4 llr_16_i18n.11
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Slot_Spy_App;
-      Code : Root.Exit_Code;
+      App                : constant Root.Root_Command_Access := Slot_Spy_App;
+      Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin
       Spy_Reset;
