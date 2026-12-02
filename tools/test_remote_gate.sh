@@ -510,7 +510,7 @@ check "ff impossible: message" grep -q "cannot fast-forward main" "$T/err"
 CLOSING_PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run tester@fakehost tools/remote-gate closing)
 ORDER=$(sed -n 's/^  \([a-z0-9-]*\) *heavy=.*/\1/p' <<<"$CLOSING_PLAN" | tr '\n' ' ')
 check "closing expands to the closing line, in order" \
-   [ "$ORDER" = "build-dev build-release e2e prove prove-diff flow coverage reqs pot dco pre-review " ]
+   [ "$ORDER" = "build-dev build-release test-cli e2e prove prove-diff flow coverage reqs pot dco pre-review " ]
 check "closing: coverage runs coverage-test, coverage-report-xml, check-coverage" \
    grep -Eq 'coverage +heavy=yes gmake coverage-test coverage-report-xml check-coverage$' <<<"$CLOSING_PLAN"
 check "closing: reqs runs validate-reqs and trace-check" \

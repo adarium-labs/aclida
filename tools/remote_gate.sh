@@ -89,7 +89,7 @@
 #
 # Preset
 #   closing        the full project closing line, in this order, one table row per step:
-#                  build-dev build-release e2e prove prove-diff flow coverage
+#                  build-dev build-release test-cli e2e prove prove-diff flow coverage
 #                  reqs pot dco pre-review:BASE=main. Give it alone.
 #
 # Environment (ops and test overrides)
@@ -125,7 +125,7 @@ SHARED_LOCK=${REMOTE_GATE_SHARED_LOCK:-/tmp/aclida-shared-clone.lock}
 LOCK_WAIT=${REMOTE_GATE_LOCK_WAIT:-300}
 RESERVE_TTL=${REMOTE_GATE_RESERVE_TTL:-600}
 # Preset `closing`: the full project closing line, in this order (given alone).
-CLOSING_STEPS=(build-dev build-release e2e prove prove-diff flow coverage reqs pot dco pre-review:BASE=main)
+CLOSING_STEPS=(build-dev build-release test-cli e2e prove prove-diff flow coverage reqs pot dco pre-review:BASE=main)
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=6)
 # The remote shell expands $HOME and $PATH, so the single quotes are intended.
 # shellcheck disable=SC2016
