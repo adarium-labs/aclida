@@ -9,6 +9,8 @@ with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Callback_Outcome;
+with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.Terminal;
 with Aclida.UTF_8.Substitution;
@@ -22,11 +24,13 @@ package body Aclida_Argv_Ingress_Tests is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Occ renames Aclida_Occurrence_Test_Support;
    package Term renames Aclida.Terminal;
+   package SC renames Aclida.CLI.Shortcuts;
+   package CO renames Aclida.CLI.Callback_Outcome;
    package Str_Vec renames Aclida.Containers.String_Vectors;
 
    use type Root.Exit_Code;
 
-   type Form is (Attached, Next_Token, Positional);
+   type Form is (Attached, Short_Attached, After_Delimiter, Next_Token, Positional);
 
    Replacement : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#);
 
@@ -39,37 +43,53 @@ package body Aclida_Argv_Ingress_Tests is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle   : constant Args.Argument_Access :=
-        (if How = Positional
+        (if How in Positional | After_Delimiter
          then Occ.String_Args.Create_Argument (Name => To_String_Type ("name"))
+         elsif How = Short_Attached
+         then Occ.String_Args.Create_Option (Short_Name => 'o')
          else Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name")));
       Argv     : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2));
       Injected : constant String_Type := To_String_Type (Octets);
       Carried  : constant String := To_UTF_8 (Injected);
       Code     : Root.Exit_Code;
    begin
-      if How = Positional then
+      if How in Positional | After_Delimiter then
          Root.Add_Argument (App, Handle);
       else
          Root.Add_Option (App, Handle);
       end if;
       case How is
-         when Attached   =>
+         when Attached        =>
             Str_Vec.Append (Argv, To_String_Type ("--name=" & Octets));
 
-         when Next_Token =>
+         when Next_Token      =>
             Str_Vec.Append (Argv, To_String_Type ("--name"));
             Str_Vec.Append (Argv, Injected);
 
-         when Positional =>
+         when Short_Attached  =>
+            Str_Vec.Append (Argv, To_String_Type ("-o" & Octets));
+
+         when After_Delimiter =>
+            Str_Vec.Append (Argv, To_String_Type ("--"));
+            Str_Vec.Append (Argv, Injected);
+
+         when Positional      =>
             Str_Vec.Append (Argv, Injected);
       end case;
       Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
-      Assert (Code = Root.Exit_Success, Label & ": the run must succeed, got" & Code'Image);
+      Assert
+        (Code = Root.Exit_Success,
+         Label & ": the run must succeed, got" & Code'Image & "; stderr: " & To_UTF_8 (Term.Captured (Err_Sink)));
       Assert
         (Occ.String_Args.Get_Value (Handle) = Aclida.UTF_8.Substitution.To_Well_Formed (Carried),
          Label & ": the text must be the substitution of the carried octets");
       Assert (Occ.String_Args.Get_Raw_Value (Handle) = Carried, Label & ": the raw value must be the carried octets");
       Assert (Occ.String_Args.Get_Raw_Value (Handle)'First = 1, Label & ": the raw value must have lower bound 1");
+      --  The relation the ingress hook requires of every binding form: the raw value produces the text.
+      Assert
+        (Aclida.UTF_8.Substitution.To_Well_Formed (Occ.String_Args.Get_Raw_Value (Handle))
+         = Occ.String_Args.Get_Value (Handle),
+         Label & ": the raw value must produce the text");
       --  Where the octets survive the injection the exact text and octets are known.
       if Carried = Octets then
          Assert (Occ.String_Args.Get_Value (Handle) = Expected, Label & ": exact U+FFFD text");
@@ -142,6 +162,91 @@ package body Aclida_Argv_Ingress_Tests is
       Check (Cafe, Positional, Cafe, "well-formed positional");
    end Test_Well_Formed_Non_ASCII;
 
+   procedure Test_Short_Attached (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      pragma Unreferenced (T);
+   begin
+      Check (C3_28, Short_Attached, Replacement & "(", "-oC3 28 (short option, attached value)");
+      Check (E2_82, Short_Attached, Replacement, "-oE2 82 (short option, attached value)");
+   end Test_Short_Attached;
+
+   procedure Test_After_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      pragma Unreferenced (T);
+   begin
+      Check (C3_28, After_Delimiter, Replacement & "(", "C3 28 after --");
+      Check (ED_A0_80, After_Delimiter, Replacement & Replacement & Replacement, "ED A0 80 after --");
+   end Test_After_Delimiter;
+
+   --  Each occurrence of a repeated option keeps its own raw value, in order.
+   procedure Test_Repeated_Occurrences (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Handle   : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Option
+          (Long_Name => To_String_Type ("name"), Arity_In => Args.One_Plus, Occurrences => Args.Repeatable);
+      Argv     : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (4));
+      First    : constant String := To_UTF_8 (To_String_Type (C3_28));
+      Second   : constant String := To_UTF_8 (To_String_Type (E2_82));
+      Third    : constant String := "plain";
+   begin
+      Root.Add_Option (App, Handle);
+      Str_Vec.Append (Argv, To_String_Type ("--name=" & C3_28));
+      Str_Vec.Append (Argv, To_String_Type ("--name"));
+      Str_Vec.Append (Argv, To_String_Type (E2_82));
+      Str_Vec.Append (Argv, To_String_Type ("--name=" & Third));
+      Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
+      Assert (Occ.String_Args.Value_Count (Handle) = 3, "three occurrences");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 1) = First, "first raw value");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 2) = Second, "second raw value");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 3) = Third, "third raw value");
+      Assert
+        (Occ.String_Args.Get_Value_At (Handle, 1) = Aclida.UTF_8.Substitution.To_Well_Formed (First), "first text");
+      Assert
+        (Occ.String_Args.Get_Value_At (Handle, 2) = Aclida.UTF_8.Substitution.To_Well_Formed (Second), "second text");
+      Assert (Occ.String_Args.Get_Value_At (Handle, 3) = Third, "third text");
+      if First = C3_28 and then Second = E2_82 then
+         Assert (Occ.String_Args.Get_Value_At (Handle, 1) = Replacement & "(", "first exact text");
+         Assert (Occ.String_Args.Get_Value_At (Handle, 2) = Replacement, "second exact text");
+      end if;
+   end Test_Repeated_Occurrences;
+
+   --  A rewritten argv (shortcut expansion) has no native vector to consult: the raw value is
+   --  the text's own octets, never a guess.
+   procedure Test_Shortcut_Expansion_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: U0 prototype; the UTF-8 LLR ids are pending (requirements-changes.md 4.5)
+      pragma Unreferenced (T);
+      App       : constant Root.Root_Command_Access := Occ.New_App;
+      Out_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Handle    : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name"));
+      Provider  : aliased SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("ingress.static"));
+      Expansion : SC.Token_Vector := SC.Empty_Tokens;
+      Result    : SC.Result_Type := SC.Make_Success;
+      Outcome   : CO.Outcome;
+      Argv      : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2));
+      Carried   : constant String := To_UTF_8 (To_String_Type (C3_28));
+   begin
+      Root.Add_Option (App, Handle);
+      SC.Append (Expansion, To_String_Type ("--name"));
+      SC.Add (Provider, To_String_Type ("go"), Expansion, Result);
+      Assert (SC.Is_Success (Result), "the shortcut is added");
+      Root.Enable_Shortcuts (App);
+      Root.Register_Shortcut_Provider (App, Provider'Unchecked_Access, Result, Outcome);
+      Assert (SC.Is_Success (Result) and then CO.Is_Ok (Outcome), "the provider registers");
+      Str_Vec.Append (Argv, To_String_Type ("go"));
+      Str_Vec.Append (Argv, To_String_Type (C3_28));
+      Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
+      Assert (Occ.String_Args.Get_Value (Handle) = Aclida.UTF_8.Substitution.To_Well_Formed (Carried), "the text");
+      Assert (Occ.String_Args.Get_Raw_Value (Handle) = Carried, "the raw value is the text's own octets");
+      if Carried = C3_28 then
+         Assert (Occ.String_Args.Get_Value (Handle) = Replacement & "(", "exact text");
+      end if;
+   end Test_Shortcut_Expansion_Fallback;
+
    --  A delimited field before the last one keeps a text-derived raw value (U0 T4 deviation:
    --  the raw octets of a field are not sliced); the last field has no ill-formed octet.
    procedure Test_Delimited_Field_Is_Text_Derived (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -202,6 +307,18 @@ package body Aclida_Argv_Ingress_Tests is
         (T,
          (Test_Delimited_Field_Is_Text_Derived'Access,
           AUnit.Format ("a delimited field before the last has a text-derived raw")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Short_Attached'Access, AUnit.Format ("a short option's attached value keeps its raw octets")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_After_Delimiter'Access, AUnit.Format ("a positional after -- keeps its raw octets")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Repeated_Occurrences'Access,
+          AUnit.Format ("each occurrence of a repeated option keeps its raw octets")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Shortcut_Expansion_Fallback'Access,
+          AUnit.Format ("a shortcut-expanded argv keeps the text's own octets as raw")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

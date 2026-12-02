@@ -119,7 +119,10 @@ package body Aclida.CLI.Commands.Root_Command is
    --  value is the octets from there. The candidate is taken only when its replaced text is
    --  the value (this also rejects a vector the shortcut expansion rewrote, a delimited
    --  field, and a non-ASCII prefix); otherwise the raw value is the text's own octets
-   --  (no raw copy), never a guess.
+   --  (no raw copy), never a guess. The result always meets the precondition of
+   --  Add_Value_From_Ingress: either the candidate, whose replaced text is the replaced text
+   --  of the value, or the value's own octets; a value above the length limit is rejected
+   --  by the ingress before any raw copy is stored, and the precondition does not bind it.
    function Native_Value
      (Native_Argv : Native_Vectors.Vector; Value : String_Type; Loc : Aclida.CLI.Parsing.Source_Loc) return String
    is
@@ -143,8 +146,10 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Candidate : constant String := Element (Element'First + Skip .. Element'Last);
          begin
-            if Candidate'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-              and then Aclida.UTF_8.Substitution.To_Well_Formed (Candidate) = Text
+            if Text'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+              and then Candidate'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+              and then Aclida.UTF_8.Substitution.To_Well_Formed (Candidate)
+                       = Aclida.UTF_8.Substitution.To_Well_Formed (Text)
             then
                return Candidate;
             end if;

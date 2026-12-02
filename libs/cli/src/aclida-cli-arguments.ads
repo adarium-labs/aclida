@@ -117,6 +117,7 @@
 with Ada.Assertions;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.UTF_8;
+with Aclida.UTF_8.Substitution;
 private with Aclida.UTF_8_Storage;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Callback_Outcome;
@@ -815,14 +816,21 @@ package Aclida.CLI.Arguments is
    --  section 4: the raw copy is kept only when the text replaced something). Value
    --  is the well-formed text, Raw the octets the process received. The default
    --  forwards to Add_Value_From_String and ignores Raw (no raw storage); the
-   --  constrained-string arguments override it to keep the raw copy. An empty Raw
-   --  has an empty Value.
+   --  constrained-string arguments override it to keep the raw copy. The caller proves
+   --  that Raw produces Value: the substitution of Raw is the substitution of Value (a
+   --  Value above the substitution's input limit is rejected before anything is stored).
    procedure Add_Value_From_Ingress
      (Argument_Instance : in out Abstract_Argument;
       Value             : String_Type;
       Raw               : String;
       Outcome           : out Aclida.CLI.Types.Validation_Result)
-   with Pre'Class => Raw'Length > 0 or else Length (Value) = 0;
+   with
+     Pre'Class =>
+       (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+        then
+          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)));
 
    --  Resets the argument to its initial state (clears values)
    procedure Reset (Argument_Instance : in out Abstract_Argument) is abstract;

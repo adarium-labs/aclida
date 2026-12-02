@@ -20,7 +20,6 @@
 
 with Ada.Containers;
 with Aclida.CLI.Conversion_Boundary;
-with Aclida.UTF_8.Substitution;
 
 package body Aclida.CLI.Arguments is
 
