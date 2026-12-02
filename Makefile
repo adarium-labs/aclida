@@ -94,11 +94,6 @@ CODE_CRATES := \
 TEST_CRATES := libs/cli/tests libs/docgen/tests libs/style/tests libs/reflow/tests
 # Test crates `test` builds and runs.
 ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
-# anystrings backend for `build`, and where `test` looks for a suite binary
-# (standard | wide_string | wide_wide_string | uxstring). Never exported: a crate
-# that pins its backend in alire.toml appends to an inherited value and the
-# result ("standard:wide_wide_string") is illegal for the typed variable.
-STRING_TYPE ?= standard
 
 .PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow pre-review test-pre-review test-prove-tools check-client check-readme-example \
         ci-local-fast ci-local-full ci-local-plan remote-gate test-remote-gate \
@@ -195,12 +190,10 @@ check-toolchain-tracer: ## Fail when the tracer's resolved compiler is not the p
 check-toolchain: ## Check every crate's resolved toolchain against its policy
 	bash tools/check_toolchain.sh --expected-file "$(TOOLCHAIN_EXPECTED)" --all
 
-build: check-toolchain-libs ## Build the CLI library (libs/cli) on STRING_TYPE
-	cd libs/cli && STRING_TYPE=$(STRING_TYPE) $(ALR) build
+build: check-toolchain-libs ## Build the CLI library (libs/cli)
+	cd libs/cli && $(ALR) build
 
-# Each suite lands in bin/<STRING_TYPE>/<crate> (or bin/<crate> for a crate
-# that does not select a backend); `alr run` cannot pick between backends. A
-# suite runs from its own crate: the docgen golden fixtures are resolved
+# Each suite lands in bin/<crate>. A suite runs from its own crate: the docgen golden fixtures are resolved
 # relative to the working directory.
 #
 # The suites assert plain, colourless help text, so they must see what a
@@ -220,17 +213,16 @@ TEST_ENV := env -u CI -u GITHUB_ACTIONS -u CONTINUOUS_INTEGRATION
 ACLIDA_CI_BUILD_SWITCHES ?= -s -m -m2
 CI_GPRBUILD_SWITCHES := $(if $(strip $(ACLIDA_CI_BUILD_SWITCHES)),-- $(ACLIDA_CI_BUILD_SWITCHES))
 
-test: ## Build and run every library's AUnit suite on STRING_TYPE
+test: ## Build and run every library's AUnit suite
 	for crate in $(ALL_TEST_CRATES); do
 	  name=$$(basename "$$(ls $$crate/*.gpr | head -1)" .gpr)
 	  echo "== $$crate"
 	  (cd "$$crate" && $(ALR) build $(CI_GPRBUILD_SWITCHES))
-	  if [ -x "$$crate/bin/$(STRING_TYPE)/$$name" ]; then (cd "$$crate" && $(TEST_ENV) "bin/$(STRING_TYPE)/$$name")
-	  else (cd "$$crate" && $(TEST_ENV) "bin/$$name"); fi
+	  (cd "$$crate" && $(TEST_ENV) "bin/$$name")
 	done
 	$(MAKE) check-client
 
-e2e: ## Run the bbt end-to-end scenarios (tools/run_e2e.sh; E2E_ARGS, e.g. --all-backends)
+e2e: ## Run the bbt end-to-end scenarios (tools/run_e2e.sh; E2E_ARGS)
 	tools/run_e2e.sh $(E2E_ARGS)
 check-client: ## Build a fresh `alr init` client against aclida_cli with no -gnat2022 (W5-Q5)
 	tools/check_client_no_ada2022.sh
@@ -241,7 +233,7 @@ check-client: ## Build a fresh `alr init` client against aclida_cli with no -gna
 
 # Runs gate steps on a remote host (tools/remote_gate.sh). REMOTE_ARGS carries the
 # script arguments, for example:
-#   gmake remote-gate REMOTE_ARGS="--dry-run heziode@paseo-agents tools/remote-gate build-dev test-std"
+#   gmake remote-gate REMOTE_ARGS="--dry-run heziode@paseo-agents tools/remote-gate build-dev test-cli"
 remote-gate: ## Run gate steps on a remote host over SSH (REMOTE_ARGS="[--dry-run] [--resume] user@host branch|commit step...")
 	@test -n "$(REMOTE_ARGS)" || { echo "remote-gate: set REMOTE_ARGS (see tools/remote_gate.sh --help)" >&2; exit 2; }
 	bash tools/remote_gate.sh $(REMOTE_ARGS)
@@ -271,7 +263,7 @@ ACT_INPUTS ?=
 ci-local-fast: ## Run the push subset (what a push costs on GitHub) under act
 	$(CI_ACT) --event $(ACT_EVENT)$(if $(ACT_INPUTS), $(foreach i,$(ACT_INPUTS),--input $(i))) push-all
 
-ci-local-full: ## Run the full matrix under act (slow: every backend, e2e, coverage)
+ci-local-full: ## Run the full matrix under act (slow: e2e, coverage)
 	$(CI_ACT) --event pull_request all
 
 ci-local-plan: ## Show which jobs each event selects (tools/ci/ci_plan.sh, no container)
@@ -284,7 +276,7 @@ prove: ## SPARK proofs, each crate on its own sources (tools/prove.sh; PROVE_ARG
 	tools/prove.sh $(PROVE_ARGS)
 
 # Incremental proof. The VC cache under .proof-cache/ (PROOF_CACHE_DIR
-# overrides it) and each crate's obj/<backend>/gnatprove make a re-run cheap:
+# overrides it) and each crate's obj/gnatprove make a re-run cheap:
 # only the units that changed are re-analysed, and unchanged VCs replay from
 # the cache. `prove` still proves every crate, unchanged.
 prove-unit: ## Prove one unit (UNIT=<file.ads|adb>; CRATE inferred from the path)
@@ -519,7 +511,7 @@ coverage-rts: $(GNATCOV_RTS) ## Provision the local gnatcov runtime (once, obj/g
 $(GNATCOV_RTS):
 	cd "$(COVERAGE_ENV_CRATE)" && $(ALR) exec -- "$(GNATCOV)" setup --prefix="$(GNATCOV_RTS_PREFIX)"
 
-# Per crate: drop the SIDs of any earlier instrumentation (another backend's
+# Per crate: drop the SIDs of any earlier instrumentation (a stale tree's
 # would otherwise consolidate as stale units), instrument the library units
 # (`--no-subprojects`: `--projects` alone also instruments every project the
 # library imports, dependencies and sibling checkouts included), build the
@@ -542,7 +534,7 @@ coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the s
 	          $(foreach src,$(COVERAGE_EXCLUDED_SOURCES),--excluded-source-files=$(src)) \
 	     && $(ALR) build -- -g -O0 -m2 --src-subdirs=gnatcov-instr --implicit-with="$(GNATCOV_RTS)" \
 	          -cargs:Ada -gnatec="$(GNATCOV_SPARK_ADC)")
-	  exe="bin/$(STRING_TYPE)/$$name"; [ -x "$$crate/$$exe" ] || exe="bin/$$name"
+	  exe="bin/$$name"
 	  (cd "$$crate" && $(TEST_ENV) GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" "./$$exe") \
 	    > "$(GNATCOV_TRACES)/$$name.log" 2>&1 || { tail -5 "$(GNATCOV_TRACES)/$$name.log"; exit 1; }
 	  tail -3 "$(GNATCOV_TRACES)/$$name.log"

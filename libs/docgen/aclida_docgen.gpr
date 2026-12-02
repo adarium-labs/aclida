@@ -9,7 +9,7 @@ project Aclida_Docgen is
    --  procedure cannot have child units).  The retired orchestrator stub
    --  aclida_docgen.adb (procedure Aclida_Docgen) was deleted at Phase 3 close.
    for Source_Dirs use ("src");
-   for Object_Dir use "obj/" & external ("STRING_TYPE", "standard");  --  per anystrings backend
+   for Object_Dir use "obj";
    for Exec_Dir use "bin";
    for Main use ("aclida_docgen_main.adb");
 

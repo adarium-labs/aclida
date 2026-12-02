@@ -8,8 +8,8 @@ project Conversion_Seam is
 
    for Create_Missing_Dirs use "True";
    for Source_Dirs use ("src");
-   for Object_Dir use "obj-seam/" & external ("STRING_TYPE", "standard");
-   for Exec_Dir use "bin-seam/" & external ("STRING_TYPE", "standard");
+   for Object_Dir use "obj-seam";
+   for Exec_Dir use "bin-seam";
    for Main use ("conversion_seam_gates.adb");
 
    package Compiler is

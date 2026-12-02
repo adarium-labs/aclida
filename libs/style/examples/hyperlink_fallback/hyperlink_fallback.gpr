@@ -7,7 +7,7 @@ with "aclida_style.gpr";
 project Hyperlink_Fallback is
 
    for Source_Dirs use ("src");
-   for Object_Dir use "obj/" & external ("STRING_TYPE", "standard");  --  per anystrings backend
+   for Object_Dir use "obj";
    for Exec_Dir use "bin";
    for Main use ("hyperlink_fallback.adb");
 

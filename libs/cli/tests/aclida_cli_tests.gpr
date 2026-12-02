@@ -4,26 +4,6 @@ with "aunit.gpr";
 
 project Aclida_Cli_Tests is
 
-   --  Anystrings backend selection. The value is set by Alire via STRING_TYPE
-   --  (see libs/cli/alire.toml). It is read here only so the obj/ and bin/
-   --  trees can be partitioned per-backend, mirroring the layout used by the
-   --  upstream anystrings test project (see ~/workspaces/anystring/tests/).
-   type String_Type_Choice is
-     ("standard", "wide_string", "wide_wide_string", "uxstring", "vss", "custom");
-   String_Type : String_Type_Choice := external ("STRING_TYPE", "standard");
-
-   --  The wide_string / wide_wide_string backends additionally branch on the
-   --  environment encoding (utf_8 / latin_1) — keep their artefacts isolated
-   --  too so the two encodings don't stomp on each other.
-   Wide_Env_Output_Suffix := "";
-   case String_Type is
-      when "wide_string" | "wide_wide_string" =>
-         Wide_Env_Output_Suffix :=
-           "/" & external ("ANYSTRING_WIDE_ENV_ENCODING", "utf_8");
-      when others =>
-         null;
-   end case;
-
    --  ../../aclida_terminal/tests/support: one shared copy of the terminal
    --  platform test seam, used by this suite too (a coverage crate counts
    --  only the sources its own suite executes, so neither suite can drop it).
@@ -44,7 +24,7 @@ project Aclida_Cli_Tests is
          null;
    end case;
 
-   for Exec_Dir use "bin/" & external ("STRING_TYPE", "standard") & Wide_Env_Output_Suffix & Probe_Output_Suffix;
+   for Exec_Dir use "bin" & Probe_Output_Suffix;
    for Main use ("aclida_cli_tests.adb");
 
    --  Coverage mode: "disabled" (default) or "enabled"
@@ -55,11 +35,10 @@ project Aclida_Cli_Tests is
    case Coverage_Mode is
       when "disabled" =>
          for Object_Dir use
-           "obj/" & external ("STRING_TYPE", "standard") & Wide_Env_Output_Suffix
-           & Probe_Output_Suffix & "/" & Aclida_Cli_Tests_Config.Build_Profile;
+           "obj" & Probe_Output_Suffix & "/" & Aclida_Cli_Tests_Config.Build_Profile;
       when "enabled" =>
          for Object_Dir use
-           "obj/coverage/" & external ("STRING_TYPE", "standard") & Wide_Env_Output_Suffix & Probe_Output_Suffix;
+           "obj/coverage" & Probe_Output_Suffix;
    end case;
 
    --  Coverage compiler flags for gcov

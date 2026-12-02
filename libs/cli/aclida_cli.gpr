@@ -32,23 +32,7 @@ project Aclida_CLI is
       end case;
    end Naming;
 
-   --  Build artefacts are partitioned per anystrings backend (STRING_TYPE,
-   --  plus the environment encoding of the wide backends), like the test
-   --  projects: switching backend reuses that backend's objects instead of
-   --  forcing a full rebuild, and objects of two backends never mix.
-   type String_Type_Choice is
-     ("standard", "wide_string", "wide_wide_string", "uxstring", "vss", "custom");
-   String_Type : String_Type_Choice := external ("STRING_TYPE", "standard");
-
-   Backend_Dir := external ("STRING_TYPE", "standard");
-   case String_Type is
-      when "wide_string" | "wide_wide_string" =>
-         Backend_Dir := Backend_Dir & "/" & external ("ANYSTRING_WIDE_ENV_ENCODING", "utf_8");
-      when others =>
-         null;
-   end case;
-
-   for Library_Dir use "lib/" & Backend_Dir & Probe_Suffix;
+   for Library_Dir use "lib" & Probe_Suffix;
 
    type Build_Mode_Type is ("debug", "release");
    Build_Mode : Build_Mode_Type := external ("ACLIDA_BUILD_MODE", "debug");
@@ -60,9 +44,9 @@ project Aclida_CLI is
    --  Object directory varies based on coverage mode
    case Coverage_Mode is
       when "disabled" =>
-         for Object_Dir use "obj/" & Backend_Dir & Probe_Suffix;
+         for Object_Dir use "obj" & Probe_Suffix;
       when "enabled" =>
-         for Object_Dir use "obj/coverage/" & Backend_Dir & Probe_Suffix;
+         for Object_Dir use "obj/coverage" & Probe_Suffix;
    end case;
 
    --  Coverage compiler flags for gcov

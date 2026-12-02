@@ -89,5 +89,3 @@ aclida_cli = "*"
 [[pins]]
 aclida_cli = { path = "../.." }
 
-#[environment]
-#STRING_TYPE.set = "wide_wide_string"

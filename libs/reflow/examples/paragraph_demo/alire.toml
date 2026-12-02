@@ -33,5 +33,6 @@ aclida_reflow = { path = "../.." }
 # Default_Ellipsis decodes the UTF-8 bytes of U+2026 and falls back to "..."
 # when the backend cannot represent them, so the demo is pinned to wide_string
 # to exercise the single-column ellipsis path.
+# Temporary (utf8-string-type U1, A-U1-1): reflow is only correct on a wide backend until U4 fixes the To_Latin_1 path (study § 2.7); U4 removes this pin.
 [environment.'case(os)'.'...']
 STRING_TYPE.append="wide_string"

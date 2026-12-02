@@ -169,7 +169,7 @@ token rule counts characters, so it is rejected on every back end.
 
 ## Scenario: a token of four astral characters is too short (KI-046 H)
 
-"😀😀😀😀" is 4 code points, 16 bytes on standard, 8 UTF-16 units on wide_string.
+"😀😀😀😀" is 4 code points, 16 octets of UTF-8.
 
 - When I run `sh -c "env -u MYAPP_LOG_LEVEL -u MYAPP_SEARCH_PATH APP_TOKEN=😀😀😀😀 MYAPP_OUTPUT_DIR=/tmp/out ./bin/env_mapping; echo exit: $?"`
 - Then the output contains `error: the value of 'APP_TOKEN' does not pass validation`

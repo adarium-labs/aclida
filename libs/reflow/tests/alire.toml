@@ -16,6 +16,7 @@ aclida_reflow = "*"
 [[pins]]
 aclida_reflow = { path = ".." }
 
+# Temporary (utf8-string-type U1, A-U1-1): reflow is only correct on a wide backend until U4 fixes the To_Latin_1 path (study § 2.7); U4 removes this pin.
 [environment.'case(os)'.'...']
 # Use different string representation than example to ensure wide "tests"
 STRING_TYPE.append="wide_wide_string"

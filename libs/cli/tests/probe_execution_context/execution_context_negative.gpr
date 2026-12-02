@@ -9,8 +9,8 @@ project Execution_Context_Negative is
 
    for Create_Missing_Dirs use "True";
    for Source_Dirs use ("src");
-   for Object_Dir use "obj-negative/" & external ("STRING_TYPE", "standard");
-   for Exec_Dir use "bin-negative/" & external ("STRING_TYPE", "standard");
+   for Object_Dir use "obj-negative";
+   for Exec_Dir use "bin-negative";
    for Main use (external ("NEGATIVE_MAIN", "execution_context_negative_get_option.adb"));
 
    package Compiler is
