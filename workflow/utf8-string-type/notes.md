@@ -124,3 +124,16 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
   + scenario MYAPP_OUTPUT_DIR=/tmp/漢字). fix2-* rc all 0 (build, test, e2e ×5 backends, pre-review). Gate-fix
   refusals = 1. Delta review r2: Terra 455423f4 on 03f12a6e..c0910bf8 (in flight). Heartbeat 6c6f492a.
 - NEXT: verdict → fresh Haiku runner, full closing line (close3-*) on final head → ready-to-merge to fc402795.
+- 2026-12-02 (session 4, cont.): gate-fix r2 Terra 455423f4 SHIPS (0 findings). Close r3 (4aa53d0d) red on coverage:
+  (1) style background-mode tests fail when COLORFGBG is set (Paseo terminal exports 15;0) or a TTY is attached
+  (termicap Detect_Theme: OSC query then COLORFGBG fallback) — pre-existing, style/termicap identical to main; gates
+  now run with setsid + `env -u COLORFGBG` (drivers /home/heziode/u0-close-logs/close{5,6,7}-driver.sh);
+  (2) U0 ratchet drop 87.34 → 86.82 %. Coverage task: tests 437cdffd (Haiku e0384174); Q-U0-cov/A-U0-cov (human: A,
+  narrow exclusion of the 4 vendored SPARKlib files) → df2f72b1; Extended_Index deleted 9c9a1c76 (dead code);
+  bridge elaboration test 83c89e84 (Haiku fcbb4ee0). Review Terra 7b087f7d DO NOT SHIP (P1 inexact stderr assertion)
+  → 0225f5c8 (Haiku c214ab98) → Terra 56b32e68 SHIPS. Coverage-task refusals = 1.
+- Final gate close6 (runner 5b70e640) on 0225f5c8: all rc 0 except coverage-check 2 (only the known booleans 20→22,
+  boolean_forms 0→10) and pre-review FORMAT. Format-only commits c23641f0 + 9c19f9ed (token-identical: whitespace-
+  stripped content equal for all 5 files, checked by the orchestrator); close7/close8 on them: build 0, test 0, dco 0,
+  pre-review 0 (BACKENDS NEEDS-EVIDENCE answered by close6 all-backends 5/5 green).
+- READY TO MERGE reported to parent fc402795. No agent in flight.
