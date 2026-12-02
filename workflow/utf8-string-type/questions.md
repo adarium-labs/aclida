@@ -195,3 +195,34 @@ A-T4-1 — 2026-12-02 — orchestrator (session 3): option (b), narrowed.
 - No `Get_Raw_Value` on plain `Argument`: ADR-0045 § 4 names it for constrained strings only; adding it is a public API decision left to the human (open item in the U0 report).
 - Raw per token: the lexer carries the raw argv element beside the decoded token. Attached values are sliced on ASCII delimiter bytes (`=`, the short-option prefix): one-U+FFFD-per-maximal-subpart replacement never consumes or creates an ASCII byte, so the delimiter index in raw is found by scanning raw for the same delimiter — no offset map. A case that cannot be made exact (e.g. a non-ASCII short-option cluster) keeps text-derived raw and is listed as a deviation with a test showing the behaviour.
 - Escalation bound raised to ~10 units for T4.
+
+## Q-U0-1 — 2026-12-02 — U0 tests cannot cite the UTF-8 LLRs until they leave the backlog: move them to the traced containers?
+
+Context: lot utf8-string-type, sub-lot U0 rebased on main 3feea5fd (U-R applied). `u0-design.md` § 1.2 maps the 42 U0 tests
+to `llr_8_parse.<n1>`, `llr_8_parse.<n2>`, `llr_39_nfr.<n1>`, `llr_39_nfr.<n2>`. Those ids do not exist on main: U-R put the
+statements in `requirements/backlog/llr/` (`llr_8_parse_backlog.1` and `.2`, `llr_39_nfr_backlog.11`, `.12`, `.13`), outside
+the trace chain (README § Backlog). Tried: `--@covers llr_8_parse_backlog.1` on `Test_C3_28` → `E-TRACE-DANGLING: up-ref
+'llr_8_parse_backlog.1' resolves to no LLR node` (`gmake trace-check`, RC 2). Reverted.
+
+Done in U0 (gate green): all 42 pending tags replaced by `--@covers none: backlog <id> (<reason>)`, the § 1.2 mapping kept
+in the reason. Files: libs/common/tests/src/{aclida_utf_8_tests,aclida-utf_8_storage_tests,aclida_utf_8_substitution_tests}.adb,
+libs/common/src/aclida-utf_8-literal_probe.ads, libs/cli/tests/src/{aclida_argv_ingress_tests,aclida_command_tests,
+aclida_types_constrained_strings_tests}.adb.
+
+Options:
+- (a) Move the backlog statements that U0 implements (`llr_8_parse_backlog.1`, `.2`; `llr_39_nfr_backlog.11`, `.12`) into
+  `requirements/llr/llr_8_parse.yaml` and `llr_39_nfr.yaml` under new ids, as the README § Backlog prescribes when code lands;
+  then the tags cite `llr_8_parse.<new>` / `llr_39_nfr.<new>` as in § 1.2. This is a requirements edit (forbidden to this agent;
+  meta.decision needed). Recommended: U0 implements them.
+- (b) Keep `none: backlog …` until U3 (the implementation lot) moves the statements. Gate stays green. The U0 tests then give no
+  trace evidence for the UTF-8 LLRs until U3.
+
+Two spec gaps found while mapping (independent of the choice above):
+- `Test_Delimited_Field_Is_Text_Derived` (aclida_argv_ingress_tests.adb): a field of a split value gets a text-derived raw
+  value, not its own octets. `llr_8_parse_backlog.2` says "for each value the framework retains the octets received". Is the
+  text-derived raw value acceptable for a split field (then the LLR needs a clause), or must the raw octets be sliced?
+- `Test_Shortcut_Expansion_Fallback`: a rewritten argv (shortcut expansion) has raw = the text's own octets. Same question.
+
+Without an answer: U0 stays at the gate with the `none: backlog` tags; nothing else is blocked.
+
+Answer needed: (a) or (b), and the verdict on the two split/rewritten raw-value cases.

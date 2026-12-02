@@ -100,3 +100,5 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
   Status sent to parent fc402795 (not ready to merge). WAITING: U-R merge on main → rebase → --@covers mapping →
   closing gate (runner, full line, full prove before prove-diff, check-coverage) → final report. No agent in flight,
   no heartbeat.
+
+2026-12-02: the 22:31 e2e death was NOT an OOM (kernel log checked by the human: no oom/killed process); most likely the Haiku runner's background job dying with its task; gates now run in Paseo terminals.

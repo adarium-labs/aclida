@@ -80,6 +80,13 @@ apply then (requirement texts of `requirements-changes.md` § 4.5):
 | (T3) raw-value tests | `llr_8_parse.<n2>` |
 | (T4) ingress tests `C3 28`, `E0 80 80`, `F4 90 80 80`, `ED A0 80`, `E2 82` → U+FFFD counts | `llr_8_parse.<n1>` |
 
+**Applied 2026-12-02 (rebase on main 3feea5fd; the U-R ids landed as backlog ids).** The LLRs live in
+`requirements/backlog/llr/` (README § Backlog), outside `trace_chain.yaml`: `llr_8_parse_backlog.1` = `<n1>`,
+`.2` = `<n2>`; `llr_39_nfr_backlog.11` = `<n1>`, `.12` = `<n2>`, `.13` = `<n3>`. The trace gate rejects a backlog id in
+`--@covers` (`E-TRACE-DANGLING`, checked on `Test_C3_28`), so the 42 pending tags read
+`--@covers none: backlog <id> (<reason>)`, the § 1.2 mapping kept in the reason. Replacing them by traced ids needs the
+statements moved to the traced containers: a requirements edit, open as Q-U0-1 in `questions.md`.
+
 ## 2. Remaining U0 tasks (coder packets)
 
 **Orchestrator decisions (2026-12-01, after review r1 of T1):**
