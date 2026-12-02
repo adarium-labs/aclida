@@ -42,7 +42,7 @@ so implementation knowledge must not reach them. The run is expected red.
    Cover error paths (`Result` failures) and backend-sensitive string cases.
 3. Use `String_Type` and the anystrings helpers; no backend-specific branches.
 4. Build the test crate; run the backend binary directly
-   (`./bin/standard/aclida_cli_tests` — `alr run` fails with "Too many
+   (`./bin/aclida_cli_tests` — `alr run` fails with "Too many
    candidates"). New tests fail or error for missing bodies: expected. Compile
    errors are API findings.
 5. Run the full trace gate: every routine tagged, every tag names an existing

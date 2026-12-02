@@ -88,4 +88,3 @@ aclida_cli = "*"
 
 [[pins]]
 aclida_cli = { path = "../.." }
-

@@ -64,7 +64,7 @@ crate.
 ```bash
 cd libs/cli && alr build                             # development profile
 cd libs/cli && alr build --release                   # release profile
-cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests
+cd libs/cli/tests && alr build && ./bin/aclida_cli_tests
 ```
 
 Each library and test project has its own `alire.toml`: always `cd` into the

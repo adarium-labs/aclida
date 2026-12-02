@@ -340,7 +340,7 @@ All in new `libs/cli/tests/src/test_exit_codes*.adb` (+ suite registration):
 6. **showcase_app**: rendered help of `install` contains `0  Success`,
    `64  Usage error (EX_USAGE)`, `69  Registry unavailable (EX_UNAVAILABLE)`.
 7. **Regression**: full battery green — `cd libs/cli/tests && alr build &&
-   ./bin/standard/aclida_cli_tests` (1302+ existing tests must stay green, plus
+   ./bin/aclida_cli_tests` (1302+ existing tests must stay green, plus
    re-verify no help golden changed anywhere unless the example declared codes).
 
 ## 14. Risks & Open Questions

@@ -258,7 +258,7 @@ cd aclida
 tools/ci/checkout-siblings.sh          # the six sibling crates, next to the clone
 gmake doctor                           # checks the toolchain
 cd libs/cli && alr build
-cd tests && alr build && ./bin/standard/aclida_cli_tests
+cd tests && alr build && ./bin/aclida_cli_tests
 ```
 
 `checkout-siblings.sh` clones six public crates at the commits pinned in

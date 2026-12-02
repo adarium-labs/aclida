@@ -39,6 +39,6 @@ Human decisions of the U0 merge (2026-12-02), ownership:
 
 | # | Tâche | Agent / rôle | Statut | Refus | Preuve |
 |---|-------|--------------|--------|-------|--------|
-| U1-T1 | Inventory + matrix removal (tools, Makefile, .gpr, CI, docs § 5) | coder (Haiku 5.5) | in progress | 0 | – |
-| U1-T2 | Fresh Terra review | Reviewer | todo | – | – |
+| U1-T1 | Inventory + matrix removal (tools, Makefile, .gpr, CI, docs § 5) | coder (Haiku 5.5) | in progress | 1 | – |
+| U1-T2 | Fresh Terra review | Reviewer | r1 9e37e49d DO NOT SHIP (F1 P1, F2 P1, F3 P3) | – | 9e37e49d |
 | U1-T3 | Closing gate local + ci-local-fast VPS | runner (Haiku 5.5) | todo | – | – |
