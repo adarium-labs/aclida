@@ -224,7 +224,7 @@ is
    --  Single occurrence policy (ADR-0029) rejects a repeat as a usage error,
    --  so the bound value is the only one.
    function Image (Handle : Aclida.CLI.Arguments.Nullable_Argument_Access) return String
-   is (String_Types.To_UTF_8 (Strings.Get_Value (Handle)));
+   is (Strings.Get_Value (Handle));
 
    function Has_Run return Boolean
    is (Run_Dispatched);
@@ -314,13 +314,13 @@ is
    is (Strings.Value_Count (Current.See_Also));
 
    function See_Also_Value_At (Index : Positive) return String
-   is (String_Types.To_UTF_8 (Strings.Get_Value_At (Current.See_Also, Index)));
+   is (Strings.Get_Value_At (Current.See_Also, Index));
 
    function No_Section_Count return Natural
    is (Strings.Value_Count (Current.No_Section));
 
    function No_Section_Value_At (Index : Positive) return String
-   is (String_Types.To_UTF_8 (Strings.Get_Value_At (Current.No_Section, Index)));
+   is (Strings.Get_Value_At (Current.No_Section, Index));
 
    --------------------------------------------------------------------------
    --  Early-exit verdict (man-only usage is a framework rule, see New_Run)
