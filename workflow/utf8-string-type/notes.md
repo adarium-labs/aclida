@@ -45,3 +45,33 @@
   .objs/release/static/gnatprove still SPARK 15, ~350 skipped spark_report lines); (5) prove_diff prints
   `comm: input is not in sorted order`; (6) Haiku runners' background jobs die silently — run long drivers in a
   Paseo terminal with .rc files.
+## Session 2 handoff (2026-12-02, orchestrator Opus 5.5) — U0 in flight
+U-R: READY TO MERGE, reported to parent (branch docs/utf8-ur-requirements, gated 3a47287c, HEAD 3feea5fd notes-only;
+full state in that branch's notes.md/plan.md). Human steps there: confirm CONOPS commit c66266f9, `gmake signoff`
+for leaf 3.5 + waiver 7038e470. U0 must rebase on main after U-R merges (LLR ids for --@covers, mapping in
+u0-design.md § 1.2).
+
+U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944ff), branch feat/utf8-u0-prototype, base ed260ed0.
+- T1 (architect 082fe996, Opus high): UTF_8 core + storage + vendored SPARKlib bridge + literal measurement.
+  SHIPS r2 (85d18710) at 3382ae95; refusals 1 (r1 0a6ab702 F1 P2 doc overclaim, fixed). Measurements:
+  u0-measurements.md (forum post 2 input).
+- T2 (coder 777e3639, Haiku): Set_Long_Description/Get_Value on UTF_8_String, Stored_String storage.
+  Commits 3382ae95..949a515c (8). STOPPED, uncommitted: libs/cli/tests/src/* (23 files). Refusals 0 (not reviewed yet).
+  Decisions recorded in questions.md: A-T2-1 dedicated Stored_Vectors (shared String_Type_Vectors untouched until U5);
+  A-T2-2 defaults = Pre Is_Well_Formed (caller proves); A-T2-3 diagnose in-worktree; A-T2-4 GNAT 16.1.0 -gnata
+  expansion defect (visible Off primitive of a type with an invariant/Post part) → nested Diagnostic_Reports Off
+  package + renaming (reproducer /tmp/u0-repro, to be copied into workflow/utf8-string-type/gnat16-spark-mode-repro/;
+  GCC bug report = human/outward, not filed); A-T2-5 seams never reject: replace maximal ill-formed subparts by
+  U+FFFD via a proved To_Well_Formed (ADR-0045 D3); A-T2-6 PRE_REVIEW_ALLOW="MASKING" authorised for exactly the 4
+  relocated Report/Report_Error locations, with diff evidence bodies identical.
+- T2b (architect 082fe996): DONE d9e821f1/0c5dfaf7 — Aclida.UTF_8.Substitution.To_Well_Formed (Pre S'Length <= MAX_INPUT_LENGTH = Natural'Last/3; seams without a length Pre check it once and fail with a length-limit message, never an encoding rejection — u0-design § 1.0); proved 0, common 126/126, prove-diff common NEW 0. Not reviewed yet (review it with T2).
+- T2 resume after T2b: seams aclida-cli-arguments.adb:330, types-constrained-strings.adb:1425/:1504/:2632 call
+  To_Well_Formed; its 3 new tests assert the U+FFFD text; wide-backend read-side decode (stored_string_vectors.adb:14,19,
+  command.ads:825 Get_Long_Description; uxstring 1 fail, wide_wide_string 16 fail); ls_like example config/ missing
+  (check pre-existing); MASKING waiver + evidence; full GATE; then fresh Terra review.
+- Then T3 (Get_Raw_Value + raw octets in arena), T4 (argv ingress in Run, anystrings decoder kept, D-T4), T5 (probe
+  into a proved crate, e2e, --@covers), U0 closing gate (full line; prove-diff NEW = 0; local fallback unless the tower
+  shared clone locks are fixed), report with RC table + measured literal results.
+- Env gotchas: lean-ctx blocks journalctl and /tmp writes for some agents; Haiku background jobs die silently → run
+  long drivers in a Paseo terminal with per-step .rc; ambient gnatprove 15.0 on PATH poisons shared sibling gnatprove
+  dirs (vss_text still SPARK 15); heavy lock /tmp/aclida-heavy.lock for every build/prove/test.
