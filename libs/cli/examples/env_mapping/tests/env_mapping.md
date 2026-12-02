@@ -179,4 +179,13 @@ token rule counts characters, so it is rejected on every back end.
 
 - When I run `sh -c "env -u MYAPP_LOG_LEVEL -u MYAPP_SEARCH_PATH APP_TOKEN=éééééééé MYAPP_OUTPUT_DIR=/tmp/out ./bin/env_mapping; echo exit: $?"`
 - Then the output contains `exit: 0`
-- And the output does not contain `éééééééé`
+- And the output contains `value = éééééééé`
+
+## Scenario: a non-Latin-1 value is presented as UTF-8 on every back end
+
+The getters return UTF-8 octets and the handler prints them unchanged, so a
+CJK path survives on all five back ends (U0, F1 of the closing-gate review).
+
+- When I run `sh -c "env -u APP_TOKEN -u MYAPP_LOG_LEVEL -u MYAPP_SEARCH_PATH MYAPP_OUTPUT_DIR=/tmp/漢字 ./bin/env_mapping; echo exit: $?"`
+- Then the output contains `value = /tmp/漢字`
+- And the output contains `exit: 0`

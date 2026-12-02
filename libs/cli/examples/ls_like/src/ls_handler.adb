@@ -23,7 +23,6 @@
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Context; use Aclida.CLI.Context;
-with String_Types;       use String_Types;
 with Ada.Characters.Latin_1;
 with Ada.Containers.Indefinite_Ordered_Sets;
 with Ada.Directories;    use Ada.Directories;
@@ -145,9 +144,8 @@ begin
    --  List each directory operand.
    for I in 1 .. Arg_Count loop
       declare
-         Value    : constant String_Type :=
-           To_String_Type (Ls_Flags.Strings.Get_Value_At (Ls_Flags.Directories_Arg, I));
-         Dir_Path : constant String := (if Length (Value) > 0 then To_Latin_1 (Value) else Current_Directory);
+         Value    : constant String := Ls_Flags.Strings.Get_Value_At (Ls_Flags.Directories_Arg, I);
+         Dir_Path : constant String := (if Value'Length > 0 then Value else Current_Directory);
       begin
          List_Directory (Dir_Path, With_Header => Arg_Count > 1);
       end;

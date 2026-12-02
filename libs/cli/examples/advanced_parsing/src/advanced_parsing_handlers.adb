@@ -123,8 +123,7 @@ package body Advanced_Parsing_Handlers is
       pragma Unreferenced (Context);
       Verbose     : constant Boolean := Args.Get_Flag (Verbose_Flag);
       Host_Is_Set : constant Boolean := Strings.Has_Value (Host_Arg);
-      Host        : constant String_Type :=
-        (if Host_Is_Set then To_String_Type (Strings.Get_Value (Host_Arg)) else To_String_Type ("localhost"));
+      Host        : constant String := (if Host_Is_Set then Strings.Get_Value (Host_Arg) else "localhost");
    begin
       IO.Put_Line ("=== deploy run ===");
       IO.New_Line;
@@ -132,7 +131,7 @@ package body Advanced_Parsing_Handlers is
       IO.Put_Line ("-- Typed String Positional Argument (<host>) --");
       IO.Put_Line ("Type:   Strings.Create_Argument");
       IO.Put_Line ("Access: Strings.Get_Value (Host_Arg)   -- captured handle");
-      IO.Put_Line ("Value:  " & To_Latin_1 (Host) & (if not Host_Is_Set then " (handler default)" else ""));
+      IO.Put_Line ("Value:  " & Host & (if not Host_Is_Set then " (handler default)" else ""));
       IO.New_Line;
 
       IO.Put_Line ("-- Typed Option Access (--port, Port_Range: 1..65535) --");
@@ -145,18 +144,17 @@ package body Advanced_Parsing_Handlers is
             IO.Put_Line ("Port: " & Img (Integer (Port_Value)));
             IO.New_Line;
             if Verbose then
-               IO.Put_Line
-                 ("[verbose] Starting server on " & To_Latin_1 (Host) & ":" & Img (Integer (Port_Value)) & "...");
+               IO.Put_Line ("[verbose] Starting server on " & Host & ":" & Img (Integer (Port_Value)) & "...");
             end if;
-            IO.Put_Line ("Server running on http://" & To_Latin_1 (Host) & ":" & Img (Integer (Port_Value)));
+            IO.Put_Line ("Server running on http://" & Host & ":" & Img (Integer (Port_Value)));
          end;
       else
          IO.Put_Line ("Port: 8080 (default)");
          IO.New_Line;
          if Verbose then
-            IO.Put_Line ("[verbose] Starting server on " & To_Latin_1 (Host) & ":8080...");
+            IO.Put_Line ("[verbose] Starting server on " & Host & ":8080...");
          end if;
-         IO.Put_Line ("Server running on http://" & To_Latin_1 (Host) & ":8080");
+         IO.Put_Line ("Server running on http://" & Host & ":8080");
       end if;
    end Handle_Run;
 
