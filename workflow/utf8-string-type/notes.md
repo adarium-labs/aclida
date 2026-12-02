@@ -114,3 +114,13 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
   Haiku runner's background job dying with its task; gates now run in Paseo terminals.
   NEXT: closing gate r2 (fresh runner) on the head after this commit + fresh Terra review of 267ce419..ec0d4de9;
   then ready-to-merge report to parent fc402795.
+
+## Session 4 (2026-12-02, orchestrator Opus 5.5, agent f4b5507f) — U0 closing
+- Parent is fc402795 (79d3db82 archived); reports via send_agent_prompt to fc402795.
+- Parent constraint: env_mapping e2e assertion changes must be STRICTER; report BEFORE→AFTER assertions; the
+  sensitive-value-not-printed intent stays asserted on every backend.
+- Gate-fix F1/F2: coder 2af94290 (Sonnet) → c0910bf8 (UTF-8 getters printed directly in env_mapping,
+  advanced_parsing, ls_like; env_mapping.md line 182 `does not contain éééééééé` → `contains value = éééééééé`,
+  + scenario MYAPP_OUTPUT_DIR=/tmp/漢字). fix2-* rc all 0 (build, test, e2e ×5 backends, pre-review). Gate-fix
+  refusals = 1. Delta review r2: Terra 455423f4 on 03f12a6e..c0910bf8 (in flight). Heartbeat 6c6f492a.
+- NEXT: verdict → fresh Haiku runner, full closing line (close3-*) on final head → ready-to-merge to fc402795.
