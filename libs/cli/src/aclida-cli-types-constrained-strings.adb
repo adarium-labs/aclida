@@ -21,6 +21,7 @@
 --    @relation(FUNC-CS-013)
 
 with Ada.Exceptions;
+with Aclida.UTF_8.Substitution;
 with Ada.Strings.Fixed;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Validation.Concrete_Conditions;
@@ -59,6 +60,14 @@ is
       begin
          Aclida.CLI.Stored_String_Vectors.Append (Aclida.CLI.Stored_String_Vectors.Vector (Container), Item);
       end Append;
+
+      procedure Append_Text (Container : in out Value_Vector; Item : Aclida.UTF_8.UTF_8_String) is
+
+      begin
+
+         Aclida.CLI.Stored_String_Vectors.Append_Text (Aclida.CLI.Stored_String_Vectors.Vector (Container), Item);
+
+      end Append_Text;
 
       procedure Clear (Container : in out Value_Vector) is
       begin
@@ -1421,15 +1430,19 @@ is
    procedure Add_Value_From_String
      (Arg : in out String_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      --  Ill-formed text is rejected before it is stored (ADR-0045 section 4).
-      if not Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Value)) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
-         return;
-      end if;
-      --  Call parent to store string value in base class storage
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
-      --  Store typed value (for strings, typed = raw)
-      Value_Vectors.Append (Arg.Typed_Values, Value);
+      --  Ill-formed text is replaced, not rejected (ADR-0045 D3, design 1.0). A value above the
+      --  length limit is a validation failure, not an encoding rejection.
+      declare
+         Text : constant String := To_UTF_8 (Value);
+      begin
+         if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
+            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
+            return;
+         end if;
+         Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
+         --  Store typed value (for strings, typed = raw): the substituted text.
+         Value_Vectors.Append_Text (Arg.Typed_Values, Aclida.UTF_8.Substitution.To_Well_Formed (Text));
+      end;
    end Add_Value_From_String;
 
    overriding
@@ -1500,15 +1513,19 @@ is
    procedure Add_Value_From_String
      (Arg : in out String_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      --  Ill-formed text is rejected before it is stored (ADR-0045 section 4).
-      if not Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Value)) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
-         return;
-      end if;
-      --  Call parent to store string value in base class storage
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
-      --  Store typed value (for strings, typed = raw)
-      Value_Vectors.Append (Arg.Typed_Values, Value);
+      --  Ill-formed text is replaced, not rejected (ADR-0045 D3, design 1.0). A value above the
+      --  length limit is a validation failure, not an encoding rejection.
+      declare
+         Text : constant String := To_UTF_8 (Value);
+      begin
+         if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
+            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
+            return;
+         end if;
+         Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
+         --  Store typed value (for strings, typed = raw): the substituted text.
+         Value_Vectors.Append_Text (Arg.Typed_Values, Aclida.UTF_8.Substitution.To_Well_Formed (Text));
+      end;
    end Add_Value_From_String;
 
    overriding
@@ -2628,13 +2645,19 @@ is
      (Arg : in out String_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
    begin
-      --  Ill-formed text is rejected before it is stored (ADR-0045 section 4).
-      if not Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Value)) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value is not well-formed UTF-8"));
-         return;
-      end if;
-      Value_Vectors.Append (Arg.Typed_Values, Value);
-      Outcome := Aclida.CLI.Types.Validation_Success;
+      --  Ill-formed text is replaced, not rejected (ADR-0045 D3, design 1.0). A value above the
+      --  length limit is a validation failure, not an encoding rejection.
+      declare
+         Text : constant String := To_UTF_8 (Value);
+      begin
+         if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
+            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
+            return;
+         end if;
+         --  Store typed value (for strings, typed = raw): the substituted text.
+         Value_Vectors.Append_Text (Arg.Typed_Values, Aclida.UTF_8.Substitution.To_Well_Formed (Text));
+         Outcome := Aclida.CLI.Types.Validation_Success;
+      end;
    end Add_Value_From_String;
 
    overriding

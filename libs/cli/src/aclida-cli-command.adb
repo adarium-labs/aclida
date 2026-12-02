@@ -152,6 +152,15 @@ is
       Cmd.Mode := Mode_Hybrid;
    end Set_Hybrid_Mode;
 
+   --  Decodes the stored octets into the backend text. The stored text is well-formed by
+   --  the Stored_String invariant, so the decode succeeds; there is no fallback.
+   function Get_Long_Description (Cmd : Command) return String_Type is
+      Decoded : constant UTF_8_Decode_Result := From_UTF_8 (Aclida.UTF_8_Storage.Value (Cmd.Long_Description));
+   begin
+      pragma Assert (Is_Ok (Decoded), "stored long description is well-formed UTF-8");
+      return Get_Value (Decoded);
+   end Get_Long_Description;
+
    procedure Set_Long_Description (Cmd : in out Command; Long_Description : Aclida.UTF_8.UTF_8_String) is
    begin
       Cmd.Long_Description := Aclida.UTF_8_Storage.To_Stored (Long_Description);

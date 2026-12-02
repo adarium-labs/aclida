@@ -821,9 +821,6 @@ private
    function Get_Description (Cmd : Command) return String_Type
    is (Cmd.Description);
 
-   function Get_Long_Description (Cmd : Command) return String_Type
-   is (To_String_Type (Aclida.UTF_8_Storage.Value (Cmd.Long_Description)));
-
    function Has_Long_Description (Cmd : Command) return Boolean
    is (Aclida.UTF_8_Storage.Length (Cmd.Long_Description) > 0);
 

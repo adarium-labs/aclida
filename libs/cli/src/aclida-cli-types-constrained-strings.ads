@@ -148,6 +148,9 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
 
       procedure Clear (Container : in out Value_Vector);
 
+      --  Appends Item, already well-formed UTF-8 (see Aclida.UTF_8.Substitution).
+      procedure Append_Text (Container : in out Value_Vector; Item : Aclida.UTF_8.UTF_8_String);
+
       --  The values of Items, in order (the aggregate of the formal containers).
       function From_Array (Items : Aclida.CLI.Arguments.String_Type_Array) return Value_Vector
       with Pre => (for all I in Items'Range => Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Items (I))));

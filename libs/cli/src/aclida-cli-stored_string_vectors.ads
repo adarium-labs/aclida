@@ -72,6 +72,11 @@ is
    procedure Append (Container : in out Vector; Item : String_Type)
    with Global => null, Pre => Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Item));
 
+   --  Appends Item, which is already well-formed UTF-8 (the seams substitute with
+   --  Aclida.UTF_8.Substitution.To_Well_Formed first).
+   procedure Append_Text (Container : in out Vector; Item : Aclida.UTF_8.UTF_8_String)
+   with Global => null;
+
    procedure Clear (Container : in out Vector)
    with Global => null;
 
