@@ -226,3 +226,4 @@ Two spec gaps found while mapping (independent of the choice above):
 Without an answer: U0 stays at the gate with the `none: backlog` tags; nothing else is blocked.
 
 Answer needed: (a) or (b), and the verdict on the two split/rewritten raw-value cases.
+A-U0-1 — 2026-12-02 — orchestrator (session 3): option (b). U0 is the prototype; the U-R lot (signed by the human) placed llr_8_parse_backlog.1/.2 and llr_39_nfr_backlog.11/.12 in the backlog, and U0 does not fully meet backlog.2 (split delimited fields and shortcut-rewritten argv get text-derived raw octets, tests Test_Delimited_Field_Is_Text_Derived / Test_Shortcut_Expansion_Fallback). Moving them into the traced LLR files now would claim coverage U0 does not deliver. Tags stay `none: backlog <id> (reason)`; the move happens in the lot that completes them. Both points are listed for the human in the U0 merge report (reversible: a later lot moves the statements and retags).
