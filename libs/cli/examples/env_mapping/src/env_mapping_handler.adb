@@ -5,6 +5,7 @@
 -------------------------------------------------------------------------------
 
 with Ada.Strings.Fixed;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 with Ada.Text_IO;
 
 with Aclida.CLI.Types;
@@ -43,20 +44,27 @@ package body Env_Mapping_Handler is
       Strings.Add_Validator (Token_Option, Validate_Token'Access);
    end Register_Constraints;
 
+   --  The getters return UTF-8 octets.  Decode them to code points before the
+   --  Latin-1 presentation, so every back end prints the same bytes
+   --  (To_String_Type would read each octet as one character).
+   function Presented (Value : String) return String is
+     (To_Latin_1
+        (From_Wide_Wide_String (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Value))));
+
    procedure Handle_Env_Mapping (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
 
       Token_Value      : constant String :=
         (if Strings.Has_Value (Token_Option)
-         then To_Latin_1 (To_String_Type (Strings.Get_Value (Token_Option)))
+         then Presented (Strings.Get_Value (Token_Option))
          else "<not set>");
       Output_Dir_Value : constant String :=
         (if Strings.Has_Value (Output_Dir_Option)
-         then To_Latin_1 (To_String_Type (Strings.Get_Value (Output_Dir_Option)))
+         then Presented (Strings.Get_Value (Output_Dir_Option))
          else "<not set>");
       Log_Level_Value  : constant String :=
         (if Strings.Has_Value (Log_Level_Option)
-         then To_Latin_1 (To_String_Type (Strings.Get_Value (Log_Level_Option)))
+         then Presented (Strings.Get_Value (Log_Level_Option))
          else "<not set>");
 
       package STV renames Strings.Value_Vectors;
