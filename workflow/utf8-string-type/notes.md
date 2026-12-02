@@ -137,3 +137,15 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
   stripped content equal for all 5 files, checked by the orchestrator); close7/close8 on them: build 0, test 0, dco 0,
   pre-review 0 (BACKENDS NEEDS-EVIDENCE answered by close6 all-backends 5/5 green).
 - READY TO MERGE reported to parent fc402795. No agent in flight.
+
+## Session 4 (2026-12-03, orchestrator Opus 5.5) — U1 drop the backend matrix
+- Worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u1 (wks_7b25370c69285c56), branch build/utf8-u1-drop-matrix
+  off main d82c6dc7; .proof-cache seeded from the main checkout. Run state: plan.md § Phase 3.
+- U1-T1 coder 15687d8f (Haiku 5.5) in flight. Refusals 0.
+- Human decisions from the U0 merge: (a) Add_Value_From_Ingress stays public (recorded); (b) Get_Raw_Value on plain
+  Argument + ADR-0045 § 4 amendment + requirement change with meta.decision → owned by U3 (raw getters row);
+  (c) Literal_Probe removed (4a6ec2bb).
+- Next: on coder report → verify git log/status/.rc → fresh Terra review → closing gate by a fresh runner (local
+  full line incl. libs/style dev+release, prove-diff per crate with summary reached) → ci-local-fast on the VPS via
+  tools/remote_gate.sh heziode@paseo-agents build/utf8-u1-drop-matrix ci-local-fast (branch push to the gate host
+  is done by the script) → report to parent fc402795.
