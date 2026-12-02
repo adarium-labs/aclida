@@ -96,3 +96,7 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
 - Next: r2 verdict → U-R merge on main (not merged as of 06:00) → rebase U0, --@covers mapping (u0-design § 1.2) →
   closing gate (full line incl. full `gmake prove` then prove-diff common+cli, check-coverage) → report to parent
   fc402795.
+- 2026-12-02 ~07:10: r2 delta review (Terra f7c8beb6) SHIPS — T4-F1/F2, T5-F1 closed. All U0 tasks SHIPS.
+  Status sent to parent fc402795 (not ready to merge). WAITING: U-R merge on main → rebase → --@covers mapping →
+  closing gate (runner, full line, full prove before prove-diff, check-coverage) → final report. No agent in flight,
+  no heartbeat.
