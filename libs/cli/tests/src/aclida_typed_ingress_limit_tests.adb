@@ -1,0 +1,220 @@
+-------------------------------------------------------------------------------
+--  Aclida_Typed_Ingress_Limit_Tests - typed values above the ingress length limit (Body)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+with AUnit.Test_Cases;
+with AUnit.Assertions; use AUnit.Assertions;
+
+with Aclida.CLI.Types;
+with Aclida.CLI.Types.Constrained.Fixed_Point;
+with Aclida.CLI.Types.Constrained.Floats;
+with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Types.Constrained.Modular;
+with Aclida.Errors;
+with String_Types; use String_Types;
+
+package body Aclida_Typed_Ingress_Limit_Tests is
+
+   type Currency is delta 0.25 range 0.00 .. 999_999.75;
+   type Percentage is digits 4 range 0.0 .. 100.0;
+   type Port_Number is range 0 .. 65_535;
+   type Byte is mod 256;
+
+   package Port_Args is new Aclida.CLI.Types.Constrained.Integers (T => Port_Number);
+   package Pct_Args is new Aclida.CLI.Types.Constrained.Floats (T => Percentage);
+   package Money_Args is new Aclida.CLI.Types.Constrained.Fixed_Point (T => Currency);
+   package Byte_Args is new Aclida.CLI.Types.Constrained.Modular (T => Byte);
+
+   type Port_Env_Access is access all Port_Args.Integer_Environment_Variable'Class;
+   type Pct_Env_Access is access all Pct_Args.Float_Environment_Variable'Class;
+   type Money_Env_Access is access all Money_Args.Fixed_Point_Environment_Variable'Class;
+   type Byte_Env_Access is access all Byte_Args.Modular_Environment_Variable'Class;
+
+   type Typed_Limit_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Typed_Limit_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Typed_Limit_Test_Case);
+
+   procedure Test_Integer_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Float_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fixed_Point_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Modular_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   use AUnit.Test_Cases.Registration;
+
+   overriding
+   function Name (T : Typed_Limit_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Typed values above the ingress length limit");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Typed_Limit_Test_Case) is
+   begin
+      Register_Routine (T, Test_Integer_Oversized_Rejected'Access, "Integer: oversized value at the ingress limit");
+      Register_Routine (T, Test_Float_Oversized_Rejected'Access, "Float: oversized value at the ingress limit");
+      Register_Routine
+        (T, Test_Fixed_Point_Oversized_Rejected'Access, "Fixed_Point: oversized value at the ingress limit");
+      Register_Routine (T, Test_Modular_Oversized_Rejected'Access, "Modular: oversized value at the ingress limit");
+   end Register_Tests;
+
+   --  The rejection is the ingress message, and the value is not stored.
+   procedure Assert_Rejected (Outcome : Aclida.CLI.Types.Validation_Result; Where : String) is
+   begin
+      Assert
+        (Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome), Where & ": a value above the limit is rejected");
+      Assert
+        ((Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome)))
+         = "argument value exceeds the length limit",
+         Where & ": the rejection is the ingress message");
+   end Assert_Rejected;
+
+   procedure Assert_Accepted (Outcome : Aclida.CLI.Types.Validation_Result; Where : String) is
+   begin
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), Where & ": a value at the limit is accepted");
+   end Assert_Accepted;
+
+   procedure Test_Integer_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.1 (typed integer value above the ingress length limit, A-U2-5)
+      pragma Unreferenced (T);
+      Arg_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => To_String_Type ("count"));
+      Opt_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("count"));
+      Env_Ref : constant Port_Args.Argument_Access :=
+        Port_Args.Create_Environment_Variable (Name => To_String_Type ("COUNT"));
+      Arg     : constant Port_Args.Integer_Argument_Access := Port_Args.Integer_Argument_Access (Arg_Ref);
+      Opt     : constant Port_Args.Integer_Option_Access := Port_Args.Integer_Option_Access (Opt_Ref);
+      Env     : constant Port_Env_Access := Port_Env_Access (Env_Ref);
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Port_Args.Add_Value_From_String (Port_Args.Integer_Argument (Arg.all), To_String_Type ("12345"), 4, Outcome);
+      Assert_Rejected (Outcome, "integer argument");
+      Assert (Port_Args.Value_Count (Arg_Ref) = 0, "integer argument: a rejected value is not stored");
+      Port_Args.Add_Value_From_String (Port_Args.Integer_Argument (Arg.all), To_String_Type ("8080"), 4, Outcome);
+      Assert_Accepted (Outcome, "integer argument");
+
+      Port_Args.Add_Value_From_String (Port_Args.Integer_Option (Opt.all), To_String_Type ("12345"), 4, Outcome);
+      Assert_Rejected (Outcome, "integer option");
+      Assert (Port_Args.Value_Count (Opt_Ref) = 0, "integer option: a rejected value is not stored");
+      Port_Args.Add_Value_From_String (Port_Args.Integer_Option (Opt.all), To_String_Type ("8080"), 4, Outcome);
+      Assert_Accepted (Outcome, "integer option");
+
+      Port_Args.Add_Value_From_String
+        (Port_Args.Integer_Environment_Variable (Env.all), To_String_Type ("12345"), 4, Outcome);
+      Assert_Rejected (Outcome, "integer environment variable");
+      Port_Args.Add_Value_From_String
+        (Port_Args.Integer_Environment_Variable (Env.all), To_String_Type ("8080"), 4, Outcome);
+      Assert_Accepted (Outcome, "integer environment variable");
+   end Test_Integer_Oversized_Rejected;
+
+   procedure Test_Float_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.1 (typed float value above the ingress length limit, A-U2-5)
+      pragma Unreferenced (T);
+      Arg_Ref : constant Pct_Args.Argument_Access := Pct_Args.Create_Argument (Name => To_String_Type ("share"));
+      Opt_Ref : constant Pct_Args.Argument_Access := Pct_Args.Create_Option (Long_Name => To_String_Type ("share"));
+      Env_Ref : constant Pct_Args.Argument_Access :=
+        Pct_Args.Create_Environment_Variable (Name => To_String_Type ("SHARE"));
+      Arg     : constant Pct_Args.Float_Argument_Access := Pct_Args.Float_Argument_Access (Arg_Ref);
+      Opt     : constant Pct_Args.Float_Option_Access := Pct_Args.Float_Option_Access (Opt_Ref);
+      Env     : constant Pct_Env_Access := Pct_Env_Access (Env_Ref);
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Pct_Args.Add_Value_From_String (Pct_Args.Float_Argument (Arg.all), To_String_Type ("50"), 1, Outcome);
+      Assert_Rejected (Outcome, "float argument");
+      Assert (Pct_Args.Value_Count (Arg_Ref) = 0, "float argument: a rejected value is not stored");
+      Pct_Args.Add_Value_From_String (Pct_Args.Float_Argument (Arg.all), To_String_Type ("50"), 2, Outcome);
+      Assert_Accepted (Outcome, "float argument");
+
+      Pct_Args.Add_Value_From_String (Pct_Args.Float_Option (Opt.all), To_String_Type ("50"), 1, Outcome);
+      Assert_Rejected (Outcome, "float option");
+      Assert (Pct_Args.Value_Count (Opt_Ref) = 0, "float option: a rejected value is not stored");
+      Pct_Args.Add_Value_From_String (Pct_Args.Float_Option (Opt.all), To_String_Type ("50"), 2, Outcome);
+      Assert_Accepted (Outcome, "float option");
+
+      Pct_Args.Add_Value_From_String (Pct_Args.Float_Environment_Variable (Env.all), To_String_Type ("50"), 1, Outcome);
+      Assert_Rejected (Outcome, "float environment variable");
+      Pct_Args.Add_Value_From_String (Pct_Args.Float_Environment_Variable (Env.all), To_String_Type ("50"), 2, Outcome);
+      Assert_Accepted (Outcome, "float environment variable");
+   end Test_Float_Oversized_Rejected;
+
+   procedure Test_Fixed_Point_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.1 (typed fixed-point value above the ingress length limit, A-U2-5)
+      pragma Unreferenced (T);
+      Arg_Ref : constant Money_Args.Argument_Access := Money_Args.Create_Argument (Name => To_String_Type ("price"));
+      Opt_Ref : constant Money_Args.Argument_Access := Money_Args.Create_Option (Long_Name => To_String_Type ("price"));
+      Env_Ref : constant Money_Args.Argument_Access :=
+        Money_Args.Create_Environment_Variable (Name => To_String_Type ("PRICE"));
+      Arg     : constant Money_Args.Fixed_Argument_Access := Money_Args.Fixed_Argument_Access (Arg_Ref);
+      Opt     : constant Money_Args.Fixed_Option_Access := Money_Args.Fixed_Option_Access (Opt_Ref);
+      Env     : constant Money_Env_Access := Money_Env_Access (Env_Ref);
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Money_Args.Add_Value_From_String (Money_Args.Fixed_Argument (Arg.all), To_String_Type ("12.50"), 4, Outcome);
+      Assert_Rejected (Outcome, "fixed-point argument");
+      Assert (Money_Args.Value_Count (Arg_Ref) = 0, "fixed-point argument: a rejected value is not stored");
+      Money_Args.Add_Value_From_String (Money_Args.Fixed_Argument (Arg.all), To_String_Type ("12.50"), 5, Outcome);
+      Assert_Accepted (Outcome, "fixed-point argument");
+
+      Money_Args.Add_Value_From_String (Money_Args.Fixed_Option (Opt.all), To_String_Type ("12.50"), 4, Outcome);
+      Assert_Rejected (Outcome, "fixed-point option");
+      Assert (Money_Args.Value_Count (Opt_Ref) = 0, "fixed-point option: a rejected value is not stored");
+      Money_Args.Add_Value_From_String (Money_Args.Fixed_Option (Opt.all), To_String_Type ("12.50"), 5, Outcome);
+      Assert_Accepted (Outcome, "fixed-point option");
+
+      Money_Args.Add_Value_From_String
+        (Money_Args.Fixed_Point_Environment_Variable (Env.all), To_String_Type ("12.50"), 4, Outcome);
+      Assert_Rejected (Outcome, "fixed-point environment variable");
+      Money_Args.Add_Value_From_String
+        (Money_Args.Fixed_Point_Environment_Variable (Env.all), To_String_Type ("12.50"), 5, Outcome);
+      Assert_Accepted (Outcome, "fixed-point environment variable");
+   end Test_Fixed_Point_Oversized_Rejected;
+
+   procedure Test_Modular_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.1 (typed modular value above the ingress length limit, A-U2-5)
+      pragma Unreferenced (T);
+      Arg_Ref : constant Byte_Args.Argument_Access := Byte_Args.Create_Argument (Name => To_String_Type ("level"));
+      Opt_Ref : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("level"));
+      Env_Ref : constant Byte_Args.Argument_Access :=
+        Byte_Args.Create_Environment_Variable (Name => To_String_Type ("LEVEL"));
+      Arg     : constant Byte_Args.Modular_Argument_Access := Byte_Args.Modular_Argument_Access (Arg_Ref);
+      Opt     : constant Byte_Args.Modular_Option_Access := Byte_Args.Modular_Option_Access (Opt_Ref);
+      Env     : constant Byte_Env_Access := Byte_Env_Access (Env_Ref);
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Byte_Args.Add_Value_From_String (Byte_Args.Modular_Argument (Arg.all), To_String_Type ("77"), 1, Outcome);
+      Assert_Rejected (Outcome, "modular argument");
+      Assert (Byte_Args.Value_Count (Arg_Ref) = 0, "modular argument: a rejected value is not stored");
+      Byte_Args.Add_Value_From_String (Byte_Args.Modular_Argument (Arg.all), To_String_Type ("7"), 1, Outcome);
+      Assert_Accepted (Outcome, "modular argument");
+
+      Byte_Args.Add_Value_From_String (Byte_Args.Modular_Option (Opt.all), To_String_Type ("77"), 1, Outcome);
+      Assert_Rejected (Outcome, "modular option");
+      Assert (Byte_Args.Value_Count (Opt_Ref) = 0, "modular option: a rejected value is not stored");
+      Byte_Args.Add_Value_From_String (Byte_Args.Modular_Option (Opt.all), To_String_Type ("7"), 1, Outcome);
+      Assert_Accepted (Outcome, "modular option");
+
+      Byte_Args.Add_Value_From_String
+        (Byte_Args.Modular_Environment_Variable (Env.all), To_String_Type ("77"), 1, Outcome);
+      Assert_Rejected (Outcome, "modular environment variable");
+      Byte_Args.Add_Value_From_String
+        (Byte_Args.Modular_Environment_Variable (Env.all), To_String_Type ("7"), 1, Outcome);
+      Assert_Accepted (Outcome, "modular environment variable");
+   end Test_Modular_Oversized_Rejected;
+
+   ---------------------------------------------------------------------------
+   --  Suite Construction
+   ---------------------------------------------------------------------------
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
+   begin
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Typed_Limit_Test_Case));
+      return Result;
+   end Suite;
+
+end Aclida_Typed_Ingress_Limit_Tests;

@@ -52,6 +52,7 @@ with Aclida.CLI.User_Code;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Effects;
+with Aclida.Conversion;
 with String_Types; use String_Types;
 
 generic
@@ -837,6 +838,34 @@ package Aclida.CLI.Types.Constrained.Floats with SPARK_Mode => On is
    --  Raises Constraint_Error if the argument doesn't have a value.
    function Get_Typed_Value (Arg : Argument_Access) return T
    with Pre => Has_Typed_Value (Arg);
+
+   ---------------------------------------------------------------------------
+   --  Ingress-limit seams: the overriding Add_Value_From_String of each kind
+   --  passes Aclida.CLI.Ingress.Argv_Limit. A test passes a small Limit to
+   --  reach the oversized rejection with a few octets; Limit cannot exceed
+   --  Argv_Limit, so the conversions keep the length bound they are proved under.
+   ---------------------------------------------------------------------------
+
+   procedure Add_Value_From_String
+     (Arg     : in out Float_Argument;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
+
+   procedure Add_Value_From_String
+     (Arg     : in out Float_Option;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
+
+   procedure Add_Value_From_String
+     (Arg     : in out Float_Environment_Variable;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
 private
 

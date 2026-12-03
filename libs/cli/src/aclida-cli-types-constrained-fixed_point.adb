@@ -16,7 +16,6 @@ with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with Aclida.CLI.Ingress;
-with Aclida.Conversion;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
@@ -708,9 +707,19 @@ is
    procedure Add_Value_From_String
      (Arg : in out Fixed_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
+   begin
+      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+   end Add_Value_From_String;
+
+   procedure Add_Value_From_String
+     (Arg     : in out Fixed_Argument;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Conv_Result : Fixed_Conv.Fixed_Results.Result;
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
          return;
       end if;
@@ -782,9 +791,16 @@ is
    procedure Add_Value_From_String
      (Arg : in out Fixed_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
+   begin
+      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+   end Add_Value_From_String;
+
+   procedure Add_Value_From_String
+     (Arg : in out Fixed_Option; Value : String_Type; Limit : Natural; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Conv_Result : Fixed_Conv.Fixed_Results.Result;
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
          return;
       end if;
@@ -1098,9 +1114,19 @@ is
       Value   : String_Type;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    is
+   begin
+      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+   end Add_Value_From_String;
+
+   procedure Add_Value_From_String
+     (Arg     : in out Fixed_Point_Environment_Variable;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Conv_Result : Fixed_Conv.Fixed_Results.Result;
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
          return;
       end if;
