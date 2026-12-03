@@ -36,7 +36,7 @@ is
    --  The well-formed UTF-8 text of Item (lower bound 1). A well-formed
    --  Item comes back unchanged.
    function To_UTF_8_Text (Item : String_Type) return Aclida.UTF_8.UTF_8_String
-   with Global => null, Pre => Length (Item) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
+   with Global => null, Pre => To_UTF_8 (Item)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
 
    --  The element at Index as String_Type (the octets are unchanged).
    function Element_Text (Container : Aclida.Containers.String_Vectors.Vector; Index : Positive) return String_Type
@@ -51,6 +51,6 @@ is
    with Global => null;
 
    function Make_Error (Message : String_Type) return Aclida.Errors.String_Error
-   with Global => null, Pre => Length (Message) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
+   with Global => null, Pre => To_UTF_8 (Message)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
 
 end Aclida.CLI.Text_Seam;
