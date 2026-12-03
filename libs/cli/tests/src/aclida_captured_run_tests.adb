@@ -9,7 +9,7 @@
 --    @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-027)
 --    @relation(FUNC-SHELL-016)
 
-with Aclida.UTF_8.Substitution;
+with Aclida.CLI.Native_Vectors;
 with Aclida_Execution_Mirror;
 with Ada.Calendar;
 with Ada.Characters.Handling;
@@ -20,8 +20,6 @@ with Ada.Directories;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-
-with Aclida.Containers.String_Vectors;
 
 with String_Types; use String_Types;
 
@@ -51,10 +49,6 @@ with Aclida_Integration_Support; use Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support;
 
 package body Aclida_Captured_Run_Tests is
-
-   --  The UTF-8 text of a value: ill-formed octets become U+FFFD (the seam of ADR-0045 U2).
-   function Utf8 (Text : String) return Aclida.UTF_8.UTF_8_String
-   is (Aclida.UTF_8.Substitution.To_Well_Formed (Text));
 
    package Args renames Aclida.CLI.Arguments;
    package AST renames Aclida.CLI.Parsing.AST;
@@ -649,7 +643,7 @@ package body Aclida_Captured_Run_Tests is
    --  must leave untouched.
    function Run_Captured
      (App      : Root.Root_Command_Access;
-      Argv     : Aclida.Containers.String_Vectors.Vector;
+      Argv     : Aclida.CLI.Native_Vectors.Vector;
       Out_Sink : aliased in out Term.Terminal;
       Err_Sink : aliased in out Term.Terminal) return Captured_Run
    is
@@ -996,10 +990,10 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       N    : constant Natural := Tok.Max_Tokens + 1;
-      Args : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (N));
+      Args : Aclida.CLI.Native_Vectors.Vector;
    begin
       for I in 1 .. N loop
-         Str_Vec.Append (Args, "a");
+         Aclida.CLI.Native_Vectors.Append (Args, "a");
       end loop;
       declare
          R : constant Captured_Run := Run_Captured (App, Args);
@@ -1020,12 +1014,12 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_App;
       Count : constant Natural := AST.MAX_UNKNOWN_PARAMETERS + 1;
-      Args  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Count + 1));
+      Args  : Aclida.CLI.Native_Vectors.Vector;
    begin
       Root.Set_Unknown_Parameter_Mode (App, Par.Mode_Collector);
-      Str_Vec.Append (Args, "--");
+      Aclida.CLI.Native_Vectors.Append (Args, "--");
       for I in 1 .. Count loop
-         Str_Vec.Append (Args, "a");
+         Aclida.CLI.Native_Vectors.Append (Args, "a");
       end loop;
       declare
          R : constant Captured_Run := Run_Captured (App, Args);
@@ -1048,15 +1042,15 @@ package body Aclida_Captured_Run_Tests is
       Subopt : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option (Long_Name => +"subopt", Description => +"sub-only option");
       Count  : constant Natural := AST.MAX_UNKNOWN_PARAMETERS + 1;
-      Args   : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2 * Count + 2));
+      Args   : Aclida.CLI.Native_Vectors.Vector;
    begin
       Root.Set_Unknown_Parameter_Mode (App, Par.Mode_Collector);
       Root.Add_Option (App, Sub_Id, Subopt);
       for I in 1 .. Count loop
-         Str_Vec.Append (Args, "--subopt");
-         Str_Vec.Append (Args, "v");
+         Aclida.CLI.Native_Vectors.Append (Args, "--subopt");
+         Aclida.CLI.Native_Vectors.Append (Args, "v");
       end loop;
-      Str_Vec.Append (Args, "sub");
+      Aclida.CLI.Native_Vectors.Append (Args, "sub");
       declare
          R : constant Captured_Run := Run_Captured (App, Args);
       begin
@@ -1072,15 +1066,15 @@ package body Aclida_Captured_Run_Tests is
    --  is Aclida.CLI.Context.Max_Options (llr_8_parse.53).
    function Run_Tag_Occurrences (Count : Natural) return Captured_Run is
       App  : constant Root.Root_Command_Access := New_App;
-      Args : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2 * Count + 1));
+      Args : Aclida.CLI.Native_Vectors.Vector;
    begin
       Root.Add_Option
         (App,
          Occ.String_Args.Create_Option
            (Long_Name => +"tag", Description => +"A tag", Occurrences => Aclida.CLI.Arguments.Repeatable));
       for I in 1 .. Count loop
-         Str_Vec.Append (Args, "--tag");
-         Str_Vec.Append (Args, "v");
+         Aclida.CLI.Native_Vectors.Append (Args, "--tag");
+         Aclida.CLI.Native_Vectors.Append (Args, "v");
       end loop;
       return Run_Captured (App, Args);
    end Run_Tag_Occurrences;
@@ -1131,7 +1125,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Count   : constant Natural := Aclida.CLI.Context.Max_Options + 1;
-      Argv    : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2));
+      Argv    : Aclida.CLI.Native_Vectors.Vector;
       List    : constant String := "a" & Ada.Strings.Fixed."*" (Count - 1, ",a");
       Include : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option
@@ -1142,7 +1136,7 @@ package body Aclida_Captured_Run_Tests is
            Occurrences => Args.Repeatable);
    begin
       Root.Add_Option (App, Include);
-      Str_Vec.Append (Argv, Utf8 (("--include=" & List)));
+      Aclida.CLI.Native_Vectors.Append (Argv, "--include=" & List);
       declare
          R : constant Captured_Run := Run_Captured (App, Argv);
       begin
@@ -1173,7 +1167,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Count    : constant Natural := Aclida.CLI.Context.Max_Options - 2;
-      Argv     : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2 * Count + 1));
+      Argv     : Aclida.CLI.Native_Vectors.Vector;
       Implicit : Occ.String_Args.Value_Vector := Occ.String_Args.Value_Vectors.Empty_Vector;
    begin
       for Value in Character range 'a' .. 'd' loop
@@ -1192,10 +1186,10 @@ package body Aclida_Captured_Run_Tests is
             Delimiters      => ",",
             Implicit_Values => Implicit));
       for I in 1 .. Count loop
-         Str_Vec.Append (Argv, "--tag");
-         Str_Vec.Append (Argv, "v");
+         Aclida.CLI.Native_Vectors.Append (Argv, "--tag");
+         Aclida.CLI.Native_Vectors.Append (Argv, "v");
       end loop;
-      Str_Vec.Append (Argv, "--opt");
+      Aclida.CLI.Native_Vectors.Append (Argv, "--opt");
       declare
          R : constant Captured_Run := Run_Captured (App, Argv);
       begin
@@ -1224,7 +1218,7 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_8_parse.53
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
-      Argv    : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2));
+      Argv    : Aclida.CLI.Native_Vectors.Vector;
       List    : constant String := "a" & Ada.Strings.Fixed."*" (19_999, ",a");
       Include : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option
@@ -1239,7 +1233,7 @@ package body Aclida_Captured_Run_Tests is
          return;
       end if;
       Root.Add_Option (App, Include);
-      Str_Vec.Append (Argv, Utf8 (("--include=" & List)));
+      Aclida.CLI.Native_Vectors.Append (Argv, "--include=" & List);
       declare
          R : constant Captured_Run := Run_Captured (App, Argv);
       begin
@@ -1257,7 +1251,7 @@ package body Aclida_Captured_Run_Tests is
       App   : constant Root.Root_Command_Access := New_App;
       Sub   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
       Count : constant Natural := Aclida.CLI.Context.Max_Options + 1;
-      Argv  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2 * Count + 2));
+      Argv  : Aclida.CLI.Native_Vectors.Vector;
       pragma Unreferenced (Sub);
    begin
       Root.Add_Option
@@ -1265,11 +1259,11 @@ package body Aclida_Captured_Run_Tests is
          Occ.String_Args.Create_Option
            (Long_Name => +"tag", Description => +"A tag", Occurrences => Aclida.CLI.Arguments.Repeatable));
       for I in 1 .. Count loop
-         Str_Vec.Append (Argv, "--tag");
-         Str_Vec.Append (Argv, "v");
+         Aclida.CLI.Native_Vectors.Append (Argv, "--tag");
+         Aclida.CLI.Native_Vectors.Append (Argv, "v");
       end loop;
-      Str_Vec.Append (Argv, "sub");
-      Str_Vec.Append (Argv, "-h");
+      Aclida.CLI.Native_Vectors.Append (Argv, "sub");
+      Aclida.CLI.Native_Vectors.Append (Argv, "-h");
       declare
          R : constant Captured_Run := Run_Captured (App, Argv);
       begin
@@ -1287,12 +1281,12 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_App;
       Count : constant Natural := AST.MAX_UNKNOWN_PARAMETERS;
-      Args  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Count + 1));
+      Args  : Aclida.CLI.Native_Vectors.Vector;
    begin
       Root.Set_Unknown_Parameter_Mode (App, Par.Mode_Collector);
-      Str_Vec.Append (Args, "--");
+      Aclida.CLI.Native_Vectors.Append (Args, "--");
       for I in 1 .. Count loop
-         Str_Vec.Append (Args, "a");
+         Aclida.CLI.Native_Vectors.Append (Args, "a");
       end loop;
       declare
          R : constant Captured_Run := Run_Captured (App, Args);
@@ -4920,11 +4914,11 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Sub  : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
-      Argv : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (1));
+      Argv : Aclida.CLI.Native_Vectors.Vector;
       pragma Unreferenced (Sub);
    begin
       Occ.Reset_Spies;
-      Str_Vec.Append (Argv, "");
+      Aclida.CLI.Native_Vectors.Append (Argv, "");
       declare
          R : constant Captured_Run := Run_Captured (App, Argv);
       begin

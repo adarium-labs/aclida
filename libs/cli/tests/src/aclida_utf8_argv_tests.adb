@@ -6,7 +6,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Aclida.UTF_8.Substitution;
+with Aclida.CLI.Native_Vectors;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -16,14 +16,12 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Types.Constrained.Strings;
-with Aclida.Containers.String_Vectors;
 
 package body Aclida_Utf8_Argv_Tests is
 
    package Args renames Aclida.CLI.Arguments;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Ctx renames Aclida.CLI.Context;
-   package Str_Vec renames Aclida.Containers.String_Vectors;
 
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
@@ -65,11 +63,11 @@ package body Aclida_Utf8_Argv_Tests is
       return Get_Value (Decoded);
    end Cafe;
 
-   function Argv_Of (T1, T2 : String_Type) return Str_Vec.Vector is
-      V : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
+   function Argv_Of (T1, T2 : String_Type) return Aclida.CLI.Native_Vectors.Vector is
+      V : Aclida.CLI.Native_Vectors.Vector;
    begin
-      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (T1)));
-      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (T2)));
+      Aclida.CLI.Native_Vectors.Append (V, To_UTF_8 (T1));
+      Aclida.CLI.Native_Vectors.Append (V, To_UTF_8 (T2));
       return V;
    end Argv_Of;
 
@@ -163,11 +161,11 @@ package body Aclida_Utf8_Argv_Tests is
       App  : constant Root.Root_Command_Access := Make_Root;
       Opt  : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"name", Description => +"A name");
-      Argv : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
+      Argv : Aclida.CLI.Native_Vectors.Vector;
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (App, Opt);
-      Str_Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"--name=" & Cafe)));
+      Aclida.CLI.Native_Vectors.Append (Argv, To_UTF_8 (+"--name=" & Cafe));
       Handler_Invocations := 0;
       Code := Root.Run (App, Argv);
 

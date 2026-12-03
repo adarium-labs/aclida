@@ -8,7 +8,6 @@
 --  Requirements Verification:
 --    @relation(llr_40_typed_booleans.1) .. @relation(llr_40_typed_booleans.9)
 
-with Aclida.UTF_8.Substitution;
 with Ada.Strings.Fixed;
 
 with AUnit.Assertions; use AUnit.Assertions;
@@ -498,10 +497,10 @@ package body Aclida_Typed_Booleans_Tests is
       --@covers llr_40_typed_booleans.7
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Build_App (Option_Shape, On_Off => False);
-      Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- --mode");
+      Argv : Occ.Native.Vector := Occ.Argv ("__complete -- --mode");
    begin
       Bool_Enums.Add_Alias_For (Watched, True, +"enabled");
-      Occ.Str_Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"")));
+      Occ.Native.Append (Argv, "");
       declare
          Run      : constant Integ.Captured_Run := Integ.Run_Captured (App, Argv);
          Out_Text : constant String := Run.Stdout;
@@ -526,9 +525,9 @@ package body Aclida_Typed_Booleans_Tests is
       --  after a "--" token; this app has no options, so only value lines are checked).
       declare
          P_App  : constant Root.Root_Command_Access := Build_App (Positional_Shape, On_Off => False);
-         P_Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- --");
+         P_Argv : Occ.Native.Vector := Occ.Argv ("__complete -- --");
       begin
-         Occ.Str_Vec.Append (P_Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"")));
+         Occ.Native.Append (P_Argv, "");
          declare
             Run      : constant Integ.Captured_Run := Integ.Run_Captured (P_App, P_Argv);
             Out_Text : constant String := Run.Stdout;

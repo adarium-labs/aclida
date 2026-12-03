@@ -677,7 +677,7 @@ package body Aclida_Level_Classification_Tests is
       Defs   : constant Lex.Lexer_Option_Def_Array :=
         [(Short_Name => 'v', Requires_Value => False), (Short_Name => 'p', Requires_Value => True)];
       Result : constant Lex.Tokenize_Result :=
-        Lex_Seam.Tokenize_Args_With_Options (Argv ("--port=8080 -vp1234 x"), Defs);
+        Lex_Seam.Tokenize_Args_With_Options (Text_Argv ("--port=8080 -vp1234 x"), Defs);
 
       function Loc_At (I : Positive) return Aclida.CLI.Parsing.Source_Loc
       is (Tok.Element (Result.Tokens, I).Loc);
@@ -698,7 +698,7 @@ package body Aclida_Level_Classification_Tests is
       Defs   : constant Lex.Leveled_Option_Def_Array :=
         [(Def => (Short_Name => 'x', Requires_Value => False), Level => 0, Inherited => True),
          (Def => (Short_Name => 'x', Requires_Value => True), Level => 1, Inherited => True)];
-      Result : constant Lex.Tokenize_Result := Lex.Tokenize_Args_Leveled (Argv ("-xa sub -xa"), Defs, [0, 0, 1]);
+      Result : constant Lex.Tokenize_Result := Lex.Tokenize_Args_Leveled (Text_Argv ("-xa sub -xa"), Defs, [0, 0, 1]);
       use type Tok.Token_Kind;
    begin
       --  Level 0: -xa is the flag x and the flag a; level 1: -x with value a

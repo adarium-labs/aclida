@@ -18,4 +18,12 @@ is
       Registry := Root.Registry;
    end Copy_Registry;
 
+   function Run_With_Limit
+     (Root_Cmd : Root_Command_Access;
+      Argv     : Aclida.CLI.Native_Vectors.Vector;
+      Limit    : Natural;
+      Stdout   : aliased in out Aclida.Terminal.Terminal;
+      Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code
+   is (Aclida.CLI.Commands.Root_Command.Run_With_Limit (Root_Cmd, Argv, Limit, Stdout, Stderr));
+
 end Aclida.CLI.Commands.Root_Command.Internal;

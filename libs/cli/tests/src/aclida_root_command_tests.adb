@@ -11,7 +11,7 @@
 --    @relation(FUNC-CMD-014) @relation(FUNC-CMD-015)
 --    @relation(FUNC-HELP-010) @relation(FUNC-HELP-011)
 
-with Aclida.UTF_8.Substitution;
+with Aclida.CLI.Native_Vectors;
 with Ada.Assertions;
 with Ada.Command_Line;
 with Ada.Strings.Fixed;
@@ -24,7 +24,6 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types.Constrained.Strings;
-with Aclida.Containers.String_Vectors;
 with Aclida.Defaults;
 
 package body Aclida_Root_Command_Tests is
@@ -916,7 +915,7 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
-      Argv : constant Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (10);
+      Argv : constant Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
       Code : Root.Exit_Code;
    begin
       Root.Set_Handler (R, Sample_Handler'Access);
@@ -934,7 +933,7 @@ package body Aclida_Root_Command_Tests is
       R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
       Sub  : Cmd.Command := Cmd.Make_Command (To_String_Type ("cmd"), To_String_Type ("A command"));
-      Argv : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (10);
+      Argv : Aclida.CLI.Native_Vectors.Vector;
       Code : Root.Exit_Code;
    begin
       Root.Add_Subcommand (R, Sub);
@@ -944,7 +943,7 @@ package body Aclida_Root_Command_Tests is
          Assert (Sub_Id /= Cmd.No_Command, "Should find subcommand");
          Root.Set_Handler (R, Cmd.Command_Id (Sub_Id), Sample_Handler'Access);
          Sample_Handler_Calls := 0;
-         Aclida.Containers.String_Vectors.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (("cmd")));
+         Aclida.CLI.Native_Vectors.Append (Argv, "cmd");
          Code := Root.Run (R, Argv);
          Assert (Code = Root.Exit_Success, "Run of a subcommand with a handler must exit successfully");
          Assert (Sample_Handler_Calls = 1, "The registered subcommand handler must be invoked exactly once");

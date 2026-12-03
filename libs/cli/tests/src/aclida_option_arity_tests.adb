@@ -11,7 +11,7 @@
 --    @relation(FUNC-SHELL-002-H) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-030)
 --    @relation(FUNC-HELP-020) @relation(FUNC-SHELL-002-F)
 
-with Aclida.UTF_8.Substitution;
+with Aclida.CLI.Native_Vectors;
 with Ada.Assertions;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -1227,10 +1227,10 @@ package body Aclida_Option_Arity_Tests is
    ---------------------------------------------------------------------------
 
    --  Argv with an empty element appended after the words of Line.
-   function Argv_Then_Empty (Line : String) return Str_Vec.Vector is
-      V : Str_Vec.Vector := Argv (Line);
+   function Argv_Then_Empty (Line : String) return Aclida.CLI.Native_Vectors.Vector is
+      V : Aclida.CLI.Native_Vectors.Vector := Argv (Line);
    begin
-      Str_Vec.Append (V, "");
+      Aclida.CLI.Native_Vectors.Append (V, "");
       return V;
    end Argv_Then_Empty;
 
@@ -1242,7 +1242,7 @@ package body Aclida_Option_Arity_Tests is
       --@covers llr_8_parse.48 llr_8_parse.49
       pragma Unreferenced (T);
 
-      procedure Check (V : Str_Vec.Vector; Label : String) is
+      procedure Check (V : Aclida.CLI.Native_Vectors.Vector; Label : String) is
          App : constant Root.Root_Command_Access := New_App;
          Msg : constant Args.Argument_Access :=
            String_Args.Create_Option (Long_Name => +"message", Short_Name => 'm', Description => +"message");
@@ -1266,7 +1266,7 @@ package body Aclida_Option_Arity_Tests is
       --@covers llr_8_parse.48 llr_8_parse.49
       pragma Unreferenced (T);
 
-      procedure Check (V : Str_Vec.Vector; Label : String) is
+      procedure Check (V : Aclida.CLI.Native_Vectors.Vector; Label : String) is
          App  : constant Root.Root_Command_Access := New_App;
          Name : constant Args.Argument_Access := New_Opt ("name");
       begin
@@ -1305,9 +1305,9 @@ package body Aclida_Option_Arity_Tests is
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Pair : constant Args.Argument_Access := New_Opt ("pair", Arity_In => Ari.Exactly (2));
-      V    : Str_Vec.Vector := Argv_Then_Empty ("--pair");
+      V    : Aclida.CLI.Native_Vectors.Vector := Argv_Then_Empty ("--pair");
    begin
-      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"b")));
+      Aclida.CLI.Native_Vectors.Append (V, "b");
       Root.Add_Option (App, Pair);
       Assert_Ok (Root.Run (App, V), "030-AC4");
       Assert (String_Args.Value_Count (Pair) = 2, "030-AC4: two values");

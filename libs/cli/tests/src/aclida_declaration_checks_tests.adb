@@ -8,7 +8,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
 
-with Aclida.UTF_8.Substitution;
+with Aclida.CLI.Native_Vectors;
 with Ada.Assertions;
 with Ada.Exceptions;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -19,7 +19,6 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arity;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Shortcuts;
-with Aclida.Containers.String_Vectors;
 with Aclida.Terminal;
 
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
@@ -369,8 +368,8 @@ package body Aclida_Declaration_Checks_Tests is
       Provider   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
       Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Argv       : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (4);
-      Every_Flag : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (65);
+      Argv       : Aclida.CLI.Native_Vectors.Vector;
+      Every_Flag : Aclida.CLI.Native_Vectors.Vector;
       Code       : Root.Exit_Code;
    begin
       New_Fixture;
@@ -380,7 +379,7 @@ package body Aclida_Declaration_Checks_Tests is
          Root.Add_Flag (App, New_Switch (Nth_Name (I)));
       end loop;
 
-      Aclida.Containers.String_Vectors.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"--help")));
+      Aclida.CLI.Native_Vectors.Append (Argv, "--help");
       Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
       Assert (Code = Root.Exit_Success, "AC3 built-ins: the run installs help, completion and dump");
 
@@ -389,10 +388,9 @@ package body Aclida_Declaration_Checks_Tests is
          Root.Add_Flag (App, New_Switch (Nth_Name (I)));
       end loop;
 
-      Every_Flag := Aclida.Containers.String_Vectors.Empty_Vector (65);
+      Every_Flag := Aclida.CLI.Native_Vectors.Empty_Vector;
       for I in 1 .. Root.MAX_DECLARATIONS loop
-         Aclida.Containers.String_Vectors.Append
-           (Every_Flag, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+("--" & Nth_Name (I)))));
+         Aclida.CLI.Native_Vectors.Append (Every_Flag, "--" & Nth_Name (I));
       end loop;
       Code := Root.Run (App, Every_Flag, Out_Sink, Err_Sink);
       Assert (Code = Root.Exit_Success, "AC3 built-ins: all MAX_DECLARATIONS declarations are recognised");

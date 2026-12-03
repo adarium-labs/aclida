@@ -112,7 +112,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package OS_Args renames String_Types.Command_Line;
 
    --  The native octets of each argv element, beside the decoded text (ADR-0045 section 4).
-   package Native_Vectors is new Ada.Containers.Indefinite_Vectors (Index_Type => Positive, Element_Type => String);
+   package Native_Vectors renames Aclida.CLI.Native_Vectors;
 
    --  The native octets of a value bound from the command line. Loc places the value in the
    --  argv (Loc.Arg an element of the decoded vector; Loc.First the code point where an
@@ -8947,16 +8947,6 @@ package body Aclida.CLI.Commands.Root_Command is
    --  exits, and the loud-failure re-raise), except the documented topic
    --  dispatch (FUNC-HOOK-006 amended, KI-025, ADR-0022).
    --  @relation(FUNC-HOOK-006)
-   --  An injected vector takes the same path: the raw value of an element is its own octets.
-   function Injected_Native (Argv : Str_Vec.Vector) return Native_Vectors.Vector is
-      Result : Native_Vectors.Vector;
-   begin
-      for I in 1 .. Natural (Str_Vec.Length (Argv)) loop
-         Native_Vectors.Append (Result, To_UTF_8 (Aclida.CLI.Text_Seam.Element_Text (Argv, I)));
-      end loop;
-      return Result;
-   end Injected_Native;
-
    function Run_With_Argv
      (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector; Native_Argv : Native_Vectors.Vector) return Exit_Code
    is
@@ -9248,9 +9238,40 @@ package body Aclida.CLI.Commands.Root_Command is
       end;
    end Run_With_Argv;
 
-   --  Process-command-line entry point (FUNC-CMD-011): builds the user-token
-   --  vector from Ada.Command_Line (via the backend-portable Command_Line
-   --  abstraction) and threads it through the shared Run_With_Argv core.
+   --  The ingress shared by every Run overload (A-U2-5, ADR-0045 section 4): the native
+   --  octets of the arguments are checked against Limit before any text is derived, and an
+   --  argument above it rejects the run before parsing (the usage exit code and the U0
+   --  message on the active stderr). Otherwise the text of each argument is its octets with
+   --  each ill-formed subpart replaced by U+FFFD, and Run_With_Argv receives the text beside
+   --  the octets, which are the raw values. The process path and the explicit paths differ
+   --  only in where Native comes from.
+   function Run_Ingress
+     (Root_Cmd : Root_Command_Access; Native : Native_Vectors.Vector; Limit : Natural) return Exit_Code
+   is
+      Arg_Count : constant Natural := Natural (Native_Vectors.Length (Native));
+      Raw_Argv  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
+      Lengths   : Aclida.CLI.Ingress.Length_Array (1 .. Arg_Count);
+      Code      : Exit_Code;
+   begin
+      --  The check establishes the bound of To_UTF_8_Text below.
+      for I in 1 .. Arg_Count loop
+         Lengths (I) := Native_Vectors.Element (Native, I)'Length;
+      end loop;
+      if Aclida.CLI.Ingress.First_Oversized (Lengths, Limit) /= 0 then
+         Aclida.CLI.Ingress_Rejection.Reject_Oversized
+           (Active_Stderr.all, Usage_Code (Root_Cmd, Root_Cmd.Root_Id), Code);
+         return Code;
+      end if;
+      --  The text comes from the anystrings decoder (D-T4), the raw value is what was received.
+      for I in 1 .. Arg_Count loop
+         Str_Vec.Append
+           (Raw_Argv, Aclida.CLI.Text_Seam.To_UTF_8_Text (To_String_Type (Native_Vectors.Element (Native, I))));
+      end loop;
+      return Run_With_Argv (Root_Cmd, Raw_Argv, Native);
+   end Run_Ingress;
+
+   --  Process-command-line entry point (FUNC-CMD-011): reads the octets of the arguments
+   --  from Ada.Command_Line and threads them through the shared ingress and Run_With_Argv core.
    function Run (Root_Cmd : Root_Command_Access) return Exit_Code is
    begin
       --  Nested gate FIRST (A17): a nested call must not even read the OS
@@ -9259,49 +9280,32 @@ package body Aclida.CLI.Commands.Root_Command is
          return Exit_Internal;
       end if;
       declare
-         Arg_Count : constant Natural := OS_Args.Argument_Count;
-         Raw_Argv  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
-         Native    : Native_Vectors.Vector;
-         Lengths   : Aclida.CLI.Ingress.Length_Array (1 .. Arg_Count);
-         Code      : Exit_Code;
+         Native : Native_Vectors.Vector;
       begin
-         --  A-U2-5 (U2-R1-001): an argument above the ingress limit rejects the run
-         --  before parsing. This check establishes the bound of To_UTF_8_Text below.
-         for I in 1 .. Arg_Count loop
-            Lengths (I) := String_Types.Length (OS_Args.Argument (I));
-         end loop;
-         if Aclida.CLI.Ingress.First_Oversized (Lengths, Aclida.CLI.Ingress.Argv_Limit) /= 0 then
-            Aclida.CLI.Ingress_Rejection.Reject_Oversized
-              (Active_Stderr.all, Usage_Code (Root_Cmd, Root_Cmd.Root_Id), Code);
-            return Code;
-         end if;
-         --  The text comes from the anystrings decoder (D-T4), the raw value is what the
-         --  process received.
-         for I in 1 .. Arg_Count loop
-            Str_Vec.Append (Raw_Argv, Aclida.CLI.Text_Seam.To_UTF_8_Text (OS_Args.Argument (I)));
+         for I in 1 .. OS_Args.Argument_Count loop
             Native_Vectors.Append (Native, Ada.Command_Line.Argument (I));
          end loop;
-         return Run_With_Argv (Root_Cmd, Raw_Argv, Native);
+         return Run_Ingress (Root_Cmd, Native, Aclida.CLI.Ingress.Argv_Limit);
       end;
    end Run;
 
    --  Explicit-argv entry point (FUNC-CMD-011 / REQ-TOPIC-004 / REQ-TOPIC-009).
    --
    --  Behaviourally identical to the parameterless Run: the synthetic Argv
-   --  (user tokens only, no program-name slot) is threaded through the SAME
-   --  Run_With_Argv core — shortcut expansion, early exits, lexing,
+   --  (user tokens only, no program-name slot, native octets) is threaded through
+   --  the SAME ingress and Run_With_Argv core — shortcut expansion, early exits, lexing,
    --  parsing, resolution, the REQ-TOPIC-004 topic bypass and the
    --  REQ-TOPIC-009 missing-handler diagnostic all operate on Argv instead
    --  of the process command line.  This is the dispatch seam used by the
    --  test battery (and future embedders) to drive the full pipeline
    --  in-process.
-   function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.Containers.String_Vectors.Vector) return Exit_Code is
+   function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.CLI.Native_Vectors.Vector) return Exit_Code is
    begin
       --  Nested gate FIRST (A17), before any state access.
       if Nested_Run_Rejected then
          return Exit_Internal;
       end if;
-      return Run_With_Argv (Root_Cmd, Argv, Injected_Native (Argv));
+      return Run_Ingress (Root_Cmd, Argv, Aclida.CLI.Ingress.Argv_Limit);
    end Run;
 
    --  Injected-sink entry point (FUNC-CMD-022): the active sinks denote the
@@ -9312,9 +9316,10 @@ package body Aclida.CLI.Commands.Root_Command is
    --  A17: the nested gate runs BEFORE the sinks are saved or changed, so a
    --  nested injected call is rejected on the OUTER run's stderr and never
    --  touches the sinks it was handed.
-   function Run
+   function Run_With_Limit
      (Root_Cmd : Root_Command_Access;
-      Argv     : Aclida.Containers.String_Vectors.Vector;
+      Argv     : Aclida.CLI.Native_Vectors.Vector;
+      Limit    : Natural;
       Stdout   : aliased in out Aclida.Terminal.Terminal;
       Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code is
    begin
@@ -9329,7 +9334,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Active_Stdout := Stdout'Unchecked_Access;
          Active_Stderr := Stderr'Unchecked_Access;
          begin
-            Code := Run_With_Argv (Root_Cmd, Argv, Injected_Native (Argv));
+            Code := Run_Ingress (Root_Cmd, Argv, Limit);
          exception
             when others =>
                Active_Stdout := Saved_Stdout;
@@ -9340,7 +9345,14 @@ package body Aclida.CLI.Commands.Root_Command is
          Active_Stderr := Saved_Stderr;
          return Code;
       end;
-   end Run;
+   end Run_With_Limit;
+
+   function Run
+     (Root_Cmd : Root_Command_Access;
+      Argv     : Aclida.CLI.Native_Vectors.Vector;
+      Stdout   : aliased in out Aclida.Terminal.Terminal;
+      Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code
+   is (Run_With_Limit (Root_Cmd, Argv, Aclida.CLI.Ingress.Argv_Limit, Stdout, Stderr));
 
    ---------------------------------------------------------------------------
    --  Unknown Parameter Mode (FUNC-PARSE-007) @relation(FUNC-PARSE-007)

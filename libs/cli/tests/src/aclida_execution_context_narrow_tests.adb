@@ -18,7 +18,7 @@
 --    @relation(FUNC-ECN-010)
 --    @relation(FUNC-ECN-011)
 
-with Aclida.UTF_8.Substitution;
+with Aclida.CLI.Native_Vectors;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -33,7 +33,6 @@ with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_State;
-with Aclida.Containers.String_Vectors;
 
 with Aclida_Value_Support;
 
@@ -45,7 +44,6 @@ package body Aclida_Execution_Context_Narrow_Tests is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Ctx renames Aclida.CLI.Context;
    package AST renames Aclida.CLI.Parsing.AST;
-   package Str_Vec renames Aclida.Containers.String_Vectors;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    use type Root.Exit_Code;
@@ -480,7 +478,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
           (Name        => To_String_Type ("app"),
            Description => To_String_Type ("equivalence"),
            Handler     => Equivalence_Handler'Access);
-      Argv : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
+      Argv : Aclida.CLI.Native_Vectors.Vector;
    begin
       Equivalence_Ran := False;
       Equivalence_Pos_Seen := Empty_String;
@@ -500,10 +498,10 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Root.Add_Option (App, Equivalence_Opt);
       Root.Add_Flag (App, Equivalence_Flag);
 
-      Str_Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (("input.txt")));
-      Str_Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (("--port")));
-      Str_Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (("8080")));
-      Str_Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (("--verbose")));
+      Aclida.CLI.Native_Vectors.Append (Argv, "input.txt");
+      Aclida.CLI.Native_Vectors.Append (Argv, "--port");
+      Aclida.CLI.Native_Vectors.Append (Argv, "8080");
+      Aclida.CLI.Native_Vectors.Append (Argv, "--verbose");
 
       Assert
         (Root.Run (App, Argv) = Root.Exit_Success, "FUNC-ECN-011: the migrated handler's command line SHALL succeed");

@@ -88,10 +88,10 @@ package body Aclida_Completion_Runtime_Tests is
    --  `app __complete -- <Line> ''`: Line's words, then an empty cursor word
    --  when Empty_Cursor.
    function Complete (Line : String; Empty_Cursor : Boolean := True) return Captured_Run is
-      Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- " & Line);
+      Argv : Occ.Native.Vector := Occ.Argv ("__complete -- " & Line);
    begin
       if Empty_Cursor then
-         Occ.Str_Vec.Append (Argv, "");
+         Occ.Native.Append (Argv, "");
       end if;
       return Run_Captured (New_Tree, Argv);
    end Complete;
@@ -149,10 +149,10 @@ package body Aclida_Completion_Runtime_Tests is
 
    --  `app __complete -- <Line> ['']` on the FUNC-SHELL-020 tree.
    function Complete_Surface (Line : String; Empty_Cursor : Boolean) return Captured_Run is
-      Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- " & Line);
+      Argv : Occ.Native.Vector := Occ.Argv ("__complete -- " & Line);
    begin
       if Empty_Cursor then
-         Occ.Str_Vec.Append (Argv, "");
+         Occ.Native.Append (Argv, "");
       end if;
       return Run_Captured (New_Surface_Tree, Argv);
    end Complete_Surface;
@@ -448,9 +448,9 @@ package body Aclida_Completion_Runtime_Tests is
       --@covers llr_7_exit_codes.17 llr_1_cmd.24
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app");
-      Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- --name");
+      Argv : Occ.Native.Vector := Occ.Argv ("__complete -- --name");
    begin
-      Occ.Str_Vec.Append (Argv, "");
+      Occ.Native.Append (Argv, "");
       Root.Add_Option
         (App,
          Strs.Create_Option

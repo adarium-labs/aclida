@@ -98,6 +98,7 @@ with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Help;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Execution;
+with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
@@ -1869,11 +1870,20 @@ package Aclida.CLI.Commands.Root_Command is
    --  REQ-TOPIC-004 topic bypass, REQ-TOPIC-009 diagnostic — with a
    --  synthetic argv, independent of the process's real argv.
    --
+   --  Each element of Argv holds the native octets of one argument (any
+   --  octets, no UTF-8 predicate), and goes through the same ingress code as
+   --  an operating-system argument: the text value is the octets with each
+   --  ill-formed subpart replaced by U+FFFD, and Get_Raw_Value returns the
+   --  octets received. An element longer than the ingress limit
+   --  (Aclida.CLI.Ingress.Argv_Limit octets) rejects the run before parsing:
+   --  the usage exit code, and "argument value exceeds the length limit" on
+   --  the diagnostic channel.
+   --
    --  @param Root_Cmd The root command for the application
-   --  @param Argv User tokens to dispatch (no program-name slot)
+   --  @param Argv User tokens to dispatch, as native octets (no program-name slot)
    --  @return Exit code (0 for success, non-zero for errors)
    --  @relation(FUNC-CMD-011) @relation(REQ-TOPIC-004) @relation(REQ-TOPIC-009)
-   function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.Containers.String_Vectors.Vector) return Exit_Code;
+   function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.CLI.Native_Vectors.Vector) return Exit_Code;
 
    --  Run against an explicit argument vector, writing to injected sinks.
    --
@@ -1890,14 +1900,14 @@ package Aclida.CLI.Commands.Root_Command is
    --  duration of the call.
    --
    --  @param Root_Cmd The root command for the application
-   --  @param Argv User tokens to dispatch (no program-name slot)
+   --  @param Argv User tokens to dispatch, as native octets (no program-name slot)
    --  @param Stdout Sink receiving the standard-output channel
    --  @param Stderr Sink receiving the standard-error channel
    --  @return Exit code (0 for success, non-zero for errors)
    --  @relation(FUNC-CMD-022)
    function Run
      (Root_Cmd : Root_Command_Access;
-      Argv     : Aclida.Containers.String_Vectors.Vector;
+      Argv     : Aclida.CLI.Native_Vectors.Vector;
       Stdout   : aliased in out Aclida.Terminal.Terminal;
       Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code;
 
@@ -2193,6 +2203,17 @@ package Aclida.CLI.Commands.Root_Command is
       return Early_Exit_Kind;
 
 private
+
+   --  The injected-sink Run with the ingress length limit as a parameter (the public
+   --  overloads pass Aclida.CLI.Ingress.Argv_Limit). Reached by the framework-internal
+   --  Root_Command.Internal.Run_With_Limit, so a test drives the real rejection with a
+   --  small limit.
+   function Run_With_Limit
+     (Root_Cmd : Root_Command_Access;
+      Argv     : Aclida.CLI.Native_Vectors.Vector;
+      Limit    : Natural;
+      Stdout   : aliased in out Aclida.Terminal.Terminal;
+      Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code;
 
    ---------------------------------------------------------------------------
    --  String Vector for Authors

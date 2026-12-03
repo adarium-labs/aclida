@@ -88,12 +88,12 @@ If user defines conflicting short options:
 function Run (Root_Cmd : Root_Command_Access) return Exit_Code;
 
 --  Same pipeline on an explicit argv (user tokens only, no program name)
-function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.Containers.String_Vectors.Vector) return Exit_Code;
+function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.CLI.Native_Vectors.Vector) return Exit_Code;
 
 --  Same, writing the framework's output to injected sinks (FUNC-CMD-022)
 function Run
   (Root_Cmd : Root_Command_Access;
-   Argv     : Aclida.Containers.String_Vectors.Vector;
+   Argv     : Aclida.CLI.Native_Vectors.Vector;
    Stdout   : aliased in out Aclida.Terminal.Terminal;
    Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code;
 ```

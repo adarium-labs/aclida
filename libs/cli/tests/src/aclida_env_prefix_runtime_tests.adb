@@ -7,7 +7,7 @@
 
 --  Requirements Verification: see package spec for the coverage map.
 
-with Aclida.UTF_8.Substitution;
+with Aclida.CLI.Native_Vectors;
 with Aclida_Registry_Test_Support;
 with Ada.Environment_Variables;
 with Ada.Strings.Fixed;
@@ -30,7 +30,6 @@ with Aclida.CLI.Value_Source;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Strings;
-with Aclida.Containers.String_Vectors;
 
 package body Aclida_Env_Prefix_Runtime_Tests is
 
@@ -56,7 +55,6 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       end if;
       return Doc;
    end Dump_Document;
-   package Str_Vec renames Aclida.Containers.String_Vectors;
 
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
@@ -107,17 +105,18 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  Build an argv vector from user tokens (no program-name slot).  All
    --  parameters default to empty, so Make_Argv with no arguments is the
    --  canonical "option absent from argv" input for the Run dispatch seam.
-   function Make_Argv (T1 : String := ""; T2 : String := ""; T3 : String := "") return Str_Vec.Vector is
-      V : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
+   function Make_Argv (T1 : String := ""; T2 : String := ""; T3 : String := "") return Aclida.CLI.Native_Vectors.Vector
+   is
+      V : Aclida.CLI.Native_Vectors.Vector;
    begin
       if T1 /= "" then
-         Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+T1)));
+         Aclida.CLI.Native_Vectors.Append (V, T1);
       end if;
       if T2 /= "" then
-         Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+T2)));
+         Aclida.CLI.Native_Vectors.Append (V, T2);
       end if;
       if T3 /= "" then
-         Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+T3)));
+         Aclida.CLI.Native_Vectors.Append (V, T3);
       end if;
       return V;
    end Make_Argv;
@@ -272,7 +271,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"report-origin", Description => +"Origin of the report");
-      Argv    : constant Str_Vec.Vector := Make_Argv;
+      Argv    : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var);
@@ -304,7 +303,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"report-origin", Description => +"Origin of the report");
-      Argv    : constant Str_Vec.Vector := Make_Argv ("--report-origin", "cli-wins");
+      Argv    : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv ("--report-origin", "cli-wins");
       Code    : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var);
@@ -337,7 +336,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option
           (Long_Name => +"report-origin", Description => +"Origin of the report", Default => +"default-origin");
-      Argv    : constant Str_Vec.Vector := Make_Argv;
+      Argv    : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var);
@@ -368,7 +367,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option
           (Long_Name => +"report-origin", Description => +"Origin of the report", Default => +"default-origin");
-      Argv    : constant Str_Vec.Vector := Make_Argv;
+      Argv    : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var);
@@ -402,7 +401,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option
           (Long_Name => +"report-origin", Description => +"Origin of the report", Default => +"fallback-origin");
-      Argv    : constant Str_Vec.Vector := Make_Argv;
+      Argv    : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var);
@@ -436,7 +435,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"report-origin", Description => +"Origin of the report");
-      Argv    : constant Str_Vec.Vector := Make_Argv;
+      Argv    : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var);
@@ -464,7 +463,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         String_Args.Create_Option (Long_Name => +"provider-check", Description => +"Provider gating probe");
       P       : aliased Stub_Provider :=
         (VP.Value_Provider with Match_Name => +"provider-check", Canned_Value => +"from-provider");
-      Argv    : constant Str_Vec.Vector := Make_Argv;
+      Argv    : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var);
@@ -626,7 +625,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       App              : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Opt              : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"aclida-token", Description => +"Authentication token");
-      Argv             : constant Str_Vec.Vector := Make_Argv;
+      Argv             : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code             : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var_Explicit);
@@ -663,7 +662,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option
           (Long_Name => +"skip-me", Description => +"Empty-env entity without opt-in", Default => +"default-kept");
-      Argv    : constant Str_Vec.Vector := Make_Argv;
+      Argv    : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var);
@@ -697,7 +696,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"keep-me", Description => +"Empty-env entity with opt-in");
-      Argv    : constant Str_Vec.Vector := Make_Argv;
+      Argv    : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var);
@@ -730,7 +729,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Opt     : constant Args.Argument_Access :=
         Int_Args.Create_Option (Long_Name => +"aclida-port", Description => +"Port to listen on");
-      Argv    : constant Str_Vec.Vector := Make_Argv;
+      Argv    : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
       Reset_Handler_Counter;
@@ -763,7 +762,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       App       : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Opt       : constant Args.Argument_Access :=
         Int_Args.Create_Option (Long_Name => +"aclida-secret", Description => +"Sensitive numeric secret");
-      Argv      : constant Str_Vec.Vector := Make_Argv;
+      Argv      : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code      : Root.Exit_Code;
       --  Single-point-of-truth effective name for the message contract check
       --  below (the same name the runtime binder resolves and reports).
@@ -826,7 +825,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option
           (Long_Name => +"post-tags", Description => +"Tags for the post", Arity_In => Ar.One_Plus);
-      Argv    : constant Str_Vec.Vector := Make_Argv;
+      Argv    : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var);
@@ -991,7 +990,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       App      : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Flag_Hdl : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => +"webhook", Description => +"Enable the webhook");
-      Argv     : constant Str_Vec.Vector := Make_Argv;
+      Argv     : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code     : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var);
@@ -1022,7 +1021,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       App      : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Flag_Hdl : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => +"quiet-mode", Description => +"Reduce output");
-      Argv     : constant Str_Vec.Vector := Make_Argv;
+      Argv     : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code     : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var);
@@ -1051,7 +1050,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Pos     : constant Args.Argument_Access :=
         String_Args.Create_Argument
           (Name => +"log-dir", Description => +"Directory for logs", Arity_In => Args.Optional_Single_Arity);
-      Argv    : constant Str_Vec.Vector := Make_Argv;
+      Argv    : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var);
@@ -1098,7 +1097,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --  Standalone whose explicit name EQUALS the option's derived name.
       Standalone_Collision : constant Args.Argument_Access :=
         String_Args.Create_Environment_Variable (Name => +Env_Var_Shared, Arity_In => Args.Optional_Single_Arity);
-      Argv                 : constant Str_Vec.Vector := Make_Argv;
+      Argv                 : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code                 : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var_Standalone);

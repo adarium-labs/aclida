@@ -7,11 +7,12 @@
 
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-with Aclida.Containers.String_Vectors;
+with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Commands.Root_Command.Internal;
 with Aclida.Terminal;
 with Aclida.UTF_8.Substitution;
 with String_Types;     use String_Types;
@@ -20,17 +21,13 @@ with Aclida_Occurrence_Test_Support;
 
 package body Aclida_Argv_Ingress_Tests is
 
-   --  The UTF-8 text of a value: ill-formed octets become U+FFFD (the seam of ADR-0045 U2).
-   function Utf8 (Text : String) return Aclida.UTF_8.UTF_8_String
-   is (Aclida.UTF_8.Substitution.To_Well_Formed (Text));
-
    package Args renames Aclida.CLI.Arguments;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Occ renames Aclida_Occurrence_Test_Support;
    package Term renames Aclida.Terminal;
    package SC renames Aclida.CLI.Shortcuts;
    package CO renames Aclida.CLI.Callback_Outcome;
-   package Str_Vec renames Aclida.Containers.String_Vectors;
+   package Native renames Aclida.CLI.Native_Vectors;
 
    use type Root.Exit_Code;
 
@@ -38,10 +35,8 @@ package body Aclida_Argv_Ingress_Tests is
 
    Replacement : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#);
 
-   --  A string option, or a positional argument, and the injected run that binds Octets to it.
-   --  Expected is the text the substitution of Octets must give when the injected String_Type
-   --  carries Octets unchanged (the standard backend); a backend that decodes them differently
-   --  is checked against To_Well_Formed of what it carries (T3 convention).
+   --  A string option, or a positional argument, and the explicit-argv run that binds Octets to it.
+   --  Expected is the text the substitution of Octets must give; the raw value is Octets.
    procedure Check (Octets : String; How : Form; Expected : String; Label : String) is
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -52,12 +47,7 @@ package body Aclida_Argv_Ingress_Tests is
          elsif How = Short_Attached
          then Occ.String_Args.Create_Option (Short_Name => 'o')
          else Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name")));
-      Argv     : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2));
-      --  The explicit argv carries UTF-8 text (String_Vectors holds well-formed text only):
-      --  the octets enter it as their substitution. The raw octets of an OS argument are
-      --  kept by the process entry point (Native), not by this vector.
-      Injected : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8.Substitution.To_Well_Formed (Octets);
-      Carried  : constant String := Injected;
+      Argv     : Native.Vector;
       Code     : Root.Exit_Code;
    begin
       if How in Positional | After_Delimiter then
@@ -67,39 +57,38 @@ package body Aclida_Argv_Ingress_Tests is
       end if;
       case How is
          when Attached        =>
-            Str_Vec.Append (Argv, "--name=" & Injected);
+            Native.Append (Argv, "--name=" & Octets);
 
          when Next_Token      =>
-            Str_Vec.Append (Argv, "--name");
-            Str_Vec.Append (Argv, Injected);
+            Native.Append (Argv, "--name");
+            Native.Append (Argv, Octets);
 
          when Short_Attached  =>
-            Str_Vec.Append (Argv, "-o" & Injected);
+            Native.Append (Argv, "-o" & Octets);
 
          when After_Delimiter =>
-            Str_Vec.Append (Argv, "--");
-            Str_Vec.Append (Argv, Injected);
+            Native.Append (Argv, "--");
+            Native.Append (Argv, Octets);
 
          when Positional      =>
-            Str_Vec.Append (Argv, Injected);
+            Native.Append (Argv, Octets);
       end case;
       Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
       Assert
         (Code = Root.Exit_Success,
          Label & ": the run must succeed, got" & Code'Image & "; stderr: " & To_UTF_8 (Term.Captured (Err_Sink)));
       Assert
-        (Occ.String_Args.Get_Value (Handle) = Aclida.UTF_8.Substitution.To_Well_Formed (Carried),
-         Label & ": the text must be the substitution of the carried octets");
-      Assert
-        (Occ.String_Args.Get_Raw_Value (Handle) = Carried, Label & ": the raw value is the text of the argv vector");
+        (Occ.String_Args.Get_Value (Handle) = Aclida.UTF_8.Substitution.To_Well_Formed (Octets),
+         Label & ": the text must be the substitution of the received octets");
+      Assert (Occ.String_Args.Get_Raw_Value (Handle) = Octets, Label & ": the raw value must be the received octets");
       Assert (Occ.String_Args.Get_Raw_Value (Handle)'First = 1, Label & ": the raw value must have lower bound 1");
       --  The relation the ingress hook requires of every binding form: the raw value produces the text.
       Assert
         (Aclida.UTF_8.Substitution.To_Well_Formed (Occ.String_Args.Get_Raw_Value (Handle))
          = Occ.String_Args.Get_Value (Handle),
          Label & ": the raw value must produce the text");
-      --  Where the octets survive the injection the exact text and octets are known.
       Assert (Occ.String_Args.Get_Value (Handle) = Expected, Label & ": exact U+FFFD text");
+      Assert (Occ.String_Args.Get_Raw_Value (Handle) = Octets, Label & ": exact raw octets");
    end Check;
 
    C3_28    : constant String := Character'Val (16#C3#) & "(";
@@ -193,34 +182,22 @@ package body Aclida_Argv_Ingress_Tests is
       Handle   : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option
           (Long_Name => To_String_Type ("name"), Arity_In => Args.One_Plus, Occurrences => Args.Repeatable);
-      Argv     : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (4));
-      First    : constant String := To_UTF_8 (To_String_Type (C3_28));
-      Second   : constant String := To_UTF_8 (To_String_Type (E2_82));
+      Argv     : Native.Vector;
       Third    : constant String := "plain";
    begin
       Root.Add_Option (App, Handle);
-      Str_Vec.Append (Argv, Utf8 ("--name=" & C3_28));
-      Str_Vec.Append (Argv, "--name");
-      Str_Vec.Append (Argv, Utf8 (E2_82));
-      Str_Vec.Append (Argv, Utf8 ("--name=" & Third));
+      Native.Append (Argv, "--name=" & C3_28);
+      Native.Append (Argv, "--name");
+      Native.Append (Argv, E2_82);
+      Native.Append (Argv, "--name=" & Third);
       Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
       Assert (Occ.String_Args.Value_Count (Handle) = 3, "three occurrences");
-      Assert
-        (Occ.String_Args.Get_Raw_Value_At (Handle, 1) = Aclida.UTF_8.Substitution.To_Well_Formed (First),
-         "first raw value");
-      Assert
-        (Occ.String_Args.Get_Raw_Value_At (Handle, 2) = Aclida.UTF_8.Substitution.To_Well_Formed (Second),
-         "second raw value");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 1) = C3_28, "first raw value");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 2) = E2_82, "second raw value");
       Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 3) = Third, "third raw value");
-      Assert
-        (Occ.String_Args.Get_Value_At (Handle, 1) = Aclida.UTF_8.Substitution.To_Well_Formed (First), "first text");
-      Assert
-        (Occ.String_Args.Get_Value_At (Handle, 2) = Aclida.UTF_8.Substitution.To_Well_Formed (Second), "second text");
+      Assert (Occ.String_Args.Get_Value_At (Handle, 1) = Replacement & "(", "first exact text");
+      Assert (Occ.String_Args.Get_Value_At (Handle, 2) = Replacement, "second exact text");
       Assert (Occ.String_Args.Get_Value_At (Handle, 3) = Third, "third text");
-      if First = C3_28 and then Second = E2_82 then
-         Assert (Occ.String_Args.Get_Value_At (Handle, 1) = Replacement & "(", "first exact text");
-         Assert (Occ.String_Args.Get_Value_At (Handle, 2) = Replacement, "second exact text");
-      end if;
    end Test_Repeated_Occurrences;
 
    --  A rewritten argv (shortcut expansion) has no native vector to consult: the raw value is
@@ -236,8 +213,7 @@ package body Aclida_Argv_Ingress_Tests is
       Expansion : SC.Token_Vector := SC.Empty_Tokens;
       Result    : SC.Result_Type := SC.Make_Success;
       Outcome   : CO.Outcome;
-      Argv      : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2));
-      Carried   : constant String := To_UTF_8 (To_String_Type (C3_28));
+      Argv      : Native.Vector;
    begin
       Root.Add_Option (App, Handle);
       SC.Append (Expansion, To_String_Type ("--name"));
@@ -246,16 +222,11 @@ package body Aclida_Argv_Ingress_Tests is
       Root.Enable_Shortcuts (App);
       Root.Register_Shortcut_Provider (App, Provider'Unchecked_Access, Result, Outcome);
       Assert (SC.Is_Success (Result) and then CO.Is_Ok (Outcome), "the provider registers");
-      Str_Vec.Append (Argv, "go");
-      Str_Vec.Append (Argv, Utf8 (C3_28));
+      Native.Append (Argv, "go");
+      Native.Append (Argv, C3_28);
       Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
-      Assert (Occ.String_Args.Get_Value (Handle) = Aclida.UTF_8.Substitution.To_Well_Formed (Carried), "the text");
-      Assert
-        (Occ.String_Args.Get_Raw_Value (Handle) = Aclida.UTF_8.Substitution.To_Well_Formed (Carried),
-         "the raw value is the text the explicit argv carries");
-      if Carried = C3_28 then
-         Assert (Occ.String_Args.Get_Value (Handle) = Replacement & "(", "exact text");
-      end if;
+      Assert (Occ.String_Args.Get_Value (Handle) = Replacement & "(", "exact text");
+      Assert (Occ.String_Args.Get_Raw_Value (Handle) = Replacement & "(", "the raw value is the text's own octets");
    end Test_Shortcut_Expansion_Fallback;
 
    --  A delimited field before the last one keeps a text-derived raw value (U0 T4 deviation:
@@ -272,18 +243,74 @@ package body Aclida_Argv_Ingress_Tests is
            Arity_In    => Args.One_Plus,
            Delimiters  => ",",
            Occurrences => Args.Repeatable);
-      Argv     : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (1));
-      Carried  : constant String := To_UTF_8 (To_String_Type (C3_28));
+      Argv     : Native.Vector;
    begin
       Root.Add_Option (App, Handle);
-      Str_Vec.Append (Argv, Utf8 ("--list=" & C3_28 & ",b"));
+      Native.Append (Argv, "--list=" & C3_28 & ",b");
       Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
       Assert (Occ.String_Args.Value_Count (Handle) = 2, "two fields");
       Assert
-        (Occ.String_Args.Get_Raw_Value_At (Handle, 1) = Aclida.UTF_8.Substitution.To_Well_Formed (Carried),
+        (Occ.String_Args.Get_Raw_Value_At (Handle, 1) = Replacement & "(",
          "a field before the last keeps the text as its raw value");
       Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 2) = "b", "the last field is exact");
    end Test_Delimited_Field_Is_Text_Derived;
+
+   --  The explicit overload without sinks takes native octets as the one with sinks does:
+   --  the text is the substitution, the raw value the octets received.
+   procedure Test_Plain_Overload_Keeps_Raw (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (explicit argv without sinks keeps the octets received)
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := Occ.New_App;
+      Handle : constant Args.Argument_Access := Occ.String_Args.Create_Argument (Name => To_String_Type ("name"));
+      Argv   : Native.Vector;
+   begin
+      Root.Add_Argument (App, Handle);
+      Native.Append (Argv, C3_28);
+      Assert (Root.Run (App, Argv) = Root.Exit_Success, "the run must succeed");
+      Assert (Occ.String_Args.Get_Value (Handle) = Replacement & "(", "exact text");
+      Assert (Occ.String_Args.Get_Raw_Value (Handle) = C3_28, "exact raw octets");
+   end Test_Plain_Overload_Keeps_Raw;
+
+   --  The explicit path rejects an oversized argument as the process path does: the real
+   --  rejection, end to end through Run, with a limit of 9 octets (A-U2-5).
+   procedure Test_Oversized_Rejected_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: a value above the length limit, explicit argv)
+      pragma Unreferenced (T);
+      Message  : constant String := "argument value exceeds the length limit" & ASCII.LF;
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Handle   : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name"));
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Argv     : Native.Vector;
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Handle);
+      Native.Append (Argv, "--name=ab");
+      Native.Append (Argv, "--name=abc");
+      --  The second element has 10 octets, the first has 9.
+      Code := Root.Internal.Run_With_Limit (App, Argv, 9, Out_Sink, Err_Sink);
+      Assert (Code = Root.Exit_Usage_Error, "an oversized argument is a usage error");
+      Assert (To_UTF_8 (Term.Captured (Err_Sink)) = Message, "the U0 message, exactly, on the stderr");
+      Assert (To_UTF_8 (Term.Captured (Out_Sink)) = "", "nothing on the stdout");
+      Assert (Occ.String_Args.Value_Count (Handle) = 0, "the run is rejected before parsing: no value is bound");
+   end Test_Oversized_Rejected_Explicit;
+
+   --  An argument of exactly the limit is accepted.
+   procedure Test_At_Limit_Accepted_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: a value at the length limit, explicit argv)
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Handle   : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name"));
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Argv     : Native.Vector;
+   begin
+      Root.Add_Option (App, Handle);
+      Native.Append (Argv, "--name=ab");
+      Assert (Root.Internal.Run_With_Limit (App, Argv, 9, Out_Sink, Err_Sink) = Root.Exit_Success, "9 against 9 runs");
+      Assert (To_UTF_8 (Term.Captured (Err_Sink)) = "", "nothing on the stderr");
+      Assert (Occ.String_Args.Get_Value (Handle) = "ab", "the value is bound");
+   end Test_At_Limit_Accepted_Explicit;
 
    type Ingress_Test is new AUnit.Test_Cases.Test_Case with null record;
 
@@ -325,11 +352,21 @@ package body Aclida_Argv_Ingress_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Repeated_Occurrences'Access,
-          AUnit.Format ("each occurrence of a repeated option carries its text (explicit argv)")));
+          AUnit.Format ("each occurrence of a repeated option keeps its raw octets")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Shortcut_Expansion_Fallback'Access,
-          AUnit.Format ("a shortcut-expanded argv carries its text as raw (explicit argv)")));
+          AUnit.Format ("a shortcut-expanded argv keeps the text's own octets as raw")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Plain_Overload_Keeps_Raw'Access,
+          AUnit.Format ("the explicit overload without sinks keeps the raw octets")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Oversized_Rejected_Explicit'Access,
+          AUnit.Format ("an oversized argument rejects the explicit run (limit 9)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_At_Limit_Accepted_Explicit'Access, AUnit.Format ("an argument at the limit runs (limit 9)")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

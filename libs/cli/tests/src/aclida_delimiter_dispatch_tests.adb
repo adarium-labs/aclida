@@ -9,6 +9,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-PARSE-006) @relation(FUNC-PARSE-023)
 
+with Aclida.CLI.Native_Vectors;
 with Aclida.UTF_8.Substitution;
 with Aclida_Registry_Test_Support;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -193,8 +194,8 @@ package body Aclida_Delimiter_Dispatch_Tests is
    function New_Variadic (Name : String) return Args.Argument_Access
    is (String_Args.Create_Argument (Name => +Name, Description => +"variadic", Arity_In => Arity.Any_Count));
 
-   --  Split a space-separated ASCII command line into user argv tokens.
-   function Argv (Line : String) return Str_Vec.Vector is
+   --  Split a space-separated ASCII command line into user argv tokens, as text (the lexer's input).
+   function Text_Argv (Line : String) return Str_Vec.Vector is
       V     : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
       First : Positive := Line'First;
    begin
@@ -210,6 +211,25 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+Line (First .. Line'Last))));
       end if;
       return V;
+   end Text_Argv;
+
+   --  Split a space-separated ASCII command line into user argv tokens, as native octets (Run's input).
+   function Argv (Line : String) return Aclida.CLI.Native_Vectors.Vector is
+      V     : Aclida.CLI.Native_Vectors.Vector;
+      First : Positive := Line'First;
+   begin
+      for I in Line'Range loop
+         if Line (I) = ' ' then
+            if I > First then
+               Aclida.CLI.Native_Vectors.Append (V, Line (First .. I - 1));
+            end if;
+            First := I + 1;
+         end if;
+      end loop;
+      if First <= Line'Last then
+         Aclida.CLI.Native_Vectors.Append (V, Line (First .. Line'Last));
+      end if;
+      return V;
    end Argv;
 
    function Cafe return String_Type is
@@ -221,7 +241,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  Parse an argv through the Tokenize_Args path (the one Run uses).
    function Parse_Argv (Line : String) return AST.Parse_Tree is
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize_Args (Argv (Line));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize_Args (Text_Argv (Line));
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed for: " & Line);
       declare
@@ -1041,12 +1061,12 @@ package body Aclida_Delimiter_Dispatch_Tests is
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
-      V      : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
+      V      : Aclida.CLI.Native_Vectors.Vector;
       Code   : Root.Exit_Code;
       pragma Unreferenced (Sub_Id);
    begin
-      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"--")));
-      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Cafe)));
+      Aclida.CLI.Native_Vectors.Append (V, "--");
+      Aclida.CLI.Native_Vectors.Append (V, To_UTF_8 (Cafe));
       Code := Root.Run (App, V);
       Assert_Unexpected (Code, Cafe, "app -- café");
    end Test_Unexpected_Argument_Non_ASCII_Token;

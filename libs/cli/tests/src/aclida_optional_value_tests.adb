@@ -755,7 +755,7 @@ package body Aclida_Optional_Value_Tests is
    procedure Test_Parser_Bare_Long_Does_Not_Consume (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.46
       pragma Unreferenced (T);
-      Result : constant Par.Parse_Result := Parse_Argv (Argv ("--color never"));
+      Result : constant Par.Parse_Result := Parse_Argv (Text_Argv ("--color never"));
    begin
       Assert (Par.Is_Success (Result), "029-AC4: --color never parses");
       declare
@@ -782,7 +782,7 @@ package body Aclida_Optional_Value_Tests is
       pragma Unreferenced (T);
 
       procedure Check (Line : String; Expected : String) is
-         Result : constant Par.Parse_Result := Parse_Argv (Argv (Line));
+         Result : constant Par.Parse_Result := Parse_Argv (Text_Argv (Line));
       begin
          Assert (Par.Is_Success (Result), "029: " & Line & " parses");
          declare
@@ -815,9 +815,9 @@ package body Aclida_Optional_Value_Tests is
    procedure Test_Parser_Absent_Empty_Bare_Distinct (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.46 llr_8_parse.48
       pragma Unreferenced (T);
-      Absent : constant Par.Parse_Result := Parse_Argv (Argv ("--verbose"));
-      Empty  : constant Par.Parse_Result := Parse_Argv (Argv ("--color="));
-      Bare   : constant Par.Parse_Result := Parse_Argv (Argv ("--color"));
+      Absent : constant Par.Parse_Result := Parse_Argv (Text_Argv ("--verbose"));
+      Empty  : constant Par.Parse_Result := Parse_Argv (Text_Argv ("--color="));
+      Bare   : constant Par.Parse_Result := Parse_Argv (Text_Argv ("--color"));
    begin
       Assert (Par.Is_Success (Absent), "absent: --verbose parses");
       Assert (Par.Is_Success (Empty), "empty: --color= parses");
@@ -835,7 +835,7 @@ package body Aclida_Optional_Value_Tests is
 
       --  Separate empty element after a required-value option (statement 48).
       declare
-         Name_Argv : Str_Vec.Vector := Argv ("--name");
+         Name_Argv : Str_Vec.Vector := Text_Argv ("--name");
       begin
          Str_Vec.Append (Name_Argv, "");
          declare
@@ -859,7 +859,7 @@ package body Aclida_Optional_Value_Tests is
 
       --  Separate empty element after the bare optional-value --color (029).
       declare
-         Color_Argv : Str_Vec.Vector := Argv ("--color");
+         Color_Argv : Str_Vec.Vector := Text_Argv ("--color");
       begin
          Str_Vec.Append (Color_Argv, "");
          declare
@@ -880,8 +880,8 @@ package body Aclida_Optional_Value_Tests is
    procedure Test_Parser_Short_Cluster (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.45 llr_8_parse.46
       pragma Unreferenced (T);
-      Bare     : constant Par.Parse_Result := Parse_Argv (Argv ("-vc never"));
-      Attached : constant Par.Parse_Result := Parse_Argv (Argv ("-cv"));
+      Bare     : constant Par.Parse_Result := Parse_Argv (Text_Argv ("-vc never"));
+      Attached : constant Par.Parse_Result := Parse_Argv (Text_Argv ("-cv"));
    begin
       Assert (Par.Is_Success (Bare), "029-AC5: -vc never parses");
       Assert (Bare.Tree.Flag_Count = 1, "029-AC5: -v is a flag");
@@ -907,7 +907,7 @@ package body Aclida_Optional_Value_Tests is
       pragma Unreferenced (T);
       Eacute  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
       Decoded : constant UTF_8_Decode_Result := From_UTF_8 (String'("-") & Eacute);
-      V       : Str_Vec.Vector := Argv ("--color");
+      V       : Str_Vec.Vector := Text_Argv ("--color");
    begin
       Assert (Is_Ok (Decoded), "test fixture UTF-8 must decode");
       Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Get_Value (Decoded))));

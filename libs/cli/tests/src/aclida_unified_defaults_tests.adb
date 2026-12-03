@@ -179,11 +179,11 @@ package body Aclida_Unified_Defaults_Tests is
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Completion"));
       Opt  : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => To_String_Type ("many"), Description => To_String_Type ("Many"));
-      Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- --many");
+      Argv : Occ.Native.Vector := Occ.Argv ("__complete -- --many");
    begin
       Arg.Set_Completion_Provider (Opt.all, Many_Candidates'Access);
       Root.Add_Option (App, Opt);
-      Occ.Str_Vec.Append (Argv, "");
+      Occ.Native.Append (Argv, "");
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Argv);
       begin

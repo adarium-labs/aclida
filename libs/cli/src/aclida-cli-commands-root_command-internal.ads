@@ -37,6 +37,8 @@
 --  SPARK Status: Not applicable (SPARK_Mode => Off)
 
 with Aclida.CLI.Command;
+with Aclida.CLI.Native_Vectors;
+with Aclida.Terminal;
 
 package Aclida.CLI.Commands.Root_Command.Internal
   with SPARK_Mode => Off
@@ -47,5 +49,23 @@ is
    --  @param Root     The root command whose registry is read
    --  @param Registry Destination, typically a heap-resident record component
    procedure Copy_Registry (Root : Root_Command_Access; Registry : out Aclida.CLI.Command.Command_Registry);
+
+   --  The injected-sink Run with the ingress length limit as a parameter, for the
+   --  tests of the oversized-argument rejection: the public overloads pass
+   --  Aclida.CLI.Ingress.Argv_Limit, a test passes a small limit, so the real
+   --  rejection is driven end to end with a few octets.
+   --
+   --  @param Root_Cmd The root command
+   --  @param Argv     User tokens, as native octets
+   --  @param Limit    The longest accepted element, in octets
+   --  @param Stdout   Sink receiving the standard-output channel
+   --  @param Stderr   Sink receiving the standard-error channel
+   --  @return Exit code
+   function Run_With_Limit
+     (Root_Cmd : Root_Command_Access;
+      Argv     : Aclida.CLI.Native_Vectors.Vector;
+      Limit    : Natural;
+      Stdout   : aliased in out Aclida.Terminal.Terminal;
+      Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code;
 
 end Aclida.CLI.Commands.Root_Command.Internal;

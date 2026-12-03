@@ -14,6 +14,7 @@
 --    hidden flag default, root-only environments, command category).
 --  See package spec for the coverage map.
 
+with Aclida.CLI.Native_Vectors;
 with Aclida_Registry_Test_Support;
 with Ada.Assertions;
 with Ada.Exceptions;
@@ -39,7 +40,6 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Strings;
-with Aclida.Containers.String_Vectors;
 with Aclida.Errors;
 with Aclida_Integration_Support;
 
@@ -78,7 +78,6 @@ package body Aclida_Command_Serialization_Tests is
    package Builder renames Aclida.CLI.Help.Builder;
    package Renderer renames Aclida.CLI.Help.Renderer;
    package Par renames Aclida.CLI.Parsing.Parser;
-   package Str_Vec renames Aclida.Containers.String_Vectors;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    use type Root.Exit_Code;
@@ -243,15 +242,15 @@ package body Aclida_Command_Serialization_Tests is
    end Comp_Has_Item;
 
    --  Helper: build an argv vector from user tokens (no program-name slot).
-   function Make_Argv (T1 : String; T2 : String := ""; T3 : String := "") return Str_Vec.Vector is
-      V : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
+   function Make_Argv (T1 : String; T2 : String := ""; T3 : String := "") return Aclida.CLI.Native_Vectors.Vector is
+      V : Aclida.CLI.Native_Vectors.Vector;
    begin
-      Str_Vec.Append (V, T1);
+      Aclida.CLI.Native_Vectors.Append (V, T1);
       if T2 /= "" then
-         Str_Vec.Append (V, T2);
+         Aclida.CLI.Native_Vectors.Append (V, T2);
       end if;
       if T3 /= "" then
-         Str_Vec.Append (V, T3);
+         Aclida.CLI.Native_Vectors.Append (V, T3);
       end if;
       return V;
    end Make_Argv;

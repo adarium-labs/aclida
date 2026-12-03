@@ -42,7 +42,7 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Conversion_Probe;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
-with Aclida.Containers.String_Vectors;
+with Aclida.CLI.Native_Vectors;
 with Aclida.Terminal;
 with Conversion_Seam_Support;
 with String_Types; use String_Types;
@@ -54,7 +54,6 @@ procedure Conversion_Seam_Gates is
    package Probe renames Aclida.CLI.Conversion_Probe;
    package Diag renames Aclida.CLI.Diagnostics;
    package Render renames Aclida.CLI.Diagnostics.Rendering;
-   package SV renames Aclida.Containers.String_Vectors;
    package Term renames Aclida.Terminal;
    package Str renames Conversion_Seam_Support.String_Args;
    use Ada.Strings.Unbounded;
@@ -186,14 +185,14 @@ procedure Conversion_Seam_Gates is
    --  Runs App on Words (one argv element each), reads the probe per call
    --  site and prints the sites when Show_Sites is set.
    function Run (Label : String; Words : Word_List; Show_Sites : Boolean) return Measure is
-      Argv     : SV.Vector := SV.Empty_Vector (8);
+      Argv     : Aclida.CLI.Native_Vectors.Vector;
       Argv_CP  : Long_Long_Integer := 0;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Result   : Measure;
    begin
       for Word of Words loop
-         SV.Append_String (Argv, To_String_Type (To_String (Word)));
+         Aclida.CLI.Native_Vectors.Append (Argv, To_String (Word));
          Argv_CP := Argv_CP + Long_Long_Integer (Ada.Strings.Unbounded.Length (Word));
       end loop;
       Probe.Reset;

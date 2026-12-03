@@ -5,7 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Aclida.UTF_8.Substitution;
+with Aclida.CLI.Native_Vectors;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -218,10 +218,10 @@ package body Aclida_Value_State_Tests is
    end Assert_Context_Bare;
 
    --  The argument vector of a line, plus one explicit empty argument at the end.
-   function Argv_With_Empty (Line : String) return Str_Vec.Vector is
-      V : Str_Vec.Vector := Argv (Line);
+   function Argv_With_Empty (Line : String) return Aclida.CLI.Native_Vectors.Vector is
+      V : Aclida.CLI.Native_Vectors.Vector := Argv (Line);
    begin
-      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (("")));
+      Aclida.CLI.Native_Vectors.Append (V, "");
       return V;
    end Argv_With_Empty;
 
@@ -787,7 +787,7 @@ package body Aclida_Value_State_Tests is
       Pos   : constant Args.Argument_Access := New_Pos ("file");
       Many  : constant Args.Argument_Access := New_Variadic_Pos ("files");
       App2  : constant Root.Root_Command_Access := New_App;
-      Argv2 : Str_Vec.Vector := Argv ("a");
+      Argv2 : Aclida.CLI.Native_Vectors.Vector := Argv ("a");
    begin
       Root.Set_Direct_Mode (App);
       Root.Add_Argument (App, Pos);
@@ -804,7 +804,7 @@ package body Aclida_Value_State_Tests is
 
       Root.Set_Direct_Mode (App2);
       Root.Add_Argument (App2, Many);
-      Str_Vec.Append (Argv2, Aclida.UTF_8.Substitution.To_Well_Formed (("")));
+      Aclida.CLI.Native_Vectors.Append (Argv2, "");
       Assert (Root.Run (App2, Argv2) = Root.Exit_Success, "row 15d: the run must succeed");
       Assert_Option (Many, VST.Given, VS.CLI, "row 15d: the first value decides");
    end Test_Row15_Positionals;

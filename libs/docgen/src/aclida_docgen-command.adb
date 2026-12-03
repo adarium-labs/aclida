@@ -202,7 +202,7 @@ is
       Strings.Set_Type_Validator (Current.No_Section, No_Section);
    end Set_Value_Checks;
 
-   procedure Run_Parse (Argv : Aclida.Containers.String_Vectors.Vector) is
+   procedure Run_Parse (Argv : Aclida.CLI.Native_Vectors.Vector) is
    begin
       Framework_Status := Root.Run (Current.App, Argv);
       Run_Dispatched := True;

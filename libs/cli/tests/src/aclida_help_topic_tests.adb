@@ -10,7 +10,7 @@
 --  See package spec for the coverage map and the expected RED/GREEN state
 --  of each suite under the phase-4 TDD plan (phase-6 bodies pending).
 
-with Aclida.UTF_8.Substitution;
+with Aclida.CLI.Native_Vectors;
 with Aclida_Registry_Test_Support;
 with Ada.Assertions;
 with Ada.Strings.Fixed;
@@ -27,7 +27,6 @@ with Aclida.CLI.Hooks;
 with Aclida.CLI.Context;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Engine;
-with Aclida.Containers.String_Vectors;
 
 package body Aclida_Help_Topic_Tests is
 
@@ -39,7 +38,6 @@ package body Aclida_Help_Topic_Tests is
    package Ctx renames Aclida.CLI.Context;
    package Comp renames Aclida.CLI.Completion;
    package Engine renames Aclida.CLI.Completion.Engine;
-   package Str_Vec renames Aclida.Containers.String_Vectors;
    package Args renames Aclida.CLI.Arguments;
 
    use type Cmd.Command_Mode;
@@ -89,15 +87,15 @@ package body Aclida_Help_Topic_Tests is
 
    --  Helper: build an argv vector from up to three user tokens
    --  (no program-name slot; trailing empty tokens are dropped).
-   function Make_Argv (T1 : String; T2 : String := ""; T3 : String := "") return Str_Vec.Vector is
-      V : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
+   function Make_Argv (T1 : String; T2 : String := ""; T3 : String := "") return Aclida.CLI.Native_Vectors.Vector is
+      V : Aclida.CLI.Native_Vectors.Vector;
    begin
-      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (T1));
+      Aclida.CLI.Native_Vectors.Append (V, T1);
       if T2 /= "" then
-         Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (T2));
+         Aclida.CLI.Native_Vectors.Append (V, T2);
       end if;
       if T3 /= "" then
-         Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (T3));
+         Aclida.CLI.Native_Vectors.Append (V, T3);
       end if;
       return V;
    end Make_Argv;

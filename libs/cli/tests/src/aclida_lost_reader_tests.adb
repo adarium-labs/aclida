@@ -14,7 +14,7 @@
 --  SIGPIPE disposition are restored even when an assertion fails: a failing
 --  test must not leave the suite writing into a broken pipe.
 
-with Aclida.UTF_8.Substitution;
+with Aclida.CLI.Native_Vectors;
 with Ada.Characters.Latin_1;
 with Ada.Finalization;
 with Ada.Text_IO;
@@ -31,7 +31,6 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.Containers.String_Vectors;
 with Aclida.Terminal;
 with Aclida.Terminal.Platform;
 with Aclida.Terminal.Platform.Test_Seam;
@@ -144,8 +143,7 @@ package body Aclida_Lost_Reader_Tests is
           (Name        => To_String_Type ("app"),
            Description => To_String_Type ("output probe"),
            Handler     => No_Op_Handler'Access);
-      Argv : Aclida.Containers.String_Vectors.Vector :=
-        Aclida.Containers.String_Vectors.Empty_Vector (Aclida.Containers.String_Vectors.Capacity_Range (1));
+      Argv : Aclida.CLI.Native_Vectors.Vector;
    begin
       if Failing_Finalize then
          Root.Register_Global_Hook (App, Aclida.CLI.Hooks.On_Finalize, Failing_Finalizer'Access, Priority => 10);
@@ -154,7 +152,7 @@ package body Aclida_Lost_Reader_Tests is
       Root.Set_Direct_Mode (App);
       --  `--version` is a built-in early exit that prints through the run's
       --  own stdout sink, which is also what the exit mapping inspects.
-      Aclida.Containers.String_Vectors.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (("--version")));
+      Aclida.CLI.Native_Vectors.Append (Argv, "--version");
       return Root.Run (App, Argv);
    end Run_Version;
 
@@ -695,12 +693,11 @@ package body Aclida_Lost_Reader_Tests is
       return App;
    end New_Probe_App;
 
-   function Argv_Of (Line : String) return Aclida.Containers.String_Vectors.Vector is
-      Argv : Aclida.Containers.String_Vectors.Vector :=
-        Aclida.Containers.String_Vectors.Empty_Vector (Aclida.Containers.String_Vectors.Capacity_Range (1));
+   function Argv_Of (Line : String) return Aclida.CLI.Native_Vectors.Vector is
+      Argv : Aclida.CLI.Native_Vectors.Vector;
    begin
       if Line'Length > 0 then
-         Aclida.Containers.String_Vectors.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ((Line)));
+         Aclida.CLI.Native_Vectors.Append (Argv, Line);
       end if;
       return Argv;
    end Argv_Of;

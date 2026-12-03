@@ -49,10 +49,10 @@ that level (inheritance included); otherwise they are unknown options.
 subtype Exit_Code is String_Types.Command_Line.Exit_Status;
 
 function Run (Root_Cmd : Root_Command_Access) return Exit_Code;
-function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.Containers.String_Vectors.Vector) return Exit_Code;
+function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.CLI.Native_Vectors.Vector) return Exit_Code;
 function Run
   (Root_Cmd : Root_Command_Access;
-   Argv     : Aclida.Containers.String_Vectors.Vector;
+   Argv     : Aclida.CLI.Native_Vectors.Vector;
    Stdout   : aliased in out Aclida.Terminal.Terminal;
    Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code;
 ```
@@ -62,6 +62,13 @@ function Run
   framework writes during the call (help, version, completion output,
   diagnostics) to the two sinks; open them with `Aclida.Terminal.Capture`.
   Output that a handler writes itself is not redirected.
+- `Argv` is an `Aclida.CLI.Native_Vectors.Vector`: each element holds the native
+  octets of one argument, with no UTF-8 requirement, as the operating system
+  hands them over. An explicit `Argv` goes through the same ingress as the
+  process command line: the text value of an argument has each ill-formed
+  sequence replaced by U+FFFD, and `Get_Raw_Value` returns the octets received.
+  An element longer than the ingress limit rejects the run before parsing, with
+  the usage exit code and the message `argument value exceeds the length limit`.
 - `Run` returns the exit status; it does not call
   `Ada.Command_Line.Set_Exit_Status`. The application does:
 

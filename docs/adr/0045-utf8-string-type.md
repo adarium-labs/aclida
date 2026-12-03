@@ -265,7 +265,9 @@ end Aclida.UTF_8_Storage;
     values for every argument (`clap/clap_builder/src/parser/matches/matched_arg.rs:20-21`). Per source:
     * argv: the raw value is the token's octets (for `--opt=value` and clusters, the octets of the value part);
     * environment variable: the value's octets (decision A5);
-    * a default, a value provider or an injected `Run (Root, Argv)` vector: the text that was supplied.
+    * a default or a value provider: the text that was supplied;
+    * an explicit `Run (Root, Argv)` vector: its elements are native octets (`Aclida.CLI.Native_Vectors.Vector`, A-U2-Q2),
+      read by the same ingress as the process argv, so the raw value is the octets received.
 
     The arena keeps a separate raw copy only when ingress replaced something; otherwise the raw value is the text.
     Aclida's own reads of `HOME` and `XDG_*` (completion install, `aclida-cli-completion-install.adb:146-196`) use the

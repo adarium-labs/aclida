@@ -11,6 +11,7 @@
 --    @relation(FUNC-SHELL-011-D) @relation(FUNC-SHELL-011-E)
 --    @relation(FUNC-SHELL-011-F) @relation(FUNC-SHELL-011-G)
 
+with Aclida.CLI.Native_Vectors;
 with Aclida.UTF_8.Substitution;
 with Ada.Strings.Fixed;
 with AUnit.Assertions;
@@ -925,25 +926,27 @@ package body Aclida_Shortcuts_Tests is
    --  Built-in shortcut tree once per root, provider last-wins (llr_20_shell.22).
    --  The checks go through the public Run with captured sinks.
 
-   function Line (A, B, C, D : String := "") return Vec.Vector is
-      V : Vec.Vector := Vec.Empty_Vector (4);
+   function Line (A, B, C, D : String := "") return Aclida.CLI.Native_Vectors.Vector is
+      V : Aclida.CLI.Native_Vectors.Vector;
    begin
       if A'Length > 0 then
-         Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+A)));
+         Aclida.CLI.Native_Vectors.Append (V, A);
       end if;
       if B'Length > 0 then
-         Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+B)));
+         Aclida.CLI.Native_Vectors.Append (V, B);
       end if;
       if C'Length > 0 then
-         Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+C)));
+         Aclida.CLI.Native_Vectors.Append (V, C);
       end if;
       if D'Length > 0 then
-         Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+D)));
+         Aclida.CLI.Native_Vectors.Append (V, D);
       end if;
       return V;
    end Line;
 
-   function Run_Out (App : Root.Root_Command_Access; Argv : Vec.Vector; Code : out Root.Exit_Code) return String is
+   function Run_Out
+     (App : Root.Root_Command_Access; Argv : Aclida.CLI.Native_Vectors.Vector; Code : out Root.Exit_Code) return String
+   is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
    begin

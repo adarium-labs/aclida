@@ -38,7 +38,7 @@
 --    current-run globals by design (single-threaded tool).
 --  SPARK Status: None — string-heavy tool crate; SPARK_Mode (Off).
 
-with Aclida.Containers.String_Vectors;
+with Aclida.CLI.Native_Vectors;
 with String_Types;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types.Constrained.Enumerations;
@@ -85,7 +85,7 @@ is
    --  Dispatches the synthetic argv (user tokens only, no program-name
    --  slot) through the framework's Run pipeline, exactly as the real
    --  argv path would.  Must be preceded by New_Run.
-   procedure Run_Parse (Argv : Aclida.Containers.String_Vectors.Vector);
+   procedure Run_Parse (Argv : Aclida.CLI.Native_Vectors.Vector);
 
    --  True when a parse run has been dispatched for the current run.
    function Has_Run return Boolean;

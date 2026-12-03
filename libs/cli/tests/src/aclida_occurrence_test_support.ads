@@ -43,6 +43,7 @@ with Aclida.CLI.Execution;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Containers.String_Vectors;
+with Aclida.CLI.Native_Vectors;
 
 package Aclida_Occurrence_Test_Support is
 
@@ -51,6 +52,7 @@ package Aclida_Occurrence_Test_Support is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Ctx renames Aclida.CLI.Context;
    package Str_Vec renames Aclida.Containers.String_Vectors;
+   package Native renames Aclida.CLI.Native_Vectors;
 
    --  Typed string option / argument factories used by every fixture.
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
@@ -162,8 +164,11 @@ package Aclida_Occurrence_Test_Support is
       Name      : String;
       Handler   : Aclida.CLI.Execution.Command_Handler := null) return Cmd.Command_Id;
 
-   --  Split a space-separated ASCII command line into user argv tokens.
-   function Argv (Line : String) return Str_Vec.Vector;
+   --  Split a space-separated command line into user argv tokens, as native octets.
+   function Argv (Line : String) return Native.Vector;
+
+   --  The same tokens as text, the input of the lexer and parser tests.
+   function Text_Argv (Line : String) return Str_Vec.Vector;
 
    --  A single-value (default arity) positional argument.
    function New_Pos (Name : String) return Args.Argument_Access;

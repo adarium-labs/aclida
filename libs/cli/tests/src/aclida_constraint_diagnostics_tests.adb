@@ -8,7 +8,6 @@
 --  Requirements Verification:
 --    @relation(FUNC-DIAG-007) @relation(FUNC-VAL-003)
 
-with Aclida.UTF_8.Substitution;
 with Ada.Strings.Fixed;
 
 with AUnit.Assertions; use AUnit.Assertions;
@@ -1729,15 +1728,15 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Target : constant Args.Flag_Access := Switch ("t");
       Flags  : array (1 .. Count) of Args.Flag_Access;
       Cond   : Cond_If.Condition_Interface_Ref;
-      Argv   : Integ.Str_Vec.Vector := Integ.Str_Vec.Empty_Vector (Integ.Str_Vec.Capacity_Range (Count + 2));
+      Argv   : Integ.Native.Vector;
    begin
       for I in 1 .. Count loop
          Flags (I) := Switch ("o" & Img (I));
          Root.Add_Flag (App, Flags (I));
-         Integ.Str_Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("--o" & Img (I)));
+         Integ.Native.Append (Argv, "--o" & Img (I));
       end loop;
       Root.Add_Flag (App, Target);
-      Integ.Str_Vec.Append (Argv, "--t");
+      Integ.Native.Append (Argv, "--t");
       Cond := Conds.Present (Args.To_Argument_Access (Flags (1)));
       for I in 2 .. Count loop
          Cond := Conds."and" (Cond, Conds.Present (Args.To_Argument_Access (Flags (I))));
@@ -2458,12 +2457,12 @@ package body Aclida_Constraint_Diagnostics_Tests is
 
    --  Three-token argv (String_Type tokens, so a UTF-8 value is decoded to
    --  the backend's real characters rather than mapped byte by byte).
-   function Argv (A, B, C : String_Type) return Integ.Str_Vec.Vector is
-      V : Integ.Str_Vec.Vector := Integ.Str_Vec.Empty_Vector (10);
+   function Argv (A, B, C : String_Type) return Integ.Native.Vector is
+      V : Integ.Native.Vector;
    begin
-      Integ.Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (A)));
-      Integ.Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (B)));
-      Integ.Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (C)));
+      Integ.Native.Append (V, To_UTF_8 (A));
+      Integ.Native.Append (V, To_UTF_8 (B));
+      Integ.Native.Append (V, To_UTF_8 (C));
       return V;
    end Argv;
 

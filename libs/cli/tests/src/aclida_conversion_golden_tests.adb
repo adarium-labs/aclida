@@ -6,7 +6,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Aclida.UTF_8.Substitution;
+with Aclida.CLI.Native_Vectors;
 with Ada.Characters.Latin_1;
 with Ada.Directories;
 with Ada.Environment_Variables;
@@ -26,7 +26,6 @@ with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Types.Constrained.Strings;
-with Aclida.Containers.String_Vectors;
 with Aclida.Terminal;
 with String_Types; use String_Types;
 with Termicap.Capabilities;
@@ -45,7 +44,6 @@ package body Aclida_Conversion_Golden_Tests is
    package Enc renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
    package Args renames Aclida.CLI.Arguments;
    package Root renames Aclida.CLI.Commands.Root_Command;
-   package SV renames Aclida.Containers.String_Vectors;
 
    --  The typed string factory of the root-run options (library level).
    package Typed is new Aclida.CLI.Types.Constrained.Strings;
@@ -417,19 +415,17 @@ package body Aclida_Conversion_Golden_Tests is
    GROESSE : constant WWS := "gr" & Cp (16#F6#) & Cp (16#DF#) & "e";   --  "größe"
 
    --  The argv words of Words (split on ' ').
-   function Argv_Of (Words : WWS) return SV.Vector is
-      Result : SV.Vector := SV.Empty_Vector (8);
+   function Argv_Of (Words : WWS) return Aclida.CLI.Native_Vectors.Vector is
+      Result : Aclida.CLI.Native_Vectors.Vector;
       Start  : Positive := Words'First;
    begin
       for K in Words'Range loop
          if Words (K) = ' ' then
-            SV.Append_String
-              (Result, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Str (Words (Start .. K - 1)))));
+            Aclida.CLI.Native_Vectors.Append (Result, To_UTF_8 (Str (Words (Start .. K - 1))));
             Start := K + 1;
          end if;
       end loop;
-      SV.Append_String
-        (Result, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Str (Words (Start .. Words'Last)))));
+      Aclida.CLI.Native_Vectors.Append (Result, To_UTF_8 (Str (Words (Start .. Words'Last))));
       return Result;
    end Argv_Of;
 

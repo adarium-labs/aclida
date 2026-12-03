@@ -23,12 +23,12 @@
 --  SPARK Status: Not Applicable (test code).
 
 with Aclida.CLI.Commands.Root_Command;
-with Aclida.Containers.String_Vectors;
+with Aclida.CLI.Native_Vectors;
 
 package Aclida_Integration_Support is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
-   package Str_Vec renames Aclida.Containers.String_Vectors;
+   package Native renames Aclida.CLI.Native_Vectors;
 
    LF : constant String := [1 => ASCII.LF];
 
@@ -45,7 +45,7 @@ package Aclida_Integration_Support is
 
    --  Run App against Argv through two Capture sinks opened with
    --  Color => Never (FUNC-CMD-022).
-   function Run_Captured (App : Root.Root_Command_Access; Argv : Str_Vec.Vector) return Captured_Run;
+   function Run_Captured (App : Root.Root_Command_Access; Argv : Native.Vector) return Captured_Run;
 
    --  Same, with a space-separated ASCII command line.
    function Run_Captured (App : Root.Root_Command_Access; Line : String) return Captured_Run;

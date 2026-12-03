@@ -10,7 +10,7 @@ context record.
 ```ada
 function Run
   (Root_Cmd : Root_Command_Access;
-   Argv     : Aclida.Containers.String_Vectors.Vector;
+   Argv     : Aclida.CLI.Native_Vectors.Vector;
    Stdout   : aliased in out Aclida.Terminal.Terminal;
    Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code;
 ```

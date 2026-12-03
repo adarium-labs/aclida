@@ -42,8 +42,8 @@ with Ada.Calendar.Formatting;
 
 with String_Types;
 
-with Aclida.Containers.String_Vectors;
-with Aclida.UTF_8.Substitution;
+with Aclida.CLI.Native_Vectors;
+with Aclida.UTF_8;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Types;
@@ -434,11 +434,7 @@ is
       --     own framework diagnostic; the tool exit contract is recreated
       --     below (0 ok / 1 usage / 2 invalid dump / 3 I-O).
       declare
-         --  Bounded vector: size it to argv (a real invocation easily exceeds
-         --  any small fixed capacity).
-         Marshal : Aclida.Containers.String_Vectors.Vector :=
-           Aclida.Containers.String_Vectors.Empty_Vector
-             (Aclida.Containers.String_Vectors.Capacity_Range (Natural'Max (1, Arguments'Length)));
+         Marshal : Aclida.CLI.Native_Vectors.Vector;
       begin
          --  argv bytes are UTF-8: decode them (To_String_Type would read
          --  them as Latin-1 on the wide backends and double-encode every
@@ -454,7 +450,7 @@ is
                        & Positive'Image (Index - Arguments'First + 1)
                        & " of the command line is not valid UTF-8");
                end if;
-               Aclida.Containers.String_Vectors.Append (Marshal, Aclida.UTF_8.Substitution.To_Well_Formed (Text));
+               Aclida.CLI.Native_Vectors.Append (Marshal, Text);
             end;
          end loop;
          Command.New_Run;
