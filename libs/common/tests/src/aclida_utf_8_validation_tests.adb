@@ -41,16 +41,10 @@ package body Aclida_UTF_8_Validation_Tests is
    --  Asserts that Validate (Input) fails with Expected_Error at Expected_Offset,
    --  and that Is_Well_Formed is False.
    procedure Check_Error
-     (Input           : String;
-      Expected_Error  : UTF_8_Decode_Error;
-      Expected_Offset : Integer;
-      Label           : String);
+     (Input : String; Expected_Error : UTF_8_Decode_Error; Expected_Offset : Integer; Label : String);
 
    procedure Check_Error
-     (Input           : String;
-      Expected_Error  : UTF_8_Decode_Error;
-      Expected_Offset : Integer;
-      Label           : String)
+     (Input : String; Expected_Error : UTF_8_Decode_Error; Expected_Offset : Integer; Label : String)
    is
       Result : constant Validation_Result := Validate (Input);
    begin

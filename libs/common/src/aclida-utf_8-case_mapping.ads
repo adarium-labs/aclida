@@ -49,10 +49,7 @@ is
    --  ill-formed) and the number of bytes consumed (1 when ill-formed, to
    --  resynchronise on the next byte).
    function Decode (Buf : String; Start : Positive) return Decoded
-   with
-     Global => null,
-     Pre    => Start in Buf'Range,
-     Post   => Decode'Result.Step <= Buf'Last - Start + 1;
+   with Global => null, Pre => Start in Buf'Range, Post => Decode'Result.Step <= Buf'Last - Start + 1;
 
    --  The bytes of the sequence are exactly the UTF-8 of its code point.
    function Is_Canonical (Buf : String; Start : Positive) return Boolean
@@ -69,24 +66,17 @@ is
    --  Last index of the maximal run of canonical sequences that starts at I, or
    --  I - 1 when the sequence at I is not canonical.
    function Run_Last (S : String; I : Positive) return Natural
-   with
-     Global => null,
-     Pre    => I in S'Range,
-     Post   => Run_Last'Result in I - 1 .. S'Last;
+   with Global => null, Pre => I in S'Range, Post => Run_Last'Result in I - 1 .. S'Last;
 
    --  Bytes of the sequence at I (copied unchanged when it is not canonical).
    function Raw_Step (S : String; I : Positive) return Positive
    is (Decode (S, I).Step)
-   with
-     Pre  => I in S'Range,
-     Post => Raw_Step'Result <= S'Last - I + 1;
+   with Pre => I in S'Range, Post => Raw_Step'Result <= S'Last - I + 1;
 
    --  Last index of the piece that starts at I.
    function Piece_Last (S : String; I : Positive) return Positive
    is (if Run_Last (S, I) >= I then Run_Last (S, I) else I + (Raw_Step (S, I) - 1))
-   with
-     Pre  => I in S'Range,
-     Post => Piece_Last'Result in I .. S'Last;
+   with Pre => I in S'Range, Post => Piece_Last'Result in I .. S'Last;
 
    --  The code points of the sequences of Run, in order, each decoded by
    --  Decode. On a run of canonical sequences (Run_Last) it is their exact
@@ -94,19 +84,14 @@ is
    --  replacement decoder of the anystrings source: a canonical run has no
    --  ill-formed sequence, so the U+FFFD policy never applies to it.
    function Decode_Run (Run : String) return Wide_Wide_String
-   with
-     Global => null,
-     Post   => Decode_Run'Result'Length <= Run'Length;
+   with Global => null, Post => Decode_Run'Result'Length <= Run'Length;
 
    --  Bytes of the piece that starts at I after the mapping.
    function Piece_Size (S : String; I : Positive; Upper : Boolean) return Long_Long_Integer
    is (if Run_Last (S, I) >= I
-       then Aclida.UTF_8.Simple_Case.Mapped_UTF_8_Bytes
-              (Decode_Run (S (I .. Run_Last (S, I))), Upper)
+       then Aclida.UTF_8.Simple_Case.Mapped_UTF_8_Bytes (Decode_Run (S (I .. Run_Last (S, I))), Upper)
        else Long_Long_Integer (Raw_Step (S, I)))
-   with
-     Pre  => I in S'Range,
-     Post => Piece_Size'Result in 0 .. 12 * Long_Long_Integer (Piece_Last (S, I) - I + 1);
+   with Pre => I in S'Range, Post => Piece_Size'Result in 0 .. 12 * Long_Long_Integer (Piece_Last (S, I) - I + 1);
 
    --  Bytes of the pieces from the one that starts at I to the end of S.
    function Rest_Size (S : String; I : Positive; Upper : Boolean) return Long_Long_Integer
@@ -135,16 +120,12 @@ is
    with
      Global => null,
      Pre    => Case_Length (S, Upper) <= Long_Long_Integer (Natural'Last),
-     Post   =>
-       Case_Map'Result'First = 1
-       and then Long_Long_Integer (Case_Map'Result'Length) = Case_Length (S, Upper);
+     Post   => Case_Map'Result'First = 1 and then Long_Long_Integer (Case_Map'Result'Length) = Case_Length (S, Upper);
 
    --  S with every canonical sequence replaced by its simple lower-case form
    --  when that form has the same byte length; other bytes are copied. The
    --  result has the bounds and the length of S.
    function Simple_Lower (S : String) return String
-   with
-     Global => null,
-     Post   => Simple_Lower'Result'First = S'First and then Simple_Lower'Result'Length = S'Length;
+   with Global => null, Post => Simple_Lower'Result'First = S'First and then Simple_Lower'Result'Length = S'Length;
 
 end Aclida.UTF_8.Case_Mapping;

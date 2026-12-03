@@ -23,3 +23,9 @@ fi
 
 (cd "$root/tools/ucd" && alr -q build)
 "$root/tools/ucd/bin/ucd_generator" "$data" "$root/libs/common/src"
+
+# The generated files are formatted like the other sources (tools/format_code.sh: the same
+# gnatformat options, run through the Alire toolchain of libs/cli).
+formatter="${GNATFORMAT:-$(command -v gnatformat 2>/dev/null || echo "$HOME/.alire/bin/gnatformat")}"
+generated=("$root/libs/common/src/aclida-utf_8-ucd_case_tables.ads" "$root/libs/common/src/aclida-utf_8-ucd_case_tables.adb")
+(cd "$root/libs/cli" && alr exec -- "$formatter" --no-project -w 120 --charset utf-8 "${generated[@]}")

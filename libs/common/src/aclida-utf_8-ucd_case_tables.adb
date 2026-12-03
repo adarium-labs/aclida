@@ -34,8 +34,7 @@ is
    --  Tables, sorted by code point (checked by the generator).
 
    Simple_Lower_Table : constant Pair_Table :=
-     [
-      (16#0041#, 16#0061#),
+     [(16#0041#, 16#0061#),
       (16#0042#, 16#0062#),
       (16#0043#, 16#0063#),
       (16#0044#, 16#0064#),
@@ -1542,12 +1541,10 @@ is
       (16#1E91E#, 16#1E940#),
       (16#1E91F#, 16#1E941#),
       (16#1E920#, 16#1E942#),
-      (16#1E921#, 16#1E943#)
-     ];
+      (16#1E921#, 16#1E943#)];
 
    Simple_Upper_Table : constant Pair_Table :=
-     [
-      (16#0061#, 16#0041#),
+     [(16#0061#, 16#0041#),
       (16#0062#, 16#0042#),
       (16#0063#, 16#0043#),
       (16#0064#, 16#0044#),
@@ -3071,12 +3068,10 @@ is
       (16#1E940#, 16#1E91E#),
       (16#1E941#, 16#1E91F#),
       (16#1E942#, 16#1E920#),
-      (16#1E943#, 16#1E921#)
-     ];
+      (16#1E943#, 16#1E921#)];
 
    Special_Lower_Table : constant Special_Table :=
-     [
-      (Source => 16#00DF#, Count => 1, Target => [16#00DF#, 16#0000#, 16#0000#]),
+     [(Source => 16#00DF#, Count => 1, Target => [16#00DF#, 16#0000#, 16#0000#]),
       (Source => 16#0130#, Count => 2, Target => [16#0069#, 16#0307#, 16#0000#]),
       (Source => 16#0149#, Count => 1, Target => [16#0149#, 16#0000#, 16#0000#]),
       (Source => 16#01F0#, Count => 1, Target => [16#01F0#, 16#0000#, 16#0000#]),
@@ -3179,12 +3174,10 @@ is
       (Source => 16#FB15#, Count => 1, Target => [16#FB15#, 16#0000#, 16#0000#]),
       (Source => 16#FB16#, Count => 1, Target => [16#FB16#, 16#0000#, 16#0000#]),
       (Source => 16#FB17#, Count => 1, Target => [16#FB17#, 16#0000#, 16#0000#]),
-      (Source => 16#1DF95#, Count => 1, Target => [16#1DF95#, 16#0000#, 16#0000#])
-     ];
+      (Source => 16#1DF95#, Count => 1, Target => [16#1DF95#, 16#0000#, 16#0000#])];
 
    Special_Upper_Table : constant Special_Table :=
-     [
-      (Source => 16#00DF#, Count => 2, Target => [16#0053#, 16#0053#, 16#0000#]),
+     [(Source => 16#00DF#, Count => 2, Target => [16#0053#, 16#0053#, 16#0000#]),
       (Source => 16#0130#, Count => 1, Target => [16#0130#, 16#0000#, 16#0000#]),
       (Source => 16#0149#, Count => 2, Target => [16#02BC#, 16#004E#, 16#0000#]),
       (Source => 16#01F0#, Count => 2, Target => [16#004A#, 16#030C#, 16#0000#]),
@@ -3287,12 +3280,10 @@ is
       (Source => 16#FB15#, Count => 2, Target => [16#0544#, 16#053B#, 16#0000#]),
       (Source => 16#FB16#, Count => 2, Target => [16#054E#, 16#0546#, 16#0000#]),
       (Source => 16#FB17#, Count => 2, Target => [16#0544#, 16#053D#, 16#0000#]),
-      (Source => 16#1DF95#, Count => 2, Target => [16#0053#, 16#0053#, 16#0000#])
-     ];
+      (Source => 16#1DF95#, Count => 2, Target => [16#0053#, 16#0053#, 16#0000#])];
 
    Cased_Table : constant Span_Table :=
-     [
-      (First => 16#0041#, Last => 16#005A#),
+     [(First => 16#0041#, Last => 16#005A#),
       (First => 16#0061#, Last => 16#007A#),
       (First => 16#00AA#, Last => 16#00AA#),
       (First => 16#00B5#, Last => 16#00B5#),
@@ -3471,12 +3462,10 @@ is
       (First => 16#1E900#, Last => 16#1E943#),
       (First => 16#1F130#, Last => 16#1F149#),
       (First => 16#1F150#, Last => 16#1F169#),
-      (First => 16#1F170#, Last => 16#1F189#)
-     ];
+      (First => 16#1F170#, Last => 16#1F189#)];
 
    Case_Ignorable_Table : constant Span_Table :=
-     [
-      (First => 16#0027#, Last => 16#0027#),
+     [(First => 16#0027#, Last => 16#0027#),
       (First => 16#002E#, Last => 16#002E#),
       (First => 16#003A#, Last => 16#003A#),
       (First => 16#005E#, Last => 16#005E#),
@@ -3999,15 +3988,14 @@ is
       (First => 16#1F3FB#, Last => 16#1F3FF#),
       (First => 16#E0001#, Last => 16#E0001#),
       (First => 16#E0020#, Last => 16#E007F#),
-      (First => 16#E0100#, Last => 16#E01EF#)
-     ];
+      (First => 16#E0100#, Last => 16#E01EF#)];
 
    --  Index of the entry for C in T (binary search), or 0 when absent.
    function Find_Pair (T : Pair_Table; C : Code_Point) return Natural
-   with Global => null,
-        Pre  => T'First = 1 and then T'Length >= 1 and then T'Last < Natural'Last,
-        Post => Find_Pair'Result = 0
-                or else (Find_Pair'Result in T'Range and then T (Find_Pair'Result).Source = C)
+   with
+     Global => null,
+     Pre    => T'First = 1 and then T'Length >= 1 and then T'Last < Natural'Last,
+     Post   => Find_Pair'Result = 0 or else (Find_Pair'Result in T'Range and then T (Find_Pair'Result).Source = C)
    is
       Low  : Natural := T'First;
       High : Natural := T'Last + 1;
@@ -4029,10 +4017,11 @@ is
    end Find_Pair;
 
    function Find_Special (T : Special_Table; C : Code_Point) return Natural
-   with Global => null,
-        Pre  => T'First = 1 and then T'Length >= 1 and then T'Last < Natural'Last,
-        Post => Find_Special'Result = 0
-                or else (Find_Special'Result in T'Range and then T (Find_Special'Result).Source = C)
+   with
+     Global => null,
+     Pre    => T'First = 1 and then T'Length >= 1 and then T'Last < Natural'Last,
+     Post   =>
+       Find_Special'Result = 0 or else (Find_Special'Result in T'Range and then T (Find_Special'Result).Source = C)
    is
       Low  : Natural := T'First;
       High : Natural := T'Last + 1;
@@ -4055,8 +4044,7 @@ is
 
    --  True when C lies in one of the ranges of T (binary search on First).
    function In_Spans (T : Span_Table; C : Code_Point) return Boolean
-   with Global => null,
-        Pre => T'First = 1 and then T'Length >= 1 and then T'Last < Natural'Last
+   with Global => null, Pre => T'First = 1 and then T'Length >= 1 and then T'Last < Natural'Last
    is
       Low  : Natural := T'First;
       High : Natural := T'Last + 1;
@@ -4121,10 +4109,10 @@ is
       end if;
    end Full_Upper;
 
-   function Is_Cased (C : Code_Point) return Boolean is
-     (In_Spans (Cased_Table, C));
+   function Is_Cased (C : Code_Point) return Boolean
+   is (In_Spans (Cased_Table, C));
 
-   function Is_Case_Ignorable (C : Code_Point) return Boolean is
-     (In_Spans (Case_Ignorable_Table, C));
+   function Is_Case_Ignorable (C : Code_Point) return Boolean
+   is (In_Spans (Case_Ignorable_Table, C));
 
 end Aclida.UTF_8.UCD_Case_Tables;

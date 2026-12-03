@@ -8,8 +8,9 @@
 package body Aclida.UTF_8.Case_Mapping
   with SPARK_Mode
 is
-   pragma Assertion_Policy
-     (Ghost => Ignore, Post => Ignore, Loop_Invariant => Ignore, Assert => Ignore, Loop_Variant => Ignore);
+   pragma
+     Assertion_Policy
+       (Ghost => Ignore, Post => Ignore, Loop_Invariant => Ignore, Assert => Ignore, Loop_Variant => Ignore);
 
    --  Decode the sequence starting at Buf (Start), RFC 3629:
    --    1 byte   0xxxxxxx
@@ -46,7 +47,8 @@ is
         and then Is_Cont (Buf (Start + 2))
       then
          Code_Point :=
-           (Lead mod 16) * 4_096
+           (Lead mod 16)
+           * 4_096
            + (Character'Pos (Buf (Start + 1)) mod 64) * 64
            + (Character'Pos (Buf (Start + 2)) mod 64);
          Step := 3;
@@ -66,7 +68,8 @@ is
         and then Is_Cont (Buf (Start + 3))
       then
          Code_Point :=
-           (Lead mod 8) * 262_144
+           (Lead mod 8)
+           * 262_144
            + (Character'Pos (Buf (Start + 1)) mod 64) * 4_096
            + (Character'Pos (Buf (Start + 2)) mod 64) * 64
            + (Character'Pos (Buf (Start + 3)) mod 64);
@@ -86,10 +89,7 @@ is
 
    --  Number of sequences of Run, which is not empty.
    function Sequence_Count (Run : String) return Positive
-   with
-     Global => null,
-     Pre    => Run'Length > 0,
-     Post   => Sequence_Count'Result <= Run'Length;
+   with Global => null, Pre => Run'Length > 0, Post => Sequence_Count'Result <= Run'Length;
 
    function Sequence_Count (Run : String) return Positive is
       Count : Positive := 1;
@@ -121,7 +121,7 @@ is
             pragma Loop_Invariant (Pos < Count);
             pragma Loop_Invariant (Start in Run'Range);
             pragma Loop_Variant (Increases => Start);
-            D   := Decode (Run, Start);
+            D := Decode (Run, Start);
             Pos := Pos + 1;
             Result (Pos) := Wide_Wide_Character'Val (D.Code_Point);
             exit when Start + (D.Step - 1) = Run'Last;
@@ -160,7 +160,7 @@ is
          pragma Loop_Invariant (I in S'Range);
          pragma Loop_Variant (Increases => I);
          pragma Loop_Invariant (Total + Rest_Size (S, I, Upper) = Rest_Size (S, S'First, Upper));
-         Last  := Piece_Last (S, I);
+         Last := Piece_Last (S, I);
          Total := Total + Piece_Size (S, I, Upper);
          exit when Last = S'Last;
          I := Last + 1;
@@ -199,7 +199,7 @@ is
                   Step : constant Positive := Raw_Step (S, I);
                begin
                   Result (Pos + 1 .. Pos + Step) := S (I .. I + (Step - 1));
-                  Pos  := Pos + Step;
+                  Pos := Pos + Step;
                   Last := I + (Step - 1);
                end;
             end if;

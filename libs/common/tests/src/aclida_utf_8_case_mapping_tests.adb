@@ -102,9 +102,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    procedure Expect_Map (Input : String; Expected : String; Upper : Boolean; Label : String) is
       Result : constant String := Case_Map (Input, Upper);
    begin
-      Assert
-        (Result = Expected,
-         Label & ": got [" & Hex (Result) & "], expected [" & Hex (Expected) & "]");
+      Assert (Result = Expected, Label & ": got [" & Hex (Result) & "], expected [" & Hex (Expected) & "]");
       Assert (Long_Long_Integer (Result'Length) = Case_Length (Input, Upper), Label & ": Case_Length disagrees");
    end Expect_Map;
 
@@ -240,10 +238,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
          Label => "before space");
       --  Medial: followed by a cased letter, so U+03C3.
       Expect_Map
-        (Text ([16#391#, 16#3A3#, 16#391#]),
-         Text ([16#3B1#, 16#3C3#, 16#3B1#]),
-         Upper => False,
-         Label => "medial");
+        (Text ([16#391#, 16#3A3#, 16#391#]), Text ([16#3B1#, 16#3C3#, 16#3B1#]), Upper => False, Label => "medial");
       --  Isolated: no cased letter before it, so U+03C3.
       Expect_Map (Text ([1 => 16#3A3#]), Text ([1 => 16#3C3#]), Upper => False, Label => "isolated");
    end Test_Final_Sigma;
@@ -271,10 +266,16 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    begin
       --  C1 81 is an overlong U+0041: it is not mapped to a.
       Expect_Map (Octets ([16#C1#, 16#81#]), Octets ([16#C1#, 16#81#]), Upper => False, Label => "overlong C1 81");
-      Expect_Map (Octets ([16#ED#, 16#A0#, 16#80#]), Octets ([16#ED#, 16#A0#, 16#80#]), Upper => True,
-                  Label => "surrogate U+D800");
-      Expect_Map (Octets ([16#F4#, 16#90#, 16#80#, 16#80#]), Octets ([16#F4#, 16#90#, 16#80#, 16#80#]),
-                  Upper => False, Label => "U+110000");
+      Expect_Map
+        (Octets ([16#ED#, 16#A0#, 16#80#]),
+         Octets ([16#ED#, 16#A0#, 16#80#]),
+         Upper => True,
+         Label => "surrogate U+D800");
+      Expect_Map
+        (Octets ([16#F4#, 16#90#, 16#80#, 16#80#]),
+         Octets ([16#F4#, 16#90#, 16#80#, 16#80#]),
+         Upper => False,
+         Label => "U+110000");
    end Test_Overlong_Surrogate_Out_Of_Range_Kept;
 
    procedure Test_Mapped_In_Unicode_18_0 (T : in out AUnit.Test_Cases.Test_Case'Class) is

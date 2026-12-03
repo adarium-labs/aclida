@@ -16,6 +16,7 @@
 --  Root locale only: the language-specific SpecialCasing conditions are not
 --  included. Lookups are total and never raise; a code point without a
 --  mapping maps to itself.
+
 package Aclida.UTF_8.UCD_Case_Tables
   with SPARK_Mode
 is

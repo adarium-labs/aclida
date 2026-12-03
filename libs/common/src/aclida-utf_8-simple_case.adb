@@ -10,8 +10,9 @@ with Aclida.UTF_8.UCD_Case_Tables;
 package body Aclida.UTF_8.Simple_Case
   with SPARK_Mode
 is
-   pragma Assertion_Policy
-     (Ghost => Ignore, Post => Ignore, Loop_Invariant => Ignore, Assert => Ignore, Loop_Variant => Ignore);
+   pragma
+     Assertion_Policy
+       (Ghost => Ignore, Post => Ignore, Loop_Invariant => Ignore, Assert => Ignore, Loop_Variant => Ignore);
 
    function Code (C : Wide_Wide_Character) return Natural
    is (Wide_Wide_Character'Pos (C));
@@ -50,9 +51,7 @@ is
    --  K < Run'Last, and the scan backward only steps while J >= Run'First (so
    --  J - 1 >= 0). A sigma at Index = Natural'Last has no following character
    --  and takes the "end of run" answer.
-   function Final_Sigma (Run : Wide_Wide_String; Index : Positive) return Boolean
-   with Pre => Index in Run'Range
-   is
+   function Final_Sigma (Run : Wide_Wide_String; Index : Positive) return Boolean with Pre => Index in Run'Range is
       Before : Boolean := False;
       J      : Natural := Index - 1;
       K      : Positive := Index;
@@ -133,8 +132,7 @@ is
          begin
             Total := Total + Long_Long_Integer (Partial_Size (M, M.Count, Kind));
          end;
-         pragma Assert
-           (Total = Prefix_Size (Run, Upper, Kind, I));
+         pragma Assert (Total = Prefix_Size (Run, Upper, Kind, I));
       end loop;
       return Total;
    end Mapped_Size;
@@ -150,12 +148,14 @@ is
             M : constant Mapping := Map_At (Run, I, Upper);
          begin
             Lemma_Prefix_Monotone (Run, Upper, Code_Points, I, Run'Last);
-            pragma Assert
-              (Prefix_Size (Run, Upper, Code_Points, I)
-               = Prefix_Size (Run, Upper, Code_Points, I - 1) + Long_Long_Integer (M.Count));
+            pragma
+              Assert
+                (Prefix_Size (Run, Upper, Code_Points, I)
+                   = Prefix_Size (Run, Upper, Code_Points, I - 1) + Long_Long_Integer (M.Count));
             for K in 1 .. M.Count loop
-               pragma Loop_Invariant
-                 (Long_Long_Integer (Pos) = Prefix_Size (Run, Upper, Code_Points, I - 1) + Long_Long_Integer (K - 1));
+               pragma
+                 Loop_Invariant
+                   (Long_Long_Integer (Pos) = Prefix_Size (Run, Upper, Code_Points, I - 1) + Long_Long_Integer (K - 1));
                Pos := Pos + 1;
                Buf (Pos) := M.Chars (K);
             end loop;
@@ -175,15 +175,17 @@ is
             M : constant Mapping := Map_At (Run, I, Upper);
          begin
             Lemma_Prefix_Monotone (Run, Upper, UTF_16_Units, I, Run'Last);
-            pragma Assert
-              (Prefix_Size (Run, Upper, UTF_16_Units, I)
-               = Prefix_Size (Run, Upper, UTF_16_Units, I - 1)
-                 + Long_Long_Integer (Partial_Size (M, M.Count, UTF_16_Units)));
+            pragma
+              Assert
+                (Prefix_Size (Run, Upper, UTF_16_Units, I)
+                   = Prefix_Size (Run, Upper, UTF_16_Units, I - 1)
+                     + Long_Long_Integer (Partial_Size (M, M.Count, UTF_16_Units)));
             for K in 1 .. M.Count loop
-               pragma Loop_Invariant
-                 (Long_Long_Integer (Pos)
-                  = Prefix_Size (Run, Upper, UTF_16_Units, I - 1)
-                    + Long_Long_Integer (Partial_Size (M, K - 1, UTF_16_Units)));
+               pragma
+                 Loop_Invariant
+                   (Long_Long_Integer (Pos)
+                      = Prefix_Size (Run, Upper, UTF_16_Units, I - 1)
+                        + Long_Long_Integer (Partial_Size (M, K - 1, UTF_16_Units)));
                declare
                   P : constant Natural := Code (M.Chars (K));
                begin
@@ -245,30 +247,32 @@ is
       end loop;
    end Put_UTF_8;
 
-   procedure Put_Mapped_UTF_8
-     (Run : Wide_Wide_String; Upper : Boolean; Buf : in out String; Pos : in out Natural)
-   is
-      Start : constant Natural := Pos with Ghost;
+   procedure Put_Mapped_UTF_8 (Run : Wide_Wide_String; Upper : Boolean; Buf : in out String; Pos : in out Natural) is
+      Start : constant Natural := Pos
+      with Ghost;
    begin
       for I in Run'Range loop
          pragma Loop_Invariant (Buf'First = 1);
-         pragma Loop_Invariant
-           (Long_Long_Integer (Pos) = Long_Long_Integer (Start) + Prefix_Size (Run, Upper, UTF_8_Bytes, I - 1));
+         pragma
+           Loop_Invariant
+             (Long_Long_Integer (Pos) = Long_Long_Integer (Start) + Prefix_Size (Run, Upper, UTF_8_Bytes, I - 1));
          declare
             M : constant Mapping := Map_At (Run, I, Upper);
          begin
             Lemma_Prefix_Monotone (Run, Upper, UTF_8_Bytes, I, Run'Last);
-            pragma Assert
-              (Prefix_Size (Run, Upper, UTF_8_Bytes, I)
-               = Prefix_Size (Run, Upper, UTF_8_Bytes, I - 1)
-                 + Long_Long_Integer (Partial_Size (M, M.Count, UTF_8_Bytes)));
+            pragma
+              Assert
+                (Prefix_Size (Run, Upper, UTF_8_Bytes, I)
+                   = Prefix_Size (Run, Upper, UTF_8_Bytes, I - 1)
+                     + Long_Long_Integer (Partial_Size (M, M.Count, UTF_8_Bytes)));
             for K in 1 .. M.Count loop
                pragma Loop_Invariant (Buf'First = 1);
-               pragma Loop_Invariant
-                 (Long_Long_Integer (Pos)
-                  = Long_Long_Integer (Start)
-                    + Prefix_Size (Run, Upper, UTF_8_Bytes, I - 1)
-                    + Long_Long_Integer (Partial_Size (M, K - 1, UTF_8_Bytes)));
+               pragma
+                 Loop_Invariant
+                   (Long_Long_Integer (Pos)
+                      = Long_Long_Integer (Start)
+                        + Prefix_Size (Run, Upper, UTF_8_Bytes, I - 1)
+                        + Long_Long_Integer (Partial_Size (M, K - 1, UTF_8_Bytes)));
                Put_UTF_8 (Code (M.Chars (K)), Buf, Pos);
             end loop;
          end;

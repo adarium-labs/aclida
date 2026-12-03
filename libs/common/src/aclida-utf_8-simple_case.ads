@@ -61,7 +61,8 @@ is
    with
      Global => null,
      Post   =>
-       (if CP <= 16#10_FFFF# then Simple_Lower_Code_Point'Result <= 16#10_FFFF#
+       (if CP <= 16#10_FFFF#
+        then Simple_Lower_Code_Point'Result <= 16#10_FFFF#
         else Simple_Lower_Code_Point'Result = CP);
 
    ---------------------------------------------------------------------------
@@ -86,9 +87,7 @@ is
    is ((if K >= 1 then Size_Of (M.Chars (1), Kind) else 0)
        + (if K >= 2 then Size_Of (M.Chars (2), Kind) else 0)
        + (if K >= 3 then Size_Of (M.Chars (3), Kind) else 0))
-   with
-     Pre  => K <= 3,
-     Post => Partial_Size'Result <= 4 * K;
+   with Pre => K <= 3, Post => Partial_Size'Result <= 4 * K;
 
    --  Full mapping of the code point at Run (I), with the Final_Sigma rule
    --  decided from the context inside Run (Upper selects the upper-case
@@ -162,8 +161,7 @@ is
      Global => null,
      Pre    => Mapped_Code_Points (Run, Upper) <= Long_Long_Integer (Natural'Last),
      Post   =>
-       Full_Map'Result'First = 1
-       and then Long_Long_Integer (Full_Map'Result'Length) = Mapped_Code_Points (Run, Upper);
+       Full_Map'Result'First = 1 and then Long_Long_Integer (Full_Map'Result'Length) = Mapped_Code_Points (Run, Upper);
 
    --  The same mapping encoded in UTF-16 (a code point above U+FFFF is a
    --  surrogate pair), with exactly Mapped_UTF_16_Units (Run, Upper) units.
@@ -185,8 +183,7 @@ is
    --  Write the UTF-8 bytes of the mapping of Run to Buf (Pos + 1 ..) and
    --  advance Pos by Mapped_UTF_8_Bytes (Run, Upper). The caller sizes Buf with
    --  a first pass (Mapped_UTF_8_Bytes), so the bytes always fit.
-   procedure Put_Mapped_UTF_8
-     (Run : Wide_Wide_String; Upper : Boolean; Buf : in out String; Pos : in out Natural)
+   procedure Put_Mapped_UTF_8 (Run : Wide_Wide_String; Upper : Boolean; Buf : in out String; Pos : in out Natural)
    with
      Global => null,
      Pre    =>
@@ -194,7 +191,6 @@ is
        and then Is_Valid (Run)
        and then Pos <= Buf'Length
        and then Long_Long_Integer (Pos) + Mapped_UTF_8_Bytes (Run, Upper) <= Long_Long_Integer (Buf'Length),
-     Post   =>
-       Long_Long_Integer (Pos) = Long_Long_Integer (Pos'Old) + Mapped_UTF_8_Bytes (Run, Upper);
+     Post   => Long_Long_Integer (Pos) = Long_Long_Integer (Pos'Old) + Mapped_UTF_8_Bytes (Run, Upper);
 
 end Aclida.UTF_8.Simple_Case;
