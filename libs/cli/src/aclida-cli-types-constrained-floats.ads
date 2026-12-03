@@ -839,13 +839,13 @@ package Aclida.CLI.Types.Constrained.Floats with SPARK_Mode => On is
    function Get_Typed_Value (Arg : Argument_Access) return T
    with Pre => Has_Typed_Value (Arg);
 
-   ---------------------------------------------------------------------------
-   --  Ingress-limit seams: the overriding Add_Value_From_String of each kind
-   --  passes Aclida.CLI.Ingress.Argv_Limit. A test passes a small Limit to
-   --  reach the oversized rejection with a few octets; Limit cannot exceed
-   --  Argv_Limit, so the conversions keep the length bound they are proved under.
-   ---------------------------------------------------------------------------
+private
 
+   --  Ingress-limit seams, private: the overriding Add_Value_From_String of each
+   --  kind passes Aclida.CLI.Ingress.Argv_Limit.  Tests reach the Limit overloads
+   --  through the generic child Aclida.CLI.Types.Constrained.Floats.Internal
+   --  (FRAMEWORK-INTERNAL).  Limit cannot exceed Argv_Limit, so the conversions
+   --  keep the length bound they are proved under.
    procedure Add_Value_From_String
      (Arg     : in out Float_Argument;
       Value   : String_Type;
@@ -854,7 +854,10 @@ package Aclida.CLI.Types.Constrained.Floats with SPARK_Mode => On is
    with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
    procedure Add_Value_From_String
-     (Arg : in out Float_Option; Value : String_Type; Limit : Natural; Outcome : out Aclida.CLI.Types.Validation_Result)
+     (Arg     : in out Float_Option;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
    with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
    procedure Add_Value_From_String
@@ -863,8 +866,6 @@ package Aclida.CLI.Types.Constrained.Floats with SPARK_Mode => On is
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
-
-private
 
    --  The validators are an opaque list (ADR-0042 layer 8).  A formal vector of
    --  access-to-function values is not in SPARK (equality on access types), so

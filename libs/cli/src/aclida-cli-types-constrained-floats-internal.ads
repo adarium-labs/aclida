@@ -1,0 +1,58 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Types.Constrained.Floats.Internal - Ingress-limit seam
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  FRAMEWORK-INTERNAL — NOT PART OF THE PUBLIC API.  Generic child unit of
+--  Aclida.CLI.Types.Constrained.Floats: instantiate it from an instance of
+--  the parent (`package X is new P (...); package Y is new X.Internal;`).
+--  It re-exports the Limit-parameter Add_Value_From_String overloads that
+--  live in the parent's private part, for the tests of the oversized-value
+--  rejection.  Applications must not `with` it.
+--
+--  @summary
+--  Internal seam: the ingress length limit as a parameter of the float
+--  Add_Value_From_String overloads.
+--
+--  @description
+--  Each body delegates to the parent's private seam, so the public Value-only
+--  overloads and this seam share one implementation.
+--
+--  External Effects: None
+--  Thread Safety: As the parent instance
+--  SPARK Status: Not applicable (SPARK_Mode => Off)
+
+with String_Types; use String_Types;
+
+generic
+package Aclida.CLI.Types.Constrained.Floats.Internal
+  with SPARK_Mode => Off
+is
+
+   --  Argument form: Limit is the longest accepted value, in octets.
+   procedure Add_Value_From_String
+     (Arg     : in out Float_Argument;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   ;
+
+   --  Option form.
+   procedure Add_Value_From_String
+     (Arg     : in out Float_Option;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   ;
+
+   --  Environment-variable form.
+   procedure Add_Value_From_String
+     (Arg     : in out Float_Environment_Variable;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   ;
+
+end Aclida.CLI.Types.Constrained.Floats.Internal;

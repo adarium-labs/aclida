@@ -10,9 +10,13 @@ with AUnit.Assertions; use AUnit.Assertions;
 
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Fixed_Point;
+with Aclida.CLI.Types.Constrained.Fixed_Point.Internal;
 with Aclida.CLI.Types.Constrained.Floats;
+with Aclida.CLI.Types.Constrained.Floats.Internal;
 with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Types.Constrained.Integers.Internal;
 with Aclida.CLI.Types.Constrained.Modular;
+with Aclida.CLI.Types.Constrained.Modular.Internal;
 with Aclida.Errors;
 with String_Types; use String_Types;
 
@@ -27,6 +31,12 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    package Pct_Args is new Aclida.CLI.Types.Constrained.Floats (T => Percentage);
    package Money_Args is new Aclida.CLI.Types.Constrained.Fixed_Point (T => Currency);
    package Byte_Args is new Aclida.CLI.Types.Constrained.Modular (T => Byte);
+
+   --  The Limit overloads are reached through the FRAMEWORK-INTERNAL child of each instance.
+   package Port_Int is new Port_Args.Internal;
+   package Pct_Int is new Pct_Args.Internal;
+   package Money_Int is new Money_Args.Internal;
+   package Byte_Int is new Byte_Args.Internal;
 
    type Port_Env_Access is access all Port_Args.Integer_Environment_Variable'Class;
    type Pct_Env_Access is access all Pct_Args.Float_Environment_Variable'Class;
@@ -93,22 +103,22 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       Env     : constant Port_Env_Access := Port_Env_Access (Env_Ref);
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Port_Args.Add_Value_From_String (Port_Args.Integer_Argument (Arg.all), To_String_Type ("12345"), 4, Outcome);
+      Port_Int.Add_Value_From_String (Port_Args.Integer_Argument (Arg.all), To_String_Type ("12345"), 4, Outcome);
       Assert_Rejected (Outcome, "integer argument");
       Assert (Port_Args.Value_Count (Arg_Ref) = 0, "integer argument: a rejected value is not stored");
-      Port_Args.Add_Value_From_String (Port_Args.Integer_Argument (Arg.all), To_String_Type ("8080"), 4, Outcome);
+      Port_Int.Add_Value_From_String (Port_Args.Integer_Argument (Arg.all), To_String_Type ("8080"), 4, Outcome);
       Assert_Accepted (Outcome, "integer argument");
 
-      Port_Args.Add_Value_From_String (Port_Args.Integer_Option (Opt.all), To_String_Type ("12345"), 4, Outcome);
+      Port_Int.Add_Value_From_String (Port_Args.Integer_Option (Opt.all), To_String_Type ("12345"), 4, Outcome);
       Assert_Rejected (Outcome, "integer option");
       Assert (Port_Args.Value_Count (Opt_Ref) = 0, "integer option: a rejected value is not stored");
-      Port_Args.Add_Value_From_String (Port_Args.Integer_Option (Opt.all), To_String_Type ("8080"), 4, Outcome);
+      Port_Int.Add_Value_From_String (Port_Args.Integer_Option (Opt.all), To_String_Type ("8080"), 4, Outcome);
       Assert_Accepted (Outcome, "integer option");
 
-      Port_Args.Add_Value_From_String
+      Port_Int.Add_Value_From_String
         (Port_Args.Integer_Environment_Variable (Env.all), To_String_Type ("12345"), 4, Outcome);
       Assert_Rejected (Outcome, "integer environment variable");
-      Port_Args.Add_Value_From_String
+      Port_Int.Add_Value_From_String
         (Port_Args.Integer_Environment_Variable (Env.all), To_String_Type ("8080"), 4, Outcome);
       Assert_Accepted (Outcome, "integer environment variable");
    end Test_Integer_Oversized_Rejected;
@@ -125,21 +135,21 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       Env     : constant Pct_Env_Access := Pct_Env_Access (Env_Ref);
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Pct_Args.Add_Value_From_String (Pct_Args.Float_Argument (Arg.all), To_String_Type ("50"), 1, Outcome);
+      Pct_Int.Add_Value_From_String (Pct_Args.Float_Argument (Arg.all), To_String_Type ("50"), 1, Outcome);
       Assert_Rejected (Outcome, "float argument");
       Assert (Pct_Args.Value_Count (Arg_Ref) = 0, "float argument: a rejected value is not stored");
-      Pct_Args.Add_Value_From_String (Pct_Args.Float_Argument (Arg.all), To_String_Type ("50"), 2, Outcome);
+      Pct_Int.Add_Value_From_String (Pct_Args.Float_Argument (Arg.all), To_String_Type ("50"), 2, Outcome);
       Assert_Accepted (Outcome, "float argument");
 
-      Pct_Args.Add_Value_From_String (Pct_Args.Float_Option (Opt.all), To_String_Type ("50"), 1, Outcome);
+      Pct_Int.Add_Value_From_String (Pct_Args.Float_Option (Opt.all), To_String_Type ("50"), 1, Outcome);
       Assert_Rejected (Outcome, "float option");
       Assert (Pct_Args.Value_Count (Opt_Ref) = 0, "float option: a rejected value is not stored");
-      Pct_Args.Add_Value_From_String (Pct_Args.Float_Option (Opt.all), To_String_Type ("50"), 2, Outcome);
+      Pct_Int.Add_Value_From_String (Pct_Args.Float_Option (Opt.all), To_String_Type ("50"), 2, Outcome);
       Assert_Accepted (Outcome, "float option");
 
-      Pct_Args.Add_Value_From_String (Pct_Args.Float_Environment_Variable (Env.all), To_String_Type ("50"), 1, Outcome);
+      Pct_Int.Add_Value_From_String (Pct_Args.Float_Environment_Variable (Env.all), To_String_Type ("50"), 1, Outcome);
       Assert_Rejected (Outcome, "float environment variable");
-      Pct_Args.Add_Value_From_String (Pct_Args.Float_Environment_Variable (Env.all), To_String_Type ("50"), 2, Outcome);
+      Pct_Int.Add_Value_From_String (Pct_Args.Float_Environment_Variable (Env.all), To_String_Type ("50"), 2, Outcome);
       Assert_Accepted (Outcome, "float environment variable");
    end Test_Float_Oversized_Rejected;
 
@@ -155,22 +165,22 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       Env     : constant Money_Env_Access := Money_Env_Access (Env_Ref);
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Money_Args.Add_Value_From_String (Money_Args.Fixed_Argument (Arg.all), To_String_Type ("12.50"), 4, Outcome);
+      Money_Int.Add_Value_From_String (Money_Args.Fixed_Argument (Arg.all), To_String_Type ("12.50"), 4, Outcome);
       Assert_Rejected (Outcome, "fixed-point argument");
       Assert (Money_Args.Value_Count (Arg_Ref) = 0, "fixed-point argument: a rejected value is not stored");
-      Money_Args.Add_Value_From_String (Money_Args.Fixed_Argument (Arg.all), To_String_Type ("12.50"), 5, Outcome);
+      Money_Int.Add_Value_From_String (Money_Args.Fixed_Argument (Arg.all), To_String_Type ("12.50"), 5, Outcome);
       Assert_Accepted (Outcome, "fixed-point argument");
 
-      Money_Args.Add_Value_From_String (Money_Args.Fixed_Option (Opt.all), To_String_Type ("12.50"), 4, Outcome);
+      Money_Int.Add_Value_From_String (Money_Args.Fixed_Option (Opt.all), To_String_Type ("12.50"), 4, Outcome);
       Assert_Rejected (Outcome, "fixed-point option");
       Assert (Money_Args.Value_Count (Opt_Ref) = 0, "fixed-point option: a rejected value is not stored");
-      Money_Args.Add_Value_From_String (Money_Args.Fixed_Option (Opt.all), To_String_Type ("12.50"), 5, Outcome);
+      Money_Int.Add_Value_From_String (Money_Args.Fixed_Option (Opt.all), To_String_Type ("12.50"), 5, Outcome);
       Assert_Accepted (Outcome, "fixed-point option");
 
-      Money_Args.Add_Value_From_String
+      Money_Int.Add_Value_From_String
         (Money_Args.Fixed_Point_Environment_Variable (Env.all), To_String_Type ("12.50"), 4, Outcome);
       Assert_Rejected (Outcome, "fixed-point environment variable");
-      Money_Args.Add_Value_From_String
+      Money_Int.Add_Value_From_String
         (Money_Args.Fixed_Point_Environment_Variable (Env.all), To_String_Type ("12.50"), 5, Outcome);
       Assert_Accepted (Outcome, "fixed-point environment variable");
    end Test_Fixed_Point_Oversized_Rejected;
@@ -187,22 +197,22 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       Env     : constant Byte_Env_Access := Byte_Env_Access (Env_Ref);
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Byte_Args.Add_Value_From_String (Byte_Args.Modular_Argument (Arg.all), To_String_Type ("77"), 1, Outcome);
+      Byte_Int.Add_Value_From_String (Byte_Args.Modular_Argument (Arg.all), To_String_Type ("77"), 1, Outcome);
       Assert_Rejected (Outcome, "modular argument");
       Assert (Byte_Args.Value_Count (Arg_Ref) = 0, "modular argument: a rejected value is not stored");
-      Byte_Args.Add_Value_From_String (Byte_Args.Modular_Argument (Arg.all), To_String_Type ("7"), 1, Outcome);
+      Byte_Int.Add_Value_From_String (Byte_Args.Modular_Argument (Arg.all), To_String_Type ("7"), 1, Outcome);
       Assert_Accepted (Outcome, "modular argument");
 
-      Byte_Args.Add_Value_From_String (Byte_Args.Modular_Option (Opt.all), To_String_Type ("77"), 1, Outcome);
+      Byte_Int.Add_Value_From_String (Byte_Args.Modular_Option (Opt.all), To_String_Type ("77"), 1, Outcome);
       Assert_Rejected (Outcome, "modular option");
       Assert (Byte_Args.Value_Count (Opt_Ref) = 0, "modular option: a rejected value is not stored");
-      Byte_Args.Add_Value_From_String (Byte_Args.Modular_Option (Opt.all), To_String_Type ("7"), 1, Outcome);
+      Byte_Int.Add_Value_From_String (Byte_Args.Modular_Option (Opt.all), To_String_Type ("7"), 1, Outcome);
       Assert_Accepted (Outcome, "modular option");
 
-      Byte_Args.Add_Value_From_String
+      Byte_Int.Add_Value_From_String
         (Byte_Args.Modular_Environment_Variable (Env.all), To_String_Type ("77"), 1, Outcome);
       Assert_Rejected (Outcome, "modular environment variable");
-      Byte_Args.Add_Value_From_String
+      Byte_Int.Add_Value_From_String
         (Byte_Args.Modular_Environment_Variable (Env.all), To_String_Type ("7"), 1, Outcome);
       Assert_Accepted (Outcome, "modular environment variable");
    end Test_Modular_Oversized_Rejected;
