@@ -25,11 +25,19 @@
 --  The octets are read with Ada.Strings.Unbounded.To_String, whose length is
 --  Length (Item) (GNAT 16 postcondition). A text above
 --  Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH octets is not replaced (its
---  replacement result would not fit in Natural). Each caller must establish
---  the bound: the value seams do (they test it once and report a validation
---  failure, U0). Root_Command.Run (OS argv) and the completion cursor (environment)
---  do not yet establish it; their behaviour is open (Q-U2-5, U2-R1-001). Until
---  it is decided, their call is a precondition check at run time (-gnata).
+--  replacement result would not fit in Natural). Each caller establishes the
+--  bound, by the check of Aclida.CLI.Ingress.Length_OK (A-U2-5), before the call:
+--    - Root_Command.Run, the OS argv loop: the run is rejected before parsing;
+--    - Root_Command.Run, the completion cursor (ACLIDA_COMP_CWORD): an oversized
+--      value keeps the default cursor (a rejected value, ADR-0041);
+--    - the value seams, each reporting the U0 validation failure: the generic
+--      Arguments.Add_Value_From_String (aclida-cli-arguments.adb), the constrained
+--      strings (aclida-cli-types-constrained-strings.adb), and the typed
+--      Add_Value_From_String and Try_Value of the floats, the fixed-point, the
+--      integers and the modular types.
+--  Not yet established: the tokens of a command-shortcut expansion
+--  (Root_Command, Rewritten): they are declared by the developer at registration,
+--  and their rejection is not specified yet (open question, U2-R1-001).
 
 with String_Types; use String_Types;
 

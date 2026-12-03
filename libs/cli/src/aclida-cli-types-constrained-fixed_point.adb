@@ -15,6 +15,7 @@ with Ada.Containers;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
+with Aclida.CLI.Ingress;
 with Aclida.Conversion;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Types.Numeric_Conversions;
@@ -707,8 +708,13 @@ is
    procedure Add_Value_From_String
      (Arg : in out Fixed_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
-      Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Seam.To_UTF_8_Text (Value));
+      Conv_Result : Fixed_Conv.Fixed_Results.Result;
    begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         return;
+      end if;
+      Conv_Result := Fixed_Conv.To_Fixed (Seam.To_UTF_8_Text (Value));
       --  A rejected value leaves Arg unchanged (ADR-0041): convert before storing
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Fixed_Message (Value));
@@ -776,8 +782,13 @@ is
    procedure Add_Value_From_String
      (Arg : in out Fixed_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
-      Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Seam.To_UTF_8_Text (Value));
+      Conv_Result : Fixed_Conv.Fixed_Results.Result;
    begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         return;
+      end if;
+      Conv_Result := Fixed_Conv.To_Fixed (Seam.To_UTF_8_Text (Value));
       --  A rejected value leaves Arg unchanged (ADR-0041): convert before storing
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Fixed_Message (Value));
@@ -1087,8 +1098,13 @@ is
       Value   : String_Type;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    is
-      Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Seam.To_UTF_8_Text (Value));
+      Conv_Result : Fixed_Conv.Fixed_Results.Result;
    begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         return;
+      end if;
+      Conv_Result := Fixed_Conv.To_Fixed (Seam.To_UTF_8_Text (Value));
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Fixed_Message (Value));
          return;

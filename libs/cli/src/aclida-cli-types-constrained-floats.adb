@@ -15,6 +15,7 @@ with Ada.Containers;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
+with Aclida.CLI.Ingress;
 with Aclida.Conversion;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Types.Numeric_Conversions;
@@ -730,8 +731,13 @@ is
      (Arg : in out Float_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       use Aclida.Conversion;
-      Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Seam.To_UTF_8_Text (Value));
+      Conv_Result : Long_Float_Results.Result;
    begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         return;
+      end if;
+      Conv_Result := To_Long_Float (Seam.To_UTF_8_Text (Value));
       --  A rejected value leaves Arg unchanged (ADR-0041): convert before storing
       if Long_Float_Results.Is_Failure (Conv_Result) then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Float_Message (Value));
@@ -809,8 +815,13 @@ is
      (Arg : in out Float_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       use Aclida.Conversion;
-      Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Seam.To_UTF_8_Text (Value));
+      Conv_Result : Long_Float_Results.Result;
    begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         return;
+      end if;
+      Conv_Result := To_Long_Float (Seam.To_UTF_8_Text (Value));
       --  A rejected value leaves Arg unchanged (ADR-0041): convert before storing
       if Long_Float_Results.Is_Failure (Conv_Result) then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Float_Message (Value));
@@ -1128,8 +1139,13 @@ is
      (Arg : in out Float_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       use Aclida.Conversion;
-      Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Seam.To_UTF_8_Text (Value));
+      Conv_Result : Long_Float_Results.Result;
    begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         return;
+      end if;
+      Conv_Result := To_Long_Float (Seam.To_UTF_8_Text (Value));
       if Long_Float_Results.Is_Failure (Conv_Result) then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Float_Message (Value));
          return;

@@ -41,6 +41,8 @@ with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_State;
 with Aclida.Conversion;
+with Aclida.CLI.Ingress;
+with Aclida.Errors;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
@@ -9246,6 +9248,16 @@ package body Aclida.CLI.Commands.Root_Command is
       end;
    end Run_With_Argv;
 
+   --  The run rejected before parsing because an OS argument is above the ingress
+   --  limit (A-U2-5): the U0 message on the active stderr, and the usage exit code
+   --  of the root command (as a usage error of this root command gets it).
+   function Reject_Oversized_Argument (Root_Cmd : Root_Command_Access) return Exit_Code is
+   begin
+      Term.Emit
+        (Active_Stderr.all, Term.Append_Newline (Term.Plain (To_String_Type (Aclida.CLI.Ingress.Oversized_Message))));
+      return Usage_Code (Root_Cmd, Root_Cmd.Root_Id);
+   end Reject_Oversized_Argument;
+
    --  Process-command-line entry point (FUNC-CMD-011): builds the user-token
    --  vector from Ada.Command_Line (via the backend-portable Command_Line
    --  abstraction) and threads it through the shared Run_With_Argv core.
@@ -9263,6 +9275,15 @@ package body Aclida.CLI.Commands.Root_Command is
       begin
          --  The text comes from the anystrings decoder (D-T4), the raw value is what the
          --  process received.
+         --  A-U2-5 (U2-R1-001): an argument above the ingress limit rejects the run
+         --  before parsing. This check establishes the bound of To_UTF_8_Text below.
+         for I in 1 .. Arg_Count loop
+            if not Aclida.CLI.Ingress.Length_OK
+                     (String_Types.Length (OS_Args.Argument (I)), Aclida.CLI.Ingress.Argv_Limit)
+            then
+               return Reject_Oversized_Argument (Root_Cmd);
+            end if;
+         end loop;
          for I in 1 .. Arg_Count loop
             Str_Vec.Append (Raw_Argv, Aclida.CLI.Text_Seam.To_UTF_8_Text (OS_Args.Argument (I)));
             Native_Vectors.Append (Native, Ada.Command_Line.Argument (I));
@@ -9810,9 +9831,15 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   --  An unparsable or negative value keeps the default cursor
                   --  (ADR-0041: a rejected value is a result).
-                  Parsed : constant Aclida.Conversion.Integer_Results.Result :=
-                    Aclida.Conversion.To_Integer
-                      (Aclida.CLI.Text_Seam.To_UTF_8_Text (String_Types.Environment.Get_Env (Cword_Name)));
+                  --  A value above the ingress limit is a rejected value too (A-U2-5): it keeps
+                  --  the default cursor. It is not passed to the seam, whose bound it would break.
+                  Cword_Text : constant String_Type := String_Types.Environment.Get_Env (Cword_Name);
+                  Parsed     : constant Aclida.Conversion.Integer_Results.Result :=
+                    (if Aclida.CLI.Ingress.Length_OK (String_Types.Length (Cword_Text), Aclida.CLI.Ingress.Argv_Limit)
+                     then Aclida.Conversion.To_Integer (Aclida.CLI.Text_Seam.To_UTF_8_Text (Cword_Text))
+                     else
+                       Aclida.Conversion.Integer_Results.Failure
+                         (Aclida.Errors.Make_Error (Aclida.CLI.Ingress.Oversized_Message)));
                begin
                   if Aclida.Conversion.Integer_Results.Is_Success (Parsed)
                     and then Aclida.Conversion.Integer_Results.Get_Value (Parsed) >= 0

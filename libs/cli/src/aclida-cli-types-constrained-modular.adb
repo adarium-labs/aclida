@@ -13,6 +13,7 @@
 
 with Ada.Containers;
 with Ada.Exceptions;
+with Aclida.CLI.Ingress;
 with Aclida.Conversion;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Types.Numeric_Conversions;
@@ -660,6 +661,10 @@ is
       Parsed_Ok    : Boolean;
    begin
       --  A rejected value leaves Arg unchanged (ADR-0041): parse before storing
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         return;
+      end if;
       Try_Value (Value, Parsed_Value, Parsed_Ok);
       if not Parsed_Ok then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
@@ -732,6 +737,10 @@ is
       Parsed_Ok    : Boolean;
    begin
       --  A rejected value leaves Arg unchanged (ADR-0041): parse before storing
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         return;
+      end if;
       Try_Value (Value, Parsed_Value, Parsed_Ok);
       if not Parsed_Ok then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
@@ -1043,6 +1052,10 @@ is
       Parsed_Value : T;
       Parsed_Ok    : Boolean;
    begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         return;
+      end if;
       Try_Value (Value, Parsed_Value, Parsed_Ok);
       if not Parsed_Ok then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
