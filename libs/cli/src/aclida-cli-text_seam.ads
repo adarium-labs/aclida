@@ -19,8 +19,13 @@
 --  The string-to-String_Type direction needs no function: the octets of a
 --  UTF_8_String are the octets of its String_Type (To_String_Type).
 --
---  The length precondition is the bound of To_Well_Formed: a text above
---  MAX_INPUT_LENGTH octets cannot be given a replacement result in Natural.
+--  The length precondition is stated on Length (Item) (the String_Type length,
+--  the octet count of the standard backend, ADR-0045 and A-U2-4), not on
+--  To_UTF_8 (Item)'Length: anystrings' To_UTF_8 has no length postcondition.
+--  The octets are read with Ada.Strings.Unbounded.To_String, whose length is
+--  Length (Item) (GNAT 16 postcondition). A text above
+--  Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH octets is not replaced (its
+--  replacement result would not fit in Natural); the callers prove the bound.
 
 with String_Types; use String_Types;
 
@@ -36,7 +41,7 @@ is
    --  The well-formed UTF-8 text of Item (lower bound 1). A well-formed
    --  Item comes back unchanged.
    function To_UTF_8_Text (Item : String_Type) return Aclida.UTF_8.UTF_8_String
-   with Global => null, Pre => To_UTF_8 (Item)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
+   with Global => null, Pre => Length (Item) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
 
    --  The element at Index as String_Type (the octets are unchanged).
    function Element_Text (Container : Aclida.Containers.String_Vectors.Vector; Index : Positive) return String_Type
@@ -51,6 +56,6 @@ is
    with Global => null;
 
    function Make_Error (Message : String_Type) return Aclida.Errors.String_Error
-   with Global => null, Pre => To_UTF_8 (Message)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
+   with Global => null, Pre => Length (Message) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
 
 end Aclida.CLI.Text_Seam;

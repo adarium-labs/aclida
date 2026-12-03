@@ -5,13 +5,15 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Unbounded;
+
 package body Aclida.CLI.Text_Seam
   with SPARK_Mode
 is
 
    function To_UTF_8_Text (Item : String_Type) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Item));
+      return Aclida.UTF_8.Substitution.To_Well_Formed (Ada.Strings.Unbounded.To_String (Item));
    end To_UTF_8_Text;
 
    function Element_Text (Container : Aclida.Containers.String_Vectors.Vector; Index : Positive) return String_Type is
