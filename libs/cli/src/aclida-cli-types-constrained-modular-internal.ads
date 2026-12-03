@@ -22,32 +22,36 @@
 --
 --  External Effects: None
 --  Thread Safety: As the parent instance
---  SPARK Status: Not applicable (SPARK_Mode => Off)
+--  SPARK Status: On; each seam carries the Pre of the parent seam it delegates to
 
+with Aclida.Conversion;
 with String_Types; use String_Types;
 
 generic
-package Aclida.CLI.Types.Constrained.Modular.Internal with SPARK_Mode => Off is
+package Aclida.CLI.Types.Constrained.Modular.Internal with SPARK_Mode => On is
 
    --  Argument form: Limit is the longest accepted value, in octets.
    procedure Add_Value_From_String
      (Arg     : in out Modular_Argument;
       Value   : String_Type;
       Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result);
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
    --  Option form.
    procedure Add_Value_From_String
      (Arg     : in out Modular_Option;
       Value   : String_Type;
       Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result);
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
    --  Environment-variable form.
    procedure Add_Value_From_String
      (Arg     : in out Modular_Environment_Variable;
       Value   : String_Type;
       Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result);
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
 end Aclida.CLI.Types.Constrained.Modular.Internal;
