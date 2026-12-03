@@ -49,9 +49,7 @@ is
    --  Appends context to an existing error (for error chaining).
    --  The resulting message is "<Context>: <previous message>".
    function With_Context (Error : String_Error; Context : Aclida.UTF_8.UTF_8_String) return String_Error
-   with
-     Global => null,
-     Pre    => Context'First = 1 and then Context'Length <= Natural'Last - 2 - Message (Error)'Length;
+   with Global => null, Pre => Context'First = 1 and then Context'Length <= Natural'Last - 2 - Message (Error)'Length;
 
 private
 

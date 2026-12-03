@@ -352,9 +352,10 @@ package body Aclida.CLI.Validation.Concrete_Effects is
             Right_Err : constant Aclida.Errors.String_Error := Get_Error (Right_Result);
          begin
             return
-               Aclida.CLI.Validation.Validation_Failure
-                 (Aclida.CLI.Text_Seam.Error_Text (Left_Err) & To_String_Type ("; ")
-                  & Aclida.CLI.Text_Seam.Error_Text (Right_Err));
+              Aclida.CLI.Validation.Validation_Failure
+                (Aclida.CLI.Text_Seam.Error_Text (Left_Err)
+                 & To_String_Type ("; ")
+                 & Aclida.CLI.Text_Seam.Error_Text (Right_Err));
          end;
       elsif Is_Failure (Left_Result) then
          return Left_Result;

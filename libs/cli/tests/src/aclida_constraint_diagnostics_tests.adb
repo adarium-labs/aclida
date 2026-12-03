@@ -938,8 +938,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    begin
       Root.Add_Flag (App, Vip);
       Root.Add_Constraint
-        (App,
-         Rules.Rule (Conds.Present (Args.To_Argument_Access (Vip)), New_Silent_Effect (+"the vip is refused")));
+        (App, Rules.Rule (Conds.Present (Args.To_Argument_Access (Vip)), New_Silent_Effect (+"the vip is refused")));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--vip"),
          "error: the vip is refused when '--vip' is present"
@@ -955,8 +954,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
 
    --  llr_15_diagnostics.7: the internal unconditional-failure text, with no
    --  message of its own, reads as "this combination is not allowed"
-   procedure Test_Silent_Unconditional_Failure_Reads_As_Not_Allowed
-     (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Silent_Unconditional_Failure_Reads_As_Not_Allowed (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
@@ -964,8 +962,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    begin
       Root.Add_Flag (App, Vip);
       Root.Add_Constraint
-        (App,
-         Rules.Rule (Conds.Present (Args.To_Argument_Access (Vip)), New_Silent_Effect (+"unconditional failure")));
+        (App, Rules.Rule (Conds.Present (Args.To_Argument_Access (Vip)), New_Silent_Effect (+"unconditional failure")));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--vip"),
          "error: this combination is not allowed: '--vip' is present"
@@ -1178,8 +1175,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       Age  : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
       Cond : constant Cond_If.Condition_Interface_Ref :=
-        Conds."and"
-          (Conds.Present (Age), Conds.Make_Not_Condition (Age_Rules.Make_Less_Than_Condition (Age, 18)));
+        Conds."and" (Conds.Present (Age), Conds.Make_Not_Condition (Age_Rules.Make_Less_Than_Condition (Age, 18)));
    begin
       Assert_Text
         (To_Latin_1 (Conds.Rule_Text (Cond.all)),
@@ -1561,19 +1557,17 @@ package body Aclida_Constraint_Diagnostics_Tests is
 
    --  Or (Always, extension) in a failed rule: the extension after a True
    --  operand is short-circuited, so it is not evaluated (llr_9_val.37)
-   procedure Test_Or_Short_Circuited_Operand_Not_Evaluated_In_Failed_Rule
-     (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Or_Short_Circuited_Operand_Not_Evaluated_In_Failed_Rule (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
       --@covers llr_9_val.37
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
-      Root.Add_Constraint
-        (App, Rules.Rule (Conds."or" (Conds.Always, New_Recording_Condition), Effects.Fail));
+      Root.Add_Constraint (App, Rules.Rule (Conds."or" (Conds.Always, New_Recording_Condition), Effects.Fail));
       Evaluation_Count := 0;
       Assert_Usage_Error
         (Integ.Run_Captured (App, ""),
-         "error: the command line does not satisfy a constraint when (always) or (recording condition)"
-         & LF,
+         "error: the command line does not satisfy a constraint when (always) or (recording condition)" & LF,
          "Or (always, extension), failed rule");
       Assert (Evaluation_Count = 0, "the extension after a True operand is not evaluated");
    end Test_Or_Short_Circuited_Operand_Not_Evaluated_In_Failed_Rule;
@@ -1584,13 +1578,11 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
-      Root.Add_Constraint
-        (App, Rules.Rule (Conds."or" (New_Recording_Condition, Conds.Always), Effects.Fail));
+      Root.Add_Constraint (App, Rules.Rule (Conds."or" (New_Recording_Condition, Conds.Always), Effects.Fail));
       Evaluation_Count := 0;
       Assert_Usage_Error
         (Integ.Run_Captured (App, ""),
-         "error: the command line does not satisfy a constraint when (recording condition) or (always)"
-         & LF,
+         "error: the command line does not satisfy a constraint when (recording condition) or (always)" & LF,
          "Or (extension, always), failed rule");
       Assert (Evaluation_Count = 1, "the extension of an Or is evaluated once, got" & Evaluation_Count'Image);
    end Test_Or_Operand_Evaluated_Once_In_Failed_Rule;
@@ -1690,14 +1682,18 @@ package body Aclida_Constraint_Diagnostics_Tests is
       begin
          Root.Add_Option (App, X);
          case Kind is
-            when 1 =>
+            when 1      =>
                Cond := String_Args.Constraints (X).Equals (+"v");
-            when 2 =>
+
+            when 2      =>
                Cond := String_Args.Constraints (X).Length_Less_Than (1);
-            when 3 =>
+
+            when 3      =>
                Cond := String_Args.Constraints (X).Starts_With (+"v");
-            when 4 =>
+
+            when 4      =>
                Cond := String_Args.Constraints (X).One_Of (Allowed);
+
             when others =>
                Cond := String_Args.Constraints (X).Only_Characters (+"ab");
          end case;
@@ -1720,7 +1716,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Check_Leaf (5, "Char_Set");
    end Test_String_Conversion_Failure_Reachability;
 
-   function Img (I : Positive) return String is (Ada.Strings.Fixed.Trim (I'Image, Ada.Strings.Left));
+   function Img (I : Positive) return String
+   is (Ada.Strings.Fixed.Trim (I'Image, Ada.Strings.Left));
 
    --  U+2026 HORIZONTAL ELLIPSIS, as the diagnostic renders it (UTF-8)
    Ellipsis : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
@@ -3251,9 +3248,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Test_Not_Comparison_Present_Value_States_Negated_Condition'Access,
          "Not on a present value states the negated condition (C.1 cas 2)");
       Register_Routine
-        (T,
-         Test_Environment_Value_Has_No_Token_Span'Access,
-         "Environment value: no span on the value (C.1 cas 10)");
+        (T, Test_Environment_Value_Has_No_Token_Span'Access, "Environment value: no span on the value (C.1 cas 10)");
       Register_Routine
         (T, Test_With_Message_Absent_Cause_Is_Noted'Access, "With_Message: the absence is noted (C.1 cas 11)");
       Register_Routine
@@ -3273,9 +3268,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Test_String_Pattern_Absent_Is_Named'Access,
          "Not Pattern on an absent string names the absence (C.1 string)");
       Register_Routine
-        (T,
-         Test_String_One_Of_Absent_Is_Named'Access,
-         "Not One_Of on an absent string names the absence (C.1 string)");
+        (T, Test_String_One_Of_Absent_Is_Named'Access, "Not One_Of on an absent string names the absence (C.1 string)");
       Register_Routine
         (T,
          Test_String_Char_Set_Absent_Is_Named'Access,

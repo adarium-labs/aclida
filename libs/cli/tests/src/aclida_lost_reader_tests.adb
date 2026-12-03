@@ -750,8 +750,8 @@ package body Aclida_Lost_Reader_Tests is
       Close_Stdout (Guard);
       Code := Root.Run (App, Argv_Of ("--version"), Out_Sink, Err_Sink);
       declare
-         Err    : constant String := To_UTF_8 (Aclida.Terminal.Captured (Err_Sink));
-         Report : constant Natural := Index_Of (Err, "cannot write to");
+         Err       : constant String := To_UTF_8 (Aclida.Terminal.Captured (Err_Sink));
+         Report    : constant Natural := Index_Of (Err, "cannot write to");
          Record_At : constant Natural := Index_Of (Err, "translation boom");
       begin
          Assert (Integer (Code) = Integer (Root.Exit_Failure), "the write failure decides: 1, got" & Code'Image);
@@ -761,8 +761,10 @@ package body Aclida_Lost_Reader_Tests is
          Assert (Report < Record_At, "the report comes first, the record at the final point: " & Err);
          Assert
            (Err
-            = "error: cannot write to 'standard output': Bad file descriptor" & Ada.Characters.Latin_1.LF
-              & "error: CONSTRAINT_ERROR: translation boom" & Ada.Characters.Latin_1.LF,
+            = "error: cannot write to 'standard output': Bad file descriptor"
+              & Ada.Characters.Latin_1.LF
+              & "error: CONSTRAINT_ERROR: translation boom"
+              & Ada.Characters.Latin_1.LF,
             "row 9: exact stderr: " & Err);
       end;
    end Test_Translator_Failure_In_The_Sink_Report_Exits_Failure;
@@ -795,8 +797,10 @@ package body Aclida_Lost_Reader_Tests is
          Assert (Index_Of (Err, "translation boom") > 0, "the translator failure is written: " & Err);
          Assert
            (Err
-            = "error: cannot write to 'standard output': Bad file descriptor" & Ada.Characters.Latin_1.LF
-              & "error: CONSTRAINT_ERROR: translation boom" & Ada.Characters.Latin_1.LF,
+            = "error: cannot write to 'standard output': Bad file descriptor"
+              & Ada.Characters.Latin_1.LF
+              & "error: CONSTRAINT_ERROR: translation boom"
+              & Ada.Characters.Latin_1.LF,
             "row 10: exact stderr: " & Err);
       end;
    end Test_Translator_Failure_Before_A_Sink_Failure_Keeps_Code;
@@ -827,8 +831,7 @@ package body Aclida_Lost_Reader_Tests is
          Code := Root.Run (App, Argv_Of (""), Out_Sink, Err_Sink);
          Assert (Integer (Code) = Integer (Root.Exit_Internal), "the failed report keeps the code 3, got" & Code'Image);
          Assert
-           (Translator_Calls = 1,
-            "no second translator call is made by the report, calls:" & Translator_Calls'Image);
+           (Translator_Calls = 1, "no second translator call is made by the report, calls:" & Translator_Calls'Image);
          Assert
            (Aclida.Terminal.Write_Failed (Err_Sink) or else Aclida.Terminal.Broken_Pipe (Err_Sink),
             "the final report did meet the failing stream");

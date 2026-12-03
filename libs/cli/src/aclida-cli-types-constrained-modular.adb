@@ -37,8 +37,7 @@ is
 
    --  @relation(FUNC-VAL-016)
    procedure Try_Value (S : String_Type; Result : out T; Ok : out Boolean) is
-      R : constant Radix.Modular_Results.Result :=
-        Radix.To_Modular (Aclida.CLI.Text_Seam.To_UTF_8_Text (S));
+      R : constant Radix.Modular_Results.Result := Radix.To_Modular (Aclida.CLI.Text_Seam.To_UTF_8_Text (S));
    begin
       Result := (if Radix.Modular_Results.Is_Success (R) then Radix.Modular_Results.Get_Value (R) else T'First);
       Ok := Radix.Modular_Results.Is_Success (R);

@@ -36,16 +36,16 @@ package body Aclida_Conversion_Golden_Tests is
 
    use AUnit.Assertions;
 
-   package Ari    renames Aclida.CLI.Arity;
-   package Diag   renames Aclida.CLI.Diagnostics;
+   package Ari renames Aclida.CLI.Arity;
+   package Diag renames Aclida.CLI.Diagnostics;
    package Render renames Aclida.CLI.Diagnostics.Rendering;
-   package Calls  renames Aclida.CLI.I18n.Call_Sites;
-   package Term   renames Aclida.Terminal;
-   package UB     renames Ada.Strings.Unbounded;
-   package Enc    renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
-   package Args   renames Aclida.CLI.Arguments;
-   package Root   renames Aclida.CLI.Commands.Root_Command;
-   package SV     renames Aclida.Containers.String_Vectors;
+   package Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Term renames Aclida.Terminal;
+   package UB renames Ada.Strings.Unbounded;
+   package Enc renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
+   package Args renames Aclida.CLI.Arguments;
+   package Root renames Aclida.CLI.Commands.Root_Command;
+   package SV renames Aclida.Containers.String_Vectors;
 
    --  The typed string factory of the root-run options (library level).
    package Typed is new Aclida.CLI.Types.Constrained.Strings;
@@ -63,17 +63,19 @@ package body Aclida_Conversion_Golden_Tests is
    --  (String_Type is built from code points, never from UTF-8 bytes).
    subtype WWS is Wide_Wide_String;
 
-   function Cp (Code : Natural) return WWS is ([1 => Wide_Wide_Character'Val (Code)]);
+   function Cp (Code : Natural) return WWS
+   is ([1 => Wide_Wide_Character'Val (Code)]);
 
-   ACUTE  : constant WWS := Cp (16#E9#);     --  e with acute
-   ALPHA  : constant WWS := Cp (16#3B1#);
-   BETA   : constant WWS := Cp (16#3B2#);
-   EURO   : constant WWS := Cp (16#20AC#);
-   GRIN   : constant WWS := Cp (16#1F600#);  --  an emoji outside the BMP
-   REPL   : constant WWS := Cp (16#FFFD#);   --  the replacement character
-   BOM    : constant WWS := Cp (16#FEFF#);
+   ACUTE : constant WWS := Cp (16#E9#);     --  e with acute
+   ALPHA : constant WWS := Cp (16#3B1#);
+   BETA  : constant WWS := Cp (16#3B2#);
+   EURO  : constant WWS := Cp (16#20AC#);
+   GRIN  : constant WWS := Cp (16#1F600#);  --  an emoji outside the BMP
+   REPL  : constant WWS := Cp (16#FFFD#);   --  the replacement character
+   BOM   : constant WWS := Cp (16#FEFF#);
 
-   function Str (S : WWS) return String_Type is (From_Wide_Wide_String (S));
+   function Str (S : WWS) return String_Type
+   is (From_Wide_Wide_String (S));
 
    function Text (S : WWS) return Diag.Translated_Text
    is (Calls.App_Text (From_Wide_Wide_String (S)));
@@ -139,8 +141,13 @@ package body Aclida_Conversion_Golden_Tests is
          begin
             Assert
               (Expected = Actual,
-               "golden differs: " & Path & " (golden " & Img (Expected'Length) & " bytes, actual "
-               & Img (Actual'Length) & " bytes)");
+               "golden differs: "
+               & Path
+               & " (golden "
+               & Img (Expected'Length)
+               & " bytes, actual "
+               & Img (Actual'Length)
+               & " bytes)");
          end;
       end;
    end Check_Golden;
@@ -167,22 +174,25 @@ package body Aclida_Conversion_Golden_Tests is
    end Dump_Split;
 
    procedure Dump_Parse
-     (Out_Text : in out UB.Unbounded_String;
-      Label    : String;
-      Input    : WWS;
-      Delim    : Ari.Delimiter_Spec;
-      Spec     : Ari.Arity)
+     (Out_Text : in out UB.Unbounded_String; Label : String; Input : WWS; Delim : Ari.Delimiter_Spec; Spec : Ari.Arity)
    is
       Parsed : Ari.Value_List;
       Result : constant Ari.Arity_Result := Ari.Parse_And_Validate (Str (Input), Delim, Spec, Parsed);
    begin
       UB.Append
         (Out_Text,
-         "parse " & Label
-         & " valid=" & Boolean'Image (Result.Is_Valid)
-         & " error=[" & Enc.Encode (To_Wide_Wide_String (Result.Error_Message)) & "]"
-         & " count=" & Img (Parsed.Count)
-         & " truncated=" & Boolean'Image (Parsed.Truncated) & LF);
+         "parse "
+         & Label
+         & " valid="
+         & Boolean'Image (Result.Is_Valid)
+         & " error=["
+         & Enc.Encode (To_Wide_Wide_String (Result.Error_Message))
+         & "]"
+         & " count="
+         & Img (Parsed.Count)
+         & " truncated="
+         & Boolean'Image (Parsed.Truncated)
+         & LF);
       Put_Values (Out_Text, Parsed);
    end Dump_Parse;
 
@@ -290,7 +300,7 @@ package body Aclida_Conversion_Golden_Tests is
 
       --  Several spans on one multibyte token: the rendering must not depend
       --  on how many spans share the token.
-      Many     : Diag.Diagnostic := Diag.Error ("golden-many-spans", Text ("three marks on one token"));
+      Many : Diag.Diagnostic := Diag.Error ("golden-many-spans", Text ("three marks on one token"));
    begin
       Diag.Set_Argv (Multi, Argv ("prog --color=" & ACUTE & EURO & GRIN & " --size=" & REPL & "x tail"));
       Diag.Add_Span (Multi, Chars (Diag.Primary, 1, 10, 11, "euro and grin"));
@@ -341,9 +351,9 @@ package body Aclida_Conversion_Golden_Tests is
    procedure Test_Custom_Delimiter_Code_Points (T : in out Golden_Test) is
       --@covers none: stated by review-verified llr_8_parse.17 (delimiter sets) and llr_8_parse.49 (values)
       pragma Unreferenced (T);
-      Acute_Delim  : constant Character_Type := Character_Type'Val (16#E9#);
-      Yuml_Delim   : constant Character_Type := Character_Type'Val (16#FF#);
-      Lead_Delim   : constant Character_Type := Character_Type'Val (16#C3#);
+      Acute_Delim : constant Character_Type := Character_Type'Val (16#E9#);
+      Yuml_Delim  : constant Character_Type := Character_Type'Val (16#FF#);
+      Lead_Delim  : constant Character_Type := Character_Type'Val (16#C3#);
    begin
       Check_Custom_Split ("e-acute between two fields", "a" & ACUTE & "bc", Acute_Delim, "a|bc");
       Check_Custom_Split ("leading e-acute", ACUTE & "a", Acute_Delim, "|a");
@@ -352,8 +362,8 @@ package body Aclida_Conversion_Golden_Tests is
       Check_Custom_Split ("no e-acute in a euro sign", "a" & EURO & "b", Acute_Delim, "a" & EURO & "b");
       --  U+00C3 is the first byte of the UTF-8 of e-acute: a byte-level split
       --  would cut the character; a code-point split keeps it whole.
-      Check_Custom_Split ("the lead byte of e-acute is not a delimiter", "a" & ACUTE & "b", Lead_Delim,
-                          "a" & ACUTE & "b");
+      Check_Custom_Split
+        ("the lead byte of e-acute is not a delimiter", "a" & ACUTE & "b", Lead_Delim, "a" & ACUTE & "b");
       Check_Custom_Split ("y-diaeresis splits", "x" & Cp (16#FF#) & "y", Yuml_Delim, "x|y");
    end Test_Custom_Delimiter_Code_Points;
 
@@ -386,8 +396,7 @@ package body Aclida_Conversion_Golden_Tests is
       if Largest_Code >= Arrow_Code then
          Check_Custom_Split ("arrow splits", "a" & Cp (Arrow_Code) & "b", As_Character (Arrow_Code), "a|b");
          Check_Custom_Split ("two arrows", Cp (Arrow_Code) & Cp (Arrow_Code), As_Character (Arrow_Code), "||");
-         Check_Custom_Split
-           ("no arrow in a euro sign", "a" & EURO & "b", As_Character (Arrow_Code), "a" & EURO & "b");
+         Check_Custom_Split ("no arrow in a euro sign", "a" & EURO & "b", As_Character (Arrow_Code), "a" & EURO & "b");
       end if;
       if Largest_Code >= Emoji_Code then
          Check_Custom_Split ("emoji splits", "a" & GRIN & "b", As_Character (Emoji_Code), "a|b");
@@ -436,9 +445,7 @@ package body Aclida_Conversion_Golden_Tests is
    is
       App : constant Root.Root_Command_Access :=
         Root.New_Root_Command
-          (Name        => Str ("golden"),
-           Description => Str ("golden root runs"),
-           Handler     => Null_Handler'Access);
+          (Name => Str ("golden"), Description => Str ("golden root runs"), Handler => Null_Handler'Access);
       Opt : constant Args.Argument_Access :=
         Typed.Create_Option
           (Long_Name           => Str (Name),
@@ -470,8 +477,7 @@ package body Aclida_Conversion_Golden_Tests is
       pragma Unreferenced (T);
       Out_Text : UB.Unbounded_String;
       Exact    : constant Root.Root_Command_Access := Root_With_Option (GROESSE, Args.Exactly (2), False);
-      Old      : constant Root.Root_Command_Access :=
-        Root_With_Option (GROESSE, Args.Single_Value_Arity, True);
+      Old      : constant Root.Root_Command_Access := Root_With_Option (GROESSE, Args.Single_Value_Arity, True);
    begin
       Put_Run (Out_Text, "arity-multibyte-long", Exact, "--" & GROESSE & "=x");
       Put_Run (Out_Text, "deprecated-multibyte-long", Old, "--" & GROESSE & "=x");

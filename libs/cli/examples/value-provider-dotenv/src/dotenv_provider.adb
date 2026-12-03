@@ -96,8 +96,9 @@ package body Dotenv_Provider is
                      --  @relation(FUNC-SHELL-003-D)
                      return
                        VP.Make_Failed
-                         (Aclida.Errors.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed ((
-                             "dotenv: malformed line (missing '='): " & Raw))));
+                         (Aclida.Errors.Make_Error
+                            (Aclida.UTF_8.Substitution.To_Well_Formed
+                               (("dotenv: malformed line (missing '='): " & Raw))));
                   end if;
 
                   declare

@@ -149,16 +149,19 @@ package body Aclida_Shortcuts_Tests is
    is
       pragma Unreferenced (Self, Token, Expansion);
    begin
-      Result := SC.Make_Failure (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
-          +"counting-stub: Add not supported"))));
+      Result :=
+        SC.Make_Failure
+          (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"counting-stub: Add not supported"))));
    end Add;
 
    overriding
    procedure Remove (Self : in out Counting_Stub_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
       pragma Unreferenced (Self, Token);
    begin
-      Result := SC.Make_Failure (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
-          +"counting-stub: Remove not supported"))));
+      Result :=
+        SC.Make_Failure
+          (Errs.Make_Error
+             (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"counting-stub: Remove not supported"))));
    end Remove;
 
    overriding
@@ -179,8 +182,10 @@ package body Aclida_Shortcuts_Tests is
             return SC.Make_Absent;
 
          when SC.Failed =>
-            return SC.Make_Failed (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
-                +"counting-stub provider failure"))));
+            return
+              SC.Make_Failed
+                (Errs.Make_Error
+                   (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"counting-stub provider failure"))));
       end case;
    end Lookup;
 
@@ -236,8 +241,10 @@ package body Aclida_Shortcuts_Tests is
             return SC.Make_Absent;
 
          when SC.Failed =>
-            return SC.Make_Failed (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
-                +"stub shortcut provider failure"))));
+            return
+              SC.Make_Failed
+                (Errs.Make_Error
+                   (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"stub shortcut provider failure"))));
       end case;
    end Lookup;
 
@@ -257,16 +264,18 @@ package body Aclida_Shortcuts_Tests is
    is
       pragma Unreferenced (Self, Token, Expansion);
    begin
-      Result := SC.Make_Failure (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
-          +"stub: Add not supported"))));
+      Result :=
+        SC.Make_Failure
+          (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"stub: Add not supported"))));
    end Add;
 
    overriding
    procedure Remove (Self : in out Stub_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
       pragma Unreferenced (Self, Token);
    begin
-      Result := SC.Make_Failure (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
-          +"stub: Remove not supported"))));
+      Result :=
+        SC.Make_Failure
+          (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"stub: Remove not supported"))));
    end Remove;
 
    ---------------------------------------------------------------------------
@@ -292,8 +301,9 @@ package body Aclida_Shortcuts_Tests is
    begin
       Save_Call_Count := Save_Call_Count + 1;
       if Save_Should_Fail then
-         Result := SC.Make_Failure (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
-             +"synthetic save failure"))));
+         Result :=
+           SC.Make_Failure
+             (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"synthetic save failure"))));
       else
          Result := SC.Make_Success;
       end if;
@@ -414,8 +424,8 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Make_Failed_Error_Round_Trip (T : in out Shortcuts_Test) is
       --@covers none: shortcut Lookup_Result three-state round-trip; governed by the review-verified llr_20_shell.18
       pragma Unreferenced (T);
-      E : constant Errs.String_Error := Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
-          +"provider blew up")));
+      E : constant Errs.String_Error :=
+        Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"provider blew up")));
       R : constant SC.Lookup_Result := SC.Make_Failed (E);
    begin
       Assert (SC.Status (R) = SC.Failed, "Make_Failed must set Status = Failed");
@@ -444,8 +454,8 @@ package body Aclida_Shortcuts_Tests is
       --@covers none: shortcut mutation Result_Type round-trip; governed by the review-verified llr_20_shell.20 /
       --  llr_20_shell.21
       pragma Unreferenced (T);
-      E : constant Errs.String_Error := Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
-          +"mutation rejected")));
+      E : constant Errs.String_Error :=
+        Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"mutation rejected")));
       R : constant SC.Result_Type := SC.Make_Failure (E);
    begin
       Assert (SC.Is_Failure (R), "Make_Failure must be Is_Failure");
@@ -966,8 +976,7 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Builtin_Second_Registration_Keeps_One_Tree (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
       P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
       Id1  : Cmd.Command_Id_Extended;
@@ -981,9 +990,9 @@ package body Aclida_Shortcuts_Tests is
       Id2 := Root.Find_Subcommand (R, +"shortcut");
       Assert (Id1 /= Cmd.No_Command and then Id1 = Id2, "second call keeps the shortcut tree and its Command_Id");
       declare
-         Help : constant String := Run_Out (R, Line ("--help"), Code);
+         Help      : constant String := Run_Out (R, Line ("--help"), Code);
          Help_Code : constant Root.Exit_Code := Code;
-         Dump : constant String := Run_Out (R, Line ("__dump-registry"), Code);
+         Dump      : constant String := Run_Out (R, Line ("__dump-registry"), Code);
       begin
          Assert (Help_Code = Root.Exit_Success, "root help runs");
          Assert (Count_Occurrences (Help, Shortcut_Description) = 1, "root help lists one shortcut tree");
@@ -995,8 +1004,7 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Builtin_Add_Remove_Target_Last_Provider (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
       P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
       Code : Root.Exit_Code;
@@ -1024,8 +1032,7 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Builtin_Provider_Retargeted_After_Run (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
       P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
       Code : Root.Exit_Code;
@@ -1052,8 +1059,7 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Builtin_List_Enumerates_All_Providers (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
       P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
       Exp  : SC.Token_Vector := SC.Empty_Tokens;
@@ -1088,10 +1094,8 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Builtin_Two_Roots_Alternate (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
-      R1   : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
-      R2   : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"tool", Description => Empty_String);
+      R1   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R2   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"tool", Description => Empty_String);
       P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
       P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"tool.second");
       Code : Root.Exit_Code;

@@ -1405,8 +1405,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       begin
          Assert (Par.Is_Error (Result), "llr_8_parse.55: an attached value on a flag is a parse error");
          Assert
-           (Error_Message (Result)
-            = "option '--" & Cut_Quoted_Name & To_String_Type ("' does not take a value"),
+           (Error_Message (Result) = "option '--" & Cut_Quoted_Name & To_String_Type ("' does not take a value"),
             "llr_8_parse.55: a longer token is quoted cut, with the marker");
       end;
    end Test_Unexpected_Value_Token_Cut;
@@ -1425,8 +1424,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Par.Is_Error (Result), "llr_8_parse.55: an unknown option is a parse error");
          Assert (Error_Kind (Result) = Parsing.Error_Unknown_Option, "llr_8_parse.55: the kind is unknown option");
          Assert
-           (Error_Message (Result)
-            = "the option '--" & Cut_Quoted_Name & To_String_Type ("' is not defined"),
+           (Error_Message (Result) = "the option '--" & Cut_Quoted_Name & To_String_Type ("' is not defined"),
             "llr_8_parse.55: a longer token is quoted cut, with the marker");
       end;
    end Test_Unknown_Option_Token_Cut;

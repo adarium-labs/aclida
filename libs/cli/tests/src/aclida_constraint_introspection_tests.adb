@@ -151,7 +151,8 @@ package body Aclida_Constraint_Introspection_Tests is
 
    Trace : Ada.Strings.Unbounded.Unbounded_String;
 
-   function Digit (N : Natural) return String is (String'(1 => Character'Val (Character'Pos ('0') + N)));
+   function Digit (N : Natural) return String
+   is (String'(1 => Character'Val (Character'Pos ('0') + N)));
 
    procedure Emit (Text : String) is
    begin
@@ -181,8 +182,8 @@ package body Aclida_Constraint_Introspection_Tests is
          & ")");
    end T_Compared;
 
-   procedure T_Bounded
-     (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Minimum, Maximum : String_Type; Depth : Natural) is
+   procedure T_Bounded (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Minimum, Maximum : String_Type; Depth : Natural)
+   is
    begin
       Emit
         (Dsc.Rule_Op'Image (Op)
@@ -452,13 +453,24 @@ package body Aclida_Constraint_Introspection_Tests is
       --  (a and b) or (a and c) or (b and c), the pairs left to right
       Assert
         (Cond_Trace (Rel.Mutually_Exclusive ([A, B, C]))
-         = "OP_OR@0[(OP_OR@1[(OP_AND@2[(OP_PRESENT@3(" & NA & "))(OP_PRESENT@3(" & NB & "))])"
-           & "(OP_AND@2[(OP_PRESENT@3(" & NA & "))(OP_PRESENT@3(" & NC & "))])])"
-           & "(OP_AND@1[(OP_PRESENT@2(" & NB & "))(OP_PRESENT@2(" & NC & "))])]",
+         = "OP_OR@0[(OP_OR@1[(OP_AND@2[(OP_PRESENT@3("
+           & NA
+           & "))(OP_PRESENT@3("
+           & NB
+           & "))])"
+           & "(OP_AND@2[(OP_PRESENT@3("
+           & NA
+           & "))(OP_PRESENT@3("
+           & NC
+           & "))])])"
+           & "(OP_AND@1[(OP_PRESENT@2("
+           & NB
+           & "))(OP_PRESENT@2("
+           & NC
+           & "))])]",
          "exclusion: pairwise or of the pairs");
       Assert
-        (Effect_Trace (Rel.Mutually_Exclusive ([A, B])) = "OP_FAIL@0()",
-         "exclusion: fail without a custom message");
+        (Effect_Trace (Rel.Mutually_Exclusive ([A, B])) = "OP_FAIL@0()", "exclusion: fail without a custom message");
    end Test_Relationship_Trees;
 
    ---------------------------------------------------------------------------
@@ -558,8 +570,7 @@ package body Aclida_Constraint_Introspection_Tests is
       Check_Value
         (Text_Args.When_Contains_Forbids (Name, +"..", [Extra]), Name, "OP_CONTAINS@1(" & NName & ",..)", "contains");
 
-      Assert_Effect
-        (Text_Args.When_Ends_With_Forbids (Name, +".tmp", [Extra]), "OP_MUST_NOT_HAVE", Extra, "ends");
+      Assert_Effect (Text_Args.When_Ends_With_Forbids (Name, +".tmp", [Extra]), "OP_MUST_NOT_HAVE", Extra, "ends");
    end Test_String_Helpers;
 
    ---------------------------------------------------------------------------
@@ -571,11 +582,11 @@ package body Aclida_Constraint_Introspection_Tests is
       pragma Unreferenced (T);
       use Conds;
       use Effects;
-      A  : constant Args.Argument_Access := Handle (Switch ("a"));
-      B  : constant Args.Argument_Access := Handle (Switch ("b"));
-      X  : constant Args.Argument_Access := Handle (Switch ("x"));
-      Y  : constant Args.Argument_Access := Handle (Switch ("y"));
-      R  : constant Rules.Typed_Rule :=
+      A : constant Args.Argument_Access := Handle (Switch ("a"));
+      B : constant Args.Argument_Access := Handle (Switch ("b"));
+      X : constant Args.Argument_Access := Handle (Switch ("x"));
+      Y : constant Args.Argument_Access := Handle (Switch ("y"));
+      R : constant Rules.Typed_Rule :=
         Rules.Rule
           (Cond => (Present (A) or not Absent (B)) and Always,
            Eff  => Must_Have ([X]) and (Must_Not_Have ([Y]) or Fail_With_Message (+"boom")));
@@ -585,14 +596,20 @@ package body Aclida_Constraint_Introspection_Tests is
       --  (present a or not absent b) and always
       Assert
         (Cond_Trace (R)
-         = "OP_AND@0[(OP_OR@1[(OP_PRESENT@2(" & Name_Of (A) & "))(OP_NOT@2[(OP_ABSENT@3(" & Name_Of (B)
+         = "OP_AND@0[(OP_OR@1[(OP_PRESENT@2("
+           & Name_Of (A)
+           & "))(OP_NOT@2[(OP_ABSENT@3("
+           & Name_Of (B)
            & "))])])(OP_ALWAYS@1)]",
          "condition: " & Cond_Trace (R));
 
       --  must-have x and (must-not-have y or fail "boom")
       Assert
         (Effect_Trace (R)
-         = "OP_AND@0[(OP_MUST_HAVE@1(" & Name_Of (X) & "))(OP_OR@1[(OP_MUST_NOT_HAVE@2(" & Name_Of (Y)
+         = "OP_AND@0[(OP_MUST_HAVE@1("
+           & Name_Of (X)
+           & "))(OP_OR@1[(OP_MUST_NOT_HAVE@2("
+           & Name_Of (Y)
            & "))(OP_FAIL@2(boom))])]",
          "effect: " & Effect_Trace (R));
    end Test_Composed_Rule;
@@ -619,8 +636,13 @@ package body Aclida_Constraint_Introspection_Tests is
       --  or (in-range age, only-chars name) and (without-chars name, opaque)
       Assert
         (Cond_Trace (R)
-         = "OP_AND@0[(OP_OR@1[(OP_IN_RANGE@2(" & Name_Of (Age) & ",1,9))(OP_ONLY_CHARS@2(" & Name_Of (Name)
-           & ",abc))])(OP_AND@1[(OP_WITHOUT_CHARS@2(" & Name_Of (Name) & ",!))(OP_UNKNOWN@2)])]",
+         = "OP_AND@0[(OP_OR@1[(OP_IN_RANGE@2("
+           & Name_Of (Age)
+           & ",1,9))(OP_ONLY_CHARS@2("
+           & Name_Of (Name)
+           & ",abc))])(OP_AND@1[(OP_WITHOUT_CHARS@2("
+           & Name_Of (Name)
+           & ",!))(OP_UNKNOWN@2)])]",
          "condition: " & Cond_Trace (R));
       Assert
         (Effect_Trace (R) = "OP_MUST_HAVE_ONE@0(" & Name_Of (X) & "," & Name_Of (Y) & ")",
@@ -653,9 +675,7 @@ package body Aclida_Constraint_Introspection_Tests is
       Assert (Traced (Dsc.Equal (A, Empty_String)) = "OP_EQ@0(" & NA & ",)", "an empty compared value is kept");
       Assert (Traced (Dsc.Length_Less (A, +"3")) = "OP_LENGTH_LT@0(" & NA & ",3)", "length less");
       Assert (Traced (Dsc.In_Range (A, +"1", +"9")) = "OP_IN_RANGE@0(" & NA & ",1,9)", "in range");
-      Assert
-        (Traced (Dsc.Length_In_Range (A, +"2", +"5")) = "OP_LENGTH_IN_RANGE@0(" & NA & ",2,5)",
-         "length in range");
+      Assert (Traced (Dsc.Length_In_Range (A, +"2", +"5")) = "OP_LENGTH_IN_RANGE@0(" & NA & ",2,5)", "length in range");
       Assert (Traced (Dsc.One_Of (A, Values)) = "OP_ONE_OF@0(" & NA & ",x|y)", "one of two values");
       Assert (Traced (Dsc.Must_Have (Pair)) = "OP_MUST_HAVE@0(" & NA & "," & NB & ")", "must have two handles");
       Assert (Traced (Dsc.Exactly_One (Pair)) = "OP_EXACTLY_ONE@0(" & NA & "," & NB & ")", "exactly one of two");
@@ -663,14 +683,10 @@ package body Aclida_Constraint_Introspection_Tests is
       Assert (Traced (Dsc.Fail (+"boom")) = "OP_FAIL@0(boom)", "fail with a message");
       Assert (Traced (Dsc.Less_Or_Equal (A, +"5")) = "OP_LE@0(" & NA & ",5)", "less or equal");
       Assert (Traced (Dsc.Greater_Or_Equal (A, +"5")) = "OP_GE@0(" & NA & ",5)", "greater or equal");
+      Assert (Traced (Dsc.Length_Less_Or_Equal (A, +"4")) = "OP_LENGTH_LE@0(" & NA & ",4)", "length less or equal");
+      Assert (Traced (Dsc.Length_Greater (A, +"4")) = "OP_LENGTH_GT@0(" & NA & ",4)", "length greater");
       Assert
-        (Traced (Dsc.Length_Less_Or_Equal (A, +"4")) = "OP_LENGTH_LE@0(" & NA & ",4)",
-         "length less or equal");
-      Assert
-        (Traced (Dsc.Length_Greater (A, +"4")) = "OP_LENGTH_GT@0(" & NA & ",4)", "length greater");
-      Assert
-        (Traced (Dsc.Length_Greater_Or_Equal (A, +"4")) = "OP_LENGTH_GE@0(" & NA & ",4)",
-         "length greater or equal");
+        (Traced (Dsc.Length_Greater_Or_Equal (A, +"4")) = "OP_LENGTH_GE@0(" & NA & ",4)", "length greater or equal");
       Assert (Traced (Dsc.Ends_With (A, +"z")) = "OP_ENDS_WITH@0(" & NA & ",z)", "ends with");
       Assert (Traced (Dsc.Not_One_Of (A, Values)) = "OP_NOT_ONE_OF@0(" & NA & ",x|y)", "not one of two values");
       Assert
@@ -715,12 +731,11 @@ package body Aclida_Constraint_Introspection_Tests is
    procedure Test_Description_Handles (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.36
       pragma Unreferenced (T);
-      A     : constant Args.Argument_Access := Handle (Switch ("alpha"));
-      B     : constant Args.Argument_Access := Handle (Switch ("beta"));
-      C     : constant Args.Argument_Access := Handle (Switch ("gamma"));
+      A      : constant Args.Argument_Access := Handle (Switch ("alpha"));
+      B      : constant Args.Argument_Access := Handle (Switch ("beta"));
+      C      : constant Args.Argument_Access := Handle (Switch ("gamma"));
       Values : Dsc.Value_Vectors.Vector;
-      Tree  : constant Dsc.Description :=
-        Dsc.Conjoin (Dsc.Present (A), Dsc.Negate (Dsc.Absent (B)));
+      Tree   : constant Dsc.Description := Dsc.Conjoin (Dsc.Present (A), Dsc.Negate (Dsc.Absent (B)));
    begin
       Dsc.Value_Vectors.Append (Values, +"x");
       Dsc.Value_Vectors.Append (Values, +"y");

@@ -158,8 +158,10 @@ package body Aclida_Value_Providers_Tests is
             return VP.Make_Skipped;
 
          when VP.Failed  =>
-            return VP.Make_Failed (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
-                Self.Failed_Message))), Self.Sensitive);
+            return
+              VP.Make_Failed
+                (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Self.Failed_Message))),
+                 Self.Sensitive);
       end case;
    end Lookup;
 
@@ -956,10 +958,11 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       Found_Sensitive  : constant VP.Lookup_Result := VP.Make_Found (+"v", Sensitive => True);
       Found_Plain      : constant VP.Lookup_Result := VP.Make_Found (+"v");
-      Failed_Sensitive : constant VP.Lookup_Result := VP.Make_Failed (Errs.Make_Error (
-          Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"boom"))), Sensitive => True);
-      Failed_Plain     : constant VP.Lookup_Result := VP.Make_Failed (Errs.Make_Error (
-          Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"boom"))));
+      Failed_Sensitive : constant VP.Lookup_Result :=
+        VP.Make_Failed
+          (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"boom"))), Sensitive => True);
+      Failed_Plain     : constant VP.Lookup_Result :=
+        VP.Make_Failed (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"boom"))));
       Absent_Result    : constant VP.Lookup_Result := VP.Make_Absent;
       Skipped_Result   : constant VP.Lookup_Result := VP.Make_Skipped;
    begin

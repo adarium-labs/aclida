@@ -3606,8 +3606,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if not Is_Valid_Options_Format_Config (Config) then
          return
-           Aclida.CLI.Types.Validation_Results.Err
-             (Aclida.CLI.Text_Seam.Make_Error ("invalid Options_Format_Config"));
+           Aclida.CLI.Types.Validation_Results.Err (Aclida.CLI.Text_Seam.Make_Error ("invalid Options_Format_Config"));
       end if;
 
       Root.Opt_Format_Config := Config;
@@ -4396,8 +4395,8 @@ package body Aclida.CLI.Commands.Root_Command is
       else
          D :=
            Diag.Error
-              ("invalid-value",
-               Aclida.CLI.Text_Seam.Error_Text (Aclida.CLI.Types.Validation_Results.Get_Error (Result)));
+             ("invalid-value",
+              Aclida.CLI.Text_Seam.Error_Text (Aclida.CLI.Types.Validation_Results.Get_Error (Result)));
          if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Default then
             Diag.Add_Note
               (D,
@@ -9813,7 +9812,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  (ADR-0041: a rejected value is a result).
                   Parsed : constant Aclida.Conversion.Integer_Results.Result :=
                     Aclida.Conversion.To_Integer
-                       (Aclida.CLI.Text_Seam.To_UTF_8_Text (String_Types.Environment.Get_Env (Cword_Name)));
+                      (Aclida.CLI.Text_Seam.To_UTF_8_Text (String_Types.Environment.Get_Env (Cword_Name)));
                begin
                   if Aclida.Conversion.Integer_Results.Is_Success (Parsed)
                     and then Aclida.Conversion.Integer_Results.Get_Value (Parsed) >= 0

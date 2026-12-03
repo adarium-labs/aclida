@@ -19,8 +19,7 @@ package body Aclida_Value_Support is
       if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
          Assert
            (False,
-            "value rejected: "
-            & (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome))));
+            "value rejected: " & (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome))));
       end if;
    end Add_Accepted;
 

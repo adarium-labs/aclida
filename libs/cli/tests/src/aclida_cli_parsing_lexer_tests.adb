@@ -1256,14 +1256,10 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Argv;
 
    --  Assert the code-point range of token Index.
-   procedure Assert_Loc
-     (Tokens : Tok.Token_Vector; Index : Positive; Arg, First, Last : Positive; Message : String)
-   is
+   procedure Assert_Loc (Tokens : Tok.Token_Vector; Index : Positive; Arg, First, Last : Positive; Message : String) is
       Loc : constant Aclida.CLI.Parsing.Source_Loc := Tok.Element (Tokens, Index).Loc;
    begin
-      Assert
-        (Natural (Tok.Length (Tokens)) >= Index,
-         Message & String'(": token index out of range"));
+      Assert (Natural (Tok.Length (Tokens)) >= Index, Message & String'(": token index out of range"));
       Assert
         (Loc = (Arg => Arg, First => First, Last => Last),
          Message
@@ -1283,11 +1279,17 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Eacute_Euro_Emoji : constant String :=
-        Character'Val (16#C3#) & Character'Val (16#A9#)
-        & Character'Val (16#E2#) & Character'Val (16#82#) & Character'Val (16#AC#)
-        & Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
-      Args   : Vector := Empty_Vector (4);
-      Result : Tokenize_Result;
+        Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & Character'Val (16#E2#)
+        & Character'Val (16#82#)
+        & Character'Val (16#AC#)
+        & Character'Val (16#F0#)
+        & Character'Val (16#9F#)
+        & Character'Val (16#98#)
+        & Character'Val (16#80#);
+      Args              : Vector := Empty_Vector (4);
+      Result            : Tokenize_Result;
    begin
       Append_String (Args, Utf8 (Argv ("--include=" & Eacute_Euro_Emoji)));
       Result := Tokenize_Args (Args);
@@ -1335,11 +1337,17 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Eacute_Euro_Emoji : constant String :=
-        Character'Val (16#C3#) & Character'Val (16#A9#)
-        & Character'Val (16#E2#) & Character'Val (16#82#) & Character'Val (16#AC#)
-        & Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
-      Args   : Vector := Empty_Vector (4);
-      Result : Tokenize_Result;
+        Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & Character'Val (16#E2#)
+        & Character'Val (16#82#)
+        & Character'Val (16#AC#)
+        & Character'Val (16#F0#)
+        & Character'Val (16#9F#)
+        & Character'Val (16#98#)
+        & Character'Val (16#80#);
+      Args              : Vector := Empty_Vector (4);
+      Result            : Tokenize_Result;
    begin
       Append_String (Args, Utf8 (Argv ("-o=" & Eacute_Euro_Emoji)));
       Result := Tokenize_Args (Args);

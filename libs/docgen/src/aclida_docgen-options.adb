@@ -454,8 +454,7 @@ is
                        & Positive'Image (Index - Arguments'First + 1)
                        & " of the command line is not valid UTF-8");
                end if;
-               Aclida.Containers.String_Vectors.Append
-                 (Marshal, Aclida.UTF_8.Substitution.To_Well_Formed (Text));
+               Aclida.Containers.String_Vectors.Append (Marshal, Aclida.UTF_8.Substitution.To_Well_Formed (Text));
             end;
          end loop;
          Command.New_Run;

@@ -76,8 +76,7 @@ package body Aclida.CLI.Rule_Witnesses is
       Blocking          : out Boolean;
       Get_Value         : Cond_If.Argument_Value_Function := null;
       Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
-      Witnesses         : in out Cond_If.Involvement_List)
-      return Validation_Result
+      Witnesses         : in out Cond_If.Involvement_List) return Validation_Result
    is
       use type Condition_Interface_Ref;
       use type Effect_Interface_Ref;

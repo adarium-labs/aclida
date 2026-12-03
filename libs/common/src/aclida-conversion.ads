@@ -66,8 +66,7 @@ with Ada.Numerics.Big_Numbers.Big_Reals;
 
 with Aclida.Results;
 with Aclida.Errors;
-with Aclida.UTF_8;
-use Aclida.UTF_8;
+with Aclida.UTF_8; use Aclida.UTF_8;
 
 package Aclida.Conversion
   with SPARK_Mode

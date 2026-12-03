@@ -425,8 +425,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Result := Aclida.CLI.Arguments.Validate (Port_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail non-privileged validation");
       Assert
-        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
-         = "Port must be >= 1024 (non-privileged)",
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)) = "Port must be >= 1024 (non-privileged)",
          "the validator message must be preserved, got '"
          & (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
          & "'");
@@ -447,8 +446,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Result := Aclida.CLI.Arguments.Validate (Port_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail first validator");
       Assert
-        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
-         = "Port must be >= 1024 (non-privileged)",
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)) = "Port must be >= 1024 (non-privileged)",
          "the first validator message must be preserved, got '"
          & (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
          & "'");
@@ -459,8 +457,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Result := Aclida.CLI.Arguments.Validate (Port_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Port 8080 should fail second validator");
       Assert
-        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
-         = "Port 8080 is reserved for development",
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)) = "Port 8080 is reserved for development",
          "the later validator message must be preserved, got '"
          & (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
          & "'");
@@ -487,8 +484,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Result := Aclida.CLI.Arguments.Validate (Port_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail type-level validator");
       Assert
-        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
-         = "Port must be >= 1024 (non-privileged)",
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)) = "Port must be >= 1024 (non-privileged)",
          "the type-level validator message must be preserved, got '"
          & (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
          & "'");

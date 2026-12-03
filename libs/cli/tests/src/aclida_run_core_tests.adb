@@ -79,8 +79,8 @@ package body Aclida_Run_Core_Tests is
       raise Program_Error with "success boom";
    end Raise_On_Validation_Success;
 
-   function Contains (Text : String; Pattern : String) return Boolean is
-     (Ada.Strings.Fixed.Index (Text, Pattern) /= 0);
+   function Contains (Text : String; Pattern : String) return Boolean
+   is (Ada.Strings.Fixed.Index (Text, Pattern) /= 0);
 
    --  An application named "app" with no translation function, so that the
    --  texts asserted below are the framework's own English.
@@ -439,8 +439,7 @@ package body Aclida_Run_Core_Tests is
       begin
          Assert (Run.Code = Root.Exit_Success, "a topic run exits 0, got" & Run.Code'Image);
          Assert
-           (Run.Stderr = "",
-            "a topic is not an error (no forgotten-handler diagnostic), got: [" & Run.Stderr & "]");
+           (Run.Stderr = "", "a topic is not an error (no forgotten-handler diagnostic), got: [" & Run.Stderr & "]");
       end;
    end Test_Topic_Without_Handler_Is_Not_An_Error;
 
@@ -458,8 +457,7 @@ package body Aclida_Run_Core_Tests is
       Refused : constant Aclida.CLI.Types.Validation_Result := Root.Set_Mode (App, Cmd.Mode_Topic);
    begin
       Assert
-        (Aclida.CLI.Types.Validation_Results.Is_Ok (Stored),
-         "Set_Mode (Mode_Direct) on the root must return success");
+        (Aclida.CLI.Types.Validation_Results.Is_Ok (Stored), "Set_Mode (Mode_Direct) on the root must return success");
       Assert
         (Cmd.Get_Mode (Root.Get_Command (App, Root_Id)) = Cmd.Mode_Direct,
          "Set_Mode (Mode_Direct) stores Mode_Direct on the root");

@@ -80,10 +80,7 @@ package body Aclida_Root_Command_Branch_Tests is
    function List (Self : Failing_Shortcut) return SC.Entries;
    overriding
    procedure Add
-     (Self      : in out Failing_Shortcut;
-      Token     : String_Type;
-      Expansion : SC.Token_Vector;
-      Result    : out SC.Result_Type);
+     (Self : in out Failing_Shortcut; Token : String_Type; Expansion : SC.Token_Vector; Result : out SC.Result_Type);
    overriding
    procedure Remove (Self : in out Failing_Shortcut; Token : String_Type; Result : out SC.Result_Type);
 
@@ -110,10 +107,7 @@ package body Aclida_Root_Command_Branch_Tests is
 
    overriding
    procedure Add
-     (Self      : in out Failing_Shortcut;
-      Token     : String_Type;
-      Expansion : SC.Token_Vector;
-      Result    : out SC.Result_Type)
+     (Self : in out Failing_Shortcut; Token : String_Type; Expansion : SC.Token_Vector; Result : out SC.Result_Type)
    is
       pragma Unreferenced (Self, Token, Expansion);
    begin
@@ -244,16 +238,13 @@ package body Aclida_Root_Command_Branch_Tests is
       Root.Add_Flag (Bare, Quiet_B);
       Root.Set_Handler (Bare, Count_Handler'Access);
       declare
-         Run : constant Integ.Captured_Run := Integ.Run_Captured (Versioned, "-qV");
+         Run      : constant Integ.Captured_Run := Integ.Run_Captured (Versioned, "-qV");
          Bare_Run : constant Integ.Captured_Run := Integ.Run_Captured (Bare, "-qV");
       begin
          Assert (Run.Code = Root.Exit_Success, "-qV exits 0, got" & Run.Code'Image);
          Assert
-           (Run.Stdout = "app 2.0.0" & LF,
-            "-qV writes the name and the version on stdout, got: [" & Run.Stdout & "]");
-         Assert
-           (Bare_Run.Code = Root.Exit_Success,
-            "-qV without a version exits 0, got" & Bare_Run.Code'Image);
+           (Run.Stdout = "app 2.0.0" & LF, "-qV writes the name and the version on stdout, got: [" & Run.Stdout & "]");
+         Assert (Bare_Run.Code = Root.Exit_Success, "-qV without a version exits 0, got" & Bare_Run.Code'Image);
          Assert
            (Bare_Run.Stdout = "app (no version set)" & LF,
             "-qV without a version says no version is set, got: [" & Bare_Run.Stdout & "]");
@@ -281,8 +272,10 @@ package body Aclida_Root_Command_Branch_Tests is
       begin
          Assert
            (Null_Run.Code = Plain_Run.Code,
-            "the null-handler sub-command exits as the handler-less one, got" & Null_Run.Code'Image
-            & " and" & Plain_Run.Code'Image);
+            "the null-handler sub-command exits as the handler-less one, got"
+            & Null_Run.Code'Image
+            & " and"
+            & Plain_Run.Code'Image);
          Assert
            (Null_Run.Stdout = Plain_Run.Stdout,
             "the null-handler sub-command writes the same stdout, got: [" & Null_Run.Stdout & "]");
@@ -383,8 +376,7 @@ package body Aclida_Root_Command_Branch_Tests is
       Assert (not Root.Is_Valid_Options_Format_Config (Config), "a description on the left is invalid");
 
       for Candidate in Root.Field_Arity .. Root.Field_Deprecated loop
-         Config.Fields (2) :=
-           (Field => Candidate, Placement => Root.Placement_Left, Separator => To_String_Type (""));
+         Config.Fields (2) := (Field => Candidate, Placement => Root.Placement_Left, Separator => To_String_Type (""));
          Assert
            (not Root.Is_Valid_Options_Format_Config (Config),
             "a field other than the short flag, the long flag and the value placeholder on the left is invalid:"
@@ -480,7 +472,7 @@ package body Aclida_Root_Command_Branch_Tests is
       Root.Enable_Shortcuts (App);
       Root.Register_Shortcut_Provider (App, Failing_Provider'Access, Result, Outcome);
       declare
-         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "x");
+         Run          : constant Integ.Captured_Run := Integ.Run_Captured (App, "x");
          --  llr_20_shell.61 states the diagnostic kind and the exit code, not
          --  its wording: the first line is an error and carries the provider's
          --  failure text; the parse of the token that was not expanded adds a
@@ -490,8 +482,7 @@ package body Aclida_Root_Command_Branch_Tests is
          Assert (Run.Code = Root.Exit_Usage_Error, "a Failed shortcut ends the run with usage, got" & Run.Code'Image);
          Assert (Handler_Calls = 0, "no handler runs, got" & Handler_Calls'Image);
          Assert
-           (Run.Stderr'Length >= Error_Prefix'Length
-            and then Run.Stderr (1 .. Error_Prefix'Length) = Error_Prefix,
+           (Run.Stderr'Length >= Error_Prefix'Length and then Run.Stderr (1 .. Error_Prefix'Length) = Error_Prefix,
             "the first stderr line is an error, got: [" & Run.Stderr & "]");
          Assert
            (Ada.Strings.Fixed.Index (Run.Stderr, "failing lookup") > 0,
@@ -524,8 +515,7 @@ package body Aclida_Root_Command_Branch_Tests is
       Integ.Set_Env (Env_Name, "x");
       declare
          Run        : constant Integ.Captured_Run := Integ.Run_Captured (App, "--json");
-         First_Line : constant String :=
-           Run.Stderr (Run.Stderr'First .. Ada.Strings.Fixed.Index (Run.Stderr, LF) - 1);
+         First_Line : constant String := Run.Stderr (Run.Stderr'First .. Ada.Strings.Fixed.Index (Run.Stderr, LF) - 1);
       begin
          Integ.Clear_Env (Env_Name);
          --  llr_15_diagnostics.16 states two things: the message names the option
@@ -553,10 +543,7 @@ package body Aclida_Root_Command_Branch_Tests is
       App      : constant Root.Root_Command_Access := New_Plain_App;
       Ports    : constant Args.Argument_Access :=
         Port_Args.Create_Option
-          (Long_Name   => +"ports",
-           Description => +"ports",
-           Arity_In    => Aclida.CLI.Arity.One_Plus,
-           Delimiters  => ",");
+          (Long_Name => +"ports", Description => +"ports", Arity_In => Aclida.CLI.Arity.One_Plus, Delimiters => ",");
       Verbose  : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"verbose", Description => +"verbose output");
    begin
       Args.Set_Env_Name (Ports.all, +Env_Name);
@@ -567,15 +554,14 @@ package body Aclida_Root_Command_Branch_Tests is
       declare
          --  The command line carries a registered word (--verbose) so that a
          --  span wrongly attached to a command-line word would render an excerpt.
-         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--verbose");
+         Run          : constant Integ.Captured_Run := Integ.Run_Captured (App, "--verbose");
          --  llr_15_diagnostics.17 states that the failed field is an error with no
          --  span; the wording of the field message is not stated by any LLR, so
          --  only the error prefix and the absence of an excerpt are asserted.
          Error_Prefix : constant String := "error: ";
       begin
          Assert
-           (Run.Stderr'Length >= Error_Prefix'Length
-            and then Run.Stderr (1 .. Error_Prefix'Length) = Error_Prefix,
+           (Run.Stderr'Length >= Error_Prefix'Length and then Run.Stderr (1 .. Error_Prefix'Length) = Error_Prefix,
             "the failed field is reported as an error, got: [" & Run.Stderr & "]");
          Assert
            (Ada.Strings.Fixed.Index (Run.Stderr, "  |") = 0 and then Ada.Strings.Fixed.Index (Run.Stderr, "^") = 0,
@@ -591,8 +577,7 @@ package body Aclida_Root_Command_Branch_Tests is
       Register_Routine (T, Test_Version_Flag_Prints_Version'Access, "--version and -V print the version (CMD-015)");
       Register_Routine (T, Test_Version_Flag_Without_Version'Access, "--version without a version (CMD-015)");
       Register_Routine (T, Test_Bundled_Version_Short_Spelling'Access, "bundled -V is answered (CMD-015)");
-      Register_Routine
-        (T, Test_Null_Handler_Subcommand_Like_No_Handler'Access, "null-handler sub-command (CMD)");
+      Register_Routine (T, Test_Null_Handler_Subcommand_Like_No_Handler'Access, "null-handler sub-command (CMD)");
       Register_Routine (T, Test_Get_Path_String_Context_Overload'Access, "Get_Path_String context overload (CMD)");
       Register_Routine (T, Test_Options_Format_Equality'Access, "options format equality (HELP-004)");
       Register_Routine (T, Test_Options_Format_Validity'Access, "options format validity (HELP-004)");
@@ -602,8 +587,7 @@ package body Aclida_Root_Command_Branch_Tests is
         (T, Test_Warning_And_Error_Rules_Together'Access, "warning rule next to an error rule (VAL-016)");
       Register_Routine
         (T, Test_Failed_Shortcut_Ends_Run_Without_Handler'Access, "Failed shortcut ends the run (SHELL-011)");
-      Register_Routine
-        (T, Test_Rule_Names_Environment_Option'Access, "rule names an environment option (DIAG-007)");
+      Register_Routine (T, Test_Rule_Names_Environment_Option'Access, "rule names an environment option (DIAG-007)");
       Register_Routine
         (T, Test_Delimited_Environment_Field_Has_No_Span'Access, "delimited environment field has no span (PARSE-015)");
    end Register_Tests;

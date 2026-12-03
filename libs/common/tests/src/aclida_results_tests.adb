@@ -77,9 +77,7 @@ package body Aclida_Results_Tests is
       Assert (Is_Ok (R_Ok), "Ok should create a successful result");
       Assert (Is_Err (R_Err), "Err should create a failed result");
       Assert (Unwrap (R_Ok) = 100, "Unwrap should return the value");
-      Assert
-        (Aclida.Errors.Get_Message (Unwrap_Err (R_Err)) = ("error"),
-         "Unwrap_Err should return the error");
+      Assert (Aclida.Errors.Get_Message (Unwrap_Err (R_Err)) = ("error"), "Unwrap_Err should return the error");
    end Test_Ok_Err_Aliases;
 
    ---------------------------------------------------------------------------
@@ -159,15 +157,12 @@ package body Aclida_Results_Tests is
       Err : constant Aclida.Errors.String_Error := Aclida.Errors.Make_Error (("Invalid input value"));
       R   : constant Result := Failure (Err);
    begin
-      Assert
-        (Aclida.Errors.Get_Message (Get_Error (R)) = ("Invalid input value"),
-         "Error message should be preserved");
+      Assert (Aclida.Errors.Get_Message (Get_Error (R)) = ("Invalid input value"), "Error message should be preserved");
    end Test_Error_Message;
 
    procedure Test_Error_With_Context (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Original_Err   : constant Aclida.Errors.String_Error :=
-        Aclida.Errors.Make_Error (("value out of range"));
+      Original_Err   : constant Aclida.Errors.String_Error := Aclida.Errors.Make_Error (("value out of range"));
       Contextual_Err : constant Aclida.Errors.String_Error :=
         Aclida.Errors.With_Context (Original_Err, ("Parsing port"));
    begin

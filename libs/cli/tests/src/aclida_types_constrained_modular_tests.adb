@@ -348,8 +348,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Result := Aclida.CLI.Arguments.Validate (Byte_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Byte 255 should fail reserved validation");
       Assert
-        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
-         = "Byte value 255 (0xFF) is reserved",
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)) = "Byte value 255 (0xFF) is reserved",
          "the validator message must be preserved, got '"
          & (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
          & "'");

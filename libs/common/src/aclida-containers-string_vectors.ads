@@ -64,10 +64,7 @@ is
 
    --  The text at Index, with lower bound 1.
    function Element (Container : Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
-   with
-     Global => null,
-     Pre    => Index <= Natural (Length (Container)),
-     Post   => Element'Result'First = 1;
+   with Global => null, Pre => Index <= Natural (Length (Container)), Post => Element'Result'First = 1;
 
    --  Appends New_Item. The vector must not be full.
    procedure Append (Container : in out Vector; New_Item : Aclida.UTF_8.UTF_8_String)
@@ -85,10 +82,7 @@ is
 
    --  The text at Index (same as Element).
    function Get_String (Container : Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
-   with
-     Global => null,
-     Pre    => Index <= Natural (Length (Container)),
-     Post   => Get_String'Result'First = 1;
+   with Global => null, Pre => Index <= Natural (Length (Container)), Post => Get_String'Result'First = 1;
 
 private
 

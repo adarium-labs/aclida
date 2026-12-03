@@ -390,8 +390,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Result := Aclida.CLI.Arguments.Validate (Prob_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Probability 0.0 should fail non-zero validation");
       Assert
-        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
-         = "Probability must be greater than 0",
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)) = "Probability must be greater than 0",
          "the validator message must be preserved, got '"
          & (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
          & "'");

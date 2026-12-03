@@ -779,11 +779,7 @@ is
    --  (Aclida.UTF_8.Lemma_Concatenation), stated before the constants that
    --  carry the predicate are elaborated.
    function Framed (Prefix : UTF_8_String; Source : UTF_8_String; Suffix : UTF_8_String) return UTF_8_String
-   with
-     Global => null,
-     Pre    =>
-       Prefix'First = 1
-       and then Source'Length <= Natural'Last - Prefix'Length - Suffix'Length
+   with Global => null, Pre => Prefix'First = 1 and then Source'Length <= Natural'Last - Prefix'Length - Suffix'Length
    is
    begin
       Aclida.UTF_8.Lemma_Concatenation (Prefix, Source);
@@ -824,9 +820,7 @@ is
          Value,
          Status);
       if Status = Invalid_Format then
-         return
-           Integer_Results.Failure
-             (Aclida.Errors.Make_Error (Framed ("Invalid integer format: '", Source, "'")));
+         return Integer_Results.Failure (Aclida.Errors.Make_Error (Framed ("Invalid integer format: '", Source, "'")));
       elsif Status = Parsed
         and then Big_Integers.In_Range
                    (Value,
@@ -837,8 +831,7 @@ is
       else
          return
            Integer_Results.Failure
-             (Aclida.Errors.Make_Error
-                (Framed ("Value out of Integer range or not an integer: '", Source, "'")));
+             (Aclida.Errors.Make_Error (Framed ("Value out of Integer range or not an integer: '", Source, "'")));
       end if;
    end To_Integer;
 
@@ -854,8 +847,7 @@ is
          Status);
       if Status = Invalid_Format then
          return
-           Long_Integer_Results.Failure
-             (Aclida.Errors.Make_Error (Framed ("Invalid integer format: '", Source, "'")));
+           Long_Integer_Results.Failure (Aclida.Errors.Make_Error (Framed ("Invalid integer format: '", Source, "'")));
       elsif Status = Parsed
         and then Big_Integers.In_Range
                    (Value,
@@ -866,8 +858,7 @@ is
       else
          return
            Long_Integer_Results.Failure
-             (Aclida.Errors.Make_Error
-                (Framed ("Value out of Long_Integer range or not an integer: '", Source, "'")));
+             (Aclida.Errors.Make_Error (Framed ("Value out of Long_Integer range or not an integer: '", Source, "'")));
       end if;
    end To_Long_Integer;
 

@@ -402,12 +402,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Literal_Simple_Folding_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
-      K_Sign  : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#212A#);
-      Kelvin  : constant String_Type := From_Wide_Wide_String (Wide_Wide_String'(K_Sign & "ILO"));
-      Upper   : constant Scale_Args.Argument_Access :=
-        Scale_Args.Create_Option (Long_Name => To_String_Type ("upper"));
-      Folded  : constant Scale_Args.Argument_Access :=
-        Scale_Args.Create_Option (Long_Name => To_String_Type ("folded"));
+      K_Sign : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#212A#);
+      Kelvin : constant String_Type := From_Wide_Wide_String (Wide_Wide_String'(K_Sign & "ILO"));
+      Upper  : constant Scale_Args.Argument_Access := Scale_Args.Create_Option (Long_Name => To_String_Type ("upper"));
+      Folded : constant Scale_Args.Argument_Access := Scale_Args.Create_Option (Long_Name => To_String_Type ("folded"));
    begin
       Aclida_Value_Support.Add_Accepted (Upper.all, To_String_Type ("KILO"));
       Assert (Scale_Args.Get_Value (Upper) = Kilo, "the ASCII spelling shall parse to Kilo");
@@ -602,8 +600,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Result := Aclida.CLI.Arguments.Validate (Log_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Debug level should fail production-safe validation");
       Assert
-        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
-         = "Debug level not allowed in production",
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)) = "Debug level not allowed in production",
          "the validator message must be preserved, got '"
          & (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
          & "'");

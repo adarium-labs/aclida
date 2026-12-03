@@ -91,8 +91,7 @@ package body Aclida_Argv_Ingress_Tests is
         (Occ.String_Args.Get_Value (Handle) = Aclida.UTF_8.Substitution.To_Well_Formed (Carried),
          Label & ": the text must be the substitution of the carried octets");
       Assert
-        (Occ.String_Args.Get_Raw_Value (Handle) = Carried,
-         Label & ": the raw value is the text of the argv vector");
+        (Occ.String_Args.Get_Raw_Value (Handle) = Carried, Label & ": the raw value is the text of the argv vector");
       Assert (Occ.String_Args.Get_Raw_Value (Handle)'First = 1, Label & ": the raw value must have lower bound 1");
       --  The relation the ingress hook requires of every binding form: the raw value produces the text.
       Assert

@@ -185,9 +185,9 @@ package body Aclida_Declaration_Checks_Tests is
    function Rename_To_Dashes_Message is new Failure_Message (Rename_To_Dashes);
 
    --  Exact text of the typed Create_Option precondition and of New_Flag's.
-   Option_Contract_Message : constant String :=
+   Option_Contract_Message  : constant String :=
      "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)";
-   Flag_Contract_Message   : constant String :=
+   Flag_Contract_Message    : constant String :=
      "New_Flag: an option needs a non-dash name (give Long_Name or Short_Name)";
    --  GNAT's dynamic-predicate failure text starts with this; the rest names a
    --  source position, which is not stable.
@@ -203,7 +203,8 @@ package body Aclida_Declaration_Checks_Tests is
    function One_More_Argument_Fails is new Fails_Precondition (One_More_Argument);
 
    --  A command ID past the registry: the root and Sub_Id are the only commands.
-   function Unregistered_Id return Cmd.Command_Id is (Cmd.Command_Id (Root.Command_Count (App) + 1));
+   function Unregistered_Id return Cmd.Command_Id
+   is (Cmd.Command_Id (Root.Command_Count (App) + 1));
 
    procedure Unregistered_Option is
    begin
@@ -226,7 +227,9 @@ package body Aclida_Declaration_Checks_Tests is
 
    --  The refusal names the command and the call that made it.
    function Unregistered_Text (Call : String) return String
-   is (Call & ": command" & Cmd.Command_Id'Image (Unregistered_Id)
+   is (Call
+       & ": command"
+       & Cmd.Command_Id'Image (Unregistered_Id)
        & " is not a command of the root (use the ID Add_Subcommand returned)");
 
    --  Register MAX_DECLARATIONS options with distinct names on the root.
@@ -362,10 +365,10 @@ package body Aclida_Declaration_Checks_Tests is
    procedure Test_AC3_Capacity_With_Builtins (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.43
       pragma Unreferenced (T);
-      Half     : constant Natural := Root.MAX_DECLARATIONS / 2;
-      Provider : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
-      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Half       : constant Natural := Root.MAX_DECLARATIONS / 2;
+      Provider   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Argv       : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (4);
       Every_Flag : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (65);
       Code       : Root.Exit_Code;
@@ -389,7 +392,7 @@ package body Aclida_Declaration_Checks_Tests is
       Every_Flag := Aclida.Containers.String_Vectors.Empty_Vector (65);
       for I in 1 .. Root.MAX_DECLARATIONS loop
          Aclida.Containers.String_Vectors.Append
-            (Every_Flag, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+("--" & Nth_Name (I)))));
+           (Every_Flag, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+("--" & Nth_Name (I)))));
       end loop;
       Code := Root.Run (App, Every_Flag, Out_Sink, Err_Sink);
       Assert (Code = Root.Exit_Success, "AC3 built-ins: all MAX_DECLARATIONS declarations are recognised");

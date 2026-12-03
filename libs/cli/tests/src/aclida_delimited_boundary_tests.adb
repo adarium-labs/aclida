@@ -60,10 +60,17 @@ package body Aclida_Delimited_Boundary_Tests is
    function Total_At (M : Positive; Index : Positive) return Positive is
    begin
       case Index is
-         when 1 => return M;
-         when 2 => return M + 1;
-         when 3 => return M + 2;
-         when others => return 2 * M + 5;
+         when 1      =>
+            return M;
+
+         when 2      =>
+            return M + 1;
+
+         when 3      =>
+            return M + 2;
+
+         when others =>
+            return 2 * M + 5;
       end case;
    end Total_At;
 
@@ -118,8 +125,12 @@ package body Aclida_Delimited_Boundary_Tests is
                         F     : constant Ari.Delimited_Field :=
                           Ari.Delimited_Field_Vectors.Element (Split.Fields, Probe);
                         Label : constant String :=
-                          "M=" & Positive'Image (M) & " Total=" & Positive'Image (Total)
-                          & " field" & Positive'Image (Probe);
+                          "M="
+                          & Positive'Image (M)
+                          & " Total="
+                          & Positive'Image (Total)
+                          & " field"
+                          & Positive'Image (Probe);
                      begin
                         Assert (F.Value = To_String_Type ("a"), Label & ": value is a");
                         Assert (F.Span.First = 2 * Probe - 1, Label & ": span starts at 2I-1");
@@ -179,8 +190,7 @@ package body Aclida_Delimited_Boundary_Tests is
       Assert (Ari.Delimited_Field_Vectors.Length (Split.Fields) = 1, "Limit 1 keeps one field");
       Assert (Split.Truncated, "Limit 1 of two fields is truncated");
       Assert
-        (Ari.Delimited_Field_Vectors.Element (Split.Fields, 1).Value = To_String_Type ("a"),
-         "the kept field is a");
+        (Ari.Delimited_Field_Vectors.Element (Split.Fields, 1).Value = To_String_Type ("a"), "the kept field is a");
       Assert (Ari.Field_Count_Up_To (Raw, Comma, 1) = 1, "Field_Count_Up_To (Limit 1) is 1");
    end Test_Limit_One_Truncated;
 
@@ -237,11 +247,13 @@ package body Aclida_Delimited_Boundary_Tests is
          Assert (Par.Is_Success (Result), Label & ": the parse succeeds");
          Assert
            (Result.Tree.Option_Count = Nodes,
-            Label & ": option nodes" & Natural'Image (Result.Tree.Option_Count) & ", expected"
-            & Natural'Image (Nodes));
+            Label & ": option nodes" & Natural'Image (Result.Tree.Option_Count) & ", expected" & Natural'Image (Nodes));
          Assert
            (Result.Tree.Argument_Count = Positionals,
-            Label & ": positionals" & Natural'Image (Result.Tree.Argument_Count) & ", expected"
+            Label
+            & ": positionals"
+            & Natural'Image (Result.Tree.Argument_Count)
+            & ", expected"
             & Natural'Image (Positionals));
          if Nodes >= 2 then
             Assert
