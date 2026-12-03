@@ -184,3 +184,23 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
   (RC table, hash, verdicts, common.txt diff, style.txt question, A-U2-4/5 + rulings list, coverage residuals).
 - Gotchas: ctx_shell cannot redirect outside /tmp or the project; agents' shells cut at ~110 s (split commands);
   libs/style re-proves common sources → always prove-diff style after common changes.
+- 2026-12-03 (session 5, cont.) HANDOFF STATE at the commit after c24b7553:
+  - T7a Sonnet adc971ec: Framed proves under style (46c5db90, Pre Suffix'First = 1).
+  - T7b Haiku ec86db82 (46c5db90..c24b7553): common.txt 4719f975 + style.txt 5cb50a84 baselines (20 removals +
+    2 float wording swaps each; prove-diff 0 NEW both); typed seams + string_vectors coverage back to baseline;
+    README check failure pre-exists on main c03bda04 (hello_cli_handles.adb vs README To_Latin_1) → report only.
+  - OPEN (next task T8, one coder):
+    (a) API: T7b added 12 PUBLIC overloads `Add_Value_From_String (Arg, Value, Limit, Outcome)` (fixed_point,
+        floats, integers, modular) only for testability → NOT approved; move the Limit-taking variant to a private,
+        test-reachable place (pattern Root_Command.Internal / private child), public API unchanged vs 46c5db90.
+    (b) coverage of the new copied units: utf_8 case_mapping.adb 0→20, simple_case.adb 0→36, simple_case.ads 0→7,
+        validation.adb 0→2 (new files, no ratchet baseline) → add exact tests; anything unreachable → list for human.
+        Known reds stay: booleans 20→22, boolean_forms 0→10. root_command 206 (no regression).
+    (c) pre-review MASKING flags the 2 approved baselines (exit 1) → expected; state in the ready-to-merge report.
+  - Then: delta Terra review of 14fd1aa3..HEAD (T6 native argv Run, T7a, T7b, T8); refusals so far 3 (Sonnet level 1).
+    Then closing gate r2 with a NEW driver (/home/heziode/utf8u2-gate/driver.sh: flow output to $OUT; build order
+    dev → tests → release; prove-diff via `gmake prove-diff CRATE=` because tools/prove_diff.sh is not in the
+    lean-ctx allowlist of agents), then ci-local-fast VPS, then the ready-to-merge report to parent fc402795.
+  - Ready-to-merge report must include: RC table, hash, verdicts r1-r4 + delta, common.txt and style.txt diffs
+    verbatim, decisions A-U2-1/4/5 + orchestrator rulings + human answers, coverage residuals, README pre-existing
+    failure, the prove_diff normalisation backlog note, check_readme_example status, ADR-0013/0045 snippet edits by T6.

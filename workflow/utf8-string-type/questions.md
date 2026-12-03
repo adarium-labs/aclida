@@ -486,3 +486,9 @@ A-U2-baseline — the human approves the wording-only swap in tools/proof_baseli
 `gmake prove-baseline-update`, on the condition that the committed baseline diff shows ONLY that swap (+ removed
 entries if any); the exact diff goes into the ready-to-merge report. (Supersedes the hold of the "Amendment to the
 float ruling" above.)
+
+A-U2-baseline-style — 2026-12-03 — human, relayed by parent fc402795: YES — the same float wording swap may be applied
+to tools/proof_baseline/style.txt, under the same condition as common.txt (via gmake prove-baseline-update; the
+committed diff shows ONLY the wording swaps of those float-overflow checks plus removed entries; exact diff in the
+ready-to-merge report). Note: the float twin wording varies run to run; a prove_diff.sh normalisation of prover-status
+suffixes goes to the tooling backlog lot (parent tracks it).
