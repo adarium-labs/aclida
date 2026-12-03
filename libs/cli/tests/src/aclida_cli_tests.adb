@@ -64,7 +64,7 @@ with Aclida_Value_Providers_Tests;
 with Aclida_Shortcuts_Tests;
 with Aclida_Unicode_Help_Tests;
 with Aclida_Exit_Code_Tests;
-with Aclida_Ingress_Tests;
+with Aclida.CLI.Ingress_Tests;
 with Aclida_Help_Topic_Tests;
 with Aclida_Unicode_Error_Tests;
 with Aclida_Unicode_Completion_Tests;
@@ -130,7 +130,7 @@ procedure Aclida_Cli_Tests is
    function All_Tests return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (Aclida_Ingress_Tests.Suite);
+      Result.Add_Test (Aclida.CLI.Ingress_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Integers_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Floats_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Fixed_Point_Tests.Suite);

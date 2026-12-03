@@ -19,25 +19,35 @@
 --  The string-to-String_Type direction needs no function: the octets of a
 --  UTF_8_String are the octets of its String_Type (To_String_Type).
 --
---  The length precondition is stated on Length (Item) (the String_Type length,
---  the octet count of the standard backend, ADR-0045 and A-U2-4), not on
+--  The precondition is stated on Length (Item) (the String_Type length, the
+--  octet count of the standard backend, ADR-0045 and A-U2-4), not on
 --  To_UTF_8 (Item)'Length: anystrings' To_UTF_8 has no length postcondition.
 --  The octets are read with Ada.Strings.Unbounded.To_String, whose length is
 --  Length (Item) (GNAT 16 postcondition). A text above
 --  Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH octets is not replaced (its
---  replacement result would not fit in Natural). Each caller establishes the
---  bound, by the check of Aclida.CLI.Ingress.Length_OK (A-U2-5), before the call:
---    - Root_Command.Run, the OS argv loop: the run is rejected before parsing;
---    - Root_Command.Run, the completion cursor (ACLIDA_COMP_CWORD): an oversized
---      value keeps the default cursor (a rejected value, ADR-0041);
---    - the value seams, each reporting the U0 validation failure: the generic
---      Arguments.Add_Value_From_String (aclida-cli-arguments.adb), the constrained
---      strings (aclida-cli-types-constrained-strings.adb), and the typed
---      Add_Value_From_String and Try_Value of the floats, the fixed-point, the
---      integers and the modular types.
---  Not yet established: the tokens of a command-shortcut expansion
---  (Root_Command, Rewritten): they are declared by the developer at registration,
---  and their rejection is not specified yet (open question, U2-R1-001).
+--  replacement result would not fit in Natural).
+--
+--  Every caller of To_UTF_8_Text establishes that bound before the call:
+--    - Root_Command.Run, the OS argv: Aclida.CLI.Ingress.First_Oversized over
+--      the lengths of the arguments, with Argv_Limit; an oversized argument
+--      rejects the run before parsing (Aclida.CLI.Ingress_Rejection).
+--    - Root_Command.Run, the completion cursor (ACLIDA_COMP_CWORD):
+--      Aclida.CLI.Ingress.Cursor_Value, with Argv_Limit; an oversized value
+--      keeps the default cursor (ADR-0041).
+--    - Root_Command (the shortcut rewrite): the tokens of a command shortcut
+--      are stored only by Aclida.CLI.Shortcuts.Append, whose precondition is
+--      Length (Token) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH; a token is
+--      so bounded whenever it is rewritten.
+--    - the typed value seams (floats, fixed_point, integers, modular): each
+--      checks Aclida.CLI.Ingress.Length_OK with Argv_Limit before the conversion
+--      and reports the U0 validation failure above it.
+--    - the generic value seam Arguments.Add_Value_From_String
+--      (aclida-cli-arguments.adb) and the constrained strings
+--      (aclida-cli-types-constrained-strings.adb) test
+--      Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH once and report the U0
+--      validation failure (U0).
+--  Argv_Limit is at most Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, so the
+--  bound holds for every caller.
 
 with String_Types; use String_Types;
 
@@ -53,7 +63,10 @@ is
    --  The well-formed UTF-8 text of Item (lower bound 1). A well-formed
    --  Item comes back unchanged.
    function To_UTF_8_Text (Item : String_Type) return Aclida.UTF_8.UTF_8_String
-   with Global => null, Pre => Length (Item) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
+   with
+     Global => null,
+     Pre    => Length (Item) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
+     Post   => To_UTF_8_Text'Result'Length <= 3 * Length (Item);
 
    --  The element at Index as String_Type (the octets are unchanged).
    function Element_Text (Container : Aclida.Containers.String_Vectors.Vector; Index : Positive) return String_Type

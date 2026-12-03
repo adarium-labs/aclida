@@ -6,35 +6,59 @@
 -------------------------------------------------------------------------------
 
 --  @summary
---  The length check of the process ingress (A-U2-5, U2-R1-001).
+--  The length check of the process ingress (A-U2-5, U2-R1-001): the decision
+--  and the emission of the rejection, and the cursor outcome, each with the
+--  limit as a parameter.
 --
 --  @description
---  A value that comes from the process (an OS argument, an environment
---  variable) is a String_Type of unknown length. Aclida.CLI.Text_Seam.To_UTF_8_Text
---  requires its length to be at most Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
---  (the U0 design, row "Seams": the seam tests the length once and reports a
---  length limit above it). The ingress establishes that bound here, before the
---  seam is called: Length_OK is the decision, and Argv_Limit is the bound it uses.
+--  A value from the process (an OS argument, an environment variable), or from
+--  a seam, is checked once before Aclida.CLI.Text_Seam.To_UTF_8_Text: its
+--  length must be at most Argv_Limit. The decision functions take the limit as
+--  a parameter, so they are tested with a small limit; Run and the completion
+--  cursor call them with Argv_Limit.
 --
---  The decision is a pure function of the length, so the boundary is proved
---  (Post) and tested with lengths alone, without allocating a value of that size.
+--  Argv_Limit is Aclida.Conversion.MAX_INPUT_LENGTH / 3, not the seam bound
+--  Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH: a value of Argv_Limit octets
+--  is replaced by at most 3 * Argv_Limit octets (Substitution), which the
+--  conversions accept, so the chain from the ingress to the conversions is
+--  proved with no gap.
 
-with Aclida.UTF_8.Substitution;
+with Aclida.Conversion;
+with String_Types; use String_Types;
 
-package Aclida.CLI.Ingress
+private package Aclida.CLI.Ingress
   with SPARK_Mode
 is
 
-   --  The longest OS argument or environment value the ingress accepts: the
-   --  bound of the value seams (Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH).
-   Argv_Limit : constant Natural := Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
+   --  The longest OS argument, environment value or seam value accepted: a value
+   --  of Argv_Limit octets is replaced by at most 3 * Argv_Limit octets, which
+   --  the conversions accept (Aclida.Conversion.MAX_INPUT_LENGTH).
+   Argv_Limit : constant Natural := Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
-   --  The message of a value above its limit: the U0 text. It is reported as an
-   --  untranslated line, as the nested-run rejection is.
+   --  The U0 message of a value above its limit. It is reported as an untranslated
+   --  line, as the nested-run rejection is.
    Oversized_Message : constant String := "argument value exceeds the length limit";
 
    --  True when a value of Length octets is within Limit.
    function Length_OK (Length : Natural; Limit : Natural) return Boolean
    with Global => null, Post => Length_OK'Result = (Length <= Limit);
+
+   type Length_Array is array (Positive range <>) of Natural;
+
+   --  The index of the first length above Limit, 0 when none is (in Lengths'Range).
+   function First_Oversized (Lengths : Length_Array; Limit : Natural) return Natural
+   with
+     Global => null,
+     Post   =>
+       (First_Oversized'Result = 0 and then (for all I in Lengths'Range => Lengths (I) <= Limit))
+       or else (First_Oversized'Result in Lengths'Range
+                and then Lengths (First_Oversized'Result) > Limit
+                and then (for all I in Lengths'First .. First_Oversized'Result - 1 => Lengths (I) <= Limit));
+
+   --  The completion cursor outcome of a value: the integer it parses to, or a
+   --  failure when the value is above Limit (an oversized value is a rejected
+   --  value: the caller keeps the default cursor, ADR-0041).
+   function Cursor_Value (Value : String_Type; Limit : Natural) return Aclida.Conversion.Integer_Results.Result
+   with Global => null, Pre => Limit <= Argv_Limit;
 
 end Aclida.CLI.Ingress;

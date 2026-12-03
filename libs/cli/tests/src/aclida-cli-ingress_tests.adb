@@ -1,0 +1,146 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Ingress_Tests - the length check of the process ingress (A-U2-5)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+with Ada.Command_Line;
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+with Aclida.CLI.Ingress;
+with Aclida.CLI.Ingress_Rejection;
+with Aclida.Conversion;
+with Aclida.Defaults;
+with Aclida.Terminal;
+with String_Types;     use String_Types;
+
+package body Aclida.CLI.Ingress_Tests is
+
+   package Ingress renames Aclida.CLI.Ingress;
+   package Rejection renames Aclida.CLI.Ingress_Rejection;
+   package Term renames Aclida.Terminal;
+
+   use AUnit.Test_Cases.Registration;
+   use type Ada.Command_Line.Exit_Status;
+
+   --  A non-static identity: the comparisons below are checked at run time (no
+   --  always-true warning on the static bounds).
+   function Same (N : Natural) return Natural
+   is (N);
+
+   type Ingress_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Ingress_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Ingress_Test_Case);
+
+   procedure Test_Boundary_At_Argv_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_First_Oversized_Small_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Reject_Message_And_Code (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Cursor_Small_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Ingress_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Process ingress length check (A-U2-5)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Ingress_Test_Case) is
+   begin
+      Register_Routine (T, Test_Boundary_At_Argv_Limit'Access, "Test Length_OK at Argv_Limit and +1");
+      Register_Routine (T, Test_First_Oversized_Small_Limit'Access, "Test First_Oversized with a limit of 9");
+      Register_Routine (T, Test_Reject_Message_And_Code'Access, "Test the rejection: U0 message and usage exit code");
+      Register_Routine (T, Test_Cursor_Small_Limit'Access, "Test the cursor outcome with a limit of 9");
+   end Register_Tests;
+
+   --  The bound of the ingress: a value of Argv_Limit octets is accepted, one octet
+   --  more is rejected.
+   procedure Test_Boundary_At_Argv_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: a value above the length limit, A-U2-5)
+      pragma Unreferenced (T);
+      Limit : constant Natural := Same (Ingress.Argv_Limit);
+   begin
+      Assert (Ingress.Length_OK (Same (Limit), Limit), "a value of Argv_Limit octets is accepted");
+      Assert (not Ingress.Length_OK (Same (Limit) + 1, Limit), "a value of Argv_Limit + 1 octets is rejected");
+   end Test_Boundary_At_Argv_Limit;
+
+   --  The decision Run takes, at a small limit: 10 octets against 9 selects that
+   --  argument; 9 octets and an empty list select none.
+   procedure Test_First_Oversized_Small_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: a value above the length limit, A-U2-5)
+      pragma Unreferenced (T);
+      Ten        : constant Ingress.Length_Array := [1 => Same (10)];
+      Mixed      : constant Ingress.Length_Array := [Same (3), Same (10), Same (2)];
+      Nine       : constant Ingress.Length_Array := [1 => Same (9)];
+      Few        : constant Ingress.Length_Array := [Same (1), Same (2), Same (3)];
+      Empty      : constant Ingress.Length_Array (1 .. 0) := [others => 0];
+      Limit_Nine : constant Natural := Same (9);
+   begin
+      Assert (Ingress.First_Oversized (Ten, Limit_Nine) = 1, "10 octets against 9: the first (only) argument");
+      Assert (Ingress.First_Oversized (Mixed, Limit_Nine) = 2, "the second of three is the first above 9");
+      Assert (Ingress.First_Oversized (Nine, Limit_Nine) = 0, "9 octets against 9 is not oversized");
+      Assert (Ingress.First_Oversized (Few, Limit_Nine) = 0, "no argument above 9 gives 0");
+      Assert (Ingress.First_Oversized (Empty, Limit_Nine) = 0, "an empty list gives 0");
+   end Test_First_Oversized_Small_Limit;
+
+   --  The rejection emits the U0 message (with its line end) on the stderr, and
+   --  sets the usage code it is given (the usage code of the root command is
+   --  computed by the caller: 64 under the sysexits style, the plain usage code
+   --  otherwise).
+   procedure Test_Reject_Message_And_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: a value above the length limit, A-U2-5)
+      pragma Unreferenced (T);
+      Ten        : constant Ingress.Length_Array := [1 => Same (10)];
+      Sysexits   : constant Aclida.Defaults.Exit_Code := 64;
+      Plain_Code : constant Aclida.Defaults.Exit_Code := Aclida.Defaults.Exit_Usage_Error;
+      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Plain  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code       : Aclida.Defaults.Exit_Code;
+   begin
+      Assert (Ingress.First_Oversized (Ten, Same (9)) = 1, "the run would reject argument 1");
+      Rejection.Reject_Oversized (Err_Sink, Sysexits, Code);
+      Assert (Code = 64, "the sysexits usage code is 64");
+      Assert
+        (To_UTF_8 (Term.Captured (Err_Sink)) = Ingress.Oversized_Message & ASCII.LF,
+         "the U0 message, exactly, on the stderr");
+      Rejection.Reject_Oversized (Err_Plain, Plain_Code, Code);
+      Assert (Code = Plain_Code, "the plain usage code is returned as given");
+      Assert
+        (To_UTF_8 (Term.Captured (Err_Plain)) = Ingress.Oversized_Message & ASCII.LF,
+         "the same message under the plain usage code");
+   end Test_Reject_Message_And_Code;
+
+   --  The cursor outcome at a small limit: an oversized value is a failure (the
+   --  caller keeps the default cursor), a value within the limit parses.
+   procedure Test_Cursor_Small_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: a value above the length limit, A-U2-5)
+      pragma Unreferenced (T);
+      Limit_Nine : constant Natural := Same (9);
+   begin
+      Assert
+        (Aclida.Conversion.Integer_Results.Is_Failure
+           (Ingress.Cursor_Value (To_String_Type ("1234567890"), Limit_Nine)),
+         "10 octets against 9: a failure, the default cursor is kept");
+      Assert
+        (Aclida.Conversion.Integer_Results.Get_Value (Ingress.Cursor_Value (To_String_Type ("3"), Limit_Nine)) = 3,
+         "a value within the limit parses: 3");
+      Assert
+        (Aclida.Conversion.Integer_Results.Get_Value (Ingress.Cursor_Value (To_String_Type ("123456789"), Limit_Nine))
+         = 123456789,
+         "9 octets against 9 parse: 123456789");
+   end Test_Cursor_Small_Limit;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      use AUnit.Test_Suites;
+      Result : constant Access_Test_Suite := New_Suite;
+   begin
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Ingress_Test_Case));
+      return Result;
+   end Suite;
+
+end Aclida.CLI.Ingress_Tests;

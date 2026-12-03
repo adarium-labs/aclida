@@ -55,6 +55,7 @@ with SPARK.Containers.Formal.Unbounded_Vectors;
 with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.Errors;
+with Aclida.UTF_8.Substitution;
 
 package Aclida.CLI.Shortcuts is
 
@@ -69,7 +70,11 @@ package Aclida.CLI.Shortcuts is
    function Element (V : Token_Vector; I : Positive) return String_Type
    with Pre => I <= Length (V);
 
-   procedure Append (V : in out Token_Vector; T : String_Type);
+   --  The only writer of a token vector. Each stored token is at most the seam bound
+   --  of a value (Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH), so a token rewritten
+   --  into an argv satisfies the precondition of Text_Seam.To_UTF_8_Text.
+   procedure Append (V : in out Token_Vector; T : String_Type)
+   with Pre => Length (T) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
 
    --  Entries - Ordered (Token, Expansion) Pair Collection  @relation(FUNC-SHELL-011-C)
 
