@@ -1,7 +1,7 @@
 # Unicode Character Database 15.1.0 — case data
 
-Vendored copies of the Unicode Character Database files used by
-`tools/ucd/ucd_generator` to generate `src/anystrings_ucd_case.ads/.adb`.
+Vendored copies of the Unicode Character Database files used by (anystring; ported as `Aclida.UTF_8.UCD_Case_Tables`)
+`tools/ucd/ucd_generator` to generate `libs/common/src/aclida-utf_8-ucd_case_tables.ads/.adb`.
 
 | File | Source | Used for |
 |---|---|---|
