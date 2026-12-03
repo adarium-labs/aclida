@@ -149,13 +149,15 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    end Register_Tests;
 
    procedure Test_Encoder_Sanity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (test-only encoder, checked against hand-written octets)
+      --@covers none: backlog llr_39_nfr_backlog.13 (test-only encoder; empty run of Decode_Run)
       pragma Unreferenced (T);
    begin
       Assert (Encode (16#41#) = Octets ([16#41#]), "U+0041");
       Assert (Encode (16#E9#) = Octets ([16#C3#, 16#A9#]), "U+00E9");
       Assert (Encode (16#20AC#) = Octets ([16#E2#, 16#82#, 16#AC#]), "U+20AC");
       Assert (Encode (16#1D11E#) = Octets ([16#F0#, 16#9D#, 16#84#, 16#9E#]), "U+1D11E");
+      --  The decoding of an empty run is empty: Decode_Run's first branch.
+      Assert (Decode_Run ("")'Length = 0, "Decode_Run of the empty string is empty");
    end Test_Encoder_Sanity;
 
    procedure Test_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
