@@ -11,7 +11,7 @@
 --  @description
 --  This package wraps the Functional library's Result type, providing
 --  Aclida-specific naming conventions.  Error payloads are usually
---  Aclida.Errors values over String_Type (anystrings, ADR-0006).
+--  Aclida.Errors values, whose messages are UTF-8 text (ADR-0045).
 --  Result types represent either a success value or an error, enabling
 --  railway-oriented programming without exceptions.
 --
