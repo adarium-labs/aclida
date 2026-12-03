@@ -28,6 +28,14 @@ vendored unmodified except for the local changes listed in
 for the vendored portions; everything else remains under the repository's own
 license (see `LICENSE`).
 
+## Ported portions (anystrings)
+
+The files `libs/common/src/aclida-utf_8-validation.ad[sb]`, `aclida-utf_8-case_mapping.ad[sb]`,
+`aclida-utf_8-simple_case.ad[sb]`, the generated `aclida-utf_8-ucd_case_tables.ad[sb]` and `tools/ucd/` are ported from
+the `anystring` crate (https://github.com/adarium-labs/anystring, commit 914f551, Apache-2.0 WITH LLVM-exception,
+author Heziode). The copyright and licence lines of the source are kept. The file mapping and the local changes are in
+`libs/common/src/aclida-utf_8-anystrings_provenance.README.md`.
+
 ## Vendored portions (SPARKlib UTF-8 units)
 
 The files `libs/common/src/aclida-utf_8-vendored_sparklib*.ad[sb]` are a renamed, minimal copy of the units

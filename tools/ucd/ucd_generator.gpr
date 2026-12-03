@@ -1,0 +1,18 @@
+--  Generator for libs/common/src/aclida-utf_8-ucd_case_tables.ads/.adb (see tools/ucd/README.md).
+--  Alire crate with no dependencies: built by `alr build` (tools/ucd/regenerate.sh).
+project Ucd_Generator is
+
+   for Source_Dirs use ("src/");
+   for Object_Dir use "obj/";
+   for Exec_Dir use "bin/";
+   for Main use ("ucd_generator.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2012", "-gnatwa", "-g");
+   end Compiler;
+
+   package Binder is
+      for Switches ("Ada") use ("-Es");
+   end Binder;
+
+end Ucd_Generator;

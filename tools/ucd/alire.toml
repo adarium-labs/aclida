@@ -1,0 +1,11 @@
+name = "aclida_ucd_generator"
+description = "Generator of the Aclida.UTF_8 Unicode case tables"
+version = "0.1.0-dev"
+
+authors = ["Aclida Contributors"]
+maintainers = ["Quentin DAUPRAT (Heziode) <contact@adarium.dev>"]
+maintainers-logins = ["heziode"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+tags = ["unicode", "generator"]
+
+project-files = ["ucd_generator.gpr"]
