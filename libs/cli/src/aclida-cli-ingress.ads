@@ -59,6 +59,6 @@ is
    --  failure when the value is above Limit (an oversized value is a rejected
    --  value: the caller keeps the default cursor, ADR-0041).
    function Cursor_Value (Value : String_Type; Limit : Natural) return Aclida.Conversion.Integer_Results.Result
-   with Global => null, Pre => Limit <= Argv_Limit;
+   with Pre => Limit <= Argv_Limit;
 
 end Aclida.CLI.Ingress;
