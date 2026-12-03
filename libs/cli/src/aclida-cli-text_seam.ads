@@ -25,7 +25,11 @@
 --  The octets are read with Ada.Strings.Unbounded.To_String, whose length is
 --  Length (Item) (GNAT 16 postcondition). A text above
 --  Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH octets is not replaced (its
---  replacement result would not fit in Natural); the callers prove the bound.
+--  replacement result would not fit in Natural). Each caller must establish
+--  the bound: the value seams do (they test it once and report a validation
+--  failure, U0). Root_Command.Run (OS argv) and the completion cursor (environment)
+--  do not yet establish it; their behaviour is open (Q-U2-5, U2-R1-001). Until
+--  it is decided, their call is a precondition check at run time (-gnata).
 
 with String_Types; use String_Types;
 
