@@ -411,3 +411,8 @@ whose baseline twins (same file, line, column, check, instance) are in the FIXED
 tail. They may be carried by a `gmake prove-baseline-update CRATE=common` run made ONLY when every other NEW is 0; the
 resulting baseline diff must contain removals (FIXED) plus exactly those twin swaps, shown in full in the report and
 checked by the reviewer. No other baseline entry may be added.
+
+Amendment to the float ruling — 2026-12-03 — parent fc402795: baseline changes are HUMAN decisions in this project,
+even wording-only swaps. The swap is NOT applied; it is put to the human in the U2 ready-to-merge report (the
+remaining NEW line(s) of `gmake prove-diff CRATE=common` next to their FIXED twins). Until then the common prove-diff
+reports the twin as NEW.
