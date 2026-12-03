@@ -42,3 +42,17 @@ Human decisions of the U0 merge (2026-12-02), ownership:
 | U1-T1 | Inventory + matrix removal (tools, Makefile, .gpr, CI, docs § 5) | coder 15687d8f (Haiku 5.5) | done | 1 | b5afa3dc..ddf3e0f6 (A-U1-1 reflow pins kept until U4) |
 | U1-T2 | Fresh Terra review | r1 9e37e49d DO NOT SHIP (F1 P1 closing lost test-cli, F2 P1 bin/standard paths, F3 P3 EOF); r2 64fd7352 SHIPS | done | – | ddf3e0f6 |
 | U1-T3 | Closing gate local + ci-local-fast VPS | runner 08ef5c35 (Haiku 5.5) | done, ready to merge | – | ddf3e0f6: all RC 0 except coverage 2 (known ratchet booleans 20→22, boolean_forms 0→10 only) and pre-review 2 (untracked prove-flow.txt left by flow; rerun by orchestrator after trash: 0); cold prove 1558 s; prove-diff NEW 0 in all 7 crates, summaries reached; VPS ci-local-fast 0 (2011 s); /home/heziode/utf8u1-gate/*.rc |
+
+## Phase 4 — sub-lot U2 (libs/common without anystrings, Unicode helpers at UCD 18.0.0), session 2026-12-03 (orchestrator Opus 5.5)
+Base: 0e35e82c  Worktree: /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u2 (wks_5a8020df2d0ef320)  Branche: feat/utf8-u2-common-unicode
+Spec: migration-plan.md § 2 row U2 + § 2.1 (UNICODE_VERSION + umwi consistency check); questions.md A2.
+Reuse U0's `Aclida.UTF_8.Substitution.To_Well_Formed` (no duplicate decoder). UM1 (umwi hygiene) is out of scope.
+Gate (parent instruction, stricter than the plan's lot gate): full closing line incl. `libs/style` dev+release,
+prove + prove-diff EVERY crate with summary reached, coverage, lockfiles gnatprove 16.1.0; then ci-local-fast on the VPS.
+Split: T1 copy validator + case mapping + generator, regenerate from UCD 18.0.0, version check, tests (no proof
+campaign); T2 decoder/table proof; T3 common API off anystrings (String_Vectors, Conversion, String_Error.Message)
++ callers' conversions; T4 Terra review; T5 closing gate.
+
+| # | Tâche | Agent / rôle | Statut | Refus | Preuve |
+|---|-------|--------------|--------|-------|--------|
+| U2-T1 | Copy helpers + generator, regen UCD 18.0.0, version check, regression tests | coder (Haiku 5.5) | in flight | 0 | – |
