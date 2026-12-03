@@ -114,6 +114,11 @@ is
    --  Text under the contract of this package: well-formed UTF-8 octets.
    subtype UTF_8_String is String with Dynamic_Predicate => Is_Well_Formed (UTF_8_String);
 
+   --  The Unicode version of the data of the UTF-8 text units: the case tables
+   --  (Aclida.UTF_8.UCD_Case_Tables) and the umwi width and grapheme tables. The
+   --  gate tools/check_unicode_version.sh fails when umwi's record differs.
+   UNICODE_VERSION : constant String := "18.0.0";
+
    --  The concatenation of two well-formed strings is well formed. A client
    --  that builds text with "&" calls it as a ghost statement. The
    --  precondition is the range check of Left & Right itself: the result

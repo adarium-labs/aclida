@@ -95,7 +95,7 @@ TEST_CRATES := libs/cli/tests libs/docgen/tests libs/style/tests libs/reflow/tes
 # Test crates `test` builds and runs.
 ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
 
-.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow pre-review test-pre-review test-prove-tools check-client check-readme-example \
+.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow pre-review test-pre-review test-prove-tools check-client check-readme-example check-unicode-version \
         ci-local-fast ci-local-full ci-local-plan remote-gate test-remote-gate \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
@@ -161,6 +161,9 @@ clean: ## Remove the inventories, the reports and the coverage traces (build pro
 check-readme-example: ## Fail when the README quick start code differs from its example source
 	bash tools/test_check_readme_example.sh
 	bash tools/check_readme_example.sh
+check-unicode-version: ## Fail when the Unicode version of libs/common differs from umwi (tools/ci/siblings.txt)
+	bash tools/test_check_unicode_version.sh
+	bash tools/check_unicode_version.sh
 
 check-workflow: ## Check the feature-workflow surface (task specs, thin agents, /dev twins)
 	bash tools/check_workflow.sh
@@ -346,7 +349,7 @@ validate-reqs-corpus: ## Check the requirement files (schema, EARS) — traced c
 	$(UVR) reqs validate schema --complete $(CORPUS_DIRS)
 	$(UVR) reqs validate ears $(CORPUS_DIRS)
 
-validate-reqs: validate-reqs-corpus migration-check ## Requirement files + requirements-layer trace + migration lineage
+validate-reqs: validate-reqs-corpus migration-check check-unicode-version ## Requirement files + requirements-layer trace + migration lineage
 	$(UVR) reqs trace --complete --layers $(TRACE_LAYERS) --chain "$(TRACE_CHAIN)"
 
 migration-check: ## StrictDoc -> EARS lineage (nothing lost, no silent merge/split); renders the map
