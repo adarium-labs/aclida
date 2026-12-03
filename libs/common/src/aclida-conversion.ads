@@ -72,12 +72,29 @@ package Aclida.Conversion
   with SPARK_Mode
 is
 
+   --  The frame that a failure text adds to the caller's text (Framed in the
+   --  body): a fixed prefix, then the text, then a fixed suffix.
+   --
+   --  MAX_PREFIX_LENGTH is the longest prefix literal passed to Framed: the
+   --  literal "Value out of Long_Long_Integer range or not an integer: '" (57
+   --  octets, To_Long_Long_Integer), and every Failure_Prefix literal is shorter
+   --  (the longest, "Value too precise to convert exactly to fixed-point: '", is
+   --  54).
+   --
+   --  MAX_SUFFIX_LENGTH is the longest suffix literal passed to Framed: " range"
+   --  (6 octets, the generic Convert_Exact_Result); the failure texts use "'" (1).
+   --
+   --  MAX_FRAME_LENGTH is the sum of the two bounds: the prefix and the suffix
+   --  together add at most this many octets to the text (the bound that Framed
+   --  states; no call adds both maxima at once).
+   MAX_PREFIX_LENGTH : constant Natural := 57;
+   MAX_SUFFIX_LENGTH : constant Natural := 6;
+   MAX_FRAME_LENGTH  : constant Natural := MAX_PREFIX_LENGTH + MAX_SUFFIX_LENGTH;
+
    --  The longest text a conversion reads (the precondition of every entry point
-   --  that takes UTF_8_String). A failure text is a fixed prefix of at most 128
-   --  octets, the caller's text, and a suffix of at most 128 octets (Framed in
-   --  the body), so a failure text of at most MAX_INPUT_LENGTH + 256 octets fits
-   --  in Natural. A caller proves the bound, or tests it first.
-   MAX_INPUT_LENGTH : constant Natural := Natural'Last / 4;
+   --  that takes UTF_8_String): the text plus its failure frame fits in Natural.
+   --  A caller proves the bound, or tests it first.
+   MAX_INPUT_LENGTH : constant Natural := Natural'Last - MAX_FRAME_LENGTH;
 
    ---------------------------------------------------------------------------
    --  Result Type Instantiations

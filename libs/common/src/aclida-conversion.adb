@@ -774,29 +774,36 @@ is
       Long_Float_Range,
       Fixed_Range);
 
-   --  Prefix & Source & Suffix, the text of a failure message. Both
-   --  concatenations are well formed by their ghost lemmas
-   --  (Aclida.UTF_8.Lemma_Concatenation), stated before the constants that
-   --  carry the predicate are elaborated.
+   --  Prefix & Source, well formed and with the length and the lower bound of
+   --  its parts: a separate function, so that its VC does not carry the
+   --  concatenation with Suffix.
+   function Concat_Head (Prefix : UTF_8_String; Source : UTF_8_String) return UTF_8_String
+   with
+     Global => null,
+     Pre    =>
+       Prefix'First = 1 and then Prefix'Length in 1 .. MAX_PREFIX_LENGTH and then Source'Length <= MAX_INPUT_LENGTH,
+     Post   => Concat_Head'Result'First = 1 and then Concat_Head'Result'Length = Prefix'Length + Source'Length
+   is
+   begin
+      Aclida.UTF_8.Lemma_Concatenation (Prefix, Source);
+      return Prefix & Source;
+   end Concat_Head;
+
+   --  Prefix & Source & Suffix, the text of a failure message (Framed states
+   --  the bound MAX_FRAME_LENGTH of the octets it adds to Source).
    function Framed (Prefix : UTF_8_String; Source : UTF_8_String; Suffix : UTF_8_String) return UTF_8_String
    with
      Global => null,
      Pre    =>
        Prefix'First = 1
-       and then Prefix'Length <= 128
-       and then Suffix'Length <= 128
+       and then Prefix'Length in 1 .. MAX_PREFIX_LENGTH
+       and then Suffix'Length <= MAX_SUFFIX_LENGTH
        and then Source'Length <= MAX_INPUT_LENGTH
    is
+      Head : constant UTF_8_String := Concat_Head (Prefix, Source);
    begin
-      Aclida.UTF_8.Lemma_Concatenation (Prefix, Source);
-      declare
-         --  The lemma bound (Right'Length <= Positive'Last - Left'Last) is
-         --  Suffix'Length <= 128 against Head'Length <= 128 + MAX_INPUT_LENGTH.
-         Head : constant UTF_8_String := Prefix & Source;
-      begin
-         Aclida.UTF_8.Lemma_Concatenation (Head, Suffix);
-         return Head & Suffix;
-      end;
+      Aclida.UTF_8.Lemma_Concatenation (Head, Suffix);
+      return Head & Suffix;
    end Framed;
 
    function Failure_Prefix (Kind : Failure_Kind) return UTF_8_String
@@ -810,7 +817,7 @@ is
          when Float_Range            => "Value out of Float range: '",
          when Long_Float_Range       => "Value out of Long_Float range: '",
          when Fixed_Range            => "Value out of fixed-point range: '")
-   with Post => Failure_Prefix'Result'Length <= 128;
+   with Post => Failure_Prefix'Result'Length in 1 .. MAX_PREFIX_LENGTH;
 
    function Failure_Message (Kind : Failure_Kind; Source : UTF_8_String) return UTF_8_String
    is (Framed (Failure_Prefix (Kind), Source, "'"))

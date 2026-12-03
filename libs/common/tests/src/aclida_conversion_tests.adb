@@ -300,9 +300,8 @@ package body Aclida_Conversion_Tests is
    --  The input text is kept whole in the message: "é" is two octets and the
    --  message carries the same octets, quoted.
    --  The length bound of the entry points is the value documented in the spec:
-   --  Natural'Last / 4 octets. A text at the bound is not built in memory here
-   --  (512 MiB); the constant is tested instead, with the frame arithmetic of
-   --  a failure text at the bound.
+   --  Natural'Last - MAX_FRAME_LENGTH octets. A text at the bound is not built
+   --  in memory here (about 2 GiB); the constants are tested instead.
    function Same (N : Natural) return Natural
    is (N);
 
@@ -311,10 +310,12 @@ package body Aclida_Conversion_Tests is
       pragma Unreferenced (T);
       Bound : constant Natural := Same (Aclida.Conversion.MAX_INPUT_LENGTH);
    begin
-      Assert (Bound = Same (Natural'Last / 4), "MAX_INPUT_LENGTH is Natural'Last / 4");
       Assert
-        (Same (Bound) <= Same (Natural'Last) - 2 * 128,
-         "a failure text at the bound fits in Natural (prefix and suffix of 128 octets)");
+        (Bound = Same (Natural'Last) - Same (Aclida.Conversion.MAX_FRAME_LENGTH),
+         "MAX_INPUT_LENGTH is Natural'Last - MAX_FRAME_LENGTH");
+      Assert
+        (Same (Aclida.Conversion.MAX_PREFIX_LENGTH) = 57 and then Same (Aclida.Conversion.MAX_SUFFIX_LENGTH) = 6,
+         "the frame pieces are the literals of Framed (57 and 6 octets)");
    end Test_Max_Input_Length;
 
    procedure Test_Non_ASCII_Error_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
