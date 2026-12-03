@@ -453,3 +453,10 @@ MAX_INPUT_LENGTH (unreachable on Linux, reachable elsewhere). The seam comment i
 open. No test of the oversized path is added (there is no specified result to assert).
 
 Recommendation: (a). It reuses the U0 text and the ADR-0041 rule for the cursor, and adds no new code.
+
+A-U2-5 — 2026-12-03 — U2 orchestrator (application of recorded rules, revisable by the human through the parent):
+option (a). It extends the U0 seam rule (u0-design.md:40: test the length once, report a validation failure above
+MAX_INPUT_LENGTH, with the U0 message "argument value exceeds the length limit") to the `Run` OS-argv ingress: the run is
+rejected before parsing, with the usage exit code and that message on the diagnostic channel. The completion cursor
+applies ADR-0041: an oversized value keeps the default cursor, as an unparsable one does. No new diagnostic code, no
+public signature change. Each path gets a test (via a small decision helper when a real oversized value is infeasible).
