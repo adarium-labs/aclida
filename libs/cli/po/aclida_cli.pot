@@ -733,22 +733,22 @@ msgctxt "error"
 msgid "unknown option '{0}'"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-floats.adb:607
+#: src/aclida-cli-types-constrained-floats.adb:606
 msgctxt "error"
 msgid "value '{0}' is not a number"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-fixed_point.adb:43
+#: src/aclida-cli-types-constrained-fixed_point.adb:42
 msgctxt "error"
 msgid "value '{0}' is not a number in the range {1}"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-integers.adb:594 src/aclida-cli-types-constrained-modular.adb:541
+#: src/aclida-cli-types-constrained-integers.adb:593 src/aclida-cli-types-constrained-modular.adb:540
 msgctxt "error"
 msgid "value '{0}' is not an integer in the range {1}"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-floats.adb:617
+#: src/aclida-cli-types-constrained-floats.adb:616
 msgctxt "error"
 msgid "value '{0}' is not in the range {1}"
 msgstr ""
