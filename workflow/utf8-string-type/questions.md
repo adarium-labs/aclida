@@ -398,3 +398,16 @@ Without an answer: the cli prove-diff has 1 NEW finding (aclida-cli-completion-s
 keeps its `Framed` findings (see Q-U2-2). The tests and the build are unaffected.
 
 Recommendation: (a), because the standard backend is the only one in the tree and `Length` is the fact the callers hold.
+
+A-U2-4 — 2026-12-03 — U2 orchestrator (technical, within migration-plan § 1 principle 2): option (a), done without an
+unproved assumption. The seam preconditions are stated on `Length (Item)` (resp. `Length (Message)`) `<= MAX_INPUT_LENGTH`,
+and the seam bodies obtain the octets with `Ada.Strings.Unbounded.To_String (Item)` (the `standard` String_Type is a
+visible `Unbounded_String`, anystring `src/strings/standard/string_types.ads:34-35`; GNAT 16's `To_String` states its
+length), as principle 2 prescribes, instead of anystrings' `To_UTF_8`, which has no length postcondition
+(`standard_string_operations.ads:226`). Option (b) (anystrings change) is not needed; (c) (guard) is rejected.
+
+Orchestrator ruling U2-T3b float findings — 2026-12-03: the 2 NEW `aclida-conversion.adb:559:24` float-overflow lines
+whose baseline twins (same file, line, column, check, instance) are in the FIXED set differ only in the prover-status
+tail. They may be carried by a `gmake prove-baseline-update CRATE=common` run made ONLY when every other NEW is 0; the
+resulting baseline diff must contain removals (FIXED) plus exactly those twin swaps, shown in full in the report and
+checked by the reviewer. No other baseline entry may be added.
