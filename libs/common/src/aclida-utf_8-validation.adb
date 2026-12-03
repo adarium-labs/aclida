@@ -99,11 +99,14 @@ is
                --  plus six bits per continuation byte read so far, that is
                --  2 ** 5, 2 ** 4 + 6, ... written as literals. It stays below
                --  32768, so the multiplication below cannot overflow.
-               pragma Loop_Invariant
-                 (Code_Point
-                  < (if Seq_Length = 2 then 32
-                     elsif Seq_Length = 3 then (if J = 2 then 16 else 1024)
-                     else (if J = 2 then 8 elsif J = 3 then 512 else 32768)));
+               pragma
+                 Loop_Invariant
+                   (Code_Point
+                      < (if Seq_Length = 2
+                         then 32
+                         elsif Seq_Length = 3
+                         then (if J = 2 then 16 else 1024)
+                         else (if J = 2 then 8 elsif J = 3 then 512 else 32768)));
                --  Byte J of this sequence is at I + J - 1. It is inside Source
                --  exactly when J - 1 <= Source'Last - I, which is tested before
                --  the index is formed (no overflow near Positive'Last).

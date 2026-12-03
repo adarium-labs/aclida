@@ -103,9 +103,9 @@ is
          loop
             pragma Loop_Invariant (Start in Run'Range);
             pragma Loop_Invariant (Pos <= Start - Run'First);
-            pragma Loop_Invariant
-              (for all K in Result'Range =>
-                 (K > Pos or else Wide_Wide_Character'Pos (Result (K)) <= 16#10_FFFF#));
+            pragma
+              Loop_Invariant
+                (for all K in Result'Range => (K > Pos or else Wide_Wide_Character'Pos (Result (K)) <= 16#10_FFFF#));
             pragma Loop_Variant (Increases => Start);
             D := Decode (Run, Start);
             Pos := Pos + 1;

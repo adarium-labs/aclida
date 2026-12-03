@@ -86,9 +86,7 @@ is
    function Decode_Run (Run : String) return Wide_Wide_String
    with
      Global => null,
-     Post   =>
-       Decode_Run'Result'Length <= Run'Length
-       and then Aclida.UTF_8.Simple_Case.Is_Valid (Decode_Run'Result);
+     Post   => Decode_Run'Result'Length <= Run'Length and then Aclida.UTF_8.Simple_Case.Is_Valid (Decode_Run'Result);
 
    --  Bytes of the piece that starts at I after the mapping.
    function Piece_Size (S : String; I : Positive; Upper : Boolean) return Long_Long_Integer
