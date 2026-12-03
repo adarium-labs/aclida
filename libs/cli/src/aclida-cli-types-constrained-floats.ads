@@ -854,10 +854,7 @@ package Aclida.CLI.Types.Constrained.Floats with SPARK_Mode => On is
    with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
    procedure Add_Value_From_String
-     (Arg     : in out Float_Option;
-      Value   : String_Type;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
+     (Arg : in out Float_Option; Value : String_Type; Limit : Natural; Outcome : out Aclida.CLI.Types.Validation_Result)
    with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
    procedure Add_Value_From_String

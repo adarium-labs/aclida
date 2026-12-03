@@ -705,8 +705,7 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Fixed_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg : in out Fixed_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
@@ -789,8 +788,7 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Fixed_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg : in out Fixed_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
@@ -1112,8 +1110,7 @@ is
    procedure Add_Value_From_String
      (Arg     : in out Fixed_Point_Environment_Variable;
       Value   : String_Type;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;

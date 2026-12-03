@@ -727,8 +727,7 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Float_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg : in out Float_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
@@ -821,17 +820,13 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Float_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg : in out Float_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
 
    procedure Add_Value_From_String
-     (Arg     : in out Float_Option;
-      Value   : String_Type;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
+     (Arg : in out Float_Option; Value : String_Type; Limit : Natural; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       use Aclida.Conversion;
       Conv_Result : Long_Float_Results.Result;
@@ -1155,8 +1150,7 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Float_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg : in out Float_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
