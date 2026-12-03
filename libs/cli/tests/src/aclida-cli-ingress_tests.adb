@@ -151,8 +151,8 @@ package body Aclida.CLI.Ingress_Tests is
       --@covers none: backlog llr_8_parse_backlog.1 (a message above the conversion limit, A-U2-5)
       pragma Unreferenced (T);
       package Seam renames Aclida.CLI.Text_Seam;
-      Limit_Four : constant Natural := Same (4);
-      Bad_Byte   : constant Character := Character'Val (16#FF#);
+      Limit_Four  : constant Natural := Same (4);
+      Bad_Byte    : constant Character := Character'Val (16#FF#);
       Replacement : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#);
    begin
       Assert

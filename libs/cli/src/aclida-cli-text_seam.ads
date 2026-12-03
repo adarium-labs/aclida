@@ -104,10 +104,9 @@ is
      Global         => null,
      Pre            => Limit <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
      Contract_Cases =>
-       (Octets'Length <= Limit                                         =>
+       (Octets'Length <= Limit                                                  =>
           (if Aclida.UTF_8.Is_Well_Formed (Octets) then Message_Text'Result = Octets),
-        Octets'Length > Limit and then Aclida.UTF_8.Is_Well_Formed (Octets)     =>
-          Message_Text'Result = Octets,
+        Octets'Length > Limit and then Aclida.UTF_8.Is_Well_Formed (Octets)     => Message_Text'Result = Octets,
         Octets'Length > Limit and then not Aclida.UTF_8.Is_Well_Formed (Octets) =>
           Message_Text'Result = OVERSIZED_MALFORMED_MESSAGE);
 
