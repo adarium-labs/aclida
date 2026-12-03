@@ -332,6 +332,7 @@ jobs:
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
           alr-version: ${{ env.ALIRE_VERSION }}
       - name: Refresh apt index (Alire installs system packages)
+        if: runner.os == 'Linux'
         run: sudo apt-get update
       - name: Cache Alire releases
         uses: actions/cache@v4
@@ -446,6 +447,7 @@ jobs:
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
           alr-version: ${{ env.ALIRE_VERSION }}
       - name: Refresh apt index (Alire installs system packages)
+        if: runner.os == 'Linux'
         run: sudo apt-get update
       - name: Cache Alire releases
         uses: actions/cache@v4
@@ -725,6 +727,7 @@ jobs:
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
           alr-version: ${{ env.ALIRE_VERSION }}
       - name: Refresh apt index (Alire installs system packages)
+        if: runner.os == 'Linux'
         run: sudo apt-get update
       - name: Cache Alire releases
         uses: actions/cache@v4
@@ -803,7 +806,8 @@ jobs:
           toolchain: ${{ env.ALIRE_TOOLCHAIN_LIBADALANG }}
           alr-version: ${{ env.ALIRE_VERSION }}
       - name: Refresh apt index (Alire installs system packages)
-        run: sudo apt-get update
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgmp-dev
       - name: Cache Alire releases
         uses: actions/cache@v4
         with:
@@ -1046,6 +1050,7 @@ jobs:
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
           alr-version: ${{ env.ALIRE_VERSION }}
       - name: Refresh apt index (Alire installs system packages)
+        if: runner.os == 'Linux'
         run: sudo apt-get update
       - name: Cache Alire releases
         uses: actions/cache@v4
