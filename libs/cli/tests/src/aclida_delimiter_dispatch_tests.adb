@@ -9,6 +9,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-PARSE-006) @relation(FUNC-PARSE-023)
 
+with Aclida.UTF_8.Substitution;
 with Aclida_Registry_Test_Support;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -200,13 +201,13 @@ package body Aclida_Delimiter_Dispatch_Tests is
       for I in Line'Range loop
          if Line (I) = ' ' then
             if I > First then
-               Str_Vec.Append (V, +Line (First .. I - 1));
+               Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+Line (First .. I - 1))));
             end if;
             First := I + 1;
          end if;
       end loop;
       if First <= Line'Last then
-         Str_Vec.Append (V, +Line (First .. Line'Last));
+         Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+Line (First .. Line'Last))));
       end if;
       return V;
    end Argv;
@@ -1044,8 +1045,8 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code   : Root.Exit_Code;
       pragma Unreferenced (Sub_Id);
    begin
-      Str_Vec.Append (V, +"--");
-      Str_Vec.Append (V, Cafe);
+      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"--")));
+      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Cafe)));
       Code := Root.Run (App, V);
       Assert_Unexpected (Code, Cafe, "app -- café");
    end Test_Unexpected_Argument_Non_ASCII_Token;

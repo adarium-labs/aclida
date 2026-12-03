@@ -8,6 +8,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
 
+with Aclida.UTF_8.Substitution;
 with Ada.Assertions;
 with Ada.Exceptions;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -376,7 +377,7 @@ package body Aclida_Declaration_Checks_Tests is
          Root.Add_Flag (App, New_Switch (Nth_Name (I)));
       end loop;
 
-      Aclida.Containers.String_Vectors.Append (Argv, +"--help");
+      Aclida.Containers.String_Vectors.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"--help")));
       Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
       Assert (Code = Root.Exit_Success, "AC3 built-ins: the run installs help, completion and dump");
 
@@ -387,7 +388,8 @@ package body Aclida_Declaration_Checks_Tests is
 
       Every_Flag := Aclida.Containers.String_Vectors.Empty_Vector (65);
       for I in 1 .. Root.MAX_DECLARATIONS loop
-         Aclida.Containers.String_Vectors.Append (Every_Flag, +("--" & Nth_Name (I)));
+         Aclida.Containers.String_Vectors.Append
+            (Every_Flag, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+("--" & Nth_Name (I)))));
       end loop;
       Code := Root.Run (App, Every_Flag, Out_Sink, Err_Sink);
       Assert (Code = Root.Exit_Success, "AC3 built-ins: all MAX_DECLARATIONS declarations are recognised");

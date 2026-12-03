@@ -6,6 +6,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8.Substitution;
 with Ada.Characters.Latin_1;
 with Ada.Directories;
 with Ada.Environment_Variables;
@@ -413,11 +414,13 @@ package body Aclida_Conversion_Golden_Tests is
    begin
       for K in Words'Range loop
          if Words (K) = ' ' then
-            SV.Append_String (Result, Str (Words (Start .. K - 1)));
+            SV.Append_String
+              (Result, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Str (Words (Start .. K - 1)))));
             Start := K + 1;
          end if;
       end loop;
-      SV.Append_String (Result, Str (Words (Start .. Words'Last)));
+      SV.Append_String
+        (Result, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Str (Words (Start .. Words'Last)))));
       return Result;
    end Argv_Of;
 

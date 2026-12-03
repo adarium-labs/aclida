@@ -13,6 +13,7 @@
 --  Cross-provider collision detection is performed by
 --  Aclida.CLI.Commands.Root_Command.Register_Shortcut_Provider, not here.
 
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n.Call_Sites;
 
 package body Aclida.CLI.Shortcuts is
@@ -185,13 +186,15 @@ package body Aclida.CLI.Shortcuts is
       if Length (Token) = 0 then
          Result :=
            Make_Failure
-             (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("the shortcut token is empty"), "error")));
+             (Aclida.CLI.Text_Seam.Make_Error
+                 (I18n_Calls.Tr (To_String_Type ("the shortcut token is empty"), "error")));
          return;
       end if;
       if Length (Expansion) = 0 then
          Result :=
            Make_Failure
-             (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("the shortcut expansion is empty"), "error")));
+             (Aclida.CLI.Text_Seam.Make_Error
+                 (I18n_Calls.Tr (To_String_Type ("the shortcut expansion is empty"), "error")));
          return;
       end if;
 
@@ -226,7 +229,8 @@ package body Aclida.CLI.Shortcuts is
       end loop;
       Result :=
         Make_Failure
-          (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("the shortcut token is not registered"), "error")));
+          (Aclida.CLI.Text_Seam.Make_Error
+              (I18n_Calls.Tr (To_String_Type ("the shortcut token is not registered"), "error")));
    end Remove;
 
    procedure Clear (Self : in out Static_Shortcut_Provider) is
@@ -282,13 +286,15 @@ package body Aclida.CLI.Shortcuts is
       if Length (Token) = 0 then
          Result :=
            Make_Failure
-             (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("the shortcut token is empty"), "error")));
+             (Aclida.CLI.Text_Seam.Make_Error
+                 (I18n_Calls.Tr (To_String_Type ("the shortcut token is empty"), "error")));
          return;
       end if;
       if Length (Expansion) = 0 then
          Result :=
            Make_Failure
-             (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("the shortcut expansion is empty"), "error")));
+             (Aclida.CLI.Text_Seam.Make_Error
+                 (I18n_Calls.Tr (To_String_Type ("the shortcut expansion is empty"), "error")));
          return;
       end if;
 
@@ -348,7 +354,8 @@ package body Aclida.CLI.Shortcuts is
       end loop;
       Result :=
         Make_Failure
-          (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("the shortcut token is not registered"), "error")));
+          (Aclida.CLI.Text_Seam.Make_Error
+              (I18n_Calls.Tr (To_String_Type ("the shortcut token is not registered"), "error")));
    end Remove;
 
 end Aclida.CLI.Shortcuts;

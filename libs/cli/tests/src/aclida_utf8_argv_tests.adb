@@ -6,6 +6,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8.Substitution;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -67,8 +68,8 @@ package body Aclida_Utf8_Argv_Tests is
    function Argv_Of (T1, T2 : String_Type) return Str_Vec.Vector is
       V : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
    begin
-      Str_Vec.Append (V, T1);
-      Str_Vec.Append (V, T2);
+      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (T1)));
+      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (T2)));
       return V;
    end Argv_Of;
 
@@ -166,7 +167,7 @@ package body Aclida_Utf8_Argv_Tests is
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (App, Opt);
-      Str_Vec.Append (Argv, +"--name=" & Cafe);
+      Str_Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"--name=" & Cafe)));
       Handler_Invocations := 0;
       Code := Root.Run (App, Argv);
 

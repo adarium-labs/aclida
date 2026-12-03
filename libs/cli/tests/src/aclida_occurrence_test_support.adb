@@ -6,6 +6,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8.Substitution;
 with Ada.Environment_Variables;
 
 with Aclida.CLI.Arity;
@@ -231,13 +232,13 @@ package body Aclida_Occurrence_Test_Support is
       for I in Line'Range loop
          if Line (I) = ' ' then
             if I > First then
-               Str_Vec.Append (V, +Line (First .. I - 1));
+               Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+Line (First .. I - 1))));
             end if;
             First := I + 1;
          end if;
       end loop;
       if First <= Line'Last then
-         Str_Vec.Append (V, +Line (First .. Line'Last));
+         Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+Line (First .. Line'Last))));
       end if;
       return V;
    end Argv;

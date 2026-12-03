@@ -43,6 +43,7 @@ with Ada.Calendar.Formatting;
 with String_Types;
 
 with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Types;
@@ -444,17 +445,17 @@ is
          --  non-ASCII path or title on the way back out).
          for Index in Arguments'Range loop
             declare
-               Decoded : constant String_Types.UTF_8_Decode_Result :=
-                 String_Types.From_UTF_8 (To_String (Arguments (Index)));
+               Text : constant String := To_String (Arguments (Index));
             begin
-               if not String_Types.Is_Ok (Decoded) then
+               if not Aclida.UTF_8.Is_Well_Formed (Text) then
                   return
                     Usage_Failure
                       ("the argument"
                        & Positive'Image (Index - Arguments'First + 1)
                        & " of the command line is not valid UTF-8");
                end if;
-               Aclida.Containers.String_Vectors.Append (Marshal, String_Types.Get_Value (Decoded));
+               Aclida.Containers.String_Vectors.Append
+                 (Marshal, Aclida.UTF_8.Substitution.To_Well_Formed (Text));
             end;
          end loop;
          Command.New_Run;

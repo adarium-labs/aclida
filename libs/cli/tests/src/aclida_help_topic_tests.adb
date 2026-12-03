@@ -10,6 +10,7 @@
 --  See package spec for the coverage map and the expected RED/GREEN state
 --  of each suite under the phase-4 TDD plan (phase-6 bodies pending).
 
+with Aclida.UTF_8.Substitution;
 with Aclida_Registry_Test_Support;
 with Ada.Assertions;
 with Ada.Strings.Fixed;
@@ -91,12 +92,12 @@ package body Aclida_Help_Topic_Tests is
    function Make_Argv (T1 : String; T2 : String := ""; T3 : String := "") return Str_Vec.Vector is
       V : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
    begin
-      Str_Vec.Append (V, +T1);
+      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (T1));
       if T2 /= "" then
-         Str_Vec.Append (V, +T2);
+         Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (T2));
       end if;
       if T3 /= "" then
-         Str_Vec.Append (V, +T3);
+         Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (T3));
       end if;
       return V;
    end Make_Argv;

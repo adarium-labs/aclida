@@ -7,6 +7,7 @@
 
 --  Requirements Verification: see package spec for the coverage map.
 
+with Aclida.UTF_8.Substitution;
 with Aclida_Registry_Test_Support;
 with Ada.Environment_Variables;
 with Ada.Strings.Fixed;
@@ -110,13 +111,13 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       V : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
    begin
       if T1 /= "" then
-         Str_Vec.Append (V, +T1);
+         Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+T1)));
       end if;
       if T2 /= "" then
-         Str_Vec.Append (V, +T2);
+         Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+T2)));
       end if;
       if T3 /= "" then
-         Str_Vec.Append (V, +T3);
+         Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+T3)));
       end if;
       return V;
    end Make_Argv;

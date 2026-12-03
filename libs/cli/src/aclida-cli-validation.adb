@@ -10,6 +10,7 @@
 --    @relation(FUNC-VAL-002)
 --    @relation(FUNC-VAL-006)
 
+with Aclida.CLI.Text_Seam;
 with Ada.Strings.Fixed;
 
 with Aclida.CLI.I18n.Call_Sites;
@@ -33,7 +34,7 @@ package body Aclida.CLI.Validation is
 
    function Validation_Failure (Message : String_Type) return Validation_Result is
    begin
-      return Single_Results.Failure (Aclida.Errors.Make_Error (Message));
+      return Single_Results.Failure (Aclida.CLI.Text_Seam.Make_Error (Message));
    end Validation_Failure;
 
    ---------------------------------------------------------------------------
@@ -61,7 +62,7 @@ package body Aclida.CLI.Validation is
 
    procedure Add_Error (Result : in out Aggregate_Result; Message : String_Type) is
    begin
-      Add_Error (Result, Aclida.Errors.Make_Error (Message));
+      Add_Error (Result, Aclida.CLI.Text_Seam.Make_Error (Message));
    end Add_Error;
 
    procedure Add_Result (Aggregate : in out Aggregate_Result; Single : Validation_Result) is
@@ -110,7 +111,7 @@ package body Aclida.CLI.Validation is
             if I > 1 then
                Combined := Combined & LF_S;
             end if;
-            Combined := Combined & Aclida.Errors.Get_Message (Result.Errors (I));
+            Combined := Combined & Aclida.CLI.Text_Seam.Error_Text (Result.Errors (I));
          end loop;
          return Combined;
       end;

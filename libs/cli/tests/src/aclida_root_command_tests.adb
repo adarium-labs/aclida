@@ -11,6 +11,7 @@
 --    @relation(FUNC-CMD-014) @relation(FUNC-CMD-015)
 --    @relation(FUNC-HELP-010) @relation(FUNC-HELP-011)
 
+with Aclida.UTF_8.Substitution;
 with Ada.Assertions;
 with Ada.Command_Line;
 with Ada.Strings.Fixed;
@@ -943,7 +944,7 @@ package body Aclida_Root_Command_Tests is
          Assert (Sub_Id /= Cmd.No_Command, "Should find subcommand");
          Root.Set_Handler (R, Cmd.Command_Id (Sub_Id), Sample_Handler'Access);
          Sample_Handler_Calls := 0;
-         Aclida.Containers.String_Vectors.Append (Argv, To_String_Type ("cmd"));
+         Aclida.Containers.String_Vectors.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (("cmd")));
          Code := Root.Run (R, Argv);
          Assert (Code = Root.Exit_Success, "Run of a subcommand with a handler must exit successfully");
          Assert (Sample_Handler_Calls = 1, "The registered subcommand handler must be invoked exactly once");

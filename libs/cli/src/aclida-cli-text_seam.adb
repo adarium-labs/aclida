@@ -1,0 +1,37 @@
+-------------------------------------------------------------------------------
+--  Aclida - Ada CLI Framework
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+package body Aclida.CLI.Text_Seam
+  with SPARK_Mode
+is
+
+   function To_UTF_8_Text (Item : String_Type) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Item));
+   end To_UTF_8_Text;
+
+   function Element_Text (Container : Aclida.Containers.String_Vectors.Vector; Index : Positive) return String_Type is
+   begin
+      return To_String_Type (Aclida.Containers.String_Vectors.Element (Container, Index));
+   end Element_Text;
+
+   function Error_Text (Error : Aclida.Errors.String_Error) return String_Type is
+   begin
+      return To_String_Type (Aclida.Errors.Get_Message (Error));
+   end Error_Text;
+
+   function Make_Error (Message : Aclida.UTF_8.UTF_8_String) return Aclida.Errors.String_Error is
+   begin
+      return Aclida.Errors.Make_Error (Message);
+   end Make_Error;
+
+   function Make_Error (Message : String_Type) return Aclida.Errors.String_Error is
+   begin
+      return Aclida.Errors.Make_Error (To_UTF_8_Text (Message));
+   end Make_Error;
+
+end Aclida.CLI.Text_Seam;

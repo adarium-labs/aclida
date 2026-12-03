@@ -20,7 +20,7 @@ package body Aclida_Value_Support is
          Assert
            (False,
             "value rejected: "
-            & As_UTF_8 (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome))));
+            & (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome))));
       end if;
    end Add_Accepted;
 
@@ -33,7 +33,7 @@ package body Aclida_Value_Support is
       if Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome) then
          return "";
       end if;
-      return As_UTF_8 (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome)));
+      return (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome)));
    end Rejection_Message;
 
 end Aclida_Value_Support;

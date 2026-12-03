@@ -391,9 +391,9 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Assert (Validation_Results.Is_Failure (Result), "Probability 0.0 should fail non-zero validation");
       Assert
         (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
-         = To_String_Type ("Probability must be greater than 0"),
+         = "Probability must be greater than 0",
          "the validator message must be preserved, got '"
-         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
          & "'");
    end Test_Custom_Validator_Failure;
 

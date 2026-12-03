@@ -18,6 +18,7 @@
 --    @relation(FUNC-ECN-010)
 --    @relation(FUNC-ECN-011)
 
+with Aclida.UTF_8.Substitution;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -499,10 +500,10 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Root.Add_Option (App, Equivalence_Opt);
       Root.Add_Flag (App, Equivalence_Flag);
 
-      Str_Vec.Append (Argv, To_String_Type ("input.txt"));
-      Str_Vec.Append (Argv, To_String_Type ("--port"));
-      Str_Vec.Append (Argv, To_String_Type ("8080"));
-      Str_Vec.Append (Argv, To_String_Type ("--verbose"));
+      Str_Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (("input.txt")));
+      Str_Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (("--port")));
+      Str_Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (("8080")));
+      Str_Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (("--verbose")));
 
       Assert
         (Root.Run (App, Argv) = Root.Exit_Success, "FUNC-ECN-011: the migrated handler's command line SHALL succeed");

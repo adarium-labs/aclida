@@ -16,7 +16,7 @@ with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with Aclida.Conversion;
-with Aclida.Errors;
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
 with Aclida.CLI.I18n.Call_Sites;
@@ -25,6 +25,8 @@ with Aclida.CLI.Validation.Concrete_Conditions;
 package body Aclida.CLI.Types.Constrained.Fixed_Point
   with SPARK_Mode => Off
 is
+
+   package Seam renames Aclida.CLI.Text_Seam;
 
    --  I18N-LOCALIZATION (§4.6.W, ctxt "error", D4): the conversion-failure
    --  message is routed through the seam BEFORE the raise (the composed
@@ -114,7 +116,7 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                      (Validation_Failed_Message (Seam.Error_Text (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end if;
@@ -134,7 +136,7 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                      (Validation_Failed_Message (Seam.Error_Text (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end loop;
@@ -705,7 +707,7 @@ is
    procedure Add_Value_From_String
      (Arg : in out Fixed_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
-      Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Value);
+      Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Seam.To_UTF_8_Text (Value));
    begin
       --  A rejected value leaves Arg unchanged (ADR-0041): convert before storing
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
@@ -774,7 +776,7 @@ is
    procedure Add_Value_From_String
      (Arg : in out Fixed_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
-      Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Value);
+      Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Seam.To_UTF_8_Text (Value));
    begin
       --  A rejected value leaves Arg unchanged (ADR-0041): convert before storing
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
@@ -1085,7 +1087,7 @@ is
       Value   : String_Type;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    is
-      Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Value);
+      Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Seam.To_UTF_8_Text (Value));
    begin
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Fixed_Message (Value));

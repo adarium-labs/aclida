@@ -11,6 +11,7 @@
 --    @relation(FUNC-SHELL-011-D) @relation(FUNC-SHELL-011-E)
 --    @relation(FUNC-SHELL-011-F) @relation(FUNC-SHELL-011-G)
 
+with Aclida.UTF_8.Substitution;
 with Ada.Strings.Fixed;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
@@ -148,14 +149,16 @@ package body Aclida_Shortcuts_Tests is
    is
       pragma Unreferenced (Self, Token, Expansion);
    begin
-      Result := SC.Make_Failure (Errs.Make_Error (+"counting-stub: Add not supported"));
+      Result := SC.Make_Failure (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
+          +"counting-stub: Add not supported"))));
    end Add;
 
    overriding
    procedure Remove (Self : in out Counting_Stub_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
       pragma Unreferenced (Self, Token);
    begin
-      Result := SC.Make_Failure (Errs.Make_Error (+"counting-stub: Remove not supported"));
+      Result := SC.Make_Failure (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
+          +"counting-stub: Remove not supported"))));
    end Remove;
 
    overriding
@@ -176,7 +179,8 @@ package body Aclida_Shortcuts_Tests is
             return SC.Make_Absent;
 
          when SC.Failed =>
-            return SC.Make_Failed (Errs.Make_Error (+"counting-stub provider failure"));
+            return SC.Make_Failed (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
+                +"counting-stub provider failure"))));
       end case;
    end Lookup;
 
@@ -232,7 +236,8 @@ package body Aclida_Shortcuts_Tests is
             return SC.Make_Absent;
 
          when SC.Failed =>
-            return SC.Make_Failed (Errs.Make_Error (+"stub shortcut provider failure"));
+            return SC.Make_Failed (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
+                +"stub shortcut provider failure"))));
       end case;
    end Lookup;
 
@@ -252,14 +257,16 @@ package body Aclida_Shortcuts_Tests is
    is
       pragma Unreferenced (Self, Token, Expansion);
    begin
-      Result := SC.Make_Failure (Errs.Make_Error (+"stub: Add not supported"));
+      Result := SC.Make_Failure (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
+          +"stub: Add not supported"))));
    end Add;
 
    overriding
    procedure Remove (Self : in out Stub_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
       pragma Unreferenced (Self, Token);
    begin
-      Result := SC.Make_Failure (Errs.Make_Error (+"stub: Remove not supported"));
+      Result := SC.Make_Failure (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
+          +"stub: Remove not supported"))));
    end Remove;
 
    ---------------------------------------------------------------------------
@@ -285,7 +292,8 @@ package body Aclida_Shortcuts_Tests is
    begin
       Save_Call_Count := Save_Call_Count + 1;
       if Save_Should_Fail then
-         Result := SC.Make_Failure (Errs.Make_Error (+"synthetic save failure"));
+         Result := SC.Make_Failure (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
+             +"synthetic save failure"))));
       else
          Result := SC.Make_Success;
       end if;
@@ -406,7 +414,8 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Make_Failed_Error_Round_Trip (T : in out Shortcuts_Test) is
       --@covers none: shortcut Lookup_Result three-state round-trip; governed by the review-verified llr_20_shell.18
       pragma Unreferenced (T);
-      E : constant Errs.String_Error := Errs.Make_Error (+"provider blew up");
+      E : constant Errs.String_Error := Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
+          +"provider blew up")));
       R : constant SC.Lookup_Result := SC.Make_Failed (E);
    begin
       Assert (SC.Status (R) = SC.Failed, "Make_Failed must set Status = Failed");
@@ -414,7 +423,7 @@ package body Aclida_Shortcuts_Tests is
       Assert (not SC.Is_Found (R), "Is_Found must be False");
       Assert (not SC.Is_Absent (R), "Is_Absent must be False");
       --  Error round-trip: the string_error's payload survives the wrap.
-      Assert (Length (Errs.Get_Message (SC.Error (R))) > 0, "Error payload must be non-empty after round-trip");
+      Assert (Errs.Get_Message (SC.Error (R))'Length > 0, "Error payload must be non-empty after round-trip");
    end Test_Make_Failed_Error_Round_Trip;
 
    ---------------------------------------------------------------------------
@@ -435,12 +444,13 @@ package body Aclida_Shortcuts_Tests is
       --@covers none: shortcut mutation Result_Type round-trip; governed by the review-verified llr_20_shell.20 /
       --  llr_20_shell.21
       pragma Unreferenced (T);
-      E : constant Errs.String_Error := Errs.Make_Error (+"mutation rejected");
+      E : constant Errs.String_Error := Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
+          +"mutation rejected")));
       R : constant SC.Result_Type := SC.Make_Failure (E);
    begin
       Assert (SC.Is_Failure (R), "Make_Failure must be Is_Failure");
       Assert (not SC.Is_Success (R), "Make_Failure must NOT be Is_Success");
-      Assert (Length (Errs.Get_Message (SC.Get_Error (R))) > 0, "Get_Error payload must be non-empty");
+      Assert (Errs.Get_Message (SC.Get_Error (R))'Length > 0, "Get_Error payload must be non-empty");
    end Test_Result_Failure_Round_Trip;
 
    ---------------------------------------------------------------------------
@@ -612,9 +622,9 @@ package body Aclida_Shortcuts_Tests is
       SC.Append (Toks, +"commit");
       SC.Append (Toks, +"-v");
 
-      Vec.Append (Argv, +"ci");
-      Vec.Append (Argv, +"--message");
-      Vec.Append (Argv, +"hello");
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"ci")));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"--message")));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"hello")));
 
       declare
          P : aliased Counting_Stub_Shortcut_Provider :=
@@ -636,10 +646,10 @@ package body Aclida_Shortcuts_Tests is
             Assert (Orig = +"ci", "Original_Token must round-trip");
             Assert (Prov = +"stub", "Provider_Name must round-trip");
             Assert (Natural (Vec.Length (Result)) = 4, "expansion(2) + trailing(2) must yield 4 tokens");
-            Assert (Vec.Element (Result, 1) = +"commit", "token 1 must be 'commit'");
-            Assert (Vec.Element (Result, 2) = +"-v", "token 2 must be '-v'");
-            Assert (Vec.Element (Result, 3) = +"--message", "token 3 must be '--message' (from trailing)");
-            Assert (Vec.Element (Result, 4) = +"hello", "token 4 must be 'hello' (from trailing)");
+            Assert (Vec.Element (Result, 1) = "commit", "token 1 must be 'commit'");
+            Assert (Vec.Element (Result, 2) = "-v", "token 2 must be '-v'");
+            Assert (Vec.Element (Result, 3) = "--message", "token 3 must be '--message' (from trailing)");
+            Assert (Vec.Element (Result, 4) = "hello", "token 4 must be 'hello' (from trailing)");
             Assert (Val.Error_Count (Errs_Agg) = 0, "clean walk must not aggregate any errors");
          end;
       end;
@@ -668,8 +678,8 @@ package body Aclida_Shortcuts_Tests is
       SC.Append (Toks_B, +"B1");
       SC.Append (Toks_B, +"B2");
 
-      Vec.Append (Argv, +"ci");
-      Vec.Append (Argv, +"extra");
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"ci")));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"extra")));
 
       declare
          P_A : aliased Counting_Stub_Shortcut_Provider :=
@@ -698,9 +708,9 @@ package body Aclida_Shortcuts_Tests is
          begin
             Assert (Expanded, "expansion applied via first-registered provider");
             Assert (Prov = +"prov-A", "first-Found-wins: winning provider must be prov-A");
-            Assert (Vec.Element (Result, 1) = +"A1", "expansion must come from prov-A, not prov-B");
-            Assert (Vec.Element (Result, 2) = +"A2", "expansion must come from prov-A, not prov-B");
-            Assert (Vec.Element (Result, 3) = +"extra", "trailing token preserved");
+            Assert (Vec.Element (Result, 1) = "A1", "expansion must come from prov-A, not prov-B");
+            Assert (Vec.Element (Result, 2) = "A2", "expansion must come from prov-A, not prov-B");
+            Assert (Vec.Element (Result, 3) = "extra", "trailing token preserved");
             Assert (Fw_Provider_A_Consults = 1, "prov-A must be consulted exactly once");
             Assert (Fw_Provider_B_Consults = 0, "prov-B must NEVER be consulted (first-Found-wins short-circuit)");
          end;
@@ -727,8 +737,8 @@ package body Aclida_Shortcuts_Tests is
       SC.Append (Toks_OK, +"good");
       SC.Append (Toks_OK, +"tokens");
 
-      Vec.Append (Argv, +"ci");
-      Vec.Append (Argv, +"trailing");
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"ci")));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"trailing")));
 
       declare
          P_Fail : aliased Counting_Stub_Shortcut_Provider :=
@@ -757,9 +767,9 @@ package body Aclida_Shortcuts_Tests is
          begin
             Assert (Expanded, "expansion applied via the surviving provider");
             Assert (Prov = +"ok", "failed provider must NOT be recorded as the winning provider");
-            Assert (Vec.Element (Result, 1) = +"good", "expansion must come from the surviving provider");
-            Assert (Vec.Element (Result, 2) = +"tokens", "expansion must come from the surviving provider");
-            Assert (Vec.Element (Result, 3) = +"trailing", "trailing token preserved");
+            Assert (Vec.Element (Result, 1) = "good", "expansion must come from the surviving provider");
+            Assert (Vec.Element (Result, 2) = "tokens", "expansion must come from the surviving provider");
+            Assert (Vec.Element (Result, 3) = "trailing", "trailing token preserved");
             Assert (Fp_Failed_Provider_Consults = 1, "failing provider must have been consulted");
             Assert (Fp_Success_Provider_Consults = 1, "success provider must have been consulted after failure");
             Assert (Val.Error_Count (Errs_Agg) = 1, "exactly one aggregated error from the failing provider");
@@ -909,16 +919,16 @@ package body Aclida_Shortcuts_Tests is
       V : Vec.Vector := Vec.Empty_Vector (4);
    begin
       if A'Length > 0 then
-         Vec.Append (V, +A);
+         Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+A)));
       end if;
       if B'Length > 0 then
-         Vec.Append (V, +B);
+         Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+B)));
       end if;
       if C'Length > 0 then
-         Vec.Append (V, +C);
+         Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+C)));
       end if;
       if D'Length > 0 then
-         Vec.Append (V, +D);
+         Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+D)));
       end if;
       return V;
    end Line;

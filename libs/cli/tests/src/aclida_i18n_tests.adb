@@ -26,6 +26,7 @@
 --  path), and the "unconditional failure" Typed_Rules sentinel (must stay
 --  untranslated).
 
+with Aclida.UTF_8;
 with Ada.Strings.Fixed;
 
 with AUnit.Assertions;
@@ -64,6 +65,10 @@ with Aclida.CLI.Validation.Typed_Rules;
 with Aclida_Value_Support;
 
 package body Aclida_I18n_Tests is
+
+   --  The Latin-1 rendering of a UTF-8 message (the octets are the message's own).
+   function Latin_1_Text (Text : Aclida.UTF_8.UTF_8_String) return String
+   is (To_Latin_1 (To_String_Type (Text)));
 
    use AUnit.Assertions;
 
@@ -316,7 +321,7 @@ package body Aclida_I18n_Tests is
    function Validation_Result_Message (R : Val.Validation_Result) return String is
    begin
       if Val.Single_Results.Is_Failure (R) then
-         return To_Latin_1 (Errs.Get_Message (Val.Single_Results.Get_Error (R)));
+         return Latin_1_Text (Errs.Get_Message (Val.Single_Results.Get_Error (R)));
       else
          return "";
       end if;
@@ -337,7 +342,7 @@ package body Aclida_I18n_Tests is
       Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Arg);
    begin
       if Aclida.CLI.Types.Validation_Results.Is_Failure (Result) then
-         return As_UTF_8 (Errs.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Result)));
+         return (Errs.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Result)));
       end if;
       return "";
    end Validate_Failure_Message;
@@ -1793,9 +1798,9 @@ package body Aclida_I18n_Tests is
       Assert (SC.Is_Failure (Result), "Add with an empty Token shall fail");
       if SC.Is_Failure (Result) then
          Assert
-           (To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result))) = "the shortcut token is empty",
+           (Latin_1_Text (Errs.Get_Message (SC.Get_Error (Result))) = "the shortcut token is empty",
             String'("Shortcut Add empty-token identity golden mismatch, got '")
-            & To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result)))
+            & Latin_1_Text (Errs.Get_Message (SC.Get_Error (Result)))
             & String'("'"));
       end if;
    end Test_Shortcut_Add_Empty_Token_Message_Identity;
@@ -1813,9 +1818,9 @@ package body Aclida_I18n_Tests is
       Assert (SC.Is_Failure (Result), "Remove of an unregistered Token shall fail");
       if SC.Is_Failure (Result) then
          Assert
-           (To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result))) = "the shortcut token is not registered",
+           (Latin_1_Text (Errs.Get_Message (SC.Get_Error (Result))) = "the shortcut token is not registered",
             String'("Shortcut Remove unregistered identity golden mismatch, got '")
-            & To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result)))
+            & Latin_1_Text (Errs.Get_Message (SC.Get_Error (Result)))
             & String'("'"));
       end if;
    end Test_Shortcut_Remove_Unregistered_Token_Message_Identity;

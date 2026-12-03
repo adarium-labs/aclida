@@ -26,6 +26,7 @@
 --  @relation(FUNC-SHELL-011-D) @relation(FUNC-SHELL-011-F)
 --  @relation(FUNC-SHELL-011-G)
 
+with Aclida.UTF_8.Substitution;
 with Ada.Command_Line;
 with Ada.Strings.Fixed;
 with Ada.Text_IO; use Ada.Text_IO;
@@ -153,7 +154,7 @@ begin
       Prov      : String_Type := Empty_String;
    begin
       for I in 1 .. Arg_Count loop
-         Vec.Append (Cli, To_String_Type (Ada.Command_Line.Argument (I)));
+         Vec.Append (Cli, Aclida.UTF_8.Substitution.To_Well_Formed ((Ada.Command_Line.Argument (I))));
       end loop;
 
       declare

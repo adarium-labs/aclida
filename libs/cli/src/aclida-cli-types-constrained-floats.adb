@@ -16,7 +16,7 @@ with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with Aclida.Conversion;
-with Aclida.Errors;
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
 with Aclida.CLI.I18n.Call_Sites;
@@ -25,6 +25,8 @@ with Aclida.CLI.Validation.Concrete_Conditions;
 package body Aclida.CLI.Types.Constrained.Floats
   with SPARK_Mode => Off
 is
+
+   package Seam renames Aclida.CLI.Text_Seam;
 
    use type Ada.Containers.Count_Type;
 
@@ -685,7 +687,7 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                      (Validation_Failed_Message (Seam.Error_Text (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end if;
@@ -705,7 +707,7 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                      (Validation_Failed_Message (Seam.Error_Text (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end loop;
@@ -728,7 +730,8 @@ is
      (Arg : in out Float_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       use Aclida.Conversion;
-      Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Value);
+      Conv_Result : constant Long_Float_Results.Result :=
+        To_Long_Float (Seam.To_UTF_8_Text (Value));
    begin
       --  A rejected value leaves Arg unchanged (ADR-0041): convert before storing
       if Long_Float_Results.Is_Failure (Conv_Result) then
@@ -807,7 +810,8 @@ is
      (Arg : in out Float_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       use Aclida.Conversion;
-      Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Value);
+      Conv_Result : constant Long_Float_Results.Result :=
+        To_Long_Float (Seam.To_UTF_8_Text (Value));
    begin
       --  A rejected value leaves Arg unchanged (ADR-0041): convert before storing
       if Long_Float_Results.Is_Failure (Conv_Result) then
@@ -1126,7 +1130,8 @@ is
      (Arg : in out Float_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       use Aclida.Conversion;
-      Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Value);
+      Conv_Result : constant Long_Float_Results.Result :=
+        To_Long_Float (Seam.To_UTF_8_Text (Value));
    begin
       if Long_Float_Results.Is_Failure (Conv_Result) then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Float_Message (Value));

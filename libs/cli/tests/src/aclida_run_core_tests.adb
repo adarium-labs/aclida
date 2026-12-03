@@ -469,7 +469,7 @@ package body Aclida_Run_Core_Tests is
          "Set_Mode (Mode_Topic) on the root must return an error result");
       Assert
         (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Refused))
-         = To_String_Type ("the root command cannot be a topic (Mode_Topic)"),
+         = "the root command cannot be a topic (Mode_Topic)",
          "the refusal names Mode_Topic exactly");
       Assert
         (Cmd.Get_Mode (Root.Get_Command (App, Root_Id)) = Cmd.Mode_Direct,

@@ -8,6 +8,7 @@
 --  Requirements Implementation:
 --    @relation(FUNC-VAL-013)
 
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Validation.Descriptions;
 
@@ -351,7 +352,9 @@ package body Aclida.CLI.Validation.Concrete_Effects is
             Right_Err : constant Aclida.Errors.String_Error := Get_Error (Right_Result);
          begin
             return
-              Aclida.CLI.Validation.Validation_Failure (Left_Err.Message & To_String_Type ("; ") & Right_Err.Message);
+               Aclida.CLI.Validation.Validation_Failure
+                 (Aclida.CLI.Text_Seam.Error_Text (Left_Err) & To_String_Type ("; ")
+                  & Aclida.CLI.Text_Seam.Error_Text (Right_Err));
          end;
       elsif Is_Failure (Left_Result) then
          return Left_Result;
@@ -447,13 +450,13 @@ package body Aclida.CLI.Validation.Concrete_Effects is
                 (Msgid   => "at least one of these conditions must be true: ({0}) or ({1})",
                  Ctxt    => "error",
                  Params  =>
-                   [Aclida.CLI.I18n.Call_Sites.Opaque (Left_Err.Message),
-                    Aclida.CLI.I18n.Call_Sites.Opaque (Right_Err.Message)],
+                   [Aclida.CLI.I18n.Call_Sites.Opaque (Aclida.CLI.Text_Seam.Error_Text (Left_Err)),
+                    Aclida.CLI.I18n.Call_Sites.Opaque (Aclida.CLI.Text_Seam.Error_Text (Right_Err))],
                  Default =>
                    To_String_Type ("at least one of these conditions must be true: (")
-                   & Left_Err.Message
+                   & Aclida.CLI.Text_Seam.Error_Text (Left_Err)
                    & To_String_Type (") or (")
-                   & Right_Err.Message
+                   & Aclida.CLI.Text_Seam.Error_Text (Right_Err)
                    & To_String_Type (")")));
       end;
    end Evaluate;

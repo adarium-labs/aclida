@@ -8,6 +8,7 @@
 --  Requirements Verification:
 --    @relation(llr_40_typed_booleans.1) .. @relation(llr_40_typed_booleans.9)
 
+with Aclida.UTF_8.Substitution;
 with Ada.Strings.Fixed;
 
 with AUnit.Assertions; use AUnit.Assertions;
@@ -500,7 +501,7 @@ package body Aclida_Typed_Booleans_Tests is
       Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- --mode");
    begin
       Bool_Enums.Add_Alias_For (Watched, True, +"enabled");
-      Occ.Str_Vec.Append (Argv, +"");
+      Occ.Str_Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"")));
       declare
          Run      : constant Integ.Captured_Run := Integ.Run_Captured (App, Argv);
          Out_Text : constant String := Run.Stdout;
@@ -527,7 +528,7 @@ package body Aclida_Typed_Booleans_Tests is
          P_App  : constant Root.Root_Command_Access := Build_App (Positional_Shape, On_Off => False);
          P_Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- --");
       begin
-         Occ.Str_Vec.Append (P_Argv, +"");
+         Occ.Str_Vec.Append (P_Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"")));
          declare
             Run      : constant Integ.Captured_Run := Integ.Run_Captured (P_App, P_Argv);
             Out_Text : constant String := Run.Stdout;

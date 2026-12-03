@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8.Substitution;
 with Ada.Containers;
 with Ada.Strings.Fixed;
 with AUnit.Assertions;
@@ -222,9 +223,9 @@ package body Aclida_Delimited_Boundary_Tests is
         (Options,
          Par.Def_Long_Option
            (To_String_Type ("include"), Is_Variadic => True, Max_Values => Include_Max, Delimiters => Comma));
-      SV.Append_String (Args, To_String_Type ("--include"));
+      SV.Append_String (Args, Aclida.UTF_8.Substitution.To_Well_Formed (("--include")));
       for Size of Sizes loop
-         SV.Append_String (Args, Unit_Fields (Size));
+         SV.Append_String (Args, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Unit_Fields (Size))));
       end loop;
 
       declare

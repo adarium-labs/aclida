@@ -183,7 +183,7 @@ package body Aclida_Unified_Defaults_Tests is
    begin
       Arg.Set_Completion_Provider (Opt.all, Many_Candidates'Access);
       Root.Add_Option (App, Opt);
-      Occ.Str_Vec.Append (Argv, To_String_Type (""));
+      Occ.Str_Vec.Append (Argv, "");
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Argv);
       begin

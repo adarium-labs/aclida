@@ -9,6 +9,7 @@
 --    @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-027)
 --    @relation(FUNC-SHELL-016)
 
+with Aclida.UTF_8.Substitution;
 with Aclida_Execution_Mirror;
 with Ada.Calendar;
 with Ada.Characters.Handling;
@@ -50,6 +51,10 @@ with Aclida_Integration_Support; use Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support;
 
 package body Aclida_Captured_Run_Tests is
+
+   --  The UTF-8 text of a value: ill-formed octets become U+FFFD (the seam of ADR-0045 U2).
+   function Utf8 (Text : String) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8.Substitution.To_Well_Formed (Text));
 
    package Args renames Aclida.CLI.Arguments;
    package AST renames Aclida.CLI.Parsing.AST;
@@ -994,7 +999,7 @@ package body Aclida_Captured_Run_Tests is
       Args : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (N));
    begin
       for I in 1 .. N loop
-         Str_Vec.Append (Args, +"a");
+         Str_Vec.Append (Args, "a");
       end loop;
       declare
          R : constant Captured_Run := Run_Captured (App, Args);
@@ -1018,9 +1023,9 @@ package body Aclida_Captured_Run_Tests is
       Args  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Count + 1));
    begin
       Root.Set_Unknown_Parameter_Mode (App, Par.Mode_Collector);
-      Str_Vec.Append (Args, +"--");
+      Str_Vec.Append (Args, "--");
       for I in 1 .. Count loop
-         Str_Vec.Append (Args, +"a");
+         Str_Vec.Append (Args, "a");
       end loop;
       declare
          R : constant Captured_Run := Run_Captured (App, Args);
@@ -1048,10 +1053,10 @@ package body Aclida_Captured_Run_Tests is
       Root.Set_Unknown_Parameter_Mode (App, Par.Mode_Collector);
       Root.Add_Option (App, Sub_Id, Subopt);
       for I in 1 .. Count loop
-         Str_Vec.Append (Args, +"--subopt");
-         Str_Vec.Append (Args, +"v");
+         Str_Vec.Append (Args, "--subopt");
+         Str_Vec.Append (Args, "v");
       end loop;
-      Str_Vec.Append (Args, +"sub");
+      Str_Vec.Append (Args, "sub");
       declare
          R : constant Captured_Run := Run_Captured (App, Args);
       begin
@@ -1074,8 +1079,8 @@ package body Aclida_Captured_Run_Tests is
          Occ.String_Args.Create_Option
            (Long_Name => +"tag", Description => +"A tag", Occurrences => Aclida.CLI.Arguments.Repeatable));
       for I in 1 .. Count loop
-         Str_Vec.Append (Args, +"--tag");
-         Str_Vec.Append (Args, +"v");
+         Str_Vec.Append (Args, "--tag");
+         Str_Vec.Append (Args, "v");
       end loop;
       return Run_Captured (App, Args);
    end Run_Tag_Occurrences;
@@ -1137,7 +1142,7 @@ package body Aclida_Captured_Run_Tests is
            Occurrences => Args.Repeatable);
    begin
       Root.Add_Option (App, Include);
-      Str_Vec.Append (Argv, +("--include=" & List));
+      Str_Vec.Append (Argv, Utf8 (("--include=" & List)));
       declare
          R : constant Captured_Run := Run_Captured (App, Argv);
       begin
@@ -1187,10 +1192,10 @@ package body Aclida_Captured_Run_Tests is
             Delimiters      => ",",
             Implicit_Values => Implicit));
       for I in 1 .. Count loop
-         Str_Vec.Append (Argv, +"--tag");
-         Str_Vec.Append (Argv, +"v");
+         Str_Vec.Append (Argv, "--tag");
+         Str_Vec.Append (Argv, "v");
       end loop;
-      Str_Vec.Append (Argv, +"--opt");
+      Str_Vec.Append (Argv, "--opt");
       declare
          R : constant Captured_Run := Run_Captured (App, Argv);
       begin
@@ -1234,7 +1239,7 @@ package body Aclida_Captured_Run_Tests is
          return;
       end if;
       Root.Add_Option (App, Include);
-      Str_Vec.Append (Argv, +("--include=" & List));
+      Str_Vec.Append (Argv, Utf8 (("--include=" & List)));
       declare
          R : constant Captured_Run := Run_Captured (App, Argv);
       begin
@@ -1260,11 +1265,11 @@ package body Aclida_Captured_Run_Tests is
          Occ.String_Args.Create_Option
            (Long_Name => +"tag", Description => +"A tag", Occurrences => Aclida.CLI.Arguments.Repeatable));
       for I in 1 .. Count loop
-         Str_Vec.Append (Argv, +"--tag");
-         Str_Vec.Append (Argv, +"v");
+         Str_Vec.Append (Argv, "--tag");
+         Str_Vec.Append (Argv, "v");
       end loop;
-      Str_Vec.Append (Argv, +"sub");
-      Str_Vec.Append (Argv, +"-h");
+      Str_Vec.Append (Argv, "sub");
+      Str_Vec.Append (Argv, "-h");
       declare
          R : constant Captured_Run := Run_Captured (App, Argv);
       begin
@@ -1285,9 +1290,9 @@ package body Aclida_Captured_Run_Tests is
       Args  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Count + 1));
    begin
       Root.Set_Unknown_Parameter_Mode (App, Par.Mode_Collector);
-      Str_Vec.Append (Args, +"--");
+      Str_Vec.Append (Args, "--");
       for I in 1 .. Count loop
-         Str_Vec.Append (Args, +"a");
+         Str_Vec.Append (Args, "a");
       end loop;
       declare
          R : constant Captured_Run := Run_Captured (App, Args);
@@ -4435,14 +4440,14 @@ package body Aclida_Captured_Run_Tests is
    is
       pragma Unreferenced (Self, Token, Expansion);
    begin
-      Result := SC.Make_Failure (Aclida.Errors.Make_Error (To_String_Type ("not supported")));
+      Result := SC.Make_Failure (Aclida.Errors.Make_Error ("not supported"));
    end Add;
 
    overriding
    procedure Remove (Self : in out Probing_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
       pragma Unreferenced (Self, Token);
    begin
-      Result := SC.Make_Failure (Aclida.Errors.Make_Error (To_String_Type ("not supported")));
+      Result := SC.Make_Failure (Aclida.Errors.Make_Error ("not supported"));
    end Remove;
 
    Probing_Provider : aliased Probing_Shortcut_Provider;
@@ -4522,7 +4527,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       case Self.Mode is
          when Lookup_Fails  =>
-            return SC.Make_Failed (Aclida.Errors.Make_Error (To_String_Type ("scripted failure")));
+            return SC.Make_Failed (Aclida.Errors.Make_Error ("scripted failure"));
 
          when Lookup_Raises =>
             raise Program_Error with "shortcut boom";
@@ -4545,14 +4550,14 @@ package body Aclida_Captured_Run_Tests is
    is
       pragma Unreferenced (Self, Token, Expansion);
    begin
-      Result := SC.Make_Failure (Aclida.Errors.Make_Error (To_String_Type ("not supported")));
+      Result := SC.Make_Failure (Aclida.Errors.Make_Error ("not supported"));
    end Add;
 
    overriding
    procedure Remove (Self : in out Scripted_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
       pragma Unreferenced (Self, Token);
    begin
-      Result := SC.Make_Failure (Aclida.Errors.Make_Error (To_String_Type ("not supported")));
+      Result := SC.Make_Failure (Aclida.Errors.Make_Error ("not supported"));
    end Remove;
 
    --  Library-level providers: the registry keeps a non-owning reference, so a
@@ -4919,7 +4924,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (Sub);
    begin
       Occ.Reset_Spies;
-      Str_Vec.Append (Argv, +"");
+      Str_Vec.Append (Argv, "");
       declare
          R : constant Captured_Run := Run_Captured (App, Argv);
       begin

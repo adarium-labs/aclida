@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8.Substitution;
 with Ada.Containers.Indefinite_Vectors;
 with Ada.Directories;
 with Ada.Environment_Variables;
@@ -47,13 +48,13 @@ package body Aclida_Integration_Support is
       for I in Line'Range loop
          if Line (I) = ' ' then
             if I > First then
-               Str_Vec.Append (V, To_String_Type (Line (First .. I - 1)));
+               Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed ((Line (First .. I - 1))));
             end if;
             First := I + 1;
          end if;
       end loop;
       if First <= Line'Last then
-         Str_Vec.Append (V, To_String_Type (Line (First .. Line'Last)));
+         Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed ((Line (First .. Line'Last))));
       end if;
       return Run_Captured (App, V);
    end Run_Captured;

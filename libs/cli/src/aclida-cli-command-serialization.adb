@@ -68,6 +68,7 @@
 
 with Ada.Characters.Handling;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Environment;
@@ -83,6 +84,8 @@ with Aclida.CLI.Value_Source;
 package body Aclida.CLI.Command.Serialization
   with SPARK_Mode => Off
 is
+
+   package Seam renames Aclida.CLI.Text_Seam;
 
    package Args renames Aclida.CLI.Arguments;
    package Arit renames Aclida.CLI.Arity;
@@ -265,7 +268,7 @@ is
    begin
       return
         Feed_Results.Err
-          (Aclida.Errors.Make_Error
+          (Seam.Make_Error
              (To_String_Type
                 ("dump feed: "
                  & Kind

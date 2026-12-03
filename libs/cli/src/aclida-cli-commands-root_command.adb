@@ -41,7 +41,7 @@ with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_State;
 with Aclida.Conversion;
-with Aclida.Errors;
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Completion.Shells.Builtins;
@@ -187,7 +187,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  source boundary appends.
    function Conversion_Message (Outcome : Aclida.CLI.Types.Validation_Result) return String_Type is
    begin
-      return Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome));
+      return Aclida.CLI.Text_Seam.Error_Text (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome));
    end Conversion_Message;
 
    --  Identity of an unexpected exception for the loud internal-error
@@ -546,7 +546,7 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
 
       declare
-         First_Token : constant String_Type := Str_Vec.Element (Argv, 1);
+         First_Token : constant String_Type := Aclida.CLI.Text_Seam.Element_Text (Argv, 1);
       begin
          if First_Token = To_String_Type ("--") then
             return Clone_Argv;
@@ -600,7 +600,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            & To_String_Type ("' failed at provider ")
                            & Failing_Name
                            & To_String_Type (": ")
-                           & Aclida.Errors.Get_Message (Shr.Error (Lookup)));
+                           & Aclida.CLI.Text_Seam.Error_Text (Shr.Error (Lookup)));
 
                      when Shr.Absent =>
                         null;
@@ -619,7 +619,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Rewritten        : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Total_Capacity));
             begin
                for K in 1 .. Expansion_Length loop
-                  Str_Vec.Append (Rewritten, Shr.Element (Winner_Tokens, K));
+                  Str_Vec.Append (Rewritten, Aclida.CLI.Text_Seam.To_UTF_8_Text (Shr.Element (Winner_Tokens, K)));
                end loop;
                for K in 2 .. Input_Length loop
                   Str_Vec.Append (Rewritten, Str_Vec.Element (Argv, K));
@@ -1619,7 +1619,7 @@ package body Aclida.CLI.Commands.Root_Command is
          when Aclida.CLI.Command.Mode_Topic                                                                    =>
             return
               Aclida.CLI.Types.Validation_Results.Err
-                (Aclida.Errors.Make_Error (To_String_Type ("the root command cannot be a topic (Mode_Topic)")));
+                (Aclida.CLI.Text_Seam.Make_Error ("the root command cannot be a topic (Mode_Topic)"));
 
          when Aclida.CLI.Command.Mode_Normal | Aclida.CLI.Command.Mode_Direct | Aclida.CLI.Command.Mode_Hybrid =>
             Store_Root_Mode (Root, Mode);
@@ -1944,7 +1944,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if Root.Shell_Backends_Sealed then
          Result :=
            Shell_Registry_Results.Failure
-             (Aclida.Errors.Make_Error
+             (Aclida.CLI.Text_Seam.Make_Error
                 (To_String_Type ("the shell backend registry is sealed; register before the first Run")));
          return;
       end if;
@@ -3007,7 +3007,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      Ctxt    => "error",
                      Params  => [1 => Tok],
                      Default => To_String_Type ("cannot add the shortcut ") & Quoted (Tok)),
-                  Aclida.Errors.Get_Message (Shr.Get_Error (R))));
+                  Aclida.CLI.Text_Seam.Error_Text (Shr.Get_Error (R))));
          else
             Term.Emit_Line
               (Active_Stdout.all,
@@ -3054,7 +3054,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      Ctxt    => "error",
                      Params  => [1 => Tok],
                      Default => To_String_Type ("cannot remove the shortcut ") & Quoted (Tok)),
-                  Aclida.Errors.Get_Message (Shr.Get_Error (R))));
+                  Aclida.CLI.Text_Seam.Error_Text (Shr.Get_Error (R))));
          else
             Term.Emit_Line
               (Active_Stdout.all,
@@ -3607,7 +3607,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if not Is_Valid_Options_Format_Config (Config) then
          return
            Aclida.CLI.Types.Validation_Results.Err
-             (Aclida.Errors.Make_Error (To_String_Type ("invalid Options_Format_Config")));
+             (Aclida.CLI.Text_Seam.Make_Error ("invalid Options_Format_Config"));
       end if;
 
       Root.Opt_Format_Config := Config;
@@ -3950,7 +3950,7 @@ package body Aclida.CLI.Commands.Root_Command is
             --  tokens (level 0) keep the early answer.
             for I in 1 .. Arg_Count loop
                declare
-                  Arg : constant String_Type := Str_Vec.Element (Argv, I);
+                  Arg : constant String_Type := Aclida.CLI.Text_Seam.Element_Text (Argv, I);
                begin
                   if Levels (I) > 0
                     and then (String_Types."=" (Arg, To_String_Type ("--version"))
@@ -3974,7 +3974,9 @@ package body Aclida.CLI.Commands.Root_Command is
             --  hidden-child dispatch path; this branch covers only the
             --  shapes that cannot reach it.  Emission contract unchanged:
             --  stdout, exit 0, self-excluded.
-            if String_Types."=" (Str_Vec.Element (Raw_Argv, 1), To_String_Type (Ser.Dump_Command_Name)) then
+            if String_Types."="
+                 (Aclida.CLI.Text_Seam.Element_Text (Raw_Argv, 1), To_String_Type (Ser.Dump_Command_Name))
+            then
                Handle_Dump_Registry (Dump_Context);
                Should_Return := True;
                if Ctx.Has_Error (Dump_Context) then
@@ -4394,7 +4396,8 @@ package body Aclida.CLI.Commands.Root_Command is
       else
          D :=
            Diag.Error
-             ("invalid-value", Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Result)));
+              ("invalid-value",
+               Aclida.CLI.Text_Seam.Error_Text (Aclida.CLI.Types.Validation_Results.Get_Error (Result)));
          if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Default then
             Diag.Add_Note
               (D,
@@ -4859,7 +4862,7 @@ package body Aclida.CLI.Commands.Root_Command is
                       To_String_Type ("when ") & When_Text & To_String_Type (", the command line is not allowed")));
          end;
       else
-         D := Diag.Error ("constraint", Aclida.Errors.Get_Message (Val.Single_Results.Get_Error (Result)));
+         D := Diag.Error ("constraint", Aclida.CLI.Text_Seam.Error_Text (Val.Single_Results.Get_Error (Result)));
       end if;
 
       --  The spans
@@ -5740,7 +5743,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                              D : Diag.Diagnostic :=
                                                Diag.Error
                                                  ("invalid-value",
-                                                  Aclida.Errors.Get_Message
+                                                  Aclida.CLI.Text_Seam.Error_Text
                                                     (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
                                           begin
                                              Point_At_Argument (Root_Cmd, D, Target);
@@ -6330,7 +6333,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  note that carries the provider's text.  A
                               --  non-sensitive Failed keeps the note verbatim.
                               if not VP.Is_Sensitive (Result) then
-                                 Diag.Add_Note (D, Aclida.Errors.Get_Message (VP.Error (Result)));
+                                 Diag.Add_Note (D, Aclida.CLI.Text_Seam.Error_Text (VP.Error (Result)));
                               end if;
                               Append_Reserved (Diags, D, Reserve);
                            end;
@@ -7323,7 +7326,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Current_Run.Argv.Clear;
       Current_Run.Argv.Append (Get_Name (Root_Cmd));
       for I in 1 .. Natural (Str_Vec.Length (Args_Vector)) loop
-         Current_Run.Argv.Append (Str_Vec.Element (Args_Vector, I));
+         Current_Run.Argv.Append (Aclida.CLI.Text_Seam.Element_Text (Args_Vector, I));
       end loop;
       Current_Run.Path.Clear;
       Current_Run.Path.Append (Get_Name (Root_Cmd));
@@ -7477,7 +7480,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Decide (Aclida.CLI.Recording.Take_Sequence);
             for K in 1 .. Val.Error_Count (Shortcut_Errors) loop
                Emit_Diagnostic
-                 (Diag.Error ("shortcut-error", Aclida.Errors.Get_Message (Val.Get_Error (Shortcut_Errors, K))));
+                 (Diag.Error ("shortcut-error", Aclida.CLI.Text_Seam.Error_Text (Val.Get_Error (Shortcut_Errors, K))));
             end loop;
             Report_Raised_Hook
               (Shortcut_Provider_Raised_Message (Shortcut_Outcome.Exception_Name, Shortcut_Outcome.Exception_Message),
@@ -7527,7 +7530,7 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
          for K in 1 .. Val.Error_Count (Shortcut_Errors) loop
             Emit_Diagnostic
-              (Diag.Error ("shortcut-error", Aclida.Errors.Get_Message (Val.Get_Error (Shortcut_Errors, K))));
+              (Diag.Error ("shortcut-error", Aclida.CLI.Text_Seam.Error_Text (Val.Get_Error (Shortcut_Errors, K))));
          end loop;
 
          declare
@@ -8334,7 +8337,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
                         --  The text of the token at Loc, as typed
                         function Token_Text (Loc : Source_Loc) return String_Type is
-                           Whole : constant String_Type := Str_Vec.Element (Args_Vector, Loc.Arg);
+                           Whole : constant String_Type := Aclida.CLI.Text_Seam.Element_Text (Args_Vector, Loc.Arg);
                         begin
                            --  The code-point slice (KI-046 L6; see Loc_Text).
                            return Aclida.CLI.Code_Point_Slice.Slice (Whole, Loc.First, Loc.Last);
@@ -8638,7 +8641,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                              D :=
                                                Diag.Error
                                                  ("invalid-value",
-                                                  Aclida.Errors.Get_Message
+                                                  Aclida.CLI.Text_Seam.Error_Text
                                                     (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
                                           end if;
                                           Point_At_Argument (Root_Cmd, D, J, Env_Name => Env_Name);
@@ -8948,7 +8951,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Result : Native_Vectors.Vector;
    begin
       for I in 1 .. Natural (Str_Vec.Length (Argv)) loop
-         Native_Vectors.Append (Result, To_UTF_8 (Str_Vec.Element (Argv, I)));
+         Native_Vectors.Append (Result, To_UTF_8 (Aclida.CLI.Text_Seam.Element_Text (Argv, I)));
       end loop;
       return Result;
    end Injected_Native;
@@ -9262,7 +9265,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  The text comes from the anystrings decoder (D-T4), the raw value is what the
          --  process received.
          for I in 1 .. Arg_Count loop
-            Str_Vec.Append (Raw_Argv, OS_Args.Argument (I));
+            Str_Vec.Append (Raw_Argv, Aclida.CLI.Text_Seam.To_UTF_8_Text (OS_Args.Argument (I)));
             Native_Vectors.Append (Native, Ada.Command_Line.Argument (I));
          end loop;
          return Run_With_Argv (Root_Cmd, Raw_Argv, Native);
@@ -9809,7 +9812,8 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  An unparsable or negative value keeps the default cursor
                   --  (ADR-0041: a rejected value is a result).
                   Parsed : constant Aclida.Conversion.Integer_Results.Result :=
-                    Aclida.Conversion.To_Integer (String_Types.Environment.Get_Env (Cword_Name));
+                    Aclida.Conversion.To_Integer
+                       (Aclida.CLI.Text_Seam.To_UTF_8_Text (String_Types.Environment.Get_Env (Cword_Name)));
                begin
                   if Aclida.Conversion.Integer_Results.Is_Success (Parsed)
                     and then Aclida.Conversion.Integer_Results.Get_Value (Parsed) >= 0
@@ -10184,7 +10188,7 @@ package body Aclida.CLI.Commands.Root_Command is
       begin
          Result :=
            Shr.Make_Failure
-             (Aclida.Errors.Make_Error (Shortcut_Provider_Raised_Message (Exception_Name, Exception_Message)));
+             (Aclida.CLI.Text_Seam.Make_Error (Shortcut_Provider_Raised_Message (Exception_Name, Exception_Message)));
          Outcome := CO.Raised_Outcome (Exception_Name, Exception_Message);
       end Refuse;
 
@@ -10220,7 +10224,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   if Sub_Name = Tok then
                      Result :=
                        Shr.Make_Failure
-                         (Aclida.Errors.Make_Error
+                         (Aclida.CLI.Text_Seam.Make_Error
                             (To_String_Type ("Register_Shortcut_Provider: shortcut token '")
                              & Tok
                              & To_String_Type ("' collides with subcommand '")
@@ -10235,7 +10239,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         if Alias = Tok then
                            Result :=
                              Shr.Make_Failure
-                               (Aclida.Errors.Make_Error
+                               (Aclida.CLI.Text_Seam.Make_Error
                                   (To_String_Type ("Register_Shortcut_Provider: shortcut token '")
                                    & Tok
                                    & To_String_Type ("' collides with alias '")
@@ -10272,7 +10276,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Shr.Token (Existing_Entries, J) = Tok then
                         Result :=
                           Shr.Make_Failure
-                            (Aclida.Errors.Make_Error
+                            (Aclida.CLI.Text_Seam.Make_Error
                                (To_String_Type ("Register_Shortcut_Provider: shortcut token '")
                                 & Tok
                                 & To_String_Type ("' already registered by provider '")

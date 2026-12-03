@@ -246,12 +246,12 @@ package body Aclida_Command_Serialization_Tests is
    function Make_Argv (T1 : String; T2 : String := ""; T3 : String := "") return Str_Vec.Vector is
       V : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
    begin
-      Str_Vec.Append (V, +T1);
+      Str_Vec.Append (V, T1);
       if T2 /= "" then
-         Str_Vec.Append (V, +T2);
+         Str_Vec.Append (V, T2);
       end if;
       if T3 /= "" then
-         Str_Vec.Append (V, +T3);
+         Str_Vec.Append (V, T3);
       end if;
       return V;
    end Make_Argv;
@@ -1380,7 +1380,7 @@ package body Aclida_Command_Serialization_Tests is
       Status     : Ser.Feed_Result;
 
       function Refusal_Text return String_Type
-      is (Aclida.Errors.Get_Message (Ser.Feed_Results.Get_Error (Status)));
+      is (To_String_Type (Aclida.Errors.Get_Message (Ser.Feed_Results.Get_Error (Status))));
 
       function Refusal_For (Id : Cmd.Command_Id_Extended) return String_Type
       is (+("dump feed: argument owner "
@@ -1449,7 +1449,7 @@ package body Aclida_Command_Serialization_Tests is
       Outcome    : CO.Outcome;
 
       function Refusal_Text return String_Type
-      is (Aclida.Errors.Get_Message (Ser.Feed_Results.Get_Error (Status)));
+      is (To_String_Type (Aclida.Errors.Get_Message (Ser.Feed_Results.Get_Error (Status))));
 
       function Refusal_For (Id : Cmd.Command_Id_Extended) return String_Type
       is (+("dump feed: hook owner "

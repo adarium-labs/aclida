@@ -13,6 +13,7 @@
 --  commands to exercise the open extension point without perturbing the four
 --  byte-identical built-ins.
 
+with Aclida.UTF_8;
 with Ada.Containers;
 with Ada.Strings.Fixed;
 
@@ -38,6 +39,10 @@ with Aclida_Integration_Support; use Aclida_Integration_Support;
 with Aclida_Value_Support;
 
 package body Aclida_Shell_Backend_Tests is
+
+   --  The Latin-1 rendering of a UTF-8 message (its own octets).
+   function Latin_1_Text (Text : Aclida.UTF_8.UTF_8_String) return String
+   is (To_Latin_1 (To_String_Type (Text)));
 
    package Args renames Aclida.CLI.Arguments;
    package Ari renames Aclida.CLI.Arity;
@@ -1074,7 +1079,7 @@ package body Aclida_Shell_Backend_Tests is
       Registry.Register (Reg.all, Bash_Clone_Object'Access, R);
       Assert (Reg_Results.Is_Failure (R), "A canonical-name collision with a built-in must fail");
       Assert
-        (Has (To_Latin_1 (Aclida.Errors.Get_Message (Reg_Results.Get_Error (R))), "bash"),
+        (Has (Latin_1_Text (Aclida.Errors.Get_Message (Reg_Results.Get_Error (R))), "bash"),
          "The failure must name the colliding value");
    end Test_Register_Name_Collision_Fails;
 
@@ -1087,7 +1092,7 @@ package body Aclida_Shell_Backend_Tests is
       Registry.Register (Reg.all, Alias_Clash_Object'Access, R);
       Assert (Reg_Results.Is_Failure (R), "An alias collision (PWSH vs pwsh) must fail case-insensitively");
       Assert
-        (Has (To_Latin_1 (Aclida.Errors.Get_Message (Reg_Results.Get_Error (R))), "pwsh"),
+        (Has (Latin_1_Text (Aclida.Errors.Get_Message (Reg_Results.Get_Error (R))), "pwsh"),
          "The failure must name the lower-cased colliding alias");
    end Test_Register_Alias_Collision_Fails;
 

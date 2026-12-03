@@ -98,7 +98,7 @@ package body Aclida_Root_Command_Branch_Tests is
    function Lookup (Self : Failing_Shortcut; Token : String_Type) return SC.Lookup_Result is
       pragma Unreferenced (Self, Token);
    begin
-      return SC.Make_Failed (Aclida.Errors.Make_Error (To_String_Type ("failing lookup")));
+      return SC.Make_Failed (Aclida.Errors.Make_Error ("failing lookup"));
    end Lookup;
 
    overriding
@@ -117,14 +117,14 @@ package body Aclida_Root_Command_Branch_Tests is
    is
       pragma Unreferenced (Self, Token, Expansion);
    begin
-      Result := SC.Make_Failure (Aclida.Errors.Make_Error (To_String_Type ("not supported")));
+      Result := SC.Make_Failure (Aclida.Errors.Make_Error ("not supported"));
    end Add;
 
    overriding
    procedure Remove (Self : in out Failing_Shortcut; Token : String_Type; Result : out SC.Result_Type) is
       pragma Unreferenced (Self, Token);
    begin
-      Result := SC.Make_Failure (Aclida.Errors.Make_Error (To_String_Type ("not supported")));
+      Result := SC.Make_Failure (Aclida.Errors.Make_Error ("not supported"));
    end Remove;
 
    --  Library level: the registry keeps a non-owning reference.

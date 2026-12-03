@@ -14,7 +14,7 @@
 with Ada.Containers;
 with Ada.Exceptions;
 with Aclida.Conversion;
-with Aclida.Errors;
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
 with Aclida.CLI.I18n.Call_Sites;
@@ -23,6 +23,8 @@ with Aclida.CLI.Validation.Concrete_Conditions;
 package body Aclida.CLI.Types.Constrained.Modular
   with SPARK_Mode => Off
 is
+
+   package Seam renames Aclida.CLI.Text_Seam;
 
    use type Ada.Containers.Count_Type;
 
@@ -35,7 +37,8 @@ is
 
    --  @relation(FUNC-VAL-016)
    procedure Try_Value (S : String_Type; Result : out T; Ok : out Boolean) is
-      R : constant Radix.Modular_Results.Result := Radix.To_Modular (S);
+      R : constant Radix.Modular_Results.Result :=
+        Radix.To_Modular (Aclida.CLI.Text_Seam.To_UTF_8_Text (S));
    begin
       Result := (if Radix.Modular_Results.Is_Success (R) then Radix.Modular_Results.Get_Value (R) else T'First);
       Ok := Radix.Modular_Results.Is_Success (R);
@@ -612,7 +615,7 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                      (Validation_Failed_Message (Seam.Error_Text (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end if;
@@ -632,7 +635,7 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                      (Validation_Failed_Message (Seam.Error_Text (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end loop;

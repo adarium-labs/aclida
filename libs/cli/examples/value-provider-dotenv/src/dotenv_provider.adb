@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8.Substitution;
 with Aclida.Errors;
 
 package body Dotenv_Provider is
@@ -95,7 +96,8 @@ package body Dotenv_Provider is
                      --  @relation(FUNC-SHELL-003-D)
                      return
                        VP.Make_Failed
-                         (Aclida.Errors.Make_Error (To_String_Type ("dotenv: malformed line (missing '='): " & Raw)));
+                         (Aclida.Errors.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed ((
+                             "dotenv: malformed line (missing '='): " & Raw))));
                   end if;
 
                   declare

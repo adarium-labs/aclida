@@ -13,13 +13,15 @@
 with Ada.Containers;
 with Ada.Exceptions;
 with SPARK.Containers.Formal.Ordered_Maps;
-with Aclida.Errors;
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Validation.Typed_Constraints;
 
 package body Aclida.CLI.Types.Constrained.Enumerations
   with SPARK_Mode => Off
 is
+
+   package Seam renames Aclida.CLI.Text_Seam;
 
    use type Ada.Containers.Count_Type;
 
@@ -1070,7 +1072,7 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                      (Validation_Failed_Message (Seam.Error_Text (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end if;
@@ -1090,7 +1092,7 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                      (Validation_Failed_Message (Seam.Error_Text (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end loop;

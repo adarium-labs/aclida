@@ -603,9 +603,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Assert (Validation_Results.Is_Failure (Result), "Debug level should fail production-safe validation");
       Assert
         (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
-         = To_String_Type ("Debug level not allowed in production"),
+         = "Debug level not allowed in production",
          "the validator message must be preserved, got '"
-         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
          & "'");
    end Test_Custom_Validator_Failure;
 

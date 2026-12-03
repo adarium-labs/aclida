@@ -19,6 +19,7 @@
 --    4. Any visible ASCII char except '-', ':', ';' can be option char
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8.Substitution;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -113,7 +114,7 @@ package body Aclida_POSIX_Compliance_Tests is
       Defs   : constant Lex.Lexer_Option_Def_Array := [1 => (Short_Name => 'x', Requires_Value => True)];
       Result : Lex.Tokenize_Result;
    begin
-      SV.Append_String (Args, To_String_Type ("-xa"));
+      SV.Append_String (Args, Aclida.UTF_8.Substitution.To_Well_Formed (("-xa")));
       Result := Lex_Seam.Tokenize_Args_With_Options (Args, Defs);
 
       Assert (Lex.Is_Success (Result), "Should tokenize '-xa'");
@@ -346,7 +347,7 @@ package body Aclida_POSIX_Compliance_Tests is
         [(Short_Name => '1', Requires_Value => False), (Short_Name => '2', Requires_Value => False)];
       Result : Lex.Tokenize_Result;
    begin
-      SV.Append_String (Args, To_String_Type ("-12"));
+      SV.Append_String (Args, Aclida.UTF_8.Substitution.To_Well_Formed (("-12")));
       Result := Lex_Seam.Tokenize_Args_With_Options (Args, Defs);
 
       Assert (Lex.Is_Success (Result), "Should tokenize '-12'");

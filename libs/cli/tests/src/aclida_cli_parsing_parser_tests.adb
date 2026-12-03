@@ -9,6 +9,7 @@
 --    @relation(FUNC-PARSE-021) @relation(FUNC-PARSE-022)
 --    @relation(FUNC-PARSE-030)
 
+with Aclida.UTF_8.Substitution;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -27,6 +28,10 @@ with Aclida_Occurrence_Test_Support;
 with String_Types; use String_Types;
 
 package body Aclida_CLI_Parsing_Parser_Tests is
+
+   --  The UTF-8 text of a value: ill-formed octets become U+FFFD (the seam of ADR-0045 U2).
+   function Utf8 (Text : String) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8.Substitution.To_Well_Formed (Text));
 
    use AUnit.Assertions;
 
@@ -965,8 +970,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       procedure Check (Word : String; Label : String) is
          Args : SV.Vector := SV.Empty_Vector (10);
       begin
-         SV.Append_String (Args, To_String_Type (Word));
-         SV.Append_String (Args, Empty_String);
+         SV.Append_String (Args, Utf8 (Word));
+         SV.Append_String (Args, "");
          declare
             Result : constant Par.Parse_Result := Parse_Argv (Args, Options);
          begin
@@ -987,9 +992,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Check ("--name", "030-AC2 --name """"");
       Check ("-m", "030-AC1 -m """"");
 
-      SV.Append_String (Pair_Args, To_String_Type ("--pair"));
-      SV.Append_String (Pair_Args, Empty_String);
-      SV.Append_String (Pair_Args, To_String_Type ("b"));
+      SV.Append_String (Pair_Args, "--pair");
+      SV.Append_String (Pair_Args, "");
+      SV.Append_String (Pair_Args, "b");
       declare
          Result : constant Par.Parse_Result := Parse_Argv (Pair_Args, Options);
       begin
@@ -1401,7 +1406,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Par.Is_Error (Result), "llr_8_parse.55: an attached value on a flag is a parse error");
          Assert
            (Error_Message (Result)
-            = To_String_Type ("option '--") & Cut_Quoted_Name & To_String_Type ("' does not take a value"),
+            = "option '--" & Cut_Quoted_Name & To_String_Type ("' does not take a value"),
             "llr_8_parse.55: a longer token is quoted cut, with the marker");
       end;
    end Test_Unexpected_Value_Token_Cut;
@@ -1421,7 +1426,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Error_Kind (Result) = Parsing.Error_Unknown_Option, "llr_8_parse.55: the kind is unknown option");
          Assert
            (Error_Message (Result)
-            = To_String_Type ("the option '--") & Cut_Quoted_Name & To_String_Type ("' is not defined"),
+            = "the option '--" & Cut_Quoted_Name & To_String_Type ("' is not defined"),
             "llr_8_parse.55: a longer token is quoted cut, with the marker");
       end;
    end Test_Unknown_Option_Token_Cut;

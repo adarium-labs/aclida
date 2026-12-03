@@ -1693,7 +1693,7 @@ package body Aclida_Help_Pipeline_Tests is
          "Set_Options_Format_Config must return an error for an invalid configuration");
       Assert
         (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Status))
-         = To_String_Type ("invalid Options_Format_Config"),
+         = "invalid Options_Format_Config",
          "the refusal names the configuration");
       Assert
         (Root.Get_Options_Format_Config (R) = Valid,

@@ -11,6 +11,7 @@
 --    @relation(FUNC-SHELL-002-H) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-030)
 --    @relation(FUNC-HELP-020) @relation(FUNC-SHELL-002-F)
 
+with Aclida.UTF_8.Substitution;
 with Ada.Assertions;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -1229,7 +1230,7 @@ package body Aclida_Option_Arity_Tests is
    function Argv_Then_Empty (Line : String) return Str_Vec.Vector is
       V : Str_Vec.Vector := Argv (Line);
    begin
-      Str_Vec.Append (V, Empty_String);
+      Str_Vec.Append (V, "");
       return V;
    end Argv_Then_Empty;
 
@@ -1306,7 +1307,7 @@ package body Aclida_Option_Arity_Tests is
       Pair : constant Args.Argument_Access := New_Opt ("pair", Arity_In => Ari.Exactly (2));
       V    : Str_Vec.Vector := Argv_Then_Empty ("--pair");
    begin
-      Str_Vec.Append (V, +"b");
+      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"b")));
       Root.Add_Option (App, Pair);
       Assert_Ok (Root.Run (App, V), "030-AC4");
       Assert (String_Args.Value_Count (Pair) = 2, "030-AC4: two values");

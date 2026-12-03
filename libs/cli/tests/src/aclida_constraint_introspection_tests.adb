@@ -117,7 +117,7 @@ package body Aclida_Constraint_Introspection_Tests is
       if Aclida.CLI.Validation.Single_Results.Is_Success (Result) then
          return "";
       end if;
-      return To_UTF_8 (Aclida.Errors.Get_Message (Aclida.CLI.Validation.Single_Results.Get_Error (Result)));
+      return Aclida.Errors.Get_Message (Aclida.CLI.Validation.Single_Results.Get_Error (Result));
    end Failure_Text;
 
    function Has_Text (Text : String; Part : String) return Boolean is

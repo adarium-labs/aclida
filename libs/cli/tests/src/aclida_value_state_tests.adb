@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8.Substitution;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -220,7 +221,7 @@ package body Aclida_Value_State_Tests is
    function Argv_With_Empty (Line : String) return Str_Vec.Vector is
       V : Str_Vec.Vector := Argv (Line);
    begin
-      Str_Vec.Append (V, To_String_Type (""));
+      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (("")));
       return V;
    end Argv_With_Empty;
 
@@ -803,7 +804,7 @@ package body Aclida_Value_State_Tests is
 
       Root.Set_Direct_Mode (App2);
       Root.Add_Argument (App2, Many);
-      Str_Vec.Append (Argv2, To_String_Type (""));
+      Str_Vec.Append (Argv2, Aclida.UTF_8.Substitution.To_Well_Formed (("")));
       Assert (Root.Run (App2, Argv2) = Root.Exit_Success, "row 15d: the run must succeed");
       Assert_Option (Many, VST.Given, VS.CLI, "row 15d: the first value decides");
    end Test_Row15_Positionals;

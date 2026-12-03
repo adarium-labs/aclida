@@ -7,6 +7,7 @@
 --  Requirements Implementation:
 --    @relation(FUNC-SHELL-009)
 
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Types;
 with String_Types; use String_Types;
@@ -124,7 +125,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
       Prefix : constant String_Type := To_String_Type ("shell backend name '");
       Suffix : constant String_Type := To_String_Type ("' is already registered");
    begin
-      return Aclida.Errors.Make_Error (Join (Join (Prefix, Lowered (Value)), Suffix));
+      return Aclida.CLI.Text_Seam.Make_Error (Join (Join (Prefix, Lowered (Value)), Suffix));
    end Collision_Error;
 
    --  Why a candidate backend is refused, if it is.
@@ -221,13 +222,13 @@ package body Aclida.CLI.Completion.Shells.Registry is
    begin
       case Reason is
          when Registry_Full             =>
-            return Aclida.Errors.Make_Error (To_String_Type ("shell backend registry is full"));
+            return Aclida.CLI.Text_Seam.Make_Error ("shell backend registry is full");
 
          when Empty_Name                =>
-            return Aclida.Errors.Make_Error (To_String_Type ("shell backend name must not be empty"));
+            return Aclida.CLI.Text_Seam.Make_Error ("shell backend name must not be empty");
 
          when Empty_Alias               =>
-            return Aclida.Errors.Make_Error (To_String_Type ("shell backend alias must not be empty"));
+            return Aclida.CLI.Text_Seam.Make_Error ("shell backend alias must not be empty");
 
          when Name_Collision | Accepted =>
             return Collision_Error (Colliding);

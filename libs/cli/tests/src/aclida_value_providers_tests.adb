@@ -11,6 +11,7 @@
 --    @relation(FUNC-SHELL-003-D) @relation(FUNC-SHELL-003-E)
 --    @relation(FUNC-SHELL-003-F) @relation(FUNC-SHELL-002-C)
 
+with Aclida.UTF_8.Substitution;
 with Aclida_Registry_Test_Support;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
@@ -157,7 +158,8 @@ package body Aclida_Value_Providers_Tests is
             return VP.Make_Skipped;
 
          when VP.Failed  =>
-            return VP.Make_Failed (Errs.Make_Error (Self.Failed_Message), Self.Sensitive);
+            return VP.Make_Failed (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (
+                Self.Failed_Message))), Self.Sensitive);
       end case;
    end Lookup;
 
@@ -291,13 +293,13 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Make_Failed_Error_Round_Trip (T : in out Value_Providers_Test) is
       --@covers none: the Lookup_Result Failed payload is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
-      Err : constant Errs.String_Error := Errs.Make_Error (To_String_Type ("disk on fire"));
+      Err : constant Errs.String_Error := Errs.Make_Error ("disk on fire");
       R   : constant VP.Lookup_Result := VP.Make_Failed (Err);
    begin
       Assert (VP.Status (R) = VP.Failed, "Status must be Failed");
       Assert (VP.Is_Failed (R), "Is_Failed must be True");
       Assert (not VP.Is_Found (R), "Failed is not Found");
-      Assert (As_UTF_8 (Errs.Get_Message (VP.Error (R))) = "disk on fire", "Error payload must round-trip the message");
+      Assert (Errs.Get_Message (VP.Error (R)) = "disk on fire", "Error payload must round-trip the message");
    end Test_Make_Failed_Error_Round_Trip;
 
    ---------------------------------------------------------------------------
@@ -954,8 +956,10 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       Found_Sensitive  : constant VP.Lookup_Result := VP.Make_Found (+"v", Sensitive => True);
       Found_Plain      : constant VP.Lookup_Result := VP.Make_Found (+"v");
-      Failed_Sensitive : constant VP.Lookup_Result := VP.Make_Failed (Errs.Make_Error (+"boom"), Sensitive => True);
-      Failed_Plain     : constant VP.Lookup_Result := VP.Make_Failed (Errs.Make_Error (+"boom"));
+      Failed_Sensitive : constant VP.Lookup_Result := VP.Make_Failed (Errs.Make_Error (
+          Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"boom"))), Sensitive => True);
+      Failed_Plain     : constant VP.Lookup_Result := VP.Make_Failed (Errs.Make_Error (
+          Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"boom"))));
       Absent_Result    : constant VP.Lookup_Result := VP.Make_Absent;
       Skipped_Result   : constant VP.Lookup_Result := VP.Make_Skipped;
    begin
@@ -1092,7 +1096,7 @@ package body Aclida_Value_Providers_Tests is
 
       Record_Call ('L');
       if Self.Outcome = VP.Failed then
-         return VP.Make_Failed (Errs.Make_Error (To_String_Type ("counting failure")), False);
+         return VP.Make_Failed (Errs.Make_Error ("counting failure"), False);
       end if;
 
       declare
@@ -1273,14 +1277,14 @@ package body Aclida_Value_Providers_Tests is
    is
       pragma Unreferenced (Self, Token, Expansion);
    begin
-      Result := SC.Make_Failure (Errs.Make_Error (To_String_Type ("raising-shortcut: Add not supported")));
+      Result := SC.Make_Failure (Errs.Make_Error ("raising-shortcut: Add not supported"));
    end Add;
 
    overriding
    procedure Remove (Self : in out Raising_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
       pragma Unreferenced (Self, Token);
    begin
-      Result := SC.Make_Failure (Errs.Make_Error (To_String_Type ("raising-shortcut: Remove not supported")));
+      Result := SC.Make_Failure (Errs.Make_Error ("raising-shortcut: Remove not supported"));
    end Remove;
 
    --  What an On_Finalize hook observes of the run (llr_20_shell.57).
@@ -1849,7 +1853,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Reg_Result, Reg_Outcome);
       Assert (CO.Is_Ok (Reg_Outcome), "the Lookup-raising provider registers without a raise");
 
-      Vec.Append (Argv, +"ci");
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"ci")));
       declare
          Rewritten : constant Vec.Vector := Root.Bind_Shortcuts (R, Argv, Errs, Expanded, Original, Provider, Outcome);
       begin
@@ -1889,7 +1893,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Reg_Result, Reg_Outcome);
       Assert (CO.Is_Ok (Reg_Outcome), "the static provider registers without a raise");
 
-      Vec.Append (Argv, +"ci");
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"ci")));
       declare
          Rewritten : constant Vec.Vector := Root.Bind_Shortcuts (R, Argv, Errs, Expanded, Original, Provider, Outcome);
       begin

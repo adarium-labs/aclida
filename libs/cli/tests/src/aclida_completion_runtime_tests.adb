@@ -91,7 +91,7 @@ package body Aclida_Completion_Runtime_Tests is
       Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- " & Line);
    begin
       if Empty_Cursor then
-         Occ.Str_Vec.Append (Argv, +"");
+         Occ.Str_Vec.Append (Argv, "");
       end if;
       return Run_Captured (New_Tree, Argv);
    end Complete;
@@ -152,7 +152,7 @@ package body Aclida_Completion_Runtime_Tests is
       Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- " & Line);
    begin
       if Empty_Cursor then
-         Occ.Str_Vec.Append (Argv, +"");
+         Occ.Str_Vec.Append (Argv, "");
       end if;
       return Run_Captured (New_Surface_Tree, Argv);
    end Complete_Surface;
@@ -450,7 +450,7 @@ package body Aclida_Completion_Runtime_Tests is
       App  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app");
       Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- --name");
    begin
-      Occ.Str_Vec.Append (Argv, +"");
+      Occ.Str_Vec.Append (Argv, "");
       Root.Add_Option
         (App,
          Strs.Create_Option

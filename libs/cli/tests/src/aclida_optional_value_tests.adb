@@ -13,6 +13,7 @@
 --    @relation(FUNC-PARSE-027) @relation(FUNC-PARSE-028)
 --    @relation(FUNC-HELP-020)
 
+with Aclida.UTF_8.Substitution;
 with Ada.Assertions;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -836,7 +837,7 @@ package body Aclida_Optional_Value_Tests is
       declare
          Name_Argv : Str_Vec.Vector := Argv ("--name");
       begin
-         Str_Vec.Append (Name_Argv, Empty_String);
+         Str_Vec.Append (Name_Argv, "");
          declare
             Levels     : constant Lex.Level_Array (1 .. Natural (Str_Vec.Length (Name_Argv))) := [others => 0];
             Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize_Args_Leveled (Name_Argv, LEX_DEFS, Levels);
@@ -860,7 +861,7 @@ package body Aclida_Optional_Value_Tests is
       declare
          Color_Argv : Str_Vec.Vector := Argv ("--color");
       begin
-         Str_Vec.Append (Color_Argv, Empty_String);
+         Str_Vec.Append (Color_Argv, "");
          declare
             Bare_Sep : constant Par.Parse_Result := Parse_Argv (Color_Argv);
          begin
@@ -909,7 +910,7 @@ package body Aclida_Optional_Value_Tests is
       V       : Str_Vec.Vector := Argv ("--color");
    begin
       Assert (Is_Ok (Decoded), "test fixture UTF-8 must decode");
-      Str_Vec.Append (V, Get_Value (Decoded));
+      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Get_Value (Decoded))));
       declare
          Result : constant Par.Parse_Result := Parse_Argv (V);
       begin

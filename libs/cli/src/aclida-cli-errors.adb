@@ -15,6 +15,7 @@
 --  @relation(FUNC-VAL-005)
 
 with Aclida.Errors;
+with Aclida.CLI.Text_Seam;
 with Aclida.Terminal;
 with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Call_Sites;
@@ -480,7 +481,7 @@ package body Aclida.CLI.Errors is
          return No_Error;
       else
          declare
-            Err_Msg : constant String := As_UTF_8 (Aclida.Errors.Get_Message (Get_Error (Result)));
+            Err_Msg : constant String := As_UTF_8 (Aclida.CLI.Text_Seam.Error_Text (Get_Error (Result)));
          begin
             return Validation_Error_Create (Argument_Name, Value, To_String_Type (Err_Msg));
          end;
@@ -502,7 +503,7 @@ package body Aclida.CLI.Errors is
          for I in 1 .. Count loop
             declare
                Err : constant Aclida.Errors.String_Error := Val.Get_Error (Result, I);
-               Msg : constant String := As_UTF_8 (Aclida.Errors.Get_Message (Err));
+               Msg : constant String := As_UTF_8 (Aclida.CLI.Text_Seam.Error_Text (Err));
             begin
                Errors (I) := Validation_Error_Create (Argument_Name, Value, To_String_Type (Msg));
             end;

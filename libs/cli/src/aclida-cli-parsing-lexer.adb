@@ -695,7 +695,7 @@ is
       for I in First_Index (Args) .. Last_Index (Args) loop
          declare
             --  No UTF-8 byte round-trip (see Tokenize_Args).
-            Arg   : constant String_Type := Get_String (Args, I);
+            Arg   : constant String_Type := To_String_Type (Get_String (Args, I));
             Level : constant Natural := Levels (I);
             From  : constant Positive := Natural (Tok.Last_Index (Result.Tokens)) + 1;
          begin

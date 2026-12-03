@@ -10,6 +10,7 @@
 --    @relation(FUNC-VAL-015)
 --    @relation(FUNC-DIAG-007)
 
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n.Call_Sites;
 
 with String_Types; use String_Types;
@@ -129,7 +130,7 @@ package body Aclida.CLI.Rule_Witnesses is
             --  not Is_Success), so Get_Error is always defined.
             declare
                use Single_Results;
-               Effect_Error : constant String_Type := Get_Error (Effect_Result).Message;
+               Effect_Error : constant String_Type := Aclida.CLI.Text_Seam.Error_Text (Get_Error (Effect_Result));
             begin
                if Length (Effect_Error) > 0 then
                   --  Effect generated its own message - use it,

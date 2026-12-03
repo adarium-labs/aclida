@@ -353,7 +353,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("70000"), Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome), "70000 is rejected by the outcome, not raised");
       Assert
-        (As_UTF_8 (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome)))
+        ((Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome)))
          = "value '70000' is not an integer in the range 0 .. 65535",
          "the failure carries the translated diagnostic");
       Assert (Port_Args.Get_Value (Port_Opt) = 8080, "a rejected value must not replace the stored value");
@@ -426,9 +426,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail non-privileged validation");
       Assert
         (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
-         = To_String_Type ("Port must be >= 1024 (non-privileged)"),
+         = "Port must be >= 1024 (non-privileged)",
          "the validator message must be preserved, got '"
-         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
          & "'");
    end Test_Custom_Validator_Failure;
 
@@ -448,9 +448,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail first validator");
       Assert
         (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
-         = To_String_Type ("Port must be >= 1024 (non-privileged)"),
+         = "Port must be >= 1024 (non-privileged)",
          "the first validator message must be preserved, got '"
-         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
          & "'");
 
       --  Reset and test port 8080 - should pass first, fail second
@@ -460,9 +460,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Assert (Validation_Results.Is_Failure (Result), "Port 8080 should fail second validator");
       Assert
         (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
-         = To_String_Type ("Port 8080 is reserved for development"),
+         = "Port 8080 is reserved for development",
          "the later validator message must be preserved, got '"
-         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
          & "'");
 
       --  Reset and test port 9000 - should pass both
@@ -488,9 +488,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail type-level validator");
       Assert
         (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
-         = To_String_Type ("Port must be >= 1024 (non-privileged)"),
+         = "Port must be >= 1024 (non-privileged)",
          "the type-level validator message must be preserved, got '"
-         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
          & "'");
 
       --  Reset and test port 3000 - should pass type validator

@@ -8,6 +8,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-DIAG-007) @relation(FUNC-VAL-003)
 
+with Aclida.UTF_8.Substitution;
 with Ada.Strings.Fixed;
 
 with AUnit.Assertions; use AUnit.Assertions;
@@ -1736,10 +1737,10 @@ package body Aclida_Constraint_Diagnostics_Tests is
       for I in 1 .. Count loop
          Flags (I) := Switch ("o" & Img (I));
          Root.Add_Flag (App, Flags (I));
-         Integ.Str_Vec.Append (Argv, To_String_Type ("--o" & Img (I)));
+         Integ.Str_Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("--o" & Img (I)));
       end loop;
       Root.Add_Flag (App, Target);
-      Integ.Str_Vec.Append (Argv, To_String_Type ("--t"));
+      Integ.Str_Vec.Append (Argv, "--t");
       Cond := Conds.Present (Args.To_Argument_Access (Flags (1)));
       for I in 2 .. Count loop
          Cond := Conds."and" (Cond, Conds.Present (Args.To_Argument_Access (Flags (I))));
@@ -2463,9 +2464,9 @@ package body Aclida_Constraint_Diagnostics_Tests is
    function Argv (A, B, C : String_Type) return Integ.Str_Vec.Vector is
       V : Integ.Str_Vec.Vector := Integ.Str_Vec.Empty_Vector (10);
    begin
-      Integ.Str_Vec.Append (V, A);
-      Integ.Str_Vec.Append (V, B);
-      Integ.Str_Vec.Append (V, C);
+      Integ.Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (A)));
+      Integ.Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (B)));
+      Integ.Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (C)));
       return V;
    end Argv;
 

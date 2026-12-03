@@ -978,7 +978,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Result : constant Validation_Result := Aclida.CLI.Arguments.Validate (Arg);
    begin
       if Validation_Results.Is_Failure (Result) then
-         return As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
+         return (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
       end if;
       return "";
    end Validation_Error_Message;

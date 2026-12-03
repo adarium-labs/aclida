@@ -14,6 +14,7 @@
 --  SIGPIPE disposition are restored even when an assertion fails: a failing
 --  test must not leave the suite writing into a broken pipe.
 
+with Aclida.UTF_8.Substitution;
 with Ada.Characters.Latin_1;
 with Ada.Finalization;
 with Ada.Text_IO;
@@ -153,7 +154,7 @@ package body Aclida_Lost_Reader_Tests is
       Root.Set_Direct_Mode (App);
       --  `--version` is a built-in early exit that prints through the run's
       --  own stdout sink, which is also what the exit mapping inspects.
-      Aclida.Containers.String_Vectors.Append (Argv, To_String_Type ("--version"));
+      Aclida.Containers.String_Vectors.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (("--version")));
       return Root.Run (App, Argv);
    end Run_Version;
 
@@ -699,7 +700,7 @@ package body Aclida_Lost_Reader_Tests is
         Aclida.Containers.String_Vectors.Empty_Vector (Aclida.Containers.String_Vectors.Capacity_Range (1));
    begin
       if Line'Length > 0 then
-         Aclida.Containers.String_Vectors.Append (Argv, To_String_Type (Line));
+         Aclida.Containers.String_Vectors.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ((Line)));
       end if;
       return Argv;
    end Argv_Of;
