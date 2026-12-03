@@ -160,3 +160,27 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
   sibling uxstring/wide clause, test-binary list, test count 3,004).
 - Env: lean-ctx blocks tools/remote_gate.sh and setsid under ctx_shell → run them from a Paseo terminal; ctx_shell
   redirects only to /tmp.
+
+## Session 5 (2026-12-03, orchestrator Opus 5.5) — U2 libs/common without anystrings
+- Parent fc402795 (report via send_agent_prompt). Worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u2
+  (wks_5a8020df2d0ef320), branch feat/utf8-u2-common-unicode, rebased on main c03bda04. Run state: plan.md § Phase 4.
+- Done: T1 copy validator/case/generator + UCD 18.0.0 (9c81c2bc); T2 proofs (2450acdf); T3/T3b/T3c common API off
+  anystrings + length contracts (ca7fb15b); review r1 DNS → A-U2-5 ingress fix; r2 DNS (docs) → escalation Sonnet
+  e83d638e; r3 DNS (Make_Error bound) → total seam (human Q3 = A); r4 3df41953 SHIPS on aaf9e84c.
+- Human answers recorded (14fd1aa3): A-U2-Q1 (length preconditions), A-U2-Q2 (explicit Run on native bytes),
+  A-U2-Q3 (total Make_Error, fixed text), A-U2-baseline (common.txt float wording swap OK, only swap + removals,
+  exact diff in the ready-to-merge report). PENDING human (asked via parent): same swap for style.txt (2 float twins).
+- T6 (Sonnet 306449e9) A-U2-Q2 done 16324911..104e7f27: Aclida.CLI.Native_Vectors, shared Run_Ingress, Internal.Run_With_Limit,
+  raw-byte tests restored; gate green except check_readme_example.sh (claimed pre-existing, unverified).
+- Gate r1 (runner cbe81e50) on 70ec4725 ABORTED (superseded). Partial findings to fix (T7):
+  (A) style prove-diff 5 NEW: 3 real Framed checks in aclida-conversion.adb under style switches + 2 float twins;
+  (B) coverage regressions: root_command 207→211, fixed_point/floats/integers/modular +9, string_vectors 0→4
+      (+ known booleans 20→22, boolean_forms 0→10); logs /home/heziode/utf8u2-gate/;
+  (C) apply common.txt swap; (D) README check pre-existing?
+- T7 Haiku 5081ea00 gave up on A without commits → split: T7a Framed under style (Sonnet), T7b B+C+D (Haiku).
+- Refusal count for the review task: 3 (Sonnet level has 1 refusal; next DNS on the same task → fresh Opus 5.5).
+- Remaining: T7a, T7b, delta Terra review on 14fd1aa3..HEAD (T6+T7), closing gate r2 (driver /home/heziode/utf8u2-gate/driver.sh:
+  flow output to $OUT not the worktree; build order dev → tests → release), ci-local-fast VPS, ready-to-merge report
+  (RC table, hash, verdicts, common.txt diff, style.txt question, A-U2-4/5 + rulings list, coverage residuals).
+- Gotchas: ctx_shell cannot redirect outside /tmp or the project; agents' shells cut at ~110 s (split commands);
+  libs/style re-proves common sources → always prove-diff style after common changes.
