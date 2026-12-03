@@ -55,4 +55,5 @@ campaign); T2 decoder/table proof; T3 common API off anystrings (String_Vectors,
 
 | # | Tâche | Agent / rôle | Statut | Refus | Preuve |
 |---|-------|--------------|--------|-------|--------|
-| U2-T1 | Copy helpers + generator, regen UCD 18.0.0, version check, regression tests | coder (Haiku 5.5) | in flight | 0 | – |
+| U2-T1 | Copy helpers + generator, regen UCD 18.0.0, version check, regression tests | coder 9c81c2bc (Haiku 5.5) | done | 0 | 03ce4dae..0a0635b9; decoder not copied (same policy as U0 To_Well_Formed); Q-U2-1 → A-U2-1 |
+| U2-T2 | Validator SPARK On + proofs (validation, case_mapping 5 unproved) + offset LLR clause | coder (Haiku 5.5) | in flight | 0 | – |

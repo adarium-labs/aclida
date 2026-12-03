@@ -281,3 +281,11 @@ Without an answer: U2 ships with the validator non-SPARK and its offset covered 
 depends on the answer.
 
 Recommendation: (c) for U2, and (b) scheduled with T2 if the validator is to be a proof target.
+
+A-U2-1 — 2026-12-03 — U2 orchestrator (technical decision within recorded policy; revisable by the human through the
+parent): option (b) plus a requirement clause. `Aclida.UTF_8.Validation` becomes `SPARK_Mode => On` and is proved in
+U2-T2 (rule: the framework is free of run-time errors by design, and libs/common is a proof target). The error
+offset ("index of the first octet of the first ill-formed sequence; the input is well formed iff no offset is
+returned") is added as an LLR clause in the UTF-8 backlog LLR family (requirements are editable before release, A8;
+traced with `meta.decision`), so the offset tests cite it exactly. No CONOPS/HLR change (option (c) is not taken: the
+CONOPS is the human's text).
