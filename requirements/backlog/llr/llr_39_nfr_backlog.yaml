@@ -245,3 +245,17 @@ description:
       status: approved
       origin: synthesized
       decision: "synthesized (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006; utf8-string-type A2 2026-12-01: anystrings Unicode helpers copied into libs/common with tables at the latest released Unicode version (18.0.0), the same version as umwi"
+
+  14:
+    text: |-
+      The framework shall report, for a UTF-8 validation of an input that is not well formed, the index of the first octet of the first ill-formed sequence as the offset of the result, an index of the input; the input is well formed if and only if no offset is returned.
+    parent_req:
+      - hlr_13_nfr_backlog.5
+    verification: test
+    implemented_by:
+      - Aclida.UTF_8.Validation
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "utf8-string-type A-U2-1 2026-12-03: Aclida.UTF_8.Validation is SPARK_Mode On and proved; its error offset is this clause (index of the first octet of the first ill-formed sequence; well formed iff no offset is returned); no CONOPS or HLR change"

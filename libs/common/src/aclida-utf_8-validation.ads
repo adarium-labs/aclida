@@ -21,6 +21,9 @@
 --    5. Surrogate_Code_Point   — encoded scalar in U+D800..U+DFFF
 --    6. Code_Point_Out_Of_Range — encoded scalar > U+10FFFF
 --
+--  SPARK_Mode On: Validate is proved free of run-time errors (gmake
+--  prove-unit). The error offset is requirement llr_39_nfr_backlog.14.
+--
 --  Usage: call Validate (S). If the returned Boolean is True, S is well-formed
 --  UTF-8; otherwise the error variant describes the first problem found.
 --
@@ -28,7 +31,9 @@
 --  and has no public state (thread-safe, no elaboration concerns).
 --
 
-package Aclida.UTF_8.Validation is
+package Aclida.UTF_8.Validation
+  with SPARK_Mode
+is
 
    type UTF_8_Decode_Error is
      (Invalid_Lead_Byte,

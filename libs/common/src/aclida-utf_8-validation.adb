@@ -5,7 +5,12 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
-package body Aclida.UTF_8.Validation is
+package body Aclida.UTF_8.Validation
+  with SPARK_Mode
+is
+   --  Loop invariants, variants and asserts are proof aids: GNATprove checks
+   --  them, the run-time code does not execute them.
+   pragma Assertion_Policy (Assert => Ignore, Loop_Invariant => Ignore, Loop_Variant => Ignore);
 
    --  Return an Ok result.
    function Ok return Validation_Result
@@ -21,7 +26,8 @@ package body Aclida.UTF_8.Validation is
 
       --  Byte value as Natural for arithmetic comparisons.
       function B (I : Integer) return Natural
-      is (Character'Pos (Source (I)));
+      is (Character'Pos (Source (I)))
+      with Pre => I in Source'Range;
 
       --  Extract low N bits of a Natural by taking mod 2**N.
       --  Used instead of 'and' to avoid bitwise-operator type restrictions.
@@ -35,7 +41,7 @@ package body Aclida.UTF_8.Validation is
       is (X mod 64);
 
       I          : Integer;   --  index in Source'Range; never formed past Source'Last
-      Seq_Length : Natural;  --  Expected total bytes in current sequence
+      Seq_Length : Positive range 1 .. 4;  --  Expected total bytes in current sequence
       Code_Point : Natural;  --  Accumulated code point value
 
    begin
@@ -46,7 +52,11 @@ package body Aclida.UTF_8.Validation is
       I := Source'First;
 
       loop
+         pragma Loop_Invariant (I in Source'Range);
+         pragma Loop_Variant (Increases => I);
          declare
+            --  Octets from I to the end of Source, I included (no overflow: I is in Source'Range).
+            Rest : constant Natural := Source'Last - I;
             Lead : constant Natural := B (I);
          begin
             --  Classify lead byte and determine expected sequence length.
@@ -85,6 +95,15 @@ package body Aclida.UTF_8.Validation is
 
             --  For multi-byte sequences, check continuation bytes.
             for J in 2 .. Seq_Length loop
+               --  Bound on the code point before byte J: the lead bits (5, 4 or 3)
+               --  plus six bits per continuation byte read so far, that is
+               --  2 ** 5, 2 ** 4 + 6, ... written as literals. It stays below
+               --  32768, so the multiplication below cannot overflow.
+               pragma Loop_Invariant
+                 (Code_Point
+                  < (if Seq_Length = 2 then 32
+                     elsif Seq_Length = 3 then (if J = 2 then 16 else 1024)
+                     else (if J = 2 then 8 elsif J = 3 then 512 else 32768)));
                --  Byte J of this sequence is at I + J - 1. It is inside Source
                --  exactly when J - 1 <= Source'Last - I, which is tested before
                --  the index is formed (no overflow near Positive'Last).
@@ -108,6 +127,7 @@ package body Aclida.UTF_8.Validation is
                      if Cont not in 16#80# .. 16#BF# then
                         return Fail (Invalid_Continuation, I);
                      end if;
+                     pragma Assert (Code_Point < 32_768);
                      Code_Point := Code_Point * 64 + Low_6 (Cont);
                   end;
                end;
@@ -137,7 +157,8 @@ package body Aclida.UTF_8.Validation is
 
             --  The sequence that ends Source ends the loop; otherwise I moves on
             --  to a position still inside Source (no overflow).
-            exit when Seq_Length > Source'Last - I;
+            exit when Seq_Length > Rest;
+            pragma Assert (Seq_Length <= Rest);
             I := I + Seq_Length;
          end;
       end loop;

@@ -109,7 +109,7 @@ package body Aclida_UTF_8_Validation_Tests is
    end Test_Well_Formed_Is_Ok;
 
    procedure Test_Truncated (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (validator: truncated sequence at the end of the input)
+      --@covers none: backlog llr_39_nfr_backlog.14 (validator: truncated sequence at the end of the input)
       pragma Unreferenced (T);
    begin
       Check_Error (Octets ([16#C3#]), Truncated_Sequence, 1, "C3 alone");
@@ -119,7 +119,7 @@ package body Aclida_UTF_8_Validation_Tests is
    end Test_Truncated;
 
    procedure Test_Overlong (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (validator: overlong encodings of each length)
+      --@covers none: backlog llr_39_nfr_backlog.14 (validator: overlong encodings of each length)
       pragma Unreferenced (T);
    begin
       Check_Error (Octets ([16#C0#, 16#80#]), Overlong_Encoding, 1, "C0 80, U+0000 in 2 octets");
@@ -131,7 +131,7 @@ package body Aclida_UTF_8_Validation_Tests is
    end Test_Overlong;
 
    procedure Test_Surrogate (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (validator: encoded surrogates)
+      --@covers none: backlog llr_39_nfr_backlog.14 (validator: encoded surrogates)
       pragma Unreferenced (T);
    begin
       Check_Error (Octets ([16#ED#, 16#A0#, 16#80#]), Surrogate_Code_Point, 1, "ED A0 80, U+D800");
@@ -140,7 +140,7 @@ package body Aclida_UTF_8_Validation_Tests is
    end Test_Surrogate;
 
    procedure Test_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (validator: scalars above U+10FFFF)
+      --@covers none: backlog llr_39_nfr_backlog.14 (validator: scalars above U+10FFFF)
       pragma Unreferenced (T);
    begin
       Check_Error (Octets ([16#F4#, 16#90#, 16#80#, 16#80#]), Code_Point_Out_Of_Range, 1, "F4 90 80 80, U+110000");
@@ -148,7 +148,7 @@ package body Aclida_UTF_8_Validation_Tests is
    end Test_Out_Of_Range;
 
    procedure Test_Invalid_Lead (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (validator: bare continuation octets and lead octets above F4)
+      --@covers none: backlog llr_39_nfr_backlog.14 (validator: bare continuation octets and lead octets above F4)
       pragma Unreferenced (T);
    begin
       Check_Error (Octets ([16#80#]), Invalid_Lead_Byte, 1, "a bare 80");
@@ -158,7 +158,7 @@ package body Aclida_UTF_8_Validation_Tests is
    end Test_Invalid_Lead;
 
    procedure Test_Invalid_Continuation (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (validator: a non-continuation octet where one is expected)
+      --@covers none: backlog llr_39_nfr_backlog.14 (validator: a non-continuation octet where one is expected)
       pragma Unreferenced (T);
    begin
       Check_Error (Octets ([16#C3#, 16#28#]), Invalid_Continuation, 1, "C3 28");
@@ -168,7 +168,7 @@ package body Aclida_UTF_8_Validation_Tests is
    end Test_Invalid_Continuation;
 
    procedure Test_Offset_Inside_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (validator: offset of the first error after valid sequences)
+      --@covers none: backlog llr_39_nfr_backlog.14 (validator: offset of the first error after valid sequences)
       pragma Unreferenced (T);
    begin
       --  h, U+00E9, l, then E2 82 at the end: the truncated sequence starts at octet 5.
@@ -177,7 +177,7 @@ package body Aclida_UTF_8_Validation_Tests is
    end Test_Offset_Inside_Input;
 
    procedure Test_Lower_Bound (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (validator: offsets are indexes of the input)
+      --@covers none: backlog llr_39_nfr_backlog.14 (validator: offsets are indexes of the input)
       pragma Unreferenced (T);
    begin
       Check_Error (Octets ([16#C3#, 16#28#], First => 3), Invalid_Continuation, 3, "C3 28 at 3..4");

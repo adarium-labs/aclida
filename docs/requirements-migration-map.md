@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 868 (hlr 121, llr 747)
-status: approved=84, draft=4, implemented=778, retired=2
+statements: 869 (hlr 121, llr 748)
+status: approved=85, draft=4, implemented=778, retired=2
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 335, Approved -> retired: 1, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -1024,6 +1024,7 @@ violations: 0
 | `llr_39_nfr_backlog.11` | approved | synthesized (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018 |
 | `llr_39_nfr_backlog.12` | approved | synthesized (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018 |
 | `llr_39_nfr_backlog.13` | approved | synthesized (human decision 2026-12-01, utf8-string-type D1): one UTF-8 representation replaces the anystrings build-time backends; ADR-0045 supersedes ADR-0006; utf8-string-type A2 2026-12-01: anystrings Unicode helpers copied into libs/common with tables at the latest released Unicode version (18.0.0), the same version as umwi |
+| `llr_39_nfr_backlog.14` | approved | utf8-string-type A-U2-1 2026-12-03: Aclida.UTF_8.Validation is SPARK_Mode On and proved; its error offset is this clause (index of the first octet of the first ill-formed sequence; well formed iff no offset is returned); no CONOPS or HLR change |
 | `llr_4_handler_captured_arg_access_backlog.1` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 2 freshness, review F-001); ADR-0044 § 2. Parent: the lifecycle umbrella (human decision 2026-11-29, KI-051 K0 Q-B). Planned K2. |
 | `llr_4_handler_captured_arg_access_backlog.2` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 (exhaustion is a contract, never a wrap; study § 2, review F-001); ADR-0044 § 2. Parent: the lifecycle umbrella (human decision 2026-11-29, KI-051 K0 Q-B). Planned K2 (issuer), K3 (Initialize). |
 | `llr_4_handler_captured_arg_access_backlog.3` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 2 membership and frames); ADR-0044 § 3, § 4. Planned K2, K4. |
