@@ -9,6 +9,7 @@ with AUnit.Test_Cases;
 with AUnit.Assertions;          use AUnit.Assertions;
 with Aclida.UTF_8;
 with Aclida.UTF_8.Case_Mapping; use Aclida.UTF_8.Case_Mapping;
+with Aclida.UTF_8.Simple_Case;
 with Aclida.UTF_8.UCD_Case_Tables;
 
 package body Aclida_UTF_8_Case_Mapping_Tests is
@@ -124,6 +125,9 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    procedure Test_Mapped_In_Unicode_18_0 (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Simple_Lower_Keeps_Length (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Unicode_Version (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Decode_Ill_Formed (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Simple_Lower_Shapes (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Simple_Case_Units (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Case_Mapping_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -146,6 +150,16 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
       Register_Routine (T, Test_Mapped_In_Unicode_18_0'Access, "Mappings added or changed by UCD 18.0.0");
       Register_Routine (T, Test_Simple_Lower_Keeps_Length'Access, "Simple_Lower keeps the length of the sequence");
       Register_Routine (T, Test_Unicode_Version'Access, "The Unicode version constants are 18.0.0");
+      Register_Routine
+        (T,
+         Test_Decode_Ill_Formed'Access,
+         "Decode: ill-formed sequences give U+FFFD with the step the caller resynchronises with");
+      Register_Routine
+        (T, Test_Simple_Lower_Shapes'Access, "Simple_Lower: empty, several code points, ill-formed octets");
+      Register_Routine
+        (T,
+         Test_Simple_Case_Units'Access,
+         "Simple_Case: out-of-range and surrogate values, Final_Sigma context, sizes, full maps");
    end Register_Tests;
 
    procedure Test_Encoder_Sanity (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -318,6 +332,157 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
       Assert (Same (Aclida.UTF_8.UNICODE_VERSION, "18.0.0"), "UNICODE_VERSION");
       Assert (Same (Aclida.UTF_8.UCD_Case_Tables.UCD_Version, "18.0.0"), "UCD_Version of the case tables");
    end Test_Unicode_Version;
+
+   procedure Test_Decode_Ill_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_39_nfr_backlog.13 (ill-formed sequences decode to U+FFFD and a step)
+      pragma Unreferenced (T);
+
+      procedure Expect_Decode (Input : Octet_List; Step : Positive; Label : String) is
+         D : constant Decoded := Decode (Octets (Input), 1);
+      begin
+         Assert (D.Code_Point = 16#FFFD#, Label & ": code point is U+FFFD");
+         Assert (D.Step = Step, Label & ": step");
+      end Expect_Decode;
+   begin
+      --  A lead octet with no room for its second octet.
+      Expect_Decode ([16#C3#], 1, "C3 at the end");
+      --  A 3-octet lead with one octet present, then with the second one not a continuation.
+      Expect_Decode ([16#E2#, 16#82#], 1, "E2 82 truncated");
+      Expect_Decode ([16#E2#, 16#28#, 16#AC#], 1, "E2 28 AC: second octet not a continuation");
+      Expect_Decode ([16#E2#, 16#82#, 16#28#], 1, "E2 82 28: third octet not a continuation");
+      --  A surrogate, an overlong 3-octet form (1 octet step), and the same with 4 octets.
+      Expect_Decode ([16#ED#, 16#A0#, 16#80#], 3, "ED A0 80: encoded surrogate, replaced, 3 octets");
+      Expect_Decode ([16#E0#, 16#80#, 16#80#], 1, "E0 80 80: overlong 3-octet form");
+      --  A 4-octet lead with too few octets, with a non-continuation in each position.
+      Expect_Decode ([16#F0#, 16#90#, 16#80#], 1, "F0 90 80 truncated");
+      Expect_Decode ([16#F0#, 16#28#, 16#80#, 16#80#], 1, "F0 28 80 80: second octet not a continuation");
+      Expect_Decode ([16#F0#, 16#90#, 16#28#, 16#80#], 1, "F0 90 28 80: third octet not a continuation");
+      Expect_Decode ([16#F0#, 16#90#, 16#80#, 16#28#], 1, "F0 90 80 28: fourth octet not a continuation");
+      --  Above U+10FFFF, overlong 4-octet form, and a lead above F4.
+      Expect_Decode ([16#F4#, 16#90#, 16#80#, 16#80#], 4, "F4 90 80 80: above U+10FFFF, 4 octets consumed");
+      Expect_Decode ([16#F0#, 16#80#, 16#80#, 16#80#], 1, "F0 80 80 80: overlong 4-octet form");
+      Expect_Decode ([16#F5#, 16#80#, 16#80#, 16#80#], 1, "F5 80 80 80: lead above F4");
+      --  A bare continuation octet and a lead of C0 (always overlong).
+      Expect_Decode ([16#80#], 1, "80: bare continuation");
+      Expect_Decode ([16#C0#, 16#80#], 1, "C0 80: overlong 2-octet lead");
+      --  Sanity: a well-formed 4-octet sequence is decoded, not replaced.
+      declare
+         D : constant Decoded := Decode (Octets ([16#F0#, 16#9F#, 16#98#, 16#80#]), 1);
+      begin
+         Assert (D.Code_Point = 16#1F600#, "F0 9F 98 80: code point U+1F600");
+         Assert (D.Step = 4, "F0 9F 98 80: step 4");
+      end;
+   end Test_Decode_Ill_Formed;
+
+   procedure Test_Simple_Lower_Shapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_39_nfr_backlog.13 (simple lower case: empty, several code points, ill-formed octets)
+      pragma Unreferenced (T);
+   begin
+      Assert (Simple_Lower ("") = "", "the empty string is returned as it is");
+      Assert (Simple_Lower (Text ([16#41#, 16#42#])) = Text ([16#61#, 16#62#]), "AB lower-cases to ab");
+      Assert (Simple_Lower (Text ([1 => 16#61#])) = Text ([1 => 16#61#]), "a is unchanged");
+      Assert (Simple_Lower (Octets ([16#C3#, 16#28#])) = Octets ([16#C3#, 16#28#]), "ill-formed C3 28 is kept");
+   end Test_Simple_Lower_Shapes;
+
+   procedure Test_Simple_Case_Units (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_39_nfr_backlog.13 (Simple_Case: scalar checks, Final_Sigma context, sizes, full maps)
+      pragma Unreferenced (T);
+
+      package SC renames Aclida.UTF_8.Simple_Case;
+
+      function WWC (Code : Natural) return Wide_Wide_Character
+      is (Wide_Wide_Character'Val (Code));
+
+      Upper_Sharp_Dotted : constant SC.Mapping := SC.Map_At ([1 => WWC (16#390#)], 1, Upper => True);
+   begin
+      --  Values that are not scalar values are returned unchanged.
+      Assert (SC.Simple_Lower_Code_Point (16#D800#) = 16#D800#, "surrogate is returned unchanged");
+      Assert (SC.Simple_Lower_Code_Point (16#11_0000#) = 16#11_0000#, "value above U+10FFFF is returned unchanged");
+      Assert (SC.Simple_Lower_Code_Point (16#41#) = 16#61#, "A lower-cases to a");
+      Assert (SC.Lower (WWC (16#C9#)) = WWC (16#E9#), "Lower of C9");
+      Assert (SC.Lower (WWC (16#D800#)) = WWC (16#D800#), "Lower of a surrogate");
+      Assert (SC.Lower (WWC (16#11_0000#)) = WWC (16#11_0000#), "Lower above U+10FFFF");
+      Assert (SC.Is_Valid (""), "the empty run is valid");
+      Assert (SC.Is_Valid ([1 => WWC (16#D800#)]), "a surrogate is within U+10FFFF");
+      Assert (not SC.Is_Valid ([1 => WWC (16#11_0000#)]), "a value above U+10FFFF is not valid");
+
+      --  A lone surrogate and a value above U+10FFFF map to themselves, one code point.
+      declare
+         M : constant SC.Mapping := SC.Map_At ([1 => WWC (16#D800#)], 1, Upper => False);
+      begin
+         Assert (M.Count = 1 and then M.Chars (1) = WWC (16#D800#), "Map_At of a surrogate is the surrogate");
+      end;
+
+      --  Final_Sigma: the value above U+10FFFF before the sigma is not cased, so the sigma is medial.
+      declare
+         M : constant SC.Mapping := SC.Map_At ([WWC (16#11_0000#), WWC (16#3A3#)], 2, Upper => False);
+      begin
+         Assert (M.Count = 1 and then M.Chars (1) = WWC (16#3C3#), "sigma after an out-of-range value is medial");
+      end;
+
+      --  Final_Sigma: a case-ignorable character (U+0301) between a cased letter and the sigma.
+      Assert
+        (SC.Map_At ([WWC (16#61#), WWC (16#301#), WWC (16#3A3#)], 3, Upper => False).Chars (1) = WWC (16#3C2#),
+         "sigma after a cased letter and a combining mark is final");
+      --  Final_Sigma: the scan forward skips a case-ignorable character, then finds a cased letter: medial.
+      Assert
+        (SC.Map_At ([WWC (16#61#), WWC (16#3A3#), WWC (16#301#), WWC (16#62#)], 2, Upper => False).Chars (1)
+         = WWC (16#3C3#),
+         "sigma before a combining mark and a cased letter is medial");
+      --  Final_Sigma: a space after the sigma is not cased: final.
+      Assert
+        (SC.Map_At ([WWC (16#61#), WWC (16#3A3#), WWC (16#20#)], 2, Upper => False).Chars (1) = WWC (16#3C2#),
+         "sigma before a space is final");
+
+      --  A three-code-point upper-case mapping (U+0390).
+      Assert (Upper_Sharp_Dotted.Count = 3, "U+0390 upper-cases to three code points");
+      Assert
+        (Upper_Sharp_Dotted.Chars (1) = WWC (16#399#)
+         and then Upper_Sharp_Dotted.Chars (2) = WWC (16#308#)
+         and then Upper_Sharp_Dotted.Chars (3) = WWC (16#301#),
+         "U+0390 upper-cases to U+0399 U+0308 U+0301");
+      Assert (SC.Partial_Size (Upper_Sharp_Dotted, 0, SC.Code_Points) = 0, "Partial_Size of no characters");
+      Assert (SC.Partial_Size (Upper_Sharp_Dotted, 1, SC.Code_Points) = 1, "Partial_Size of one code point");
+      Assert (SC.Partial_Size (Upper_Sharp_Dotted, 2, SC.Code_Points) = 2, "Partial_Size of two code points");
+      Assert (SC.Partial_Size (Upper_Sharp_Dotted, 3, SC.Code_Points) = 3, "Partial_Size of three code points");
+      Assert (SC.Partial_Size (Upper_Sharp_Dotted, 2, SC.UTF_8_Bytes) = 4, "Partial_Size of two in UTF-8 bytes");
+      Assert (SC.Partial_Size (Upper_Sharp_Dotted, 3, SC.UTF_8_Bytes) = 6, "Partial_Size of three in UTF-8 bytes");
+      Assert (SC.Partial_Size (Upper_Sharp_Dotted, 3, SC.UTF_16_Units) = 3, "Partial_Size of three in UTF-16 units");
+
+      --  Units of one code point in each kind: one UTF-16 unit up to U+FFFF, two above.
+      Assert (SC.Size_Of (WWC (16#41#), SC.UTF_16_Units) = 1, "A is one UTF-16 unit");
+      Assert (SC.Size_Of (WWC (16#1_0400#), SC.UTF_16_Units) = 2, "U+10400 is two UTF-16 units");
+      Assert (SC.Size_Of (WWC (16#1_0400#), SC.Code_Points) = 1, "U+10400 is one code point");
+      Assert (SC.Size_Of (WWC (16#1_0400#), SC.UTF_8_Bytes) = 4, "U+10400 is four UTF-8 bytes");
+      Assert (SC.Size_At ([1 => WWC (16#1_0400#)], 1, False, SC.UTF_16_Units) = 2, "Size_At of U+10400 in UTF-16");
+      Assert (SC.Size_At ([1 => WWC (16#41#)], 1, False, SC.UTF_16_Units) = 1, "Size_At of A in UTF-16");
+
+      --  Sizes of whole runs.
+      Assert (SC.Mapped_Code_Points ("", False) = 0, "empty run has no code points");
+      Assert (SC.Mapped_Code_Points ([1 => WWC (16#130#)], False) = 2, "U+0130 lower-cases to two code points");
+      Assert (SC.Mapped_UTF_16_Units ([1 => WWC (16#1_0400#)], False) = 2, "U+10400 lower-cases to two UTF-16 units");
+      Assert (SC.Mapped_UTF_16_Units ([1 => WWC (16#41#)], False) = 1, "A lower-cases to one UTF-16 unit");
+
+      --  Full maps: exact content, including the surrogate copied unchanged and an out-of-range value.
+      Assert
+        (SC.Full_Map ([1 => WWC (16#130#)], False) = [WWC (16#69#), WWC (16#307#)],
+         "U+0130 full lower map is i followed by the combining dot");
+      Assert
+        (SC.Full_Map ([1 => WWC (16#DF#)], True) = [WWC (16#53#), WWC (16#53#)],
+         "sharp s full upper map is SS");
+      Assert (SC.Full_Map ("", False) = "", "empty run maps to the empty string");
+      Assert (SC.Full_Map ([1 => WWC (16#D800#)], False) = [1 => WWC (16#D800#)], "surrogate is copied");
+      Assert
+        (SC.Full_Map ([WWC (16#41#), WWC (16#11_0000#)], False) = [WWC (16#61#), WWC (16#11_0000#)],
+         "value above U+10FFFF is copied");
+      Assert
+        (SC.Full_Map_UTF_16 ([1 => WWC (16#1_0400#)], False)
+         = Wide_String'(Wide_Character'Val (16#D801#), Wide_Character'Val (16#DC28#)),
+         "U+10400 lower-cases to the surrogate pair D801 DC28");
+      Assert
+        (SC.Full_Map_UTF_16 ([1 => WWC (16#41#)], False) = Wide_String'(1 => Wide_Character'Val (16#61#)),
+         "A lower-cases to one UTF-16 unit 0061");
+   end Test_Simple_Case_Units;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
