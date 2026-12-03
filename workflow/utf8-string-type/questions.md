@@ -365,3 +365,36 @@ comments. No gate depends on the answer.
 
 Recommendation: (a) now (matches the brief's String_Vectors contract), and (c) later if the raw-octet guarantee must
 be tested through explicit argv.
+
+## Q-U2-4 — 2026-12-03 — U2-T3b: the seam bound is stated on `To_UTF_8 (Item)'Length`, but the caller holds only `Length (Item)`: which bound does the seam take?
+
+Context: sub-lot U2-T3b. `Aclida.CLI.Text_Seam.To_UTF_8_Text` and `Make_Error (String_Type)` now carry the precondition
+`To_UTF_8 (Item)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH` (libs/cli/src/aclida-cli-text_seam.ads), and
+`Aclida.CLI.Types.Validation_Failure` and its `Parse_Results.Failure` carry the same bound on `To_UTF_8 (Message)'Length`
+(aclida-cli-types.ads). The proof of the changed cli units with these preconditions is clean except one caller:
+`libs/cli/src/aclida-cli-completion-shells-registry.adb:128`
+(`Collision_Error`: `return Aclida.CLI.Text_Seam.Make_Error (Join (Join (Prefix, Lowered (Value)), Suffix));`).
+
+Current behaviour: `Collision_Error` has the caller fact `Pre => Length (Value) <= Max_Name_Length` (`Max_Name_Length` is
+256, aclida-cli-completion-shells-backend.ads:109), and `Join` and `Lowered` have length postconditions. The proof therefore
+knows `Length (Join (Join (Prefix, Lowered (Value)), Suffix)) <= 256 + 34 + 22`. It does not know
+`To_UTF_8 (...)'Length`, because `To_UTF_8` is a renaming of `Standard_String_Operations.To_UTF_8` (anystrings,
+string_types.ads of the standard backend) and nothing in this repository states its length. Result:
+`aclida-cli-completion-shells-registry.adb:128:34: medium: precondition might fail (provers reached step limit)`, which is 1
+NEW finding of the cli proof diff. Nothing in the cli gate depends on it otherwise.
+
+Options:
+  (a) State the seam bound on the String_Type length: `Length (Item) <= MAX_INPUT_LENGTH` (and the same on `Message`).
+      On the standard backend, the only one since U1 (ADR-0045), the octet count is `Length` (Unbounded_String), so the bound is
+      the same octet bound; the caller's fact then discharges it. Consequence: a one-line change in the three contracts
+      above; the statement depends on the standard backend (an assumption recorded in the seam's comment); reversible.
+  (b) Keep `To_UTF_8 (Item)'Length` and ask the anystrings owner for a length postcondition on `To_UTF_8` (external
+      repository; the fact is true on the standard backend). Consequence: the bound stays backend-neutral; blocks U2 on an
+      external change; reversible.
+  (c) A runtime guard in `Collision_Error` (`if Length (Value) > ...`). Rejected here (the caller already has the fact; a guard
+      adds nothing the proof cannot use).
+
+Without an answer: the cli prove-diff has 1 NEW finding (aclida-cli-completion-shells-registry.adb:128) and the common prove-diff
+keeps its `Framed` findings (see Q-U2-2). The tests and the build are unaffected.
+
+Recommendation: (a), because the standard backend is the only one in the tree and `Length` is the fact the callers hold.
