@@ -797,6 +797,7 @@ is
      Pre    =>
        Prefix'First = 1
        and then Prefix'Length in 1 .. MAX_PREFIX_LENGTH
+       and then Suffix'First = 1
        and then Suffix'Length <= MAX_SUFFIX_LENGTH
        and then Source'Length <= MAX_INPUT_LENGTH
    is
