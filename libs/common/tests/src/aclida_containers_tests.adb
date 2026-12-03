@@ -55,6 +55,7 @@ package body Aclida_Containers_Tests is
    --  "é" is two octets and "→" three: the stored octets come back unchanged,
    --  and the length is the octet count, not the code-point count.
    procedure Test_Non_ASCII_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_39_nfr_backlog.13 (non-ASCII round trip through String_Vectors)
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 4);
    begin
