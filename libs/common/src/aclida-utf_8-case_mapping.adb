@@ -20,7 +20,8 @@ is
    --  Anything else (bare continuation, lead 0xC0 / 0xC1 / 0xF5 .. 0xFF, a
    --  truncated sequence, an overlong 3- or 4-byte form, a surrogate, a value
    --  above U+10FFFF) gives U+FFFD with the Step the caller must resynchronise
-   --  with: 1 byte, except a surrogate (3 bytes consumed, still replaced).
+   --  with: 1 byte, except a surrogate (3 bytes consumed) and a value above
+   --  U+10FFFF (4 bytes consumed); each is still replaced.
    --
    --  Every test of the form "Room >= K" below, with Room = Buf'Last - Start,
    --  keeps Start + K from being formed past Buf'Last (it would overflow when
