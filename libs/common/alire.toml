@@ -11,7 +11,6 @@ tags = ["cli", "framework", "spark"]
 project-files = ["aclida_common.gpr"]
 
 [[depends-on]]
-anystrings = "~0.1.0"
 functional = "^4.0.0"
 gnatprove = "=16.1.0"
 sparklib = "^16.1.0"
@@ -19,6 +18,5 @@ radix_literals = "~0.1.1"
 
 [[pins]]
 
-anystrings = { path = "../../../anystring" }
 functional = { path = "../../../functional" }  # clone of abitofhelp/functional at 9795914
 radix_literals = { path = "../../../radix_literals" }

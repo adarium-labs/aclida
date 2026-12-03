@@ -40,8 +40,8 @@ is
    --  which never raises: a syntax error, or a significand or exponent beyond
    --  its digit limits, is Invalid_Format. Surrounding spaces are ignored, as
    --  T'Value does.
-   function Parse_Literal (Source : String_Type) return Radix_Literals.Exact_Result
-   is (Radix_Literals.Parse_Exact (Ada.Strings.Fixed.Trim (As_UTF_8 (Source), Ada.Strings.Both)));
+   function Parse_Literal (Source : UTF_8_String) return Radix_Literals.Exact_Result
+   is (Radix_Literals.Parse_Exact (Ada.Strings.Fixed.Trim (Source, Ada.Strings.Both)));
 
    --  Number of significant bits of |X|: the position of its highest set bit
    --  plus one, and 0 for zero. Computed by repeated halving over at most
@@ -118,7 +118,7 @@ is
    --  decimal integer has neither a decimal point nor an exponent, while a based
    --  literal, whose exponent is never negative, is always an integer.
    procedure Parse_Integer_Literal
-     (Source : String_Type; Limit : Natural; Value : out Big_Integers.Big_Integer; Status : out Integer_Parse_Status)
+     (Source : UTF_8_String; Limit : Natural; Value : out Big_Integers.Big_Integer; Status : out Integer_Parse_Status)
    with Pre => Limit <= BIT_CAP + 1
    is
       Exact : constant Radix_Literals.Exact_Result := Parse_Literal (Source);
@@ -131,7 +131,7 @@ is
 
       declare
          Literal : constant Radix_Literals.Exact_Value := Exact.Value;
-         Text    : constant String := Ada.Strings.Fixed.Trim (As_UTF_8 (Source), Ada.Strings.Both);
+         Text    : constant String := Ada.Strings.Fixed.Trim (Source, Ada.Strings.Both);
          Based   : constant Boolean := Literal.Radix /= 10 or else Ada.Strings.Fixed.Index (Text, "#") > 0;
       begin
          --  A decimal integer has neither a decimal point nor an exponent,
@@ -774,24 +774,46 @@ is
       Long_Float_Range,
       Fixed_Range);
 
-   function Failure_Message (Kind : Failure_Kind; Source : String_Type) return String_Type
-   is ((case Kind is
-          when Invalid_Integer        => To_String_Type ("Invalid integer format: '"),
-          when Integer_Range          => To_String_Type ("Value out of range or not an integer: '"),
-          when Invalid_Number         => To_String_Type ("Invalid number format: '"),
-          when Float_Too_Precise      => To_String_Type ("Value too precise to convert exactly to Float: '"),
-          when Long_Float_Too_Precise => To_String_Type ("Value too precise to convert exactly to Long_Float: '"),
-          when Fixed_Too_Precise      => To_String_Type ("Value too precise to convert exactly to fixed-point: '"),
-          when Float_Range            => To_String_Type ("Value out of Float range: '"),
-          when Long_Float_Range       => To_String_Type ("Value out of Long_Float range: '"),
-          when Fixed_Range            => To_String_Type ("Value out of fixed-point range: '"))
-       & Source
-       & To_String_Type ("'"));
+   --  Prefix & Source & Suffix, the text of a failure message. Both
+   --  concatenations are well formed by their ghost lemmas
+   --  (Aclida.UTF_8.Lemma_Concatenation), stated before the constants that
+   --  carry the predicate are elaborated.
+   function Framed (Prefix : UTF_8_String; Source : UTF_8_String; Suffix : UTF_8_String) return UTF_8_String
+   with
+     Global => null,
+     Pre    =>
+       Prefix'First = 1
+       and then Source'Length <= Natural'Last - Prefix'Length - Suffix'Length
+   is
+   begin
+      Aclida.UTF_8.Lemma_Concatenation (Prefix, Source);
+      declare
+         Head : constant UTF_8_String := Prefix & Source;
+      begin
+         Aclida.UTF_8.Lemma_Concatenation (Head, Suffix);
+         return Head & Suffix;
+      end;
+   end Framed;
 
-   function Integer_Failure_Message (Source : String_Type; Status : Integer_Parse_Status) return String_Type
+   function Failure_Prefix (Kind : Failure_Kind) return UTF_8_String
+   is (case Kind is
+         when Invalid_Integer        => "Invalid integer format: '",
+         when Integer_Range          => "Value out of range or not an integer: '",
+         when Invalid_Number         => "Invalid number format: '",
+         when Float_Too_Precise      => "Value too precise to convert exactly to Float: '",
+         when Long_Float_Too_Precise => "Value too precise to convert exactly to Long_Float: '",
+         when Fixed_Too_Precise      => "Value too precise to convert exactly to fixed-point: '",
+         when Float_Range            => "Value out of Float range: '",
+         when Long_Float_Range       => "Value out of Long_Float range: '",
+         when Fixed_Range            => "Value out of fixed-point range: '");
+
+   function Failure_Message (Kind : Failure_Kind; Source : UTF_8_String) return UTF_8_String
+   is (Framed (Failure_Prefix (Kind), Source, "'"));
+
+   function Integer_Failure_Message (Source : UTF_8_String; Status : Integer_Parse_Status) return UTF_8_String
    is (Failure_Message ((if Status = Invalid_Format then Invalid_Integer else Integer_Range), Source));
 
-   function To_Integer (Source : String_Type) return Integer_Results.Result is
+   function To_Integer (Source : UTF_8_String) return Integer_Results.Result is
       package Conversions is new Big_Integers.Signed_Conversions (Integer);
       Value  : Big_Integers.Big_Integer;
       Status : Integer_Parse_Status;
@@ -804,7 +826,7 @@ is
       if Status = Invalid_Format then
          return
            Integer_Results.Failure
-             (Aclida.Errors.Make_Error (To_String_Type ("Invalid integer format: '") & Source & To_String_Type ("'")));
+             (Aclida.Errors.Make_Error (Framed ("Invalid integer format: '", Source, "'")));
       elsif Status = Parsed
         and then Big_Integers.In_Range
                    (Value,
@@ -816,11 +838,11 @@ is
          return
            Integer_Results.Failure
              (Aclida.Errors.Make_Error
-                (To_String_Type ("Value out of Integer range or not an integer: '") & Source & To_String_Type ("'")));
+                (Framed ("Value out of Integer range or not an integer: '", Source, "'")));
       end if;
    end To_Integer;
 
-   function To_Long_Integer (Source : String_Type) return Long_Integer_Results.Result is
+   function To_Long_Integer (Source : UTF_8_String) return Long_Integer_Results.Result is
       package Conversions is new Big_Integers.Signed_Conversions (Long_Integer);
       Value  : Big_Integers.Big_Integer;
       Status : Integer_Parse_Status;
@@ -833,7 +855,7 @@ is
       if Status = Invalid_Format then
          return
            Long_Integer_Results.Failure
-             (Aclida.Errors.Make_Error (To_String_Type ("Invalid integer format: '") & Source & To_String_Type ("'")));
+             (Aclida.Errors.Make_Error (Framed ("Invalid integer format: '", Source, "'")));
       elsif Status = Parsed
         and then Big_Integers.In_Range
                    (Value,
@@ -845,13 +867,11 @@ is
          return
            Long_Integer_Results.Failure
              (Aclida.Errors.Make_Error
-                (To_String_Type ("Value out of Long_Integer range or not an integer: '")
-                 & Source
-                 & To_String_Type ("'")));
+                (Framed ("Value out of Long_Integer range or not an integer: '", Source, "'")));
       end if;
    end To_Long_Integer;
 
-   function To_Long_Long_Integer (Source : String_Type) return Long_Long_Integer_Results.Result is
+   function To_Long_Long_Integer (Source : UTF_8_String) return Long_Long_Integer_Results.Result is
       package Conversions is new Big_Integers.Signed_Conversions (Long_Long_Integer);
       Value  : Big_Integers.Big_Integer;
       Status : Integer_Parse_Status;
@@ -865,7 +885,7 @@ is
       if Status = Invalid_Format then
          return
            Long_Long_Integer_Results.Failure
-             (Aclida.Errors.Make_Error (To_String_Type ("Invalid integer format: '") & Source & To_String_Type ("'")));
+             (Aclida.Errors.Make_Error (Framed ("Invalid integer format: '", Source, "'")));
       elsif Status = Parsed
         and then Big_Integers.In_Range
                    (Value,
@@ -877,9 +897,7 @@ is
          return
            Long_Long_Integer_Results.Failure
              (Aclida.Errors.Make_Error
-                (To_String_Type ("Value out of Long_Long_Integer range or not an integer: '")
-                 & Source
-                 & To_String_Type ("'")));
+                (Framed ("Value out of Long_Long_Integer range or not an integer: '", Source, "'")));
       end if;
    end To_Long_Long_Integer;
 
@@ -888,7 +906,7 @@ is
    type Real_Target is (Float_Target, Long_Float_Target, Fixed_Target);
 
    function Real_Failure_Message
-     (Status : Real_Conversion_Status; Target : Real_Target; Source : String_Type) return String_Type
+     (Status : Real_Conversion_Status; Target : Real_Target; Source : UTF_8_String) return UTF_8_String
    is (Failure_Message
          ((case Status is
              when Invalid_Format           => Invalid_Number,
@@ -908,7 +926,7 @@ is
    --  Floating-Point Conversion Functions
    ---------------------------------------------------------------------------
 
-   function To_Float (Source : String_Type) return Float_Results.Result is
+   function To_Float (Source : UTF_8_String) return Float_Results.Result is
       Exact  : constant Radix_Literals.Exact_Result := Parse_Literal (Source);
       Value  : Float := 0.0;
       Status : Real_Conversion_Status := Invalid_Format;
@@ -923,7 +941,7 @@ is
       return Float_Results.Failure (Aclida.Errors.Make_Error (Real_Failure_Message (Status, Float_Target, Source)));
    end To_Float;
 
-   function To_Long_Float (Source : String_Type) return Long_Float_Results.Result is
+   function To_Long_Float (Source : UTF_8_String) return Long_Float_Results.Result is
       Exact  : constant Radix_Literals.Exact_Result := Parse_Literal (Source);
       Value  : Long_Float := 0.0;
       Status : Real_Conversion_Status := Invalid_Format;
@@ -944,7 +962,7 @@ is
    generic
       type Target is digits <>;
       type Conversion_Result is private;
-      Target_Name : String;
+      Target_Name : UTF_8_String;
       with function Success (Value : Target) return Conversion_Result;
       with function Failure (Error : Aclida.Errors.String_Error) return Conversion_Result;
       with
@@ -965,7 +983,7 @@ is
       if Status = Converted then
          return Success (Value);
       end if;
-      return Failure (Aclida.Errors.Make_Error (To_String_Type ("Value out of " & Target_Name & " range")));
+      return Failure (Aclida.Errors.Make_Error (Framed ("Value out of ", Target_Name, " range")));
    end Convert_Exact_Result;
 
    function Convert_Exact_Float is new
@@ -997,7 +1015,7 @@ is
 
       package Conversions is new Big_Integers.Signed_Conversions (Integer_Type);
 
-      function To_Signed (Source : String_Type) return Signed_Results.Result is
+      function To_Signed (Source : UTF_8_String) return Signed_Results.Result is
          Value  : Big_Integers.Big_Integer;
          Status : Integer_Parse_Status;
       begin
@@ -1027,7 +1045,7 @@ is
 
       package Conversions is new Big_Integers.Unsigned_Conversions (Modular_Type);
 
-      function To_Modular (Source : String_Type) return Modular_Results.Result is
+      function To_Modular (Source : UTF_8_String) return Modular_Results.Result is
          Value  : Big_Integers.Big_Integer;
          Status : Integer_Parse_Status;
       begin
@@ -1264,7 +1282,7 @@ is
          end if;
       end Divide_By_Small;
 
-      function To_Fixed (Source : String_Type) return Fixed_Results.Result is
+      function To_Fixed (Source : UTF_8_String) return Fixed_Results.Result is
          Exact    : constant Radix_Literals.Exact_Result := Parse_Literal (Source);
          Quotient : Big_Integers.Big_Integer := Zero;
          Fraction : Boolean := False;

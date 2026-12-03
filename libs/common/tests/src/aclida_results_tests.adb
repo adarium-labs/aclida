@@ -7,7 +7,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+
 with Aclida.Results;
 with Aclida.Errors;
 
@@ -59,26 +59,26 @@ package body Aclida_Results_Tests is
 
    procedure Test_Failure_Constructor (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Err : constant Aclida.Errors.String_Error := Aclida.Errors.Make_Error (To_String_Type ("Something went wrong"));
+      Err : constant Aclida.Errors.String_Error := Aclida.Errors.Make_Error (("Something went wrong"));
       R   : constant Result := Failure (Err);
    begin
       Assert (Is_Failure (R), "Failure should create a failed result");
       Assert (not Is_Success (R), "Failure result should not be a success");
       Assert
-        (Aclida.Errors.Get_Message (Get_Error (R)) = To_String_Type ("Something went wrong"),
+        (Aclida.Errors.Get_Message (Get_Error (R)) = ("Something went wrong"),
          "Get_Error should return the error with correct message");
    end Test_Failure_Constructor;
 
    procedure Test_Ok_Err_Aliases (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       R_Ok  : constant Result := Integer_Results.Ok (100);
-      R_Err : constant Result := Err (Aclida.Errors.Make_Error (To_String_Type ("error")));
+      R_Err : constant Result := Err (Aclida.Errors.Make_Error (("error")));
    begin
       Assert (Is_Ok (R_Ok), "Ok should create a successful result");
       Assert (Is_Err (R_Err), "Err should create a failed result");
       Assert (Unwrap (R_Ok) = 100, "Unwrap should return the value");
       Assert
-        (Aclida.Errors.Get_Message (Unwrap_Err (R_Err)) = To_String_Type ("error"),
+        (Aclida.Errors.Get_Message (Unwrap_Err (R_Err)) = ("error"),
          "Unwrap_Err should return the error");
    end Test_Ok_Err_Aliases;
 
@@ -111,7 +111,7 @@ package body Aclida_Results_Tests is
    procedure Test_Is_Success_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Ok_Result  : constant Result := Success (1);
-      Err_Result : constant Result := Failure (Aclida.Errors.Make_Error (To_String_Type ("fail")));
+      Err_Result : constant Result := Failure (Aclida.Errors.Make_Error (("fail")));
    begin
       Assert
         (Is_Success (Ok_Result) and not Is_Failure (Ok_Result), "Success result: Is_Success=True, Is_Failure=False");
@@ -122,7 +122,7 @@ package body Aclida_Results_Tests is
    procedure Test_Is_Ok_Err (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Ok_Result  : constant Result := Integer_Results.Ok (1);
-      Err_Result : constant Result := Err (Aclida.Errors.Make_Error (To_String_Type ("fail")));
+      Err_Result : constant Result := Err (Aclida.Errors.Make_Error (("fail")));
    begin
       Assert (Is_Ok (Ok_Result) and not Is_Err (Ok_Result), "Ok result: Is_Ok=True, Is_Err=False");
       Assert (not Is_Ok (Err_Result) and Is_Err (Err_Result), "Err result: Is_Ok=False, Is_Err=True");
@@ -156,23 +156,23 @@ package body Aclida_Results_Tests is
 
    procedure Test_Error_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Err : constant Aclida.Errors.String_Error := Aclida.Errors.Make_Error (To_String_Type ("Invalid input value"));
+      Err : constant Aclida.Errors.String_Error := Aclida.Errors.Make_Error (("Invalid input value"));
       R   : constant Result := Failure (Err);
    begin
       Assert
-        (Aclida.Errors.Get_Message (Get_Error (R)) = To_String_Type ("Invalid input value"),
+        (Aclida.Errors.Get_Message (Get_Error (R)) = ("Invalid input value"),
          "Error message should be preserved");
    end Test_Error_Message;
 
    procedure Test_Error_With_Context (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Original_Err   : constant Aclida.Errors.String_Error :=
-        Aclida.Errors.Make_Error (To_String_Type ("value out of range"));
+        Aclida.Errors.Make_Error (("value out of range"));
       Contextual_Err : constant Aclida.Errors.String_Error :=
-        Aclida.Errors.With_Context (Original_Err, To_String_Type ("Parsing port"));
+        Aclida.Errors.With_Context (Original_Err, ("Parsing port"));
    begin
       Assert
-        (Aclida.Errors.Get_Message (Contextual_Err) = To_String_Type ("Parsing port: value out of range"),
+        (Aclida.Errors.Get_Message (Contextual_Err) = ("Parsing port: value out of range"),
          "With_Context should prepend context to message");
    end Test_Error_With_Context;
 
@@ -205,7 +205,7 @@ package body Aclida_Results_Tests is
    procedure Test_Unwrap_Or (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Ok_Result  : constant Result := Success (42);
-      Err_Result : constant Result := Failure (Aclida.Errors.Make_Error (To_String_Type ("error")));
+      Err_Result : constant Result := Failure (Aclida.Errors.Make_Error (("error")));
    begin
       Assert (Unwrap_Or (Ok_Result, 0) = 42, "Unwrap_Or on Success should return the value");
       Assert (Unwrap_Or (Err_Result, 0) = 0, "Unwrap_Or on Failure should return the default");
@@ -216,7 +216,7 @@ package body Aclida_Results_Tests is
 
    procedure Test_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Primary  : constant Result := Failure (Aclida.Errors.Make_Error (To_String_Type ("fail")));
+      Primary  : constant Result := Failure (Aclida.Errors.Make_Error (("fail")));
       Backup   : constant Result := Success (99);
       Combined : constant Result := Fallback (Primary, Backup);
    begin

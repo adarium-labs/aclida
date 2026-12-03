@@ -1,64 +1,105 @@
 -------------------------------------------------------------------------------
---  Aclida.Containers.String_Vectors - Bounded Vector of String_Type
+--  Aclida.Containers.String_Vectors - Bounded Vector of UTF-8 Text
 --
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 --  @summary
---  SPARK-compatible bounded vector instantiation for String_Type elements.
+--  SPARK-compatible bounded vector of UTF-8 text (ADR-0045).
 --
 --  @description
---  This package provides a pre-instantiated formal vector container for
---  String_Type values. The container is bounded with a fixed capacity,
---  making it suitable for SPARK proof obligations without heap analysis.
+--  This package provides a bounded container of text. The capacity is fixed
+--  at creation, which makes it suitable for SPARK proof obligations without
+--  heap analysis. Each element is stored as Aclida.UTF_8_Storage.Stored_String,
+--  so its octets are well-formed UTF-8 by the type invariant. The operations
+--  take and return Aclida.UTF_8.UTF_8_String: an element comes back with lower
+--  bound 1, and an appended text must be well-formed (the caller proves it or
+--  converts with Aclida.UTF_8.Substitution.To_Well_Formed).
 --
 --  Usage example:
---    V : String_Vectors.Vector (Capacity => 100);
---    String_Vectors.Append (V, To_String_Type ("hello"));
+--    V : String_Vectors.Vector := String_Vectors.Empty_Vector (100);
+--    String_Vectors.Append (V, "hello");
 
-with SPARK.Containers.Formal.Vectors;
-with String_Types; use String_Types;
+with Ada.Containers;
+
+with Aclida.UTF_8;
+
+private with SPARK.Containers.Formal.Vectors;
+private with Aclida.UTF_8_Storage;
 
 package Aclida.Containers.String_Vectors
   with SPARK_Mode
 is
 
+   subtype Capacity_Range is Ada.Containers.Count_Type;
+
+   use type Ada.Containers.Count_Type;
+
+   subtype Extended_Index is Natural;
+
+   No_Index : constant Extended_Index := 0;
+
+   --  A bounded vector of UTF-8 texts, with Capacity as its discriminant.
+   type Vector (Capacity : Capacity_Range) is private;
+
+   --  An empty vector of the given capacity.
+   function Empty_Vector (Capacity : Capacity_Range) return Vector
+   with Global => null;
+
+   function Length (Container : Vector) return Capacity_Range
+   with Global => null;
+
+   function Capacity (Container : Vector) return Capacity_Range
+   with Global => null, Post => Capacity'Result = Container.Capacity;
+
+   function Is_Empty (Container : Vector) return Boolean
+   with Global => null, Post => Is_Empty'Result = (Length (Container) = 0);
+
+   function First_Index (Container : Vector) return Positive
+   with Global => null, Post => First_Index'Result = 1;
+
+   function Last_Index (Container : Vector) return Extended_Index
+   with Global => null, Post => Last_Index'Result = Natural (Length (Container));
+
+   --  The text at Index, with lower bound 1.
+   function Element (Container : Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   with
+     Global => null,
+     Pre    => Index <= Natural (Length (Container)),
+     Post   => Element'Result'First = 1;
+
+   --  Appends New_Item. The vector must not be full.
+   procedure Append (Container : in out Vector; New_Item : Aclida.UTF_8.UTF_8_String)
+   with Global => null, Pre => Length (Container) < Container.Capacity;
+
+   procedure Clear (Container : in out Vector)
+   with Global => null, Post => Length (Container) = 0;
+
+   procedure Replace_Element (Container : in out Vector; Index : Positive; New_Item : Aclida.UTF_8.UTF_8_String)
+   with Global => null, Pre => Index <= Natural (Length (Container));
+
+   --  Append a text to the vector (same as Append).
+   procedure Append_String (Container : in out Vector; Item : Aclida.UTF_8.UTF_8_String)
+   with Global => null, Pre => Length (Container) < Container.Capacity;
+
+   --  The text at Index (same as Element).
+   function Get_String (Container : Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   with
+     Global => null,
+     Pre    => Index <= Natural (Length (Container)),
+     Post   => Get_String'Result'First = 1;
+
+private
+
    package Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => String_Type, "=" => String_Types."=");
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Aclida.UTF_8_Storage.Stored_String,
+        "="          => Aclida.UTF_8_Storage."=");
 
-   subtype Vector is Vectors.Vector;
-   subtype Extended_Index is Vectors.Extended_Index;
-   subtype Capacity_Range is Vectors.Capacity_Range;
-
-   No_Index : Extended_Index renames Vectors.No_Index;
-
-   --  Core operations (re-exported for convenience)
-   function Length (Container : Vector) return Capacity_Range renames Vectors.Length;
-
-   function Is_Empty (Container : Vector) return Boolean renames Vectors.Is_Empty;
-
-   function Capacity (Container : Vector) return Capacity_Range renames Vectors.Capacity;
-
-   function Element (Container : Vector; Index : Extended_Index) return String_Type renames Vectors.Element;
-
-   function First_Index (Container : Vector) return Positive renames Vectors.First_Index;
-
-   function Last_Index (Container : Vector) return Extended_Index renames Vectors.Last_Index;
-
-   procedure Append (Container : in out Vector; New_Item : String_Type) renames Vectors.Append;
-
-   procedure Clear (Container : in out Vector) renames Vectors.Clear;
-
-   procedure Replace_Element (Container : in out Vector; Index : Positive; New_Item : String_Type)
-   renames Vectors.Replace_Element;
-
-   function Empty_Vector (Capacity : Capacity_Range) return Vector renames Vectors.Empty_Vector;
-
-   --  Append a String_Type to the vector.
-   procedure Append_String (Container : in out Vector; Item : String_Type);
-
-   --  Get element at Index.
-   function Get_String (Container : Vector; Index : Extended_Index) return String_Type;
+   type Vector (Capacity : Capacity_Range) is record
+      Items : Vectors.Vector (Capacity);
+   end record;
 
 end Aclida.Containers.String_Vectors;

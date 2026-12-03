@@ -6,10 +6,10 @@
 -------------------------------------------------------------------------------
 
 --  @summary
---  Type-safe String_Type-to-number conversion with multi-radix support.
+--  Type-safe UTF-8 text-to-number conversion with multi-radix support.
 --
 --  @description
---  This package provides type-safe, exception-free String_Type-to-number
+--  This package provides type-safe, exception-free UTF-8 text-to-number
 --  conversion. All conversions return Result types that indicate success
 --  or failure without raising exceptions.
 --
@@ -66,7 +66,8 @@ with Ada.Numerics.Big_Numbers.Big_Reals;
 
 with Aclida.Results;
 with Aclida.Errors;
-with String_Types; use String_Types;
+with Aclida.UTF_8;
+use Aclida.UTF_8;
 
 package Aclida.Conversion
   with SPARK_Mode
@@ -101,46 +102,46 @@ is
    --  Integer Conversion Functions
    ---------------------------------------------------------------------------
 
-   --  Converts a String_Type to Standard.Integer
+   --  Converts a UTF-8 text (UTF_8_String) to Standard.Integer
    --  Returns Success with the value or Failure with error message.
    --  Accepts every Radix_Literals integer form (decimal, 0x/0o/0b, Ada
    --  based literals with an optional exponent, a leading sign,
    --  underscores) and ignores leading and trailing spaces, as T'Value
    --  does.  @relation(FUNC-VAL-016)
-   function To_Integer (Source : String_Type) return Integer_Results.Result;
+   function To_Integer (Source : UTF_8_String) return Integer_Results.Result;
 
-   --  Converts a String_Type to Standard.Long_Integer
+   --  Converts a UTF-8 text (UTF_8_String) to Standard.Long_Integer
    --  Returns Success with the value or Failure with error message.
    --  Accepts the same integer forms and ignores surrounding spaces like
    --  To_Integer.  @relation(FUNC-VAL-016)
-   function To_Long_Integer (Source : String_Type) return Long_Integer_Results.Result;
+   function To_Long_Integer (Source : UTF_8_String) return Long_Integer_Results.Result;
 
-   --  Converts a String_Type to Standard.Long_Long_Integer
+   --  Converts a UTF-8 text (UTF_8_String) to Standard.Long_Long_Integer
    --  Returns Success with the value or Failure with error message
    --  Accepts the same integer forms and ignores surrounding spaces like
    --  To_Integer.
    --  Note: SPARK proofs are partial for this type
-   function To_Long_Long_Integer (Source : String_Type) return Long_Long_Integer_Results.Result;
+   function To_Long_Long_Integer (Source : UTF_8_String) return Long_Long_Integer_Results.Result;
 
    ---------------------------------------------------------------------------
    --  Floating-Point Conversion Functions
    ---------------------------------------------------------------------------
 
-   --  Converts a String_Type to Standard.Float
+   --  Converts a UTF-8 text (UTF_8_String) to Standard.Float
    --  Returns Success with the value rounded to nearest, or Failure when
    --  Source is not a number or lies outside Float'First .. Float'Last
    --  (a value just above Float'Last is rejected, not rounded onto it)
    --  Supports: decimal digits, decimal point, exponent (e/E), signs
    --  Ignores leading and trailing spaces, as T'Value does
    --  Note: SPARK proofs are partial for floating-point
-   function To_Float (Source : String_Type) return Float_Results.Result;
+   function To_Float (Source : UTF_8_String) return Float_Results.Result;
 
-   --  Converts a String_Type to Standard.Long_Float
+   --  Converts a UTF-8 text (UTF_8_String) to Standard.Long_Float
    --  Returns Success with the value rounded to nearest, or Failure when
    --  Source is not a number or lies outside Long_Float'First ..
    --  Long_Float'Last.  Ignores leading and trailing spaces, as T'Value does
    --  Note: SPARK proofs are partial for floating-point
-   function To_Long_Float (Source : String_Type) return Long_Float_Results.Result;
+   function To_Long_Float (Source : UTF_8_String) return Long_Float_Results.Result;
 
    --  Exact rational entry points. Round to nearest, ties to even, with
    --  the same target-range contract as the corresponding string overload.
@@ -153,7 +154,7 @@ is
    --  Generic Integer Conversions (any signed or modular type)
    ---------------------------------------------------------------------------
 
-   --  Converts a String_Type to any signed integer type.  Accepts every
+   --  Converts a UTF-8 text (UTF_8_String) to any signed integer type.  Accepts every
    --  Radix_Literals integer form (decimal, 0x/0o/0b, Ada based literals
    --  with an optional exponent, a leading sign, underscores) and ignores
    --  leading and trailing spaces, as T'Value does.  The value is converted
@@ -167,11 +168,11 @@ is
       package Signed_Results is new
         Aclida.Results (Success_Type => Integer_Type, Error_Type => Aclida.Errors.String_Error);
 
-      function To_Signed (Source : String_Type) return Signed_Results.Result;
+      function To_Signed (Source : UTF_8_String) return Signed_Results.Result;
 
    end Signed_Conversion;
 
-   --  Converts a String_Type to any modular type, with the literal forms of
+   --  Converts a UTF-8 text (UTF_8_String) to any modular type, with the literal forms of
    --  Signed_Conversion.  The whole range 0 .. Modular_Type'Last is covered,
    --  including values beyond Long_Long_Integer'Last (mod 2**64); a negative
    --  value is out of range (Failure), never wrapped.  @relation(FUNC-VAL-016)
@@ -182,7 +183,7 @@ is
       package Modular_Results is new
         Aclida.Results (Success_Type => Modular_Type, Error_Type => Aclida.Errors.String_Error);
 
-      function To_Modular (Source : String_Type) return Modular_Results.Result;
+      function To_Modular (Source : UTF_8_String) return Modular_Results.Result;
 
    end Modular_Conversion;
 
@@ -190,7 +191,7 @@ is
    --  Generic Fixed-Point Conversion
    ---------------------------------------------------------------------------
 
-   --  Generic function for converting String_Type to fixed-point types
+   --  Generic function for converting UTF_8_String to fixed-point types
    --  Converts the numeral exactly (no Long_Float intermediate) and
    --  range-checks it against Fixed_Type'First .. Fixed_Type'Last
    generic
@@ -201,14 +202,14 @@ is
       package Fixed_Results is new
         Aclida.Results (Success_Type => Fixed_Type, Error_Type => Aclida.Errors.String_Error);
 
-      --  Converts a String_Type to the specified fixed-point type
+      --  Converts a UTF-8 text (UTF_8_String) to the specified fixed-point type
       --  Returns Success with the value or Failure with error message
       --  The numeral is converted exactly (no Long_Float intermediate) and
       --  range-checked against Fixed_Type'First .. Fixed_Type'Last, so a
       --  literal beyond Long_Float'Range yields the fixed-point range
       --  failure (or succeeds for an in-range wide fixed type).
       --  Ignores leading and trailing spaces, as T'Value does
-      function To_Fixed (Source : String_Type) return Fixed_Results.Result;
+      function To_Fixed (Source : UTF_8_String) return Fixed_Results.Result;
 
    end Fixed_Point_Conversion;
 

@@ -7,14 +7,13 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+
 with Aclida.Containers.String_Vectors;
-with Standard_String_Operations;
+with Aclida.UTF_8;
 
 package body Aclida_Containers_Tests is
 
    package Str_Vectors renames Aclida.Containers.String_Vectors;
-   package Ops renames Standard_String_Operations;
 
    use AUnit.Test_Cases.Registration;
    use type Str_Vectors.Capacity_Range;
@@ -35,6 +34,7 @@ package body Aclida_Containers_Tests is
    procedure Test_Append_String (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Get_String (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_String_Clear (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Non_ASCII_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : String_Vector_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -49,7 +49,22 @@ package body Aclida_Containers_Tests is
       Register_Routine (T, Test_Append_String'Access, "Test Append_String");
       Register_Routine (T, Test_Get_String'Access, "Test Get_String");
       Register_Routine (T, Test_String_Clear'Access, "Test Clear");
+      Register_Routine (T, Test_Non_ASCII_Round_Trip'Access, "Test non-ASCII round trip");
    end Register_Tests;
+
+   --  "é" is two octets and "→" three: the stored octets come back unchanged,
+   --  and the length is the octet count, not the code-point count.
+   procedure Test_Non_ASCII_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : Str_Vectors.Vector (Capacity => 4);
+   begin
+      Str_Vectors.Append (V, "é→");
+      Str_Vectors.Append (V, "");
+      Assert (Str_Vectors.Element (V, 1) = "é→", "stored octets come back unchanged");
+      Assert (Str_Vectors.Element (V, 1)'Length = 5, "length is the octet count (2 + 3)");
+      Assert (Str_Vectors.Element (V, 2)'Length = 0, "empty text stays empty");
+      Assert (Str_Vectors.Get_String (V, 1) = "é→", "Get_String returns the same octets");
+   end Test_Non_ASCII_Round_Trip;
 
    procedure Test_String_Create (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -64,11 +79,11 @@ package body Aclida_Containers_Tests is
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 100);
    begin
-      Str_Vectors.Append (V, Ops.To_Unbounded_String ("hello"));
+      Str_Vectors.Append (V, ("hello"));
       Assert (not Str_Vectors.Is_Empty (V), "Vector should not be empty after append");
       Assert (Str_Vectors.Length (V) = 1, "Length should be 1 after one append");
 
-      Str_Vectors.Append (V, Ops.To_Unbounded_String ("world"));
+      Str_Vectors.Append (V, ("world"));
       Assert (Str_Vectors.Length (V) = 2, "Length should be 2 after two appends");
    end Test_String_Append;
 
@@ -76,15 +91,15 @@ package body Aclida_Containers_Tests is
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 100);
    begin
-      Str_Vectors.Append_String (V, To_String_Type ("hello"));
-      Str_Vectors.Append_String (V, To_String_Type ("world"));
+      Str_Vectors.Append_String (V, ("hello"));
+      Str_Vectors.Append_String (V, ("world"));
 
       Assert (Str_Vectors.Length (V) = 2, "Length should be 2");
 
       declare
-         First : constant Ops.Unbounded_String := Str_Vectors.Element (V, 1);
+         First : constant Aclida.UTF_8.UTF_8_String := Str_Vectors.Element (V, 1);
       begin
-         Assert (Ops.To_String (First) = "hello", "First element should be 'hello'");
+         Assert (First = "hello", "First element should be 'hello'");
       end;
    end Test_Append_String;
 
@@ -92,21 +107,21 @@ package body Aclida_Containers_Tests is
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 100);
    begin
-      Str_Vectors.Append_String (V, To_String_Type ("alpha"));
-      Str_Vectors.Append_String (V, To_String_Type ("beta"));
-      Str_Vectors.Append_String (V, To_String_Type ("gamma"));
+      Str_Vectors.Append_String (V, ("alpha"));
+      Str_Vectors.Append_String (V, ("beta"));
+      Str_Vectors.Append_String (V, ("gamma"));
 
-      Assert (Str_Vectors.Get_String (V, 1) = To_String_Type ("alpha"), "First should be 'alpha'");
-      Assert (Str_Vectors.Get_String (V, 2) = To_String_Type ("beta"), "Second should be 'beta'");
-      Assert (Str_Vectors.Get_String (V, 3) = To_String_Type ("gamma"), "Third should be 'gamma'");
+      Assert (Str_Vectors.Get_String (V, 1) = ("alpha"), "First should be 'alpha'");
+      Assert (Str_Vectors.Get_String (V, 2) = ("beta"), "Second should be 'beta'");
+      Assert (Str_Vectors.Get_String (V, 3) = ("gamma"), "Third should be 'gamma'");
    end Test_Get_String;
 
    procedure Test_String_Clear (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 100);
    begin
-      Str_Vectors.Append_String (V, To_String_Type ("test1"));
-      Str_Vectors.Append_String (V, To_String_Type ("test2"));
+      Str_Vectors.Append_String (V, ("test1"));
+      Str_Vectors.Append_String (V, ("test2"));
       Assert (Str_Vectors.Length (V) = 2, "Length should be 2 before clear");
 
       Str_Vectors.Clear (V);
