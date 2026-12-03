@@ -56,4 +56,5 @@ campaign); T2 decoder/table proof; T3 common API off anystrings (String_Vectors,
 | # | Tâche | Agent / rôle | Statut | Refus | Preuve |
 |---|-------|--------------|--------|-------|--------|
 | U2-T1 | Copy helpers + generator, regen UCD 18.0.0, version check, regression tests | coder 9c81c2bc (Haiku 5.5) | done | 0 | 03ce4dae..0a0635b9; decoder not copied (same policy as U0 To_Well_Formed); Q-U2-1 → A-U2-1 |
-| U2-T2 | Validator SPARK On + proofs (validation, case_mapping 5 unproved) + offset LLR clause | coder (Haiku 5.5) | in flight | 0 | – |
+| U2-T2 | Validator SPARK On + proofs (validation, case_mapping 5 unproved) + offset LLR clause | coder 2450acdf (Haiku 5.5) | done | 0 | 557eb084..051ba72b; 0 unproved on the 4 units; llr_39_nfr_backlog.14 |
+| U2-T3 | common API off anystrings + callers | coder ca7fb15b (Haiku 5.5) | blocked on Q-U2-2 (length seams: common NEW 18, cli NEW 2) and Q-U2-3 (explicit argv raw octets) | 0 | bc2687de..ddba4982; test 0, e2e 0, reqs 0, pre-review 0; advisor Astra 21f70f8f |
