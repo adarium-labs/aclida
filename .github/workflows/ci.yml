@@ -331,6 +331,8 @@ jobs:
           version: ${{ env.ALIRE_VERSION }}
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
           alr-version: ${{ env.ALIRE_VERSION }}
+      - name: Refresh apt index (Alire installs system packages)
+        run: sudo apt-get update
       - name: Cache Alire releases
         uses: actions/cache@v4
         with:
@@ -443,6 +445,8 @@ jobs:
           version: ${{ env.ALIRE_VERSION }}
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
           alr-version: ${{ env.ALIRE_VERSION }}
+      - name: Refresh apt index (Alire installs system packages)
+        run: sudo apt-get update
       - name: Cache Alire releases
         uses: actions/cache@v4
         with:
@@ -720,6 +724,8 @@ jobs:
           version: ${{ env.ALIRE_VERSION }}
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
           alr-version: ${{ env.ALIRE_VERSION }}
+      - name: Refresh apt index (Alire installs system packages)
+        run: sudo apt-get update
       - name: Cache Alire releases
         uses: actions/cache@v4
         with:
@@ -796,6 +802,8 @@ jobs:
           version: ${{ env.ALIRE_VERSION }}
           toolchain: ${{ env.ALIRE_TOOLCHAIN_LIBADALANG }}
           alr-version: ${{ env.ALIRE_VERSION }}
+      - name: Refresh apt index (Alire installs system packages)
+        run: sudo apt-get update
       - name: Cache Alire releases
         uses: actions/cache@v4
         with:
@@ -1037,6 +1045,8 @@ jobs:
           version: ${{ env.ALIRE_VERSION }}
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
           alr-version: ${{ env.ALIRE_VERSION }}
+      - name: Refresh apt index (Alire installs system packages)
+        run: sudo apt-get update
       - name: Cache Alire releases
         uses: actions/cache@v4
         with:
