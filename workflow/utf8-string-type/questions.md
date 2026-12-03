@@ -255,3 +255,29 @@ A-U0-cov — 2026-12-02 — human (verbatim): Human answer (2026-12-02) to the v
 - Recommendation: (a) for U1, with the pin removal scheduled in the sub-lot that changes reflow tests.
 
 A-U1-1 — 2026-12-03 — orchestrator (planning decision): (a) for libs/reflow/tests and libs/reflow/examples/paragraph_demo. The pins keep today's behaviour (these crates have always built anystrings on a wide backend); reflow on standard has the known defect of study § 2.7, whose fix and the "é"/"→" regression tests belong to U4 (migration-plan § 2 row U4). U4 removes both pins and must make the 7 assertions pass on the single representation. (b)/(c) change Ada tests (out of U1 scope); (d) would leave the closing gate red.
+
+## Q-U2-1 — 2026-12-03 — U2: the UTF-8 validator is not SPARK, and its error offset has no requirement
+
+Context: sub-lot U2 (libs/common) ports anystrings' validator `Anystrings_UTF_8_Validate` as `Aclida.UTF_8.Validation`. The
+source has no `SPARK_Mode` (neither spec nor body), and it returns the error class only. U2 adds `Offset`, the index of the
+first octet of the ill-formed sequence, and its AUnit suite checks each class with an exact offset
+(`libs/common/tests/src/aclida_utf_8_validation_tests.adb`). The offset is not in any requirement: the tests are tagged
+`llr_39_nfr_backlog.11`, which states only the well-formedness predicate.
+
+Current behaviour: `gmake prove-unit UNIT=libs/common/src/aclida-utf_8-validation.adb` has nothing to prove (no SPARK
+checks; the tool reports "no checks generated" on one run and "all proved, 0 unproved" on a cached run). The offset is
+checked by tests only.
+
+Options:
+  (a) Keep the validator non-SPARK (as in anystrings), and add an LLR for the error offset (requirement change, human).
+  (b) Mark `Aclida.UTF_8.Validation` `SPARK_Mode => On` and prove it in T2 (new proof work: the validator is a loop over
+      octets with index arithmetic, not yet a proof target).
+  (c) Keep (a) and state in the CONOPS/HLR text that the offset is the first octet of the ill-formed sequence.
+
+Cost/reversibility: (a) and (c) are text and tags, reversible. (b) is new SPARK code in a unit that the proof campaign
+(T2) has not yet covered; reversible by removing the aspect.
+
+Without an answer: U2 ships with the validator non-SPARK and its offset covered by tests only. Nothing in the U2 gate
+depends on the answer.
+
+Recommendation: (c) for U2, and (b) scheduled with T2 if the validator is to be a proof target.
