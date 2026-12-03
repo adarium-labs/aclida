@@ -289,3 +289,79 @@ offset ("index of the first octet of the first ill-formed sequence; the input is
 returned") is added as an LLR clause in the UTF-8 backlog LLR family (requirements are editable before release, A8;
 traced with `meta.decision`), so the offset tests cite it exactly. No CONOPS/HLR change (option (c) is not taken: the
 CONOPS is the human's text).
+
+## Q-U2-2 — 2026-12-03 — U2: the seams of `Aclida.Errors`, `Aclida.Conversion` and `Aclida.Containers.String_Vectors` need a length bound that the proof cannot discharge at the callers
+
+Context: sub-lot U2 (libs/common without anystrings). `Make_Error`, `With_Context`, `Conversion` failure messages and the
+cli seam `Aclida.CLI.Text_Seam` build a UTF-8 text from a caller's text. Each concatenation needs the ghost lemma
+`Aclida.UTF_8.Lemma_Concatenation`, whose precondition is `Right'Length <= Positive'Last - Left'Last`. The
+caller's text has no length bound, so the precondition cannot be proved at the call site.
+
+Current behaviour: `tools/prove.sh common -- -k` proves to "all proved" with 26 unproved checks (the baseline count).
+`gmake prove-diff CRATE=common` reports 18 NEW findings against `tools/proof_baseline/common.txt` (21 before one
+container change, `Same_Text`, cleared 3 instantiation checks). Of the 18:
+  - 7 x `precondition might fail, cannot prove Source'Length <= Natural'Last - Prefix'Length - Suffix'Length`
+    (`Framed` in `aclida-conversion.adb`, the failure-message concatenation);
+  - 1 x `precondition might fail, cannot prove Right'Length <= Positive'Last - Left'Last` (the same lemma call);
+  - 1 x `range check might fail, cannot prove upper bound for Head & Suffix` (`Framed`);
+  - 3 x `float overflow check ... must be bounded` in the generic `Convert_Exact_Result`: the same obligations as
+    three baseline entries, the prover-status tail differs ("step limit" to "step and memory limit"); the code of
+    these units is unchanged by U2;
+  - 6 x `aclida-containers-string_vectors.adb/.ads` (3 preconditions of `Vectors.Append`, `Element`,
+    `Replace_Element` in the bodies, 3 postconditions of `Is_Empty`, `Last_Index`, `Length`): not yet analysed.
+  The cli per-unit proof of `aclida-cli-text_seam.adb` adds 1 NEW (`precondition might fail`, the call
+  `To_Well_Formed (To_UTF_8 (Item))` against `MAX_INPUT_LENGTH`).
+The gate of sub-lot U2 is not green on NEW = 0 for `common`.
+
+Options:
+  (a) Accept the length obligations as new proof debt: record them in `tools/proof_baseline/common.txt` in the U2
+      baseline update (a human-visible change to a baseline; the brief forbids adding entries, so this needs the
+      human's OK). Consequence: no code change; the unproved count stays at 26 but the key set changes.
+  (b) Put a length contract on the seams: `Source'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH` (or a
+      smaller bound) as a precondition of `Make_Error`, `With_Context`, the `Conversion` entry points and
+      `Text_Seam.To_UTF_8_Text`. Then the `Framed` obligation is provable inside `Aclida.Conversion` (with the
+      prefix literals' lengths), and each cli caller discharges the bound with the U0 guard pattern
+      (`if Text'Length > MAX_INPUT_LENGTH then <validation failure>`). Consequence: a public precondition on
+      `Conversion`; about 90 cli call sites change again; cost about 1 day; reversible.
+  (c) Bound the messages (truncate or reject long texts inside `Make_Error`). Rejected by the brief (no silent
+      truncation); listed for completeness.
+
+Cost/reversibility: (a) is a baseline change, reversible by a later baseline update; (b) changes public contracts
+of `Aclida.Conversion`, `Aclida.Errors` and `Aclida.CLI.Text_Seam`, reversible by removing the preconditions.
+
+Without an answer: U2 keeps the 18 NEW findings and does not update the baseline. The U2 commits build and every
+test suite passes (`gmake test` 0, `tools/run_e2e.sh` 0, `gmake validate-reqs` 0, `gmake pre-review` 0).
+
+Recommendation: (b) for the public API, because a precondition is the SPARK way here (ADR-0045 section 2, P2) and
+the cli guard pattern already exists (`aclida-cli-types-constrained-strings.adb:1459`). The 6 string-vector
+findings are to be analysed in the same step.
+
+## Q-U2-3 — 2026-12-03 — U2: the explicit `Argv` overload cannot carry ill-formed octets any more; which contract for the raw copy?
+
+Context: `Aclida.CLI.Commands.Root_Command.Run (Root, Argv : String_Vectors.Vector)` takes the argument vector
+explicitly. Before U2 its elements were `String_Type` (any octets), and the ingress tests appended ill-formed octets
+(`C3 28`, `E2 82`, ...) to it, expecting the text (`U+FFFD`) and the raw octets (`Get_Raw_Value`) to be kept.
+`String_Vectors` now stores well-formed text only (its elements are `Stored_String`).
+
+Current behaviour (U2 as committed, see `4de4b579`): the explicit overload converts each element with its octets
+(`Injected_Native`); an ill-formed octet cannot reach it. The process entry point keeps the raw octets of an OS
+argument in its `Native` vector and passes the substituted text in `Raw_Argv` (unchanged design, ADR-0045 section 4).
+The ingress tests now pass `To_Well_Formed (octets)` to the explicit overload and assert that the raw value is that
+text (`aclida_argv_ingress_tests.adb`, `aclida_captured_run_tests.adb`, `aclida_argv_ingress_tests.adb`: 2 raw
+assertions adapted). The OS path is not exercised by these tests (`Ada.Command_Line` cannot be injected).
+
+Options:
+  (a) Keep the adaptation: the explicit overload carries text; the raw copy of an explicit argument is its text.
+      Consequence: `Get_Raw_Value` of an explicit ill-formed argument is the U+FFFD text, not the octets it received;
+      the tests say so. Reversible.
+  (b) Add a parallel raw-octet vector to the explicit overload (`Run (Root, Argv, Raw : Native_Vectors.Vector)` or
+      an optional parameter). Consequence: a public API change in cli (`Run` overloads, docs/guide/reference/api-command.md
+      and the examples' callers); reversible but costly.
+  (c) Keep the tests on the OS path through a test seam that injects `Native` (a test-support entry point). Consequence:
+      a new test-only entry point; the explicit overload stays as in (a).
+
+Without an answer: (a) stays in the commits; the explicit overload documents the text contract only in the test
+comments. No gate depends on the answer.
+
+Recommendation: (a) now (matches the brief's String_Vectors contract), and (c) later if the raw-octet guarantee must
+be tested through explicit argv.
