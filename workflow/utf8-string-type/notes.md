@@ -149,3 +149,14 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
   full line incl. libs/style dev+release, prove-diff per crate with summary reached) → ci-local-fast on the VPS via
   tools/remote_gate.sh heziode@paseo-agents build/utf8-u1-drop-matrix ci-local-fast (branch push to the gate host
   is done by the script) → report to parent fc402795.
+- 2026-12-03 U1 READY TO MERGE at ddf3e0f6 (gate) — see plan.md § Phase 3. Refusals 1 (r1). A-U1-1: reflow tests +
+  paragraph_demo keep their wide anystrings pin until U4. Renames: e2e-all → e2e, test-std → test-cli; closing =
+  build-dev build-release test-cli e2e prove prove-diff flow coverage reqs pot dco pre-review.
+- Left for later: vss_text in tools/ci/siblings.txt, Makefile doctor list, engine/ada_tracer (U7 / tracer);
+  docs/requirements/02-functional/cli/exit-codes.sdoc:389 legacy bin/standard path; how-to run-ci-locally.md keeps a
+  historical backend-gates log; STATUS.md 1.0.0 wording flagged by the coder (U-R § 6 owner, check).
+- Root CLAUDE.md (local, untracked) stale lines → replacement text handed to the parent in the U1 report (10 items:
+  string model, test command/binary path, validation tiers, build dirs, backend portability, Warnings Off wording,
+  sibling uxstring/wide clause, test-binary list, test count 3,004).
+- Env: lean-ctx blocks tools/remote_gate.sh and setsid under ctx_shell → run them from a Paseo terminal; ctx_shell
+  redirects only to /tmp.

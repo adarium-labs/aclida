@@ -39,6 +39,6 @@ Human decisions of the U0 merge (2026-12-02), ownership:
 
 | # | Tâche | Agent / rôle | Statut | Refus | Preuve |
 |---|-------|--------------|--------|-------|--------|
-| U1-T1 | Inventory + matrix removal (tools, Makefile, .gpr, CI, docs § 5) | coder (Haiku 5.5) | in progress | 1 | – |
-| U1-T2 | Fresh Terra review | Reviewer | r1 9e37e49d DO NOT SHIP (F1 P1, F2 P1, F3 P3) | – | 9e37e49d |
-| U1-T3 | Closing gate local + ci-local-fast VPS | runner (Haiku 5.5) | todo | – | – |
+| U1-T1 | Inventory + matrix removal (tools, Makefile, .gpr, CI, docs § 5) | coder 15687d8f (Haiku 5.5) | done | 1 | b5afa3dc..ddf3e0f6 (A-U1-1 reflow pins kept until U4) |
+| U1-T2 | Fresh Terra review | r1 9e37e49d DO NOT SHIP (F1 P1 closing lost test-cli, F2 P1 bin/standard paths, F3 P3 EOF); r2 64fd7352 SHIPS | done | – | ddf3e0f6 |
+| U1-T3 | Closing gate local + ci-local-fast VPS | runner 08ef5c35 (Haiku 5.5) | done, ready to merge | – | ddf3e0f6: all RC 0 except coverage 2 (known ratchet booleans 20→22, boolean_forms 0→10 only) and pre-review 2 (untracked prove-flow.txt left by flow; rerun by orchestrator after trash: 0); cold prove 1558 s; prove-diff NEW 0 in all 7 crates, summaries reached; VPS ci-local-fast 0 (2011 s); /home/heziode/utf8u1-gate/*.rc |
