@@ -564,6 +564,7 @@ is
       No_Defs : constant Leveled_Option_Def_Array (1 .. 0) :=
         [others => (Def => (Character_Type'Val (0), False), Level => 0, Inherited => True)];
    begin
+      pragma Assert (Levels'Length = Natural (Aclida.Containers.String_Vectors.Length (Args)));
       return Tokenize_Args_Leveled (Args, No_Defs, Levels);
    end Tokenize_Args;
 
@@ -581,6 +582,7 @@ is
       for I in Option_Defs'Range loop
          Leveled (I) := (Def => Option_Defs (I), Level => 0, Inherited => True);
       end loop;
+      pragma Assert (Levels'Length = Natural (Aclida.Containers.String_Vectors.Length (Args)));
       return Tokenize_Args_Leveled (Args, Leveled, Levels);
    end Tokenize_Args_With_Options;
 
