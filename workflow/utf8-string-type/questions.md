@@ -416,3 +416,40 @@ Amendment to the float ruling — 2026-12-03 — parent fc402795: baseline chang
 even wording-only swaps. The swap is NOT applied; it is put to the human in the U2 ready-to-merge report (the
 remaining NEW line(s) of `gmake prove-diff CRATE=common` next to their FIXED twins). Until then the common prove-diff
 reports the twin as NEW.
+
+## Q-U2-5 — 2026-12-03 — U2 review round 1 (U2-R1-001): what does ingress do with an OS or environment value longer than MAX_INPUT_LENGTH?
+
+Context. `Aclida.CLI.Commands.Root_Command.Run` (OS argv, libs/cli/src/aclida-cli-commands-root_command.adb:9267) passes each
+`OS_Args.Argument (I)` through `Aclida.CLI.Text_Seam.To_UTF_8_Text`, whose precondition is
+`Length (Item) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH` (715,827,882 octets). The completion cursor reads
+`String_Types.Environment.Get_Env (Cword_Name)` through the same seam (root_command.adb:9815). Neither call site has a length
+check, and the public `Run` has no precondition (root_command.ads), so the precondition is not established there: with
+assertions enabled (-gnata, both profiles) an oversized value raises a precondition failure. root_command.adb is not
+SPARK-analysed (no `SPARK_Mode`; it is absent from the proof log), so the proof does not see the gap; the runtime check does.
+
+What is specified. The U0 design (workflow/utf8-string-type/u0-design.md, row "Seams", line 40): a seam whose length is not
+bounded by its own precondition "tests `Value'Length <= MAX_INPUT_LENGTH` once and reports a validation failure above it (a
+length limit, not an encoding rejection)". U0 implements that at the value seams
+(libs/cli/src/aclida-cli-arguments.adb:331, aclida-cli-types-constrained-strings.adb:1459): `Outcome :=
+Validation_Failure (To_String_Type ("argument value exceeds the length limit"))`. No U0 text specifies the behaviour at `Run`
+(there is no argument and no validation outcome yet when the OS value is read), nor for the completion cursor. The cursor rule
+exists: "An unparsable or negative value keeps the default cursor (ADR-0041: a rejected value is a result)".
+Linux limits one argv or environment string to MAX_ARG_STRLEN = 131,072 octets (u0-design.md, row "Seams"), so the case is
+unreachable on Linux; other platforms are not analysed.
+
+Options.
+  (a) At `Run`: a value longer than MAX_INPUT_LENGTH rejects the run before parsing, with the usage exit code and the message
+      "argument value exceeds the length limit" (the U0 text) on the diagnostic channel. At the cursor: an oversized value keeps
+      the default cursor, as an unparsable one does. Consequence: a new documented exit path in `Run`; no change to the public
+      signature; a test per path; the cost is small. Reversible.
+  (b) As (a), but a dedicated ingress diagnostic code (for example `argument-too-long`) in the catalogue of codes, instead of
+      the reused usage exit code. Consequence: a new code to document and translate; reversible.
+  (c) Make the OS boundary the producer of a bound: state the platform cap (131,072 octets, MAX_ARG_STRLEN) as the precondition
+      of `Run`'s OS path and check it once at `OS_Args.Argument` with (a)'s behaviour. Consequence: platform-specific contract;
+      the proof still needs the check; reversible.
+
+Effect of no answer. The code keeps the runtime precondition failure for an OS or environment value longer than
+MAX_INPUT_LENGTH (unreachable on Linux, reachable elsewhere). The seam comment is corrected to say so, and the finding stays
+open. No test of the oversized path is added (there is no specified result to assert).
+
+Recommendation: (a). It reuses the U0 text and the ADR-0041 rule for the cursor, and adds no new code.
