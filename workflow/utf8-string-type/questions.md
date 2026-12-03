@@ -460,3 +460,10 @@ MAX_INPUT_LENGTH, with the U0 message "argument value exceeds the length limit")
 rejected before parsing, with the usage exit code and that message on the diagnostic channel. The completion cursor
 applies ADR-0041: an oversized value keeps the default cursor, as an unparsable one does. No new diagnostic code, no
 public signature change. Each path gets a test (via a small decision helper when a real oversized value is infeasible).
+
+Orchestrator ruling on the A-U2-5 implementation — 2026-12-03: `Aclida.CLI.Ingress.Argv_Limit =
+Aclida.Conversion.MAX_INPUT_LENGTH / 3` (a few octets below `Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH`) is accepted:
+it is the composed bound (an ingress value of Argv_Limit octets becomes at most 3 x Argv_Limit octets after U+FFFD
+substitution, which every Conversion entry point accepts), not an arbitrary cap. The glue of Run (OS argv) and of the
+completion cursor is covered by build only (the OS argv and environment cannot be injected); the decision, the
+rejection emission and the cursor outcome are tested with a small limit.
