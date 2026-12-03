@@ -87,9 +87,10 @@ A complete program is in `libs/cli/examples/command-shortcuts`; the showcase
 
 ## Limits to know
 
-- Each token of an expansion is at most `Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH`
-  octets (715,827,882). `Shr.Append` has this precondition, so a token that is
-  too long is rejected by the contract when it is built, not when the command runs.
+- Each token of an expansion must be at most `Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH`
+  octets (715,827,882). `Shr.Append` states this as a precondition, a contract the
+  code that builds a token vector must satisfy (and can prove); `Append` does not
+  check it at run time. Literal tokens, as in the examples above, satisfy it trivially.
 - Only the first word after the program name is a candidate. In
   `showcase_app --verbose cg database.url` the word `cg` is not expanded and the
   usual "unknown command" diagnostic is shown.

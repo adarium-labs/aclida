@@ -31,21 +31,24 @@
 --    - Root_Command.Run, the OS argv: Aclida.CLI.Ingress.First_Oversized over
 --      the lengths of the arguments, with Argv_Limit; an oversized argument
 --      rejects the run before parsing (Aclida.CLI.Ingress_Rejection).
---    - Root_Command.Run, the completion cursor (ACLIDA_COMP_CWORD):
---      Aclida.CLI.Ingress.Cursor_Value, with Argv_Limit; an oversized value
---      keeps the default cursor (ADR-0041).
+--    - Aclida.CLI.Ingress.Cursor_Value, the completion cursor
+--      (ACLIDA_COMP_CWORD): it tests Length_OK with its Limit first; an
+--      oversized value keeps the default cursor (ADR-0041).
 --    - Root_Command (the shortcut rewrite): the tokens of a command shortcut
 --      are stored only by Aclida.CLI.Shortcuts.Append, whose precondition is
 --      Length (Token) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH; a token is
 --      so bounded whenever it is rewritten.
---    - the typed value seams (floats, fixed_point, integers, modular): each
+--    - the typed value seams (floats, fixed_point: Add_Value_From_String and
+--      its siblings; integers, modular: Try_Value, called only by them): each
 --      checks Aclida.CLI.Ingress.Length_OK with Argv_Limit before the conversion
 --      and reports the U0 validation failure above it.
---    - the generic value seam Arguments.Add_Value_From_String
---      (aclida-cli-arguments.adb) and the constrained strings
---      (aclida-cli-types-constrained-strings.adb) test
---      Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH once and report the U0
---      validation failure (U0).
+--    - Text_Seam.Make_Error (Message : String_Type): its own precondition is
+--      Length (Message) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, which its
+--      callers prove.
+--  The generic value seam Arguments.Add_Value_From_String and the constrained
+--  strings do not call To_UTF_8_Text: they test the length of To_UTF_8 (Value)
+--  against Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH and report the U0
+--  validation failure.
 --  Argv_Limit is at most Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, so the
 --  bound holds for every caller.
 
