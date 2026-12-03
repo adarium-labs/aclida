@@ -467,3 +467,22 @@ it is the composed bound (an ingress value of Argv_Limit octets becomes at most 
 substitution, which every Conversion entry point accepts), not an arbitrary cap. The glue of Run (OS argv) and of the
 completion cursor is covered by build only (the OS argv and environment cannot be injected); the decision, the
 rejection emission and the cursor outcome are tested with a small limit.
+
+## Human answers to the U2 questions — 2026-12-03 — human ("je valide tes propositions"), relayed by parent fc402795
+
+A-U2-Q1 (Q-U2-2) — option A CONFIRMED: per-entry-point length preconditions callers prove (MAX_INPUT_LENGTH =
+Natural'Last − MAX_FRAME_LENGTH; shortcut Append precondition; etc.). A-U2-4 and A-U2-5 accepted as they stand.
+
+A-U2-Q2 (Q-U2-3) — option A: both explicit-argv `Run` overloads take a vector of NATIVE BYTES (no UTF-8 predicate)
+instead of String_Vectors; text derived through the same ingress code as the process path; restore the original
+raw-byte assertions (e.g. C3 28 → text "�(", raw C3 28); update every caller (tests, examples,
+docs/guide/reference/api-command.md, CHANGELOG). Public signature change approved. Implemented in U2, then a delta
+Terra review and a new full closing gate + ci-local-fast on the final commit.
+
+A-U2-Q3 (U2-R3-001, the very long malformed message) — option A CONFIRMED with the fixed text as worded
+("Original diagnostic omitted: malformed UTF-8 in a message above the conversion limit.").
+
+A-U2-baseline — the human approves the wording-only swap in tools/proof_baseline/common.txt via
+`gmake prove-baseline-update`, on the condition that the committed baseline diff shows ONLY that swap (+ removed
+entries if any); the exact diff goes into the ready-to-merge report. (Supersedes the hold of the "Amendment to the
+float ruling" above.)
