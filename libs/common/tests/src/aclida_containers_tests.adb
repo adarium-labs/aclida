@@ -60,6 +60,7 @@ package body Aclida_Containers_Tests is
    end Register_Tests;
 
    procedure Test_Empty_Vector_And_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_39_nfr_backlog.13 (empty vector, index bounds of String_Vectors)
       pragma Unreferenced (T);
       Empty : constant Str_Vectors.Vector := Str_Vectors.Empty_Vector (5);
       V     : Str_Vectors.Vector (Capacity => 5);
@@ -75,6 +76,7 @@ package body Aclida_Containers_Tests is
    end Test_Empty_Vector_And_Bounds;
 
    procedure Test_Replace_Element (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_39_nfr_backlog.13 (Replace_Element of String_Vectors)
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 3);
    begin
