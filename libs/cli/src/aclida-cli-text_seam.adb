@@ -31,9 +31,22 @@ is
       return Aclida.Errors.Make_Error (Message);
    end Make_Error;
 
+   function Message_Text (Octets : String; Limit : Natural) return Aclida.UTF_8.UTF_8_String is
+   begin
+      if Octets'Length <= Limit then
+         return Aclida.UTF_8.Substitution.To_Well_Formed (Octets);
+      elsif Aclida.UTF_8.Is_Well_Formed (Octets) then
+         return Octets;
+      else
+         return OVERSIZED_MALFORMED_MESSAGE;
+      end if;
+   end Message_Text;
+
    function Make_Error (Message : String_Type) return Aclida.Errors.String_Error is
    begin
-      return Aclida.Errors.Make_Error (To_UTF_8_Text (Message));
+      return
+        Aclida.Errors.Make_Error
+          (Message_Text (Ada.Strings.Unbounded.To_String (Message), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
    end Make_Error;
 
 end Aclida.CLI.Text_Seam;

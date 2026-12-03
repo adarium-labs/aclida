@@ -10,8 +10,10 @@ with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with Aclida.CLI.Ingress;
 with Aclida.CLI.Ingress_Rejection;
+with Aclida.CLI.Text_Seam;
 with Aclida.Conversion;
 with Aclida.Defaults;
+with Aclida.Errors;
 with Aclida.Terminal;
 with String_Types;     use String_Types;
 
@@ -29,6 +31,9 @@ package body Aclida.CLI.Ingress_Tests is
    function Same (N : Natural) return Natural
    is (N);
 
+   function Same_Text (S : String) return String
+   is (S);
+
    type Ingress_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
    overriding
@@ -41,6 +46,8 @@ package body Aclida.CLI.Ingress_Tests is
    procedure Test_First_Oversized_Small_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Reject_Message_And_Code (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Cursor_Small_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Message_Text_Three_Cases (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Make_Error_Production_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Ingress_Test_Case) return AUnit.Message_String is
@@ -56,6 +63,10 @@ package body Aclida.CLI.Ingress_Tests is
       Register_Routine (T, Test_First_Oversized_Small_Limit'Access, "Test First_Oversized with a limit of 9");
       Register_Routine (T, Test_Reject_Message_And_Code'Access, "Test the rejection: U0 message and usage exit code");
       Register_Routine (T, Test_Cursor_Small_Limit'Access, "Test the cursor outcome with a limit of 9");
+      Register_Routine
+        (T, Test_Message_Text_Three_Cases'Access, "Test Message_Text: replaced, kept, fixed text (limit 4)");
+      Register_Routine
+        (T, Test_Make_Error_Production_Limit'Access, "Test Make_Error at the production limit (exact messages)");
    end Register_Tests;
 
    --  The bound of the ingress: a value of Argv_Limit octets is accepted, one octet
@@ -134,6 +145,46 @@ package body Aclida.CLI.Ingress_Tests is
          = 123456789,
          "9 octets against 9 parse: 123456789");
    end Test_Cursor_Small_Limit;
+
+   --  The three cases of a message text, at a limit of 4 octets (no large allocation).
+   procedure Test_Message_Text_Three_Cases (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.1 (a message above the conversion limit, A-U2-5)
+      pragma Unreferenced (T);
+      package Seam renames Aclida.CLI.Text_Seam;
+      Limit_Four : constant Natural := Same (4);
+      Bad_Byte   : constant Character := Character'Val (16#FF#);
+      Replacement : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#);
+   begin
+      Assert
+        (Seam.Message_Text ("ab" & Bad_Byte & "d", Limit_Four) = "ab" & Replacement & "d",
+         "within the limit, an ill-formed octet is replaced by U+FFFD");
+      Assert (Seam.Message_Text ("abcd", Limit_Four) = "abcd", "within the limit, a well-formed text is unchanged");
+      Assert
+        (Seam.Message_Text ("abcde", Limit_Four) = "abcde", "above the limit and well formed: the octets, exactly");
+      Assert
+        (Seam.Message_Text ("ab" & Bad_Byte & "de", Limit_Four) = Seam.OVERSIZED_MALFORMED_MESSAGE,
+         "above the limit and ill formed: the fixed text");
+      Assert
+        (Seam.OVERSIZED_MALFORMED_MESSAGE
+         = Same_Text ("Original diagnostic omitted: malformed UTF-8 in a message above the conversion limit."),
+         "the fixed text, exactly");
+   end Test_Message_Text_Three_Cases;
+
+   --  Make_Error (String_Type) with the production limit: a short message, well formed or not.
+   procedure Test_Make_Error_Production_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.1 (a message above the conversion limit, A-U2-5)
+      pragma Unreferenced (T);
+      package Seam renames Aclida.CLI.Text_Seam;
+      Bad_Byte : constant Character := Character'Val (16#FF#);
+   begin
+      Assert
+        (Aclida.Errors.Get_Message (Seam.Make_Error (To_String_Type ("bad value"))) = "bad value",
+         "a short well-formed message is kept");
+      Assert
+        (Aclida.Errors.Get_Message (Seam.Make_Error (To_String_Type ("x" & Bad_Byte)))
+         = "x" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#),
+         "a short ill-formed message gets U+FFFD");
+   end Test_Make_Error_Production_Limit;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       use AUnit.Test_Suites;
