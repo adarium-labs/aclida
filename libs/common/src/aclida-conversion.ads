@@ -72,6 +72,13 @@ package Aclida.Conversion
   with SPARK_Mode
 is
 
+   --  The longest text a conversion reads (the precondition of every entry point
+   --  that takes UTF_8_String). A failure text is a fixed prefix of at most 128
+   --  octets, the caller's text, and a suffix of at most 128 octets (Framed in
+   --  the body), so a failure text of at most MAX_INPUT_LENGTH + 256 octets fits
+   --  in Natural. A caller proves the bound, or tests it first.
+   MAX_INPUT_LENGTH : constant Natural := Natural'Last / 4;
+
    ---------------------------------------------------------------------------
    --  Result Type Instantiations
    ---------------------------------------------------------------------------
@@ -107,20 +114,23 @@ is
    --  based literals with an optional exponent, a leading sign,
    --  underscores) and ignores leading and trailing spaces, as T'Value
    --  does.  @relation(FUNC-VAL-016)
-   function To_Integer (Source : UTF_8_String) return Integer_Results.Result;
+   function To_Integer (Source : UTF_8_String) return Integer_Results.Result
+   with Pre => Source'Length <= MAX_INPUT_LENGTH;
 
    --  Converts a UTF-8 text (UTF_8_String) to Standard.Long_Integer
    --  Returns Success with the value or Failure with error message.
    --  Accepts the same integer forms and ignores surrounding spaces like
    --  To_Integer.  @relation(FUNC-VAL-016)
-   function To_Long_Integer (Source : UTF_8_String) return Long_Integer_Results.Result;
+   function To_Long_Integer (Source : UTF_8_String) return Long_Integer_Results.Result
+   with Pre => Source'Length <= MAX_INPUT_LENGTH;
 
    --  Converts a UTF-8 text (UTF_8_String) to Standard.Long_Long_Integer
    --  Returns Success with the value or Failure with error message
    --  Accepts the same integer forms and ignores surrounding spaces like
    --  To_Integer.
    --  Note: SPARK proofs are partial for this type
-   function To_Long_Long_Integer (Source : UTF_8_String) return Long_Long_Integer_Results.Result;
+   function To_Long_Long_Integer (Source : UTF_8_String) return Long_Long_Integer_Results.Result
+   with Pre => Source'Length <= MAX_INPUT_LENGTH;
 
    ---------------------------------------------------------------------------
    --  Floating-Point Conversion Functions
@@ -133,14 +143,16 @@ is
    --  Supports: decimal digits, decimal point, exponent (e/E), signs
    --  Ignores leading and trailing spaces, as T'Value does
    --  Note: SPARK proofs are partial for floating-point
-   function To_Float (Source : UTF_8_String) return Float_Results.Result;
+   function To_Float (Source : UTF_8_String) return Float_Results.Result
+   with Pre => Source'Length <= MAX_INPUT_LENGTH;
 
    --  Converts a UTF-8 text (UTF_8_String) to Standard.Long_Float
    --  Returns Success with the value rounded to nearest, or Failure when
    --  Source is not a number or lies outside Long_Float'First ..
    --  Long_Float'Last.  Ignores leading and trailing spaces, as T'Value does
    --  Note: SPARK proofs are partial for floating-point
-   function To_Long_Float (Source : UTF_8_String) return Long_Float_Results.Result;
+   function To_Long_Float (Source : UTF_8_String) return Long_Float_Results.Result
+   with Pre => Source'Length <= MAX_INPUT_LENGTH;
 
    --  Exact rational entry points. Round to nearest, ties to even, with
    --  the same target-range contract as the corresponding string overload.
@@ -167,7 +179,8 @@ is
       package Signed_Results is new
         Aclida.Results (Success_Type => Integer_Type, Error_Type => Aclida.Errors.String_Error);
 
-      function To_Signed (Source : UTF_8_String) return Signed_Results.Result;
+      function To_Signed (Source : UTF_8_String) return Signed_Results.Result
+      with Pre => Source'Length <= MAX_INPUT_LENGTH;
 
    end Signed_Conversion;
 
@@ -182,7 +195,8 @@ is
       package Modular_Results is new
         Aclida.Results (Success_Type => Modular_Type, Error_Type => Aclida.Errors.String_Error);
 
-      function To_Modular (Source : UTF_8_String) return Modular_Results.Result;
+      function To_Modular (Source : UTF_8_String) return Modular_Results.Result
+      with Pre => Source'Length <= MAX_INPUT_LENGTH;
 
    end Modular_Conversion;
 
@@ -208,7 +222,8 @@ is
       --  literal beyond Long_Float'Range yields the fixed-point range
       --  failure (or succeeds for an in-range wide fixed type).
       --  Ignores leading and trailing spaces, as T'Value does
-      function To_Fixed (Source : UTF_8_String) return Fixed_Results.Result;
+      function To_Fixed (Source : UTF_8_String) return Fixed_Results.Result
+      with Pre => Source'Length <= MAX_INPUT_LENGTH;
 
    end Fixed_Point_Conversion;
 

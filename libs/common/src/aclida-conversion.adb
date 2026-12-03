@@ -779,11 +779,19 @@ is
    --  (Aclida.UTF_8.Lemma_Concatenation), stated before the constants that
    --  carry the predicate are elaborated.
    function Framed (Prefix : UTF_8_String; Source : UTF_8_String; Suffix : UTF_8_String) return UTF_8_String
-   with Global => null, Pre => Prefix'First = 1 and then Source'Length <= Natural'Last - Prefix'Length - Suffix'Length
+   with
+     Global => null,
+     Pre    =>
+       Prefix'First = 1
+       and then Prefix'Length <= 128
+       and then Suffix'Length <= 128
+       and then Source'Length <= MAX_INPUT_LENGTH
    is
    begin
       Aclida.UTF_8.Lemma_Concatenation (Prefix, Source);
       declare
+         --  The lemma bound (Right'Length <= Positive'Last - Left'Last) is
+         --  Suffix'Length <= 128 against Head'Length <= 128 + MAX_INPUT_LENGTH.
          Head : constant UTF_8_String := Prefix & Source;
       begin
          Aclida.UTF_8.Lemma_Concatenation (Head, Suffix);
@@ -801,13 +809,16 @@ is
          when Fixed_Too_Precise      => "Value too precise to convert exactly to fixed-point: '",
          when Float_Range            => "Value out of Float range: '",
          when Long_Float_Range       => "Value out of Long_Float range: '",
-         when Fixed_Range            => "Value out of fixed-point range: '");
+         when Fixed_Range            => "Value out of fixed-point range: '")
+   with Post => Failure_Prefix'Result'Length <= 128;
 
    function Failure_Message (Kind : Failure_Kind; Source : UTF_8_String) return UTF_8_String
-   is (Framed (Failure_Prefix (Kind), Source, "'"));
+   is (Framed (Failure_Prefix (Kind), Source, "'"))
+   with Pre => Source'Length <= MAX_INPUT_LENGTH;
 
    function Integer_Failure_Message (Source : UTF_8_String; Status : Integer_Parse_Status) return UTF_8_String
-   is (Failure_Message ((if Status = Invalid_Format then Invalid_Integer else Integer_Range), Source));
+   is (Failure_Message ((if Status = Invalid_Format then Invalid_Integer else Integer_Range), Source))
+   with Pre => Source'Length <= MAX_INPUT_LENGTH;
 
    function To_Integer (Source : UTF_8_String) return Integer_Results.Result is
       package Conversions is new Big_Integers.Signed_Conversions (Integer);
@@ -911,7 +922,8 @@ is
                   when Float_Target      => Float_Range,
                   when Long_Float_Target => Long_Float_Range,
                   when Fixed_Target      => Fixed_Range)),
-          Source));
+          Source))
+   with Pre => Source'Length <= MAX_INPUT_LENGTH;
 
    ---------------------------------------------------------------------------
    --  Floating-Point Conversion Functions

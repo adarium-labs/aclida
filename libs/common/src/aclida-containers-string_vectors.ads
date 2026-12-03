@@ -47,6 +47,8 @@ is
    function Empty_Vector (Capacity : Capacity_Range) return Vector
    with Global => null;
 
+   --  The number of texts; completed in the private part with the
+   --  expression of the formal vector, so that proof sees its length.
    function Length (Container : Vector) return Capacity_Range
    with Global => null;
 
@@ -100,5 +102,8 @@ private
    type Vector (Capacity : Capacity_Range) is record
       Items : Vectors.Vector (Capacity);
    end record;
+
+   function Length (Container : Vector) return Capacity_Range
+   is (Capacity_Range (Vectors.Length (Container.Items)));
 
 end Aclida.Containers.String_Vectors;

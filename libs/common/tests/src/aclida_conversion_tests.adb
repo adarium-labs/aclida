@@ -269,6 +269,7 @@ package body Aclida_Conversion_Tests is
 
    procedure Test_Error_Message_Content (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Non_ASCII_Error_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Max_Input_Length (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Success_Predicates (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Results_Integration_Test_Case) return AUnit.Message_String is
@@ -281,6 +282,7 @@ package body Aclida_Conversion_Tests is
    begin
       Register_Routine (T, Test_Error_Message_Content'Access, "Test Error Message Content");
       Register_Routine (T, Test_Non_ASCII_Error_Text'Access, "Test non-ASCII error text");
+      Register_Routine (T, Test_Max_Input_Length'Access, "Test MAX_INPUT_LENGTH");
       Register_Routine (T, Test_Success_Predicates'Access, "Test Success Predicates");
    end Register_Tests;
 
@@ -297,6 +299,24 @@ package body Aclida_Conversion_Tests is
 
    --  The input text is kept whole in the message: "é" is two octets and the
    --  message carries the same octets, quoted.
+   --  The length bound of the entry points is the value documented in the spec:
+   --  Natural'Last / 4 octets. A text at the bound is not built in memory here
+   --  (512 MiB); the constant is tested instead, with the frame arithmetic of
+   --  a failure text at the bound.
+   function Same (N : Natural) return Natural
+   is (N);
+
+   procedure Test_Max_Input_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_39_nfr_backlog.13 (length bound of the conversion entry points)
+      pragma Unreferenced (T);
+      Bound : constant Natural := Same (Aclida.Conversion.MAX_INPUT_LENGTH);
+   begin
+      Assert (Bound = Same (Natural'Last / 4), "MAX_INPUT_LENGTH is Natural'Last / 4");
+      Assert
+        (Same (Bound) <= Same (Natural'Last) - 2 * 128,
+         "a failure text at the bound fits in Natural (prefix and suffix of 128 octets)");
+   end Test_Max_Input_Length;
+
    procedure Test_Non_ASCII_Error_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: backlog llr_39_nfr_backlog.13 (non-ASCII input quoted in a Conversion failure message)
       pragma Unreferenced (T);

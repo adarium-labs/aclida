@@ -14,11 +14,6 @@ is
       return (Capacity => Capacity, Items => Vectors.Empty_Vector (Vectors.Capacity_Range (Capacity)));
    end Empty_Vector;
 
-   function Length (Container : Vector) return Capacity_Range is
-   begin
-      return Capacity_Range (Vectors.Length (Container.Items));
-   end Length;
-
    function Capacity (Container : Vector) return Capacity_Range is
    begin
       return Container.Capacity;
