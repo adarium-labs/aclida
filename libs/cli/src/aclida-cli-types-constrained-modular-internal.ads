@@ -27,32 +27,27 @@
 with String_Types; use String_Types;
 
 generic
-package Aclida.CLI.Types.Constrained.Modular.Internal
-  with SPARK_Mode => Off
-is
+package Aclida.CLI.Types.Constrained.Modular.Internal with SPARK_Mode => Off is
 
    --  Argument form: Limit is the longest accepted value, in octets.
    procedure Add_Value_From_String
      (Arg     : in out Modular_Argument;
       Value   : String_Type;
       Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   ;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
    --  Option form.
    procedure Add_Value_From_String
      (Arg     : in out Modular_Option;
       Value   : String_Type;
       Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   ;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
    --  Environment-variable form.
    procedure Add_Value_From_String
      (Arg     : in out Modular_Environment_Variable;
       Value   : String_Type;
       Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   ;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
 end Aclida.CLI.Types.Constrained.Modular.Internal;

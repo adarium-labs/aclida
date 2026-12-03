@@ -11,17 +11,13 @@ package body Aclida.CLI.Types.Constrained.Floats.Internal is
      (Arg     : in out Float_Argument;
       Value   : String_Type;
       Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Aclida.CLI.Types.Constrained.Floats.Add_Value_From_String (Arg, Value, Limit, Outcome);
    end Add_Value_From_String;
 
    procedure Add_Value_From_String
-     (Arg     : in out Float_Option;
-      Value   : String_Type;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
+     (Arg : in out Float_Option; Value : String_Type; Limit : Natural; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
    begin
       Aclida.CLI.Types.Constrained.Floats.Add_Value_From_String (Arg, Value, Limit, Outcome);
@@ -31,8 +27,7 @@ package body Aclida.CLI.Types.Constrained.Floats.Internal is
      (Arg     : in out Float_Environment_Variable;
       Value   : String_Type;
       Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Aclida.CLI.Types.Constrained.Floats.Add_Value_From_String (Arg, Value, Limit, Outcome);
    end Add_Value_From_String;

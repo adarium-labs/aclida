@@ -11,8 +11,7 @@ package body Aclida.CLI.Types.Constrained.Integers.Internal is
      (Arg     : in out Integer_Argument;
       Value   : String_Type;
       Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Aclida.CLI.Types.Constrained.Integers.Add_Value_From_String (Arg, Value, Limit, Outcome);
    end Add_Value_From_String;
@@ -21,8 +20,7 @@ package body Aclida.CLI.Types.Constrained.Integers.Internal is
      (Arg     : in out Integer_Option;
       Value   : String_Type;
       Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Aclida.CLI.Types.Constrained.Integers.Add_Value_From_String (Arg, Value, Limit, Outcome);
    end Add_Value_From_String;
@@ -31,8 +29,7 @@ package body Aclida.CLI.Types.Constrained.Integers.Internal is
      (Arg     : in out Integer_Environment_Variable;
       Value   : String_Type;
       Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Aclida.CLI.Types.Constrained.Integers.Add_Value_From_String (Arg, Value, Limit, Outcome);
    end Add_Value_From_String;
