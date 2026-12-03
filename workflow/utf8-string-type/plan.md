@@ -59,4 +59,10 @@ campaign); T2 decoder/table proof; T3 common API off anystrings (String_Vectors,
 | U2-T2 | Validator SPARK On + proofs (validation, case_mapping 5 unproved) + offset LLR clause | coder 2450acdf (Haiku 5.5) | done | 0 | 557eb084..051ba72b; 0 unproved on the 4 units; llr_39_nfr_backlog.14 |
 | U2-T3 | common API off anystrings + callers; T3b/T3c length contracts (Q-U2-2 option A hypothesis, A-U2-4) | coder ca7fb15b (Haiku 5.5) | done except Q-U2-3 (human) and 1 float status twin (human baseline OK) | 0 | ..92307ff0; cli NEW 0, common NEW 1 (twin); Conversion.MAX_INPUT_LENGTH = Natural'Last - 63 | bc2687de..ddba4982; test 0, e2e 0, reqs 0, pre-review 0; advisor Astra 21f70f8f |
 | U2-T4 | Terra review | r1 f3c335b7 DNS (U2-R1-001 ingress bound, A-U2-5); r2 007a58eb DNS (2 doc claims) → escalation Sonnet e83d638e; r3 5b718dd2 DNS (U2-R3-001 Make_Error bound; Q3 to human, option A hypothesis); r4 3df41953 SHIPS | done | 3 | rebased on main c03bda04 |
-| U2-T5 | Closing gate local + ci-local-fast VPS | runner (Haiku 5.5) | in flight | – | – |
+| U2-T5 | Closing gate local + ci-local-fast VPS | runner cbe81e50 (Haiku 5.5) r1 | aborted (superseded by A-U2-Q2) | – | partial findings → T7 |
+| U2-T6 | A-U2-Q2 explicit-argv Run on native bytes | coder 306449e9 (Sonnet 5.5) | done | 0 | 16324911..104e7f27 |
+| U2-T7a | Framed proof under style switches | coder adc971ec (Sonnet 5.5) | done | 0 | 46c5db90 |
+| U2-T7b | baselines swap + coverage regressions + README check | coder ec86db82 (Haiku 5.5) | done (12 public overloads not approved → T8) | 0 | 46c5db90..c24b7553 |
+| U2-T8 | private Limit seam (public API = 46c5db90) + UTF-8 units coverage | coder 8649e7e4 (Haiku 5.5), session 6 | done | 0 | 401db054..9d27c4ba; check-coverage residual booleans 22, boolean_forms 10, validation.adb 2 (dead guard :121-124, human) |
+| U2-T9 | delta Terra review 14fd1aa3..HEAD | reviewer (Terra) | todo | review task refusals 3 (Sonnet 1) | – |
+| U2-T10 | closing gate r2 (driver utf8u2-gate2) + ci-local-fast VPS | runner (Haiku 5.5) | todo | – | – |
