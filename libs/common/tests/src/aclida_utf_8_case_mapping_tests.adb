@@ -467,9 +467,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
       Assert
         (SC.Full_Map ([1 => WWC (16#130#)], False) = [WWC (16#69#), WWC (16#307#)],
          "U+0130 full lower map is i followed by the combining dot");
-      Assert
-        (SC.Full_Map ([1 => WWC (16#DF#)], True) = [WWC (16#53#), WWC (16#53#)],
-         "sharp s full upper map is SS");
+      Assert (SC.Full_Map ([1 => WWC (16#DF#)], True) = [WWC (16#53#), WWC (16#53#)], "sharp s full upper map is SS");
       Assert (SC.Full_Map ("", False) = "", "empty run maps to the empty string");
       Assert (SC.Full_Map ([1 => WWC (16#D800#)], False) = [1 => WWC (16#D800#)], "surrogate is copied");
       Assert
