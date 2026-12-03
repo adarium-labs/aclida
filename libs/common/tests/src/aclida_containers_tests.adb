@@ -17,6 +17,7 @@ package body Aclida_Containers_Tests is
 
    use AUnit.Test_Cases.Registration;
    use type Str_Vectors.Capacity_Range;
+   use type Str_Vectors.Vector;
 
    ---------------------------------------------------------------------------
    --  Test Case: String Vector Operations
@@ -35,6 +36,9 @@ package body Aclida_Containers_Tests is
    procedure Test_Get_String (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_String_Clear (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Non_ASCII_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Empty_Vector_And_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Replace_Element (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Vector_Equality (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : String_Vector_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -50,7 +54,55 @@ package body Aclida_Containers_Tests is
       Register_Routine (T, Test_Get_String'Access, "Test Get_String");
       Register_Routine (T, Test_String_Clear'Access, "Test Clear");
       Register_Routine (T, Test_Non_ASCII_Round_Trip'Access, "Test non-ASCII round trip");
+      Register_Routine (T, Test_Empty_Vector_And_Bounds'Access, "Test Empty_Vector and index bounds");
+      Register_Routine (T, Test_Replace_Element'Access, "Test Replace_Element");
+      Register_Routine (T, Test_Vector_Equality'Access, "Test vector equality");
    end Register_Tests;
+
+   procedure Test_Empty_Vector_And_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Empty : constant Str_Vectors.Vector := Str_Vectors.Empty_Vector (5);
+      V     : Str_Vectors.Vector (Capacity => 5);
+   begin
+      Assert (Str_Vectors.Capacity (Empty) = 5, "Empty_Vector keeps the capacity");
+      Assert (Str_Vectors.Length (Empty) = 0, "Empty_Vector has no text");
+      Assert (Str_Vectors.Last_Index (Empty) = Str_Vectors.No_Index, "Last_Index of an empty vector is No_Index");
+
+      Str_Vectors.Append (V, "a");
+      Str_Vectors.Append (V, "b");
+      Assert (Str_Vectors.First_Index (V) = 1, "First_Index is 1");
+      Assert (Str_Vectors.Last_Index (V) = 2, "Last_Index is the length");
+   end Test_Empty_Vector_And_Bounds;
+
+   procedure Test_Replace_Element (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : Str_Vectors.Vector (Capacity => 3);
+   begin
+      Str_Vectors.Append (V, "one");
+      Str_Vectors.Append (V, "two");
+      Str_Vectors.Append (V, "three");
+      Str_Vectors.Replace_Element (V, 2, "2");
+      Assert (Str_Vectors.Element (V, 2) = "2", "the replaced text is stored");
+      Assert (Str_Vectors.Element (V, 1) = "one", "the first text is untouched");
+      Assert (Str_Vectors.Element (V, 3) = "three", "the last text is untouched");
+      Assert (Str_Vectors.Length (V) = 3, "replacing keeps the length");
+   end Test_Replace_Element;
+
+   --  Equality compares the stored octets of every text, so two vectors with
+   --  the same texts are equal and one differing text makes them unequal.
+   procedure Test_Vector_Equality (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_39_nfr_backlog.13 (equality of stored texts in String_Vectors)
+      pragma Unreferenced (T);
+      Left  : Str_Vectors.Vector (Capacity => 2);
+      Right : Str_Vectors.Vector (Capacity => 2);
+      Other : Str_Vectors.Vector (Capacity => 2);
+   begin
+      Str_Vectors.Append (Left, "é");
+      Str_Vectors.Append (Right, "é");
+      Str_Vectors.Append (Other, "e");
+      Assert (Left = Right, "vectors with the same stored octets are equal");
+      Assert (not (Left = Other), "a differing text makes the vectors unequal");
+   end Test_Vector_Equality;
 
    --  "é" is two octets and "→" three: the stored octets come back unchanged,
    --  and the length is the octet count, not the code-point count.
