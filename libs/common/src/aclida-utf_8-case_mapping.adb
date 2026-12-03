@@ -84,26 +84,35 @@ is
       return (Code_Point => Code_Point, Step => Step);
    end Decode;
 
+   --  Number of sequences of Run, which is not empty.
+   function Sequence_Count (Run : String) return Positive
+   with
+     Global => null,
+     Pre    => Run'Length > 0,
+     Post   => Sequence_Count'Result <= Run'Length;
+
+   function Sequence_Count (Run : String) return Positive is
+      Count : Positive := 1;
+      Start : Positive := Run'First;
+   begin
+      loop
+         pragma Loop_Invariant (Start in Run'Range);
+         pragma Loop_Variant (Increases => Start);
+         exit when Start + (Decode (Run, Start).Step - 1) = Run'Last;
+         Start := Start + Decode (Run, Start).Step;
+         Count := Count + 1;
+      end loop;
+      return Count;
+   end Sequence_Count;
+
    function Decode_Run (Run : String) return Wide_Wide_String is
-      Count : Natural := 0;
    begin
       if Run'Length = 0 then
          return "";
       end if;
       declare
-         Start : Positive := Run'First;
-      begin
-         loop
-            pragma Loop_Invariant (Start in Run'Range);
-            pragma Loop_Invariant (Count < Run'Length);
-            pragma Loop_Variant (Increases => Start);
-            Count := Count + 1;
-            exit when Start + (Decode (Run, Start).Step - 1) = Run'Last;
-            Start := Start + Decode (Run, Start).Step;
-         end loop;
-      end;
-      declare
-         Result : Wide_Wide_String (1 .. Count);
+         Count  : constant Positive := Sequence_Count (Run);
+         Result : Wide_Wide_String (1 .. Count) := [others => Wide_Wide_Character'First];
          Pos    : Natural := 0;
          Start  : Positive := Run'First;
          D      : Decoded;
