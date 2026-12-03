@@ -120,10 +120,7 @@ procedure Conversion_Seam_Gates is
    --  converts the value once.  Returns the conversions, the code points and
    --  the fields kept.
    procedure Split_Probe
-     (Count       : Positive;
-      Conversions : out Long_Long_Integer;
-      Points      : out Long_Long_Integer;
-      Fields      : out Natural)
+     (Count : Positive; Conversions : out Long_Long_Integer; Points : out Long_Long_Integer; Fields : out Natural)
    is
       Input : constant String_Type := To_String_Type (Csv (Count));
       Parts : Aclida.CLI.Arity.Value_List;
@@ -167,20 +164,20 @@ procedure Conversion_Seam_Gates is
 
    --  The measurements of one Run.
    type Measure is record
-      Code        : Root.Exit_Code;
-      Conversions : Long_Long_Integer;
-      Points      : Long_Long_Integer;
-      Argv_Points : Long_Long_Integer;
-      Argv_Conv   : Long_Long_Integer;
-      Argv_Cp     : Long_Long_Integer;
+      Code         : Root.Exit_Code;
+      Conversions  : Long_Long_Integer;
+      Points       : Long_Long_Integer;
+      Argv_Points  : Long_Long_Integer;
+      Argv_Conv    : Long_Long_Integer;
+      Argv_Cp      : Long_Long_Integer;
       Outside_Conv : Long_Long_Integer;
-      Err         : Unbounded_String;
+      Err          : Unbounded_String;
    end record;
 
    --  A site is on the argv path when its file is the lexer or the arity unit.
-   function Is_Argv_Site (Name : String) return Boolean is
-     (Ada.Strings.Fixed.Index (Name, "aclida-cli-parsing-lexer.adb:") > 0
-      or else Ada.Strings.Fixed.Index (Name, "aclida-cli-arity.adb:") > 0);
+   function Is_Argv_Site (Name : String) return Boolean
+   is (Ada.Strings.Fixed.Index (Name, "aclida-cli-parsing-lexer.adb:") > 0
+       or else Ada.Strings.Fixed.Index (Name, "aclida-cli-arity.adb:") > 0);
 
    --  Runs App on Words (one argv element each), reads the probe per call
    --  site and prints the sites when Show_Sites is set.
@@ -203,10 +200,17 @@ procedure Conversion_Seam_Gates is
       Result.Err := To_Unbounded_String (To_UTF_8 (Term.Captured (Err_Sink)));
       Result.Argv_Conv := 0;
       Result.Argv_Cp := 0;
-      Ada.Text_IO.Put_Line ("== " & Label & ": exit=" & Root.Exit_Code'Image (Result.Code)
-                            & " conversions=" & Long_Long_Integer'Image (Result.Conversions)
-                            & " code_points=" & Long_Long_Integer'Image (Result.Points)
-                            & " argv_code_points=" & Long_Long_Integer'Image (Argv_CP));
+      Ada.Text_IO.Put_Line
+        ("== "
+         & Label
+         & ": exit="
+         & Root.Exit_Code'Image (Result.Code)
+         & " conversions="
+         & Long_Long_Integer'Image (Result.Conversions)
+         & " code_points="
+         & Long_Long_Integer'Image (Result.Points)
+         & " argv_code_points="
+         & Long_Long_Integer'Image (Argv_CP));
       for I in 1 .. Probe.Site_Count loop
          declare
             Name : constant String := Probe.Site_Name (I);
@@ -218,9 +222,14 @@ procedure Conversion_Seam_Gates is
             end if;
             if Show_Sites then
                Ada.Text_IO.Put_Line
-                 ("     " & Path & " " & Name
-                  & " calls=" & Long_Long_Integer'Image (Probe.Site_Conversions (I))
-                  & " cp=" & Long_Long_Integer'Image (Probe.Site_Code_Points (I)));
+                 ("     "
+                  & Path
+                  & " "
+                  & Name
+                  & " calls="
+                  & Long_Long_Integer'Image (Probe.Site_Conversions (I))
+                  & " cp="
+                  & Long_Long_Integer'Image (Probe.Site_Code_Points (I)));
             end if;
          end;
       end loop;
@@ -231,7 +240,8 @@ procedure Conversion_Seam_Gates is
       return Result;
    end Run;
 
-   function W (Text : String) return Unbounded_String is (To_Unbounded_String (Text));
+   function W (Text : String) return Unbounded_String
+   is (To_Unbounded_String (Text));
 
    Plain_Word  : constant String := [1 .. 20_000 => 'x'];
    Plain_Short : constant String := [1 .. 100 => 'x'];
@@ -251,60 +261,82 @@ procedure Conversion_Seam_Gates is
    Plain_L  : constant Measure := Run ("plain 20000 characters", [W ("--name"), W (Plain_Word)], True);
 
    --  The argv conversions of one occurrence: the run minus the empty run.
-   function Argv_Cost (M : Measure) return Long_Long_Integer is (M.Argv_Conv - Base.Argv_Conv);
+   function Argv_Cost (M : Measure) return Long_Long_Integer
+   is (M.Argv_Conv - Base.Argv_Conv);
 
    --  G-work: the argv code points of one run within 2 * argv + 64.
-   function Work_Ok (M : Measure) return Boolean is
-     (M.Argv_Cp <= 2 * M.Argv_Points + 64);
+   function Work_Ok (M : Measure) return Boolean
+   is (M.Argv_Cp <= 2 * M.Argv_Points + 64);
 
 begin
    --  Each case is a real parse: the exit status says which path ran.
-   Check (Att_2.Code = Root.Exit_Success and then Att_60.Code = Root.Exit_Success,
-          "attached N=2 and N=60 parse (60 fields = Max_Options)");
+   Check
+     (Att_2.Code = Root.Exit_Success and then Att_60.Code = Root.Exit_Success,
+      "attached N=2 and N=60 parse (60 fields = Max_Options)");
    Check (Att_4k.Code = Root.Exit_Usage_Error, "attached N=4000 overflows the context: usage error");
    Check (Sep_1.Code = Root.Exit_Success, "separated W=1 parses");
-   Check (Sep_3.Code = Root.Exit_Success and then Sep_3_20.Code = Root.Exit_Success,
-          "separated W=3 parses (N=2 and N=20 per word)");
+   Check
+     (Sep_3.Code = Root.Exit_Success and then Sep_3_20.Code = Root.Exit_Success,
+      "separated W=3 parses (N=2 and N=20 per word)");
    Check (Sep_3big.Code = Root.Exit_Usage_Error, "separated W=3 with 2000 fields per word: usage error");
-   Check (Plain_S.Code = Root.Exit_Success and then Plain_L.Code = Root.Exit_Success,
-          "plain option parses at 100 and 20000 characters");
+   Check
+     (Plain_S.Code = Root.Exit_Success and then Plain_L.Code = Root.Exit_Success,
+      "plain option parses at 100 and 20000 characters");
 
    --  G-count on the argv path: independent of N and of the value length.
-   Check (Att_2.Argv_Conv = Att_60.Argv_Conv and then Att_60.Argv_Conv = Att_4k.Argv_Conv,
-          "G-count: attached argv conversions equal for N = 2, 60, 4000");
+   Check
+     (Att_2.Argv_Conv = Att_60.Argv_Conv and then Att_60.Argv_Conv = Att_4k.Argv_Conv,
+      "G-count: attached argv conversions equal for N = 2, 60, 4000");
    --  Successful runs only: the bind stops at the context capacity, so an
    --  overflowing run converts fewer words (checked against the budget below).
-   Check (Sep_3.Argv_Conv = Sep_3_20.Argv_Conv,
-          "G-count: separated argv conversions equal for 2 and 20 fields per word");
-   Check (Plain_S.Argv_Conv = Plain_L.Argv_Conv,
-          "G-count: plain argv conversions equal for 100 and 20000 characters");
+   Check
+     (Sep_3.Argv_Conv = Sep_3_20.Argv_Conv, "G-count: separated argv conversions equal for 2 and 20 fields per word");
+   Check (Plain_S.Argv_Conv = Plain_L.Argv_Conv, "G-count: plain argv conversions equal for 100 and 20000 characters");
 
    --  Budget (study section 10.1), per occurrence.
-   Check (Argv_Cost (Att_2) = 2, "budget: attached occurrence = 2 argv conversions, got"
-          & Long_Long_Integer'Image (Argv_Cost (Att_2)));
-   Check (Argv_Cost (Plain_L) = 1, "budget: plain option = 1 argv conversion (the value), got"
-          & Long_Long_Integer'Image (Argv_Cost (Plain_L)));
-   Check (Argv_Cost (Sep_3_20) = 12, "budget: three separated words, N=20 each = 12 argv conversions, got"
-          & Long_Long_Integer'Image (Argv_Cost (Sep_3_20)));
-   Check (Argv_Cost (Sep_3big) <= 12 and then Argv_Cost (Att_4k) <= 2,
-          "budget: overflowing runs stay within the budget (separated <= 12, attached <= 2), got"
-          & Long_Long_Integer'Image (Argv_Cost (Sep_3big)) & " and"
-          & Long_Long_Integer'Image (Argv_Cost (Att_4k)));
    Check
-     (Base.Outside_Conv = 0 and then Att_2.Outside_Conv = 0 and then Att_60.Outside_Conv = 0
-      and then Sep_1.Outside_Conv = 0 and then Sep_3.Outside_Conv = 0 and then Sep_3_20.Outside_Conv = 0
-      and then Plain_S.Outside_Conv = 0 and then Plain_L.Outside_Conv = 0,
+     (Argv_Cost (Att_2) = 2,
+      "budget: attached occurrence = 2 argv conversions, got" & Long_Long_Integer'Image (Argv_Cost (Att_2)));
+   Check
+     (Argv_Cost (Plain_L) = 1,
+      "budget: plain option = 1 argv conversion (the value), got" & Long_Long_Integer'Image (Argv_Cost (Plain_L)));
+   Check
+     (Argv_Cost (Sep_3_20) = 12,
+      "budget: three separated words, N=20 each = 12 argv conversions, got"
+      & Long_Long_Integer'Image (Argv_Cost (Sep_3_20)));
+   Check
+     (Argv_Cost (Sep_3big) <= 12 and then Argv_Cost (Att_4k) <= 2,
+      "budget: overflowing runs stay within the budget (separated <= 12, attached <= 2), got"
+      & Long_Long_Integer'Image (Argv_Cost (Sep_3big))
+      & " and"
+      & Long_Long_Integer'Image (Argv_Cost (Att_4k)));
+   Check
+     (Base.Outside_Conv = 0
+      and then Att_2.Outside_Conv = 0
+      and then Att_60.Outside_Conv = 0
+      and then Sep_1.Outside_Conv = 0
+      and then Sep_3.Outside_Conv = 0
+      and then Sep_3_20.Outside_Conv = 0
+      and then Plain_S.Outside_Conv = 0
+      and then Plain_L.Outside_Conv = 0,
       "successful runs make no conversion outside the argv path");
-   Check (Argv_Cost (Sep_1) = 4, "budget: one separated word = 4 argv conversions, got"
-          & Long_Long_Integer'Image (Argv_Cost (Sep_1)));
-   Check (Argv_Cost (Sep_3) = 12, "budget: three separated words = 12 argv conversions, got"
-          & Long_Long_Integer'Image (Argv_Cost (Sep_3)));
+   Check
+     (Argv_Cost (Sep_1) = 4,
+      "budget: one separated word = 4 argv conversions, got" & Long_Long_Integer'Image (Argv_Cost (Sep_1)));
+   Check
+     (Argv_Cost (Sep_3) = 12,
+      "budget: three separated words = 12 argv conversions, got" & Long_Long_Integer'Image (Argv_Cost (Sep_3)));
 
    --  G-work on the argv path.
    Check
-     (Work_Ok (Att_2) and then Work_Ok (Att_60) and then Work_Ok (Att_4k)
-      and then Work_Ok (Sep_1) and then Work_Ok (Sep_3) and then Work_Ok (Sep_3big)
-      and then Work_Ok (Plain_S) and then Work_Ok (Plain_L),
+     (Work_Ok (Att_2)
+      and then Work_Ok (Att_60)
+      and then Work_Ok (Att_4k)
+      and then Work_Ok (Sep_1)
+      and then Work_Ok (Sep_3)
+      and then Work_Ok (Sep_3big)
+      and then Work_Ok (Plain_S)
+      and then Work_Ok (Plain_L),
       "G-work: argv code points <= 2 * argv code points + 64 for every run");
 
    --  G-split (KI-046 L5): Split_By_Delimiter converts the value once, for any
@@ -319,7 +351,9 @@ begin
       Check
         (Conv_Small = 1 and then Conv_Large = 1,
          "G-split: Split_By_Delimiter converts the value once (2 and 2000 fields), got"
-         & Long_Long_Integer'Image (Conv_Small) & " and" & Long_Long_Integer'Image (Conv_Large));
+         & Long_Long_Integer'Image (Conv_Small)
+         & " and"
+         & Long_Long_Integer'Image (Conv_Large));
       Check
         (Points_Large = Long_Long_Integer (Csv (2000)'Length),
          "G-split: the one conversion covers each code point of the value once");
@@ -337,7 +371,9 @@ begin
       Check
         (P1 = P12,
          "G-diag: one rendering converts the same code points with 1 and with 12 spans, got"
-         & Long_Long_Integer'Image (P1) & " and" & Long_Long_Integer'Image (P12));
+         & Long_Long_Integer'Image (P1)
+         & " and"
+         & Long_Long_Integer'Image (P12));
       --  Empty labels add no code points.  The argv (prog alpha beta gamma
       --  delta epsilon zeta eta: 37 code points) is converted once, and the
       --  message ": the value" (11 code points) once: 48, whatever the spans.

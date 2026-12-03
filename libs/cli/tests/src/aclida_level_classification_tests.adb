@@ -142,8 +142,19 @@ package body Aclida_Level_Classification_Tests is
       Marks : constant String (1 .. Width) := [others => '^'];
    begin
       return
-        "error: unknown option '" & Name & "'" & Integ.LF & "  |" & Integ.LF & "  | app " & Line & Integ.LF & "  |"
-        & Pad & Marks & Integ.LF;
+        "error: unknown option '"
+        & Name
+        & "'"
+        & Integ.LF
+        & "  |"
+        & Integ.LF
+        & "  | app "
+        & Line
+        & Integ.LF
+        & "  |"
+        & Pad
+        & Marks
+        & Integ.LF;
    end Unknown_Option_Text;
 
    --  KI-048 D-h: a version spelling on a sub-command with no user declaration
@@ -300,9 +311,9 @@ package body Aclida_Level_Classification_Tests is
    procedure Test_Bundled_Version_At_Sub_Is_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.58
       pragma Unreferenced (T);
-      App     : constant Root.Root_Command_Access := New_Plain_App;
-      Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
-      Quiet   : constant Args.Flag_Access := Switch ("quiet", 'q');
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      Quiet  : constant Args.Flag_Access := Switch ("quiet", 'q');
       pragma Unreferenced (Sub_Id);
    begin
       Root.Add_Flag (App, Quiet);
@@ -399,8 +410,7 @@ package body Aclida_Level_Classification_Tests is
       begin
          Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "sub --help shows the help: " & Run.Stderr);
          Assert
-           (Ada.Strings.Fixed.Index (Run.Stdout, "Usage") > 0,
-            "sub --help prints the help, got [" & Run.Stdout & "]");
+           (Ada.Strings.Fixed.Index (Run.Stdout, "Usage") > 0, "sub --help prints the help, got [" & Run.Stdout & "]");
       end;
    end Test_Root_User_Help_Inherited_Is_Builtin;
 
@@ -422,8 +432,7 @@ package body Aclida_Level_Classification_Tests is
       begin
          Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "sub --help shows the help: " & Run.Stderr);
          Assert
-           (Ada.Strings.Fixed.Index (Run.Stdout, "Usage") > 0,
-            "sub --help prints the help, got [" & Run.Stdout & "]");
+           (Ada.Strings.Fixed.Index (Run.Stdout, "Usage") > 0, "sub --help prints the help, got [" & Run.Stdout & "]");
       end;
    end Test_Sub_User_Help_Still_Answers_Help;
 
@@ -818,8 +827,7 @@ package body Aclida_Level_Classification_Tests is
         (T,
          Test_Root_Long_Version_Inherited_Binds_At_Sub'Access,
          "inherited root user --version binds at a sub level (D-h)");
-      Register_Routine
-        (T, Test_Sub_User_Version_Flag_Binds'Access, "sub-command user --version binds there (D-h)");
+      Register_Routine (T, Test_Sub_User_Version_Flag_Binds'Access, "sub-command user --version binds there (D-h)");
       Register_Routine
         (T, Test_Bundled_Version_At_Sub_Is_Unknown'Access, "bundled -qV: -V is unknown below the root (D-h)");
       Register_Routine
