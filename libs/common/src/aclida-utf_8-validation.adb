@@ -95,18 +95,13 @@ is
 
             --  For multi-byte sequences, check continuation bytes.
             for J in 2 .. Seq_Length loop
-               --  Bound on the code point before byte J: the lead bits (5, 4 or 3)
-               --  plus six bits per continuation byte read so far, that is
-               --  2 ** 5, 2 ** 4 + 6, ... written as literals. It stays below
-               --  32768, so the multiplication below cannot overflow.
-               pragma
-                 Loop_Invariant
-                   (Code_Point
-                      < (if Seq_Length = 2
-                         then 32
-                         elsif Seq_Length = 3
-                         then (if J = 2 then 16 else 1024)
-                         else (if J = 2 then 8 elsif J = 3 then 512 else 32768)));
+               --  Bound on the code point before byte J, for every sequence length:
+               --  the lead bits (at most 5) plus six bits per continuation byte
+               --  read so far. Before J = 2 it is below 2 ** 5, before J = 3
+               --  below 2 ** 11 and before J = 4 below 2 ** 17. Each step keeps
+               --  the bound: 31 * 64 + 63 < 2 ** 11 and 2047 * 64 + 63 < 2 ** 17.
+               --  It is 2 ** 17, so the multiplication below cannot overflow.
+               pragma Loop_Invariant (Code_Point < (if J = 2 then 32 elsif J = 3 then 2_048 else 131_072));
                --  Byte J of this sequence is at I + J - 1. It is inside Source
                --  exactly when J - 1 <= Source'Last - I, which is tested before
                --  the index is formed (no overflow near Positive'Last).
@@ -125,7 +120,7 @@ is
                      if Cont not in 16#80# .. 16#BF# then
                         return Fail (Invalid_Continuation, I);
                      end if;
-                     pragma Assert (Code_Point < 32_768);
+                     pragma Assert (Code_Point < 131_072);
                      Code_Point := Code_Point * 64 + Low_6 (Cont);
                   end;
                end;
