@@ -13,8 +13,11 @@
 --  lines 193-194 and the call at 203-206). It returns the pointer to the value (null
 --  when the variable is absent), and its length, in the same call; the octets are then
 --  copied with memcpy. A variable set to the empty string gives a non-null pointer and
---  length 0, so absent and present-empty stay apart. Because the presence, the length
---  and the pointer come from one call, a concurrent unsetenv cannot make this read raise.
+--  length 0, so absent and present-empty stay apart. The presence, the length and the
+--  pointer come from one call, so one lookup is one read. The copy of the octets follows
+--  that call: a concurrent setenv or unsetenv by another thread during the read is outside
+--  the model (getenv and setenv are not thread-safe in POSIX), an application
+--  responsibility as for Ada.Environment_Variables. No synchronization is added here.
 --
 --  Argument_Raw uses Ada.Command_Line, which is immutable for the process.
 

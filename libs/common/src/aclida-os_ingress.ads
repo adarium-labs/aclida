@@ -16,10 +16,13 @@
 --
 --  Environment lookups are snapshots. Read_Environment performs ONE read of the
 --  OS state and stores the result (presence and raw octets) in an Environment_Value,
---  which is immutable from then on: Aclida.OS_Ingress.Snapshot computes everything
---  from it (presence, length, text, boundaries) with no further OS access. A
---  concurrent setenv or unsetenv therefore cannot make a later read disagree with
---  an earlier one, and cannot raise (a lookup never calls Value after an Exists).
+--  which is immutable from then on: Aclida.OS_Ingress_Value computes everything
+--  from it (presence, length, text, boundaries) with no further OS access. Within one
+--  lookup, presence, length and octets therefore agree with each other.
+--  Outside the model: a concurrent change of the environment by another thread during
+--  the read (setenv, unsetenv) is an application responsibility, as for
+--  Ada.Environment_Variables: getenv and setenv are not thread-safe in POSIX. No
+--  synchronization is provided here.
 --
 --  The text and the scalar-to-octet boundaries of an argument or of an environment
 --  value are produced by the OS body, and callers must never re-derive them from
@@ -50,7 +53,7 @@ is
    subtype Environment_Value is Aclida.OS_Ingress_Value.Environment_Value;
 
    --  Reads the environment variable Name once and stores the result in Item. Item
-   --  is the only record of that read: the functions of Aclida.OS_Ingress.Snapshot
+   --  is the only record of that read: the functions of Aclida.OS_Ingress_Value
    --  take Item and never read the environment again.
    procedure Read_Environment (Name : String; Item : out Environment_Value)
    with Global => (Input => OS_State);
