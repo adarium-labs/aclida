@@ -265,9 +265,13 @@ end Aclida.UTF_8_Storage;
     values for every argument (`clap/clap_builder/src/parser/matches/matched_arg.rs:20-21`). Per source:
     * argv, from the process or from an explicit `Run (Root, Argv)` vector (native octets,
       `Aclida.CLI.Native_Vectors.Vector`, A-U2-Q2, read by the same ingress): a value bound directly from one argument
-      keeps the octets received (for `--opt=value` and `-ovalue`, the octets of the value part). A delimited field
-      before the last one, and every value of a command line that a shortcut expansion rewrote, get the UTF-8 octets
-      of their text: the raw value is never a guess (`Native_Value`, `aclida-cli-commands-root_command.adb`);
+      keeps the octets received when three conditions hold: it is bound directly from one argument (for `--opt=value`
+      and `-ovalue`, the octets of the value part; not produced by a shortcut expansion, not a delimited field other
+      than the last one); the part of that argument before the value is ASCII; and the U+FFFD-replaced text of those
+      octets is the value. Otherwise the raw value is the UTF-8 of the value's text, each ill-formed subpart replaced
+      by U+FFFD. Examples: `--name=` followed by `C3 28` gives `C3 28`; `--nàme=` followed by `C3 28`, or the same
+      value produced through a shortcut, gives `EF BF BD 28`. The raw value is never a guess (`Native_Value`,
+      `aclida-cli-commands-root_command.adb:117-161`);
     * environment variable: the value's octets (decision A5);
     * a default or a value provider: the text that was supplied.
 
@@ -478,7 +482,8 @@ U0 decides how from the measurement.
 
 * One representation, one proof claim, one test matrix: the five-way gate becomes one run (study § 7).
 * Client literals are provable, and getters return valid text with a proof (invariant), not a run-time check.
-* Paths that are not UTF-8 reach handlers byte-exact (`Get_Raw_Value`), matching clap and click.
+* Paths that are not UTF-8 reach handlers byte-exact through `Get_Raw_Value` when the path is bound directly from one
+  argument with an ASCII prefix (section 4), matching clap and click.
 * Raw values are lossless on Windows too (WTF-8, A3), from argv and from the environment (A5), with the same API on
   every platform.
 * The 1,427 `To_String_Type` calls in `libs/cli/src`, the 3,336 literal wraps in the CLI tests and the 848 in the

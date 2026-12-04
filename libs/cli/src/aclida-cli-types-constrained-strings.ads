@@ -908,10 +908,11 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
 
    --  Returns the first (or only) value as its native octets, before UTF-8 replacement
    --  (ADR-0045 section 4). The octets are the text when nothing was replaced, and may be
-   --  ill-formed UTF-8 when something was. From argv (process or explicit Run), a value
-   --  bound directly from one argument keeps the octets received; a delimited field before
-   --  the last one, and every value of a command line that a shortcut rewrote, return the
-   --  UTF-8 octets of their text.
+   --  ill-formed UTF-8 when something was. From argv (process or explicit Run), the octets
+   --  received are kept only when the value is bound directly from one argument (not produced
+   --  by a shortcut rewrite, not a delimited field other than the last one), the part of that
+   --  argument before the value is ASCII, and the replaced text of those octets is the value;
+   --  otherwise the result is the UTF-8 of the value's text (ADR-0045 section 4).
    --
    --  @param Arg Captured Argument_Access handle
    --  @return The native octets of the first stored value
