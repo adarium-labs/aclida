@@ -5,7 +5,8 @@ with "radix_literals";
 project Aclida_Common is
 
    --  Per-OS body of Aclida.OS_Ingress (the only unit with an OS-specific body):
-   --  src/posix/ on the POSIX hosts, src/windows/ on Windows (lot U3w).
+   --  src/posix/ on the POSIX hosts, src/windows/ on Windows (lot U3w). src/windows/ does not
+   --  exist yet: a Windows build of this project fails until lot U3w adds it.
    type OS_Type is ("linux", "macos", "windows", "freebsd", "openbsd");
    Host_OS : OS_Type := external ("ALIRE_HOST_OS", "linux");
 

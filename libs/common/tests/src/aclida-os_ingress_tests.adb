@@ -87,6 +87,7 @@ package body Aclida.OS_Ingress_Tests is
    procedure Test_Environment_Absent_And_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Environment_Raw_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Argument_Binding (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Text_And_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Ingress_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -104,6 +105,7 @@ package body Aclida.OS_Ingress_Tests is
         (T, Test_Environment_Absent_And_Empty'Access, "Absent and present-empty environment values differ");
       Register_Routine (T, Test_Environment_Raw_Octets'Access, "Environment values keep their raw octets");
       Register_Routine (T, Test_Argument_Binding'Access, "Argument count and values match Ada.Command_Line");
+      Register_Routine (T, Test_Text_And_Boundaries'Access, "Text and boundaries of raw values from the OS body");
    end Register_Tests;
 
    procedure Test_Boundaries_Well_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -192,6 +194,68 @@ package body Aclida.OS_Ingress_Tests is
             "argument" & Natural'Image (Index) & " has the octets of Ada.Command_Line");
       end loop;
    end Test_Argument_Binding;
+
+   --  Asserts the text and the boundaries of the environment value Name (set beforehand):
+   --  Expected_Text is its well-formed text, Bounds (k) the octets of its first k scalars.
+   procedure Check_Environment_Value (Name : String; Expected_Text : String; Bounds : Bound_List; Label : String);
+
+   procedure Check_Environment_Value (Name : String; Expected_Text : String; Bounds : Bound_List; Label : String) is
+      use Aclida.OS_Ingress;
+      Text : constant Aclida.UTF_8.UTF_8_String := Environment_Text (Name);
+   begin
+      Assert (Environment_Present (Name), Label & ": the value is present");
+      Assert (Text = Expected_Text, Label & ": the text octets");
+      Assert (Environment_Scalar_Count (Name) = Bounds'Length, Label & ": the scalar count");
+      Assert (Scalars_In (Text) = Environment_Scalar_Count (Name), Label & ": the count matches the text");
+      Assert (Environment_Octets_Before (Name, 0) = 0, Label & ": B (0) is zero");
+      for K in 1 .. Bounds'Length loop
+         Assert
+           (Environment_Octets_Before (Name, K) = Bounds (Bounds'First + K - 1),
+            Label & ": B (k) for k =" & Natural'Image (K));
+      end loop;
+      Assert
+        (Environment_Octets_Before (Name, Bounds'Length) = Environment_Length (Name),
+         Label & ": the last boundary is the raw length");
+   end Check_Environment_Value;
+
+   procedure Test_Text_And_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (text and boundaries of a raw value, one U+FFFD per subpart)
+      --@covers none: backlog llr_17_env_backlog.1 (POSIX: the text of an environment value)
+      pragma Unreferenced (T);
+      use Aclida.OS_Ingress;
+      Replacement : constant String := Octets ([16#EF#, 16#BF#, 16#BD#]);
+   begin
+      Ada.Environment_Variables.Set (Empty_Name, "");
+      Check_Environment_Value (Empty_Name, "", Bound_List'(1 .. 0 => 0), "empty value");
+      Assert (Environment_Length (Empty_Name) = 0, "an empty value has no raw octets");
+
+      Ada.Environment_Variables.Set (Raw_Name, Octets ([16#C3#, 16#28#]));
+      Check_Environment_Value (Raw_Name, Replacement & "(", [1, 2], "C3 28");
+
+      Ada.Environment_Variables.Set (Raw_Name, Octets ([16#E0#, 16#80#, 16#80#]));
+      Check_Environment_Value (Raw_Name, Replacement & Replacement & Replacement, [1, 2, 3], "E0 80 80");
+
+      Ada.Environment_Variables.Set (Raw_Name, Octets ([16#ED#, 16#A0#, 16#80#]));
+      Check_Environment_Value (Raw_Name, Replacement & Replacement & Replacement, [1, 2, 3], "ED A0 80");
+
+      --  A well-formed U+FFFD, then A, then a truncated C3: the edge after the first U+FFFD is boundary 3.
+      Ada.Environment_Variables.Set (Raw_Name, Octets ([16#EF#, 16#BF#, 16#BD#, 16#41#, 16#C3#]));
+      Check_Environment_Value (Raw_Name, Replacement & "A" & Replacement, [3, 4, 5], "U+FFFD edge");
+
+      Ada.Environment_Variables.Clear (Raw_Name);
+      Ada.Environment_Variables.Clear (Empty_Name);
+
+      for Index in 1 .. Argument_Count loop
+         declare
+            Text : constant Aclida.UTF_8.UTF_8_String := Argument_Text (Index);
+         begin
+            Assert (Scalars_In (Text) = Argument_Scalar_Count (Index), "argument text: the scalar count matches");
+            Assert
+              (Argument_Octets_Before (Index, Argument_Scalar_Count (Index)) = Argument_Length (Index),
+               "argument text: the last boundary is the raw length");
+         end;
+      end loop;
+   end Test_Text_And_Boundaries;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

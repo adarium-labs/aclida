@@ -21,9 +21,21 @@
 --  file: src/posix/ on POSIX systems, src/windows/ on Windows (later lot U3w,
 --  which must implement this same specification).
 --
+--  The text and the scalar-to-octet boundaries of an argument or of an environment
+--  value are produced by the OS body, and callers must never re-derive them from
+--  the raw octets. The POSIX body applies Algorithm R (one U+FFFD per maximal
+--  ill-formed subpart, Aclida.UTF_8.Substitution) and the boundaries of that walk.
+--  The Windows body (lot U3w) decodes the UTF-16 value directly (one U+FFFD per
+--  unpaired surrogate, a lone surrogate being 3 WTF-8 octets and 1 scalar); the
+--  same specification then holds. Callers test the raw length once against the
+--  substitution input bound before the text getter.
+--
 --  The reads are modelled as external state (OS_State, Async_Writers): their
 --  result is not a function of the Ada state, so callers take it through these
 --  functions and never assume it is stable.
+
+with Aclida.UTF_8;
+with Aclida.UTF_8.Substitution;
 
 private package Aclida.OS_Ingress
   with SPARK_Mode, Abstract_State => (OS_State with External => Async_Writers)
@@ -54,5 +66,69 @@ is
      Global => (Input => OS_State),
      Pre    => Environment_Present (Name),
      Post   => Environment_Raw'Result'First = 1;
+
+   --  The number of raw octets of argument Index and of environment value Name.
+   function Argument_Length (Index : Positive) return Natural
+   with Global => (Input => OS_State), Pre => Index <= Argument_Count;
+
+   function Environment_Length (Name : String) return Natural
+   with Global => (Input => OS_State), Pre => Environment_Present (Name);
+
+   --  The well-formed text of argument Index and of environment value Name, produced
+   --  by the OS body (see the header). The caller has tested the raw length against
+   --  the substitution input bound.
+   function Argument_Text (Index : Positive) return Aclida.UTF_8.UTF_8_String
+   with
+     Global => (Input => OS_State),
+     Pre    =>
+       Index <= Argument_Count
+       and then Argument_Length (Index) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
+     Post   => Argument_Text'Result'First = 1 and then Argument_Text'Result'Length <= 3 * Argument_Length (Index);
+
+   function Environment_Text (Name : String) return Aclida.UTF_8.UTF_8_String
+   with
+     Global => (Input => OS_State),
+     Pre    =>
+       Environment_Present (Name)
+       and then Environment_Length (Name) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
+     Post   =>
+       Environment_Text'Result'First = 1 and then Environment_Text'Result'Length <= 3 * Environment_Length (Name);
+
+   --  The number of scalars of the text of argument Index and of environment value Name.
+   function Argument_Scalar_Count (Index : Positive) return Natural
+   with
+     Global => (Input => OS_State),
+     Pre    => Index <= Argument_Count,
+     Post   => Argument_Scalar_Count'Result <= Argument_Length (Index);
+
+   function Environment_Scalar_Count (Name : String) return Natural
+   with
+     Global => (Input => OS_State),
+     Pre    => Environment_Present (Name),
+     Post   => Environment_Scalar_Count'Result <= Environment_Length (Name);
+
+   --  B (Scalars): the raw octets consumed by the first Scalars scalars of the text.
+   --  B (0) is zero, and B (Scalar count) is the raw length.
+   function Argument_Octets_Before (Index : Positive; Scalars : Natural) return Natural
+   with
+     Global => (Input => OS_State),
+     Pre    => Index <= Argument_Count and then Scalars <= Argument_Scalar_Count (Index),
+     Post   =>
+       Argument_Octets_Before'Result <= Argument_Length (Index)
+       and then (if Scalars = 0 then Argument_Octets_Before'Result = 0)
+        and then
+          (if Scalars = Argument_Scalar_Count (Index)
+           then Argument_Octets_Before'Result = Argument_Length (Index));
+
+   function Environment_Octets_Before (Name : String; Scalars : Natural) return Natural
+   with
+     Global => (Input => OS_State),
+     Pre    => Environment_Present (Name) and then Scalars <= Environment_Scalar_Count (Name),
+     Post   =>
+       Environment_Octets_Before'Result <= Environment_Length (Name)
+       and then (if Scalars = 0 then Environment_Octets_Before'Result = 0)
+       and then
+          (if Scalars = Environment_Scalar_Count (Name)
+           then Environment_Octets_Before'Result = Environment_Length (Name));
 
 end Aclida.OS_Ingress;

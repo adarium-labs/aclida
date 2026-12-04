@@ -12,6 +12,7 @@
 
 with Ada.Command_Line;
 with Ada.Environment_Variables;
+with Aclida.OS_Ingress_Decoding;
 
 package body Aclida.OS_Ingress
   with SPARK_Mode => Off
@@ -36,5 +37,45 @@ is
    begin
       return Ada.Environment_Variables.Value (Name);
    end Environment_Raw;
+
+   function Argument_Length (Index : Positive) return Natural is
+   begin
+      return Argument_Raw (Index)'Length;
+   end Argument_Length;
+
+   function Environment_Length (Name : String) return Natural is
+   begin
+      return Environment_Raw (Name)'Length;
+   end Environment_Length;
+
+   function Argument_Text (Index : Positive) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.UTF_8.Substitution.To_Well_Formed (Argument_Raw (Index));
+   end Argument_Text;
+
+   function Environment_Text (Name : String) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.UTF_8.Substitution.To_Well_Formed (Environment_Raw (Name));
+   end Environment_Text;
+
+   function Argument_Scalar_Count (Index : Positive) return Natural is
+   begin
+      return Aclida.OS_Ingress_Decoding.Scalar_Count (Argument_Raw (Index));
+   end Argument_Scalar_Count;
+
+   function Environment_Scalar_Count (Name : String) return Natural is
+   begin
+      return Aclida.OS_Ingress_Decoding.Scalar_Count (Environment_Raw (Name));
+   end Environment_Scalar_Count;
+
+   function Argument_Octets_Before (Index : Positive; Scalars : Natural) return Natural is
+   begin
+      return Aclida.OS_Ingress_Decoding.Octets_Before (Argument_Raw (Index), Scalars);
+   end Argument_Octets_Before;
+
+   function Environment_Octets_Before (Name : String; Scalars : Natural) return Natural is
+   begin
+      return Aclida.OS_Ingress_Decoding.Octets_Before (Environment_Raw (Name), Scalars);
+   end Environment_Octets_Before;
 
 end Aclida.OS_Ingress;
