@@ -250,6 +250,10 @@ EOF
 diff_expect "--update-baseline on a run that analysed nothing fails" 1 "analysed nothing" "$B4" \
    --update-baseline common
 ensure "no-checks capture did not create a baseline" test ! -e "$B4/tools/proof_baseline/common.txt"
+write_baseline "$B4" common <<'EOF'
+common|aclida-x.adb|check|medium|assertion might fail
+EOF
+diff_expect "a run that analysed nothing is not compared against a baseline either" 1 "analysed nothing" "$B4" common
 
 B5="$WORK/diff-b5"
 diff_repo "$B5"
@@ -301,6 +305,19 @@ libs/common/src/aclida-x.adb:40:3: medium: precondition might fail (provers gave
 Summary logged in /tmp/gnatprove.out
 EOF
 diff_expect "parenthesised status variants are the same checks: no NEW" 0 "no new finding in common" "$C3" common
+
+#  The bracketed status with "step and memory", and the same bracket on a check with a counter-example.
+C7="$WORK/diff-c7"
+diff_repo "$C7"
+write_baseline "$C7" common <<'EOF'
+common|aclida-x.adb|check|medium|assertion might fail [provers reached step and memory limit before completing the proof]
+EOF
+write_capture "$C7" common <<'EOF'
+libs/common/src/aclida-x.adb:12:3: medium: assertion might fail [provers reached step limit before completing the proof]
+Summary logged in /tmp/gnatprove.out
+EOF
+diff_expect "bracketed 'step and memory limit' status is the same check: no NEW" 0 "no new finding in common" \
+   "$C7" common
 
 #  Not merged: a different operand is a different check, whatever the status.
 C4="$WORK/diff-c4"
