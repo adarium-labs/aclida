@@ -37,3 +37,13 @@
 - DOC (c3fb3460..f76cec27) and ST (c3fb3460..a85ae50d) cherry-picked onto chore/tooling-docs-backlog, no conflict.
 - TL3 follow-ups out of scope (for the parent): wire `gmake test-format-selection` (and other tool self-tests) into
   CI?; meta/aclida lists only aclida_cli (style/reflow/layout crates not listed), caret ^0.1.0 vs 0.1.0-dev warning.
+
+## Closing gate (2026-12-04) on e430df69
+- Tower closing (new preset, 20 rows, fresh slug chore-tooling-docs-backlog): all RC 0 except coverage RC 2 =
+  booleans.adb 20→22 and boolean_forms.adb 0→10 (known, lot 3b frozen). Item checks: host worktree `git status`
+  empty (flow log in the state dir), 7 "Summary logged in" in prove.log, prove-diff per crate 0 (common 8, style 8,
+  cli 112 all baselined). Slug resolved its own alire.lock; under `alr exec` GNAT 16.1.0 + gnatprove 16.1.0 although
+  `alr toolchain` lists 15.2.1 as Default on the tower (cosmetic, noted). First three resumed steps were reused
+  from the same commit's earlier run (controller died twice, --resume).
+- VPS ci-local-fast RC 0 (1882 s), /tmp quota not hit this time.
+- Lot ready to merge pending the parent's decision. No baseline change requested.
