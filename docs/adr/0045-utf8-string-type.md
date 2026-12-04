@@ -263,11 +263,13 @@ end Aclida.UTF_8_Storage;
     String` would add a conversion at each of those calls and protect nothing more.
   * **Scope (A5).** Every value-carrying argument, string or typed, like clap, which keeps `raw_vals` beside the typed
     values for every argument (`clap/clap_builder/src/parser/matches/matched_arg.rs:20-21`). Per source:
-    * argv: the raw value is the token's octets (for `--opt=value` and clusters, the octets of the value part);
+    * argv, from the process or from an explicit `Run (Root, Argv)` vector (native octets,
+      `Aclida.CLI.Native_Vectors.Vector`, A-U2-Q2, read by the same ingress): a value bound directly from one argument
+      keeps the octets received (for `--opt=value` and `-ovalue`, the octets of the value part). A delimited field
+      before the last one, and every value of a command line that a shortcut expansion rewrote, get the UTF-8 octets
+      of their text: the raw value is never a guess (`Native_Value`, `aclida-cli-commands-root_command.adb`);
     * environment variable: the value's octets (decision A5);
-    * a default or a value provider: the text that was supplied;
-    * an explicit `Run (Root, Argv)` vector: its elements are native octets (`Aclida.CLI.Native_Vectors.Vector`, A-U2-Q2),
-      read by the same ingress as the process argv, so the raw value is the octets received.
+    * a default or a value provider: the text that was supplied.
 
     The arena keeps a separate raw copy only when ingress replaced something; otherwise the raw value is the text.
     Aclida's own reads of `HOME` and `XDG_*` (completion install, `aclida-cli-completion-install.adb:146-196`) use the

@@ -11,9 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: the explicit-argv overloads of `Aclida.CLI.Commands.Root_Command.Run` take an
   `Aclida.CLI.Native_Vectors.Vector` (the native octets of each argument, no UTF-8 predicate) instead of an
   `Aclida.Containers.String_Vectors.Vector`. They read the octets with the same ingress as the process command line:
-  the text value replaces each ill-formed sequence with U+FFFD, `Get_Raw_Value` returns the octets received, and an
-  argument above the ingress limit rejects the run before parsing (usage exit code, message
-  `argument value exceeds the length limit`). Callers build the vector with `Native_Vectors.Append (Argv, "token")`.
+  the text value replaces each ill-formed sequence with U+FFFD, and `Get_Raw_Value` returns the octets received for
+  a value bound directly from one argument (a positional value, the token after an option, the value part of
+  `--opt=value` or `-ovalue`). A delimited field before the last one, and every value of a command line that a
+  shortcut rewrote, get the UTF-8 octets of their text instead. An argument above the ingress limit rejects the run
+  before parsing (usage exit code, message `argument value exceeds the length limit`). Callers build the vector with
+  `Native_Vectors.Append (Argv, "token")`.
 - Build: the library crates require GNAT 16 with GNATprove 16.1.0 and SPARKlib
   16.1.0 (`gnat_native 16.1.0` validated; the GNAT 15 floor is withdrawn).
   The tracer and the i18n extractor keep their GNAT 15 pins, because

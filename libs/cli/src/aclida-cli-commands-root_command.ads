@@ -1873,8 +1873,12 @@ package Aclida.CLI.Commands.Root_Command is
    --  Each element of Argv holds the native octets of one argument (any
    --  octets, no UTF-8 predicate), and goes through the same ingress code as
    --  an operating-system argument: the text value is the octets with each
-   --  ill-formed subpart replaced by U+FFFD, and Get_Raw_Value returns the
-   --  octets received. An element longer than the ingress limit
+   --  ill-formed subpart replaced by U+FFFD. Get_Raw_Value returns the octets
+   --  received for a value bound directly from one argument (a positional
+   --  value, the token after an option, the value part of --opt=value or
+   --  -ovalue); a delimited field before the last one, and every value of a
+   --  command line that a shortcut rewrote, get the UTF-8 octets of their
+   --  text instead. An element longer than the ingress limit
    --  (Aclida.CLI.Ingress.Argv_Limit octets) rejects the run before parsing:
    --  the usage exit code, and "argument value exceeds the length limit" on
    --  the diagnostic channel.

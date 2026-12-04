@@ -66,7 +66,11 @@ function Run
   octets of one argument, with no UTF-8 requirement, as the operating system
   hands them over. An explicit `Argv` goes through the same ingress as the
   process command line: the text value of an argument has each ill-formed
-  sequence replaced by U+FFFD, and `Get_Raw_Value` returns the octets received.
+  sequence replaced by U+FFFD. `Get_Raw_Value` returns the octets received for
+  a value bound directly from one argument (a positional value, the token after
+  an option, the value part of `--opt=value` or `-ovalue`); a delimited field
+  before the last one, and every value of a command line that a shortcut
+  rewrote, get the UTF-8 octets of their text instead.
   An element longer than the ingress limit rejects the run before parsing, with
   the usage exit code and the message `argument value exceeds the length limit`.
 - `Run` returns the exit status; it does not call
