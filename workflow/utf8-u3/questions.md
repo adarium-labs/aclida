@@ -130,3 +130,45 @@ signalé : copies répétées du vecteur si le pluriel appelle le getter indexé
 
 **Sans réponse.** Les sous-lots A, B, C et la partie `Extended_Option` / `Option_Result` de C2 avancent ; seul
 `Get_Raw_Values` attend.
+
+## Q-U3-3 — 2026-12-04 — orchestrateur U3 — valeur d'environnement trop longue (reprend Q-U3-A1 du codeur)
+
+**Projet / lot.** Aclida (framework CLI Ada/SPARK), chantier UTF-8 (ADR-0045), sous-lot U3 « octets bruts partout » :
+les lecteurs de variables d'environnement passent par un seam d'ingress privé qui rend les octets bruts ; leur texte
+est obtenu par substitution U+FFFD (Algorithm R), une fonction prouvée qui exige une longueur d'entrée bornée.
+
+**Problème.** Une valeur d'environnement est une donnée externe sans borne prouvable. Pour argv, la décision A-U2-5
+(lot U2) rejette déjà un argument trop long avant l'analyse (code d'usage, message « argument value exceeds the length
+limit » ; curseur de complétion trop long → curseur par défaut). Rien d'équivalent pour l'environnement. Exemple :
+`APP_NAME` = 1 000 000 octets (inatteignable sous Linux au lancement, 128 Kio par chaîne, mais un `setenv` en cours de
+processus peut le faire) → aujourd'hui la valeur passe telle quelle par anystrings ; après migration, impossible
+d'écrire le lecteur sans garde ni hypothèse non prouvée.
+
+**Déjà décidé.** Pas de `pragma Assume` ni de code défensif (ADR-0003, règle « SPARK way ») ; même limite que argv
+(`Ingress.Argv_Limit`, A-U2-5).
+
+**Options.**
+- **A (recommandée) — nouvelle valeur `Oversized` dans l'énumération publique `Env_Source`** (`Unset | Empty |
+  Present` → `+ Oversized`, `Value` vide), classée une fois sur les octets bruts avant conversion, testée à `Limit` et
+  `Limit + 1` via une limite injectée. API publique : signature de `Read` et forme du record inchangées ; un `case`
+  exhaustif externe sur `Env_Source` doit ajouter un bras (aucun dans les exemples ni le guide ; 4 tests unitaires
+  appellent `Read`). Comportement par lecteur :
+  - liaison env → argument : rejet avant découpage/conversion, message « argument value exceeds the length limit »
+    une fois, code d'usage, pas de substitution du défaut ;
+  - liaison « présence seule » (flag) : trop long = présent et non vide ;
+  - surlignage du diagnostic `Env_Value_Error` : réutilise la valeur déjà lue (supprime une 2ᵉ lecture), pas de
+    surlignage si trop long ;
+  - locale (LC_ALL/LC_MESSAGES/LANG) et détection du shell : candidat ignoré, on passe au suivant ;
+  - prérequis : « présente » vrai, « égale à » faux (chemin d'échec existant) ;
+  - `ACLIDA_COMP_CWORD` : curseur par défaut (comme A-U2-5) ; `ACLIDA_COMPLETE_SHELL` : premier backend enregistré.
+  Coût : ~1 j (8 sites + tests). Réversible.
+- **B — `Read` rend un `Result` d'erreur.** Change la signature publique de `Read` et tous ses appelants ; aucun
+  lecteur hors liaison n'a de canal d'erreur. Coût ~1,5 j. Plus invasif.
+- **C — postcondition de longueur « de confiance » sur la liaison OS.** Non vraie (`setenv` en cours de processus) :
+  prémisse non justifiée pour le prouveur, équivalente à un `Assume`. Écartée.
+
+**Avis second modèle (Codex Astra, indépendant).** Recommande A avec le tableau par lecteur ci-dessus ; rejette C
+(« Linux's launch-time limit supplies no invariant over later in-process environment updates »).
+
+**Sans réponse.** Les 7 lecteurs qui ont besoin du texte restent sur anystrings ; le reste du sous-lot A (seam, argv,
+HOME/XDG_* bruts) et les sous-lots C et C2 (hors `Get_Raw_Values` et stockage `Extended_Option`) avancent.
