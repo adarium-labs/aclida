@@ -42,3 +42,6 @@
 - Round A-5 (9bdb1867) : b7a4b13b..e87a2379 ; instantané env (lecture unique via `__gnat_getenv` + memcpy, comme
   a-envvar.adb:193-206), OS_State externe ; F3 testé ; pre-review MASKING = seul corps POSIX ; 30 commits signés,
   arbre propre (vérifié). Revue r1 lancée : Terra 33bf1489, à l'aveugle, diff 43c95630..e87a2379.
+- Revue A r1 (Terra 33bf1489) : DO NOT SHIP — U3A-001 P1 (Run process re-dérive le texte du brut ; Windows
+  impossible), U3A-002 P1 (env trop long laisse providers/défauts s'appliquer, contre A3), U3A-003 P2 (doc install),
+  U3A-004 P3 (affirmation concurrence à restreindre). Refus A = 1/2. Correctifs demandés au codeur 9bdb1867.
