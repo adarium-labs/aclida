@@ -7071,7 +7071,10 @@ package body Aclida.CLI.Commands.Root_Command is
       Binding     : constant Diag.Diagnostic_List := (if Diag.Has_Errors (Diags) then Diags else Diag.Empty_List);
       Reported    : constant Diag.Diagnostic_List := Take_Reported_Diagnostics (Root);
       Has_Binding : constant Boolean := Diag.Length (Binding) > 0;
-      Has_Pending : constant Boolean := Pending.Kind /= No_Failure;
+      --  An oversized bound environment value (Env_Value_Rejected) is not a pending entry: its
+      --  usage diagnostic is already in Diags, so the Binding block writes it once and decides the
+      --  usage exit code, as for any other binding error (a help request does not hide it).
+      Has_Pending : constant Boolean := Pending.Kind not in No_Failure | Env_Value_Rejected;
 
       --  What is written: the block of the binding errors, one reported diagnostic,
       --  or the pending failure. Index is the entry of Reported.

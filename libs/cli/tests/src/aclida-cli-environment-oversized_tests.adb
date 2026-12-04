@@ -114,6 +114,8 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    procedure Test_Oversized_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Reader_At_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Oversized_Binding_Stops_The_Run (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Oversized_With_Help_One_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Oversized_With_Version_One_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Env_Oversized_Test_Case) return AUnit.Message_String is
@@ -139,6 +141,14 @@ package body Aclida.CLI.Environment.Oversized_Tests is
         (T,
          Test_Oversized_Binding_Stops_The_Run'Access,
          "Oversized bound value: usage rejection, no default, no handler");
+      Register_Routine
+        (T,
+         Test_Oversized_With_Help_One_Diagnostic'Access,
+         "Oversized bound value with a subcommand help request: one diagnostic, usage code");
+      Register_Routine
+        (T,
+         Test_Oversized_With_Version_One_Diagnostic'Access,
+         "Oversized bound value with a bundled version request: one diagnostic, usage code");
    end Register_Tests;
 
    procedure Test_Classify_At_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -350,6 +360,75 @@ package body Aclida.CLI.Environment.Oversized_Tests is
          = "error: argument value exceeds the length limit" & ASCII.LF,
          "the rejection line is written once, exactly");
    end Test_Oversized_Binding_Stops_The_Run;
+
+   --  A help or version request that misses the fast path (a subcommand's -h, a bundled -V) is still
+   --  handled, and the usage rejection follows its output: once, with the usage exit code, and no
+   --  second line for a hook that never ran (review U3A-101).
+   procedure Run_Request
+     (Line     : String;
+      Out_Text : out String_Types.String_Type;
+      Err_Text : out String_Types.String_Type;
+      Code     : out Aclida.CLI.Commands.Root_Command.Exit_Code)
+   is
+      package Occ renames Aclida_Occurrence_Test_Support;
+      App      : constant Aclida.CLI.Commands.Root_Command.Root_Command_Access := Occ.New_App;
+      Name_Opt : constant Aclida.CLI.Arguments.Argument_Access :=
+        Occ.String_Args.Create_Option
+          (Long_Name       => String_Types.To_String_Type ("name"),
+           Env_Name        => String_Types.To_String_Type (Bound_Name),
+           Env_Is_Explicit => True);
+      Sub_Id   : constant Occ.Cmd.Command_Id := Occ.Add_Sub (App, "sub");
+      pragma Unreferenced (Sub_Id);
+      Out_Sink : aliased Aclida.Terminal.Terminal :=
+        Aclida.Terminal.Open (Aclida.Terminal.Capture, Aclida.Terminal.Never);
+      Err_Sink : aliased Aclida.Terminal.Terminal :=
+        Aclida.Terminal.Open (Aclida.Terminal.Capture, Aclida.Terminal.Never);
+   begin
+      Aclida.CLI.Commands.Root_Command.Add_Option (App, Name_Opt);
+      --  A second short flag, so that "-Vq" is a bundle that misses the fast path.
+      Aclida.CLI.Commands.Root_Command.Add_Flag
+        (App, Aclida.CLI.Arguments.New_Flag (Long_Name => String_Types.To_String_Type ("quiet"), Short_Name => 'q'));
+      Occ.Reset_Spies;
+      Occ.Set_Env (Bound_Name, "abcdefghi");
+      Code := Aclida.CLI.Commands.Root_Command.Internal.Run_With_Limit (App, Occ.Argv (Line), 4, Out_Sink, Err_Sink);
+      Occ.Clear_Env (Bound_Name);
+      Out_Text := Aclida.Terminal.Captured (Out_Sink);
+      Err_Text := Aclida.Terminal.Captured (Err_Sink);
+   end Run_Request;
+
+   --  Precedent: a help request does not hide a binding error; the output is written, then the
+   --  diagnostics, and the first failure's code decides (Builtin_Request_Exit, root_command.adb:7062).
+   procedure Test_Oversized_With_Help_One_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_17_env_backlog.1 (a help request does not hide the oversized rejection, written once)
+      pragma Unreferenced (T);
+      use type Aclida.CLI.Commands.Root_Command.Exit_Code;
+      Out_Text : String_Types.String_Type;
+      Err_Text : String_Types.String_Type;
+      Code     : Aclida.CLI.Commands.Root_Command.Exit_Code;
+   begin
+      Run_Request ("sub -h", Out_Text, Err_Text, Code);
+      Assert (Code = Aclida.CLI.Commands.Root_Command.Exit_Usage_Error, "the usage exit code, not the internal one");
+      Assert (String_Types.Length (Out_Text) > 0, "the help output is still written");
+      Assert
+        (String_Types.To_UTF_8 (Err_Text) = "error: argument value exceeds the length limit" & ASCII.LF,
+         "exactly one diagnostic line, no second line for a hook");
+   end Test_Oversized_With_Help_One_Diagnostic;
+
+   procedure Test_Oversized_With_Version_One_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_17_env_backlog.1 (a version request does not hide the oversized rejection)
+      pragma Unreferenced (T);
+      use type Aclida.CLI.Commands.Root_Command.Exit_Code;
+      Out_Text : String_Types.String_Type;
+      Err_Text : String_Types.String_Type;
+      Code     : Aclida.CLI.Commands.Root_Command.Exit_Code;
+   begin
+      Run_Request ("-Vq", Out_Text, Err_Text, Code);
+      Assert (Code = Aclida.CLI.Commands.Root_Command.Exit_Usage_Error, "the usage exit code, not the internal one");
+      Assert (String_Types.Length (Out_Text) > 0, "the version output is still written");
+      Assert
+        (String_Types.To_UTF_8 (Err_Text) = "error: argument value exceeds the length limit" & ASCII.LF,
+         "exactly one diagnostic line, no second line for a hook");
+   end Test_Oversized_With_Version_One_Diagnostic;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
