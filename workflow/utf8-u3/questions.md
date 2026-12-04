@@ -94,3 +94,39 @@ Effet si pas de réponse : les huit lecteurs d'environnement restent sur anystri
 dans `libs/cli/src` ; sous-lot A incomplet. Le seam, son POSIX body, la sélection par `ALIRE_HOST_OS`, le passage
 argv de `Run` et les tests (142 tests communs, cli 3017 et suites suivantes sans échec dans `gmake test`) restent
 valides et committés.
+
+## Q-U3-2 — 2026-12-04 — orchestrateur U3 — type rendu par `Get_Raw_Values` (pluriel brut)
+
+**Projet / lot.** Aclida (framework CLI Ada/SPARK), chantier « un seul type chaîne UTF-8 » (ADR-0045), sous-lot U3
+« octets bruts partout ». La réponse A1 (option B) demande un getter pluriel `Get_Raw_Values` rendant
+`Aclida.CLI.Native_Vectors.Vector`, **prouvé comme les autres getters bruts**.
+
+**Le conflit.** `Native_Vectors.Vector` est aujourd'hui une instance d'`Ada.Containers.Indefinite_Vectors`
+(`aclida-cli-native_vectors.ads:27`), type **non SPARK** ; c'est aussi le paramètre public des `Run (Root, Argv)`
+explicites (décision A-U2-Q2 : argv injecté = octets natifs). Les specs des génériques typés sont en SPARK : un getter
+rendant ce type devrait y être déclaré `SPARK_Mode => Off`, donc ni prouvé ni appelable depuis du code client SPARK.
+Les deux parties de A1 ne tiennent donc pas ensemble telles quelles.
+
+**Déjà décidé.** Le pluriel existe (A1) ; `Run (Root, Argv)` prend des octets natifs (A-U2-Q2) ; chaque getter brut
+rend des `String` à borne basse 1.
+
+**Options.**
+- **A (recommandée) — `Native_Vectors.Vector` devient un type privé SPARK.** Même nom de paquet et de type ; derrière,
+  un vecteur formel SPARKlib de `String` (motif déjà utilisé, `aclida-cli-stored_string_vectors.ads:122`). Opérations
+  publiques : `Empty_Vector`, `Append`, `Length`, `Element (V, I)` avec `Post => Element'Result'First = 1`. Chaque
+  `Get_Raw_Values` est prouvé : longueur = `Value_Count`, `Element (R, I) = Get_Raw_Value_At (Arg, I)` pour tout I,
+  bornes 1. Impact appelants : 429 appels `Run (Root, Argv)` dans 28 corps (tests, docgen, sonde) → **0 modification**
+  (ils n'utilisent que `Append`). Perdu pour un utilisateur externe : curseurs, `for E of V`, indexation `V (I)`,
+  références mutables (il passe par `Element`/`Length`). Guide et CHANGELOG : l'exemple `Append` reste valable.
+  Coût : 2 à 4 j (enveloppe + 7 getters + tests + preuves). Réversible (on peut rouvrir l'interface conteneur).
+- **B — littéral : `Native_Vectors` inchangé, `Get_Raw_Values` en `SPARK_Mode => Off`.** Pas prouvé, pas appelable
+  depuis SPARK ; contredit « prouvés ». Coût : ~0,5 j. Réversible.
+- **C — second type public SPARK pour le seul pluriel** (ex. `Raw_Value_Vectors.Vector`). Deux types « vecteur
+  d'octets » dans l'API, la signature demandée change. Coût : ~2 j. Peu lisible.
+
+**Avis second modèle (Codex Astra, indépendant).** Recommande A : « Keep the public name … put a SPARKlib formal
+unbounded vector of String behind a private type … satisfies both human decisions … zero call-expression edits. » Risque
+signalé : copies répétées du vecteur si le pluriel appelle le getter indexé en boucle (à éviter dans le corps).
+
+**Sans réponse.** Les sous-lots A, B, C et la partie `Extended_Option` / `Option_Result` de C2 avancent ; seul
+`Get_Raw_Values` attend.
