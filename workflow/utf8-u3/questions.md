@@ -223,3 +223,45 @@ compris sur une copie).
 
 Ces changements d'API sont décidés ; tout écart de signature à l'implémentation → nouvelle question. Traçabilité :
 `meta.decision` « utf8-u3 A1…A4 2026-12-04 » dans les exigences touchées (sous-lot E).
+
+Q-U3-5 — 2026-12-04 — orchestrateur U3 — gate pre-review : MASKING FAIL (SPARK_Mode Off ajoutés)
+
+**Projet / lot.** Aclida, sous-lot U3 A-3 (valeurs d'environnement trop longues, réponse A3). Tous les autres points de
+la porte passent : `alr build` (dev et release) sans message pour common, style, cli ; `gmake test` RC 0 (cli 3028,
+suites communes sans échec) ; `prove-unit` sans check non prouvé pour `aclida-os_ingress_decoding.adb` et
+`aclida-cli-i18n.adb` ; `gmake e2e` RC 0 (36 ok) ; `gmake format` propre ; commits signés (5 commits d'A-3).
+
+**Problème.** `gmake pre-review` rend RC 2 : `MASKING FAIL — 5 location(s)`. Le contrôle rejette toute construction
+`SPARK_Mode => Off` ajoutée dans `libs/`. Les cinq emplacements :
+1. `libs/common/src/posix/aclida-os_ingress.adb:18` : corps POSIX du seam (liaison mince vers `Ada.Command_Line` et
+   `Ada.Environment_Variables`). Ajouté en A-1/A-2, donc déjà présent dans ce constat.
+2. `libs/cli/src/aclida-cli-env_text.ads:30` et `.adb:11` : classification d'une variable d'environnement sur ses octets
+   bruts. Appelle des conversions anystrings non prouvées (`String_Types.To_String_Type`, `To_UTF_8`).
+3. `libs/cli/src/aclida-cli-environment-internal.ads:24` et `.adb:13` : `Read_With_Limit` (seam de test à limite
+   injectée, sur le modèle de `Root_Command.Internal`) et les décisions de liaison (`Binding`, `Cursor_From_Env`,
+   `Shell_Name_From_Env`, `Oversized_Diagnostic`).
+
+Règle du projet : les exemptions sont réservées aux frontières `SPARK_Mode Off`, décidées par un humain ; `pragma Assume`
+et `Annotate (GNATprove, …)` restent interdits (ADR-0003). Le contrôle ne distingue pas une frontière d'une exemption.
+
+**Ce qui est déjà vrai.** Aucune preuve n'est contournée : les unités 2 et 3 n'ont aucun check GNATprove (elles ne sont pas
+en SPARK), et leurs contrats sont explicites (`Pre`/`Post`, `Global`). Le corps POSIX n'a qu'un appel par sous-programme.
+
+**Options.**
+- **A (recommandée) — dérogation humaine.** `PRE_REVIEW_ALLOW="MASKING"` pour ce constat, avec `meta.decision` « utf8-u3
+  A3 2026-12-04 » tracé à la fin du sous-lot E. Coût : nul. Réversible (on retire la dérogation dès qu'une option B aboutit).
+- **B — tout passer en SPARK On pour `Env_Text` et `Environment.Internal`.** Il faut vérifier que les conversions
+  anystrings (`To_String_Type`, `To_UTF_8`, égalité sur `String_Type`) sont analysables par GNATprove dans ce projet ; si
+  elles ne le sont pas, il faut un wrapper non-SPARK, donc retour à A. Le corps POSIX reste une frontière : il faudrait
+  quand même A pour lui. Coût estimé : 1 à 2 j (preuves, contrats `Global`), incertain.
+- **C — isoler les décisions purement.** Garder en SPARK On les fonctions pures `Classify (Present, Length, Limit)`,
+  `Binding`, `Cursor_From_Env`, `Shell_Name_From_Env`, et réduire les `Off` à deux liaisons minces. Il reste deux
+  `Off` (la liaison anystrings et le corps POSIX) : même constat, moins de lignes. Coût : ~0,5 j.
+
+**Sans réponse.** Le sous-lot reste sur HEAD `d0eed7b7`, porte pre-review en échec (RC 2) : la branche n'est pas prête
+à la revue. Le reste d'A-3 est fait et vérifié.
+
+**Écart à signaler (non bloquant).** L'émission du rejet d'une liaison oversized (code de sortie d'usage, « une fois »)
+est vérifiée par la décision `Binding` et par le diagnostic `Oversized_Diagnostic` (tests unitaires), pas de bout en bout :
+`Run` lit toujours la limite constante `Argv_Limit`. Un test de bout en bout demanderait une limite injectée dans le
+chemin `Run` (sous-lot à planifier).
