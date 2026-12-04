@@ -24,7 +24,9 @@ changed anything against a committed baseline.
 |---|---|---|
 | Verified VCs (file-backed proof cache) | `.proof-cache/<gnatprove version>/<crate>/vc/` | `gmake clean`, `--clean`, a fresh checkout, CI restore |
 | Per-crate proof directory | `libs/<crate>/obj/gnatprove/` | ordinary re-runs (until `--clean`) |
-| Capture of the last run | `.proof-cache/<gnatprove version>/<crate>/last-run.txt` | ordinary re-runs, and `--clean` |
+| Capture of the last full run | `.proof-cache/<gnatprove version>/<crate>/last-run.txt` | ordinary re-runs, and `--clean` (a failed run removes it) |
+| Captures of partial runs | `.proof-cache/<gnatprove version>/<crate>/partial/<mode>-<sum>.txt`, one per selection | until the next full run of the crate, which clears them |
+| Failed-run mark | `.proof-cache/<gnatprove version>/<crate>/failed` | cleared only by a full run that analyses |
 
 `--memcached-server=file:<dir>` is gnatprove's own file-backed replacement for
 a memcached instance: a VC answered from the cache costs a hash lookup instead
@@ -94,6 +96,10 @@ tools/prove_diff.sh reflow style
   makes the command exit 1, and is named:
   it is never passed over as "0 NEW". Prove it, or leave it out by naming the
   crates you want (`gmake prove-diff CRATE=cli`).
+- Every capture of a crate is compared: the full one and each partial one taken
+  since the last full run. A run that did not analyse (the `failed` mark) fails
+  the crate until a full run analyses again; `--update-baseline` is refused
+  while partial captures exist, because a baseline describes the whole crate.
 - Captures are normalised before comparison: the prover status of an unproved
   check (`[provers reached step limit …]`, `[provers gave up …]`) and its
   `(e.g. when …)` counter-example hint are not part of a finding's identity.
