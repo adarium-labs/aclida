@@ -439,14 +439,14 @@ is
                  or else raise Ada.Assertions.Assertion_Error with POSITION_MESSAGE),
      Post   => Number_At'Result in Expected.First .. Expected.Last;
 
-   --  The native octets of the value at Position of a string slot, before UTF-8
+   --  The raw octets the ingress stored for the value at Position of a string slot, before UTF-8
    --  replacement (ADR-0045 section 4): the stored raw copy when one is stored, else the text.
    --
    --  @param Values The arena read
    --  @param Ref A reference the arena owns with Expected
    --  @param Expected The descriptor of the slot, of the string family
    --  @param Position The position in the slot's value list
-   --  @return The native octets
+   --  @return The raw octets the ingress stored
    function Raw_At
      (Values : Arena; Ref : Slot_Reference; Expected : Descriptor; Position : Value_Position) return String
    with
@@ -461,7 +461,7 @@ is
      Post   => Raw_At'Result'First = 1;
 
    --  True when a raw copy is stored for the value at Position: the ingress replaced
-   --  something, so the native octets differ from the text (ADR-0045 section 4).
+   --  something, so the raw octets the ingress stored differ from the text (ADR-0045 section 4).
    --
    --  @param Values The arena read
    --  @param Ref A reference the arena owns with Expected
@@ -564,10 +564,10 @@ is
    --  @param Ref A reference the arena owns with Expected
    --  @param Expected The descriptor of the slot, of the string family
    --  @param Value The value
-   --  Raw is the native octets the value was given as, before UTF-8 replacement (ADR-0045
+   --  Raw is the raw octets the ingress stored for the value, before UTF-8 replacement (ADR-0045
    --  section 4): a raw copy is stored only when Raw differs from the text of Value. An empty
    --  Raw has an empty text (the replacement of nothing is nothing).
-   --  @param Raw The native octets of the value
+   --  @param Raw The raw octets the ingress stored for the value
    procedure Append_Text
      (Values : in out Arena; Ref : Slot_Reference; Expected : Descriptor; Value : String_Type; Raw : String)
    with
@@ -646,7 +646,7 @@ private
    package Text_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Value_Position, Element_Type => String_Type);
 
-   --  The native octets before UTF-8 replacement, one per text: the octets for a text the
+   --  The raw octets the ingress stored before UTF-8 replacement, one per text: the octets for a text the
    --  ingress replaced something in, else empty (no raw copy, ADR-0045 section 4).
    package Raw_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String);

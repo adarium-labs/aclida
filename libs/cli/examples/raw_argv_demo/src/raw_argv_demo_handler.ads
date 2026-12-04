@@ -7,7 +7,7 @@
 --
 --  Shows the two values of a constrained-string argument (U0 T5, ADR-0045 s4):
 --
---    Get_Raw_Value  the native argv octets, byte-exact;
+--    Get_Raw_Value  the raw value (rule: ADR-0045 section 4);
 --    Get_Value      the UTF-8 text, in which each ill-formed subpart is
 --                   replaced by U+FFFD (answer A-T2-5: never rejected).
 --

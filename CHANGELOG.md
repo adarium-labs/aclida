@@ -11,12 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: the explicit-argv overloads of `Aclida.CLI.Commands.Root_Command.Run` take an
   `Aclida.CLI.Native_Vectors.Vector` (the native octets of each argument, no UTF-8 predicate) instead of an
   `Aclida.Containers.String_Vectors.Vector`. They read the octets with the same ingress as the process command line:
-  the text value replaces each ill-formed sequence with U+FFFD, and `Get_Raw_Value` returns the octets received when a
-  value is bound directly from one argument (not produced by a shortcut rewrite, and not a delimited field other than
-  the last one), the part of that argument before the value is ASCII (`--name=`, `-o`), and the U+FFFD-replaced text of
-  those octets is the value. Otherwise it returns the UTF-8 of the value's text, each ill-formed subpart replaced by
-  U+FFFD: `--name=` followed by `C3 28` gives `C3 28`, but `--nàme=` followed by `C3 28`, or the same value produced
-  through a shortcut, gives `EF BF BD 28`. An argument above the ingress limit rejects the run
+  the text value replaces each ill-formed sequence with U+FFFD. `Get_Raw_Value` returns the raw value (rule:
+  ADR-0045 §4). An argument above the ingress limit rejects the run
   before parsing (usage exit code, message `argument value exceeds the length limit`). Callers build the vector with
   `Native_Vectors.Append (Argv, "token")`.
 - Build: the library crates require GNAT 16 with GNATprove 16.1.0 and SPARKlib

@@ -15,10 +15,8 @@
 --  Aclida.CLI.Commands.Root_Command.Run. The text value of an argument is
 --  derived from its octets by the same ingress code as the process argv
 --  (each ill-formed subpart replaced by U+FFFD, ADR-0045 section 4). The raw
---  value keeps the octets received only when the value is bound directly from
---  one argument, the part of that argument before the value is ASCII, and the
---  replaced text of those octets is the value; Get_Raw_Value
---  (Aclida.CLI.Types.Constrained.Strings) gives the UTF-8 of the text otherwise.
+--  value is given by Get_Raw_Value (Aclida.CLI.Types.Constrained.Strings)
+--  (rule: ADR-0045 section 4).
 --
 --  External Effects: None
 --  Thread Safety: As Ada.Containers.Indefinite_Vectors

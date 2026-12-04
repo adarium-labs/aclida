@@ -29,7 +29,7 @@ On 2026-12-01 the human decided (brief, § Human decisions):
   `String` with a validity `Dynamic_Predicate`, for parameters **and** getter results. The storage model is not part
   of the interface.
 - **D3.** Invalid UTF-8 in argv gets both treatments: (a) the text getter returns `UTF_8_String` with today's U+FFFD
-  replacement, one U+FFFD per maximal ill-formed subpart; (b) a new getter returns the exact native bytes.
+  replacement, one U+FFFD per maximal ill-formed subpart; (b) a new getter returns the raw value (rule: ADR-0045 §4).
 - **D4.** The toolchain moves to GNAT, GNATprove and sparklib 16.1.0 (lot `gnat16-toolchain`).
 
 This record answers the question that remains: **what exactly is the contract, where does the model break down, and
@@ -250,9 +250,7 @@ end Aclida.UTF_8_Storage;
   (`Values`) in KI-051 K4.
 
   ```ada
-  --  The octets of the native value before UTF-8 replacement: the exact
-  --  bytes on POSIX systems, the WTF-8 form of the UTF-16 value on Windows
-  --  (identical to the text whenever the native value is well formed).
+  --  The raw value (rule: ADR-0045 §4).
   function Get_Raw_Value (Arg : Argument_Access) return String
   with Post => Get_Raw_Value'Result'First = 1;
   ```
@@ -482,8 +480,7 @@ U0 decides how from the measurement.
 
 * One representation, one proof claim, one test matrix: the five-way gate becomes one run (study § 7).
 * Client literals are provable, and getters return valid text with a proof (invariant), not a run-time check.
-* Paths that are not UTF-8 reach handlers byte-exact through `Get_Raw_Value` when the path is bound directly from one
-  argument with an ASCII prefix (section 4), matching clap and click.
+* Paths that are not UTF-8 reach handlers through `Get_Raw_Value`, the raw value (rule: ADR-0045 §4), matching clap and click.
 * Raw values are lossless on Windows too (WTF-8, A3), from argv and from the environment (A5), with the same API on
   every platform.
 * The 1,427 `To_String_Type` calls in `libs/cli/src`, the 3,336 literal wraps in the CLI tests and the 848 in the

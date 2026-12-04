@@ -812,9 +812,9 @@ package Aclida.CLI.Arguments is
    is abstract;
 
    --  Framework ingress hook, not meant for clients: stores a value read from the
-   --  command line together with Raw, the native octets of that value (ADR-0045
+   --  command line together with Raw, the raw value of that value (rule: ADR-0045
    --  section 4: the raw copy is kept only when the text replaced something). Value
-   --  is the well-formed text, Raw the octets the process received. The default
+   --  is the well-formed text, Raw the raw value. The default
    --  forwards to Add_Value_From_String and ignores Raw (no raw storage); the
    --  constrained-string arguments override it to keep the raw copy. The caller proves
    --  that Raw produces Value: the substitution of Raw is the substitution of Value (a

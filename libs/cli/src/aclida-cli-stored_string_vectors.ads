@@ -23,7 +23,7 @@
 --
 --  The ingress seams append with Append_Ingress: the text, already replaced
 --  with Aclida.UTF_8.Substitution.To_Well_Formed, and the native octets. The
---  native octets are kept, possibly ill-formed, only when they differ from the
+--  raw octets the ingress stored are kept, possibly ill-formed, only when they differ from the
 --  text; Raw_At returns them, or the text when none are kept (Get_Raw_Value).
 --  A parallel vector of String holds one entry per text: the kept octets, or
 --  empty for "no raw copy". An empty native value has an empty text, so an
@@ -73,7 +73,7 @@ is
    function First_Text (Container : Vector) return Aclida.UTF_8.UTF_8_String
    with Global => null, Pre => not Is_Empty (Container), Post => First_Text'Result'First = 1;
 
-   --  Raw value at Index (lower bound 1): the native octets when a raw copy is kept,
+   --  Raw value at Index (lower bound 1): the raw octets the ingress stored when a raw copy is kept,
    --  else the stored text.
    function Raw_At (Container : Vector; Index : Positive) return String
    with Global => null, Pre => Index <= Natural (Length (Container)), Post => Raw_At'Result'First = 1;
@@ -116,7 +116,7 @@ private
         Element_Type => Aclida.UTF_8_Storage.Stored_String,
         "="          => Same_Text);
 
-   --  The native octets of each text: the octets of a text the ingress replaced
+   --  The raw octets the ingress stored for each text: the octets of a text the ingress replaced
    --  something in, else empty (no raw copy, ADR-0045 section 4).
    package Raw_Strings is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String);

@@ -915,15 +915,15 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  otherwise the result is the UTF-8 of the value's text (ADR-0045 section 4).
    --
    --  @param Arg Captured Argument_Access handle
-   --  @return The native octets of the first stored value
+   --  @return The raw value of the first stored value (rule: Get_Raw_Value, ADR-0045 section 4)
    function Get_Raw_Value (Arg : Argument_Access) return String
    with Pre => Has_Value (Arg), Post => Get_Raw_Value'Result'First = 1;
 
-   --  Returns the value at the specified 1-based index as its native octets (see Get_Raw_Value).
+   --  Returns the value at the specified 1-based index as its raw value (rule: Get_Raw_Value, ADR-0045 section 4).
    --
    --  @param Arg   Captured Argument_Access handle
    --  @param Index 1-based position (1 .. Value_Count)
-   --  @return The native octets of the value at the given position
+   --  @return The raw value of the value at the given position (rule: Get_Raw_Value, ADR-0045 section 4)
    function Get_Raw_Value_At (Arg : Argument_Access; Index : Positive) return String
    with Pre => Index <= Value_Count (Arg), Post => Get_Raw_Value_At'Result'First = 1;
 

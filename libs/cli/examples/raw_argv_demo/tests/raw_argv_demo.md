@@ -5,7 +5,7 @@ example directory). bbt 0.3.0 merges standard error into the output.
 
 The shell builds the file name from octets (`printf`), so the bytes reach the
 program's argv unchanged. Each value is printed as hex octets: `raw` is
-`Get_Raw_Value` (the octets received, as this positional value is bound directly from one argument), `text` is `Get_Value` (UTF-8; each
+`Get_Raw_Value` (the raw value, rule: ADR-0045 section 4), `text` is `Get_Value` (UTF-8; each
 ill-formed subpart replaced by U+FFFD, `EF BF BD`).
 
 ## Scenario: a Latin-1 file name reaches the handler byte-exact
