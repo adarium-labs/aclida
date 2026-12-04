@@ -5,6 +5,16 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+--  Environment note (accepted residual, Q1):
+--    Current_Background_Mode probes the terminal with Termicap, which opens
+--    /dev/tty unconditionally and waits for an OSC 11 reply.  The tests below
+--    expect Unknown.  The COLORFGBG guard clears the environment fallback, but
+--    a terminal that answers OSC 11 still yields Dark or Light, so running this
+--    binary by hand in such a terminal fails the two non-TTY tests.  The
+--    Makefile (test and coverage-test recipes) launches the binary detached
+--    from its controlling terminal through tools/run_detached.py, which makes
+--    the probe fail fast; that is the supported way to run it.
+
 --  Requirements Verification:
 --    @relation(FUNC-STYLE-060) @relation(FUNC-STYLE-061)
 --    @relation(FUNC-STYLE-063)
