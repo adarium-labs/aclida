@@ -95,7 +95,7 @@ TEST_CRATES := libs/cli/tests libs/docgen/tests libs/style/tests libs/reflow/tes
 # Test crates `test` builds and runs.
 ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
 
-.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow pre-review test-pre-review test-prove-tools check-client check-readme-example check-unicode-version \
+.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow pre-review test-pre-review test-prove-tools test-run-detached check-client check-readme-example check-unicode-version \
         ci-local-fast ci-local-full ci-local-plan remote-gate test-remote-gate \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
@@ -180,6 +180,9 @@ test-pre-review: ## Self-test of the pre-review gate (throw-away git repositorie
 test-prove-tools: ## Self-test of the proof result-directory selection (fixture obj/ trees)
 	bash tools/test_prove_tools.sh
 
+test-run-detached: ## Self-test of tools/run_detached.py (exit status, signals, missing argv)
+	bash tools/test_run_detached.sh
+
 # ----------------------------------------------------------------------------
 ##@ Build and test (Alire)
 # ----------------------------------------------------------------------------
@@ -208,6 +211,13 @@ build: check-toolchain-libs ## Build the CLI library (libs/cli)
 # same binaries directly and uses this too.
 TEST_ENV := env -u CI -u GITHUB_ACTIONS -u CONTINUOUS_INTEGRATION
 
+# The style test binary runs in a new POSIX session (tools/run_detached.py):
+# termicap opens /dev/tty unconditionally for its OSC 11 probe, so on a terminal
+# that answers OSC 11 the two COLORFGBG-guarded background-mode tests would see
+# Dark or Light. Only the style crate is detached; the other suites are not.
+DETACHED_TEST_CRATE := libs/style/tests
+DETACH := python3 $(CURDIR)/tools/run_detached.py --
+
 # gprbuild switches every build passes, so a build tree restored from
 # actions/cache is reused exactly when its sources are unchanged. The three
 # switches make gprbuild's up-to-date decision content-based instead of
@@ -221,7 +231,8 @@ test: ## Build and run every library's AUnit suite
 	  name=$$(basename "$$(ls $$crate/*.gpr | head -1)" .gpr)
 	  echo "== $$crate"
 	  (cd "$$crate" && $(ALR) build $(CI_GPRBUILD_SWITCHES))
-	  (cd "$$crate" && $(TEST_ENV) "bin/$$name")
+	  launch=""; [ "$$crate" = "$(DETACHED_TEST_CRATE)" ] && launch="$(DETACH)"; \
+	  (cd "$$crate" && $(TEST_ENV) $$launch "bin/$$name")
 	done
 	$(MAKE) check-client
 
@@ -547,7 +558,8 @@ coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the s
 	     && $(ALR) build -- -g -O0 -m2 --src-subdirs=gnatcov-instr --implicit-with="$(GNATCOV_RTS)" \
 	          -cargs:Ada -gnatec="$(GNATCOV_SPARK_ADC)")
 	  exe="bin/$$name"
-	  (cd "$$crate" && $(TEST_ENV) GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" "./$$exe") \
+	  launch=""; [ "$$crate" = "$(DETACHED_TEST_CRATE)" ] && launch="$(DETACH)"; \
+	  (cd "$$crate" && $(TEST_ENV) GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" $$launch "./$$exe") \
 	    > "$(GNATCOV_TRACES)/$$name.log" 2>&1 || { tail -5 "$(GNATCOV_TRACES)/$$name.log"; exit 1; }
 	  tail -3 "$(GNATCOV_TRACES)/$$name.log"
 	  # Kept beside the trace now: instrumenting a later crate cleans the
