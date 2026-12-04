@@ -15,6 +15,12 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Commands.Root_Command.Internal;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Env_Decisions;
+with Aclida.CLI.Env_Reader;
+with Aclida_Occurrence_Test_Support;
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Native_Vectors;
+with Aclida.CLI.Value_Source;
+with Aclida.Terminal;
 with Aclida.UTF_8;
 with String_Types;
 
@@ -56,6 +62,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    function Set_Of (Name : String) return Boolean
    is (Aclida.OS_Ingress_Value.Is_Present (Snap (Name)));
 
+   Bound_Name  : constant String := "ACLIDA_ENV_OVERSIZED_TEST_BOUND";
    Replacement : constant String := Octets ([16#EF#, 16#BF#, 16#BD#]);
 
    Len5_Name   : constant String := "ACLIDA_ENV_OVERSIZED_TEST_LEN5";
@@ -105,6 +112,8 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    procedure Test_Completion_Cursor (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Shell_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Oversized_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Reader_At_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Oversized_Binding_Stops_The_Run (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Env_Oversized_Test_Case) return AUnit.Message_String is
@@ -125,6 +134,11 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       Register_Routine (T, Test_Completion_Cursor'Access, "Completion cursor: an oversized value keeps the default");
       Register_Routine (T, Test_Shell_Name'Access, "Completion shell: an oversized value selects no backend");
       Register_Routine (T, Test_Oversized_Diagnostic'Access, "Rejection line: one usage error, exact text");
+      Register_Routine (T, Test_Reader_At_Limit'Access, "Reader at the limit: Present, Oversized");
+      Register_Routine
+        (T,
+         Test_Oversized_Binding_Stops_The_Run'Access,
+         "Oversized bound value: usage rejection, no default, no handler");
    end Register_Tests;
 
    procedure Test_Classify_At_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -286,6 +300,56 @@ package body Aclida.CLI.Environment.Oversized_Tests is
         (Integer'Image (Integer (Aclida.CLI.Commands.Root_Command.Exit_Usage_Error)) = " 2",
          "the usage exit code is 2");
    end Test_Oversized_Diagnostic;
+
+   procedure Test_Reader_At_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_17_env_backlog.1 (the reader classifies the raw value against its limit)
+      pragma Unreferenced (T);
+   begin
+      Set_All;
+      Assert
+        (Aclida.CLI.Env_Reader.Read_With_Limit (String_Types.To_String_Type (Len5_Name), 5).Source = Present,
+         "a 5-octet value at the limit 5 is read Present");
+      Assert
+        (Aclida.CLI.Env_Reader.Read_With_Limit (String_Types.To_String_Type (Len5_Name), 4).Source = Oversized,
+         "a 5-octet value at the limit 4 is read Oversized");
+      Clear_All;
+   end Test_Reader_At_Limit;
+
+   procedure Test_Oversized_Binding_Stops_The_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_17_env_backlog.1 (an oversized bound value: a usage rejection, no default, no handler)
+      pragma Unreferenced (T);
+      use type Aclida.CLI.Commands.Root_Command.Exit_Code;
+      use type Aclida.CLI.Value_Source.Value_Source;
+      package Occ renames Aclida_Occurrence_Test_Support;
+      App      : constant Aclida.CLI.Commands.Root_Command.Root_Command_Access := Occ.New_App;
+      Name_Opt : constant Aclida.CLI.Arguments.Argument_Access :=
+        Occ.String_Args.Create_Option
+          (Long_Name       => String_Types.To_String_Type ("name"),
+           Env_Name        => String_Types.To_String_Type (Bound_Name),
+           Env_Is_Explicit => True,
+           Default         => String_Types.To_String_Type ("dflt"));
+      Argv     : Aclida.CLI.Native_Vectors.Vector;
+      Out_Sink : aliased Aclida.Terminal.Terminal :=
+        Aclida.Terminal.Open (Aclida.Terminal.Capture, Aclida.Terminal.Never);
+      Err_Sink : aliased Aclida.Terminal.Terminal :=
+        Aclida.Terminal.Open (Aclida.Terminal.Capture, Aclida.Terminal.Never);
+      Code     : Aclida.CLI.Commands.Root_Command.Exit_Code;
+   begin
+      Aclida.CLI.Commands.Root_Command.Add_Option (App, Name_Opt);
+      Occ.Reset_Spies;
+      Occ.Set_Env (Bound_Name, "abcdefghi");
+      Code := Aclida.CLI.Commands.Root_Command.Internal.Run_With_Limit (App, Argv, 4, Out_Sink, Err_Sink);
+      Occ.Clear_Env (Bound_Name);
+      Assert (Code = Aclida.CLI.Commands.Root_Command.Exit_Usage_Error, "the run ends with the usage exit code");
+      Assert (Occ.No_Handler_Ran, "the handler does not run");
+      Assert
+        (Aclida.CLI.Arguments.Get_Value_Source (Name_Opt) = Aclida.CLI.Value_Source.Unset,
+         "the declared default is not applied to the rejected binding");
+      Assert
+        (String_Types.To_UTF_8 (Aclida.Terminal.Captured (Err_Sink))
+         = "error: argument value exceeds the length limit" & ASCII.LF,
+         "the rejection line is written once, exactly");
+   end Test_Oversized_Binding_Stops_The_Run;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

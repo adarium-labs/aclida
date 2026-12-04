@@ -12,10 +12,8 @@
 --  Ada.Environment_Variables directly, so all env names and values stay
 --  in `String_Type` throughout the resolution pipeline.
 
+with Aclida.CLI.Env_Reader;
 with Aclida.CLI.Ingress;
-with Aclida.CLI.Env_Text;
-with Aclida.OS_Ingress;
-with Aclida.OS_Ingress_Value;
 
 package body Aclida.CLI.Environment
   with SPARK_Mode => Off
@@ -61,27 +59,9 @@ is
    ---------------------------------------------------------------------------
 
    function Read (Name : String_Type) return Env_Reading is
-      Key  : constant String := String_Types.To_UTF_8 (Name);
-      Item : Aclida.OS_Ingress_Value.Environment_Value;
    begin
-      --  One read of the OS state (Aclida.OS_Ingress.Read_Environment); the class and the
-      --  text are then computed from that snapshot only, so they agree with each other.
-      Aclida.OS_Ingress.Read_Environment (Key, Item);
-      case Aclida.CLI.Env_Text.Classify_Item (Item, Aclida.CLI.Ingress.Argv_Limit) is
-         when Aclida.CLI.Env_Text.Unset     =>
-            return (Source => Unset, Value => Empty_String);
-
-         when Aclida.CLI.Env_Text.Empty     =>
-            return (Source => Empty, Value => Empty_String);
-
-         when Aclida.CLI.Env_Text.Oversized =>
-            return (Source => Oversized, Value => Empty_String);
-
-         when Aclida.CLI.Env_Text.Present   =>
-            return
-              (Source => Present,
-               Value  => To_String_Type (Aclida.CLI.Env_Text.Value_Item (Item, Aclida.CLI.Ingress.Argv_Limit)));
-      end case;
+      --  The ingress limit of the process (Aclida.CLI.Ingress.Argv_Limit): Aclida.CLI.Env_Reader.
+      return Aclida.CLI.Env_Reader.Read_With_Limit (Name, Aclida.CLI.Ingress.Argv_Limit);
    end Read;
 
    ---------------------------------------------------------------------------

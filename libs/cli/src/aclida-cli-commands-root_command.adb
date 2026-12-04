@@ -35,6 +35,7 @@ with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.I18n.Parse_Messages;
 with Anystrings_UTF_8_Replace;
 with Aclida.CLI.Env_Decisions;
+with Aclida.CLI.Env_Reader;
 with Aclida.CLI.Commands.Root_Command.Internal;
 with Aclida.CLI.Env_Text;
 with Aclida.CLI.Environment;
@@ -5860,7 +5861,11 @@ package body Aclida.CLI.Commands.Root_Command is
    --  (FUNC-ENV-014): the others stay Unset and report nothing.
    --  @relation(FUNC-ENV-004) @relation(FUNC-ENV-007) @relation(FUNC-ENV-014)
    procedure Bind_Env_Entities
-     (Root_Cmd : Root_Command_Access; Resolved_Cmd_Id : Cmd.Command_Id; Diags : in out Diag.Diagnostic_List)
+     (Root_Cmd        : Root_Command_Access;
+      Resolved_Cmd_Id : Cmd.Command_Id;
+      Diags           : in out Diag.Diagnostic_List;
+      Limit           : Natural;
+      Env_Rejected    : in out Boolean)
    is
       use type Aclida.CLI.Value_Source.Value_Source;
       use type Env_Internal.Binding_Action;
@@ -5884,7 +5889,7 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   Presence_Means : constant Boolean :=
                     Booleans.Get_Presence_Means (Booleans.Boolean_Presence_Environment_Variable (Entity.all));
-                  Reading        : constant Env.Env_Reading := Env.Read (Env_Name);
+                  Reading        : constant Env.Env_Reading := Env_Reader.Read_With_Limit (Env_Name, Limit);
                   Takes_Value    : constant Boolean :=
                     Env_Internal.Binding (Env_Class_Of (Reading.Source), True, Args.Has_Allow_Empty_Env (Entity))
                     = Env_Internal.Bind;
@@ -5909,7 +5914,7 @@ package body Aclida.CLI.Commands.Root_Command is
                end;
             else
                declare
-                  Reading : constant Env.Env_Reading := Env.Read (Env_Name);
+                  Reading : constant Env.Env_Reading := Env_Reader.Read_With_Limit (Env_Name, Limit);
                   Action  : constant Env_Internal.Binding_Action :=
                     Env_Internal.Binding
                       (Env_Class_Of (Reading.Source), Args.Is_Flag (Entity), Args.Has_Allow_Empty_Env (Entity));
@@ -5917,6 +5922,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   if Action = Env_Internal.Reject_Oversized then
                      Append_Reserved
                        (Diags, Root_Internal.Oversized_Env_Diagnostic, Aclida.CLI.Recording.Take_Sequence);
+                     Env_Rejected := True;
                   elsif Action = Env_Internal.Bind then
                      if Args.Is_Variadic (Entity) then
                         declare
@@ -6409,7 +6415,12 @@ package body Aclida.CLI.Commands.Root_Command is
    --  only path (Bind_Env_Entities, FUNC-ENV-004) and are intentionally NOT
    --  iterated here — prefix derivation SHALL NOT apply to them.
    --  @relation(REQ-ENVPREF-001) @relation(FUNC-SHELL-002-C)
-   procedure Bind_Option_Env_Bindings (Root_Cmd : Root_Command_Access; Diags : in out Diag.Diagnostic_List) is
+   procedure Bind_Option_Env_Bindings
+     (Root_Cmd     : Root_Command_Access;
+      Diags        : in out Diag.Diagnostic_List;
+      Limit        : Natural;
+      Env_Rejected : in out Boolean)
+   is
       use type Aclida.CLI.Value_Source.Value_Source;
       use type Env_Internal.Binding_Action;
       use type Aclida.CLI.Occurrences.Occurrence_Declaration;
@@ -6437,7 +6448,7 @@ package body Aclida.CLI.Commands.Root_Command is
                begin
                   if Length (Effective) > 0 then
                      declare
-                        Reading : constant Env.Env_Reading := Env.Read (Effective);
+                        Reading : constant Env.Env_Reading := Env_Reader.Read_With_Limit (Effective, Limit);
                         Action  : constant Env_Internal.Binding_Action :=
                           Env_Internal.Binding
                             (Env_Class_Of (Reading.Source), Args.Is_Flag (Entity), Args.Has_Allow_Empty_Env (Entity));
@@ -6447,6 +6458,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         if Action = Env_Internal.Reject_Oversized then
                            Append_Reserved
                              (Diags, Root_Internal.Oversized_Env_Diagnostic, Aclida.CLI.Recording.Take_Sequence);
+                           Env_Rejected := True;
                         elsif Action = Env_Internal.Bind then
                            --  FUNC-SHELL-002-H: ':' decoding applies to
                            --  multi-value entities (arity maximum > 1) and
@@ -7023,7 +7035,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  after the output when a help or version request is handled, else where the
    --  run would have stopped. Sequence is its recording number (Aclida.CLI.Recording.Take_Sequence),
    --  taken when it was recorded.
-   type Run_Failure_Kind is (No_Failure, Provider_Callback_Raised, Post_Parse_Hook_Raised, Post_Parse_Hook_Rejected);
+   type Run_Failure_Kind is
+     (No_Failure, Provider_Callback_Raised, Post_Parse_Hook_Raised, Post_Parse_Hook_Rejected, Env_Value_Rejected);
 
    type Run_Failure is record
       Kind     : Run_Failure_Kind := No_Failure;
@@ -7176,7 +7189,8 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root_Cmd    : Root_Command_Access;
       Raw_Argv    : Str_Vec.Vector;
       Native_Argv : Native_Vectors.Vector;
-      Hook_Raised : access Boolean) return Exit_Code
+      Hook_Raised : access Boolean;
+      Limit       : Natural) return Exit_Code
    is
 
       --  Short names for help/version (set after Setup_Builtin_Flags)
@@ -7201,6 +7215,9 @@ package body Aclida.CLI.Commands.Root_Command is
       --  A value provider that raised while the arguments were bound (llr_20_shell.54).
       Provider_Raised   : Boolean := False;
       Provider_Message  : String_Type := Empty_String;
+      --  An oversized environment value bound to an entity (Q-U3-3, A3): the run stops after the
+      --  usage diagnostic, with no provider or default substitution and no handler.
+      Env_Rejected      : Boolean := False;
       --  The failure that ends the run once the help or version dispatch (Step 7.5)
       --  had its say: a provider or an On_Post_Parse hook that raised, or a hook
       --  that rejected.
@@ -8034,20 +8051,24 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  (every Option/Argument/Flag still Unset after the CLI
                      --  phase; Environment precedence slot).
                      --  @relation(REQ-ENVPREF-001) @relation(FUNC-SHELL-002-C)
-                     Bind_Option_Env_Bindings (Root_Cmd, Diags);
+                     Bind_Option_Env_Bindings (Root_Cmd, Diags, Limit, Env_Rejected);
 
                      --  Step 7.4.6: Bind standalone environment variable entities @relation(FUNC-ENV-004)
-                     Bind_Env_Entities (Root_Cmd, Resolved_Cmd_Id, Diags);
+                     Bind_Env_Entities (Root_Cmd, Resolved_Cmd_Id, Diags, Limit, Env_Rejected);
 
                      --  Step 7.4.7: Consult registered value providers for any
                      --  argument still Unset after the CLI and environment
                      --  phases (Configuration_Provider precedence slot).
                      --  @relation(FUNC-SHELL-003-C) @relation(FUNC-SHELL-003-D)
-                     Bind_Config_Providers (Root_Cmd, Diags, Provider_Raised, Provider_Message);
+                     if not Env_Rejected then
+                        Bind_Config_Providers (Root_Cmd, Diags, Provider_Raised, Provider_Message);
+                     end if;
                      --  A provider that raised ends the run (llr_20_shell.54, .56, .57). The
                      --  defaults and the post-parse hooks do not run for it; a help or
                      --  version request is still handled (Step 7.5), and the stop follows it.
-                     if Provider_Raised then
+                     if Env_Rejected then
+                        Pending_Failure := (Env_Value_Rejected, Empty_String, Aclida.CLI.Recording.Take_Sequence);
+                     elsif Provider_Raised then
                         Pending_Failure :=
                           (Provider_Callback_Raised, Provider_Message, Aclida.CLI.Recording.Take_Sequence);
                      else
@@ -8184,6 +8205,10 @@ package body Aclida.CLI.Commands.Root_Command is
                      case Pending_Failure.Kind is
                         when No_Failure               =>
                            null;
+
+                        when Env_Value_Rejected       =>
+                           Emit_Diagnostics (Diags);
+                           return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
 
                         when Provider_Callback_Raised =>
                            if Diag.Has_Errors (Diags) then
@@ -8995,7 +9020,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  dispatch (FUNC-HOOK-006 amended, KI-025, ADR-0022).
    --  @relation(FUNC-HOOK-006)
    function Run_With_Argv
-     (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector; Native_Argv : Native_Vectors.Vector) return Exit_Code
+     (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector; Native_Argv : Native_Vectors.Vector; Limit : Natural)
+      return Exit_Code
    is
       Code        : Exit_Code;
       --  The run's hook flag (ADR-0042, P-CB): a local of this run, not
@@ -9125,7 +9151,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Argv            => Diag.String_Lists.Empty_Vector,
             Path            => Diag.String_Lists.Empty_Vector);
          begin
-            Code := Run_Core (Root_Cmd, Raw_Argv, Native_Argv, Hook_Raised'Access);
+            Code := Run_Core (Root_Cmd, Raw_Argv, Native_Argv, Hook_Raised'Access, Limit);
          exception
             when E : others =>
                --  A defect on its way out (W2-RD): save the original
@@ -9292,33 +9318,41 @@ package body Aclida.CLI.Commands.Root_Command is
    --  each ill-formed subpart replaced by U+FFFD, and Run_With_Argv receives the text beside
    --  the octets, which are the raw values. The process path and the explicit paths differ
    --  only in where Native comes from.
+   --  The argv rejected for an element above the limit (A-U2-5): the U0 message on the active
+   --  stderr, and the usage exit code of the root.
+   function Oversized_Argv_Exit (Root_Cmd : Root_Command_Access) return Exit_Code is
+      Code : Exit_Code;
+   begin
+      Aclida.CLI.Ingress_Rejection.Reject_Oversized (Active_Stderr.all, Usage_Code (Root_Cmd, Root_Cmd.Root_Id), Code);
+      return Code;
+   end Oversized_Argv_Exit;
+
+   --  The explicit-argv path: the length check of each element, then the text each element
+   --  decodes to (Algorithm R, Aclida.CLI.Text_Seam) beside its raw octets.
    function Run_Ingress
      (Root_Cmd : Root_Command_Access; Native : Native_Vectors.Vector; Limit : Natural) return Exit_Code
    is
       Arg_Count : constant Natural := Natural (Native_Vectors.Length (Native));
       Raw_Argv  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
       Lengths   : Aclida.CLI.Ingress.Length_Array (1 .. Arg_Count);
-      Code      : Exit_Code;
    begin
       --  The check establishes the bound of To_UTF_8_Text below.
       for I in 1 .. Arg_Count loop
          Lengths (I) := Native_Vectors.Element (Native, I)'Length;
       end loop;
       if Aclida.CLI.Ingress.First_Oversized (Lengths, Limit) /= 0 then
-         Aclida.CLI.Ingress_Rejection.Reject_Oversized
-           (Active_Stderr.all, Usage_Code (Root_Cmd, Root_Cmd.Root_Id), Code);
-         return Code;
+         return Oversized_Argv_Exit (Root_Cmd);
       end if;
-      --  The text comes from the anystrings decoder (D-T4), the raw value is what was received.
       for I in 1 .. Arg_Count loop
          Str_Vec.Append
            (Raw_Argv, Aclida.CLI.Text_Seam.To_UTF_8_Text (To_String_Type (Native_Vectors.Element (Native, I))));
       end loop;
-      return Run_With_Argv (Root_Cmd, Raw_Argv, Native);
+      return Run_With_Argv (Root_Cmd, Raw_Argv, Native, Limit);
    end Run_Ingress;
 
-   --  Process-command-line entry point (FUNC-CMD-011): reads the octets of the arguments
-   --  from the OS ingress seam (Aclida.OS_Ingress) and threads them through the shared ingress and Run_With_Argv core.
+   --  Process-command-line entry point (FUNC-CMD-011): the octets and the text of each argument come
+   --  from the OS ingress seam (Aclida.OS_Ingress). The text is the OS body's: Algorithm R on POSIX,
+   --  UTF-16 decoding on Windows. The shared core Run_With_Argv receives the text and the octets.
    function Run (Root_Cmd : Root_Command_Access) return Exit_Code is
    begin
       --  Nested gate FIRST (A17): a nested call must not even read the OS
@@ -9327,12 +9361,23 @@ package body Aclida.CLI.Commands.Root_Command is
          return Exit_Internal;
       end if;
       declare
-         Native : Native_Vectors.Vector;
+         Arg_Count : constant Natural := Aclida.OS_Ingress.Argument_Count;
+         Lengths   : Aclida.CLI.Ingress.Length_Array (1 .. Arg_Count);
+         Native    : Native_Vectors.Vector;
+         Text      : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
       begin
-         for I in 1 .. Aclida.OS_Ingress.Argument_Count loop
-            Native_Vectors.Append (Native, Aclida.OS_Ingress.Argument_Raw (I));
+         --  The length of each argument, from the seam, before its text is taken (A-U2-5).
+         for I in 1 .. Arg_Count loop
+            Lengths (I) := Aclida.OS_Ingress.Argument_Length (I);
          end loop;
-         return Run_Ingress (Root_Cmd, Native, Aclida.CLI.Ingress.Argv_Limit);
+         if Aclida.CLI.Ingress.First_Oversized (Lengths, Aclida.CLI.Ingress.Argv_Limit) /= 0 then
+            return Oversized_Argv_Exit (Root_Cmd);
+         end if;
+         for I in 1 .. Arg_Count loop
+            Native_Vectors.Append (Native, Aclida.OS_Ingress.Argument_Raw (I));
+            Str_Vec.Append (Text, Aclida.OS_Ingress.Argument_Text (I));
+         end loop;
+         return Run_With_Argv (Root_Cmd, Text, Native, Aclida.CLI.Ingress.Argv_Limit);
       end;
    end Run;
 
