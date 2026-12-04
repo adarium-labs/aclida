@@ -34,3 +34,8 @@
   SPARK On ; seul le corps POSIX OS_Ingress reste Off (à signaler à l'humain au rapport prêt-à-merger). Écart signalé :
   rejet env trop long vérifié par la décision `Binding` + `Oversized_Diagnostic`, pas de bout en bout via `Run`
   (limite constante) — même précédent que A-U2-5 (glue couverte par build).
+- Round A-4 (9bdb1867) : f3483266..6f672460, pre-review MASKING = seul corps POSIX. Écarts acceptés : Env_Class +
+  mapping Off vers Env_Source, Cursor_From_Env sans Global, placement Env_Decisions. Refusés → round A-5 : F2 état OS
+  non externe (« env figé pendant un appel » = prémisse non prouvée ; setenv concurrent → Constraint_Error) → lecture
+  unique en instantané `Environment_Value` + fonctions pures, `External => Async_Writers` gardé ; F3 test exact de
+  `Env_Oversized_Error`.
