@@ -5,13 +5,9 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Aclida.OS_Ingress;
-
 package body Aclida.CLI.Env_Text
-  with SPARK_Mode => Off
+  with SPARK_Mode
 is
-
-   use type String_Types.String_Type;
 
    function Classify (Name : String; Limit : Natural) return Env_Class is
    begin
@@ -32,12 +28,15 @@ is
       end;
    end Classify;
 
-   function Value (Name : String; Limit : Natural) return String_Types.String_Type is
+   function Value (Name : String; Limit : Natural) return Aclida.UTF_8.UTF_8_String is
    begin
-      if Classify (Name, Limit) = Present then
-         return String_Types.To_String_Type (Aclida.OS_Ingress.Environment_Text (Name));
+      if Aclida.OS_Ingress.Environment_Present (Name)
+        and then Aclida.CLI.Ingress.Length_OK (Aclida.OS_Ingress.Environment_Length (Name), Limit)
+        and then Aclida.OS_Ingress.Environment_Length (Name) > 0
+      then
+         return Aclida.OS_Ingress.Environment_Text (Name);
       end if;
-      return String_Types.Empty_String;
+      return "";
    end Value;
 
    function Is_Set (Name : String) return Boolean is
@@ -45,17 +44,17 @@ is
       return Aclida.OS_Ingress.Environment_Present (Name);
    end Is_Set;
 
-   function Equals (Name : String; Expected : String_Types.String_Type; Limit : Natural) return Boolean is
+   function Equals (Name : String; Expected : Aclida.UTF_8.UTF_8_String; Limit : Natural) return Boolean is
       Class : constant Env_Class := Classify (Name, Limit);
    begin
       return (Class = Empty or else Class = Present) and then Value (Name, Limit) = Expected;
    end Equals;
 
-   function First_Non_Empty (First, Second, Third : String_Types.String_Type) return String_Types.String_Type is
+   function First_Non_Empty (First, Second, Third : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
-      if String_Types.Length (First) > 0 then
+      if First'Length > 0 then
          return First;
-      elsif String_Types.Length (Second) > 0 then
+      elsif Second'Length > 0 then
          return Second;
       end if;
       return Third;

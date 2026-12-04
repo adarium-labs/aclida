@@ -13,7 +13,7 @@
 --  in `String_Type` throughout the resolution pipeline.
 
 with Aclida.CLI.Ingress;
-with Aclida.CLI.Environment.Internal;
+with Aclida.CLI.Env_Text;
 
 package body Aclida.CLI.Environment
   with SPARK_Mode => Off
@@ -59,10 +59,27 @@ is
    ---------------------------------------------------------------------------
 
    function Read (Name : String_Type) return Env_Reading is
+      Key   : constant String := String_Types.To_UTF_8 (Name);
+      Class : constant Aclida.CLI.Env_Text.Env_Class :=
+        Aclida.CLI.Env_Text.Classify (Key, Aclida.CLI.Ingress.Argv_Limit);
    begin
-      --  Classified once on the raw octets against the ingress limit, then
-      --  converted (Aclida.CLI.Env_Text, Aclida.OS_Ingress); see Internal.
-      return Internal.Read_With_Limit (Name, Aclida.CLI.Ingress.Argv_Limit);
+      --  Classified once on the raw octets against the ingress limit (Aclida.CLI.Env_Text);
+      --  only a Present value is converted, with the text of the OS body.
+      case Class is
+         when Aclida.CLI.Env_Text.Unset     =>
+            return (Source => Unset, Value => Empty_String);
+
+         when Aclida.CLI.Env_Text.Empty     =>
+            return (Source => Empty, Value => Empty_String);
+
+         when Aclida.CLI.Env_Text.Oversized =>
+            return (Source => Oversized, Value => Empty_String);
+
+         when Aclida.CLI.Env_Text.Present   =>
+            return
+              (Source => Present,
+               Value  => To_String_Type (Aclida.CLI.Env_Text.Value (Key, Aclida.CLI.Ingress.Argv_Limit)));
+      end case;
    end Read;
 
    ---------------------------------------------------------------------------
