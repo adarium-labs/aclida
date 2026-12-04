@@ -240,3 +240,21 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
   untracked lock and re-solve (drift guarded by check-tracer-solution). Prove smoke common on tower RC 0, no "Corrupted ali".
 - 2026-12-04 human (host op, via parent): A — delete /tmp/act-cache (13G, regenerable act cache) on heziode@paseo-agents after
   checking no process uses it (fuser/lsof, else ps act/docker), df before/after, then rerun ci-local-fast on the final head (runner).
+- 2026-12-04 human (host ops, via parent): tower YES to both optional repairs — (1) `alr build` in ~/workspaces/anystring then re-run
+  its gnatprove --clean; (2) trash the untracked engine/ada_tracer/alire/alire.lock in the tower shared clone ~/workspaces/aclida-next,
+  `alr -n update`, verify vss_text =26.2.0 like dev, build-tracer + check-tracer-solution (runner 7a226b9b). Does not block U2.
+  Result (7a226b9b): anystring alr build 0, gnatprove --clean 0 (lib/standard/gnatprove gone; lib/vss/gnatprove left — old backend
+  matrix, scenario-specific; open). Shared clone: lock trashed, alr -n update 0 (vss_text solved =26.2.0 like dev), build-tracer 0,
+  check-tracer-solution 0, tree clean. Open: gate worktree ~/workspaces/aclida-feat-utf8-u2-common-unicode keeps its stale tracer
+  lock (vss_text missed/conflict) → its build-tracer still fails until the same delete + re-solve (not authorised).
+- 2026-12-04 human (host ops, via parent): tower leftovers YES — (a) gate worktree ~/workspaces/aclida-feat-utf8-u2-common-unicode:
+  trash its stale untracked tracer lock, alr -n update, verify vss_text =26.2.0, build-tracer + check-tracer-solution; (b) delete
+  ~/workspaces/anystring/lib/vss/gnatprove and other clear leftovers of the removed backend matrix under anystring/lib (listed first).
+  Result (7a226b9b): (a) gate worktree lock trashed, alr -n update 0, vss_text solved =26.2.0, build-tracer 0, check-tracer-solution 0;
+  worktree has an untracked prove-flow.txt left by the closing preset's flow step (known tooling defect; next closing run on this
+  slug fails pre-review TREE until it is removed). (b) anystring: only lib/vss/gnatprove (1.4M) existed among non-standard backends →
+  deleted; lib/{uxstring,vss,wide_string,wide_wide_string} build outputs (non-gnatprove) remain.
+- 2026-12-04 VPS (runner b25d0d7f): /tmp/act-cache (13G) deleted after fuser/lsof check (trash then emptied; /tmp 14G → 619M used);
+  ci-local-fast on d3733a57 RC 0 (PASS workflow-push 2078 s; .meta head d3733a57…), verified by the orchestrator on the host.
+  Leftover on the VPS: ~/workspaces/aclida-remote-gate-d3733a5746a8 + ~/remote-gate/remote-gate-d3733a5746a8 (gate state).
+- U2 READY TO MERGE (report sent to parent fc402795): code head ff3a0457, final head = this commit (workflow notes only after d3733a57).
