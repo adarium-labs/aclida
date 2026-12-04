@@ -39,3 +39,6 @@
   non externe (« env figé pendant un appel » = prémisse non prouvée ; setenv concurrent → Constraint_Error) → lecture
   unique en instantané `Environment_Value` + fonctions pures, `External => Async_Writers` gardé ; F3 test exact de
   `Env_Oversized_Error`.
+- Round A-5 (9bdb1867) : b7a4b13b..e87a2379 ; instantané env (lecture unique via `__gnat_getenv` + memcpy, comme
+  a-envvar.adb:193-206), OS_State externe ; F3 testé ; pre-review MASKING = seul corps POSIX ; 30 commits signés,
+  arbre propre (vérifié). Revue r1 lancée : Terra 33bf1489, à l'aveugle, diff 43c95630..e87a2379.
