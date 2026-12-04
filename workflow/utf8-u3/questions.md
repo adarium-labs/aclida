@@ -265,3 +265,8 @@ en SPARK), et leurs contrats sont explicites (`Pre`/`Post`, `Global`). Le corps 
 est vérifiée par la décision `Binding` et par le diagnostic `Oversized_Diagnostic` (tests unitaires), pas de bout en bout :
 `Run` lit toujours la limite constante `Argv_Limit`. Un test de bout en bout demanderait une limite injectée dans le
 chemin `Run` (sous-lot à planifier).
+
+A5 (Q-U3-5) — 2026-12-04 — orchestrateur (application de la règle « SPARK way » et d'ADR-0045 §4.1) : option A
+(dérogation globale MASKING) refusée. Seul le corps POSIX d'`Aclida.OS_Ingress` reste `SPARK_Mode => Off` (liaison OS
+décidée par ADR-0045 §4.1) ; ce hit MASKING unique est remonté à l'humain avec la référence, aucun `PRE_REVIEW_ALLOW`
+posé par un agent. `Aclida.CLI.Env_Text` et `Aclida.CLI.Environment.Internal` passent en SPARK On et prouvés (round A-4).
