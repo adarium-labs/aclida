@@ -56,3 +56,41 @@ comme les autres getters bruts. Si une signature précise soulève un vrai choix
 d'index), le remonter avant de coder cette partie. Traçabilité : l'amendement ADR §4 (règle du brut par position,
 option C d'A-U2-7) est accepté comme application d'une décision existante ; l'ajout de B dans l'ADR §4 se fait au
 sous-lot E avec `meta.decision` A1. Dépassement d'estimation noté par le parent, pas de blocage.
+
+Q-U3-A1 — 2026-12-04 — sub-lot A (seam + env readers) — **valeur d'environnement au-delà de `Argv_Limit`**.
+
+Projet : Aclida, lot U3 (ingress brut), sous-lot A : les huit lecteurs `String_Types.Environment` de `libs/cli/src`
+passent par le nouveau seam privé `Aclida.OS_Ingress` (commits `d7798c77`, `70a62e0b`, argv déjà fait).
+
+But du sous-lot : chaque valeur d'environnement arrive en octets bruts (`Aclida.OS_Ingress.Environment_Raw`), son
+texte est `Algorithm R` de ces octets, et le lecteur ne doit plus passer par anystrings.
+
+Comportement actuel : `String_Types.Environment.Get_Env` renvoie déjà le texte remplacé (anystrings,
+`Replace_Ill_Formed`) ; `Aclida.CLI.Environment.Read` (`aclida-cli-environment.adb`) ne contrôle aucune longueur.
+
+Pourquoi bloqué : le texte passe par `Aclida.UTF_8.Substitution.To_Well_Formed`, dont la précondition exige
+`Length <= MAX_INPUT_LENGTH`. Pour une valeur d'environnement, la longueur est une donnée externe : le preuve ne peut
+pas la garantir sans garde. Or la règle existante (`aclida-cli-ingress.ads`, A-U2-5) dit qu'une valeur de
+l'environnement dont la longueur dépasse `Argv_Limit` est **rejetée** avec `Oversized_Message`, mais le rejet n'est
+émis aujourd'hui que pour argv (`Run_Ingress` → `Ingress_Rejection.Reject_Oversized`) et pour les valeurs typées
+(`Validation_Failure`). `Read` n'a pas de canal de diagnostic ni de code de sortie. Il n'existe donc aucune règle
+d'émission pour un lecteur d'environnement.
+
+Exemple : `ACLIDA_X` = 1 000 000 octets (sur Linux la limite réelle est 128 KiB par chaîne, donc inatteignable en
+pratique, mais la précondition doit quand même être prouvée). Aujourd'hui : la valeur passe telle quelle, puis une
+valeur typée la rejette. Après le seam sans règle : impossible d'écrire `Read` sans garde ou sans `Assume`.
+
+Options.
+- **A (recommandée) — variante `Oversized` dans `Env_Reading`.** `Read` renvoie `Source => Oversized` au-delà de
+  `Argv_Limit` (sans texte). Chaque appelant émet `Oversized_Message` par `Ingress_Rejection` (code d'usage, comme argv),
+  ou traite la valeur comme rejetée. Coût : 8 sites + tests, un cas de plus dans `Env_Reading`. Réversible.
+- **B — rejet central dans `Read`.** `Read` remonte un `Result` d'erreur avec `Oversized_Message`. Coût : changement
+  de signature de `Read` et de ses appelants ; aucun site n'a de canal d'erreur propre. Plus invasif que A.
+- **C — borne par l'OS.** Déclarer la précondition `Environment_Raw` sur la longueur, en s'appuyant sur les limites
+  système (128 KiB Linux, 32767 caractères Windows). Non prouvable (donnée externe) : supposerait une précondition non
+  vérifiée, interdit par ADR-0003 (`pragma Assume`). Je ne le recommande pas.
+
+Effet si pas de réponse : les huit lecteurs d'environnement restent sur anystrings ; `String_Types.Environment` reste
+dans `libs/cli/src` ; sous-lot A incomplet. Le seam, son POSIX body, la sélection par `ALIRE_HOST_OS`, le passage
+argv de `Run` et les tests (142 tests communs, cli 3017 et suites suivantes sans échec dans `gmake test`) restent
+valides et committés.
