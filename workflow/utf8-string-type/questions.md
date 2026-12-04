@@ -492,3 +492,7 @@ to tools/proof_baseline/style.txt, under the same condition as common.txt (via g
 committed diff shows ONLY the wording swaps of those float-overflow checks plus removed entries; exact diff in the
 ready-to-merge report). Note: the float twin wording varies run to run; a prove_diff.sh normalisation of prover-status
 suffixes goes to the tooling backlog lot (parent tracks it).
+
+## A-U2-6
+
+A-U2-6 — 2026-12-04 — parent fc402795 (application of the human's standing rule "SPARK way: no defensive code"; the human is informed and may revise): option A, delete the unreachable guard at aclida-utf_8-validation.adb:121-124; behaviour unchanged (proved), coverage of validation.adb 2 → 0; alternatives rejected: (B) pragma Assert, (C) keep as known coverage residual.
