@@ -1,4 +1,3 @@
-[crate]
 name = "aclida"
 version = "0.1.0-dev"
 description = "Complete CLI framework for Ada - meta-package"
@@ -8,12 +7,11 @@ licenses = "Apache-2.0 WITH LLVM-exception"
 website = "https://github.com/adarium/aclida"
 tags = ["cli", "command-line", "framework", "terminal"]
 
-# Meta-package depends on all Aclida libraries
+# Meta-package depends on all Aclida libraries. Only the ones that exist as crates are
+# listed; the others (prompts, progress, ...) join when their crate lands in libs/.
 [[depends-on]]
 aclida_cli = "^0.1.0"
-# Future:
-# aclida_prompts = "^0.1.0"
-# aclida_style = "^0.1.0"
-# aclida_reflow = "^0.1.0"
-# aclida_layout = "^0.1.0"
-# aclida_progress = "^0.1.0"
+
+# The sibling crate of this checkout, resolved from the tree and not from the index.
+[[pins]]
+aclida_cli = { path = "../../libs/cli" }
