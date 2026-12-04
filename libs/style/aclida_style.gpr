@@ -5,7 +5,16 @@ project Aclida_Style is
    for Library_Name use "aclida_style";
    for Library_Version use "0.1.0";
 
-   for Source_Dirs use ("src", "../common/src");
+   --  The per-OS body of Aclida.OS_Ingress, selected as in libs/common/aclida_common.gpr.
+   type OS_Type is ("linux", "macos", "windows", "freebsd", "openbsd");
+   Host_OS : OS_Type := external ("ALIRE_HOST_OS", "linux");
+
+   case Host_OS is
+      when "windows" =>
+         for Source_Dirs use ("src", "../common/src", "../common/src/windows");
+      when others =>
+         for Source_Dirs use ("src", "../common/src", "../common/src/posix");
+   end case;
    for Library_Dir use "lib";
 
    type Build_Mode_Type is ("debug", "release");
