@@ -23,10 +23,10 @@
 --      empty means "unset").  This keeps the path logic fully unit-testable
 --      with injected values and free of process-environment reads.
 --    - Resolve_Install_Path_From_Environment: a convenience wrapper that reads
---      the live process environment via the anystrings `Aclida.CLI.Env_Text`
---      API (raw octets, Aclida.CLI.Env_Text) and delegates to the pure resolver.  This
---      keeps all environment access on the project-standard String_Type
---      boundary and fully backend-portable.
+--      the live process environment (HOME, XDG_DATA_HOME, XDG_CONFIG_HOME) as raw
+--      octets, one Aclida.OS_Ingress.Read_Environment per variable (decision A5). It
+--      does not use Aclida.CLI.Env_Text on purpose: the install path is built from the
+--      raw octets, never from a text value, and an empty or absent variable is unset.
 --
 --  Per-shell target paths (FUNC-SHELL-016):
 --
@@ -40,7 +40,7 @@
 --
 --  External Effects: None in the pure resolver; the
 --                    Resolve_Install_Path_From_Environment wrapper reads the
---                    process environment via Aclida.CLI.Env_Text.
+--                    process environment (raw octets, via Aclida.OS_Ingress.Read_Environment).
 --  Thread Safety: Thread-safe (no mutable state).
 --  SPARK Status: Non-SPARK (path concatenation / environment reads).
 
@@ -121,7 +121,7 @@ package Aclida.CLI.Completion.Install is
 
    --  Resolve the install target path for a shell, reading $HOME,
    --  $XDG_DATA_HOME, and $XDG_CONFIG_HOME from the live process environment
-   --  via Aclida.CLI.Env_Text (raw octets, Aclida.CLI.Env_Text).  Unset/empty values
+   --  via Aclida.OS_Ingress.Read_Environment (raw octets).  Unset/empty values
    --  are passed as Empty_String to the pure resolver.
    --
    --  @param Shell    The target shell.
@@ -134,7 +134,7 @@ package Aclida.CLI.Completion.Install is
 
    --  Resolve the install target path for an arbitrary backend, reading $HOME,
    --  $XDG_DATA_HOME, and $XDG_CONFIG_HOME from the live process environment
-   --  via Aclida.CLI.Env_Text (raw octets, Aclida.CLI.Env_Text) and delegating the
+   --  via Aclida.OS_Ingress.Read_Environment (raw octets) and delegating the
    --  pure path decision to Backend.Resolve_Install_Path.  This is the
    --  backend-agnostic form used by `completion --install` (llr_20_shell.48).
    --
