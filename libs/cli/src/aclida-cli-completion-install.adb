@@ -9,7 +9,7 @@
 --    @relation(FUNC-SHELL-016)
 
 with Aclida.CLI.I18n.Call_Sites;
-with String_Types.Environment;
+with Aclida.OS_Ingress;
 
 package body Aclida.CLI.Completion.Install is
 
@@ -143,20 +143,20 @@ package body Aclida.CLI.Completion.Install is
       XDG_Data_Home_Value   : String_Type;
       XDG_Config_Home_Value : String_Type;
    begin
-      if String_Types.Environment.Env_Exists (To_String_Type ("HOME")) then
-         Home_Value := String_Types.Environment.Get_Env (To_String_Type ("HOME"));
+      if Aclida.OS_Ingress.Environment_Present ("HOME") then
+         Home_Value := To_String_Type (Aclida.OS_Ingress.Environment_Raw ("HOME"));
       else
          Home_Value := Empty_String;
       end if;
 
-      if String_Types.Environment.Env_Exists (To_String_Type ("XDG_DATA_HOME")) then
-         XDG_Data_Home_Value := String_Types.Environment.Get_Env (To_String_Type ("XDG_DATA_HOME"));
+      if Aclida.OS_Ingress.Environment_Present ("XDG_DATA_HOME") then
+         XDG_Data_Home_Value := To_String_Type (Aclida.OS_Ingress.Environment_Raw ("XDG_DATA_HOME"));
       else
          XDG_Data_Home_Value := Empty_String;
       end if;
 
-      if String_Types.Environment.Env_Exists (To_String_Type ("XDG_CONFIG_HOME")) then
-         XDG_Config_Home_Value := String_Types.Environment.Get_Env (To_String_Type ("XDG_CONFIG_HOME"));
+      if Aclida.OS_Ingress.Environment_Present ("XDG_CONFIG_HOME") then
+         XDG_Config_Home_Value := To_String_Type (Aclida.OS_Ingress.Environment_Raw ("XDG_CONFIG_HOME"));
       else
          XDG_Config_Home_Value := Empty_String;
       end if;
@@ -180,20 +180,20 @@ package body Aclida.CLI.Completion.Install is
       XDG_Data_Home_Value   : String_Type;
       XDG_Config_Home_Value : String_Type;
    begin
-      if String_Types.Environment.Env_Exists (To_String_Type ("HOME")) then
-         Home_Value := String_Types.Environment.Get_Env (To_String_Type ("HOME"));
+      if Aclida.OS_Ingress.Environment_Present ("HOME") then
+         Home_Value := To_String_Type (Aclida.OS_Ingress.Environment_Raw ("HOME"));
       else
          Home_Value := Empty_String;
       end if;
 
-      if String_Types.Environment.Env_Exists (To_String_Type ("XDG_DATA_HOME")) then
-         XDG_Data_Home_Value := String_Types.Environment.Get_Env (To_String_Type ("XDG_DATA_HOME"));
+      if Aclida.OS_Ingress.Environment_Present ("XDG_DATA_HOME") then
+         XDG_Data_Home_Value := To_String_Type (Aclida.OS_Ingress.Environment_Raw ("XDG_DATA_HOME"));
       else
          XDG_Data_Home_Value := Empty_String;
       end if;
 
-      if String_Types.Environment.Env_Exists (To_String_Type ("XDG_CONFIG_HOME")) then
-         XDG_Config_Home_Value := String_Types.Environment.Get_Env (To_String_Type ("XDG_CONFIG_HOME"));
+      if Aclida.OS_Ingress.Environment_Present ("XDG_CONFIG_HOME") then
+         XDG_Config_Home_Value := To_String_Type (Aclida.OS_Ingress.Environment_Raw ("XDG_CONFIG_HOME"));
       else
          XDG_Config_Home_Value := Empty_String;
       end if;

@@ -10,6 +10,7 @@ with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Directories;
 with Ada.Command_Line;
+with Ada.Environment_Variables;
 with Ada.Text_IO;
 with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
@@ -3949,6 +3950,157 @@ package body Aclida_Completion_Tests is
    --  Suite Construction
    ---------------------------------------------------------------------------
 
+   ---------------------------------------------------------------------------
+   --  Install paths built from the raw octets of HOME and XDG_* (decision A5)
+   ---------------------------------------------------------------------------
+
+   type Install_Raw_Env_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Install_Raw_Env_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Install_Raw_Env_Test_Case);
+
+   procedure Test_Home_Raw_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Unset_And_Empty_Home_Agree (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  The values of HOME, XDG_DATA_HOME and XDG_CONFIG_HOME before a test, restored
+   --  after it so that the test process environment is unchanged.
+   type Env_Snapshot is record
+      Home, Data, Config             : Ada.Strings.Unbounded.Unbounded_String;
+      Home_Set, Data_Set, Config_Set : Boolean;
+   end record;
+
+   function Take_Snapshot return Env_Snapshot;
+
+   procedure Restore (Saved : Env_Snapshot);
+
+   function Take_Snapshot return Env_Snapshot is
+      use Ada.Strings.Unbounded;
+   begin
+      return
+        (Home       => To_Unbounded_String
+           (if Ada.Environment_Variables.Exists ("HOME") then Ada.Environment_Variables.Value ("HOME") else ""),
+         Data       => To_Unbounded_String
+           (if Ada.Environment_Variables.Exists ("XDG_DATA_HOME")
+            then Ada.Environment_Variables.Value ("XDG_DATA_HOME")
+            else ""),
+         Config     => To_Unbounded_String
+           (if Ada.Environment_Variables.Exists ("XDG_CONFIG_HOME")
+            then Ada.Environment_Variables.Value ("XDG_CONFIG_HOME")
+            else ""),
+         Home_Set   => Ada.Environment_Variables.Exists ("HOME"),
+         Data_Set   => Ada.Environment_Variables.Exists ("XDG_DATA_HOME"),
+         Config_Set => Ada.Environment_Variables.Exists ("XDG_CONFIG_HOME"));
+   end Take_Snapshot;
+
+   procedure Restore (Saved : Env_Snapshot) is
+      use Ada.Strings.Unbounded;
+   begin
+      if Saved.Home_Set then
+         Ada.Environment_Variables.Set ("HOME", To_String (Saved.Home));
+      else
+         Ada.Environment_Variables.Clear ("HOME");
+      end if;
+      if Saved.Data_Set then
+         Ada.Environment_Variables.Set ("XDG_DATA_HOME", To_String (Saved.Data));
+      else
+         Ada.Environment_Variables.Clear ("XDG_DATA_HOME");
+      end if;
+      if Saved.Config_Set then
+         Ada.Environment_Variables.Set ("XDG_CONFIG_HOME", To_String (Saved.Config));
+      else
+         Ada.Environment_Variables.Clear ("XDG_CONFIG_HOME");
+      end if;
+   end Restore;
+
+   overriding
+   function Name (T : Install_Raw_Env_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Install paths built from the raw octets of HOME and XDG_*");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Install_Raw_Env_Test_Case) is
+   begin
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Home_Raw_Octets'Access, "HOME's raw octets, not its text, build the bash install path");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Unset_And_Empty_Home_Agree'Access, "An unset HOME and an empty HOME give the same install result");
+   end Register_Tests;
+
+   procedure Test_Home_Raw_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_17_env_backlog.1 (POSIX: HOME and XDG_* build the paths from the exact octets)
+      pragma Unreferenced (T);
+      Saved    : constant Env_Snapshot := Take_Snapshot;
+      Raw_Home : constant String := "/h" & Character'Val (16#C3#) & Character'Val (16#28#);
+      Raw_Data : constant String := "/x" & Character'Val (16#E0#) & Character'Val (16#80#);
+   begin
+      Ada.Environment_Variables.Set ("HOME", Raw_Home);
+      Ada.Environment_Variables.Clear ("XDG_DATA_HOME");
+      Ada.Environment_Variables.Clear ("XDG_CONFIG_HOME");
+      declare
+         From_Env : constant Install.Resolved_Install_Path :=
+           Install.Resolve_Install_Path_From_Environment (Shells.Bash, +"myapp");
+      begin
+         Assert
+           (From_Env.Status = Aclida.CLI.Completion.Shells.Backend.Supported, "bash with a HOME must be supported");
+         Assert
+           (To_UTF_8 (From_Env.Path) = Raw_Home & "/.local/share/bash-completion/completions/myapp",
+            "the path keeps the raw octets of HOME");
+      end;
+
+      Ada.Environment_Variables.Set ("XDG_DATA_HOME", Raw_Data);
+      declare
+         From_Env : constant Install.Resolved_Install_Path :=
+           Install.Resolve_Install_Path_From_Environment (Shells.Bash, +"myapp");
+      begin
+         Assert
+           (To_UTF_8 (From_Env.Path) = Raw_Data & "/bash-completion/completions/myapp",
+            "XDG_DATA_HOME takes precedence and keeps its raw octets");
+      end;
+      Restore (Saved);
+   exception
+      when others =>
+         Restore (Saved);
+         raise;
+   end Test_Home_Raw_Octets;
+
+   procedure Test_Unset_And_Empty_Home_Agree (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_17_env_backlog.1 (POSIX: an empty value is unset for the install path)
+      pragma Unreferenced (T);
+      Saved    : constant Env_Snapshot := Take_Snapshot;
+      Expected : constant Install.Resolved_Install_Path :=
+        Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"", +"", +"");
+   begin
+      Ada.Environment_Variables.Clear ("HOME");
+      Ada.Environment_Variables.Clear ("XDG_DATA_HOME");
+      Ada.Environment_Variables.Clear ("XDG_CONFIG_HOME");
+      declare
+         Unset : constant Install.Resolved_Install_Path :=
+           Install.Resolve_Install_Path_From_Environment (Shells.Bash, +"myapp");
+      begin
+         Assert (Unset.Status = Expected.Status, "an unset HOME gives the status of an undeterminable path");
+         Assert (To_UTF_8 (Unset.Path) = To_UTF_8 (Expected.Path), "an unset HOME gives the same path");
+      end;
+
+      Ada.Environment_Variables.Set ("HOME", "");
+      declare
+         Empty : constant Install.Resolved_Install_Path :=
+           Install.Resolve_Install_Path_From_Environment (Shells.Bash, +"myapp");
+      begin
+         Assert (Empty.Status = Expected.Status, "an empty HOME gives the status of an undeterminable path");
+         Assert (To_UTF_8 (Empty.Path) = To_UTF_8 (Expected.Path), "an empty HOME gives the same path");
+      end;
+      Restore (Saved);
+   exception
+      when others =>
+         Restore (Saved);
+         raise;
+   end Test_Unset_And_Empty_Home_Agree;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
@@ -3965,6 +4117,7 @@ package body Aclida_Completion_Tests is
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Shell_Integration_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Completion_Polish_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Completion_Install_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Install_Raw_Env_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Shell_Detect_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Shell_Enum_Argument_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Value_Surface_Completion_Test_Case));
