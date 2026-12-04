@@ -232,3 +232,11 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
   Results: local complement (/home/heziode/utf8u2-gate3, ff3a0457): prove 0 (summary all 7 crates), prove-diff ×7 0 NEW, reqs 0,
   tree-clean 0, pre-review 2 (approved MASKING only). VPS: /tmp/act-src (61M) removed; ci-local-fast still RC 2 — /tmp is a tmpfs
   with usrquota and /tmp/act-cache (13G, act cache, not authorised) holds the quota → question to human.
+- 2026-12-04 tower repair (runner 7a226b9b, Q2): gnatprove --clean termicap RC 0 (gnatprove 16.1.0 by absolute path; not on the
+  sibling alr PATH), aclida crates ×7 RC 0; anystring RC 1 ("lib_uxstrings.gpr not found": anystring alr env points at uxstrings build
+  71c4b379…, built one is 16e22a68…; needs `alr build` in anystring — not authorised). vss_text already cloned at 7dd4c48 (dirty
+  config/vss_text_config.gpr, left). build-tracer still RC 2: tower engine/ada_tracer/alire/alire.lock has vss_text "missed"/"conflict"
+  (=26.2.0 & ^26) after an alr index ff (stable-1.4.0 a2610551..a690a2df); dev lock has it solved =26.2.0. Fix pending OK: delete that
+  untracked lock and re-solve (drift guarded by check-tracer-solution). Prove smoke common on tower RC 0, no "Corrupted ali".
+- 2026-12-04 human (host op, via parent): A — delete /tmp/act-cache (13G, regenerable act cache) on heziode@paseo-agents after
+  checking no process uses it (fuser/lsof, else ps act/docker), df before/after, then rerun ci-local-fast on the final head (runner).
