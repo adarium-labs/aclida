@@ -207,3 +207,19 @@ production (contexte) et 15 dans 5 corps de tests (dont des `Append` directs sur
 stored values … one index then identifies both views … changes the type of one public component »).
 
 **Sans réponse.** Les getters `Extended_Option` / `Option_Result` attendent ; le reste avance.
+
+A2 — 2026-12-04 — humain (relayé par le parent 49ac91b2) à Q-U3-2 : **A**. `Native_Vectors.Vector` devient un type
+privé SPARK, même nom (`Empty_Vector`, `Append`, `Length`, `Element` à borne basse 1) ; `Run` et ses 429 appels
+inchangés ; perte des curseurs / `for … of` / `V (I)` acceptée.
+
+A3 — 2026-12-04 — humain (relayé par le parent) à Q-U3-3 (et Q-U3-A1) : **A**. Variante `Oversized` ajoutée à
+`Env_Source`, comportement par lecteur tel que proposé : liaison env→argument = rejet d'usage « argument value exceeds
+the length limit » ; présence seule = présente ; locale / shell = candidat suivant ; prérequis égal = faux (présent =
+vrai) ; `ACLIDA_COMP_CWORD` = curseur par défaut ; `ACLIDA_COMPLETE_SHELL` = premier backend enregistré.
+
+A4 — 2026-12-04 — humain (relayé par le parent) à Q-U3-4 : **A**. Seul le type des éléments de
+`Extended_Option.Values` change, en un type privé qui garde le brut et rend le texte (un seul index pour les deux, y
+compris sur une copie).
+
+Ces changements d'API sont décidés ; tout écart de signature à l'implémentation → nouvelle question. Traçabilité :
+`meta.decision` « utf8-u3 A1…A4 2026-12-04 » dans les exigences touchées (sous-lot E).

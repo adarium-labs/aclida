@@ -27,3 +27,5 @@
   de A1 → question groupée (vs rétention privée). Brut défaut/provider = UTF-8 du texte de `Get_Value` : OK sans
   question. Envoyer Q-U3-A1 + Q-U3-2 + stockage Extended_Option en UN seul rapport après les avis Astra
   (a370ef5a env, bfac728a Extended_Option ; 73a4d0ad rendu → Q-U3-2).
+- A2/A3/A4 (humain, 2026-12-04) : Native_Vectors privé SPARK ; `Oversized` dans `Env_Source` + comportement par
+  lecteur ; éléments privés de `Extended_Option.Values`. Débloque les 7 lecteurs env (A, round A-3) et C2.
