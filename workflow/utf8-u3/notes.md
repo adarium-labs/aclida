@@ -51,3 +51,8 @@
   Revue delta r2 lancée : Terra 001325f8 (diff e87a2379..b0b04dab).
 - O-U3-2 (2026-12-05) : `Env_Reader` hors SPARK refusé ; spec `Aclida.CLI.Environment` passe On (justification Off
   obsolète) ; à appliquer avec les findings r2. Trou pre-review (unité sans aspect non détectée) → parent (outillage).
+- Revue A r2 delta (Terra 001325f8) : DO NOT SHIP — U3A-101 P1 (help/version non rapide après `Env_Value_Rejected`
+  → faux diagnostic de hook via `Builtin_Request_Exit`), U3A-102 P3 (motif Env_Reader ; relecteur propose Off
+  explicite, orchestrateur maintient O-U3-2 : SPARK On). U3A-001/003/004 CLOSED, U3A-002 OPEN (via U3A-101).
+  Refus A = 2/2 → ESCALADE : codeur Sonnet 5.5 neuf 5ffcac05 (U3A-101 + O-U3-2). Haiku 9bdb1867 et relecteur archivés.
+  Prochaine escalade si 2 refus de plus : Opus 5.5 neuf, dernière tentative, puis parent.
