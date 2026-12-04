@@ -23,3 +23,7 @@
 - Avis Astra en vol : 73a4d0ad (type de retour `Get_Raw_Values`, Native_Vectors non SPARK) ; a370ef5a (Q-U3-A1).
 - c2-signatures.md : signatures C/C2 (décision orchestrateur : brut d'un défaut typé/provider = UTF-8 du texte de
   `Get_Value` ; composant `Raw_Values` parallèle dans `Extended_Option` visible = conséquence de A1).
+- Parent 2026-12-04 : composant visible `Raw_Values` dans `Extended_Option` = changement d'API publique, PAS conséquence
+  de A1 → question groupée (vs rétention privée). Brut défaut/provider = UTF-8 du texte de `Get_Value` : OK sans
+  question. Envoyer Q-U3-A1 + Q-U3-2 + stockage Extended_Option en UN seul rapport après les avis Astra
+  (a370ef5a env, bfac728a Extended_Option ; 73a4d0ad rendu → Q-U3-2).
