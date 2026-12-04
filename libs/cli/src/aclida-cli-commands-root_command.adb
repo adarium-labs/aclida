@@ -34,12 +34,11 @@ with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.I18n.Parse_Messages;
 with Anystrings_UTF_8_Replace;
-with String_Types.Environment;
+with Aclida.CLI.Environment.Internal;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_State;
-with Aclida.Conversion;
 with Aclida.CLI.Ingress;
 with Aclida.CLI.Ingress_Rejection;
 with Aclida.CLI.Text_Seam;
@@ -103,6 +102,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package Sug renames Aclida.CLI.Suggestions;
    package Booleans renames Aclida.CLI.Types.Constrained.Booleans;
    package Env renames Aclida.CLI.Environment;
+   package Env_Internal renames Aclida.CLI.Environment.Internal;
    package Inst renames Aclida.CLI.Completion.Install;
    package Shell_Detect renames Aclida.CLI.Completion.Shells.Detect;
    package Shell_Backend renames Aclida.CLI.Completion.Shells.Backend;
@@ -4337,8 +4337,10 @@ package body Aclida.CLI.Commands.Root_Command is
    --  a sensitive value is never shown (FUNC-ENV-008, FUNC-ENV-011, KI-028).
    --  @relation(FUNC-ENV-008) @relation(FUNC-DIAG-005)
    function Env_Value_Error
-     (Entity : Args.Argument_Access; Var_Name : String_Type; Outcome : Aclida.CLI.Types.Validation_Result)
-      return Diag.Diagnostic
+     (Entity   : Args.Argument_Access;
+      Var_Name : String_Type;
+      Value    : String_Type;
+      Outcome  : Aclida.CLI.Types.Validation_Result) return Diag.Diagnostic
    is
       D : Diag.Diagnostic;
    begin
@@ -4357,9 +4359,7 @@ package body Aclida.CLI.Commands.Root_Command is
       else
          D := Diag.Error ("invalid-env-value", Conversion_Message (Outcome));
          Add_Accepted_Highlights (D, Entity);
-         if String_Types.Environment.Env_Exists (Var_Name) then
-            Diag.Add_Highlight (D, String_Types.Environment.Get_Env (Var_Name), Diag.Highlight_Invalid);
-         end if;
+         Diag.Add_Highlight (D, Value, Diag.Highlight_Invalid);
          Diag.Add_Note
            (D,
             I18n_Calls.Tr_Text
@@ -5828,7 +5828,7 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root_Cmd : Root_Command_Access; Resolved_Cmd_Id : Cmd.Command_Id; Diags : in out Diag.Diagnostic_List)
    is
       use type Aclida.CLI.Value_Source.Value_Source;
-      use type Aclida.CLI.Environment.Env_Source;
+      use type Env_Internal.Binding_Action;
    begin
       for I in 1 .. Get_Env_Entity_Count (Root_Cmd) loop
          declare
@@ -5850,10 +5850,10 @@ package body Aclida.CLI.Commands.Root_Command is
                   Presence_Means : constant Boolean :=
                     Booleans.Get_Presence_Means (Booleans.Boolean_Presence_Environment_Variable (Entity.all));
                   Reading        : constant Env.Env_Reading := Env.Read (Env_Name);
+                  Takes_Value    : constant Boolean :=
+                    Env_Internal.Binding (Reading.Source, True, Args.Has_Allow_Empty_Env (Entity)) = Env_Internal.Bind;
                begin
-                  if Reading.Source = Env.Present
-                    or else (Reading.Source = Env.Empty and then Args.Has_Allow_Empty_Env (Entity))
-                  then
+                  if Takes_Value then
                      declare
                         Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                         Outcome : Aclida.CLI.Types.Validation_Result;
@@ -5863,7 +5863,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            (if Presence_Means then To_String_Type ("true") else To_String_Type ("false")),
                            Outcome);
                         if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
-                           Append_Reserved (Diags, Env_Value_Error (Entity, Env_Name, Outcome), Reserve);
+                           Append_Reserved (Diags, Env_Value_Error (Entity, Env_Name, Reading.Value, Outcome), Reserve);
                         else
                            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
                            Bound := True;
@@ -5874,10 +5874,12 @@ package body Aclida.CLI.Commands.Root_Command is
             else
                declare
                   Reading : constant Env.Env_Reading := Env.Read (Env_Name);
+                  Action  : constant Env_Internal.Binding_Action :=
+                    Env_Internal.Binding (Reading.Source, Args.Is_Flag (Entity), Args.Has_Allow_Empty_Env (Entity));
                begin
-                  if Reading.Source = Env.Present
-                    or else (Reading.Source = Env.Empty and then Args.Has_Allow_Empty_Env (Entity))
-                  then
+                  if Action = Env_Internal.Reject_Oversized then
+                     Append_Reserved (Diags, Env_Internal.Oversized_Diagnostic, Aclida.CLI.Recording.Take_Sequence);
+                  elsif Action = Env_Internal.Bind then
                      if Args.Is_Variadic (Entity) then
                         declare
                            Values : constant Args.String_Type_Vectors.Vector :=
@@ -5899,7 +5901,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                       (Values, Args.String_Type_Vectors.Extended_Index (J)),
                                     Outcome);
                                  if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
-                                    Append_Reserved (Diags, Env_Value_Error (Entity, Env_Name, Outcome), Reserve);
+                                    Append_Reserved
+                                      (Diags, Env_Value_Error (Entity, Env_Name, Reading.Value, Outcome), Reserve);
                                  else
                                     Stored := True;
                                  end if;
@@ -5918,7 +5921,8 @@ package body Aclida.CLI.Commands.Root_Command is
                            Note_Sensitive_Value (Entity, Reading.Value);
                            Args.Add_Value_From_String (Entity.all, Reading.Value, Outcome);
                            if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
-                              Append_Reserved (Diags, Env_Value_Error (Entity, Env_Name, Outcome), Reserve);
+                              Append_Reserved
+                                (Diags, Env_Value_Error (Entity, Env_Name, Reading.Value, Outcome), Reserve);
                            else
                               Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
                               Bound := True;
@@ -6059,6 +6063,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Source       : Aclida.CLI.Value_Source.Value_Source;
       Source_Note  : Translated_Text;
       Env_Var      : String_Type;
+      Env_Value    : String_Type := Empty_String;
       Stamp_Always : Boolean;
       Source_Label : String_Type := Empty_String;
       Diags        : in out Diag.Diagnostic_List)
@@ -6088,7 +6093,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                      Failed := True;
                      if Length (Env_Var) > 0 then
-                        Append_Reserved (Diags, Env_Value_Error (Entity, Env_Var, Outcome), Reserve);
+                        Append_Reserved (Diags, Env_Value_Error (Entity, Env_Var, Env_Value, Outcome), Reserve);
                      else
                         --  llr_20_shell.14 (A84): an effectively sensitive value
                         --  must not leak through the coercion error either; emit
@@ -6368,7 +6373,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  @relation(REQ-ENVPREF-001) @relation(FUNC-SHELL-002-C)
    procedure Bind_Option_Env_Bindings (Root_Cmd : Root_Command_Access; Diags : in out Diag.Diagnostic_List) is
       use type Aclida.CLI.Value_Source.Value_Source;
-      use type Env.Env_Source;
+      use type Env_Internal.Binding_Action;
       use type Aclida.CLI.Occurrences.Occurrence_Declaration;
 
       --  The source note of an environment value (FUNC-DIAG-005)
@@ -6395,12 +6400,16 @@ package body Aclida.CLI.Commands.Root_Command is
                   if Length (Effective) > 0 then
                      declare
                         Reading : constant Env.Env_Reading := Env.Read (Effective);
+                        Action  : constant Env_Internal.Binding_Action :=
+                          Env_Internal.Binding
+                            (Reading.Source, Args.Is_Flag (Entity), Args.Has_Allow_Empty_Env (Entity));
                      begin
                         --  FUNC-SHELL-002-F: Unset variables and empty values
                         --  without Allow_Empty_Env are treated as not provided.
-                        if Reading.Source = Env.Present
-                          or else (Reading.Source = Env.Empty and then Args.Has_Allow_Empty_Env (Entity))
-                        then
+                        if Action = Env_Internal.Reject_Oversized then
+                           Append_Reserved
+                             (Diags, Env_Internal.Oversized_Diagnostic, Aclida.CLI.Recording.Take_Sequence);
+                        elsif Action = Env_Internal.Bind then
                            --  FUNC-SHELL-002-H: ':' decoding applies to
                            --  multi-value entities (arity maximum > 1) and
                            --  to Repeatable options (one value per
@@ -6421,6 +6430,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Aclida.CLI.Value_Source.Environment,
                                  Env_Note (Effective),
                                  Env_Var      => Effective,
+                                 Env_Value    => Reading.Value,
                                  Stamp_Always => True,
                                  Diags        => Diags);
                            else
@@ -6438,6 +6448,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                     Aclida.CLI.Value_Source.Environment,
                                     Env_Note (Effective),
                                     Env_Var      => Effective,
+                                    Env_Value    => Reading.Value,
                                     Stamp_Always => False,
                                     Diags        => Diags);
                               end;
@@ -9826,35 +9837,11 @@ package body Aclida.CLI.Commands.Root_Command is
          --  ACLIDA_COMP_CWORD is the shell's 0-based index into the FULL word
          --  array (binary name included); +1 yields a 1-based index into Words,
          --  whose index 1 is the binary name, matching the full native array.
-         Cursor := Arg_Count + 1;
          declare
             Cword_Name : constant String_Type := To_String_Type ("ACLIDA_COMP_CWORD");
          begin
-            if String_Types.Environment.Env_Exists (Cword_Name) then
-               declare
-                  --  An unparsable or negative value keeps the default cursor
-                  --  (ADR-0041: a rejected value is a result).
-                  --  A value above the ingress limit is a rejected value too (A-U2-5): it keeps
-                  --  the default cursor. It is not passed to the seam, whose bound it would break.
-                  Cword_Text : constant String_Type := String_Types.Environment.Get_Env (Cword_Name);
-                  Parsed     : constant Aclida.Conversion.Integer_Results.Result :=
-                    Aclida.CLI.Ingress.Cursor_Value (Cword_Text, Aclida.CLI.Ingress.Argv_Limit);
-               begin
-                  if Aclida.Conversion.Integer_Results.Is_Success (Parsed)
-                    and then Aclida.Conversion.Integer_Results.Get_Value (Parsed) >= 0
-                  then
-                     --  CWORD is 0-based (shell convention), convert to
-                     --  1-based Ada index into the full word array.
-                     declare
-                        Cword_Val : constant Natural := Aclida.Conversion.Integer_Results.Get_Value (Parsed);
-                     begin
-                        if Cword_Val <= Arg_Count then
-                           Cursor := Cword_Val + 1;
-                        end if;
-                     end;
-                  end if;
-               end;
-            end if;
+            --  Q-U3-3 (A3): an oversized value keeps the default cursor, as an unparsable one does.
+            Cursor := Env_Internal.Cursor_From_Env (Env.Read (Cword_Name), Arg_Count);
          end;
 
          --  Generate completions
@@ -9876,10 +9863,8 @@ package body Aclida.CLI.Commands.Root_Command is
             Shell_Name : constant String_Type := To_String_Type ("ACLIDA_COMPLETE_SHELL");
             Selected   : Shell_Backend.Nullable_Shell_Backend_Access;
          begin
-            if String_Types.Environment.Env_Exists (Shell_Name) then
-               Shell_Registry.Find
-                 (Current_Root.Shell_Backends, String_Types.Environment.Get_Env (Shell_Name), Selected);
-            end if;
+            Shell_Registry.Find
+              (Current_Root.Shell_Backends, Env_Internal.Shell_Name_From_Env (Env.Read (Shell_Name)), Selected);
 
             if Selected = null and then Shell_Registry.Length (Current_Root.Shell_Backends) > 0 then
                Selected := Shell_Registry.Element (Current_Root.Shell_Backends, 1);
