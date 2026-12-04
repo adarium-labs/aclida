@@ -17,8 +17,10 @@
 #              exit 3 and no sibling is touched). The worktree ~/workspaces/aclida-<slug> is
 #              created detached at the commit, or reused and `git reset --hard <commit>`ed
 #              (untracked files are kept on purpose: obj/, lib/, bin/, .proof-cache/ and the
-#              alire state survive for incremental builds). Missing alire.lock files are copied
-#              from the shared clone; .proof-cache is seeded with cp -a when absent.
+#              alire state survive for incremental builds). alire.lock files are never copied from
+#              the shared clone: they are untracked and stale (an old GNAT pin), so each crate of a
+#              slug worktree resolves its own dependencies at its first `alr build`. .proof-cache is
+#              seeded with cp -a when absent.
 #              The whole host preparation holds flock on /tmp/aclida-shared-clone.lock
 #              (REMOTE_GATE_SHARED_LOCK; waits REMOTE_GATE_LOCK_WAIT seconds, then exit 3).
 #              Per slug, the run takes a reservation ~/remote-gate/<slug>/.owner (run id, commit).
@@ -69,28 +71,21 @@
 #
 # <user@host> has no default user: heziode@paseo-agents (VPS), pc-amd@pc-amd-wsl (tower).
 #
-# Step allowlist. cwd = host worktree root. Argument syntax: step:ARGNAME=value (pre-review only).
+# Step allowlist: tools/gate_steps.txt, the table shared with tools/local_gate.sh (so the local and
+# the remote closing lines cannot drift). `--help` lists it. cwd = host worktree root. Argument
+# syntax: step:ARGNAME=value (pre-review only). The steps that matter for the closing line:
 #
-#   step           command                                                     heavy
-#   build-dev      gmake build                                                 yes
-#   build-release  cd libs/cli && alr build --release                          yes
-#   test-cli       cd libs/cli/tests && alr build && ./bin/aclida_cli_tests          yes
-#   e2e            tools/run_e2e.sh                                            yes
-#   prove          tools/prove.sh -- -k                                        yes
-#   prove-diff     gmake prove-diff                                            no
-#   flow           tools/prove.sh cli -- -k --mode=flow, then tools/ci/check_prove_flow.sh
-#                  against tools/proof_baseline/cli.txt (as CI does)            yes
-#   coverage       gmake coverage-test coverage-report-xml check-coverage      yes
-#   reqs           gmake validate-reqs trace-check                             yes
-#   pot            tools/i18n_extract/scripts/regen_pot.sh --check             no
-#   dco            tools/ci/check_dco.sh main HEAD                             no
-#   pre-review     gmake pre-review, or pre-review:BASE=<ref> for gmake pre-review BASE=<ref>   yes
-#   ci-local-fast  gmake ci-local-fast (needs docker and act on the host)      yes
+#   build-style-dev / build-style-release   cd libs/style && alr build [--release]   heavy yes
+#   prove-diff-<crate>   tools/prove_diff.sh <crate>, one row per proved crate        heavy no
+#                  (a crate with no usable capture, or whose capture has no analysis
+#                  summary, exits 1: see tools/prove_diff.sh, the RC contract)
+#   flow           tools/ci/run_prove_flow.sh, as the CI prove-flow job: the log goes to
+#                  $REMOTE_GATE_STATE (outside the worktree); a `prove.sh: dependency` line
+#                  in it fails the step                                              heavy yes
 #
 # Preset
-#   closing        the full project closing line, in this order, one table row per step:
-#                  build-dev build-release test-cli e2e prove prove-diff flow coverage
-#                  reqs pot dco pre-review:BASE=main. Give it alone.
+#   closing        the full project closing line, in this order, one table row per step (the
+#                  line `preset closing ...` of tools/gate_steps.txt). Give it alone.
 #
 # Environment (ops and test overrides)
 #   REMOTE_GATE_SSH              ssh executable (default: ssh; a path without spaces)
@@ -124,8 +119,8 @@ MAX_POLL_FAILS=${REMOTE_GATE_MAX_POLL_FAILS:-30}
 SHARED_LOCK=${REMOTE_GATE_SHARED_LOCK:-/tmp/aclida-shared-clone.lock}
 LOCK_WAIT=${REMOTE_GATE_LOCK_WAIT:-300}
 RESERVE_TTL=${REMOTE_GATE_RESERVE_TTL:-600}
-# Preset `closing`: the full project closing line, in this order (given alone).
-CLOSING_STEPS=(build-dev build-release test-cli e2e prove prove-diff flow coverage reqs pot dco pre-review:BASE=main)
+# The step table (shared with tools/local_gate.sh) and its presets.
+GATE_STEPS_FILE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gate_steps.txt
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=6)
 # The remote shell expands $HOME and $PATH, so the single quotes are intended.
 # shellcheck disable=SC2016
@@ -144,31 +139,29 @@ step_table() {
       cat -- "$REMOTE_GATE_STEP_TABLE"
       return 0
    fi
-   cat <<'EOF'
-build-dev|yes||gmake build
-build-release|yes||cd libs/cli && alr build --release
-test-cli|yes||cd libs/cli/tests && alr build && ./bin/aclida_cli_tests
-e2e|yes||tools/run_e2e.sh
-prove|yes||tools/prove.sh -- -k
-prove-diff|no||gmake prove-diff
-flow|yes||tools/prove.sh cli -- -k --mode=flow > prove-flow.txt 2>&1 || true; tools/ci/check_prove_flow.sh prove-flow.txt tools/proof_baseline/cli.txt cli
-coverage|yes||gmake coverage-test coverage-report-xml check-coverage
-reqs|yes||gmake validate-reqs trace-check
-pot|no||tools/i18n_extract/scripts/regen_pot.sh --check
-dco|no||tools/ci/check_dco.sh main HEAD
-pre-review|yes|BASE|gmake pre-review
-ci-local-fast|yes||gmake ci-local-fast
-EOF
+   [ -r "$GATE_STEPS_FILE" ] || die_usage "cannot read the step table $GATE_STEPS_FILE"
+   cat -- "$GATE_STEPS_FILE"
 }
 
-declare -A T_HEAVY=() T_ARG=() T_CMD=()
+declare -A T_HEAVY=() T_ARG=() T_CMD=() P_STEPS=()
 ALL_STEPS=()
+PRESET_NAMES=()
 
+# Reads the step table (name|heavy|ARGNAME|command lines and `preset NAME step...` lines).
 load_step_table() {
-   local table name heavy argname cmd
+   local table name heavy argname cmd rest p
    table=$(step_table) || die_usage "cannot read the step table"
-   while IFS='|' read -r name heavy argname cmd; do
-      case "$name" in ''|'#'*) continue ;; esac
+   while IFS= read -r line; do
+      case "$line" in ''|'#'*) continue ;; esac
+      if [[ "$line" == "preset "* ]]; then
+         rest=${line#preset }
+         p=${rest%% *}
+         P_STEPS[$p]=${rest#"$p"}
+         P_STEPS[$p]=${P_STEPS[$p]# }
+         PRESET_NAMES+=("$p")
+         continue
+      fi
+      IFS='|' read -r name heavy argname cmd <<<"$line"
       ALL_STEPS+=("$name")
       T_HEAVY[$name]=$heavy
       T_ARG[$name]=$argname
@@ -189,9 +182,12 @@ EOF
       printf '  %-14s heavy=%-3s %s\n' "$name" "${T_HEAVY[$name]}" "${T_CMD[$name]}"
    done
    echo
-   echo "presets (one table row per expanded step):"
-   echo "  closing        ${CLOSING_STEPS[*]}"
-   echo "                 give closing alone; it is the full project closing line"
+   echo "presets (one table row per expanded step; give a preset alone):"
+   local p
+   for p in "${PRESET_NAMES[@]}"; do
+      echo "  $p  ${P_STEPS[$p]}"
+   done
+   echo "                 closing is the full project closing line"
 }
 
 # ---------------------------------------------------------------------------
@@ -330,6 +326,10 @@ export PATH="$HOME/.alire/bin:$HOME/.local/bin:$PATH"
 D="$HOME/remote-gate/$SLUG"
 WT="$HOME/workspaces/aclida-$SLUG"
 CMD=$(printf '%s' "$CMD_B64" | base64 -d)
+# Scratch files of a step go to its state dir, never to the worktree (a later TREE check stays clean).
+export REMOTE_GATE_STATE="$D" REMOTE_GATE_STEP="$STEP"
+# Same environment as the local driver: a terminal colour hint would change the style tests.
+unset COLORFGBG
 cd "$WT" || exit 125
 head=$(git rev-parse HEAD)
 printf '== %s at %s\n' "$STEP" "$head" > "$D/$STEP.log"
@@ -521,15 +521,8 @@ else
 fi
 [ "$(git -C "$WT" rev-parse HEAD)" = "$SHA" ] || die "worktree $WT HEAD is not ${SHA:0:12}"
 
-# 5. alire.lock files missing from the worktree; proof cache seed
-while IFS= read -r -d '' f; do
-  if [ ! -e "$WT/$f" ]; then
-    mkdir -p "$(dirname "$WT/$f")"
-    cp "$SHARED/$f" "$WT/$f"
-    touch "$WT/$f"
-    echo "remote-gate: copied $f from the shared clone"
-  fi
-done < <(cd "$SHARED" && find . \( -name .git -o -name obj -o -name lib -o -name bin -o -name .proof-cache \) -prune -o -name alire.lock -type f -print0)
+# 5. no alire.lock is copied from the shared clone (untracked, stale): each crate resolves its own
+#    dependencies at its first `alr build`. Proof cache seed only.
 if [ ! -e "$WT/.proof-cache" ] && [ -d "$SHARED/.proof-cache" ]; then
   cp -a "$SHARED/.proof-cache" "$WT/.proof-cache"
   echo "remote-gate: seeded .proof-cache from the shared clone"
@@ -700,7 +693,8 @@ print_plan() {
    echo "               $SHA -> $URL refs/heads/$BRANCH (forced)"
    echo "shared clone:  ~/workspaces/$SHARED_NAME: detached -> fetch origin main:main; on main -> pull --ff-only"
    echo "worktree:      ~/workspaces/aclida-$SLUG at ${SHA:0:12} (created, or reused with reset --hard)"
-   echo "lock files:    missing alire.lock copied from the shared clone; .proof-cache seeded when absent"
+   echo "lock files:    none copied (alire.lock is untracked and stale; each crate resolves its own); .proof-cache seeded when absent"
+   echo "environment:   each step runs with COLORFGBG unset; REMOTE_GATE_STATE=~/remote-gate/$SLUG (scratch files go there)"
    echo "shared lock:   $SHARED_LOCK held for the whole host preparation (waits ${LOCK_WAIT}s)"
    echo "reservation:   ~/remote-gate/$SLUG/.owner, refused while a runner of the slug is alive on the host, or another run heartbeats (TTL ${RESERVE_TTL}s)"
    echo "siblings (read-only check against the commit's tools/ci/siblings.txt, mismatch = exit 3):"
@@ -767,9 +761,10 @@ main() {
    local tok
    local -a tokens=()
    for tok in "$@"; do
-      if [ "$tok" = closing ]; then
-         [ $# -eq 1 ] || die_usage "closing is a preset: give it alone, not with other steps"
-         tokens+=("${CLOSING_STEPS[@]}")
+      if [[ -n ${P_STEPS[$tok]+x} ]]; then
+         [ $# -eq 1 ] || die_usage "$tok is a preset: give it alone, not with other steps"
+         # shellcheck disable=SC2206 # word splitting is the point: the preset lists step names
+         tokens+=(${P_STEPS[$tok]})
       else
          tokens+=("$tok")
       fi

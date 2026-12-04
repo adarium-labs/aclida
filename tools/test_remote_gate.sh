@@ -52,6 +52,8 @@ export REMOTE_GATE_SHARED_LOCK=$T/shared.lock
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
 export GIT_CONFIG_NOSYSTEM=1
+# A terminal colour hint the steps must not see (libs/style tests read it): the runner removes it.
+export COLORFGBG='15;0'
 
 check() { # name command...
    local name=$1
@@ -116,6 +118,15 @@ EOF
 # hold-step: raises the poll failure, then keeps running; flash-step: ends right after it
 printf 'hold-step|no||printf "state poll\\n" > %s; sleep 4\n' "$SSH_SHIM_FAIL" >>"$T/steps.table"
 printf 'flash-step|no||sleep 1; printf "state poll\\n" > %s\n' "$SSH_SHIM_FAIL" >>"$T/steps.table"
+# 2a/2c/env fixtures: env-step reports the environment a step gets; the per-crate prove-diff rows
+# fail or pass on their own; flow is the real command line of gate_steps.txt
+cat >>"$T/steps.table" <<'EOF'
+env-step|no||printf '%s|%s\n' "${COLORFGBG-unset}" "$REMOTE_GATE_STATE" > "$FIXTURE_HOME/env.txt"
+prove-diff-cli|no||exit 1
+prove-diff-common|no||true
+flow|no||tools/ci/run_prove_flow.sh "$REMOTE_GATE_STATE/prove-flow.txt"
+preset closing build-dev
+EOF
 
 for n in umwi termicap; do
    mkdir -p "$FIX/workspaces/$n"
@@ -168,8 +179,9 @@ check "push+worktree: table row" has_row build-dev 0 tester@fakehost "${C1:0:12}
 check "push+worktree: main pushed" \
    [ "$(git -C "$BARE" rev-parse refs/heads/main)" = "$(git -C "$DEV" rev-parse main)" ]
 check "push+worktree: worktree at the commit" [ "$(git -C "$WT" rev-parse HEAD)" = "$C1" ]
-check "push+worktree: alire.lock copied (nested)" [ "$(cat "$WT/libs/cli/alire/alire.lock")" = lock-cli ]
-check "push+worktree: alire.lock copied (crate root)" [ -f "$WT/libs/cli/tests/alire.lock" ]
+check "2b: no alire.lock copied (nested crate)" [ ! -e "$WT/libs/cli/alire/alire.lock" ]
+check "2b: no alire.lock copied (crate root)" [ ! -e "$WT/libs/cli/tests/alire.lock" ]
+check "2b: no copy reported" [ -z "$(grep 'copied ' "$T/err" || true)" ]
 check "push+worktree: .proof-cache seeded" [ -f "$WT/.proof-cache/vc" ]
 check "push+worktree: step ran in the worktree" [ -f "$WT/built.txt" ]
 check "push+worktree: step log on the host" grep -q "== build-dev at $C1" "$FIX/remote-gate/tools-remote-gate/build-dev.log"
@@ -505,12 +517,88 @@ check "ff impossible: exit 3" [ "$RC" -eq 3 ]
 check "ff impossible: message" grep -q "cannot fast-forward main" "$T/err"
 
 # ---------------------------------------------------------------------------
+# Case 9b (2a): the flow step keeps its log in the state dir, fails on a dependency line, and
+# otherwise leaves the baseline comparison to decide; every step runs without COLORFGBG
+# ---------------------------------------------------------------------------
+# Case 9 above made the shared clone's main unrelated to the bare repo: put it back first
+git -C "$SHARED" update-ref refs/heads/main "$(git -C "$BARE" rev-parse refs/heads/main)"
+git -C "$DEV" checkout -q -b flow-gate main
+mkdir -p "$DEV/tools/ci"
+cp "$HERE/ci/run_prove_flow.sh" "$DEV/tools/ci/run_prove_flow.sh"
+cat >"$DEV/tools/prove.sh" <<'EOF'
+#!/usr/bin/env bash
+# fixture stand-in for tools/prove.sh: prints $FAKE_PROVE_OUT and exits $FAKE_PROVE_RC
+cat "${FAKE_PROVE_OUT:-/dev/null}"
+exit "${FAKE_PROVE_RC:-0}"
+EOF
+cat >"$DEV/tools/ci/check_prove_flow.sh" <<'EOF'
+#!/usr/bin/env bash
+# fixture stand-in for the baseline comparison: records its arguments, exits $FAKE_CHECK_RC
+echo "check $*" >>"$FIXTURE_HOME/check.txt"
+exit "${FAKE_CHECK_RC:-0}"
+EOF
+chmod +x "$DEV/tools/prove.sh" "$DEV/tools/ci/run_prove_flow.sh" "$DEV/tools/ci/check_prove_flow.sh"
+git -C "$DEV" add -A
+git -C "$DEV" commit -q -m "chore: fixture flow stubs"
+git -C "$DEV" checkout -q main
+FGSHA=$(git -C "$DEV" rev-parse flow-gate)
+FG=$FIX/remote-gate/flow-gate
+WTF=$FIX/workspaces/aclida-flow-gate
+printf 'unproved check\nprove.sh: dependency common of cli failed\n' >"$T/prove-dep.out"
+printf 'unproved check\n' >"$T/prove-other.out"
+
+: >"$FIX/check.txt"
+FAKE_PROVE_OUT=$T/prove-dep.out FAKE_PROVE_RC=1 gate tester@fakehost flow-gate flow
+check "2a: dependency line: flow step RC 1" has_row flow 1 tester@fakehost "${FGSHA:0:12}"
+check "2a: dependency line: exit 1" [ "$RC" -eq 1 ]
+check "2a: dependency line: named in the step log" grep -q "a dependency of libs/cli is red" "$FG/flow.log"
+check "2a: dependency line: comparison not run" [ ! -s "$FIX/check.txt" ]
+check "2a: flow log lives in the state dir" [ -s "$FG/prove-flow.txt" ]
+check "2a: no prove-flow.txt left in the worktree" [ ! -e "$WTF/prove-flow.txt" ]
+check "2a: no untracked file in the worktree outside the seeded cache" \
+   [ -z "$(git -C "$WTF" status --porcelain | grep -v '^?? \.proof-cache/' || true)" ]
+
+: >"$FIX/check.txt"
+FAKE_PROVE_OUT=$T/prove-other.out FAKE_PROVE_RC=1 FAKE_CHECK_RC=0 gate tester@fakehost flow-gate flow
+check "2a: red without dependency line, within baseline: RC 0" [ "$RC" -eq 0 ]
+check "2a: the baseline comparison runs on the state-dir log" \
+   grep -qF "check $FG/prove-flow.txt tools/proof_baseline/cli.txt cli" "$FIX/check.txt"
+
+: >"$FIX/check.txt"
+FAKE_PROVE_OUT=$T/prove-other.out FAKE_PROVE_RC=1 FAKE_CHECK_RC=1 gate tester@fakehost flow-gate flow
+check "2a: red beyond the baseline: flow RC 1" has_row flow 1 tester@fakehost "${FGSHA:0:12}"
+
+: >"$FIX/check.txt"
+FAKE_PROVE_OUT=$T/prove-other.out FAKE_PROVE_RC=0 gate tester@fakehost flow-gate flow
+check "2a: green prove.sh: flow RC 0" [ "$RC" -eq 0 ]
+check "2a: green prove.sh: comparison not run" [ ! -s "$FIX/check.txt" ]
+
+# 2c: the per-crate prove-diff rows report their own RC (the fixture table fails prove-diff-cli)
+gate tester@fakehost flow-gate prove-diff-cli prove-diff-common
+check "2c: per-crate failure: its row RC 1" has_row prove-diff-cli 1 tester@fakehost "${FGSHA:0:12}"
+check "2c: per-crate failure: the other crate row RC 0" has_row prove-diff-common 0 tester@fakehost "${FGSHA:0:12}"
+check "2c: per-crate failure: exit 1" [ "$RC" -eq 1 ]
+
+# The environment of a step: COLORFGBG removed, the state dir exported
+gate tester@fakehost flow-gate env-step
+check "env: COLORFGBG absent and REMOTE_GATE_STATE set in the step" \
+   [ "$(cat "$FIX/env.txt")" = "unset|$FG" ]
+
+# ---------------------------------------------------------------------------
 # Case 10: the closing preset expands to the full closing line, in order, and only alone
 # ---------------------------------------------------------------------------
 CLOSING_PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run tester@fakehost tools/remote-gate closing)
 ORDER=$(sed -n 's/^  \([a-z0-9-]*\) *heavy=.*/\1/p' <<<"$CLOSING_PLAN" | tr '\n' ' ')
-check "closing expands to the closing line, in order" \
-   [ "$ORDER" = "build-dev build-release test-cli e2e prove prove-diff flow coverage reqs pot dco pre-review " ]
+check "closing expands to the closing line, in order (2c rows included)" \
+   [ "$ORDER" = "build-dev build-style-dev build-style-release build-release test-cli e2e prove prove-diff-common prove-diff-style prove-diff-reflow prove-diff-layout prove-diff-aclida-terminal prove-diff-cli prove-diff-docgen flow coverage reqs pot dco pre-review " ]
+check "closing: style builds run alr build and alr build --release" \
+   grep -Eq 'build-style-dev +heavy=yes cd libs/style && alr build$' <<<"$CLOSING_PLAN"
+check "closing: style release build" \
+   grep -Eq 'build-style-release +heavy=yes cd libs/style && alr build --release$' <<<"$CLOSING_PLAN"
+check "closing: prove-diff runs one row per crate" \
+   grep -Eq 'prove-diff-aclida-terminal +heavy=no +tools/prove_diff.sh aclida_terminal$' <<<"$CLOSING_PLAN"
+check "closing: flow runs the CI flow gate with its log in the state dir" \
+   grep -Eq 'flow +heavy=yes tools/ci/run_prove_flow.sh "\$REMOTE_GATE_STATE/prove-flow.txt"$' <<<"$CLOSING_PLAN"
 check "closing: coverage runs coverage-test, coverage-report-xml, check-coverage" \
    grep -Eq 'coverage +heavy=yes gmake coverage-test coverage-report-xml check-coverage$' <<<"$CLOSING_PLAN"
 check "closing: reqs runs validate-reqs and trace-check" \
@@ -519,16 +607,20 @@ check "closing: pre-review runs with BASE=main" \
    grep -Eq 'pre-review +heavy=yes gmake pre-review BASE=main$' <<<"$CLOSING_PLAN"
 gate tester@fakehost tools/remote-gate closing build-dev
 check "closing with another step: exit 2" [ "$RC" -eq 2 ]
-check "closing with another step: message" grep -q "give it alone" "$T/err"
+check "closing with another step: message" grep -q "is a preset: give it alone" "$T/err"
 
 # ---------------------------------------------------------------------------
-# Static checks: the header documents every allowlisted step
+# Static checks: the step table documents every allowlisted step, and the flow step has no
+# `|| true` (its RC is decided by run_prove_flow.sh, never swallowed)
 # ---------------------------------------------------------------------------
-STEPS=$(env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --help | sed -n 's/^  \([a-z0-9-]*\) .*/\1/p')
+STEPS=$(env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --help | sed -n 's/^  \([a-z0-9-]*\) *heavy=.*/\1/p')
 check "help lists the allowlist" [ -n "$STEPS" ]
 for step in $STEPS; do
-   check "header documents step $step" grep -Eq "^#   $step " "$SCRIPT"
+   check "step table documents step $step" grep -Eq "^$step\|" "$HERE/gate_steps.txt"
 done
+check "flow step: no '|| true' in the table" \
+   [ -z "$(grep '^flow|' "$HERE/gate_steps.txt" | grep -F '|| true' || true)" ]
+check "header points at the shared step table" grep -Fq "tools/gate_steps.txt" "$SCRIPT"
 
 echo "1..$CASES"
 if [ "$FAILS" -gt 0 ]; then

@@ -1,0 +1,36 @@
+# Gate step table, shared by tools/remote_gate.sh (SSH hosts) and tools/local_gate.sh (this machine):
+# one source, so the local and the remote closing lines cannot drift.
+#
+# Lines:  name|heavy|ARGNAME|command
+#   heavy    yes: run under flock on the host (REMOTE_GATE_HEAVY_LOCK, default /tmp/aclida-heavy.lock)
+#   ARGNAME  empty, or the argument name a step accepts as step:ARGNAME=<value> (pre-review only)
+#   command  run by bash -c in the worktree root. Steps write their scratch files to
+#            "$REMOTE_GATE_STATE" (the state dir, outside the worktree), never to the worktree.
+# Preset:  preset NAME step step ...   (steps in order; a preset is given alone on the command line)
+#
+# Lines starting with '#' and blank lines are ignored.
+
+build-dev|yes||gmake build
+build-style-dev|yes||cd libs/style && alr build
+build-style-release|yes||cd libs/style && alr build --release
+build-release|yes||cd libs/cli && alr build --release
+test-cli|yes||cd libs/cli/tests && alr build && ./bin/aclida_cli_tests
+e2e|yes||tools/run_e2e.sh
+prove|yes||tools/prove.sh -- -k
+prove-diff|no||gmake prove-diff
+prove-diff-common|no||tools/prove_diff.sh common
+prove-diff-style|no||tools/prove_diff.sh style
+prove-diff-reflow|no||tools/prove_diff.sh reflow
+prove-diff-layout|no||tools/prove_diff.sh layout
+prove-diff-aclida-terminal|no||tools/prove_diff.sh aclida_terminal
+prove-diff-cli|no||tools/prove_diff.sh cli
+prove-diff-docgen|no||tools/prove_diff.sh docgen
+flow|yes||tools/ci/run_prove_flow.sh "$REMOTE_GATE_STATE/prove-flow.txt"
+coverage|yes||gmake coverage-test coverage-report-xml check-coverage
+reqs|yes||gmake validate-reqs trace-check
+pot|no||tools/i18n_extract/scripts/regen_pot.sh --check
+dco|no||tools/ci/check_dco.sh main HEAD
+pre-review|yes|BASE|gmake pre-review
+ci-local-fast|yes||gmake ci-local-fast
+
+preset closing build-dev build-style-dev build-style-release build-release test-cli e2e prove prove-diff-common prove-diff-style prove-diff-reflow prove-diff-layout prove-diff-aclida-terminal prove-diff-cli prove-diff-docgen flow coverage reqs pot dco pre-review:BASE=main
