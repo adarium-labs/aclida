@@ -244,6 +244,15 @@ remote-gate: ## Run gate steps on a remote host over SSH (REMOTE_ARGS="[--dry-ru
 test-remote-gate: ## Self-test of the remote gate (fake host via an ssh shim; no network)
 	bash tools/test_remote_gate.sh
 
+# The local closing line: the same step table as the remote gate (tools/gate_steps.txt), run on
+# this machine in this checkout. LOCAL_ARGS takes the same step names and presets.
+#   gmake local-gate LOCAL_ARGS="closing"
+local-gate: ## Run gate steps on this machine (LOCAL_ARGS="[--dry-run] step...", closing alone)
+	bash tools/local_gate.sh $(LOCAL_ARGS)
+
+test-local-gate: ## Self-test of the local gate driver (fixture repository; no network, no heavy step)
+	bash tools/test_local_gate.sh
+
 # ----------------------------------------------------------------------------
 ##@ CI locally (act)
 # ----------------------------------------------------------------------------
