@@ -1,0 +1,34 @@
+# tooling-docs-backlog — tooling and documentation backlog before utf8 U3
+
+Base: c3fb3460 (main = origin/main)  Worktree: ~/.paseo/worktrees/2sulhz1d/tooling-docs
+Branch: chore/tooling-docs-backlog  Paseo workspace: wks_c118588fc82dc269
+Orchestrator: Opus 5.5 (reports to the parent orchestrator; no direct human contact).
+
+Scope: the 12 backlog items below, nothing else. No behaviour change of the public Ada API.
+No proof or coverage baseline change without explicit human approval (exact diff relayed via the parent).
+
+## Split (one writer per worktree)
+
+| Sub-lot | Worktree / branch | Items | Files (disjoint) |
+|---------|-------------------|-------|------------------|
+| TL1 prove_diff | tooling-docs / chore/tooling-docs-backlog | 1a 1b 1c | tools/prove_diff.sh, tools/test_prove_tools.sh |
+| TL2 remote gate + local closing line | same, after TL1 | 2a 2b 2c, 3 | tools/remote_gate.sh, tools/test_remote_gate.sh, Makefile, AGENTS.md/CLAUDE.md § remote hosts, local driver |
+| TL3 format, CI, meta | same, after TL2 | 4 6 7 | Makefile format / tools/format_code.sh, .github/workflows/ci.yml, meta/aclida/alire.toml |
+| ST style tests env | new worktree style-env / test/style-env-independent | 5 | libs/style/tests/** only |
+| DOC docs | new worktree tooling-docs-doc / docs/tooling-docs-backlog | 8 9 10 11 12 | STATUS.md, docs/requirements/02-functional/cli/exit-codes.sdoc, tools/ci/siblings.txt, README.md or libs/cli/examples hello_cli_handles, libs/common/src/aclida-utf_8-validation.ads (header comment) |
+| OPS VPS cleanup | no source change | 2d | ~/workspaces/aclida-remote-gate-* and ~/remote-gate/* on paseo-agents |
+
+Integration: ST and DOC commits cherry-picked onto chore/tooling-docs-backlog by the orchestrator, then rebase on main,
+then the closing gate on the tower (fresh slug, exercises 2a/2b/2c) and ci-local-fast on the VPS.
+
+## Status
+
+| # | Task | Agent / role | Status | Refusals | Proof |
+|---|------|--------------|--------|----------|-------|
+| TL1 | prove_diff.sh 1a/1b/1c | codeur Haiku | todo | 0 | |
+| TL2 | remote_gate.sh 2a/2b/2c + local closing line 3 | codeur Haiku | todo | 0 | |
+| TL3 | format vs pre-review 4, CI apt guards 6, meta manifest 7 | codeur Haiku | todo | 0 | |
+| ST | style background-mode tests env-independent 5 | codeur Haiku | todo | 0 | |
+| DOC | docs 8 9 10 11 12 | codeur Haiku | todo | 0 | |
+| OPS | VPS stale slug cleanup 2d | runner Haiku (list) + orchestrator decision | todo | – | |
+| GATE | tower closing (fresh slug) + VPS ci-local-fast on rebased HEAD | runner Haiku | todo | – | |
