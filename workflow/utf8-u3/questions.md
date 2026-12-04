@@ -266,7 +266,11 @@ est vérifiée par la décision `Binding` et par le diagnostic `Oversized_Diagno
 `Run` lit toujours la limite constante `Argv_Limit`. Un test de bout en bout demanderait une limite injectée dans le
 chemin `Run` (sous-lot à planifier).
 
-A5 (Q-U3-5) — 2026-12-04 — orchestrateur (application de la règle « SPARK way » et d'ADR-0045 §4.1) : option A
+O-U3-1 (Q-U3-5) — 2026-12-04 — orchestrateur (application de la règle « SPARK way » et d'ADR-0045 §4.1) : option A
 (dérogation globale MASKING) refusée. Seul le corps POSIX d'`Aclida.OS_Ingress` reste `SPARK_Mode => Off` (liaison OS
 décidée par ADR-0045 §4.1) ; ce hit MASKING unique est remonté à l'humain avec la référence, aucun `PRE_REVIEW_ALLOW`
 posé par un agent. `Aclida.CLI.Env_Text` et `Aclida.CLI.Environment.Internal` passent en SPARK On et prouvés (round A-4).
+
+Note 2026-12-04 (parent) : la décision orchestrateur sur Q-U3-5 est renommée O-U3-1 (et non A5, qui désigne la décision
+humaine A5 de l ADR-0045 : octets bruts pour env et HOME/XDG_*). Décisions humaines de ce lot : A1 à A4 ; décisions
+orchestrateur : O-U3-n.

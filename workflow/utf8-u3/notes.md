@@ -30,7 +30,7 @@
 - A2/A3/A4 (humain, 2026-12-04) : Native_Vectors privé SPARK ; `Oversized` dans `Env_Source` + comportement par
   lecteur ; éléments privés de `Extended_Option.Values`. Débloque les 7 lecteurs env (A, round A-3) et C2.
 - Sous-lot A round A-3 (9bdb1867) : 6df69afa..32c7044a, 7 lecteurs env migrés, `Oversized`, gate vert sauf
-  pre-review MASKING (5 sites Off). Q-U3-5 tranchée orchestrateur (A5) → round A-4 : Env_Text + Environment.Internal en
+  pre-review MASKING (5 sites Off). Q-U3-5 tranchée orchestrateur (O-U3-1) → round A-4 : Env_Text + Environment.Internal en
   SPARK On ; seul le corps POSIX OS_Ingress reste Off (à signaler à l'humain au rapport prêt-à-merger). Écart signalé :
   rejet env trop long vérifié par la décision `Binding` + `Oversized_Diagnostic`, pas de bout en bout via `Run`
   (limite constante) — même précédent que A-U2-5 (glue couverte par build).
