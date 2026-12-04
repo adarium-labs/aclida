@@ -49,10 +49,7 @@ is
    --  The raw octets of argument Index (1 = the first argument after the
    --  program name), lower bound 1.
    function Argument_Raw (Index : Positive) return String
-   with
-     Global => (Input => OS_State),
-     Pre    => Index <= Argument_Count,
-     Post   => Argument_Raw'Result'First = 1;
+   with Global => (Input => OS_State), Pre => Index <= Argument_Count, Post => Argument_Raw'Result'First = 1;
 
    --  True when the environment variable Name is set. A variable that is set
    --  to the empty string is set: absent and present-empty are different.
@@ -62,10 +59,7 @@ is
    --  The raw octets of the value of the environment variable Name, lower
    --  bound 1. The value is empty when the variable is set to the empty string.
    function Environment_Raw (Name : String) return String
-   with
-     Global => (Input => OS_State),
-     Pre    => Environment_Present (Name),
-     Post   => Environment_Raw'Result'First = 1;
+   with Global => (Input => OS_State), Pre => Environment_Present (Name), Post => Environment_Raw'Result'First = 1;
 
    --  The number of raw octets of argument Index and of environment value Name.
    function Argument_Length (Index : Positive) return Natural
@@ -80,17 +74,14 @@ is
    function Argument_Text (Index : Positive) return Aclida.UTF_8.UTF_8_String
    with
      Global => (Input => OS_State),
-     Pre    =>
-       Index <= Argument_Count
-       and then Argument_Length (Index) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
+     Pre    => Index <= Argument_Count and then Argument_Length (Index) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
      Post   => Argument_Text'Result'First = 1 and then Argument_Text'Result'Length <= 3 * Argument_Length (Index);
 
    function Environment_Text (Name : String) return Aclida.UTF_8.UTF_8_String
    with
      Global => (Input => OS_State),
      Pre    =>
-       Environment_Present (Name)
-       and then Environment_Length (Name) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
+       Environment_Present (Name) and then Environment_Length (Name) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
      Post   =>
        Environment_Text'Result'First = 1 and then Environment_Text'Result'Length <= 3 * Environment_Length (Name);
 
@@ -116,9 +107,8 @@ is
      Post   =>
        Argument_Octets_Before'Result <= Argument_Length (Index)
        and then (if Scalars = 0 then Argument_Octets_Before'Result = 0)
-        and then
-          (if Scalars = Argument_Scalar_Count (Index)
-           then Argument_Octets_Before'Result = Argument_Length (Index));
+       and then (if Scalars = Argument_Scalar_Count (Index)
+                 then Argument_Octets_Before'Result = Argument_Length (Index));
 
    function Environment_Octets_Before (Name : String; Scalars : Natural) return Natural
    with
@@ -127,8 +117,7 @@ is
      Post   =>
        Environment_Octets_Before'Result <= Environment_Length (Name)
        and then (if Scalars = 0 then Environment_Octets_Before'Result = 0)
-       and then
-          (if Scalars = Environment_Scalar_Count (Name)
-           then Environment_Octets_Before'Result = Environment_Length (Name));
+       and then (if Scalars = Environment_Scalar_Count (Name)
+                 then Environment_Octets_Before'Result = Environment_Length (Name));
 
 end Aclida.OS_Ingress;

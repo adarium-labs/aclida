@@ -7,7 +7,7 @@
 
 with Ada.Command_Line;
 with Ada.Environment_Variables;
-with AUnit.Assertions;          use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with Aclida.OS_Ingress;
 with Aclida.OS_Ingress_Decoding;
@@ -61,9 +61,7 @@ package body Aclida.OS_Ingress_Tests is
       Assert (Scalars_In (Text) = Scalar_Count (Raw), Label & ": the scalar count matches the text");
       Assert (Octets_Before (Raw, 0) = 0, Label & ": B (0) is zero");
       for K in 1 .. Bounds'Length loop
-         Assert
-           (Octets_Before (Raw, K) = Bounds (Bounds'First + K - 1),
-            Label & ": B (k) for k =" & Natural'Image (K));
+         Assert (Octets_Before (Raw, K) = Bounds (Bounds'First + K - 1), Label & ": B (k) for k =" & Natural'Image (K));
       end loop;
       Assert (Octets_Before (Raw, Bounds'Length + 1) = Raw'Length, Label & ": beyond the last scalar");
       Assert (Octets_Before (Raw, Bounds'Length) = Raw'Length, Label & ": the last boundary is the raw length");
@@ -116,9 +114,7 @@ package body Aclida.OS_Ingress_Tests is
       Check_Boundaries (Raw => "abc", Bounds => [1, 2, 3], Label => "ASCII");
       Check_Boundaries (Raw => Octets ([16#C3#, 16#A9#]), Bounds => [2], Label => "e with acute accent");
       Check_Boundaries
-        (Raw    => Octets ([16#EF#, 16#BF#, 16#BD#, 16#41#]),
-         Bounds => [3, 4],
-         Label  => "a well-formed U+FFFD then A");
+        (Raw => Octets ([16#EF#, 16#BF#, 16#BD#, 16#41#]), Bounds => [3, 4], Label => "a well-formed U+FFFD then A");
    end Test_Boundaries_Well_Formed;
 
    procedure Test_Boundaries_Ill_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -133,9 +129,7 @@ package body Aclida.OS_Ingress_Tests is
       Check_Boundaries (Raw => Octets ([16#ED#, 16#A0#, 16#80#]), Bounds => [1, 2, 3], Label => "ED A0 80");
       --  A lone 80 in the middle of ASCII.
       Check_Boundaries
-        (Raw    => Octets ([16#61#, 16#80#, 16#62#]),
-         Bounds => [1, 2, 3],
-         Label  => "a lone 80 between ASCII");
+        (Raw => Octets ([16#61#, 16#80#, 16#62#]), Bounds => [1, 2, 3], Label => "a lone 80 between ASCII");
    end Test_Boundaries_Ill_Formed;
 
    procedure Test_Boundaries_Ill_Formed_Four_Octet (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -145,15 +139,10 @@ package body Aclida.OS_Ingress_Tests is
       --  E1 80 at the end is a valid prefix cut short: one subpart of 2 octets.
       Check_Boundaries (Raw => Octets ([16#E1#, 16#80#]), Bounds => [2], Label => "E1 80 at the end");
       --  F0 90 80 then A: one subpart of 3 octets, then A.
-      Check_Boundaries
-        (Raw    => Octets ([16#F0#, 16#90#, 16#80#, 16#41#]),
-         Bounds => [3, 4],
-         Label  => "F0 90 80 41");
+      Check_Boundaries (Raw => Octets ([16#F0#, 16#90#, 16#80#, 16#41#]), Bounds => [3, 4], Label => "F0 90 80 41");
       --  61, then F1 80 80 (one subpart of 3), then 62.
       Check_Boundaries
-        (Raw    => Octets ([16#61#, 16#F1#, 16#80#, 16#80#, 16#62#]),
-         Bounds => [1, 4, 5],
-         Label  => "a, F1 80 80, b");
+        (Raw => Octets ([16#61#, 16#F1#, 16#80#, 16#80#, 16#62#]), Bounds => [1, 4, 5], Label => "a, F1 80 80, b");
    end Test_Boundaries_Ill_Formed_Four_Octet;
 
    procedure Test_Environment_Absent_And_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is

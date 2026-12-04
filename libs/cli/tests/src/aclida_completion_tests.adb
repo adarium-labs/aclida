@@ -3980,16 +3980,19 @@ package body Aclida_Completion_Tests is
       use Ada.Strings.Unbounded;
    begin
       return
-        (Home       => To_Unbounded_String
-           (if Ada.Environment_Variables.Exists ("HOME") then Ada.Environment_Variables.Value ("HOME") else ""),
-         Data       => To_Unbounded_String
-           (if Ada.Environment_Variables.Exists ("XDG_DATA_HOME")
-            then Ada.Environment_Variables.Value ("XDG_DATA_HOME")
-            else ""),
-         Config     => To_Unbounded_String
-           (if Ada.Environment_Variables.Exists ("XDG_CONFIG_HOME")
-            then Ada.Environment_Variables.Value ("XDG_CONFIG_HOME")
-            else ""),
+        (Home       =>
+           To_Unbounded_String
+             (if Ada.Environment_Variables.Exists ("HOME") then Ada.Environment_Variables.Value ("HOME") else ""),
+         Data       =>
+           To_Unbounded_String
+             (if Ada.Environment_Variables.Exists ("XDG_DATA_HOME")
+              then Ada.Environment_Variables.Value ("XDG_DATA_HOME")
+              else ""),
+         Config     =>
+           To_Unbounded_String
+             (if Ada.Environment_Variables.Exists ("XDG_CONFIG_HOME")
+              then Ada.Environment_Variables.Value ("XDG_CONFIG_HOME")
+              else ""),
          Home_Set   => Ada.Environment_Variables.Exists ("HOME"),
          Data_Set   => Ada.Environment_Variables.Exists ("XDG_DATA_HOME"),
          Config_Set => Ada.Environment_Variables.Exists ("XDG_CONFIG_HOME"));

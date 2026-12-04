@@ -30,10 +30,7 @@ is
    --  replaced by one U+FFFD). Offset moves forward by at least one octet and
    --  stays within Raw.
    procedure Advance (Raw : String; Offset : in out Natural)
-   with
-     Global => null,
-     Pre    => Offset < Raw'Length,
-     Post   => Offset > Offset'Old and then Offset <= Raw'Length;
+   with Global => null, Pre => Offset < Raw'Length, Post => Offset > Offset'Old and then Offset <= Raw'Length;
 
    --  The number of scalars of the well-formed text of Raw: To_Well_Formed
    --  (Raw) has exactly this many code points.
@@ -46,8 +43,6 @@ is
    function Octets_Before (Raw : String; Scalars : Natural) return Natural
    with
      Global => null,
-     Post   =>
-       Octets_Before'Result <= Raw'Length
-       and then (if Scalars = 0 then Octets_Before'Result = 0);
+     Post   => Octets_Before'Result <= Raw'Length and then (if Scalars = 0 then Octets_Before'Result = 0);
 
 end Aclida.OS_Ingress_Decoding;
