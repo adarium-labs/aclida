@@ -875,6 +875,7 @@ jobs:
           toolchain: ${{ env.ALIRE_TOOLCHAIN_LIBADALANG }}
           alr-version: ${{ env.ALIRE_VERSION }}
       - name: Libadalang needs libgmp
+        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libgmp-dev
       - name: Cache Alire releases
         uses: actions/cache@v4
@@ -933,6 +934,7 @@ jobs:
           alr-version: ${{ env.ALIRE_VERSION }}
       - uses: astral-sh/setup-uv@v6
       - name: Libadalang needs libgmp
+        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libgmp-dev
       - name: Cache Alire releases
         uses: actions/cache@v4
@@ -991,6 +993,7 @@ jobs:
           alr-version: ${{ env.ALIRE_VERSION }}
       - uses: astral-sh/setup-uv@v6
       - name: Libadalang needs libgmp
+        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libgmp-dev
       - name: Cache Alire releases
         uses: actions/cache@v4
