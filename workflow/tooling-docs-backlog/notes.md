@@ -11,5 +11,16 @@
   docs/requirements-migration-map.md rewritten by every gate, prove_diff `comm` sort warning (unless fixed as a side
   effect of item 1), reproducible alire.lock lot.
 
-## In flight
-(none yet)
+## In flight (2026-12-04)
+- TL1 coder 15b91e24 (Haiku) in tooling-docs.
+- ST coder 1fcd3292 (Haiku), worktree ~/.paseo/worktrees/2sulhz1d/style-env, branch test/style-env-independent,
+  Paseo wks_9094ce8290575989.
+- DOC coder b0bbe5ae (Haiku), worktree ~/.paseo/worktrees/2sulhz1d/tooling-docs-doc, branch docs/tooling-docs-backlog,
+  Paseo wks_17e4cf33d19b98ed.
+- OPS runner a5699e6b (Haiku): read-only VPS slug inventory.
+
+## OPS findings (2026-12-04)
+- VPS /tmp is tmpfs with `usrquota`: the U2 ci-local-fast "Disk quota exceeded" in tools/ci/run-local.sh staging is a
+  per-user /tmp quota invisible to df (`quota` tool not installed). Host change → parent/human decision, not this lot.
+- VPS ~/.local/share/Trash = 705 MB after the cleanup (not emptied). ~/workspaces/aclida-lot3 (5 GB, da6078f9, ancestor
+  of main, no state dir) kept: not a remote_gate slug.
