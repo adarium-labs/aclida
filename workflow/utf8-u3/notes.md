@@ -45,3 +45,7 @@
 - Revue A r1 (Terra 33bf1489) : DO NOT SHIP — U3A-001 P1 (Run process re-dérive le texte du brut ; Windows
   impossible), U3A-002 P1 (env trop long laisse providers/défauts s'appliquer, contre A3), U3A-003 P2 (doc install),
   U3A-004 P3 (affirmation concurrence à restreindre). Refus A = 1/2. Correctifs demandés au codeur 9bdb1867.
+- Correctifs r1 (9bdb1867) : 7157ee39 (U3A-001 texte process depuis le seam ; U3A-002 `Env_Rejected` + arrêt usage),
+  6b97efbd (U3A-003), b0b04dab (U3A-004) ; tous CONFIRMED ; gate vert (cli 3030), MASKING = seul corps POSIX.
+  Écarts déclarés : pas de test de provenance du texte process ; pas de test provider ; `Env_Reader` sans aspect SPARK.
+  Revue delta r2 lancée : Terra 001325f8 (diff e87a2379..b0b04dab).
