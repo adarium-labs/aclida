@@ -906,7 +906,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    function Get_Value_At (Arg : Argument_Access; Index : Positive) return Aclida.UTF_8.UTF_8_String
    with Pre => Index <= Value_Count (Arg), Post => Get_Value_At'Result'First = 1;
 
-   --  Returns the first (or only) value as its native octets, before UTF-8 replacement
+   --  Returns the first (or only) value as its raw value
    --  (ADR-0045 section 4). The octets are the text when nothing was replaced, and may be
    --  ill-formed UTF-8 when something was. From argv (process or explicit Run), the octets
    --  received are kept only when the value is bound directly from one argument (not produced
