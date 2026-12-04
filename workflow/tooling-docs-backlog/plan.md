@@ -29,6 +29,6 @@ then the closing gate on the tower (fresh slug, exercises 2a/2b/2c) and ci-local
 | TL2 | remote_gate.sh 2a/2b/2c + local closing line 3 | codeur Haiku | todo | 0 | |
 | TL3 | format vs pre-review 4, CI apt guards 6, meta manifest 7 | codeur Haiku | todo | 0 | |
 | ST | style background-mode tests env-independent 5 | codeur Haiku | todo | 0 | |
-| DOC | docs 8 9 10 11 12 | codeur Haiku | todo | 0 | |
+| DOC | docs 8 9 10 11 12 | codeur Haiku b0bbe5ae | oracle-passed (review SHIPS r1 Terra 5dea8fce) | 0 | docs/tooling-docs-backlog c3fb3460..f76cec27 (5 commits); readme check 0 (base 1), common build 0, validate-reqs 0, pre-review 0 |
 | OPS | VPS stale slug cleanup 2d | runner Haiku (list) + orchestrator decision | done | – | runners a5699e6b (inventory) + a8a087e7: 6 slugs trashed (tools-remote-gate, main, build-utf8-u1-drop-matrix, feat-utf8-u2-common-unicode, remote-gate-ff3a0457f1a1, remote-gate-d3733a5746a8), worktree prune; kept aclida-lot3 (5 GB, manual, not a remote_gate slug) |
 | GATE | tower closing (fresh slug) + VPS ci-local-fast on rebased HEAD | runner Haiku | todo | – | |

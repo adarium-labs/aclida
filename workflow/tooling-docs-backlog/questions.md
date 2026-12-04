@@ -34,3 +34,31 @@ Agents append `## Q<n> — <date> — <agent> — <task>`; the orchestrator rela
 **Recommendation.** Option 1. The remote-gate sub-lot calls `prove-diff` per crate after a proof run, and that is exactly the sequence where the overwrite and the stale capture bite. Option 2 is the fallback if the cache layout must not change in this lot.
 
 **Ask.** Choose 1, 2 or 3. For 1 or 2, confirm that `tools/prove.sh` may change in this lot (it is outside the in-scope list). I have not touched it. Until you answer, 1a stays open and the stale-capture gap of 1b stays open.
+
+Q1 update: no existing seam — the search of termicap (read only) and libs/style found no env condition or override that skips the /dev/tty probe for Detect_Theme.
+
+Citations (termicap = ../termicap, aclida = this worktree):
+- aclida-style.adb:222 — Detect_Theme (Timeout_Ms => 1_000): the only caller passes a fixed timeout, so the test cannot make it 0.
+- termicap-color-dark_light-detect.adb:12-14 — Detect_Theme forwards straight to Detection.Detect_Background_Color: no env read, no TTY check.
+- termicap-color-detection.adb:32 — the OSC step runs only if Effective_Timeout > 0 (timeout, not settable from the test via Aclida).
+- termicap-color-detection.adb:65-67 — COLORFGBG fallback (the condition already handled by the guard).
+- termicap-color-bg_query-io.adb:56-58 — env is captured only to pick the multiplexer passthrough; it does not skip the query.
+- termicap-color-bg_query-io.adb:65-68 — Termicap.OSC.Open failure makes the query report Timed_Out.
+- posix/termicap-osc.adb:145-152 — Open_Terminal: unconditional open of /dev/tty, no isatty/TERM/NO_COLOR/CI check.
+- c/termicap_osc.c:27 — open("/dev/tty", 2) is the only open on the path.
+- posix/termicap-osc.adb:500-505 — Open: /dev/tty open failure returns Session_No_Terminal.
+- posix/termicap-osc.adb:507 — Is_Foreground_Process check (process state, not env).
+- posix/termicap-osc.adb:518-527 — single-session guard (Session_Already_Active), state not env.
+- termicap-override.ads (Override_Mode, Set_Override) — colour-level override only; not consulted on the background path.
+- libs/style: aclida-style.ads:161 (Background_Mode), :775 (Refresh_Background_Cache), :783 (Set_Background_Detection_Strategy) — no forced-mode setter, no parameterised refresh; aclida-style.ads:593-611 explicit-mode overloads take Background_Mode, but Current_Background_Mode itself takes no parameter. aclida-style.adb:108 (protected Detection_Cache) is body-private. No Internal/Testing/private child unit exists in libs/style/src (only aclida-style.ads and aclida-style.adb).
+
+Non-env candidate, NOT applied (needs a decision): Termicap.OSC.Open (termicap-osc.ads:162) is public. A test that holds an open Probe_Session makes the nested probe return Session_Already_Active (termicap-osc.adb:518-525) → Timed_Out → COLORFGBG fallback (cleared by the guard) → Unknown. With no TTY it already fails earlier. It uses only the public termicap API, no termicap change, but it puts the controlling terminal in raw mode for the test's duration and couples the test to the single-session guard, which is a side effect, not a designed seam.
+
+Status: nothing applied; no gates re-run; no new commit for Q1. Gate state unchanged from the previous report (be967dbd).
+
+A2 — 2026-12-04 — orchestrator: option 1. Item 1a is in the lot's scope; `tools/prove.sh` and `tools/prove_lib.sh`
+are tooling, not public Ada API nor baselines, so the scope extends to them for this item (planning decision, no human
+needed). Requirements: (i) a crate run removes its previous capture before starting, so a failed run leaves none;
+(ii) partial runs (`--unit`/`--subp`/`--changed`) never replace a full capture and every partial capture since the last
+full run is compared; (iii) dependency runs publish their capture. Check the CI cache save/restore of `.proof-cache/`
+(.github/workflows/ci.yml) still works; no baseline change.
