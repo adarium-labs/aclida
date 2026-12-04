@@ -9,13 +9,17 @@
 --    @relation(FUNC-STYLE-060) @relation(FUNC-STYLE-061)
 --    @relation(FUNC-STYLE-063)
 
+with Ada.Finalization;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.Style;
+with String_Types;     use String_Types;
+with String_Types.Environment;
 
 package body Aclida_Style_Background_Mode_Tests is
 
    package Style renames Aclida.Style;
+   package Env renames String_Types.Environment;
    use type Style.Background_Mode;
    use type Style.Background_Detection_Strategy;
 
@@ -31,6 +35,52 @@ package body Aclida_Style_Background_Mode_Tests is
 
    overriding
    procedure Register_Tests (T : in out Background_Mode_Test);
+
+   ---------------------------------------------------------------------------
+   --  COLORFGBG isolation
+   --
+   --  Detect_Theme falls back to the COLORFGBG environment variable when the
+   --  OSC 11 probe yields nothing, so a caller's COLORFGBG (Paseo terminals
+   --  export 15;0) turns an Unknown expectation into Dark or Light.  The guard
+   --  clears COLORFGBG for its lifetime and restores the caller's value, or
+   --  its absence, on scope exit.  Finalize runs on normal exit and on
+   --  exception propagation, so the environment is always restored.
+   ---------------------------------------------------------------------------
+
+   type COLORFGBG_Guard is new Ada.Finalization.Limited_Controlled with record
+      Was_Set : Boolean := False;
+      Saved   : String_Type := To_String_Type ("");
+   end record;
+
+   overriding
+   procedure Initialize (Self : in out COLORFGBG_Guard);
+
+   overriding
+   procedure Finalize (Self : in out COLORFGBG_Guard);
+
+   COLORFGBG_Name : constant String_Type := To_String_Type ("COLORFGBG");
+
+   overriding
+   procedure Initialize (Self : in out COLORFGBG_Guard) is
+   begin
+      Self.Was_Set := Env.Env_Exists (COLORFGBG_Name);
+      if Self.Was_Set then
+         Self.Saved := Env.Get_Env (COLORFGBG_Name);
+      end if;
+      Assert (Env.Clear_Env (COLORFGBG_Name), "COLORFGBG must be clearable for the test scope");
+   end Initialize;
+
+   overriding
+   procedure Finalize (Self : in out COLORFGBG_Guard) is
+      Restored : Boolean;
+   begin
+      if Self.Was_Set then
+         Restored := Env.Set_Env (COLORFGBG_Name, Self.Saved);
+      else
+         Restored := Env.Clear_Env (COLORFGBG_Name);
+      end if;
+      pragma Unreferenced (Restored);
+   end Finalize;
 
    ---------------------------------------------------------------------------
    --  Forward declarations — FUNC-STYLE-060: Background_Mode enum literals
@@ -66,6 +116,9 @@ package body Aclida_Style_Background_Mode_Tests is
 
    --  @relation(FUNC-STYLE-063)
    procedure Test_Current_Background_Mode_Is_Unknown_Without_Tty (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-063)
+   procedure Test_Environment_Guard_Restores_COLORFGBG (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    ---------------------------------------------------------------------------
    --  Forward declarations — FUNC-STYLE-061: Refresh_Background_Cache
@@ -142,6 +195,10 @@ package body Aclida_Style_Background_Mode_Tests is
          (Test_Current_Background_Mode_Is_Unknown_Without_Tty'Access,
           AUnit.Format
             ("Current_Background_Mode returns Unknown in non-TTY environment"))); --  @relation(FUNC-STYLE-063)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Environment_Guard_Restores_COLORFGBG'Access,
+          AUnit.Format ("COLORFGBG guard clears on entry and restores on exit"))); --  @relation(FUNC-STYLE-063)
 
       --  Refresh_Background_Cache (FUNC-STYLE-061)
       AUnit.Test_Cases.Add_Routine
@@ -268,6 +325,9 @@ package body Aclida_Style_Background_Mode_Tests is
       --  The test environment is not attached to a real TTY.  Detect_Theme
       --  is expected to fail (Success => False) → projected to Unknown.
       --  Refresh_Background_Cache ensures we are not observing a stale entry.
+      --  The guard removes the COLORFGBG fallback for this scope.
+      Guard : COLORFGBG_Guard;
+      pragma Unreferenced (Guard);
    begin
       Style.Refresh_Background_Cache;
       Assert
@@ -278,6 +338,27 @@ package body Aclida_Style_Background_Mode_Tests is
    ---------------------------------------------------------------------------
    --  FUNC-STYLE-061: Refresh_Background_Cache
    ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-STYLE-063)
+   procedure Test_Environment_Guard_Restores_COLORFGBG (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.4
+      pragma Unreferenced (T);
+      --  Outer guard: whatever COLORFGBG the caller had is restored when
+      --  this test ends, whether it passes or fails.
+      Outer : COLORFGBG_Guard;
+      pragma Unreferenced (Outer);
+   begin
+      Assert (Env.Set_Env (COLORFGBG_Name, To_String_Type ("15;0")), "COLORFGBG must be settable for the test");
+      declare
+         Inner : COLORFGBG_Guard;
+         pragma Unreferenced (Inner);
+      begin
+         Assert (not Env.Env_Exists (COLORFGBG_Name), "COLORFGBG guard must clear COLORFGBG inside its scope");
+      end;
+      Assert
+        (Env.Get_Env (COLORFGBG_Name) = To_String_Type ("15;0"),
+         "COLORFGBG guard must restore the previous COLORFGBG value on scope exit");
+   end Test_Environment_Guard_Restores_COLORFGBG;
 
    --  @relation(FUNC-STYLE-061)
    procedure Test_Refresh_Background_Cache_Does_Not_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -293,9 +374,12 @@ package body Aclida_Style_Background_Mode_Tests is
    procedure Test_Current_Background_Mode_After_Refresh_Is_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_30_style_adaptive.2
       pragma Unreferenced (T);
-   begin
       --  After an unconditional cache clear, the next probe in a non-TTY
-      --  environment must return Unknown again.
+      --  environment must return Unknown again.  The guard removes the
+      --  COLORFGBG fallback for this scope.
+      Guard : COLORFGBG_Guard;
+      pragma Unreferenced (Guard);
+   begin
       Style.Refresh_Background_Cache;
       Assert
         (Style.Current_Background_Mode = Style.Unknown,
