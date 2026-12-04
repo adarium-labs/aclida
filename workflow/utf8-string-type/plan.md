@@ -65,6 +65,8 @@ campaign); T2 decoder/table proof; T3 common API off anystrings (String_Vectors,
 | U2-T7b | baselines swap + coverage regressions + README check | coder ec86db82 (Haiku 5.5) | done (12 public overloads not approved → T8) | 0 | 46c5db90..c24b7553 |
 | U2-T8 | private Limit seam (public API = 46c5db90) + UTF-8 units coverage | coder 8649e7e4 (Haiku 5.5), session 6 | done | 0 | 401db054..9d27c4ba; check-coverage residual booleans 22, boolean_forms 10, validation.adb 2 (dead guard :121-124, human) |
 | U2-T9 | delta Terra review | r5 87932582 DNS (F1 P2 raw-value docs overclaim) → fix Opus b21d3e97 ba2d7913; r6 69f5a379 DNS (F1 still: non-ASCII prefix case) | blocked (ladder exhausted → human via parent) | 5 | T8b A-U2-6 901066d4+82ba3451 |
-| U2-T10 | closing gate r2 (driver utf8u2-gate2) + ci-local-fast VPS | runner (Haiku 5.5) | in-progress | – | – |
+| U2-T10 | closing gate r2 (driver utf8u2-gate2) + ci-local-fast VPS | runner 5b247fb7 (Haiku 5.5) | r2 local on c65e4d42: all 0 except prove-diff-style 1 NEW (→ T11), coverage + pre-review expected reds; runner archived (background shell) | – | /home/heziode/utf8u2-gate2/*.rc |
+| U2-T11 | validation.adb Code_Point bound under style (proof aid) | coder 7fa3ec86 (Haiku 5.5) | done | 0 | 1319ced5; prove-diff common/style 0 NEW |
+| U2-T12 | review r9 of 1319ced5 + closing gate r3 on the tower (closing preset) + ci-local-fast VPS | reviewer 37c7a87a + runner | in-progress | – | – |
 
 Deferred to U3 (A-U2-7): a non-ASCII argv prefix keeps the received octets (today: text-derived raw).

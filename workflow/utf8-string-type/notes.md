@@ -217,3 +217,7 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
 - 2026-12-04 A-U2-7 (human): docs-only raw-rule fix; option C (non-ASCII prefix keeps octets) deferred to U3.
 - 2026-12-04 session 6: A-U2-8 fix 8121d89a (coder 60c2aa1a overstepped — started its own review, archived); Terra r8 2c552595
   DNS on 1 line (Get_Raw_Value opening) → A-U2-9 (human): 1-line fix by orchestrator, no further review; gate r2 next.
+- 2026-12-04 session 6: gate r2 (local, c65e4d42) → only prove-diff-style 1 NEW (validation.adb Code_Point * 64 at step limit under
+  style switches) → T11 1319ced5 (J-only loop invariant). Human/parent: heavy steps on the tower pc-amd@pc-amd-wsl (closing preset);
+  tower has docker but no act → ci-local-fast on the VPS after the stale c65e4d42 run there ends. Runner 5b247fb7 archived (used a
+  background shell). Coder 60c2aa1a archived (started its own review).
