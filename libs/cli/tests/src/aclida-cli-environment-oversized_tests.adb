@@ -9,7 +9,14 @@ with Ada.Environment_Variables;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with Aclida.CLI.Env_Text;
+with Aclida.OS_Ingress;
+with Aclida.OS_Ingress_Value;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Commands.Root_Command.Internal;
+with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Env_Decisions;
+with Aclida.UTF_8;
+with String_Types;
 
 package body Aclida.CLI.Environment.Oversized_Tests is
 
@@ -28,6 +35,26 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       end loop;
       return Result;
    end Octets;
+
+   --  One read of the variable Name; the lookups of the tests are pure functions of it.
+   function Snap (Name : String) return Aclida.OS_Ingress_Value.Environment_Value is
+      Item : Aclida.OS_Ingress_Value.Environment_Value;
+   begin
+      Aclida.OS_Ingress.Read_Environment (Name, Item);
+      return Item;
+   end Snap;
+
+   function Class_Of (Name : String; Limit : Natural) return Aclida.CLI.Env_Text.Env_Class
+   is (Aclida.CLI.Env_Text.Classify_Item (Snap (Name), Limit));
+
+   function Text_Of (Name : String; Limit : Natural) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Env_Text.Value_Item (Snap (Name), Limit));
+
+   function Equal_To (Name : String; Expected : Aclida.UTF_8.UTF_8_String; Limit : Natural) return Boolean
+   is (Aclida.CLI.Env_Text.Equals_Item (Snap (Name), Expected, Limit));
+
+   function Set_Of (Name : String) return Boolean
+   is (Aclida.OS_Ingress_Value.Is_Present (Snap (Name)));
 
    Replacement : constant String := Octets ([16#EF#, 16#BF#, 16#BD#]);
 
@@ -77,6 +104,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    procedure Test_Binding_Decision (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Completion_Cursor (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Shell_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Oversized_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Env_Oversized_Test_Case) return AUnit.Message_String is
@@ -96,6 +124,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       Register_Routine (T, Test_Binding_Decision'Access, "Binding: each class has its exact action");
       Register_Routine (T, Test_Completion_Cursor'Access, "Completion cursor: an oversized value keeps the default");
       Register_Routine (T, Test_Shell_Name'Access, "Completion shell: an oversized value selects no backend");
+      Register_Routine (T, Test_Oversized_Diagnostic'Access, "Rejection line: one usage error, exact text");
    end Register_Tests;
 
    procedure Test_Classify_At_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -104,49 +133,47 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       use Aclida.CLI.Env_Text;
    begin
       Set_All;
-      Assert (Classify (Len5_Name, 5) = Present, "a 5-octet value at the limit 5 is Present");
-      Assert (Classify (Len5_Name, 4) = Oversized, "a 5-octet value at the limit 4 is Oversized");
-      Assert (Classify (Len5_Name, 0) = Oversized, "a 5-octet value at the limit 0 is Oversized");
-      Assert (Classify (Ill_Name, 2) = Present, "C3 28 at the limit 2 is Present");
-      Assert (Classify (Ill_Name, 1) = Oversized, "C3 28 at the limit 1 is Oversized");
-      Assert (Classify (E0_Name, 3) = Present, "E0 80 80 at the limit 3 is Present");
-      Assert (Classify (E0_Name, 2) = Oversized, "E0 80 80 at the limit 2 is Oversized");
-      Assert (Classify (Empty_Name, 0) = Empty, "a present-empty value at the limit 0 is Empty");
-      Assert (Classify (Absent_Name, 5) = Unset, "an absent variable is Unset");
+      Assert (Class_Of (Len5_Name, 5) = Present, "a 5-octet value at the limit 5 is Present");
+      Assert (Class_Of (Len5_Name, 4) = Oversized, "a 5-octet value at the limit 4 is Oversized");
+      Assert (Class_Of (Len5_Name, 0) = Oversized, "a 5-octet value at the limit 0 is Oversized");
+      Assert (Class_Of (Ill_Name, 2) = Present, "C3 28 at the limit 2 is Present");
+      Assert (Class_Of (Ill_Name, 1) = Oversized, "C3 28 at the limit 1 is Oversized");
+      Assert (Class_Of (E0_Name, 3) = Present, "E0 80 80 at the limit 3 is Present");
+      Assert (Class_Of (E0_Name, 2) = Oversized, "E0 80 80 at the limit 2 is Oversized");
+      Assert (Class_Of (Empty_Name, 0) = Empty, "a present-empty value at the limit 0 is Empty");
+      Assert (Class_Of (Absent_Name, 5) = Unset, "an absent variable is Unset");
       Clear_All;
    end Test_Classify_At_Limit;
 
    procedure Test_Text_Of_Present_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: backlog llr_8_parse_backlog.2 (the text of a raw value is Algorithm R, one U+FFFD per subpart)
       pragma Unreferenced (T);
-      use Aclida.CLI.Env_Text;
    begin
       Set_All;
-      Assert (Value (Ill_Name, 2) = Replacement & "(", "C3 28 is U+FFFD then '('");
-      Assert (Value (E0_Name, 3) = Replacement & Replacement & Replacement, "E0 80 80 is three U+FFFD");
+      Assert (Text_Of (Ill_Name, 2) = Replacement & "(", "C3 28 is U+FFFD then '('");
+      Assert (Text_Of (E0_Name, 3) = Replacement & Replacement & Replacement, "E0 80 80 is three U+FFFD");
       Assert
-        (Value (Edge_Name, 5) = Replacement & "A" & Replacement,
+        (Text_Of (Edge_Name, 5) = Replacement & "A" & Replacement,
          "EF BF BD 41 C3: the well-formed U+FFFD, A, then the truncated C3 as U+FFFD");
-      Assert (Value (Edge_Name, 4) = "", "an oversized value has no text");
-      Assert (Value (Empty_Name, 0) = "", "a present-empty value has the empty text");
-      Assert (Value (Absent_Name, 5) = "", "an absent variable has the empty text");
+      Assert (Text_Of (Edge_Name, 4) = "", "an oversized value has no text");
+      Assert (Text_Of (Empty_Name, 0) = "", "a present-empty value has the empty text");
+      Assert (Text_Of (Absent_Name, 5) = "", "an absent variable has the empty text");
       Clear_All;
    end Test_Text_Of_Present_Value;
 
    procedure Test_Equals_And_Presence (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: backlog llr_17_env_backlog.1 (prerequisites: an oversized value is present and never equal)
       pragma Unreferenced (T);
-      use Aclida.CLI.Env_Text;
    begin
       Set_All;
-      Assert (Equals (Len5_Name, "abcde", 5), "an exact Present text is equal");
-      Assert (not Equals (Len5_Name, "abcde", 4), "an oversized value is not equal");
-      Assert (not Equals (Len5_Name, "", 4), "an oversized value is not equal to the empty text either");
-      Assert (Equals (Empty_Name, "", 5), "a present-empty value equals the empty text");
-      Assert (not Equals (Absent_Name, "", 5), "an absent variable is never equal");
-      Assert (Is_Set (Len5_Name), "a set variable is present");
-      Assert (Is_Set (Empty_Name), "a present-empty variable is present");
-      Assert (not Is_Set (Absent_Name), "an absent variable is not present");
+      Assert (Equal_To (Len5_Name, "abcde", 5), "an exact Present text is equal");
+      Assert (not Equal_To (Len5_Name, "abcde", 4), "an oversized value is not equal");
+      Assert (not Equal_To (Len5_Name, "", 4), "an oversized value is not equal to the empty text either");
+      Assert (Equal_To (Empty_Name, "", 5), "a present-empty value equals the empty text");
+      Assert (not Equal_To (Absent_Name, "", 5), "an absent variable is never equal");
+      Assert (Set_Of (Len5_Name), "a set variable is present");
+      Assert (Set_Of (Empty_Name), "a present-empty variable is present");
+      Assert (not Set_Of (Absent_Name), "an absent variable is not present");
       Clear_All;
    end Test_Equals_And_Presence;
 
@@ -157,10 +184,10 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    begin
       Set_All;
       Assert
-        (First_Non_Empty (Value (Len5_Name, 4), "fr_FR", "en_US") = "fr_FR",
+        (First_Non_Empty (Text_Of (Len5_Name, 4), "fr_FR", "en_US") = "fr_FR",
          "an oversized LC_ALL is skipped for LC_MESSAGES");
       Assert
-        (First_Non_Empty (Value (Len5_Name, 4), Value (Len5_Name, 4), "en_US") = "en_US",
+        (First_Non_Empty (Text_Of (Len5_Name, 4), Text_Of (Len5_Name, 4), "en_US") = "en_US",
          "two oversized candidates are skipped for LANG");
       Assert (First_Non_Empty ("", "", "") = "", "no candidate gives the empty text");
       Clear_All;
@@ -172,11 +199,11 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       use Aclida.CLI.Env_Text;
    begin
       Set_All;
-      Assert (Classify (Len5_Name, 5) = Present, "Source at the limit is Present");
-      Assert (Classify (Len5_Name, 4) = Oversized, "Source one above the limit is Oversized");
-      Assert (Classify (Empty_Name, 0) = Empty, "Source of a present-empty variable is Empty");
-      Assert (Classify (Absent_Name, 5) = Unset, "Source of an absent variable is Unset");
-      Assert (Aclida.CLI.Env_Text.Value (Len5_Name, 5) = "abcde", "the text of a Present value is its octets");
+      Assert (Class_Of (Len5_Name, 5) = Present, "Source at the limit is Present");
+      Assert (Class_Of (Len5_Name, 4) = Oversized, "Source one above the limit is Oversized");
+      Assert (Class_Of (Empty_Name, 0) = Empty, "Source of a present-empty variable is Empty");
+      Assert (Class_Of (Absent_Name, 5) = Unset, "Source of an absent variable is Unset");
+      Assert (Text_Of (Len5_Name, 5) = "abcde", "the text of a Present value is its octets");
       Clear_All;
    end Test_Source_At_Limit;
 
@@ -237,6 +264,28 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       Assert (Shell_Name_From_Env (Present, "zsh") = "zsh", "a present ACLIDA_COMPLETE_SHELL names its backend");
       Assert (Shell_Name_From_Env (Unset, "") = "", "an unset ACLIDA_COMPLETE_SHELL names no backend");
    end Test_Shell_Name;
+
+   procedure Test_Oversized_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_17_env_backlog.1 (an oversized rejection: one usage error, the ingress line)
+      pragma Unreferenced (T);
+      use type Aclida.CLI.Diagnostics.Severity_Level;
+      D : constant Aclida.CLI.Diagnostics.Diagnostic :=
+        Aclida.CLI.Commands.Root_Command.Internal.Oversized_Env_Diagnostic;
+   begin
+      Assert (Aclida.CLI.Diagnostics.Severity (D) = Aclida.CLI.Diagnostics.Error, "the rejection is an error");
+      Assert
+        (String_Types.To_UTF_8 (Aclida.CLI.Diagnostics.Code (D)) = "invalid-env-value",
+         "the rejection carries the invalid-env-value code");
+      Assert
+        (String_Types.To_UTF_8 (Aclida.CLI.Diagnostics.Message (D).Text) = "argument value exceeds the length limit",
+         "the rejection line is the ingress line, exactly");
+      Assert
+        (not Aclida.CLI.Diagnostics.Has_Explicit_Exit_Code (D),
+         "no explicit exit code: the root maps the error to the usage exit code");
+      Assert
+        (Integer'Image (Integer (Aclida.CLI.Commands.Root_Command.Exit_Usage_Error)) = " 2",
+         "the usage exit code is 2");
+   end Test_Oversized_Diagnostic;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

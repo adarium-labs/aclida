@@ -37,6 +37,7 @@
 --  SPARK Status: Not applicable (SPARK_Mode => Off)
 
 with Aclida.CLI.Command;
+with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Native_Vectors;
 with Aclida.Terminal;
 
@@ -67,5 +68,11 @@ is
       Limit    : Natural;
       Stdout   : aliased in out Aclida.Terminal.Terminal;
       Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code;
+
+   --  The usage diagnostic of an oversized environment value binding (Q-U3-3, answer A3): an
+   --  error with code "invalid-env-value" and the untranslated ingress line
+   --  Aclida.CLI.Ingress.Oversized_Message, once per binding. It carries no explicit exit
+   --  code, so the root maps it to the usage exit code (Exit_Usage_Error).
+   function Oversized_Env_Diagnostic return Aclida.CLI.Diagnostics.Diagnostic;
 
 end Aclida.CLI.Commands.Root_Command.Internal;

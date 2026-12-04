@@ -6,6 +6,8 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.CLI.Ingress;
+
 package body Aclida.CLI.Commands.Root_Command.Internal
   with SPARK_Mode => Off
 is
@@ -25,5 +27,10 @@ is
       Stdout   : aliased in out Aclida.Terminal.Terminal;
       Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code
    is (Aclida.CLI.Commands.Root_Command.Run_With_Limit (Root_Cmd, Argv, Limit, Stdout, Stderr));
+
+   function Oversized_Env_Diagnostic return Aclida.CLI.Diagnostics.Diagnostic is
+   begin
+      return Aclida.CLI.Diagnostics.Error ("invalid-env-value", To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+   end Oversized_Env_Diagnostic;
 
 end Aclida.CLI.Commands.Root_Command.Internal;

@@ -35,6 +35,7 @@ with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.I18n.Parse_Messages;
 with Anystrings_UTF_8_Replace;
 with Aclida.CLI.Env_Decisions;
+with Aclida.CLI.Commands.Root_Command.Internal;
 with Aclida.CLI.Env_Text;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Types.Constrained.Booleans;
@@ -104,6 +105,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package Booleans renames Aclida.CLI.Types.Constrained.Booleans;
    package Env renames Aclida.CLI.Environment;
    package Env_Internal renames Aclida.CLI.Env_Decisions;
+   package Root_Internal renames Aclida.CLI.Commands.Root_Command.Internal;
    package Inst renames Aclida.CLI.Completion.Install;
    package Shell_Detect renames Aclida.CLI.Completion.Shells.Detect;
    package Shell_Backend renames Aclida.CLI.Completion.Shells.Backend;
@@ -4372,14 +4374,6 @@ package body Aclida.CLI.Commands.Root_Command is
       return D;
    end Env_Value_Error;
 
-   --  The usage rejection of a value binding whose raw environment value is longer than the
-   --  ingress limit (Q-U3-3, answer A3): the untranslated ingress line, once per binding.
-   --  Not in the SPARK Internal unit: Aclida.CLI.Diagnostics is SPARK_Mode Off.
-   function Env_Oversized_Error return Diag.Diagnostic is
-   begin
-      return Diag.Error ("invalid-env-value", To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-   end Env_Oversized_Error;
-
    --  The completion cursor and the completion shell name of an environment reading (Q-U3-3, A3).
    --  The class of an environment reading, for the decisions of Aclida.CLI.Env_Decisions (Q-U3-3, A3).
    function Env_Class_Of (Source : Env.Env_Source) return Aclida.CLI.Env_Text.Env_Class is
@@ -5921,7 +5915,8 @@ package body Aclida.CLI.Commands.Root_Command is
                       (Env_Class_Of (Reading.Source), Args.Is_Flag (Entity), Args.Has_Allow_Empty_Env (Entity));
                begin
                   if Action = Env_Internal.Reject_Oversized then
-                     Append_Reserved (Diags, Env_Oversized_Error, Aclida.CLI.Recording.Take_Sequence);
+                     Append_Reserved
+                       (Diags, Root_Internal.Oversized_Env_Diagnostic, Aclida.CLI.Recording.Take_Sequence);
                   elsif Action = Env_Internal.Bind then
                      if Args.Is_Variadic (Entity) then
                         declare
@@ -6450,7 +6445,8 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  FUNC-SHELL-002-F: Unset variables and empty values
                         --  without Allow_Empty_Env are treated as not provided.
                         if Action = Env_Internal.Reject_Oversized then
-                           Append_Reserved (Diags, Env_Oversized_Error, Aclida.CLI.Recording.Take_Sequence);
+                           Append_Reserved
+                             (Diags, Root_Internal.Oversized_Env_Diagnostic, Aclida.CLI.Recording.Take_Sequence);
                         elsif Action = Env_Internal.Bind then
                            --  FUNC-SHELL-002-H: ':' decoding applies to
                            --  multi-value entities (arity maximum > 1) and
