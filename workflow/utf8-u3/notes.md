@@ -9,3 +9,6 @@
   (Ada.Environment_Variables) hors U3.
 - Pièges connus : `cd <worktree> &&` dans ctx_shell (jail lean-ctx) ; `alr build` RC sans pipe ; build dev ET release
   0 message ; style tests via run_detached (COLORFGBG) ; gates lourds sur la tour.
+- Astra 83a1991c rendu (archivable) → décisions de conception dans plan.md ; question Q-U3-1 (portée miroirs) écrite,
+  hypothèse de travail option A (handles seulement).
+- Plan commité 3755d795. Sous-lot A lancé : codeur Haiku 9bdb1867 (profil codeur, Serena).
