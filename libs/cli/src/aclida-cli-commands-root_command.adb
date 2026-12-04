@@ -22,7 +22,6 @@
 --    @relation(FUNC-PARSE-027)
 
 with Ada.Containers;
-with Ada.Command_Line;
 with Ada.Containers.Vectors;
 with Ada.Directories;
 with Ada.Exceptions;
@@ -44,6 +43,7 @@ with Aclida.Conversion;
 with Aclida.CLI.Ingress;
 with Aclida.CLI.Ingress_Rejection;
 with Aclida.CLI.Text_Seam;
+with Aclida.OS_Ingress;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Completion.Shells.Builtins;
@@ -109,8 +109,6 @@ package body Aclida.CLI.Commands.Root_Command is
    package Shell_Registry renames Aclida.CLI.Completion.Shells.Registry;
    package Shell_Registry_Results renames Shell_Registry.Registry_Results;
    package Shell_Builtins renames Aclida.CLI.Completion.Shells.Builtins;
-   package OS_Args renames String_Types.Command_Line;
-
    --  The native octets of each argv element, beside the decoded text (ADR-0045 section 4).
    package Native_Vectors renames Aclida.CLI.Native_Vectors;
 
@@ -9271,7 +9269,7 @@ package body Aclida.CLI.Commands.Root_Command is
    end Run_Ingress;
 
    --  Process-command-line entry point (FUNC-CMD-011): reads the octets of the arguments
-   --  from Ada.Command_Line and threads them through the shared ingress and Run_With_Argv core.
+   --  from the OS ingress seam (Aclida.OS_Ingress) and threads them through the shared ingress and Run_With_Argv core.
    function Run (Root_Cmd : Root_Command_Access) return Exit_Code is
    begin
       --  Nested gate FIRST (A17): a nested call must not even read the OS
@@ -9282,8 +9280,8 @@ package body Aclida.CLI.Commands.Root_Command is
       declare
          Native : Native_Vectors.Vector;
       begin
-         for I in 1 .. OS_Args.Argument_Count loop
-            Native_Vectors.Append (Native, Ada.Command_Line.Argument (I));
+         for I in 1 .. Aclida.OS_Ingress.Argument_Count loop
+            Native_Vectors.Append (Native, Aclida.OS_Ingress.Argument_Raw (I));
          end loop;
          return Run_Ingress (Root_Cmd, Native, Aclida.CLI.Ingress.Argv_Limit);
       end;
