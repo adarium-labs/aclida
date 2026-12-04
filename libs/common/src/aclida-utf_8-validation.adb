@@ -118,11 +118,6 @@ is
                   --  can exceed Integer'Last even when I + J - 1 does not.
                   Pos : constant Integer := I + (J - 1);
                begin
-                  --  Check that the continuation byte is within the input.
-                  if Pos > Source'Last then
-                     return Fail (Truncated_Sequence, I);
-                  end if;
-
                   declare
                      Cont : constant Natural := B (Pos);
                   begin
