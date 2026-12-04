@@ -5,18 +5,61 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
---  POSIX body of Aclida.OS_Ingress (selected by the project file on every
---  POSIX host). The bindings are thin: Ada.Command_Line and
---  Ada.Environment_Variables return the octets of the process unchanged, which
---  is the raw value the specification promises.
+--  POSIX body of Aclida.OS_Ingress (selected by the project file on every POSIX host).
+--  SPARK_Mode Off: this is the OS binding (ADR-0045 section 4.1), a few lines per call.
+--
+--  Environment_Value reads: one call to the GNAT run-time function __gnat_getenv,
+--  which Ada.Environment_Variables.Value uses itself (GNAT adainclude a-envvar.adb,
+--  lines 193-194 and the call at 203-206). It returns the pointer to the value (null
+--  when the variable is absent), and its length, in the same call; the octets are then
+--  copied with memcpy. A variable set to the empty string gives a non-null pointer and
+--  length 0, so absent and present-empty stay apart. Because the presence, the length
+--  and the pointer come from one call, a concurrent unsetenv cannot make this read raise.
+--
+--  Argument_Raw uses Ada.Command_Line, which is immutable for the process.
 
 with Ada.Command_Line;
-with Ada.Environment_Variables;
 with Aclida.OS_Ingress_Decoding;
+with Interfaces.C;
+with System;
 
 package body Aclida.OS_Ingress
   with SPARK_Mode => Off
 is
+
+   use type System.Address;
+
+   --  GNAT run-time: value pointer and length of an environment variable, one call
+   --  (adainclude a-envvar.adb:193-194). Name is NUL-terminated.
+   procedure Get_Env_Value_Ptr (Name, Length, Ptr : System.Address);
+   pragma Import (C, Get_Env_Value_Ptr, "__gnat_getenv");
+
+   --  C library copy of Length octets (memcpy, not strncpy: a value may hold any octet).
+   procedure Copy_Octets (Target, Source : System.Address; Count : Interfaces.C.size_t);
+   pragma Import (C, Copy_Octets, "memcpy");
+
+   procedure Read_Environment (Name : String; Item : out Environment_Value) is
+      C_Name : String (1 .. Name'Length + 1);
+      Length : aliased Integer;
+      Ptr    : aliased System.Address;
+   begin
+      C_Name (1 .. Name'Length) := Name;
+      C_Name (C_Name'Last) := ASCII.NUL;
+      Get_Env_Value_Ptr (C_Name'Address, Length'Address, Ptr'Address);
+
+      if Ptr = System.Null_Address then
+         Item := Aclida.OS_Ingress_Value.Of_Octets (Present => False, Raw => "");
+      else
+         declare
+            Octets : aliased String (1 .. Length);
+         begin
+            if Length > 0 then
+               Copy_Octets (Octets'Address, Ptr, Interfaces.C.size_t (Length));
+            end if;
+            Item := Aclida.OS_Ingress_Value.Of_Octets (Present => True, Raw => Octets);
+         end;
+      end if;
+   end Read_Environment;
 
    function Argument_Count return Natural is
    begin
@@ -28,54 +71,24 @@ is
       return Ada.Command_Line.Argument (Index);
    end Argument_Raw;
 
-   function Environment_Present (Name : String) return Boolean is
-   begin
-      return Ada.Environment_Variables.Exists (Name);
-   end Environment_Present;
-
-   function Environment_Raw (Name : String) return String is
-   begin
-      return Ada.Environment_Variables.Value (Name);
-   end Environment_Raw;
-
    function Argument_Length (Index : Positive) return Natural is
    begin
       return Argument_Raw (Index)'Length;
    end Argument_Length;
-
-   function Environment_Length (Name : String) return Natural is
-   begin
-      return Environment_Raw (Name)'Length;
-   end Environment_Length;
 
    function Argument_Text (Index : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
       return Aclida.UTF_8.Substitution.To_Well_Formed (Argument_Raw (Index));
    end Argument_Text;
 
-   function Environment_Text (Name : String) return Aclida.UTF_8.UTF_8_String is
-   begin
-      return Aclida.UTF_8.Substitution.To_Well_Formed (Environment_Raw (Name));
-   end Environment_Text;
-
    function Argument_Scalar_Count (Index : Positive) return Natural is
    begin
       return Aclida.OS_Ingress_Decoding.Scalar_Count (Argument_Raw (Index));
    end Argument_Scalar_Count;
 
-   function Environment_Scalar_Count (Name : String) return Natural is
-   begin
-      return Aclida.OS_Ingress_Decoding.Scalar_Count (Environment_Raw (Name));
-   end Environment_Scalar_Count;
-
    function Argument_Octets_Before (Index : Positive; Scalars : Natural) return Natural is
    begin
       return Aclida.OS_Ingress_Decoding.Octets_Before (Argument_Raw (Index), Scalars);
    end Argument_Octets_Before;
-
-   function Environment_Octets_Before (Name : String; Scalars : Natural) return Natural is
-   begin
-      return Aclida.OS_Ingress_Decoding.Octets_Before (Environment_Raw (Name), Scalars);
-   end Environment_Octets_Before;
 
 end Aclida.OS_Ingress;

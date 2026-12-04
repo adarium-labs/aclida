@@ -11,6 +11,7 @@ with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with Aclida.OS_Ingress;
 with Aclida.OS_Ingress_Decoding;
+with Aclida.OS_Ingress_Value;
 with Aclida.UTF_8.Substitution;
 
 package body Aclida.OS_Ingress_Tests is
@@ -67,6 +68,33 @@ package body Aclida.OS_Ingress_Tests is
       Assert (Octets_Before (Raw, Bounds'Length) = Raw'Length, Label & ": the last boundary is the raw length");
    end Check_Boundaries;
 
+   --  One read of the environment variable Name: the snapshot the tests query (the tests set
+   --  the variables before they query them, so each query sees the same value).
+   function Env (Name : String) return Aclida.OS_Ingress.Environment_Value is
+      Item : Aclida.OS_Ingress.Environment_Value;
+   begin
+      Aclida.OS_Ingress.Read_Environment (Name, Item);
+      return Item;
+   end Env;
+
+   function Environment_Present (Name : String) return Boolean
+   is (Aclida.OS_Ingress_Value.Is_Present (Env (Name)));
+
+   function Environment_Raw (Name : String) return String
+   is (Aclida.OS_Ingress_Value.Raw (Env (Name)));
+
+   function Environment_Length (Name : String) return Natural
+   is (Aclida.OS_Ingress_Value.Length (Env (Name)));
+
+   function Environment_Text (Name : String) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.OS_Ingress_Value.Text (Env (Name)));
+
+   function Environment_Scalar_Count (Name : String) return Natural
+   is (Aclida.OS_Ingress_Value.Scalar_Count (Env (Name)));
+
+   function Environment_Octets_Before (Name : String; Scalars : Natural) return Natural
+   is (Aclida.OS_Ingress_Value.Octets_Before (Env (Name), Scalars));
+
    Absent_Name : constant String := "ACLIDA_OS_INGRESS_TEST_ABSENT";
    Empty_Name  : constant String := "ACLIDA_OS_INGRESS_TEST_EMPTY";
    Raw_Name    : constant String := "ACLIDA_OS_INGRESS_TEST_RAW";
@@ -86,6 +114,7 @@ package body Aclida.OS_Ingress_Tests is
    procedure Test_Environment_Raw_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Argument_Binding (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Text_And_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Snapshot_Is_Immutable (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Ingress_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -104,6 +133,7 @@ package body Aclida.OS_Ingress_Tests is
       Register_Routine (T, Test_Environment_Raw_Octets'Access, "Environment values keep their raw octets");
       Register_Routine (T, Test_Argument_Binding'Access, "Argument count and values match Ada.Command_Line");
       Register_Routine (T, Test_Text_And_Boundaries'Access, "Text and boundaries of raw values from the OS body");
+      Register_Routine (T, Test_Snapshot_Is_Immutable'Access, "A snapshot is not changed by a later unset");
    end Register_Tests;
 
    procedure Test_Boundaries_Well_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -151,12 +181,12 @@ package body Aclida.OS_Ingress_Tests is
    begin
       Ada.Environment_Variables.Clear (Absent_Name);
       Ada.Environment_Variables.Clear (Empty_Name);
-      Assert (not Aclida.OS_Ingress.Environment_Present (Absent_Name), "an unset variable is absent");
+      Assert (not Environment_Present (Absent_Name), "an unset variable is absent");
       Ada.Environment_Variables.Set (Empty_Name, "");
-      Assert (Aclida.OS_Ingress.Environment_Present (Empty_Name), "a variable set to the empty string is present");
-      Assert (Aclida.OS_Ingress.Environment_Raw (Empty_Name)'Length = 0, "a present-empty value has no octets");
+      Assert (Environment_Present (Empty_Name), "a variable set to the empty string is present");
+      Assert (Environment_Raw (Empty_Name)'Length = 0, "a present-empty value has no octets");
       Ada.Environment_Variables.Clear (Empty_Name);
-      Assert (not Aclida.OS_Ingress.Environment_Present (Empty_Name), "a cleared variable is absent again");
+      Assert (not Environment_Present (Empty_Name), "a cleared variable is absent again");
    end Test_Environment_Absent_And_Empty;
 
    procedure Test_Environment_Raw_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -165,9 +195,9 @@ package body Aclida.OS_Ingress_Tests is
       Expected : constant String := Octets ([16#C3#, 16#28#, 16#E0#, 16#80#, 16#80#]);
    begin
       Ada.Environment_Variables.Set (Raw_Name, Expected);
-      Assert (Aclida.OS_Ingress.Environment_Present (Raw_Name), "the value is present");
-      Assert (Aclida.OS_Ingress.Environment_Raw (Raw_Name)'First = 1, "the raw value starts at 1");
-      Assert (Aclida.OS_Ingress.Environment_Raw (Raw_Name) = Expected, "the raw octets are kept exactly");
+      Assert (Environment_Present (Raw_Name), "the value is present");
+      Assert (Environment_Raw (Raw_Name)'First = 1, "the raw value starts at 1");
+      Assert (Environment_Raw (Raw_Name) = Expected, "the raw octets are kept exactly");
       Ada.Environment_Variables.Clear (Raw_Name);
    end Test_Environment_Raw_Octets;
 
@@ -189,7 +219,6 @@ package body Aclida.OS_Ingress_Tests is
    procedure Check_Environment_Value (Name : String; Expected_Text : String; Bounds : Bound_List; Label : String);
 
    procedure Check_Environment_Value (Name : String; Expected_Text : String; Bounds : Bound_List; Label : String) is
-      use Aclida.OS_Ingress;
       Text : constant Aclida.UTF_8.UTF_8_String := Environment_Text (Name);
    begin
       Assert (Environment_Present (Name), Label & ": the value is present");
@@ -207,12 +236,25 @@ package body Aclida.OS_Ingress_Tests is
          Label & ": the last boundary is the raw length");
    end Check_Environment_Value;
 
+   procedure Test_Snapshot_Is_Immutable (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_17_env_backlog.1 (one read per lookup: the snapshot survives a later change)
+      pragma Unreferenced (T);
+      Item : Aclida.OS_Ingress.Environment_Value;
+   begin
+      Ada.Environment_Variables.Set (Raw_Name, "snapshot");
+      Aclida.OS_Ingress.Read_Environment (Raw_Name, Item);
+      Ada.Environment_Variables.Clear (Raw_Name);
+      Assert (Aclida.OS_Ingress_Value.Is_Present (Item), "the snapshot still says present after an unset");
+      Assert (Aclida.OS_Ingress_Value.Raw (Item) = "snapshot", "the snapshot keeps its octets after an unset");
+      Assert (not Environment_Present (Raw_Name), "the variable itself is now absent");
+   end Test_Snapshot_Is_Immutable;
+
    procedure Test_Text_And_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: backlog llr_8_parse_backlog.2 (text and boundaries of a raw value, one U+FFFD per subpart)
       --@covers none: backlog llr_17_env_backlog.1 (POSIX: the text of an environment value)
       pragma Unreferenced (T);
-      use Aclida.OS_Ingress;
       Replacement : constant String := Octets ([16#EF#, 16#BF#, 16#BD#]);
+      use Aclida.OS_Ingress;
    begin
       Ada.Environment_Variables.Set (Empty_Name, "");
       Check_Environment_Value (Empty_Name, "", Bound_List'(1 .. 0 => 0), "empty value");
