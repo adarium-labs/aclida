@@ -47,3 +47,12 @@ Get_Raw_Value_At… avoids a vector copy and a new public signature… recommend
 
 **Sans réponse.** Le travail continue sur l'option A (seule la partie décidée est codée) ; B ou C s'ajoutent ensuite
 sans rien casser.
+
+A1 — 2026-12-04 — humain (relayé par le parent 49ac91b2) : **B — tous les miroirs.** En U3 : getters décidés
+(singulier + indexé sur chaque générique typé, `Get_Raw_Value` sur l'argument simple) + `Get_Raw_Values` pluriel
+(`Native_Vectors.Vector`) + miroirs bruts des getters `Extended_Option` + miroir brut sur `Option_Result` (provenance
+brute conservée dans chaque occurrence enregistrée du contexte ; la lecture rend l'occurrence exacte). Tous prouvés
+comme les autres getters bruts. Si une signature précise soulève un vrai choix non trivial (type de retour, sémantique
+d'index), le remonter avant de coder cette partie. Traçabilité : l'amendement ADR §4 (règle du brut par position,
+option C d'A-U2-7) est accepté comme application d'une décision existante ; l'ajout de B dans l'ADR §4 se fait au
+sous-lot E avec `meta.decision` A1. Dépassement d'estimation noté par le parent, pas de blocage.
