@@ -30,15 +30,19 @@
 --  same specification then holds. Callers test the raw length once against the
 --  substitution input bound before the text getter.
 --
---  The reads are modelled as external state (OS_State, Async_Writers): their
---  result is not a function of the Ada state, so callers take it through these
---  functions and never assume it is stable.
+--  The reads are modelled as the abstract state OS_State, read through Global =>
+--  Input. Within one call the process environment is taken as fixed: a CLI does not
+--  modify its own environment while it reads it. A concurrent in-process change
+--  (setenv from another thread) is outside this model. The model is not external
+--  (Async_Writers) because a precondition such as Environment_Length (Name) after
+--  Environment_Present (Name) must be provable, and it is not provable across
+--  independent volatile reads.
 
 with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
 
 private package Aclida.OS_Ingress
-  with SPARK_Mode, Abstract_State => (OS_State with External => Async_Writers)
+  with SPARK_Mode, Abstract_State => OS_State
 is
 
    --  The number of arguments after the program name, the arguments of argv
