@@ -9,11 +9,12 @@
 #
 #   - in this checkout (the repository of the script), which must have no uncommitted tracked
 #     change: the tested HEAD is the code that ran;
-#   - each step is a separate runner script, started in a new session (setsid, when available)
-#     with stdin </dev/null, so it has no terminal; COLORFGBG is unset in its environment (the
-#     libs/style tests read it, see AGENTS.md);
+#   - each step is a separate runner script, started in a new session by tools/run_detached.py
+#     (portable: Linux and macOS) with stdin </dev/null, so it has no terminal; COLORFGBG is unset
+#     in its environment (the libs/style tests read it, see AGENTS.md);
 #   - heavy steps run under flock $REMOTE_GATE_HEAVY_LOCK (default /tmp/aclida-heavy.lock), the
-#     lock the remote heavy jobs of this machine share;
+#     lock the remote heavy jobs of this machine share; without flock the run is refused before
+#     its first step (exit 2), it does not run the heavy steps unlocked;
 #   - the scratch files of a step go to its state dir (REMOTE_GATE_STATE), outside the checkout;
 #   - per step, in the state dir: <step>.log, <step>.rc, <step>.meta (start, end, head).
 #
@@ -24,7 +25,8 @@
 # Exit codes
 #   0  every step RC 0
 #   1  a step failed
-#   2  usage: unknown step, preset with another step, dirty checkout, not in a git checkout
+#   2  usage: unknown step, preset with another step, dirty checkout, not in a git checkout,
+#      python3 or (for a heavy step) flock missing
 #
 # Environment (test and ops overrides)
 #   LOCAL_GATE_STATE           state base directory (see above)
@@ -157,12 +159,9 @@ run_step() { # $1: step  $2: command  $3: heavy
    printf '== %s at %s\n' "$step" "$HEAD_SHA" >"$STATE/$step.log"
    start=$(date +%s)
    set +e
-   if command -v setsid >/dev/null 2>&1; then
-      setsid -w bash "$runner" </dev/null >>"$STATE/$step.log" 2>&1
-   else
-      # no setsid (macOS): the step still has no terminal on stdin, but no new session
-      bash "$runner" </dev/null >>"$STATE/$step.log" 2>&1
-   fi
+   # A new POSIX session, portable (Linux and macOS): run_detached.py, not setsid(1), which macOS
+   # lacks. The step is the session leader, has no controlling terminal, and its status is exact.
+   python3 "$SCRIPT_DIR/run_detached.py" -- bash "$runner" </dev/null >>"$STATE/$step.log" 2>&1
    rc=$?
    set -e
    end=$(date +%s)
@@ -217,6 +216,16 @@ main() {
    if [ -n "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ]; then
       die_usage "the checkout has uncommitted tracked changes: commit them first (the tested HEAD must be the code that ran)"
    fi
+   # The tools a run needs before the first step: python3 starts each step (run_detached.py), and
+   # flock serialises the heavy steps. Without flock (macOS, unless util-linux is installed) a heavy
+   # step is refused, not run unlocked.
+   command -v python3 >/dev/null 2>&1 || die_usage "python3 not found (it starts each step through tools/run_detached.py)"
+   local k
+   for k in "${!REQ_NAMES[@]}"; do
+      if [ "${REQ_HEAVY[$k]}" = yes ] && ! command -v flock >/dev/null 2>&1; then
+         die_usage "flock not found: heavy step ${REQ_NAMES[$k]} runs under flock $HEAVY_LOCK (macOS: brew install flock); refusing to run it unlocked"
+      fi
+   done
    mkdir -p "$STATE"
    local i failed=0
    local -a R_STEP=() R_RC=() R_DUR=()

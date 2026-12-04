@@ -72,6 +72,7 @@ ok-step|no||true
 bad-step|no||exit 3
 heavy-step|yes||printf 'heavy\n' > "$REMOTE_GATE_STATE/heavy-ran.txt"
 env-step|no||printf '%s|%s|%s\n' "${COLORFGBG-unset}" "$( [ -t 0 ] && echo tty || echo notty )" "$REMOTE_GATE_STATE" > "$REMOTE_GATE_STATE/env.txt"
+session-step|no||python3 -c 'import os, sys; open(sys.argv[1], "w").write(str(os.getsid(0)))' "$REMOTE_GATE_STATE/sid.txt"
 pre-review|yes|BASE|echo pre-review-stub
 preset pair ok-step env-step
 EOF
@@ -132,6 +133,37 @@ check "run: the checkout is untouched (no file from a step)" \
 # A second run of the same steps replaces the results (no stale .rc of an earlier run)
 gate ok-step bad-step
 check "rerun: bad-step rc replaced" [ "$(cat "$STATE/bad-step.rc")" = 3 ]
+
+# Each step starts in a new POSIX session (tools/run_detached.py, start_new_session): the step's
+# session id is not the session of this test, and the driver names the launcher, not setsid(1)
+gate session-step
+check "session: step exit 0" [ "$RC" -eq 0 ]
+check "session: step runs in a new session (not the test's)" \
+   [ "$(cat "$STATE/sid.txt")" != "$(python3 -c 'import os; print(os.getsid(0))')" ]
+check "session: driver starts steps through run_detached.py" \
+   grep -qF 'run_detached.py" -- bash "$runner"' "$SCRIPT"
+check "session: no setsid(1) call left in the driver" \
+   [ "$(grep -cE 'setsid -w|command -v setsid' "$SCRIPT")" -eq 0 ]
+
+# No flock (macOS without util-linux): light steps run, a heavy step is refused before any step
+NOFLOCK_BIN=$T/noflock-bin
+mkdir -p "$NOFLOCK_BIN"
+for tool in bash git sed tr date mkdir cat rm mv printf python3 grep sort dirname; do
+   ln -s "$(command -v "$tool")" "$NOFLOCK_BIN/$tool"
+done
+set +e
+OUT=$(cd "$DEV" && PATH="$NOFLOCK_BIN" bash "$SCRIPT" ok-step 2>"$T/err")
+RC=$?
+set -e
+check "no flock, light step: exit 0" [ "$RC" -eq 0 ]
+rm -f "$STATE/heavy-step.rc"
+set +e
+OUT=$(cd "$DEV" && PATH="$NOFLOCK_BIN" bash "$SCRIPT" heavy-step 2>"$T/err")
+RC=$?
+set -e
+check "no flock, heavy step: exit 2" [ "$RC" -eq 2 ]
+check "no flock, heavy step: names the missing tool" grep -q "local-gate: flock not found" "$T/err"
+check "no flock, heavy step: not run" [ ! -e "$STATE/heavy-step.rc" ]
 
 # ---------------------------------------------------------------------------
 # Preset and argument
