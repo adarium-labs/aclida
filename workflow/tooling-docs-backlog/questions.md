@@ -62,3 +62,11 @@ needed). Requirements: (i) a crate run removes its previous capture before start
 (ii) partial runs (`--unit`/`--subp`/`--changed`) never replace a full capture and every partial capture since the last
 full run is compared; (iii) dependency runs publish their capture. Check the CI cache save/restore of `.proof-cache/`
 (.github/workflows/ci.yml) still works; no baseline change.
+
+A1 — 2026-12-04 — orchestrator (after Codex Astra advisor 3568b6d6, recommends option 1): option 1, no public API
+change. The style test binary is launched in a new POSIX session (no controlling terminal) by BOTH the ordinary test
+recipe and the coverage recipe (Makefile:224 and :541 areas), through one portable launcher (python3
+`subprocess.run(argv, start_new_session=True)`, works on Linux and macOS; propagates the exit status, signal deaths
+included). COLORFGBG guard commit be967dbd kept. Accepted residual, documented in the test file header: running the
+binary by hand in a terminal that answers OSC 11 still fails those two tests. Option 2 (private style seam) stays
+possible later; reported to the parent as a default decision, reversible.
