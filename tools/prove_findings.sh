@@ -20,7 +20,8 @@
 #   kind      `error` or `check`;
 #   severity  `error`, or `high`/`medium`/`low` for a check;
 #   detail    the message with EVERY source position erased (`:12:3` -> `:N`,
-#             `at line 12` -> `at line N`).
+#             `at line 12` -> `at line N`) and the prover-status decoration
+#             removed (prove_findings_strip_status).
 #
 # Two properties matter, and they pull in opposite directions:
 #
@@ -55,6 +56,34 @@ prove_findings_strip_positions () {
    sed -E 's/:[0-9]+(:[0-9]+)*/:N/g; s/at line [0-9]+/at line N/g'
 }
 
+# Erase the prover-status decoration gnatprove appends to an unproved check.
+# The same check is reported with a different status from run to run (a prover
+# that hit its step limit on one run and gave up on the next), and the
+# counter-example hint `(e.g. when X = Y)` comes and goes with it. None of these
+# words says which check it is, so they are removed on BOTH sides of the
+# comparison:
+#   ` (e.g. when ...)`                       counter-example hint, before `[reason ...]`
+#   ` [provers ... proof]`                   status, last bracket of the message
+#   ` (step limit reached)`,
+#   ` (step and memory limit reached)`,
+#   ` (provers gave up)`                     status, parenthesised form
+# The hint's value may not contain `(`, `)` or `[`: such a hint is kept, which
+# can only show up as a spurious NEW, never as two checks merged into one.
+prove_findings_strip_status () {
+   sed -E \
+      -e 's/ \(e\.g\. when [^()[]*\)//' \
+      -e 's/ \[provers [^]]*\]$//' \
+      -e 's/ \((step |step and memory )?limit reached\)$//' \
+      -e 's/ \(provers gave up\)$//'
+}
+
+# The comparable form of a diagnostic detail: positions and status erased. Run
+# on the capture side by prove_findings and on the baseline side by
+# prove_diff.sh, so both are normalised identically.
+prove_findings_normalise () {
+   prove_findings_strip_positions | prove_findings_strip_status
+}
+
 # The finding lines of a capture, as `crate|file|kind|severity|detail`.
 #   `<path>.ad[bs]:<line>:<col>: <severity>: <detail>`
 prove_findings_extract () {
@@ -80,7 +109,7 @@ prove_findings_extract () {
 # above). sort(1) without -u is what makes the comparison a multiset
 # difference: comm(1) reports the surplus lines of an added duplicate.
 prove_findings () {
-   prove_findings_extract "$1" "$2" | prove_findings_strip_positions | sort
+   prove_findings_extract "$1" "$2" | prove_findings_normalise | sort
 }
 
 # Finding lines on stdin -> `total errors checks` on stdout.

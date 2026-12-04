@@ -12,11 +12,14 @@
 # Usage:
 #   tools/prove_diff.sh [--update-baseline] [CRATE...]
 #
-#   CRATE...           crates to compare (default: every crate with a
-#                      capture; --update-baseline defaults to every crate
-#                      with a baseline)
+#   CRATE...           crates to compare. Default: every crate that has a
+#                      capture or a baseline, so a crate with a baseline and
+#                      no capture (never proved, or an aborted run that left
+#                      none) is a failure, not a silent skip. A crate with
+#                      neither is not part of the ratchet and is skipped.
 #   --update-baseline  rewrite tools/proof_baseline/<crate>.txt from the
-#                      captures (adding crates that have none), then exit 0
+#                      captures (adding crates that have none); exit status
+#                      is 1 when any requested crate could not be recorded
 #   --help             this text
 #
 # Input is the capture tools/prove.sh leaves in the cache: for each crate,
@@ -35,14 +38,22 @@
 # options), but FIXED ones are suppressed and the mismatch is spelled out. The
 # baseline records its own invocation in tools/proof_baseline/<crate>.meta.
 #
-# A capture that analysed nothing ("no checks generated", or a zero total
-# against a baseline that has findings) is an error, never a clean comparison:
-# a crate proved without its dependencies' gnatprove ALI files gets exactly
-# that output, with a zero exit status.
+# A capture that analysed nothing ("no checks generated") is an error, never a
+# clean comparison: a crate proved without its dependencies' gnatprove ALI
+# files gets exactly that output, with a zero exit status. A capture with no
+# analysis summary ("Summary logged in" missing: the run died) is an error too.
+#
+# Before comparison the capture and the baseline are normalised the same way
+# (tools/prove_findings.sh, prove_findings_normalise): source positions and the
+# prover-status decoration of an unproved check are erased. Two checks that
+# differ in file, kind or message stay different; a check reported twice stays
+# two findings.
 #
 # Exit codes:
-#   0  no new finding
-#   1  new findings (printed), or a capture is missing/unusable
+#   0  no new finding, and every requested crate was compared (or recorded
+#      with --update-baseline)
+#   1  new findings (printed), or a requested crate has no usable capture, or
+#      has no baseline to compare with (--update-baseline: no usable capture)
 #   2  invalid invocation
 set -uo pipefail
 #  Byte-wise collation: the baselines are sorted by the script that writes
@@ -66,7 +77,7 @@ ALL_CRATES=("${PROVE_CRATES[@]}")
 
 
 usage() {
-   sed -n '2,36p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+   sed -n '2,/^set -uo pipefail/{/^set -uo pipefail/d;p}' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 die_usage() {
@@ -112,12 +123,16 @@ capture_of() {
    return 0
 }
 
-#  Default selection: the crates that have a capture, so a missing capture is
-#  not reported as a failure. --update-baseline includes a crate that has no
-#  baseline yet: that is how a crate's baseline is created.
+#  Default selection: every crate that has a capture or a baseline. A crate
+#  with a baseline and no capture is selected, so its missing capture is a
+#  failure below and an unproved crate can never pass as "0 NEW". A crate with
+#  a capture and no baseline is selected too: that is how a baseline is
+#  created with --update-baseline (and a FAIL without it).
 if [ ${#CRATES[@]} -eq 0 ]; then
    for crate in "${ALL_CRATES[@]}"; do
-      [ -n "$(capture_of "$crate")" ] && CRATES+=("$crate")
+      if [ -n "$(capture_of "$crate")" ] || [ -f "$BASELINE_DIR/$crate.txt" ]; then
+         CRATES+=("$crate")
+      fi
    done
    if [ ${#CRATES[@]} -eq 0 ]; then
       echo "prove_diff.sh: no proof capture under ${CACHE_ROOT#"$REPO_ROOT"/}" >&2
@@ -169,6 +184,17 @@ for crate in "${CRATES[@]}"; do
       continue
    fi
 
+   #  gnatprove says in as many words when it analysed nothing. A crate that is
+   #  genuinely green prints a summary with its check counts instead, so this
+   #  test cannot fire on a real improvement, and it applies to a baseline
+   #  rewrite as well: an analysis of nothing must not become the baseline.
+   if grep -q 'no checks generated' "$capture"; then
+      echo "prove_diff: $crate: FAIL — the run analysed nothing (\"no checks generated\")" >&2
+      echo "  tools/prove.sh proves a crate's dependencies first; re-run it." >&2
+      STATUS=1
+      continue
+   fi
+
    current="$SCRATCH/current"
    prove_findings "$capture" "$crate" >"$current"
 
@@ -211,23 +237,13 @@ EOF
 $(prove_findings_counts <"$current")
 EOF
    #  A baseline carries its invocation as `#key=value` header lines; they are
-   #  not findings and must not enter the difference.
-   grep -v '^#' "$baseline" >"$SCRATCH/baseline"
+   #  not findings and must not enter the difference. Its findings are
+   #  normalised exactly as the capture's, and re-sorted: the status erasure
+   #  can change the order of the lines the baseline was written in.
+   grep -v '^#' "$baseline" | prove_findings_normalise | sort >"$SCRATCH/baseline"
    read -r base_total _ _ <<EOF
 $(prove_findings_counts <"$SCRATCH/baseline")
 EOF
-   #  A run that analysed nothing looks like a run that found nothing.
-   #  gnatprove says so in as many words ("no checks generated"), and a crate
-   #  that is genuinely green prints a summary with its check counts instead,
-   #  so this test cannot fire on a real improvement.
-   if grep -q 'no checks generated' "$capture"; then
-      echo "prove_diff: $crate: FAIL — the run analysed nothing (\"no checks generated\")" >&2
-      echo "  it cannot be compared with a baseline of $base_total finding(s)." >&2
-      echo "  tools/prove.sh proves a crate's dependencies first; re-run it." >&2
-      STATUS=1
-      continue
-   fi
-
    new="$(comm -23 "$current" "$SCRATCH/baseline")"
    fixed=""
    if [ "$scope" = "partial" ]; then
@@ -254,7 +270,10 @@ EOF
 done
 
 if [ "$UPDATE" -eq 1 ]; then
-   exit 0
+   #  A crate that could not be recorded (no usable capture) was reported
+   #  above with STATUS=1: the baseline of the others is written, and the run
+   #  still fails.
+   exit "$STATUS"
 fi
 
 if [ "${UPDATE_HINT:-0}" -eq 1 ]; then
