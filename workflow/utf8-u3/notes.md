@@ -1,0 +1,11 @@
+# utf8-u3 — notes (passation)
+
+## 2026-12-04 — session 1 (orchestrateur Opus 5.5, rapporte au parent)
+- Exploration déléguée (2 agents lecture seule) → constats dans plan.md.
+- Avis conception Codex Astra demandé (agent 83a1991c, lecture seule) : règle brute généralisée (étendue mappée par
+  Algorithm R), portée des miroirs (`Get_Raw_Values`, Extended_Option, Option_Result), placement/spec du seam
+  `Aclida.OS_Ingress`, `Exit_Status`.
+- Décision orchestrateur (planification) : `Exit_Status` anystrings reste jusqu'à U7 ; lecteurs env style/terminal/docgen
+  (Ada.Environment_Variables) hors U3.
+- Pièges connus : `cd <worktree> &&` dans ctx_shell (jail lean-ctx) ; `alr build` RC sans pipe ; build dev ET release
+  0 message ; style tests via run_detached (COLORFGBG) ; gates lourds sur la tour.
