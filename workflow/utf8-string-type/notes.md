@@ -214,3 +214,4 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
     (root_command.adb:143-146) still not qualified. Refusals 5 → ladder exhausted → human question via parent.
   - Gate r2 driver ready: /home/heziode/utf8u2-gate2/driver.sh (not run yet). Next after human answer: fix → fresh Terra r7 → gate r2
     → ci-local-fast VPS → ready-to-merge report.
+- 2026-12-04 A-U2-7 (human): docs-only raw-rule fix; option C (non-ASCII prefix keeps octets) deferred to U3.

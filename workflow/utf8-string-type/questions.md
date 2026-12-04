@@ -496,3 +496,6 @@ suffixes goes to the tooling backlog lot (parent tracks it).
 ## A-U2-6
 
 A-U2-6 — 2026-12-04 — parent fc402795 (application of the human's standing rule "SPARK way: no defensive code"; the human is informed and may revise): option A, delete the unreachable guard at aclida-utf_8-validation.adb:121-124; behaviour unchanged (proved), coverage of validation.adb 2 → 0; alternatives rejected: (B) pragma Assert, (C) keep as known coverage residual.
+
+## A-U2-7
+A-U2-7 — 2026-12-04 — human, relayed by parent fc402795: option A. One more docs-only fix adds the missing qualifier ("and the part of the argv element before the value is ASCII") to the 6 passages (CHANGELOG.md:14, ADR-0045 §4, api-command.md:69, comments root_command.ads:1876, native_vectors.ads:17, constrained-strings.ads:911), or replaces them by one sentence pointing to the full rule (directly bound from one argv element AND ASCII prefix AND decoded text matches → octets received; otherwise UTF-8 of the decoded text, invalid → U+FFFD), with the examples `--name=`+C3 28 → C3 28 and `--nàme=`+C3 28 / via shortcut → EF BF BD 28; every other passage stating the raw rule is aligned. Then one fresh review round limited to that commit, then the closing gate. Option C (a non-ASCII prefix also keeps the octets) is deferred to U3 (raw octets everywhere).
