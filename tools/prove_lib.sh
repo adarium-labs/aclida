@@ -63,6 +63,30 @@ prove_capture_file() {
    printf '%s/last-run.txt\n' "$(prove_cache_dir "$repo" "$crate")"
 }
 
+#  Directory of a crate's PARTIAL captures (`--unit`, `--subp`, `--changed` runs): one file per
+#  selection, see tools/prove.sh. A full run replaces last-run.txt and clears this directory.
+prove_partial_dir() {
+   local repo="$1" crate="$2"
+   printf '%s/partial\n' "$(prove_cache_dir "$repo" "$crate")"
+}
+
+#  The partial captures of a crate, one path per line, sorted; nothing when there are none.
+prove_partial_captures() {
+   local repo="$1" crate="$2" file dir
+   dir="$(prove_partial_dir "$repo" "$crate")"
+   for file in "$dir"/*.txt; do
+      [ -f "$file" ] && printf '%s\n' "$file"
+   done
+   return 0
+}
+
+#  The marker a run that did not analyse leaves on its crate. It is cleared only by a full run
+#  that analyses: until then the crate's captures are not trusted (tools/prove_diff.sh fails it).
+prove_failed_marker() {
+   local repo="$1" crate="$2"
+   printf '%s/failed\n' "$(prove_cache_dir "$repo" "$crate")"
+}
+
 #  Namespaces that hold a capture for a crate but are not the current one:
 #  what to list when the current one is empty, so the reader can tell "never
 #  proved" from "proved by another tool build".

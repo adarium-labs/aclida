@@ -35,8 +35,18 @@
 # The VC cache is gnatprove's file-backed memcached replacement
 # (--memcached-server=file:DIR, gnatprove 15.1 and 16.1.0) rooted OUTSIDE obj/, so it
 # survives --clean and can be restored in CI: .proof-cache/<crate>/vc/. Each
-# run's raw output is captured next to it (.proof-cache/<crate>/last-run.txt)
-# for tools/prove_diff.sh.
+# run's raw output is captured next to it for tools/prove_diff.sh:
+#   <crate>/last-run.txt          the capture of the last FULL run; a full run
+#                                 replaces it and clears the partial captures;
+#   <crate>/partial/<mode>-<sum>.txt
+#                                 one capture per partial selection (--unit,
+#                                 --subp, --changed); a re-run of the same
+#                                 selection replaces its own file only;
+#   <crate>/failed                written by a run that did not analyse; cleared
+#                                 only by a full run that analyses.
+# Every run of a crate, its dependencies' runs included, removes what it
+# replaces before it starts, so a failed run leaves no capture to be mistaken
+# for a result. A `-- --clean` run leaves the captures as they are.
 #
 # GNATprove comes from the crate's Alire environment (`alr exec`). Its report
 # per crate is obj/gnatprove/gnatprove.out (path given by the project's Object_Dir).
@@ -205,6 +215,82 @@ cache_dir_of() {
    prove_cache_dir "$REPO_ROOT" "$1"
 }
 SCOPE=full
+
+#  Identity of a partial selection of a crate: its mode, the --subp target and the units it
+#  analyses. Two runs with the same selection share one capture file; different selections
+#  never replace each other.
+selection_key() {
+   printf '%s\n%s\n%s\n' "$MODE" "${SUBP-}" "$(crate_units "$1")" | cksum | awk '{print $1}'
+}
+
+#  Where the capture of a run of CRATE with SCOPE is published (see the header).
+capture_target() {
+   if [ "$2" = full ]; then
+      prove_capture_file "$REPO_ROOT" "$1"
+   else
+      printf '%s/%s-%s.txt\n' "$(prove_partial_dir "$REPO_ROOT" "$1")" "$MODE" "$(selection_key "$1")"
+   fi
+}
+
+#  Publish the capture of one run in ONE atomic step: the `#key=value` metadata and the log
+#  travel together, staged in the target's own directory so the rename stays on one
+#  filesystem. Sets CAPTURE. Args: CRATE SCOPE LOG META.
+publish_capture() {
+   local target dir staged
+   target="$(capture_target "$1" "$2")" || return 1
+   dir="$(dirname "$target")"
+   mkdir -p "$dir" || return 1
+   staged="$(mktemp "$dir/.capture.XXXXXX")" || return 1
+   if { printf '#prove-capture=1\n'; sed 's/^/#/' "$4"; cat "$3"; } >"$staged" &&
+      mv -f "$staged" "$target"; then
+      CAPTURE="$target"
+      return 0
+   fi
+   rm -f "$staged"
+   return 1
+}
+
+#  The crate is marked as not trusted: a run of it did not analyse (see prove_failed_marker).
+mark_failed() {
+   local marker
+   marker="$(prove_failed_marker "$REPO_ROOT" "$1")"
+   mkdir -p "$(dirname "$marker")" 2>/dev/null && : >"$marker"
+}
+
+#  Record one run of CRATE (SCOPE full|partial) once it has finished. Sets ANALYSED and CAPTURE.
+#  A run that analysed (and left a fresh proof directory) publishes its capture, and a full
+#  run clears the failed marker; any other run marks the crate as failed, unless it is a
+#  `--clean` run, which analyses nothing by design. Args: CRATE SCOPE LOG META START.
+record_run() {
+   local crate="$1" scope="$2" log="$3" meta="$4" start="$5" dir
+   ANALYSED=0
+   CAPTURE="-"
+   if grep -q 'no checks generated' "$log" 2>/dev/null; then
+      ANALYSED=0
+   elif grep -q 'Phase 3 of 3' "$log" 2>/dev/null; then
+      ANALYSED=1
+   fi
+   #  Every analysed run must have left a fresh result tree in the crate's proof directory.
+   if [ "$ANALYSED" -eq 1 ]; then
+      if dir="$(prove_require_proof_dir "$REPO_ROOT" "$crate" "$start")"; then
+         PROOF_DIR="$dir"
+      else
+         ANALYSED=0
+         echo "prove.sh: $crate: no fresh proof directory" >&2
+      fi
+   fi
+   #  The -u restriction is the whole point of a partial run: check it before anything is
+   #  published, so a broken restriction can never become a passing capture.
+   if [ "$ANALYSED" -eq 1 ] && [ "$scope" = partial ]; then
+      verify_scope "$crate" "$start"
+   fi
+   if [ "$ANALYSED" -eq 1 ] && publish_capture "$crate" "$scope" "$log" "$meta"; then
+      [ "$scope" = full ] && rm -f "$(prove_failed_marker "$REPO_ROOT" "$crate")"
+   else
+      ANALYSED=0
+      if ! has_arg --clean; then mark_failed "$crate"; fi
+   fi
+}
 
 case "$MODE" in
    unit)
@@ -625,10 +711,19 @@ for crate in "${CRATES[@]}"; do
       if [ "${PROOF_CACHE:-on}" != "off" ] && mkdir -p "$dep_vc" 2>/dev/null; then
          dep_args+=("--memcached-server=file:$dep_vc")
       fi
+      #  A dependency run is a full run of the dependency: it publishes its
+      #  capture like a direct run, and it removes the previous one first.
+      dep_log="$SCRATCH/dep-$dep.log"
+      dep_meta="$SCRATCH/dep-$dep.meta"
+      dep_start="$SCRATCH/dep-$dep.start"
+      printf 'scope=full\nmode=full\nargs=%s\n' "${PROVE_ARGS[*]-}" >"$dep_meta"
+      rm -f "$(prove_capture_file "$REPO_ROOT" "$dep")"
+      rm -f "$(prove_partial_dir "$REPO_ROOT" "$dep")"/*.txt
+      : >"$dep_start"
       ( cd "$REPO_ROOT/libs/$dep" &&
          alr exec -- gnatprove -P "$(project_of "$dep")" --no-subprojects \
             "${dep_args[@]}" ${PROVE_ARGS[@]+"${PROVE_ARGS[@]}"} ) \
-         >"$SCRATCH/dep-$dep.log" 2>&1
+         >"$dep_log" 2>&1
       status=$?
       elapsed=$(($(date +%s) - started))
       if [ "$status" -eq 0 ]; then
@@ -638,6 +733,10 @@ for crate in "${CRATES[@]}"; do
          #  dependent crate needs (libs/cli, KI-039), so warn and continue;
          #  the crate's own verdict is what this run reports.
          echo "warn  $dep (${elapsed}s) — red, proving $crate anyway"
+      fi
+      record_run "$dep" full "$dep_log" "$dep_meta" "$dep_start"
+      if [ "$ANALYSED" -eq 1 ]; then
+         echo "      capture: ${CAPTURE#"$REPO_ROOT"/}"
       fi
       if ! crate_proved "$dep"; then
          echo "prove.sh: $dep did not produce a proof of its own units;" >&2
@@ -664,15 +763,20 @@ for crate in "${CRATES[@]}"; do
 $(crate_switches "$crate")
 EOF
 
-   capture_dir="$(cache_dir_of "$crate")"
-   if ! mkdir -p "$capture_dir" 2>/dev/null; then
-      capture_dir=""
+   #  Remove what this run replaces before it starts, so that a run that
+   #  fails leaves no capture for tools/prove_diff.sh to compare: a full run
+   #  its last-run.txt and every partial capture, a partial run its own
+   #  selection's file. A `-- --clean` run deletes obj/ and exits before
+   #  analysing anything: it proves nothing, so it changes no capture.
+   if ! has_arg --clean; then
+      if [ "$SCOPE" = full ]; then
+         rm -f "$(prove_capture_file "$REPO_ROOT" "$crate")"
+         rm -f "$(prove_partial_dir "$REPO_ROOT" "$crate")"/*.txt
+      else
+         rm -f "$(capture_target "$crate" "$SCOPE")"
+      fi
    fi
 
-   #  A `-- --clean` run deletes obj/ and exits before analysing anything:
-   #  it proves nothing, so it must leave the capture the delta comparison
-   #  reads exactly as it was. Both files are staged in $SCRATCH and published
-   #  together, only for a run that analysed.
    run_log="$SCRATCH/run.log"
    run_meta="$SCRATCH/run.meta"
    #  Timestamp taken before gnatprove starts: verify_scope uses it to tell
@@ -700,44 +804,15 @@ EOF
    elif grep -q 'Phase 3 of 3' "$run_log" 2>/dev/null; then
       analysed=1
    fi
-   #  Every analysed run, full or partial, must have left a fresh result tree in
-   #  the crate's proof directory (prove_proof_dir); a missing or stale one is
-   #  a failure, never a pass, and publishes no capture.
-   PROOF_DIR=""
-   if [ "$analysed" -eq 1 ]; then
-      if ! PROOF_DIR="$(prove_require_proof_dir "$REPO_ROOT" "$crate" "$SCRATCH/run-start")"; then
-         status=1
-         analysed=0
-         PROOF_DIR=""
-         echo "prove.sh: $crate: no fresh proof directory" >&2
-      fi
-   fi
-   #  The -u restriction is the whole point of a partial run: check it before
-   #  anything is published, so a broken restriction can never become a
-   #  "passing" capture.
-   [ "$analysed" -eq 1 ] && verify_scope "$crate" "$SCRATCH/run-start"
-
-   #  Publish the capture in ONE atomic step. The capture file carries its own
-   #  metadata as `#key=value` header lines, so the pair (what was run, what it
-   #  reported) can never be torn.
-   #
-   #  The staging file is created INSIDE capture_dir: rename(2) is only atomic
-   #  within a filesystem, and $SCRATCH (TMPDIR) is frequently another one
-   #  (/tmp on a separate volume, a container mount). Same directory, same
-   #  filesystem, guaranteed.
-   capture="-"
-   if [ "$analysed" -eq 1 ] && [ -n "$capture_dir" ]; then
-      staged="$(mktemp "$capture_dir/.last-run.XXXXXX")"
-      {
-         printf '#prove-capture=1\n'
-         sed 's/^/#/' "$run_meta"
-         cat "$run_log"
-      } >"$staged"
-      if mv -f "$staged" "$capture_dir/last-run.txt"; then
-         capture="$capture_dir/last-run.txt"
-      else
-         rm -f "$staged"
-      fi
+   #  Checks the proof directory and the -u restriction of a partial run, then
+   #  publishes the capture (last-run.txt for a full run, the selection's file
+   #  for a partial one) or marks the crate failed. See record_run.
+   record_run "$crate" "$SCOPE" "$run_log" "$run_meta" "$SCRATCH/run-start"
+   analysed=$ANALYSED
+   capture=$CAPTURE
+   #  A run that analysed nothing is a failure, unless it is a --clean run.
+   if [ "$analysed" -eq 0 ] && ! has_arg --clean; then
+      status=1
    fi
 
    elapsed=$(($(date +%s) - started))

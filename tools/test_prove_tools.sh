@@ -357,6 +357,176 @@ Summary logged in /tmp/gnatprove.out
 EOF
 diff_expect "two occurrences against one baseline entry: exactly 1 NEW" 1 "1 NEW finding" "$C6" common
 
+# ---------------------------------------------------------------------------
+#  tools/prove.sh captures, end to end: a fixture repository (libs/common, libs/cli depending on
+#  common), the proof scripts, and an alr stub that plays gnatprove. The stub analyses the units of
+#  its `-u` list (or every source when there is none), writes the report and the .spark/.ali files,
+#  prints each analysed unit's diagnostics from $STUB_DIAG/<base>.diag, and aborts when STUB_FAIL=1.
+#  `-- --clean` prints nothing and exits 0, like gnatprove's clean. The namespace is "unknown".
+# ---------------------------------------------------------------------------
+
+#  px_repo ROOT: the scripts and the crate skeleton, with no captures and no diagnostics.
+px_repo() {
+   mkdir -p "$1/tools/proof_baseline" "$1/libs/common/src" "$1/libs/common/config" \
+      "$1/libs/cli/config" "$1/bin" "$1/diag"
+   cp "$REPO_ROOT/tools/prove.sh" "$REPO_ROOT/tools/prove_lib.sh" "$REPO_ROOT/tools/prove_findings.sh" \
+      "$REPO_ROOT/tools/prove_diff.sh" "$REPO_ROOT/tools/stack_limit.sh" "$1/tools/"
+   : >"$1/libs/common/src/a.adb"
+   : >"$1/libs/common/src/b.adb"
+   : >"$1/libs/common/config/aclida_common_config.gpr"
+   : >"$1/libs/cli/config/aclida_cli_config.gpr"
+   printf 'with "aclida_common.gpr";\n' >"$1/libs/cli/aclida_cli.gpr"
+   cat >"$1/bin/alr" <<'STUB'
+#!/usr/bin/env bash
+# alr stub (test fixture): gprls lists the sources; gnatprove plays the analysis.
+case "$*" in
+   *--version*) exit 0 ;;
+   *gprls*)
+      for src in $STUB_SOURCES; do printf '%s\n' "$src"; done
+      exit 0
+      ;;
+   *gnatprove*)
+      case " $* " in *" --clean "*) exit 0 ;; esac
+      if [ "${STUB_FAIL:-0}" = 1 ]; then
+         echo "gnatprove: internal error" >&2
+         exit 1
+      fi
+      units=()
+      want=0
+      for arg in "$@"; do
+         case "$arg" in
+            -u) want=1 ;;
+            -*) want=0 ;;
+            *) [ "$want" = 1 ] && units+=("$arg") ;;
+         esac
+      done
+      mkdir -p obj/gnatprove
+      echo "Phase 3 of 3: flow analysis and proof ..."
+      if [ "${#units[@]}" -eq 0 ]; then
+         for diag in "$STUB_DIAG"/*.diag; do
+            [ -f "$diag" ] && cat "$diag"
+         done
+      else
+         for unit in "${units[@]}"; do
+            : >"obj/gnatprove/${unit%.ad?}.spark"
+            [ -f "$STUB_DIAG/${unit%.ad?}.diag" ] && cat "$STUB_DIAG/${unit%.ad?}.diag"
+         done
+      fi
+      : >obj/gnatprove/all.ali
+      echo "summary" >obj/gnatprove/gnatprove.out
+      echo "Summary logged in $PWD/obj/gnatprove/gnatprove.out"
+      exit 0
+      ;;
+esac
+exit 0
+STUB
+   chmod +x "$1/bin/alr"
+}
+
+#  px_run ROOT ARGS...: prove.sh with the stub on PATH and the cache under ROOT.
+px_run() {
+   local root="$1"
+   shift
+   STUB_SOURCES="$root/libs/common/src/a.adb $root/libs/common/src/b.adb" STUB_DIAG="$root/diag" \
+      PATH="$root/bin:$PATH" PROOF_CACHE_DIR="$root/cache" bash "$root/tools/prove.sh" "$@" >/dev/null 2>&1
+}
+
+#  px_run_fail ROOT ARGS...: px_run with the analysis aborting; px_failed: it must exit non-zero.
+px_run_fail() {
+   STUB_FAIL=1 px_run "$@"
+}
+px_failed() {
+   ! px_run_fail "$@"
+}
+
+#  px_diag ROOT UNIT < DIAGNOSTICS: the diagnostics the stub prints for the unit (base name).
+px_diag() {
+   cat >"$1/diag/$2.diag"
+}
+
+#  px_count DIR: the number of *.txt files in DIR (0 when there are none).
+px_count() {
+   local n=0 file
+   for file in "$1"/*.txt; do
+      [ -f "$file" ] && n=$((n + 1))
+   done
+   echo "$n"
+}
+
+#  Partial captures of a crate are one file per selection under partial/; the namespace is "unknown".
+PCAP() { echo "$1/cache/unknown/$2"; }
+
+#  P1: two consecutive --unit runs: BOTH captures are compared; the NEW finding of the first unit
+#  must be reported, although the second run analysed a clean unit.
+P1="$WORK/px-p1"
+px_repo "$P1"
+write_baseline "$P1" common </dev/null
+px_diag "$P1" a <<'EOF'
+libs/common/src/a.adb:3:4: medium: assertion might fail [provers reached step limit before completing the proof]
+EOF
+px_run "$P1" --unit "$P1/libs/common/src/a.adb" common
+px_run "$P1" --unit "$P1/libs/common/src/b.adb" common
+ensure "two --unit runs leave two partial captures" test "$(px_count "$(PCAP "$P1" common)/partial")" -eq 2
+diff_expect "two consecutive --unit runs: the first unit's NEW finding is reported" 1 \
+   "common|a.adb|check|medium|assertion might fail" "$P1" common
+
+#  P2: a full run replaces the full capture and clears the partial captures: the diagnostics of the
+#  partial run are gone, and the comparison sees only the full run.
+px_diag "$P1" a </dev/null
+px_run "$P1" common
+ensure "a full run clears the partial captures" test "$(px_count "$(PCAP "$P1" common)/partial")" -eq 0
+ensure "a full run writes last-run.txt" test -f "$(PCAP "$P1" common)/last-run.txt"
+diff_expect "after a full run the cleared partial capture is no longer compared: ok" 0 \
+   "no new finding in common" "$P1" common
+
+#  P3: a failed full run leaves no capture: prove_diff fails for the crate and names it.
+P3="$WORK/px-p3"
+px_repo "$P3"
+write_baseline "$P3" common </dev/null
+px_run "$P3" common
+ensure "the first full run publishes last-run.txt" test -f "$(PCAP "$P3" common)/last-run.txt"
+ensure "a failed full run exits non-zero" px_failed "$P3" common
+ensure "a failed full run leaves no stale last-run.txt" test ! -e "$(PCAP "$P3" common)/last-run.txt"
+diff_expect "failed full run: prove_diff fails for the crate, naming it" 1 \
+   "prove_diff: common: FAIL — its last run did not analyse" "$P3" common
+
+#  P4: a failed partial run marks the crate; a later clean partial run does not clear the mark.
+P4="$WORK/px-p4"
+px_repo "$P4"
+write_baseline "$P4" common </dev/null
+px_run "$P4" --unit "$P4/libs/common/src/a.adb" common
+ensure "a failed --unit run exits non-zero" px_failed "$P4" --unit "$P4/libs/common/src/b.adb" common
+diff_expect "failed --unit run: prove_diff fails for the crate, naming it" 1 \
+   "prove_diff: common: FAIL — its last run did not analyse" "$P4" common
+diff_expect "--update-baseline refuses a crate whose last run failed" 1 \
+   "prove_diff: common: FAIL — its last run did not analyse" "$P4" --update-baseline common
+
+#  P5: a dependency run publishes its capture, like a direct run.
+P5="$WORK/px-p5"
+px_repo "$P5"
+px_run "$P5" cli
+ensure "the dependency run of common publishes its capture" test -f "$(PCAP "$P5" common)/last-run.txt"
+ensure "the dependency capture is a full run" grep -qx '#scope=full' "$(PCAP "$P5" common)/last-run.txt"
+
+#  P6: a --clean run analyses nothing and changes no capture.
+P6="$WORK/px-p6"
+px_repo "$P6"
+write_baseline "$P6" common </dev/null
+px_run "$P6" common
+px_run "$P6" common -- --clean
+ensure "a --clean run keeps last-run.txt" test -f "$(PCAP "$P6" common)/last-run.txt"
+ensure "a --clean run sets no failed marker" test ! -e "$(PCAP "$P6" common)/failed"
+
+#  P7: a baseline is rewritten from a full run only: partial captures since the last full run refuse it.
+P7="$WORK/px-p7"
+px_repo "$P7"
+write_baseline "$P7" common </dev/null
+px_run "$P7" common
+px_run "$P7" --unit "$P7/libs/common/src/a.adb" common
+diff_expect "--update-baseline refuses to rewrite from a partial state" 1 \
+   "prove_diff: common: partial captures exist since the last full run — refusing to rewrite the baseline" \
+   "$P7" --update-baseline common
+
 if [ "$failures" -eq 0 ]; then
    echo "test-prove-tools: $case_no case(s) passed"
    exit 0
