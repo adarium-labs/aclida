@@ -257,7 +257,8 @@ is
       --  next one is tried.
       function Read (Name : String_Type) return String_Type is
       begin
-         return Aclida.CLI.Env_Text.Value (String_Types.To_UTF_8 (Name), Aclida.CLI.Ingress.Argv_Limit);
+         return
+           To_String_Type (Aclida.CLI.Env_Text.Value (String_Types.To_UTF_8 (Name), Aclida.CLI.Ingress.Argv_Limit));
       end Read;
    begin
       if Registry = null then

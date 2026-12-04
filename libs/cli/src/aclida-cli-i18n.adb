@@ -233,7 +233,8 @@ package body Aclida.CLI.I18n is
       --  is Empty_String, so the next candidate is chosen.
       function Read (Name : String_Type) return String_Type is
       begin
-         return Aclida.CLI.Env_Text.Value (String_Types.To_UTF_8 (Name), Aclida.CLI.Ingress.Argv_Limit);
+         return
+           To_String_Type (Aclida.CLI.Env_Text.Value (String_Types.To_UTF_8 (Name), Aclida.CLI.Ingress.Argv_Limit));
       end Read;
 
       Chosen : String_Type;
@@ -242,7 +243,12 @@ package body Aclida.CLI.I18n is
          return Detected_Cache;
       end if;
 
-      Chosen := Aclida.CLI.Env_Text.First_Non_Empty (Read (LC_All_Var), Read (LC_Messages_Var), Read (Lang_Var));
+      Chosen :=
+        To_String_Type
+          (Aclida.CLI.Env_Text.First_Non_Empty
+             (String_Types.To_UTF_8 (Read (LC_All_Var)),
+              String_Types.To_UTF_8 (Read (LC_Messages_Var)),
+              String_Types.To_UTF_8 (Read (Lang_Var))));
       if Length (Chosen) > 0 then
          Detected_Cache := Normalize_Locale (Chosen);
       else

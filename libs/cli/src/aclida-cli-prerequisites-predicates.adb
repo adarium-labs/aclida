@@ -60,7 +60,9 @@ is
    begin
       return
         Aclida.CLI.Env_Text.Equals
-          (String_Types.To_UTF_8 (Variable_Name), Expected_Value, Aclida.CLI.Ingress.Argv_Limit);
+          (String_Types.To_UTF_8 (Variable_Name),
+           String_Types.To_UTF_8 (Expected_Value),
+           Aclida.CLI.Ingress.Argv_Limit);
    end Environment_Equals;
 
    function Default_Message (Command_Definition : Cmd.Command; Item : Prerequisite_Definition) return String_Type is
