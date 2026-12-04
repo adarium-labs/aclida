@@ -83,13 +83,20 @@ Every run is captured next to its cache, normalised into one line per finding
 line/column erased), and compared with the committed baseline:
 
 ```bash
-gmake prove-diff                    # every crate with a capture
+gmake prove-diff                    # every crate with a capture or a baseline
 gmake prove-diff CRATE=cli          # one crate
 tools/prove_diff.sh reflow style
 ```
 
 - **NEW** findings — present now, absent from `tools/proof_baseline/<crate>.txt`
   — are printed and make the command exit 1. That is the regression signal.
+- A crate with a baseline and **no capture** (not proved in this checkout) also
+  makes the command exit 1, and is named:
+  it is never passed over as "0 NEW". Prove it, or leave it out by naming the
+  crates you want (`gmake prove-diff CRATE=cli`).
+- Captures are normalised before comparison: the prover status of an unproved
+  check (`[provers reached step limit …]`, `[provers gave up …]`) and its
+  `(e.g. when …)` counter-example hint are not part of a finding's identity.
 - **FIXED** findings — in the baseline, no longer reported — are printed for
   information and suggest a baseline refresh. They are reported for a full run
   only: a `--unit` run legitimately lacks the findings of the units it did not

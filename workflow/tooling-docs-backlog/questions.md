@@ -1,3 +1,36 @@
 # tooling-docs-backlog — questions (append-only)
 
 Agents append `## Q<n> — <date> — <agent> — <task>`; the orchestrator relays to the parent and writes `A<n>`.
+
+## Q1 — 2026-12-04 — style-env test agent — test/style-env-independent (libs/style background-mode tests)
+
+**Current behaviour.** `Current_Background_Mode` (`libs/style/src/aclida-style.adb:1447`) calls `Termicap.Color.Dark_Light.Detect.Detect_Theme`. Read from the termicap source (not run): that call opens `/dev/tty` and sends an OSC 11 colour query with a 1 s timeout; if no reply, it falls back to the `COLORFGBG` environment variable. Two tests in `libs/style/tests/src/aclida_style_background_mode_tests.adb` (`Test_Current_Background_Mode_Is_Unknown_Without_Tty`, `Test_Current_Background_Mode_After_Refresh_Is_Unknown`) expect `Unknown` in a non-TTY environment.
+
+**Done (commit `be967dbd` on `test/style-env-independent`, no library change).** A test-side guard clears `COLORFGBG` for those two tests and restores it on scope exit. Before: with `COLORFGBG=15;0`, 2 failed assertions. After: 183/183 green with `COLORFGBG=15;0`, 183/183 green with `COLORFGBG` unset, 183/183 green with stdin from `/dev/null`. Assertions unchanged.
+
+**Not solved: the TTY branch.** Example: run the test binary in a real terminal emulator that answers OSC 11 with a colour reply. `Detect_Theme` then returns Dark or Light, and the test at line 273 fails even with `COLORFGBG` unset. The test cannot control the terminal's reply without a seam. I could not reproduce this here: a pseudo-TTY run needs `script`, which the lean-ctx shell allowlist blocks.
+
+**Options.**
+1. **(Recommended)** Run the style test binary detached from its controlling terminal: prefix it with `setsid` in the `TEST_ENV` / test recipe of the root `Makefile`. With no controlling terminal, opening `/dev/tty` fails, so the OSC probe fails fast and the new guard covers the `COLORFGBG` fallback. Cost: one-line Makefile change, fully reversible, no public API impact. Caveat: `setsid` is util-linux, so macOS (arm64 is a supported host) needs a fallback, for example a `perl -MPOSIX -e 'setsid; exec @ARGV'` wrapper. Not verified on macOS.
+2. Public test seam in `libs/style` (a child test package or a documented procedure that injects the probe result). Cost: medium. Reversible. **Adds a public subprogram** to `libs/style`, which the current decision forbids without sign-off.
+3. Seam in `termicap` (for example an env or `Termicap.Override` switch that skips the OSC query). Cost: high; needs the termicap maintainer and a pin bump. Changes a human-owned sibling library's public API.
+4. Accept the residual: keep the tests as they are and document that they assume no terminal answers OSC 11. Zero cost, but the tests stay environment-dependent.
+
+**Ask.** Choose option 1, 2, 3 or 4. If 1, confirm that a Makefile change for the `test` recipe is in scope for this backlog lot (macOS fallback to be decided then).
+
+## Q2 — 2026-12-04 — tooling-docs TL1 agent — TL1 prove_diff 1a (several captures) and the stale-capture part of 1b
+
+**What the lot is.** `tools/prove_diff.sh` compares a proof capture with `tools/proof_baseline/<crate>.txt`. Item 1a: a gate that proves several units or crates in sequence has only one capture checked, so earlier captures are silently ignored.
+
+**Current behaviour (read from the code).** There is exactly one capture per crate, `.proof-cache/<prover token>/<crate>/last-run.txt` (`prove_capture_file`, `tools/prove_lib.sh`). `tools/prove.sh` replaces that file on every run of the crate that analysed, and partial runs (`--unit`, `--subp`, `--changed`) replace it too. Example: `tools/prove.sh --unit libs/common/src/a.adb` then `tools/prove.sh --unit libs/common/src/b.adb`. Only the `b` findings survive in `last-run.txt`. `prove_diff.sh common` then reports `0 NEW`, and any NEW finding in `a` was never looked at. A second gap: when a crate's dependencies are proved first (`tools/prove.sh:616-646`), their runs write no capture at all (the log goes to `$SCRATCH/dep-<crate>.log`). So `tools/prove.sh cli` proves `common` and `style` and never publishes their findings. Second part of 1b: when a run fails before publishing (`tools/prove.sh:728-741` publishes only for an analysed run; a dependency failure exits the loop at `:643-645`), the PREVIOUS run's capture stays in place. `prove_diff.sh` cannot tell it is stale, and reports `0 NEW` for the crate.
+
+**Why prove_diff alone cannot fix it.** An overwritten capture is gone; `prove_diff.sh` only reads the file. Both gaps are in `tools/prove.sh`, which is not among the in-scope files of TL1 (the spec lists `tools/prove_diff.sh`, `tools/test_prove_tools.sh`, and the Makefile only if a target must pass an argument). The defect-(b) part that IS in prove_diff is done: a baselined crate with no capture now fails and is named, and `--update-baseline` no longer exits 0 on a failed crate.
+
+**Options.**
+1. **(Recommended)** Change `tools/prove.sh` so that (i) every run of a crate removes that crate's previous capture before it starts, so a failed run leaves none (the stale-capture gap); (ii) a partial run writes its capture to a separate file (for example `last-partial-<unit>.txt`, one per run) and never replaces a full capture; (iii) the captures of dependency runs are published too. `tools/prove_diff.sh` then compares the full capture and every partial capture of the crate taken since the last full run. Cost: about 40 lines in `prove.sh`, a new `prove_lib.sh` helper, and fixtures in `tools/test_prove_tools.sh` (the stub `alr` already exists there). Reversible. It changes the cache layout that CI saves and restores (`.proof-cache/`), so the CI cache key may need a look.
+2. Only (i): delete the crate's capture at the start of its run. Cheapest, closes the stale-capture gap, but `--unit` runs still overwrite each other (gap 1a stays open).
+3. Keep `tools/prove.sh` as it is and make the gate run `prove_diff` straight after each `prove.sh` call, per crate. Zero code cost, but the remote-gate sub-lot that calls `prove-diff` per crate would then have to be built around this ordering, and gap 1a stays a trap for anyone who runs partial proofs by hand.
+
+**Recommendation.** Option 1. The remote-gate sub-lot calls `prove-diff` per crate after a proof run, and that is exactly the sequence where the overwrite and the stale capture bite. Option 2 is the fallback if the cache layout must not change in this lot.
+
+**Ask.** Choose 1, 2 or 3. For 1 or 2, confirm that `tools/prove.sh` may change in this lot (it is outside the in-scope list). I have not touched it. Until you answer, 1a stays open and the stale-capture gap of 1b stays open.
