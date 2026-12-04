@@ -386,7 +386,7 @@ help exercises the new section. AUnit coverage SHALL include: declaration
 API (append, replace, bound), per-command scoping/no-inheritance, Help IR
 section build + ordering machinery, renderer determinism (golden lines,
 sorted by code), and runtime round-trip of a declared code; the full battery
-(``cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests``)
+(``cd libs/cli/tests && alr build && ./bin/aclida_cli_tests``)
 MUST stay green, and ``gnatprove`` on touched files MUST remain clean or
 improve. Code MUST compile and behave identically on at least one wide
 backend and uxstring in addition to standard.
