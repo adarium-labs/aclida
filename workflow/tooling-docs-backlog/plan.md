@@ -25,7 +25,7 @@ then the closing gate on the tower (fresh slug, exercises 2a/2b/2c) and ci-local
 
 | # | Task | Agent / role | Status | Refusals | Proof |
 |---|------|--------------|--------|----------|-------|
-| TL1 | prove_diff.sh 1a/1b/1c (+ prove.sh, prove_lib.sh per A2) | codeur Haiku 15b91e24 | in-review r1 Terra 42b64f39 | 0 | 5b9b612b..86802982; test_prove_tools 42/42, shellcheck -S warning 0, prove-diff common/style 0, pre-review 0 |
+| TL1 | prove_diff.sh 1a/1b/1c (+ prove.sh, prove_lib.sh per A2) | codeur Haiku 15b91e24 | oracle-passed (r1 DNS 42b64f39 F1 P1 dependency RC; r2 SHIPS ca10f3bc) | 1 | 5b9b612b..1990b709; test_prove_tools 49/49, shellcheck 0, prove-diff common/style 0, pre-review 0 (TREE only my plan.md) |
 | TL2 | remote_gate.sh 2a/2b/2c + local closing line 3 | codeur Haiku | todo | 0 | |
 | TL3 | format vs pre-review 4, CI apt guards 6, meta manifest 7 | codeur Haiku | todo | 0 | |
 | ST | style background-mode tests env-independent 5 | codeur Haiku 1fcd3292 | in-progress (A1 detached launcher) | 0 | be967dbd COLORFGBG guard |
