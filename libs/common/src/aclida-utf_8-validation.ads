@@ -6,13 +6,16 @@
 -------------------------------------------------------------------------------
 
 --  @summary
---  Internal (non-public) helper: validates a Standard.String as UTF-8 and
---  returns either Ok or the first error encountered per RFC 3629.
+--  Public helper: validates a Standard.String as UTF-8 and returns either Ok
+--  or the first error encountered per RFC 3629, with its offset.
 --
 --  @description
---  This is the one UTF-8 validation pass of Aclida.UTF_8 (ported from anystrings,
---  see aclida-utf_8-anystrings_provenance.README.md). The function walks the byte sequence and
---  emits the FIRST error in this precedence order:
+--  Offers Validate, a public SPARK function that walks the octets of a String
+--  and reports the first ill-formed sequence (ported from anystrings, see
+--  aclida-utf_8-anystrings_provenance.README.md). Clients may call it directly.
+--  Within libs/ its only caller is the unit test suite of libs/common
+--  (Aclida_UTF_8_Validation_Tests); Aclida.UTF_8 does not call it. The function
+--  walks the byte sequence and emits the FIRST error in this precedence order:
 --
 --    1. Invalid_Lead_Byte      — 10xxxxxx as lead, or >= F8 (5-byte sequence)
 --    2. Truncated_Sequence     — multi-byte sequence ends before expected length
