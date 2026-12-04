@@ -274,3 +274,13 @@ posé par un agent. `Aclida.CLI.Env_Text` et `Aclida.CLI.Environment.Internal` p
 Note 2026-12-04 (parent) : la décision orchestrateur sur Q-U3-5 est renommée O-U3-1 (et non A5, qui désigne la décision
 humaine A5 de l ADR-0045 : octets bruts pour env et HOME/XDG_*). Décisions humaines de ce lot : A1 à A4 ; décisions
 orchestrateur : O-U3-n.
+
+O-U3-2 — 2026-12-05 — orchestrateur (demande du parent ; application d'O-U3-1 et de l'objectif 1.0.0 « libs/cli
+prouvé ») : l'écart « `Aclida.CLI.Env_Reader` hors SPARK car son record porte un `String_Type` » est **refusé**.
+`String_Type` est utilisé dans des specs SPARK de libs/cli (ex. `aclida-cli-callback_outcome.ads`). La vraie cause est
+`pragma SPARK_Mode (Off)` sur la spec publique `aclida-cli-environment.ads:52`, justifiée par « the underlying env
+operations are Off » (`:33-35`), justification devenue fausse : l'environnement passe désormais par le seam SPARK
+`Aclida.OS_Ingress`. Correctif : spec `Aclida.CLI.Environment` en SPARK On (types publics inchangés) et
+`Env_Reader` en SPARK On et prouvé (ou fusionné dans un corps SPARK), tout reste hors SPARK isolé et justifié site par
+site. Constat outillage : `gmake pre-review` (MASKING) ne détecte que `SPARK_Mode Off` explicite, pas une unité
+nouvelle sans aspect SPARK → suivi pour le lot outillage (parent).

@@ -49,3 +49,5 @@
   6b97efbd (U3A-003), b0b04dab (U3A-004) ; tous CONFIRMED ; gate vert (cli 3030), MASKING = seul corps POSIX.
   Écarts déclarés : pas de test de provenance du texte process ; pas de test provider ; `Env_Reader` sans aspect SPARK.
   Revue delta r2 lancée : Terra 001325f8 (diff e87a2379..b0b04dab).
+- O-U3-2 (2026-12-05) : `Env_Reader` hors SPARK refusé ; spec `Aclida.CLI.Environment` passe On (justification Off
+  obsolète) ; à appliquer avec les findings r2. Trou pre-review (unité sans aspect non détectée) → parent (outillage).
