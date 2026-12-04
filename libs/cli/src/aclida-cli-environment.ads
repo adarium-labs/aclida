@@ -66,9 +66,13 @@ package Aclida.CLI.Environment is
    --  Unset   — the variable does not exist in the process environment.
    --  Empty   — the variable exists but is set to the empty string ("").
    --  Present — the variable exists and has a non-empty value.
+   --  Oversized — the variable exists and its raw value is longer than the
+   --  ingress limit (Aclida.CLI.Ingress.Argv_Limit, Q-U3-3 answer A3). The value
+   --  is never converted: Value is Empty_String. A reader rejects it (a value
+   --  binding), or counts it as present (a presence-only binding).
    --
    --  @relation(FUNC-SHELL-002-F)
-   type Env_Source is (Unset, Empty, Present);
+   type Env_Source is (Unset, Empty, Present, Oversized);
 
    ---------------------------------------------------------------------------
    --  Env_Reading Record

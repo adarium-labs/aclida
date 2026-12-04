@@ -12,7 +12,8 @@
 --  Ada.Environment_Variables directly, so all env names and values stay
 --  in `String_Type` throughout the resolution pipeline.
 
-with String_Types.Environment;
+with Aclida.CLI.Ingress;
+with Aclida.CLI.Environment.Internal;
 
 package body Aclida.CLI.Environment
   with SPARK_Mode => Off
@@ -59,22 +60,9 @@ is
 
    function Read (Name : String_Type) return Env_Reading is
    begin
-      --  Env boundary: anystrings public API.  Names and values stay in
-      --  String_Type so the rest of the parser pipeline never has to
-      --  Latin_1-decode environment data.
-      if not String_Types.Environment.Env_Exists (Name) then
-         return (Source => Unset, Value => Empty_String);
-      end if;
-
-      declare
-         Value : constant String_Type := String_Types.Environment.Get_Env (Name);
-      begin
-         if Length (Value) = 0 then
-            return (Source => Empty, Value => Empty_String);
-         else
-            return (Source => Present, Value => Value);
-         end if;
-      end;
+      --  Classified once on the raw octets against the ingress limit, then
+      --  converted (Aclida.CLI.Env_Text, Aclida.OS_Ingress); see Internal.
+      return Internal.Read_With_Limit (Name, Aclida.CLI.Ingress.Argv_Limit);
    end Read;
 
    ---------------------------------------------------------------------------
