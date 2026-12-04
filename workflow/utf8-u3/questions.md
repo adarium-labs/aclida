@@ -172,3 +172,38 @@ d'écrire le lecteur sans garde ni hypothèse non prouvée.
 
 **Sans réponse.** Les 7 lecteurs qui ont besoin du texte restent sur anystrings ; le reste du sous-lot A (seam, argv,
 HOME/XDG_* bruts) et les sous-lots C et C2 (hors `Get_Raw_Values` et stockage `Extended_Option`) avancent.
+
+## Q-U3-4 — 2026-12-04 — orchestrateur U3 — où stocker le brut des valeurs d'`Extended_Option`
+
+**Projet / lot.** Aclida (framework CLI Ada/SPARK), chantier UTF-8 (ADR-0045), sous-lot U3 « octets bruts partout ».
+La réponse A1 (option B) demande des getters bruts sur `Extended_Option` (`Get_Raw_Value (Opt)`,
+`Get_Raw_Value_At (Opt, Index)`) et sur `Option_Result` du contexte, l'occurrence lue devant être exacte. A1 ne dit
+pas **où** stocker les octets bruts.
+
+**Aujourd'hui.** `Extended_Option` est un **record public visible** (`aclida-cli-command-options.ads:142-178`) ; ses
+valeurs sont un composant `Values` (vecteur borné de textes). Le contexte enregistre chaque occurrence d'option comme
+un `Extended_Option`. Exemple : `--tag=` + octets `C3 28` → `Values (1)` = texte `"�("` ; les octets `C3 28` ne sont
+gardés nulle part. Usage relevé (HEAD `4211e7fb`) : aucun agrégat complet hors du paquet ; aucun usage dans les
+exemples, docgen ni le guide (qui enseigne les handles) ; 13 lignes d'accès direct aux composants dans un corps de
+production (contexte) et 15 dans 5 corps de tests (dont des `Append` directs sur `Values`).
+
+**Déjà décidé.** Les getters bruts eux-mêmes (A1) ; brut d'un défaut = UTF-8 du texte (ADR-0045 §4).
+
+**Options.**
+- **A (recommandée) — élément stocké privé.** Le record reste visible ; seul le **type du composant `Values`**
+  change : vecteur borné d'un type privé « valeur stockée » qui possède ses octets bruts et projette son texte. Un
+  seul index désigne texte et brut, même après copie de l'option. `Get_Option_Chain` garde son vecteur de textes
+  public. API publique : type d'un composant change (les accès directs `Values` / `Append` des tests et du contexte
+  passent par des opérations) ; preuve : une seule borne couvre les deux getters. Coût : 2 à 4 j. Réversible.
+- **B — composant visible `Raw_Values` à côté de `Values`.** Change la forme du record (agrégats) ; deux vecteurs
+  modifiables indépendamment : longueurs divergentes ou octets périmés possibles, la précondition d'index ne borne
+  que `Values`. Coût : 2 à 4 j. Plus fragile.
+- **C — `Extended_Option` entièrement privé.** Encapsulation complète ; migrer tous les accès aux composants, les
+  contrats publics fondés sur les champs et les tests d'enregistrements malformés. Coût : 4 à 7 j.
+- **D — stockage annexe dans le contexte ou la racine.** Ne peut pas servir `Get_Raw_Value (Opt)` sur une copie
+  détachée sans registre global (identité, durée de vie, état global SPARK). Écartée.
+
+**Avis second modèle (Codex Astra, indépendant).** Recommande A (« change only `Values` to a bounded vector of private
+stored values … one index then identifies both views … changes the type of one public component »).
+
+**Sans réponse.** Les getters `Extended_Option` / `Option_Result` attendent ; le reste avance.
