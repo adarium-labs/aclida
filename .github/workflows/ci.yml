@@ -1133,22 +1133,9 @@ jobs:
             libs/aclida_terminal/obj/gnatprove
             libs/common/obj/gnatprove
       - name: Flow analysis — fail only if the error set grows past the baseline
-        run: |
-          set +e
-          tools/prove.sh cli -- -k --mode=flow > prove-flow.txt 2>&1
-          rc=$?
-          set -e
-          if [ "$rc" -eq 0 ]; then
-            echo "prove flow: green — libs/cli now passes flow analysis"
-            exit 0
-          fi
-          # A red dependency (common, style, aclida_terminal) is not in the cli baseline:
-          # prove.sh names it on stderr, and that alone fails the step.
-          if grep -q '^prove.sh: dependency ' prove-flow.txt; then
-            echo "prove flow: FAIL — a dependency of libs/cli is red (see prove-flow.txt)"
-            exit 1
-          fi
-          tools/ci/check_prove_flow.sh prove-flow.txt tools/proof_baseline/cli.txt cli
+        # The decision is tools/ci/run_prove_flow.sh, the script the local gate's `flow` step runs:
+        # the raw output lands at the workspace root, where the upload below picks it up.
+        run: tools/ci/run_prove_flow.sh "$GITHUB_WORKSPACE/prove-flow.txt"
       - name: Save the proof artefacts of cli and its proof dependencies
         uses: ./.github/actions/cache-build
         with:
