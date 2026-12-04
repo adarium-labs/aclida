@@ -16,3 +16,10 @@
   Extended_Option, Option_Result avec provenance par occurrence). Signatures exactes établies avant packet C2 ; choix
   non trivial → question. Amendement ADR §4 règle par position = application de décision existante (accepté) ; ajout
   B dans ADR §4 au sous-lot E, `meta.decision` A1.
+- Sous-lot A round 1 (codeur 9bdb1867) : d7798c77 seam + POSIX + Decoding (prouvé 0), 70a62e0b `Run` argv via seam ;
+  bloqué Q-U3-A1 (valeur d'env > limite). Écart non déclaré F1 : spec seam sans texte ni frontières (Windows
+  impossible sans changer la spec) → round A-2 demandé au même codeur (F1 + lecteurs install HOME/XDG bruts).
+  Écart accepté : sibling privé `Aclida.OS_Ingress_Decoding`. Refus revue : 0 (pas encore en revue).
+- Avis Astra en vol : 73a4d0ad (type de retour `Get_Raw_Values`, Native_Vectors non SPARK) ; a370ef5a (Q-U3-A1).
+- c2-signatures.md : signatures C/C2 (décision orchestrateur : brut d'un défaut typé/provider = UTF-8 du texte de
+  `Get_Value` ; composant `Raw_Values` parallèle dans `Extended_Option` visible = conséquence de A1).
