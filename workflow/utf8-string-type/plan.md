@@ -64,5 +64,5 @@ campaign); T2 decoder/table proof; T3 common API off anystrings (String_Vectors,
 | U2-T7a | Framed proof under style switches | coder adc971ec (Sonnet 5.5) | done | 0 | 46c5db90 |
 | U2-T7b | baselines swap + coverage regressions + README check | coder ec86db82 (Haiku 5.5) | done (12 public overloads not approved → T8) | 0 | 46c5db90..c24b7553 |
 | U2-T8 | private Limit seam (public API = 46c5db90) + UTF-8 units coverage | coder 8649e7e4 (Haiku 5.5), session 6 | done | 0 | 401db054..9d27c4ba; check-coverage residual booleans 22, boolean_forms 10, validation.adb 2 (dead guard :121-124, human) |
-| U2-T9 | delta Terra review 14fd1aa3..HEAD | reviewer (Terra) | todo | review task refusals 3 (Sonnet 1) | – |
+| U2-T9 | delta Terra review | r5 87932582 DNS (F1 P2 raw-value docs overclaim) → fix Opus b21d3e97 ba2d7913; r6 69f5a379 DNS (F1 still: non-ASCII prefix case) | blocked (ladder exhausted → human via parent) | 5 | T8b A-U2-6 901066d4+82ba3451 |
 | U2-T10 | closing gate r2 (driver utf8u2-gate2) + ci-local-fast VPS | runner (Haiku 5.5) | todo | – | – |

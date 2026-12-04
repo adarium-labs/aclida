@@ -204,3 +204,13 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
   - Ready-to-merge report must include: RC table, hash, verdicts r1-r4 + delta, common.txt and style.txt diffs
     verbatim, decisions A-U2-1/4/5 + orchestrator rulings + human answers, coverage residuals, README pre-existing
     failure, the prove_diff normalisation backlog note, check_readme_example status, ADR-0013/0045 snippet edits by T6.
+- 2026-12-04 (session 6, orchestrator Opus 5.5) STATE:
+  - T8 Haiku 8649e7e4 401db054..9d27c4ba: typed Limit overloads private + FRAMEWORK-INTERNAL generic children (public API = 46c5db90
+    + `with Aclida.Conversion;`); UTF-8 units covered; prove-diff cli/common/style 0 NEW. b43f1b38 run state.
+  - T8b Haiku 52476251: A-U2-6 (parent: delete dead guard validation.adb:121-124) 901066d4 + 82ba3451; prove-unit 0 unproved;
+    check-coverage only booleans 20→22, boolean_forms 0→10.
+  - Review r5 Terra 87932582 DNS F1 (P2, docs say raw value = octets received; shortcut/split/non-ASCII prefix fall back to text).
+    Fix fresh Opus b21d3e97 ba2d7913 (6 files, comments/docs only). r6 Terra 69f5a379 DNS: same F1, non-ASCII prefix case
+    (root_command.adb:143-146) still not qualified. Refusals 5 → ladder exhausted → human question via parent.
+  - Gate r2 driver ready: /home/heziode/utf8u2-gate2/driver.sh (not run yet). Next after human answer: fix → fresh Terra r7 → gate r2
+    → ci-local-fast VPS → ready-to-merge report.
