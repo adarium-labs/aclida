@@ -24,3 +24,11 @@
   per-user /tmp quota invisible to df (`quota` tool not installed). Host change → parent/human decision, not this lot.
 - VPS ~/.local/share/Trash = 705 MB after the cleanup (not emptied). ~/workspaces/aclida-lot3 (5 GB, da6078f9, ancestor
   of main, no state dir) kept: not a remote_gate slug.
+
+## TL2 notes (2026-12-04)
+- Coder question (toolchain pin in slug prep): orchestrator answer = no pin in the prep step; the hosts' alr toolchain
+  is user-global (switched to GNAT 16.1.0 during U2) and the gnatprove pin =16.1.0 is in the manifests; the real tower
+  closing run records the resolved toolchain and is the check.
+- For TL3: switch ci.yml's inline flow logic to tools/ci/run_prove_flow.sh; local_gate.sh to use tools/run_detached.py
+  (from ST) instead of `setsid -w` when available (macOS has no setsid); 2a leak audit of other steps is covered by the
+  closing run's last step (pre-review TREE on the same host worktree).
