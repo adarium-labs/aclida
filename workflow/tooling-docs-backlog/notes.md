@@ -32,3 +32,8 @@
 - For TL3: switch ci.yml's inline flow logic to tools/ci/run_prove_flow.sh; local_gate.sh to use tools/run_detached.py
   (from ST) instead of `setsid -w` when available (macOS has no setsid); 2a leak audit of other steps is covered by the
   closing run's last step (pre-review TREE on the same host worktree).
+
+## Integration (2026-12-04)
+- DOC (c3fb3460..f76cec27) and ST (c3fb3460..a85ae50d) cherry-picked onto chore/tooling-docs-backlog, no conflict.
+- TL3 follow-ups out of scope (for the parent): wire `gmake test-format-selection` (and other tool self-tests) into
+  CI?; meta/aclida lists only aclida_cli (style/reflow/layout crates not listed), caret ^0.1.0 vs 0.1.0-dev warning.
