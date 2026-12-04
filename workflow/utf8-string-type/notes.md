@@ -221,3 +221,14 @@ U0 worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u0 (wks_6fb321d4516944f
   style switches) → T11 1319ced5 (J-only loop invariant). Human/parent: heavy steps on the tower pc-amd@pc-amd-wsl (closing preset);
   tower has docker but no act → ci-local-fast on the VPS after the stale c65e4d42 run there ends. Runner 5b247fb7 archived (used a
   background shell). Coder 60c2aa1a archived (started its own review).
+- 2026-12-04 session 6, host ops (human answers via parent, not lot decisions): Q1 YES — VPS heziode@paseo-agents: remove stale act
+  staging dirs in /tmp (/tmp/act-src etc., aclida only; du/ls first, report quota/df before/after), rerun ci-local-fast on ff3a0457
+  (runner b25d0d7f). Q2 YES — tower pc-amd@pc-amd-wsl: `alr exec -- gnatprove --clean` for stale sibling gnatprove objects (termicap,
+  anystring) + aclida crates; install vss_text sibling clone at 7dd4c48 (dev/VPS layout) for build-tracer (runner 7a226b9b); host
+  repair for future gates, U2 ready-to-merge does not wait on it. Tooling backlog: closing preset `flow` writes prove-flow.txt into the
+  host worktree (pre-review TREE fail); `timeout … tools/remote_gate.sh` blocked by the lean-ctx allowlist (use gmake remote-gate).
+  Gate r3: tower closing on ff3a0457 (build/test/e2e/flow/pot/dco 0; coverage expected reds; prove/reqs/pre-review env reds) + local
+  complement /home/heziode/utf8u2-gate3 (runner ca8d18d9).
+  Results: local complement (/home/heziode/utf8u2-gate3, ff3a0457): prove 0 (summary all 7 crates), prove-diff ×7 0 NEW, reqs 0,
+  tree-clean 0, pre-review 2 (approved MASKING only). VPS: /tmp/act-src (61M) removed; ci-local-fast still RC 2 — /tmp is a tmpfs
+  with usrquota and /tmp/act-cache (13G, act cache, not authorised) holds the quota → question to human.
