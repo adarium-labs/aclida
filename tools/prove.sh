@@ -730,9 +730,13 @@ for crate in "${CRATES[@]}"; do
          echo "ok    $dep (${elapsed}s)"
       else
          #  A dependency that does not pass still produces the ALIs the
-         #  dependent crate needs (libs/cli, KI-039), so warn and continue;
-         #  the crate's own verdict is what this run reports.
+         #  dependent crate needs, so the crate is proved anyway; but the red
+         #  dependency is a failure of this run (named in FAILED and on stderr),
+         #  not a warning. Its own capture is compared by tools/prove_diff.sh
+         #  against its own baseline.
          echo "warn  $dep (${elapsed}s) — red, proving $crate anyway"
+         FAILED+=("$dep")
+         echo "prove.sh: dependency $dep of $crate failed (its proof is red); tools/prove_diff.sh $dep compares it" >&2
       fi
       record_run "$dep" full "$dep_log" "$dep_meta" "$dep_start"
       if [ "$ANALYSED" -eq 1 ]; then

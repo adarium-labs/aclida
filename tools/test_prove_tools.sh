@@ -401,20 +401,25 @@ case "$*" in
          esac
       done
       mkdir -p obj/gnatprove
+      crate="$(basename "$PWD")"
       echo "Phase 3 of 3: flow analysis and proof ..."
       if [ "${#units[@]}" -eq 0 ]; then
-         for diag in "$STUB_DIAG"/*.diag; do
+         for diag in "$STUB_DIAG/$crate"/*.diag; do
             [ -f "$diag" ] && cat "$diag"
          done
       else
          for unit in "${units[@]}"; do
             : >"obj/gnatprove/${unit%.ad?}.spark"
-            [ -f "$STUB_DIAG/${unit%.ad?}.diag" ] && cat "$STUB_DIAG/${unit%.ad?}.diag"
+            [ -f "$STUB_DIAG/$crate/${unit%.ad?}.diag" ] && cat "$STUB_DIAG/$crate/${unit%.ad?}.diag"
          done
       fi
       : >obj/gnatprove/all.ali
       echo "summary" >obj/gnatprove/gnatprove.out
       echo "Summary logged in $PWD/obj/gnatprove/gnatprove.out"
+      #  STUB_RED_CRATE: this crate's analysis completes but reports failures (exit 1).
+      if [ "${STUB_RED_CRATE:-}" = "$crate" ]; then
+         exit 1
+      fi
       exit 0
       ;;
 esac
@@ -428,7 +433,8 @@ px_run() {
    local root="$1"
    shift
    STUB_SOURCES="$root/libs/common/src/a.adb $root/libs/common/src/b.adb" STUB_DIAG="$root/diag" \
-      PATH="$root/bin:$PATH" PROOF_CACHE_DIR="$root/cache" bash "$root/tools/prove.sh" "$@" >/dev/null 2>&1
+      STUB_RED_CRATE="${RED_CRATE-}" PATH="$root/bin:$PATH" PROOF_CACHE_DIR="$root/cache" \
+      bash "$root/tools/prove.sh" "$@" >/dev/null 2>&1
 }
 
 #  px_run_fail ROOT ARGS...: px_run with the analysis aborting; px_failed: it must exit non-zero.
@@ -439,9 +445,11 @@ px_failed() {
    ! px_run_fail "$@"
 }
 
-#  px_diag ROOT UNIT < DIAGNOSTICS: the diagnostics the stub prints for the unit (base name).
+#  px_diag ROOT CRATE UNIT < DIAGNOSTICS: the diagnostics the stub prints for the unit (base name)
+#  of the crate.
 px_diag() {
-   cat >"$1/diag/$2.diag"
+   mkdir -p "$1/diag/$2"
+   cat >"$1/diag/$2/$3.diag"
 }
 
 #  px_count DIR: the number of *.txt files in DIR (0 when there are none).
@@ -461,7 +469,7 @@ PCAP() { echo "$1/cache/unknown/$2"; }
 P1="$WORK/px-p1"
 px_repo "$P1"
 write_baseline "$P1" common </dev/null
-px_diag "$P1" a <<'EOF'
+px_diag "$P1" common a <<'EOF'
 libs/common/src/a.adb:3:4: medium: assertion might fail [provers reached step limit before completing the proof]
 EOF
 px_run "$P1" --unit "$P1/libs/common/src/a.adb" common
@@ -472,7 +480,7 @@ diff_expect "two consecutive --unit runs: the first unit's NEW finding is report
 
 #  P2: a full run replaces the full capture and clears the partial captures: the diagnostics of the
 #  partial run are gone, and the comparison sees only the full run.
-px_diag "$P1" a </dev/null
+px_diag "$P1" common a </dev/null
 px_run "$P1" common
 ensure "a full run clears the partial captures" test "$(px_count "$(PCAP "$P1" common)/partial")" -eq 0
 ensure "a full run writes last-run.txt" test -f "$(PCAP "$P1" common)/last-run.txt"
@@ -526,6 +534,39 @@ px_run "$P7" --unit "$P7/libs/common/src/a.adb" common
 diff_expect "--update-baseline refuses to rewrite from a partial state" 1 \
    "prove_diff: common: partial captures exist since the last full run — refusing to rewrite the baseline" \
    "$P7" --update-baseline common
+
+#  px_log ROOT ARGS...: prove.sh as px_run, with its output (stdout and stderr) on stdout.
+px_log() {
+   local root="$1"
+   shift
+   STUB_SOURCES="$root/libs/common/src/a.adb $root/libs/common/src/b.adb" STUB_DIAG="$root/diag" \
+      STUB_RED_CRATE="${RED_CRATE-}" PATH="$root/bin:$PATH" PROOF_CACHE_DIR="$root/cache" \
+      bash "$root/tools/prove.sh" "$@" 2>&1
+}
+
+#  F1: a red dependency is a failure of the run, even when the crate proved after it is green.
+#  Its analysis completes (its capture is published) and its findings are compared with its own
+#  baseline by prove-diff; the run itself exits non-zero, naming the dependency.
+P8="$WORK/px-p8"
+px_repo "$P8"
+write_baseline "$P8" common </dev/null
+px_diag "$P8" common a <<'EOF'
+libs/common/src/a.adb:3:4: medium: assertion might fail [provers reached step limit before completing the proof]
+EOF
+RED_CRATE=common px_log "$P8" cli >"$P8/red.log"
+red_rc=$?
+ensure "F1: a red dependency makes prove.sh cli exit non-zero" test "$red_rc" -ne 0
+ensure "F1: the message names the dependency" grep -q 'prove.sh: dependency common of cli failed' "$P8/red.log"
+ensure "F1: the summary names the dependency" grep -qx 'failed: common' "$P8/red.log"
+ensure "F1: the cli proof itself is green" grep -q '^ok    cli ' "$P8/red.log"
+ensure "F1: the red dependency publishes its capture" test -f "$(PCAP "$P8" common)/last-run.txt"
+diff_expect "F1: the red dependency is compared against its own baseline" 1 \
+   "prove_diff: common: FAIL — 1 NEW finding(s)" "$P8" common
+
+#  F1 guard: a dependency chain with no red member exits zero.
+P9="$WORK/px-p9"
+px_repo "$P9"
+ensure "F1 guard: a clean dependency chain exits zero" px_run "$P9" cli
 
 if [ "$failures" -eq 0 ]; then
    echo "test-prove-tools: $case_no case(s) passed"

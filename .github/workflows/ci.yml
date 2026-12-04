@@ -1138,6 +1138,12 @@ jobs:
             echo "prove flow: green — libs/cli now passes flow analysis"
             exit 0
           fi
+          # A red dependency (common, style, aclida_terminal) is not in the cli baseline:
+          # prove.sh names it on stderr, and that alone fails the step.
+          if grep -q '^prove.sh: dependency ' prove-flow.txt; then
+            echo "prove flow: FAIL — a dependency of libs/cli is red (see prove-flow.txt)"
+            exit 1
+          fi
           tools/ci/check_prove_flow.sh prove-flow.txt tools/proof_baseline/cli.txt cli
       - name: Save the proof artefacts of cli and its proof dependencies
         uses: ./.github/actions/cache-build
