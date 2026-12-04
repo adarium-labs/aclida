@@ -14,6 +14,8 @@
 
 with Aclida.CLI.Ingress;
 with Aclida.CLI.Env_Text;
+with Aclida.OS_Ingress;
+with Aclida.OS_Ingress_Value;
 
 package body Aclida.CLI.Environment
   with SPARK_Mode => Off
@@ -59,13 +61,13 @@ is
    ---------------------------------------------------------------------------
 
    function Read (Name : String_Type) return Env_Reading is
-      Key   : constant String := String_Types.To_UTF_8 (Name);
-      Class : constant Aclida.CLI.Env_Text.Env_Class :=
-        Aclida.CLI.Env_Text.Classify (Key, Aclida.CLI.Ingress.Argv_Limit);
+      Key  : constant String := String_Types.To_UTF_8 (Name);
+      Item : Aclida.OS_Ingress_Value.Environment_Value;
    begin
-      --  Classified once on the raw octets against the ingress limit (Aclida.CLI.Env_Text);
-      --  only a Present value is converted, with the text of the OS body.
-      case Class is
+      --  One read of the OS state (Aclida.OS_Ingress.Read_Environment); the class and the
+      --  text are then computed from that snapshot only, so they agree with each other.
+      Aclida.OS_Ingress.Read_Environment (Key, Item);
+      case Aclida.CLI.Env_Text.Classify_Item (Item, Aclida.CLI.Ingress.Argv_Limit) is
          when Aclida.CLI.Env_Text.Unset     =>
             return (Source => Unset, Value => Empty_String);
 
@@ -78,7 +80,7 @@ is
          when Aclida.CLI.Env_Text.Present   =>
             return
               (Source => Present,
-               Value  => To_String_Type (Aclida.CLI.Env_Text.Value (Key, Aclida.CLI.Ingress.Argv_Limit)));
+               Value  => To_String_Type (Aclida.CLI.Env_Text.Value_Item (Item, Aclida.CLI.Ingress.Argv_Limit)));
       end case;
    end Read;
 

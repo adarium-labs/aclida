@@ -9,6 +9,8 @@ with Aclida.CLI.I18n.Call_Sites;
 with String_Types.Directories;
 use type String_Types.Directories.File_Kind;
 with Aclida.CLI.Env_Text;
+with Aclida.OS_Ingress;
+with Aclida.OS_Ingress_Value;
 with Aclida.CLI.Ingress;
 
 package body Aclida.CLI.Prerequisites.Predicates
@@ -51,18 +53,21 @@ is
 
    --  Q-U3-3 (A3): a set variable is present whatever its length; an oversized value
    --  is never equal to an expected value (the equals predicate is then false).
+   --  One read of the variable for each predicate (Q-U3-3, answer A3): a set variable is present
+   --  whatever its length; an oversized value is never equal to an expected value.
    function Environment_Present (Variable_Name : String_Type) return Boolean is
+      Item : Aclida.OS_Ingress_Value.Environment_Value;
    begin
-      return Aclida.CLI.Env_Text.Is_Set (String_Types.To_UTF_8 (Variable_Name));
+      Aclida.OS_Ingress.Read_Environment (String_Types.To_UTF_8 (Variable_Name), Item);
+      return Aclida.OS_Ingress_Value.Is_Present (Item);
    end Environment_Present;
 
    function Environment_Equals (Variable_Name, Expected_Value : String_Type) return Boolean is
+      Item : Aclida.OS_Ingress_Value.Environment_Value;
    begin
+      Aclida.OS_Ingress.Read_Environment (String_Types.To_UTF_8 (Variable_Name), Item);
       return
-        Aclida.CLI.Env_Text.Equals
-          (String_Types.To_UTF_8 (Variable_Name),
-           String_Types.To_UTF_8 (Expected_Value),
-           Aclida.CLI.Ingress.Argv_Limit);
+        Aclida.CLI.Env_Text.Equals_Item (Item, String_Types.To_UTF_8 (Expected_Value), Aclida.CLI.Ingress.Argv_Limit);
    end Environment_Equals;
 
    function Default_Message (Command_Definition : Cmd.Command; Item : Prerequisite_Definition) return String_Type is

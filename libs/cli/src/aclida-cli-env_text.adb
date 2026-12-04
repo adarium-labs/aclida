@@ -9,46 +9,37 @@ package body Aclida.CLI.Env_Text
   with SPARK_Mode
 is
 
-   function Classify (Name : String; Limit : Natural) return Env_Class is
+   function Classify_Item (Item : Aclida.OS_Ingress_Value.Environment_Value; Limit : Natural) return Env_Class is
+      Length : constant Natural := Aclida.OS_Ingress_Value.Length (Item);
    begin
-      if not Aclida.OS_Ingress.Environment_Present (Name) then
+      if not Aclida.OS_Ingress_Value.Is_Present (Item) then
          return Unset;
+      elsif not Aclida.CLI.Ingress.Length_OK (Length, Limit) then
+         return Oversized;
+      elsif Length = 0 then
+         return Empty;
+      else
+         return Present;
       end if;
+   end Classify_Item;
 
-      declare
-         Length : constant Natural := Aclida.OS_Ingress.Environment_Length (Name);
-      begin
-         if not Aclida.CLI.Ingress.Length_OK (Length, Limit) then
-            return Oversized;
-         elsif Length = 0 then
-            return Empty;
-         else
-            return Present;
-         end if;
-      end;
-   end Classify;
-
-   function Value (Name : String; Limit : Natural) return Aclida.UTF_8.UTF_8_String is
+   function Value_Item
+     (Item : Aclida.OS_Ingress_Value.Environment_Value; Limit : Natural) return Aclida.UTF_8.UTF_8_String is
    begin
-      if Aclida.OS_Ingress.Environment_Present (Name)
-        and then Aclida.CLI.Ingress.Length_OK (Aclida.OS_Ingress.Environment_Length (Name), Limit)
-        and then Aclida.OS_Ingress.Environment_Length (Name) > 0
-      then
-         return Aclida.OS_Ingress.Environment_Text (Name);
+      if Classify_Item (Item, Limit) = Present then
+         return Aclida.OS_Ingress_Value.Text (Item);
       end if;
       return "";
-   end Value;
+   end Value_Item;
 
-   function Is_Set (Name : String) return Boolean is
+   function Equals_Item
+     (Item : Aclida.OS_Ingress_Value.Environment_Value; Expected : Aclida.UTF_8.UTF_8_String; Limit : Natural)
+      return Boolean
+   is
+      Class : constant Env_Class := Classify_Item (Item, Limit);
    begin
-      return Aclida.OS_Ingress.Environment_Present (Name);
-   end Is_Set;
-
-   function Equals (Name : String; Expected : Aclida.UTF_8.UTF_8_String; Limit : Natural) return Boolean is
-      Class : constant Env_Class := Classify (Name, Limit);
-   begin
-      return (Class = Empty or else Class = Present) and then Value (Name, Limit) = Expected;
-   end Equals;
+      return (Class = Empty or else Class = Present) and then Value_Item (Item, Limit) = Expected;
+   end Equals_Item;
 
    function First_Non_Empty (First, Second, Third : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin

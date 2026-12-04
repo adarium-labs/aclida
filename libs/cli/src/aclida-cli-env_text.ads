@@ -10,20 +10,18 @@
 --  answer A3), shared by every reader of the environment of the CLI library.
 --
 --  @description
---  A variable is classified on its raw length, read through the OS seam
---  (Aclida.OS_Ingress), before any conversion: Unset (absent), Empty (set to the
---  empty string), Present (its well-formed text is then produced by the OS body),
---  or Oversized (its raw length exceeds the limit: a rejected value, never
---  converted). The limit is a parameter; the readers pass
---  Aclida.CLI.Ingress.Argv_Limit and the tests pass a small one.
+--  A lookup reads the variable ONCE: the caller takes the snapshot with
+--  Aclida.OS_Ingress.Read_Environment, then the class, the text and the equality are
+--  pure functions of that snapshot (Aclida.OS_Ingress_Value). A concurrent change of the
+--  environment therefore cannot make two answers of one lookup disagree.
+--  The classes: Unset (absent), Empty (set to the empty string), Present (its text is
+--  Algorithm R of the raw octets), Oversized (raw length above the limit: never converted).
+--  The limit is a parameter; the readers pass Aclida.CLI.Ingress.Argv_Limit.
 --
---  SPARK: the environment is read only through Aclida.OS_Ingress (Global =>
---  Input OS_State). Every function here is pure over those reads.
---
---  Private: the public classification is Aclida.CLI.Environment.Env_Source.
+--  Every function here is pure (Global => null): the OS is read only by the caller.
 
 with Aclida.CLI.Ingress;
-with Aclida.OS_Ingress;
+with Aclida.OS_Ingress_Value;
 with Aclida.UTF_8;
 
 private package Aclida.CLI.Env_Text
@@ -32,26 +30,30 @@ is
 
    type Env_Class is (Unset, Empty, Present, Oversized);
 
-   --  The class of the variable Name: Oversized when its raw length is more than Limit.
-   function Classify (Name : String; Limit : Natural) return Env_Class
-   with Global => (Input => Aclida.OS_Ingress.OS_State), Pre => Limit <= Aclida.CLI.Ingress.Argv_Limit;
-
-   --  The well-formed text of the variable Name when it is Present and within Limit;
-   --  the empty text for any other class (an Oversized value is never converted).
-   function Value (Name : String; Limit : Natural) return Aclida.UTF_8.UTF_8_String
+   --  The class of a snapshot, its raw length compared to Limit.
+   function Classify_Item (Item : Aclida.OS_Ingress_Value.Environment_Value; Limit : Natural) return Env_Class
    with
-     Global => (Input => Aclida.OS_Ingress.OS_State),
+     Global => null,
      Pre    => Limit <= Aclida.CLI.Ingress.Argv_Limit,
-     Post   => Value'Result'First = 1 and then Value'Result'Length <= 3 * Limit;
+     Post   =>
+       (if Classify_Item'Result = Present then Aclida.OS_Ingress_Value.Length (Item) in 1 .. Limit)
+       and then (if Classify_Item'Result = Empty then Aclida.OS_Ingress_Value.Length (Item) = 0);
 
-   --  True when the variable Name is set, empty or not, oversized or not.
-   function Is_Set (Name : String) return Boolean
-   with Global => (Input => Aclida.OS_Ingress.OS_State);
+   --  The well-formed text of a snapshot when it is Present and within Limit; the empty
+   --  text otherwise (an Oversized value is never converted).
+   function Value_Item
+     (Item : Aclida.OS_Ingress_Value.Environment_Value; Limit : Natural) return Aclida.UTF_8.UTF_8_String
+   with
+     Global => null,
+     Pre    => Limit <= Aclida.CLI.Ingress.Argv_Limit,
+     Post   => Value_Item'Result'First = 1 and then Value_Item'Result'Length <= 3 * Limit;
 
-   --  True when the variable is Empty, or Present with exactly the text Expected.
-   --  An Oversized value is never equal to anything.
-   function Equals (Name : String; Expected : Aclida.UTF_8.UTF_8_String; Limit : Natural) return Boolean
-   with Global => (Input => Aclida.OS_Ingress.OS_State), Pre => Limit <= Aclida.CLI.Ingress.Argv_Limit;
+   --  True when the snapshot is Empty, or Present with exactly the text Expected. An
+   --  Oversized value is never equal to anything.
+   function Equals_Item
+     (Item : Aclida.OS_Ingress_Value.Environment_Value; Expected : Aclida.UTF_8.UTF_8_String; Limit : Natural)
+      return Boolean
+   with Global => null, Pre => Limit <= Aclida.CLI.Ingress.Argv_Limit;
 
    --  The first of the three values that is not empty (the locale candidates
    --  LC_ALL, LC_MESSAGES, LANG); the empty text when all three are empty.

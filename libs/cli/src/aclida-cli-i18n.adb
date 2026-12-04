@@ -25,6 +25,9 @@
 --    @relation(FUNC-I18N-004)
 
 with Aclida.CLI.Env_Text;
+with Aclida.OS_Ingress;
+with Aclida.OS_Ingress_Value;
+with Aclida.UTF_8;
 with Aclida.CLI.Ingress;
 
 package body Aclida.CLI.I18n is
@@ -229,12 +232,19 @@ package body Aclida.CLI.I18n is
    function Detect_Locale return String_Type is
       --  Read one variable through the anystrings bridge; empty means
       --  "unset or empty".
+      --  One read of the variable Key, then its text (one read per lookup).
+      function Read_Value (Key : String) return Aclida.UTF_8.UTF_8_String is
+         Item : Aclida.OS_Ingress_Value.Environment_Value;
+      begin
+         Aclida.OS_Ingress.Read_Environment (Key, Item);
+         return Aclida.CLI.Env_Text.Value_Item (Item, Aclida.CLI.Ingress.Argv_Limit);
+      end Read_Value;
+
       --  An oversized value is skipped like an empty one (Q-U3-3, A3): its text
       --  is Empty_String, so the next candidate is chosen.
       function Read (Name : String_Type) return String_Type is
       begin
-         return
-           To_String_Type (Aclida.CLI.Env_Text.Value (String_Types.To_UTF_8 (Name), Aclida.CLI.Ingress.Argv_Limit));
+         return To_String_Type (Read_Value (String_Types.To_UTF_8 (Name)));
       end Read;
 
       Chosen : String_Type;

@@ -10,6 +10,7 @@
 
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.OS_Ingress;
+with Aclida.OS_Ingress_Value;
 
 package body Aclida.CLI.Completion.Install is
 
@@ -136,6 +137,15 @@ package body Aclida.CLI.Completion.Install is
    --  Environment-Driven Resolution
    ---------------------------------------------------------------------------
 
+   --  One read of an environment variable, as its raw octets (decision A5). An absent or
+   --  empty variable gives the empty text, as before.
+   function Raw_Value (Name : String) return String_Type is
+      Item : Aclida.OS_Ingress_Value.Environment_Value;
+   begin
+      Aclida.OS_Ingress.Read_Environment (Name, Item);
+      return To_String_Type (Aclida.OS_Ingress_Value.Raw (Item));
+   end Raw_Value;
+
    function Resolve_Install_Path_From_Environment
      (Shell : Shells.Shell_Kind; App_Name : String_Type) return Resolved_Install_Path
    is
@@ -143,23 +153,11 @@ package body Aclida.CLI.Completion.Install is
       XDG_Data_Home_Value   : String_Type;
       XDG_Config_Home_Value : String_Type;
    begin
-      if Aclida.OS_Ingress.Environment_Present ("HOME") then
-         Home_Value := To_String_Type (Aclida.OS_Ingress.Environment_Raw ("HOME"));
-      else
-         Home_Value := Empty_String;
-      end if;
+      Home_Value := Raw_Value ("HOME");
 
-      if Aclida.OS_Ingress.Environment_Present ("XDG_DATA_HOME") then
-         XDG_Data_Home_Value := To_String_Type (Aclida.OS_Ingress.Environment_Raw ("XDG_DATA_HOME"));
-      else
-         XDG_Data_Home_Value := Empty_String;
-      end if;
+      XDG_Data_Home_Value := Raw_Value ("XDG_DATA_HOME");
 
-      if Aclida.OS_Ingress.Environment_Present ("XDG_CONFIG_HOME") then
-         XDG_Config_Home_Value := To_String_Type (Aclida.OS_Ingress.Environment_Raw ("XDG_CONFIG_HOME"));
-      else
-         XDG_Config_Home_Value := Empty_String;
-      end if;
+      XDG_Config_Home_Value := Raw_Value ("XDG_CONFIG_HOME");
 
       return
         Resolve_Install_Path
@@ -180,23 +178,11 @@ package body Aclida.CLI.Completion.Install is
       XDG_Data_Home_Value   : String_Type;
       XDG_Config_Home_Value : String_Type;
    begin
-      if Aclida.OS_Ingress.Environment_Present ("HOME") then
-         Home_Value := To_String_Type (Aclida.OS_Ingress.Environment_Raw ("HOME"));
-      else
-         Home_Value := Empty_String;
-      end if;
+      Home_Value := Raw_Value ("HOME");
 
-      if Aclida.OS_Ingress.Environment_Present ("XDG_DATA_HOME") then
-         XDG_Data_Home_Value := To_String_Type (Aclida.OS_Ingress.Environment_Raw ("XDG_DATA_HOME"));
-      else
-         XDG_Data_Home_Value := Empty_String;
-      end if;
+      XDG_Data_Home_Value := Raw_Value ("XDG_DATA_HOME");
 
-      if Aclida.OS_Ingress.Environment_Present ("XDG_CONFIG_HOME") then
-         XDG_Config_Home_Value := To_String_Type (Aclida.OS_Ingress.Environment_Raw ("XDG_CONFIG_HOME"));
-      else
-         XDG_Config_Home_Value := Empty_String;
-      end if;
+      XDG_Config_Home_Value := Raw_Value ("XDG_CONFIG_HOME");
 
       return
         Backend.Resolve_Install_Path
