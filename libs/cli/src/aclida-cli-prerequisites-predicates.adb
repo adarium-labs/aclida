@@ -8,7 +8,8 @@
 with Aclida.CLI.I18n.Call_Sites;
 with String_Types.Directories;
 use type String_Types.Directories.File_Kind;
-with String_Types.Environment;
+with Aclida.CLI.Env_Text;
+with Aclida.CLI.Ingress;
 
 package body Aclida.CLI.Prerequisites.Predicates
   with SPARK_Mode => Off
@@ -43,21 +44,23 @@ is
       end if;
 
       return String_Types.Directories.Kind (Path) = String_Types.Directories.Ordinary_File;
-      --  The anystrings wrappers are total: Exists answers False for a path the file system
-      --  refuses (malformed name, unreadable entry), Kind answers Special_File. No exception
-      --  reaches this point, so a defect propagates (ADR-0041).
+   --  The anystrings wrappers are total: Exists answers False for a path the file system
+   --  refuses (malformed name, unreadable entry), Kind answers Special_File. No exception
+   --  reaches this point, so a defect propagates (ADR-0041).
    end Path_Matches;
 
+   --  Q-U3-3 (A3): a set variable is present whatever its length; an oversized value
+   --  is never equal to an expected value (the equals predicate is then false).
    function Environment_Present (Variable_Name : String_Type) return Boolean is
    begin
-      return String_Types.Environment.Env_Exists (Variable_Name);
+      return Aclida.CLI.Env_Text.Is_Set (String_Types.To_UTF_8 (Variable_Name));
    end Environment_Present;
 
    function Environment_Equals (Variable_Name, Expected_Value : String_Type) return Boolean is
    begin
       return
-        String_Types.Environment.Env_Exists (Variable_Name)
-        and then String_Types.Environment.Get_Env (Variable_Name) = Expected_Value;
+        Aclida.CLI.Env_Text.Equals
+          (String_Types.To_UTF_8 (Variable_Name), Expected_Value, Aclida.CLI.Ingress.Argv_Limit);
    end Environment_Equals;
 
    function Default_Message (Command_Definition : Cmd.Command; Item : Prerequisite_Definition) return String_Type is

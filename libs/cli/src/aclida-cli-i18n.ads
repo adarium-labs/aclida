@@ -28,7 +28,7 @@
 --      Deactivate) used by Root_Command at Run/Generate_Help entry
 --      (FUNC-I18N-003).
 --    * Provide locale metadata: environment detection (LC_ALL >
---      LC_MESSAGES > LANG, read via String_Types.Environment only), pure
+--      LC_MESSAGES > LANG, read via Aclida.CLI.Env_Text only), pure
 --      normalization to the primary language subtag, and the effective
 --      active-locale query (FUNC-I18N-002).
 --    * Support extraction by construction: msgid = the canonical en-US
@@ -73,7 +73,7 @@
 --  External Effects: Activate/Deactivate/Translate read and mutate the
 --                    process-wide active-seam package state.
 --                    Detect_Locale reads the process environment via
---                    String_Types.Environment (Env_Exists / Get_Env — the
+--                    Aclida.CLI.Env_Text (Aclida.CLI.Env_Text — the
 --                    Completion.Shells.Detect bridge; NEVER
 --                    Ada.Environment_Variables) and mutates nothing.
 --  Thread Safety:   Not thread-safe — process-wide active seam, consistent
@@ -104,7 +104,7 @@
 --  Architecture:
 --    - ADR-0027: Framework-Agnostic Translation Seam for User-Visible
 --      Messages (primary)
---    - ADR-0006: String_Type-only public API; String_Types.Environment as
+--    - ADR-0006: String_Type-only public API; Aclida.CLI.Env_Text as
 --      the sole environment bridge
 --    - ADR-0003: SPARK_Mode island pattern for access-to-function seams
 --    - ADR-0015: captured callback handles, no name/index lookup
@@ -311,7 +311,7 @@ package Aclida.CLI.I18n is
 
    --  Environment detection, LC_ALL > LC_MESSAGES > LANG: the first
    --  variable that is set and non-empty wins; none -> "".  Read through
-   --  String_Types.Environment (Env_Exists + Get_Env — the
+   --  Aclida.CLI.Env_Text (Aclida.CLI.Env_Text — the
    --  Completion.Shells.Detect bridge).  Never mutates the environment.
    --  Returns the normalized value (Normalize_Locale applied).
    --

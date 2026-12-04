@@ -10,7 +10,8 @@
 
 with Aclida.CLI.Completion.Shells.Builtins;
 with SPARK.Containers.Formal.Unbounded_Vectors;
-with String_Types.Environment;
+with Aclida.CLI.Env_Text;
+with Aclida.CLI.Ingress;
 
 package body Aclida.CLI.Completion.Shells.Detect
   with SPARK_Mode => Off
@@ -252,12 +253,11 @@ is
 
       --  Read one environment variable through the project-standard
       --  anystrings bridge; empty means "unset".
+      --  An oversized value reads as empty (Q-U3-3, A3): the candidate is ignored and the
+      --  next one is tried.
       function Read (Name : String_Type) return String_Type is
       begin
-         if String_Types.Environment.Env_Exists (Name) then
-            return String_Types.Environment.Get_Env (Name);
-         end if;
-         return Empty_String;
+         return Aclida.CLI.Env_Text.Value (String_Types.To_UTF_8 (Name), Aclida.CLI.Ingress.Argv_Limit);
       end Read;
    begin
       if Registry = null then

@@ -13,7 +13,7 @@
 --
 --  Locale metadata: Normalize_Locale is the pure, SPARK-provable primary
 --  language subtag rule; Detect_Locale reads the process environment
---  exclusively through String_Types.Environment (the
+--  exclusively through Aclida.CLI.Env_Text (the
 --  Completion.Shells.Detect bridge — NEVER Ada.Environment_Variables) in
 --  LC_ALL > LC_MESSAGES > LANG precedence, lazily cached after the first
 --  query (FUNC-I18N-002).
@@ -24,7 +24,8 @@
 --    @relation(FUNC-I18N-003)
 --    @relation(FUNC-I18N-004)
 
-with String_Types.Environment;
+with Aclida.CLI.Env_Text;
+with Aclida.CLI.Ingress;
 
 package body Aclida.CLI.I18n is
 
@@ -34,7 +35,7 @@ package body Aclida.CLI.I18n is
    Active_Locale     : String_Type := Empty_String;
 
    --  Environment variable names, LC_ALL > LC_MESSAGES > LANG precedence
-   --  (FUNC-I18N-002).  Read only through String_Types.Environment.
+   --  (FUNC-I18N-002).  Read only through Aclida.CLI.Env_Text.
    LC_All_Var      : constant String_Type := To_String_Type ("LC_ALL");
    LC_Messages_Var : constant String_Type := To_String_Type ("LC_MESSAGES");
    Lang_Var        : constant String_Type := To_String_Type ("LANG");
@@ -220,7 +221,7 @@ package body Aclida.CLI.I18n is
 
    --  Environment detection, LC_ALL > LC_MESSAGES > LANG: the first
    --  variable that is set AND non-empty wins; none -> "".  Read through
-   --  the project-standard anystrings bridge (Env_Exists + Get_Env — the
+   --  the project-standard anystrings bridge (Aclida.CLI.Env_Text — the
    --  Completion.Shells.Detect precedent; NEVER Ada.Environment_Variables);
    --  the environment is never mutated.  The normalized value is computed
    --  once and cached (lazy detection, FUNC-I18N-002).
@@ -228,24 +229,22 @@ package body Aclida.CLI.I18n is
    function Detect_Locale return String_Type is
       --  Read one variable through the anystrings bridge; empty means
       --  "unset or empty".
+      --  An oversized value is skipped like an empty one (Q-U3-3, A3): its text
+      --  is Empty_String, so the next candidate is chosen.
       function Read (Name : String_Type) return String_Type is
       begin
-         if String_Types.Environment.Env_Exists (Name) then
-            return String_Types.Environment.Get_Env (Name);
-         end if;
-         return Empty_String;
+         return Aclida.CLI.Env_Text.Value (String_Types.To_UTF_8 (Name), Aclida.CLI.Ingress.Argv_Limit);
       end Read;
+
+      Chosen : String_Type;
    begin
       if Detection_Cached then
          return Detected_Cache;
       end if;
 
-      if Length (Read (LC_All_Var)) > 0 then
-         Detected_Cache := Normalize_Locale (Read (LC_All_Var));
-      elsif Length (Read (LC_Messages_Var)) > 0 then
-         Detected_Cache := Normalize_Locale (Read (LC_Messages_Var));
-      elsif Length (Read (Lang_Var)) > 0 then
-         Detected_Cache := Normalize_Locale (Read (Lang_Var));
+      Chosen := Aclida.CLI.Env_Text.First_Non_Empty (Read (LC_All_Var), Read (LC_Messages_Var), Read (Lang_Var));
+      if Length (Chosen) > 0 then
+         Detected_Cache := Normalize_Locale (Chosen);
       else
          Detected_Cache := Empty_String;
       end if;

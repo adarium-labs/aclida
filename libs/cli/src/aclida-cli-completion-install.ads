@@ -23,8 +23,8 @@
 --      empty means "unset").  This keeps the path logic fully unit-testable
 --      with injected values and free of process-environment reads.
 --    - Resolve_Install_Path_From_Environment: a convenience wrapper that reads
---      the live process environment via the anystrings `String_Types.Environment`
---      API (Get_Env / Env_Exists) and delegates to the pure resolver.  This
+--      the live process environment via the anystrings `Aclida.CLI.Env_Text`
+--      API (raw octets, Aclida.CLI.Env_Text) and delegates to the pure resolver.  This
 --      keeps all environment access on the project-standard String_Type
 --      boundary and fully backend-portable.
 --
@@ -40,7 +40,7 @@
 --
 --  External Effects: None in the pure resolver; the
 --                    Resolve_Install_Path_From_Environment wrapper reads the
---                    process environment via String_Types.Environment.
+--                    process environment via Aclida.CLI.Env_Text.
 --  Thread Safety: Thread-safe (no mutable state).
 --  SPARK Status: Non-SPARK (path concatenation / environment reads).
 
@@ -121,7 +121,7 @@ package Aclida.CLI.Completion.Install is
 
    --  Resolve the install target path for a shell, reading $HOME,
    --  $XDG_DATA_HOME, and $XDG_CONFIG_HOME from the live process environment
-   --  via String_Types.Environment (Get_Env / Env_Exists).  Unset/empty values
+   --  via Aclida.CLI.Env_Text (raw octets, Aclida.CLI.Env_Text).  Unset/empty values
    --  are passed as Empty_String to the pure resolver.
    --
    --  @param Shell    The target shell.
@@ -134,7 +134,7 @@ package Aclida.CLI.Completion.Install is
 
    --  Resolve the install target path for an arbitrary backend, reading $HOME,
    --  $XDG_DATA_HOME, and $XDG_CONFIG_HOME from the live process environment
-   --  via String_Types.Environment (Get_Env / Env_Exists) and delegating the
+   --  via Aclida.CLI.Env_Text (raw octets, Aclida.CLI.Env_Text) and delegating the
    --  pure path decision to Backend.Resolve_Install_Path.  This is the
    --  backend-agnostic form used by `completion --install` (llr_20_shell.48).
    --

@@ -26,7 +26,7 @@
 --      reads.
 --    - Detect_Shell: a convenience wrapper that collects every variable named
 --      by the registered backends, reads the live process environment via the
---      anystrings `String_Types.Environment` API (Get_Env / Env_Exists) and
+--      the raw-octet environment seam Aclida.OS_Ingress (raw octets, Aclida.CLI.Env_Text) and
 --      delegates to the pure core.  This keeps all environment access on the
 --      project-standard String_Type boundary and fully backend-portable.
 --
@@ -58,7 +58,7 @@
 --    - ADR-0014: Shell Completion Architecture
 --
 --  External Effects: None in the pure core; the Detect_Shell wrapper reads
---                    the process environment via String_Types.Environment.
+--                    the process environment via Aclida.CLI.Env_Text.
 --  Thread Safety: Thread-safe (no mutable state)
 --  SPARK Status: Non-SPARK (string operations / environment reads)
 
@@ -143,8 +143,8 @@ is
       Shell_Var_Name : String_Type := To_String_Type ("SHELL")) return Shell_Detection;
 
    --  Detect the shell of the current process: gather every variable named by
-   --  the registered backends and read it through String_Types.Environment
-   --  (Get_Env / Env_Exists).
+   --  the registered backends and read it through Aclida.CLI.Env_Text
+   --  (raw octets, Aclida.CLI.Env_Text).
    --
    --  @param Registry Non-owning handle to the root's backend registry.
    --  @return The detection outcome.
