@@ -477,6 +477,7 @@ expect "TRACE FAIL: make validate-reqs fails" 1 \
 new_repo
 mkdir -p "$REPO/tools/ci"
 cp "$GATE" "$REPO/tools/pre_review.sh"
+cp "$REPO_ROOT/tools/format_selection.sh" "$REPO/tools/format_selection.sh"
 cp "$REPO_ROOT/tools/ci/check_dco.sh" "$REPO/tools/ci/check_dco.sh"
 commit
 set +e

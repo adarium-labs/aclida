@@ -162,7 +162,7 @@ gmake build            # Build the CLI library (libs/cli)
 gmake test             # Build and run every library's AUnit suite
 gmake e2e              # bbt end-to-end scenarios (E2E_ARGS)
 gmake prove            # SPARK proofs, crate by crate
-gmake format           # Reformat the Ada sources
+gmake format           # Reformat the changed Ada sources (pre-review FORMAT selection: BASE...HEAD + worktree); format-all = every source
 
 gmake validate-reqs    # Requirement files + requirements-layer trace + migration lineage
 gmake trace-check      # The traceability gate CI runs (needs the Ada inventories)

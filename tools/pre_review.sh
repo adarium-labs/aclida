@@ -67,6 +67,9 @@ usage() { echo "usage: tools/pre_review.sh [--base <ref>]" >&2; }
 
 # The DCO checker that ships next to this script; it inspects the repository it runs in.
 DCO_CHECK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ci/check_dco.sh"
+# The FORMAT selection and formatter options, shared with gmake format (tools/format_code.sh).
+# shellcheck source=format_selection.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/format_selection.sh"
 
 BASE=""
 while (( $# > 0 )); do
@@ -444,27 +447,21 @@ fi
 # ---------------------------------------------------------------------------
 # FORMAT
 # ---------------------------------------------------------------------------
-ADA_NAMES="$(git diff --name-only --no-renames --diff-filter=AM "$BASE_SHA...HEAD" -- 'libs/*.ads' 'libs/*.adb')"
+# The selection (committed BASE...HEAD only: the gate reads committed content) and the options
+# come from tools/format_selection.sh, the same code gmake format uses.
 ada_files=()
 while IFS= read -r name; do
-   if [[ -n "$name" && -f "$name" ]]; then
+   if [[ -n "$name" ]]; then
       ada_files+=("$name")
    fi
-done <<<"$ADA_NAMES"
+done < <(format_selected_files "$BASE_SHA" committed)
 if (( ${#ada_files[@]} == 0 )); then
    report FORMAT PASS "no Ada source changed"
 else
-   gf=""
-   if [[ -n "${GNATFORMAT:-}" ]]; then
-      if gf_path="$(command -v "$GNATFORMAT")"; then gf="$gf_path"; fi
-   elif gf_path="$(command -v gnatformat)"; then
-      gf="$gf_path"
-   elif [[ -x "$HOME/.alire/bin/gnatformat" ]]; then
-      gf="$HOME/.alire/bin/gnatformat"
-   fi
+   gf="$(format_resolve_gnatformat)"
    if [[ -z "$gf" ]]; then
       report FORMAT NEEDS-EVIDENCE "gnatformat not found; run gnatformat --no-project -w 120 --charset utf-8 --check on the ${#ada_files[@]} changed Ada file(s) and report the result"
-   elif fmt_out="$("$gf" --no-project -w 120 --charset utf-8 --check "${ada_files[@]}" 2>&1)"; then
+   elif fmt_out="$("$gf" "${FORMAT_OPTIONS[@]}" --check "${ada_files[@]}" 2>&1)"; then
       report FORMAT PASS "${#ada_files[@]} changed Ada file(s) gnatformat-clean"
    else
       report FORMAT FAIL "not gnatformat-clean: $(join_list "$fmt_out") (run gmake format)"

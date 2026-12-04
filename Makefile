@@ -95,7 +95,7 @@ TEST_CRATES := libs/cli/tests libs/docgen/tests libs/style/tests libs/reflow/tes
 # Test crates `test` builds and runs.
 ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
 
-.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow pre-review test-pre-review test-prove-tools test-run-detached check-client check-readme-example check-unicode-version \
+.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format format-all test-format-selection clean check-workflow pre-review test-pre-review test-prove-tools test-run-detached check-client check-readme-example check-unicode-version \
         ci-local-fast ci-local-full ci-local-plan remote-gate test-remote-gate \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
@@ -357,8 +357,17 @@ prove-stats: ## Most expensive SPARK checks, time and steps (CRATE= narrows; TOP
 	   python3 tools/prove_stats.py --top $(PROVE_STATS_TOP) "$$dir" || exit $$?; \
 	done
 
-format: ## Reformat the Ada sources (tools/format_code.sh)
-	GNATFORMAT="$(GNATFORMAT)" tools/format_code.sh
+# The Ada sources pre-review FORMAT judges (BASE...HEAD plus the working tree), the same selection
+# as tools/pre_review.sh. BASE defaults to the merge-base with main, as pre-review does.
+format: BASE ?= $(shell git merge-base HEAD main 2>/dev/null)
+format: ## Reformat the changed Ada sources, the pre-review FORMAT selection (BASE=<ref>; format-all: every source)
+	GNATFORMAT="$(GNATFORMAT)" tools/format_code.sh --base "$(BASE)"
+
+format-all: ## Reformat every Ada source of the repository (tools/format_code.sh --all)
+	GNATFORMAT="$(GNATFORMAT)" tools/format_code.sh --all
+
+test-format-selection: ## Self-test of the format selection shared with pre-review (fixture repository, stub gnatformat)
+	bash tools/test_format_selection.sh
 
 # ----------------------------------------------------------------------------
 ##@ Requirements and traceability (engine/requirements)

@@ -845,8 +845,9 @@ jobs:
         run: |
           tools/ci/ci_tools.sh install gnatformat
           echo "$GITHUB_WORKSPACE/.ci-tools/bin" >> "$GITHUB_PATH"
+      # The whole tree (format-all), not the change selection of gmake format: a drift check.
       - name: Format (must be a no-op)
-        run: make format && git diff --exit-code
+        run: make format-all && git diff --exit-code
       - name: Save the CI tool prefix (gnatformat and its closure)
         uses: ./.github/actions/cache-build
         with:
