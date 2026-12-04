@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Aclida.CLI.Env_Oversized_Tests - Unit Tests for oversized environment values
+--  Aclida.CLI.Environment.Oversized_Tests - Unit Tests for oversized environment values
 --
 --  Copyright (c) 2026 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
@@ -19,8 +19,8 @@
 
 with AUnit.Test_Suites;
 
-package Aclida.CLI.Env_Oversized_Tests is
+package Aclida.CLI.Environment.Oversized_Tests is
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 
-end Aclida.CLI.Env_Oversized_Tests;
+end Aclida.CLI.Environment.Oversized_Tests;
