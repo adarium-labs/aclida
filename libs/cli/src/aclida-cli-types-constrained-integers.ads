@@ -48,6 +48,7 @@
 --  @see Aclida.CLI.Arguments for polymorphic argument types
 
 with Ada.Assertions;
+with Aclida.UTF_8.Substitution;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
@@ -1118,5 +1119,93 @@ private
       Value   : String_Type;
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result);
+
+   --  Stores a typed value with its text and raw octets in the argument's stored values (the raw copy of
+   --  ADR-0045 section 4). Text is the stored text; Raw the raw octets (its UTF-8 for a value that is not from the
+   --  ingress). Same contract as Add_Value_From_Ingress.
+   procedure Store_Typed
+     (Arg     : in out Integer_Argument;
+      Parsed  : T;
+      Text    : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       (if To_UTF_8 (Text)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+        then
+          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)));
+
+   procedure Store_Typed
+     (Arg     : in out Integer_Option;
+      Parsed  : T;
+      Text    : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       (if To_UTF_8 (Text)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+        then
+          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)));
+
+   procedure Store_Typed
+     (Arg     : in out Integer_Environment_Variable;
+      Parsed  : T;
+      Text    : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       (if To_UTF_8 (Text)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+        then
+          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)));
+
+   --  The ingress of each kind: parses Value, then stores it with its raw octets Raw.
+   procedure Add_Raw
+     (Arg     : in out Integer_Argument;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+        then
+          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)));
+
+   procedure Add_Raw
+     (Arg     : in out Integer_Option;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+        then
+          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)));
+
+   procedure Add_Raw
+     (Arg     : in out Integer_Environment_Variable;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+        then
+          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)));
 
 end Aclida.CLI.Types.Constrained.Integers;

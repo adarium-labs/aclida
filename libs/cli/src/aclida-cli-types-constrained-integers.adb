@@ -504,6 +504,118 @@ is
       return Value_Vectors.Element (Values, Index);
    end Get_Value_At;
 
+   --  Stores a typed value: the argument's text and raw copy, then the typed value and its raw octets.
+   procedure Store_Typed
+     (Arg     : in out Integer_Argument;
+      Parsed  : T;
+      Text    : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
+      end if;
+   end Store_Typed;
+
+   procedure Store_Typed
+     (Arg     : in out Integer_Option;
+      Parsed  : T;
+      Text    : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
+      end if;
+   end Store_Typed;
+
+   procedure Store_Typed
+     (Arg     : in out Integer_Environment_Variable;
+      Parsed  : T;
+      Text    : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Environment_Variable (Arg), Text, Raw, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
+      end if;
+   end Store_Typed;
+
+   function Invalid_Integer_Message (Value : String_Type) return String_Type;
+
+   --  The ingress of each kind: parses Value (within Limit), then stores it with its raw octets Raw.
+   procedure Add_Raw
+     (Arg     : in out Integer_Argument;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+      Parsed_Value : T;
+      Parsed_Ok    : Boolean;
+   begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         return;
+      end if;
+      Try_Value (Value, Parsed_Value, Parsed_Ok);
+      if not Parsed_Ok then
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
+         return;
+      end if;
+      Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
+   end Add_Raw;
+
+   procedure Add_Raw
+     (Arg     : in out Integer_Option;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+      Parsed_Value : T;
+      Parsed_Ok    : Boolean;
+   begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         return;
+      end if;
+      Try_Value (Value, Parsed_Value, Parsed_Ok);
+      if not Parsed_Ok then
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
+         return;
+      end if;
+      Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
+   end Add_Raw;
+
+   procedure Add_Raw
+     (Arg     : in out Integer_Environment_Variable;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+      Parsed_Value : T;
+      Parsed_Ok    : Boolean;
+   begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         return;
+      end if;
+      Try_Value (Value, Parsed_Value, Parsed_Ok);
+      if not Parsed_Ok then
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
+         return;
+      end if;
+      Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
+   end Add_Raw;
+
    --  The raw octets of the typed values of Arg (empty for an argument of another kind).
    function Raws_Of (Arg : Argument_Access) return Raw_Strings.Vector is
    begin
@@ -539,10 +651,7 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      if Validation_Results.Is_Ok (Outcome) and then not Raw_Strings.Is_Empty (Arg.Raws) then
-         Raw_Strings.Replace_Element (Arg.Raws, Positive (Raw_Strings.Length (Arg.Raws)), Raw);
-      end if;
+      Add_Raw (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_Ingress;
 
    overriding
@@ -550,10 +659,7 @@ is
      (Arg : in out Integer_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
    begin
-      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      if Validation_Results.Is_Ok (Outcome) and then not Raw_Strings.Is_Empty (Arg.Raws) then
-         Raw_Strings.Replace_Element (Arg.Raws, Positive (Raw_Strings.Length (Arg.Raws)), Raw);
-      end if;
+      Add_Raw (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_Ingress;
 
    overriding
@@ -563,10 +669,7 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      if Validation_Results.Is_Ok (Outcome) and then not Raw_Strings.Is_Empty (Arg.Raws) then
-         Raw_Strings.Replace_Element (Arg.Raws, Positive (Raw_Strings.Length (Arg.Raws)), Raw);
-      end if;
+      Add_Raw (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_Ingress;
 
    ---------------------------------------------------------------------------
@@ -798,9 +901,7 @@ is
          return;
       end if;
 
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
-      Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
-      Raw_Strings.Append (Arg.Raws, "");
+      Store_Typed (Arg, Parsed_Value, Numeric.Image (Parsed_Value), To_UTF_8 (Numeric.Image (Parsed_Value)), Outcome);
    end Add_Value_From_String;
 
    overriding
@@ -885,9 +986,7 @@ is
          return;
       end if;
 
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
-      Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
-      Raw_Strings.Append (Arg.Raws, "");
+      Store_Typed (Arg, Parsed_Value, Numeric.Image (Parsed_Value), To_UTF_8 (Numeric.Image (Parsed_Value)), Outcome);
    end Add_Value_From_String;
 
    overriding
@@ -1213,14 +1312,14 @@ is
          return;
       end if;
 
-      Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
-      Raw_Strings.Append (Arg.Raws, "");
+      Store_Typed (Arg, Parsed_Value, Numeric.Image (Parsed_Value), To_UTF_8 (Numeric.Image (Parsed_Value)), Outcome);
       Outcome := Aclida.CLI.Types.Validation_Success;
    end Add_Value_From_String;
 
    overriding
    procedure Reset (Arg : in out Integer_Environment_Variable) is
    begin
+      Aclida.CLI.Arguments.Reset (Aclida.CLI.Arguments.Environment_Variable (Arg));
       Arg.Typed_Values := Value_Vectors.Empty_Vector;
       Arg.Raws := Raw_Strings.Empty_Vector;
    --  Default_Values are declaration data: a per-run reset keeps them (KI-009)

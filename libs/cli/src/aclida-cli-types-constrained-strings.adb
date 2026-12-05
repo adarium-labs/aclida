@@ -1460,7 +1460,7 @@ is
             Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
             return;
          end if;
-         Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
+         Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Value, Raw, Outcome);
          --  Store typed value (for strings, typed = raw): the substituted text, and the native octets.
          Aclida.CLI.Stored_String_Vectors.Append_Ingress
            (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values),
@@ -1555,7 +1555,7 @@ is
             Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
             return;
          end if;
-         Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
+         Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Value, Raw, Outcome);
          --  Store typed value (for strings, typed = raw): the substituted text, and the native octets.
          Aclida.CLI.Stored_String_Vectors.Append_Ingress
            (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values),
@@ -2690,18 +2690,38 @@ is
             Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
             return;
          end if;
-         --  Store typed value (for strings, typed = raw): the substituted text.
-         Aclida.CLI.Stored_String_Vectors.Append_Ingress
-           (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values),
-            Aclida.UTF_8.Substitution.To_Well_Formed (Text),
-            Text);
-         Outcome := Aclida.CLI.Types.Validation_Success;
+         Add_Value_From_Ingress (Arg, Value, Text, Outcome);
       end;
    end Add_Value_From_String;
 
    overriding
+   procedure Add_Value_From_Ingress
+     (Arg     : in out String_Environment_Variable;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      declare
+         Text : constant String := To_UTF_8 (Value);
+      begin
+         if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
+            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
+            return;
+         end if;
+         Aclida.CLI.Arguments.Add_Value_From_Ingress
+           (Aclida.CLI.Arguments.Environment_Variable (Arg), Value, Raw, Outcome);
+         --  Store typed value (for strings, typed = raw): the substituted text, and the native octets.
+         Aclida.CLI.Stored_String_Vectors.Append_Ingress
+           (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values),
+            Aclida.UTF_8.Substitution.To_Well_Formed (Text),
+            Raw);
+      end;
+   end Add_Value_From_Ingress;
+
+   overriding
    procedure Reset (Arg : in out String_Environment_Variable) is
    begin
+      Aclida.CLI.Arguments.Reset (Aclida.CLI.Arguments.Environment_Variable (Arg));
       Arg.Typed_Values := Value_Vectors.Empty_Vector;
    --  Default_Values are declaration data: a per-run reset keeps them (KI-009)
    end Reset;

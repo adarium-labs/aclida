@@ -16,6 +16,7 @@ with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with Aclida.CLI.Ingress;
+with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Stored_String_Vectors;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Types.Numeric_Conversions;
@@ -711,11 +712,65 @@ is
       Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
 
-   procedure Add_Value_From_String
+   --  Stores a typed value: the text and raw copy of the argument, then the typed value and its raw octets.
+   procedure Store_Typed
+     (Arg     : in out Fixed_Argument;
+      Parsed  : T;
+      Text    : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
+      end if;
+   end Store_Typed;
+
+   procedure Store_Typed
+     (Arg     : in out Fixed_Option;
+      Parsed  : T;
+      Text    : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
+      end if;
+   end Store_Typed;
+
+   procedure Store_Typed
+     (Arg     : in out Fixed_Point_Environment_Variable;
+      Parsed  : T;
+      Text    : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Environment_Variable (Arg), Text, Raw, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
+      end if;
+   end Store_Typed;
+
+   --  The value of an argument of Arg's kind, parsed within Limit; Raw is the raw octets the ingress received, and
+   --  an empty Raw is a value that is not from the ingress (its text and raw copy are the text Get_Value renders).
+   procedure Add_Raw
      (Arg     : in out Fixed_Argument;
       Value   : String_Type;
+      Raw     : String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       Raw'Length = 0
+       or else (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+                then
+                  Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+                  and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                           = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)))
    is
       Conv_Result : Fixed_Conv.Fixed_Results.Result;
    begin
@@ -724,15 +779,33 @@ is
          return;
       end if;
       Conv_Result := Fixed_Conv.To_Fixed (Seam.To_UTF_8_Text (Value));
-      --  A rejected value leaves Arg unchanged (ADR-0041): convert before storing
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Fixed_Message (Value));
          return;
       end if;
 
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
-      Value_Vectors.Append (Arg.Typed_Values, Fixed_Conv.Fixed_Results.Get_Value (Conv_Result));
-      Raw_Strings.Append (Arg.Raws, "");
+      declare
+         Parsed : constant T := Fixed_Conv.Fixed_Results.Get_Value (Conv_Result);
+      begin
+         if Raw'Length = 0 then
+            declare
+               Image_Text : constant String_Type := Numeric.Image (Parsed);
+            begin
+               Store_Typed (Arg, Parsed, Image_Text, To_UTF_8 (Image_Text), Outcome);
+            end;
+         else
+            Store_Typed (Arg, Parsed, Value, Raw, Outcome);
+         end if;
+      end;
+   end Add_Raw;
+
+   procedure Add_Value_From_String
+     (Arg     : in out Fixed_Argument;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      Add_Raw (Arg, Value, "", Limit, Outcome);
    end Add_Value_From_String;
 
    overriding
@@ -796,8 +869,20 @@ is
       Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
 
-   procedure Add_Value_From_String
-     (Arg : in out Fixed_Option; Value : String_Type; Limit : Natural; Outcome : out Aclida.CLI.Types.Validation_Result)
+   procedure Add_Raw
+     (Arg     : in out Fixed_Option;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       Raw'Length = 0
+       or else (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+                then
+                  Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+                  and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                           = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)))
    is
       Conv_Result : Fixed_Conv.Fixed_Results.Result;
    begin
@@ -806,15 +891,31 @@ is
          return;
       end if;
       Conv_Result := Fixed_Conv.To_Fixed (Seam.To_UTF_8_Text (Value));
-      --  A rejected value leaves Arg unchanged (ADR-0041): convert before storing
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Fixed_Message (Value));
          return;
       end if;
 
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
-      Value_Vectors.Append (Arg.Typed_Values, Fixed_Conv.Fixed_Results.Get_Value (Conv_Result));
-      Raw_Strings.Append (Arg.Raws, "");
+      declare
+         Parsed : constant T := Fixed_Conv.Fixed_Results.Get_Value (Conv_Result);
+      begin
+         if Raw'Length = 0 then
+            declare
+               Image_Text : constant String_Type := Numeric.Image (Parsed);
+            begin
+               Store_Typed (Arg, Parsed, Image_Text, To_UTF_8 (Image_Text), Outcome);
+            end;
+         else
+            Store_Typed (Arg, Parsed, Value, Raw, Outcome);
+         end if;
+      end;
+   end Add_Raw;
+
+   procedure Add_Value_From_String
+     (Arg : in out Fixed_Option; Value : String_Type; Limit : Natural; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+   begin
+      Add_Raw (Arg, Value, "", Limit, Outcome);
    end Add_Value_From_String;
 
    overriding
@@ -1120,11 +1221,20 @@ is
       Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
 
-   procedure Add_Value_From_String
+   procedure Add_Raw
      (Arg     : in out Fixed_Point_Environment_Variable;
       Value   : String_Type;
+      Raw     : String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       Raw'Length = 0
+       or else (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+                then
+                  Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+                  and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                           = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)))
    is
       Conv_Result : Fixed_Conv.Fixed_Results.Result;
    begin
@@ -1138,14 +1248,34 @@ is
          return;
       end if;
 
-      Value_Vectors.Append (Arg.Typed_Values, Fixed_Conv.Fixed_Results.Get_Value (Conv_Result));
-      Raw_Strings.Append (Arg.Raws, "");
-      Outcome := Aclida.CLI.Types.Validation_Success;
+      declare
+         Parsed : constant T := Fixed_Conv.Fixed_Results.Get_Value (Conv_Result);
+      begin
+         if Raw'Length = 0 then
+            declare
+               Image_Text : constant String_Type := Numeric.Image (Parsed);
+            begin
+               Store_Typed (Arg, Parsed, Image_Text, To_UTF_8 (Image_Text), Outcome);
+            end;
+         else
+            Store_Typed (Arg, Parsed, Value, Raw, Outcome);
+         end if;
+      end;
+   end Add_Raw;
+
+   procedure Add_Value_From_String
+     (Arg     : in out Fixed_Point_Environment_Variable;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      Add_Raw (Arg, Value, "", Limit, Outcome);
    end Add_Value_From_String;
 
    overriding
    procedure Reset (Arg : in out Fixed_Point_Environment_Variable) is
    begin
+      Aclida.CLI.Arguments.Reset (Aclida.CLI.Arguments.Environment_Variable (Arg));
       Arg.Typed_Values := Value_Vectors.Empty_Vector;
       Arg.Raws := Raw_Strings.Empty_Vector;
    --  Default_Values are declaration data: a per-run reset keeps them (KI-009)
@@ -1472,20 +1602,14 @@ is
      (Arg : in out Fixed_Argument; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
    begin
-      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      if Validation_Results.Is_Ok (Outcome) and then not Raw_Strings.Is_Empty (Arg.Raws) then
-         Raw_Strings.Replace_Element (Arg.Raws, Positive (Raw_Strings.Length (Arg.Raws)), Raw);
-      end if;
+      Add_Raw (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_Ingress;
 
    overriding
    procedure Add_Value_From_Ingress
      (Arg : in out Fixed_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      if Validation_Results.Is_Ok (Outcome) and then not Raw_Strings.Is_Empty (Arg.Raws) then
-         Raw_Strings.Replace_Element (Arg.Raws, Positive (Raw_Strings.Length (Arg.Raws)), Raw);
-      end if;
+      Add_Raw (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_Ingress;
 
    overriding
@@ -1495,10 +1619,7 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      if Validation_Results.Is_Ok (Outcome) and then not Raw_Strings.Is_Empty (Arg.Raws) then
-         Raw_Strings.Replace_Element (Arg.Raws, Positive (Raw_Strings.Length (Arg.Raws)), Raw);
-      end if;
+      Add_Raw (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_Ingress;
 
 end Aclida.CLI.Types.Constrained.Fixed_Point;

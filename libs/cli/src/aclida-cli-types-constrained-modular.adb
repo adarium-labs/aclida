@@ -14,6 +14,7 @@
 with Ada.Containers;
 with Ada.Exceptions;
 with Aclida.CLI.Ingress;
+with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Stored_String_Vectors;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Types.Numeric_Conversions;
@@ -660,16 +661,69 @@ is
       Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
 
-   procedure Add_Value_From_String
+   --  Stores a typed value: the text and raw copy of the argument, then the typed value and its raw octets.
+   procedure Store_Typed
+     (Arg     : in out Modular_Argument;
+      Parsed  : T;
+      Text    : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
+      end if;
+   end Store_Typed;
+
+   procedure Store_Typed
+     (Arg     : in out Modular_Option;
+      Parsed  : T;
+      Text    : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
+      end if;
+   end Store_Typed;
+
+   procedure Store_Typed
+     (Arg     : in out Modular_Environment_Variable;
+      Parsed  : T;
+      Text    : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Environment_Variable (Arg), Text, Raw, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
+      end if;
+   end Store_Typed;
+
+   --  The value of an argument of each kind, parsed within Limit. Raw is the raw octets the ingress received;
+   --  an empty Raw is a value that is not from the ingress: its text and raw copy are the text Get_Value renders.
+   procedure Add_Raw
      (Arg     : in out Modular_Argument;
       Value   : String_Type;
+      Raw     : String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       Raw'Length = 0
+       or else (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+                then
+                  Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+                  and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                           = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)))
    is
       Parsed_Value : T;
       Parsed_Ok    : Boolean;
    begin
-      --  A rejected value leaves Arg unchanged (ADR-0041): parse before storing
       if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
          return;
@@ -679,10 +733,24 @@ is
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
          return;
       end if;
+      if Raw'Length = 0 then
+         declare
+            Image_Text : constant String_Type := Numeric.Image (Parsed_Value);
+         begin
+            Store_Typed (Arg, Parsed_Value, Image_Text, To_UTF_8 (Image_Text), Outcome);
+         end;
+      else
+         Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
+      end if;
+   end Add_Raw;
 
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
-      Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
-      Raw_Strings.Append (Arg.Raws, "");
+   procedure Add_Value_From_String
+     (Arg     : in out Modular_Argument;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      Add_Raw (Arg, Value, "", Limit, Outcome);
    end Add_Value_From_String;
 
    overriding
@@ -747,16 +815,24 @@ is
       Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
 
-   procedure Add_Value_From_String
+   procedure Add_Raw
      (Arg     : in out Modular_Option;
       Value   : String_Type;
+      Raw     : String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       Raw'Length = 0
+       or else (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+                then
+                  Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+                  and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                           = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)))
    is
       Parsed_Value : T;
       Parsed_Ok    : Boolean;
    begin
-      --  A rejected value leaves Arg unchanged (ADR-0041): parse before storing
       if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
          return;
@@ -766,10 +842,24 @@ is
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
          return;
       end if;
+      if Raw'Length = 0 then
+         declare
+            Image_Text : constant String_Type := Numeric.Image (Parsed_Value);
+         begin
+            Store_Typed (Arg, Parsed_Value, Image_Text, To_UTF_8 (Image_Text), Outcome);
+         end;
+      else
+         Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
+      end if;
+   end Add_Raw;
 
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
-      Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
-      Raw_Strings.Append (Arg.Raws, "");
+   procedure Add_Value_From_String
+     (Arg     : in out Modular_Option;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      Add_Raw (Arg, Value, "", Limit, Outcome);
    end Add_Value_From_String;
 
    overriding
@@ -1075,11 +1165,20 @@ is
       Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
 
-   procedure Add_Value_From_String
+   procedure Add_Raw
      (Arg     : in out Modular_Environment_Variable;
       Value   : String_Type;
+      Raw     : String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       Raw'Length = 0
+       or else (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+                then
+                  Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+                  and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                           = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)))
    is
       Parsed_Value : T;
       Parsed_Ok    : Boolean;
@@ -1093,15 +1192,30 @@ is
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
          return;
       end if;
+      if Raw'Length = 0 then
+         declare
+            Image_Text : constant String_Type := Numeric.Image (Parsed_Value);
+         begin
+            Store_Typed (Arg, Parsed_Value, Image_Text, To_UTF_8 (Image_Text), Outcome);
+         end;
+      else
+         Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
+      end if;
+   end Add_Raw;
 
-      Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
-      Raw_Strings.Append (Arg.Raws, "");
-      Outcome := Aclida.CLI.Types.Validation_Success;
+   procedure Add_Value_From_String
+     (Arg     : in out Modular_Environment_Variable;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      Add_Raw (Arg, Value, "", Limit, Outcome);
    end Add_Value_From_String;
 
    overriding
    procedure Reset (Arg : in out Modular_Environment_Variable) is
    begin
+      Aclida.CLI.Arguments.Reset (Aclida.CLI.Arguments.Environment_Variable (Arg));
       Arg.Typed_Values := Value_Vectors.Empty_Vector;
       Arg.Raws := Raw_Strings.Empty_Vector;
    --  Default_Values are declaration data: a per-run reset keeps them (KI-009)
@@ -1447,10 +1561,7 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      if Validation_Results.Is_Ok (Outcome) and then not Raw_Strings.Is_Empty (Arg.Raws) then
-         Raw_Strings.Replace_Element (Arg.Raws, Positive (Raw_Strings.Length (Arg.Raws)), Raw);
-      end if;
+      Add_Raw (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_Ingress;
 
    overriding
@@ -1458,10 +1569,7 @@ is
      (Arg : in out Modular_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
    begin
-      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      if Validation_Results.Is_Ok (Outcome) and then not Raw_Strings.Is_Empty (Arg.Raws) then
-         Raw_Strings.Replace_Element (Arg.Raws, Positive (Raw_Strings.Length (Arg.Raws)), Raw);
-      end if;
+      Add_Raw (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_Ingress;
 
    overriding
@@ -1471,10 +1579,7 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      if Validation_Results.Is_Ok (Outcome) and then not Raw_Strings.Is_Empty (Arg.Raws) then
-         Raw_Strings.Replace_Element (Arg.Raws, Positive (Raw_Strings.Length (Arg.Raws)), Raw);
-      end if;
+      Add_Raw (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_Ingress;
 
 end Aclida.CLI.Types.Constrained.Modular;

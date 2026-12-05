@@ -12,6 +12,7 @@
 
 with Ada.Containers;
 with Aclida.CLI.Stored_String_Vectors;
+with Aclida.UTF_8.Substitution;
 with Ada.Exceptions;
 with SPARK.Containers.Formal.Ordered_Maps;
 with Aclida.CLI.Text_Seam;
@@ -1141,6 +1142,75 @@ is
       return Value_Vectors.Length (Arg.Typed_Values) > 0;
    end Is_Set;
 
+   function Image (Value : T) return String_Type;
+
+   --  Stores a typed value: the argument's text and raw copy, then the typed value and its raw octets.
+   procedure Store_Typed
+     (Arg     : in out Enum_Argument;
+      Parsed  : T;
+      Text    : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       (if To_UTF_8 (Text)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+        then
+          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)))
+   is
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
+      end if;
+   end Store_Typed;
+
+   procedure Store_Typed
+     (Arg     : in out Enum_Option;
+      Parsed  : T;
+      Text    : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       (if To_UTF_8 (Text)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+        then
+          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)))
+   is
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
+      end if;
+   end Store_Typed;
+
+   procedure Store_Typed
+     (Arg     : in out Enumeration_Environment_Variable;
+      Parsed  : T;
+      Text    : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       (if To_UTF_8 (Text)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+        then
+          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)))
+   is
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Environment_Variable (Arg), Text, Raw, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
+      end if;
+   end Store_Typed;
+
    overriding
    procedure Add_Value_From_String
      (Arg : in out Enum_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
@@ -1152,10 +1222,11 @@ is
          Outcome := Aclida.CLI.Types.Validation_Failure (Format_Invalid_Value_Error (Value));
          return;
       end if;
-
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
-      Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
-      Raw_Strings.Append (Arg.Raws, "");
+      declare
+         Image_Text : constant String_Type := Image (Parsed_Value);
+      begin
+         Store_Typed (Arg, Parsed_Value, Image_Text, To_UTF_8 (Image_Text), Outcome);
+      end;
    end Add_Value_From_String;
 
    overriding
@@ -1232,15 +1303,15 @@ is
    is
       Parsed_Value : T;
    begin
-      --  A rejected value leaves Arg unchanged (ADR-0041): parse before storing
       if not Parse_Enum_Value (Value, Parsed_Value) then
          Outcome := Aclida.CLI.Types.Validation_Failure (Format_Invalid_Value_Error (Value));
          return;
       end if;
-
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
-      Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
-      Raw_Strings.Append (Arg.Raws, "");
+      declare
+         Image_Text : constant String_Type := Image (Parsed_Value);
+      begin
+         Store_Typed (Arg, Parsed_Value, Image_Text, To_UTF_8 (Image_Text), Outcome);
+      end;
    end Add_Value_From_String;
 
    overriding
@@ -1522,10 +1593,11 @@ is
          Outcome := Aclida.CLI.Types.Validation_Failure (Format_Invalid_Value_Error (Value));
          return;
       end if;
-
-      Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
-      Raw_Strings.Append (Arg.Raws, "");
-      Outcome := Aclida.CLI.Types.Validation_Success;
+      declare
+         Image_Text : constant String_Type := Image (Parsed_Value);
+      begin
+         Store_Typed (Arg, Parsed_Value, Image_Text, To_UTF_8 (Image_Text), Outcome);
+      end;
    end Add_Value_From_String;
 
    overriding
@@ -1915,23 +1987,26 @@ is
    procedure Add_Value_From_Ingress
      (Arg : in out Enum_Argument; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
+      Parsed_Value : T;
    begin
-      --  Dispatching: a derived argument (the typed Boolean forms) keeps its own parsing and aliases.
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Abstract_Argument'Class (Arg), Value, Outcome);
-      if Validation_Results.Is_Ok (Outcome) and then not Raw_Strings.Is_Empty (Arg.Raws) then
-         Raw_Strings.Replace_Element (Arg.Raws, Positive (Raw_Strings.Length (Arg.Raws)), Raw);
+      if not Parse_Enum_Value (Value, Parsed_Value) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (Format_Invalid_Value_Error (Value));
+         return;
       end if;
+      Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
    end Add_Value_From_Ingress;
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Enum_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Arg : in out Enum_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+      Parsed_Value : T;
    begin
-      --  Dispatching: a derived argument (the typed Boolean forms) keeps its own parsing and aliases.
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Abstract_Argument'Class (Arg), Value, Outcome);
-      if Validation_Results.Is_Ok (Outcome) and then not Raw_Strings.Is_Empty (Arg.Raws) then
-         Raw_Strings.Replace_Element (Arg.Raws, Positive (Raw_Strings.Length (Arg.Raws)), Raw);
+      if not Parse_Enum_Value (Value, Parsed_Value) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (Format_Invalid_Value_Error (Value));
+         return;
       end if;
+      Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
    end Add_Value_From_Ingress;
 
    overriding
@@ -1939,13 +2014,15 @@ is
      (Arg     : in out Enumeration_Environment_Variable;
       Value   : String_Type;
       Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result) is
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+      Parsed_Value : T;
    begin
-      --  Dispatching: a derived argument (the typed Boolean forms) keeps its own parsing and aliases.
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Abstract_Argument'Class (Arg), Value, Outcome);
-      if Validation_Results.Is_Ok (Outcome) and then not Raw_Strings.Is_Empty (Arg.Raws) then
-         Raw_Strings.Replace_Element (Arg.Raws, Positive (Raw_Strings.Length (Arg.Raws)), Raw);
+      if not Parse_Enum_Value (Value, Parsed_Value) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (Format_Invalid_Value_Error (Value));
+         return;
       end if;
+      Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
    end Add_Value_From_Ingress;
 
 end Aclida.CLI.Types.Constrained.Enumerations;

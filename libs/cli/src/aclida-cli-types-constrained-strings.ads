@@ -1484,6 +1484,13 @@ private
      (Arg : in out String_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
+   procedure Add_Value_From_Ingress
+     (Arg     : in out String_Environment_Variable;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
+
+   overriding
    procedure Reset (Arg : in out String_Environment_Variable);
 
    overriding

@@ -56,6 +56,13 @@ is
      (Arg : in out Boolean_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
+   procedure Add_Value_From_Ingress
+     (Arg     : in out Boolean_Argument;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
+
+   overriding
    function Get_Allowed_Values_Description (Arg : Boolean_Argument) return String_Type;
 
    overriding
@@ -73,6 +80,10 @@ is
    overriding
    procedure Add_Value_From_String
      (Arg : in out Boolean_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
+
+   overriding
+   procedure Add_Value_From_Ingress
+     (Arg : in out Boolean_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    function Get_Allowed_Values_Description (Arg : Boolean_Option) return String_Type;
@@ -260,11 +271,40 @@ is
              (Invalid_Message (Value, Forms (Arg.Toggles, Quoted => True, With_Aliases => True)));
          return;
       end if;
-
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
-      Value_Vectors.Append (Arg.Typed_Values, Parsed);
-      Raw_Strings.Append (Arg.Raws, "");
+      --  The value's text is the canonical form of the parsed value; its raw copy is that text.
+      declare
+         Text : constant String_Type := To_String_Type (T'Image (Parsed));
+      begin
+         Aclida.CLI.Arguments.Add_Value_From_Ingress
+           (Aclida.CLI.Arguments.Argument (Arg), Text, To_UTF_8 (Text), Outcome);
+         if Validation_Results.Is_Ok (Outcome) then
+            Value_Vectors.Append (Arg.Typed_Values, Parsed);
+            Raw_Strings.Append (Arg.Raws, To_UTF_8 (Text));
+         end if;
+      end;
    end Add_Value_From_String;
+
+   overriding
+   procedure Add_Value_From_Ingress
+     (Arg     : in out Boolean_Argument;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+      Parsed : T;
+   begin
+      if not Parse_Form (Value, Arg.Toggles, Parsed) then
+         Outcome :=
+           Aclida.CLI.Types.Validation_Failure
+             (Invalid_Message (Value, Forms (Arg.Toggles, Quoted => True, With_Aliases => True)));
+         return;
+      end if;
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Value, Raw, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
+      end if;
+   end Add_Value_From_Ingress;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Boolean_Argument) return String_Type is
@@ -317,11 +357,36 @@ is
              (Invalid_Message (Value, Forms (Arg.Toggles, Quoted => True, With_Aliases => True)));
          return;
       end if;
-
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
-      Value_Vectors.Append (Arg.Typed_Values, Parsed);
-      Raw_Strings.Append (Arg.Raws, "");
+      declare
+         Text : constant String_Type := To_String_Type (T'Image (Parsed));
+      begin
+         Aclida.CLI.Arguments.Add_Value_From_Ingress
+           (Aclida.CLI.Arguments.Argument (Arg), Text, To_UTF_8 (Text), Outcome);
+         if Validation_Results.Is_Ok (Outcome) then
+            Value_Vectors.Append (Arg.Typed_Values, Parsed);
+            Raw_Strings.Append (Arg.Raws, To_UTF_8 (Text));
+         end if;
+      end;
    end Add_Value_From_String;
+
+   overriding
+   procedure Add_Value_From_Ingress
+     (Arg : in out Boolean_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+      Parsed : T;
+   begin
+      if not Parse_Form (Value, Arg.Toggles, Parsed) then
+         Outcome :=
+           Aclida.CLI.Types.Validation_Failure
+             (Invalid_Message (Value, Forms (Arg.Toggles, Quoted => True, With_Aliases => True)));
+         return;
+      end if;
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Value, Raw, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
+      end if;
+   end Add_Value_From_Ingress;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Boolean_Option) return String_Type is

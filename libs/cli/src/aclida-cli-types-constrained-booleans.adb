@@ -48,6 +48,13 @@ is
    procedure Add_Value_From_String
      (Arg : in out Boolean_Value_Env_Var; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
+   overriding
+   procedure Add_Value_From_Ingress
+     (Arg     : in out Boolean_Value_Env_Var;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
+
    --  Help description: emit canonical "true"/"false" grouped with any enabled
    --  alias forms, e.g. "true/yes/1/on, false/no/0/off" when all three alias
    --  groups are active. Disabled groups are omitted so the displayed values
@@ -170,6 +177,20 @@ is
       Info.On_Off_Form := Arg.On_Off_Enabled;
       return Info;
    end Get_Type_Info;
+
+   --  An alias (1, yes, on, ...) is translated to its canonical form by Add_Value_From_String, which stores the
+   --  canonical text as the raw value too: the received octets are not kept for a translated alias.
+   overriding
+   procedure Add_Value_From_Ingress
+     (Arg     : in out Boolean_Value_Env_Var;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+      pragma Unreferenced (Raw);
+   begin
+      Add_Value_From_String (Arg, Value, Outcome);
+   end Add_Value_From_Ingress;
 
    overriding
    function Get_Type_Info (Var : Boolean_Presence_Environment_Variable) return Aclida.CLI.Arguments.Type_Info is
