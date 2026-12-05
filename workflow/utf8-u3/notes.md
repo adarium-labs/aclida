@@ -249,3 +249,11 @@
 - Pièges session 3 : gate Haiku « vert » faux (build des tests cassé) → exiger total des tests ; écrire dans workflow/
   pendant qu'un codeur tourne fait échouer son pre-review (arbre sale) → écrire seulement entre deux codeurs ;
   relecteurs E trouvent un nouveau bord à chaque round → cadre de couverture dans le packet r1.
+
+## Session 4 (2026-12-05)
+- Avis Astra 1ed44844 (high) : représentation privée de `Stored_Value` sans invariant = brut dans un type défini
+  à longueur variable (`Unbounded_String`, essai /tmp/u3-astra-stored : 123 checks, 0 non prouvé, instance
+  Formal.Vectors incluse) ; `Dynamic_Predicate` accepté aussi (117 checks) mais inutile.
+- **O-U3-13** : brut de `Stored_Value` stocké dans un `String_Type` (règle projet : données stockées en String_Type,
+  précédent sous-lot C), repli `Unbounded_String` seulement si String_Type ne prouve pas `Raw (Make (T, R)) = R` /
+  `'First = 1` (justifier) ; pas d'invariant ; API A7 inchangée → pas de question humaine. Codeur C2b neuf.
