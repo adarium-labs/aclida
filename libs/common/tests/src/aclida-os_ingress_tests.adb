@@ -237,7 +237,7 @@ package body Aclida.OS_Ingress_Tests is
    end Check_Environment_Value;
 
    procedure Test_Snapshot_Is_Immutable (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, one read per lookup: the snapshot survives a later change
+      --@covers none: TAG-GAP, one read per lookup: an internal snapshot of the private seam (O-U3-11)
       pragma Unreferenced (T);
       Item : Aclida.OS_Ingress.Environment_Value;
    begin

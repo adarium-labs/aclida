@@ -152,7 +152,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Register_Tests;
 
    procedure Test_Classify_At_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
+      --@covers llr_17_env.36
       pragma Unreferenced (T);
       use Aclida.CLI.Env_Text;
    begin
@@ -186,7 +186,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Text_Of_Present_Value;
 
    procedure Test_Equals_And_Presence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, prerequisites: an oversized value is present and never equal (length rule, Q-U3-E1)
+      --@covers llr_17_env.36
       pragma Unreferenced (T);
    begin
       Set_All;
@@ -202,7 +202,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Equals_And_Presence;
 
    procedure Test_Candidates_Skip_Oversized (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, the locale candidates: an oversized one is skipped (length rule, Q-U3-E1)
+      --@covers llr_17_env.36
       pragma Unreferenced (T);
       use Aclida.CLI.Env_Text;
    begin
@@ -218,7 +218,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Candidates_Skip_Oversized;
 
    procedure Test_Source_At_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
+      --@covers llr_17_env.36
       pragma Unreferenced (T);
       use Aclida.CLI.Env_Text;
    begin
@@ -232,7 +232,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Source_At_Limit;
 
    procedure Test_Binding_Decision (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, a value binding rejects an oversized value; presence counts it (length rule, Q-U3-E1)
+      --@covers llr_17_env.36
       pragma Unreferenced (T);
       use Aclida.CLI.Env_Text;
       use Aclida.CLI.Env_Decisions;
@@ -262,7 +262,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Binding_Decision;
 
    procedure Test_Completion_Cursor (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, ACLIDA_COMP_CWORD: an oversized value keeps the default cursor (length rule, Q-U3-E1)
+      --@covers llr_17_env.36
       pragma Unreferenced (T);
       use Aclida.CLI.Env_Text;
       use Aclida.CLI.Env_Decisions;
@@ -279,7 +279,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Completion_Cursor;
 
    procedure Test_Shell_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, ACLIDA_COMPLETE_SHELL: an oversized value selects no backend (length rule, Q-U3-E1)
+      --@covers llr_17_env.36
       pragma Unreferenced (T);
       use Aclida.CLI.Env_Text;
       use Aclida.CLI.Env_Decisions;
@@ -290,7 +290,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Shell_Name;
 
    procedure Test_Oversized_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, an oversized rejection: one usage error, the ingress line (length rule, Q-U3-E1)
+      --@covers llr_17_env.36
       pragma Unreferenced (T);
       use type Aclida.CLI.Diagnostics.Severity_Level;
       D : constant Aclida.CLI.Diagnostics.Diagnostic :=
@@ -312,7 +312,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Oversized_Diagnostic;
 
    procedure Test_Reader_At_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
+      --@covers llr_17_env.36
       pragma Unreferenced (T);
    begin
       Set_All;
@@ -326,7 +326,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Reader_At_Limit;
 
    procedure Test_Oversized_Binding_Stops_The_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, an oversized bound value: a usage rejection, no default, no handler (length rule, Q-U3-E1)
+      --@covers llr_17_env.36
       pragma Unreferenced (T);
       use type Aclida.CLI.Commands.Root_Command.Exit_Code;
       use type Aclida.CLI.Value_Source.Value_Source;
@@ -399,7 +399,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    --  Precedent: a help request does not hide a binding error; the output is written, then the
    --  diagnostics, and the first failure's code decides (Builtin_Request_Exit, root_command.adb:7062).
    procedure Test_Oversized_With_Help_One_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, a help request does not hide the oversized rejection, written once (length rule, Q-U3-E1)
+      --@covers none: TAG-GAP, a help or version request with an oversized value: the interaction is not stated by llr_17_env.36 (O-U3-11)
       pragma Unreferenced (T);
       use type Aclida.CLI.Commands.Root_Command.Exit_Code;
       Out_Text : String_Types.String_Type;
@@ -415,7 +415,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Oversized_With_Help_One_Diagnostic;
 
    procedure Test_Oversized_With_Version_One_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, a version request does not hide the oversized rejection (length rule, Q-U3-E1)
+      --@covers none: TAG-GAP, a help or version request with an oversized value: the interaction is not stated by llr_17_env.36 (O-U3-11)
       pragma Unreferenced (T);
       use type Aclida.CLI.Commands.Root_Command.Exit_Code;
       Out_Text : String_Types.String_Type;

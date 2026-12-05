@@ -568,7 +568,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  An ill-formed value is replaced, not rejected: each maximal ill-formed subpart becomes U+FFFD (A-T2-5).
    procedure Test_Ill_Formed_Value_Is_Replaced (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, seam replacement of an ill-formed value, not the argv path
+      --@covers none: TAG-GAP, seam replacement outside the argv path (O-U3-11)
       pragma Unreferenced (T);
       --  "caf" followed by a lone lead octet E9: a maximal ill-formed subpart of one octet.
       Bad      : constant String := "caf" & Character'Val (16#E9#);

@@ -137,7 +137,7 @@ package body Aclida_Env_Raw_Tests is
    --  A leading empty field, a field of U+FFFD at the start and a trailing ill-formed field,
    --  bound to a positional (standalone) argument.
    procedure Test_Argument_Multi_Leading_And_Trailing (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, env ':' split on a positional: raw per field
+      --@covers llr_17_env.38
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Occ.New_App;
       Handle : constant Args.Argument_Access :=
@@ -179,7 +179,7 @@ package body Aclida_Env_Raw_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Argv_Wins_Over_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, argv value wins over env; the raw value is the argv octets
+      --@covers llr_17_env.39
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);

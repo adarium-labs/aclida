@@ -442,7 +442,7 @@ package body Aclida_Argv_Ingress_Tests is
    --  The explicit path rejects an oversized argument as the process path does: the real
    --  rejection, end to end through Run, with a limit of 9 octets (A-U2-5).
    procedure Test_Oversized_Rejected_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
+      --@covers llr_8_parse.61
       pragma Unreferenced (T);
       Message  : constant String := "argument value exceeds the length limit" & ASCII.LF;
       App      : constant Root.Root_Command_Access := Occ.New_App;
@@ -465,7 +465,7 @@ package body Aclida_Argv_Ingress_Tests is
 
    --  An argument of exactly the limit is accepted.
    procedure Test_At_Limit_Accepted_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
+      --@covers llr_8_parse.61
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Handle   : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name"));

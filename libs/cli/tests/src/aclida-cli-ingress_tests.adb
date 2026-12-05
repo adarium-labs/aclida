@@ -72,7 +72,7 @@ package body Aclida.CLI.Ingress_Tests is
    --  The bound of the ingress: a value of Argv_Limit octets is accepted, one octet
    --  more is rejected.
    procedure Test_Boundary_At_Argv_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
+      --@covers llr_8_parse.61
       pragma Unreferenced (T);
       Limit : constant Natural := Same (Ingress.Argv_Limit);
    begin
@@ -83,7 +83,7 @@ package body Aclida.CLI.Ingress_Tests is
    --  The decision Run takes, at a small limit: 10 octets against 9 selects that
    --  argument; 9 octets and an empty list select none.
    procedure Test_First_Oversized_Small_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
+      --@covers llr_8_parse.61
       pragma Unreferenced (T);
       Ten        : constant Ingress.Length_Array := [1 => Same (10)];
       Mixed      : constant Ingress.Length_Array := [Same (3), Same (10), Same (2)];
@@ -104,7 +104,7 @@ package body Aclida.CLI.Ingress_Tests is
    --  computed by the caller: 64 under the sysexits style, the plain usage code
    --  otherwise).
    procedure Test_Reject_Message_And_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
+      --@covers llr_8_parse.61
       pragma Unreferenced (T);
       Ten        : constant Ingress.Length_Array := [1 => Same (10)];
       Sysexits   : constant Aclida.Defaults.Exit_Code := 64;
@@ -129,7 +129,7 @@ package body Aclida.CLI.Ingress_Tests is
    --  The cursor outcome at a small limit: an oversized value is a failure (the
    --  caller keeps the default cursor), a value within the limit parses.
    procedure Test_Cursor_Small_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
+      --@covers llr_8_parse.61
       pragma Unreferenced (T);
       Limit_Nine : constant Natural := Same (9);
    begin
@@ -148,7 +148,7 @@ package body Aclida.CLI.Ingress_Tests is
 
    --  The three cases of a message text, at a limit of 4 octets (no large allocation).
    procedure Test_Message_Text_Three_Cases (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
+      --@covers none: TAG-GAP, message above the conversion limit: no LLR states the message limit (O-U3-11)
       pragma Unreferenced (T);
       package Seam renames Aclida.CLI.Text_Seam;
       Limit_Four  : constant Natural := Same (4);
@@ -172,7 +172,7 @@ package body Aclida.CLI.Ingress_Tests is
 
    --  Make_Error (String_Type) with the production limit: a short message, well formed or not.
    procedure Test_Make_Error_Production_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
+      --@covers none: TAG-GAP, message above the conversion limit: no LLR states the message limit (O-U3-11)
       pragma Unreferenced (T);
       package Seam renames Aclida.CLI.Text_Seam;
       Bad_Byte : constant Character := Character'Val (16#FF#);

@@ -4035,7 +4035,7 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Home_Raw_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, POSIX: HOME and XDG_* build the paths from the exact octets
+      --@covers llr_17_env.37
       pragma Unreferenced (T);
       Saved    : constant Env_Snapshot := Take_Snapshot;
       Raw_Home : constant String := "/h" & Character'Val (16#C3#) & Character'Val (16#28#);
@@ -4072,7 +4072,7 @@ package body Aclida_Completion_Tests is
    end Test_Home_Raw_Octets;
 
    procedure Test_Unset_And_Empty_Home_Agree (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, POSIX: an empty value is unset for the install path
+      --@covers llr_17_env.37
       pragma Unreferenced (T);
       Saved    : constant Env_Snapshot := Take_Snapshot;
       Expected : constant Install.Resolved_Install_Path :=
