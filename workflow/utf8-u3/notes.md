@@ -201,3 +201,51 @@
 - **A7 (humain)** = paquet imbriqué `Option_Values` (voir questions.md). C2b débloqué (A6 + A7).
 - Rapport final, à valider par l'humain : `.40`–`.44` écrivent des comportements livrés en A sans décision humaine
   explicite (locale et détection du shell ignorent une valeur trop longue sans diagnostic).
+
+## HANDOFF 2026-12-05 (session 3 → session 4) — lire d'abord
+- HEAD : commit orchestrateur au-dessus de 10bd23e2 (C2b) ; **fichier non commité laissé par le codeur C2b** :
+  `libs/cli/tests/src/aclida_argv_ingress_tests.adb` (test `Test_Option_Result_Keeps_Octets_From_Argv`, ni compilé ni
+  exécuté) — à reprendre par le prochain codeur C2b (pas par l'orchestrateur).
+- État sous-lots : A, B, C, C2a, D **SHIPS** ; E en correction (3 refus) ; C2b bloqué sur la preuve ; G à faire.
+- **C2b** (codeur Haiku 4d75d6ee, inactif, contexte lourd → préférer un codeur NEUF) : 3c16f383 (A7 + A6 + A1 codés ;
+  build dev/release 0, test 3078/3078, e2e 0) ; `prove-unit command-options` ROUGE : `command-options.ads:191:04: access
+  to incomplete or private type which needs an invariant check is not yet supported` (le codeur a mis dans
+  `Stored_Value` un `Raw_Value : Native_Vectors.Vector` + `Type_Invariant Length = 1`) ; `prove-unit context` sans
+  résultat ; pre-review non lancé. Question du codeur Q-U3-C2b-1 (questions.md:592) : (a) `Stored_Value (<>)`
+  discriminé + conteneur indéfini (change encore `Values`, 2–3 j) ; (b) `Option_Values` en SPARK Off (humain).
+  **Avis orchestrateur session 3 (non tranché, à faire)** : NE PAS remonter tel quel à l'humain : c'est un choix de
+  représentation PRIVÉE. Piste : `Raw` stocké dans un holder défini SPARK sans invariant, comme le brut des arguments
+  au sous-lot C (`aclida-cli-stored_string_vectors.ads` ~:105 `Rebase`, Post `Result = Item and 'First = 1`), ou
+  `String_Type` si capable d'octets arbitraires ; l'essai /tmp/u3-nested (tableau borné, 145 checks prouvés) prouve
+  que la forme sans invariant passe, mais un tableau borné alimenté par l'appelant est interdit (AoRTE). Faire
+  confirmer par Astra (high, lecture seule) en 1 avis, puis codeur neuf (Haiku) : représentation privée, gate complet
+  dont prove-unit command-options ET context (NEW = 0 vs tools/proof_baseline/cli.txt ; avant : 6 non prouvés dans
+  command-options.adb), test argv non commité, pre-review BASE=87fa9090. Exiger la ligne de total des tests.
+  Écart du codeur à juger en revue : `Mirror` local a `Raw : String := ""` par défaut (flags/bare) — vérifier que
+  brut vide ≠ « octets du texte » pour un flag ("true") ; garde `Native_Value` : codeur n'a pas tenté de l'atteindre
+  (raisonnement seulement) → redemander.
+  Déclarations publiques C2b (rapport final) : `Command.Options.Option_Values` (Stored_Value privé, Text, Raw, Make,
+  Equal Global null), `Stored_Value_Vectors`/`Stored_Value_Vector`, type de `Extended_Option.Values`,
+  `Get_Raw_Value`/`_At` (Extended_Option), `Raw` sur `Make_Occurrence` et `Context.Record_Occurrence`,
+  `Context.Get_Raw_Value (Option_Result)` ; champ privé `Raw_Value` d'`Option_Result` + invariant.
+- **E** : r3 Terra baacd2df DO NOT SHIP (P1 : citations `--@covers` de `.41`–`.44` excèdent les tests : `.41` repli
+  premier backend non testé dans Root_Command, `.42` Detect_Locale non testé, `.43` prédicats/absence de diagnostic
+  non testés, `.44` lecture live/erreur Root_Command non testées). Refus E = 3 (1 sur Sonnet ; 1 de plus → Opus 5.5
+  neuf ; puis 2 → parent). Correctif à lancer APRÈS C2b (un seul écrivain) par le codeur Sonnet b1ba8bb0 (inactif,
+  son propre travail) : couverture en 2 couches (tests Env_Text « trop long = vide/absent » + tests aval avec variable
+  vide/absente qui vérifient le comportement final ; ajouter ceux qui manquent) + argument d'équivalence dans la
+  justification de chaque LLR. Poser ce cadre DÈS le packet du relecteur r4 (une valeur > 128 Kio est impossible sous
+  Linux, limite ~700 Mo : l'aval ne se teste qu'avec vide/absent).
+- Ensuite : complément E pour C2b (exigences des miroirs Extended_Option/Option_Result, meta.decision A1/A6/A7) → G
+  (rebase main, runner neuf : `gmake remote-gate REMOTE_ARGS="pc-amd@pc-amd-wsl feat/utf8-u3-ingress-raw closing"`,
+  puis ci-local-fast VPS ; ratchets preuve cli+common NEW=0 et couverture ; rouges connus booleans.adb 20→22,
+  boolean_forms.adb 0→10).
+- Compteurs de refus : A 2, B 0, C 0, C2a 0, C2b 0, D 1, E 3.
+- Décisions : A6 = P, A7 = imbriqué (humain) ; O-U3-9 (D avant C2b), O-U3-10 révisé (garde Native_Value = humain si
+  couverture la signale, 2 options chiffrées), O-U3-11 (LLR `.61`, `.62`, `.36`–`.39`), O-U3-12 (`.43`, `.44`).
+  Prochaines : A8, O-U3-13.
+- Rapport final « contrat public / à valider » : session 2 (ci-dessus) + A6, A7, déclarations C2b ; signoff orphelin
+  `waiver:3.5` (signoffs.yaml:17-19) ; `.40`–`.44` ; garde `Native_Value` ; MASKING corps POSIX.
+- Pièges session 3 : gate Haiku « vert » faux (build des tests cassé) → exiger total des tests ; écrire dans workflow/
+  pendant qu'un codeur tourne fait échouer son pre-review (arbre sale) → écrire seulement entre deux codeurs ;
+  relecteurs E trouvent un nouveau bord à chaque round → cadre de couverture dans le packet r1.
