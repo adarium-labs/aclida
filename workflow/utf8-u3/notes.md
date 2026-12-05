@@ -331,3 +331,40 @@
   ajoutés ; `meta.equivalence` .41–.44 ; limite .42 : cache de Detect_Locale, test sur env de démarrage seulement).
   Revue r4 Terra neuve. Suivant : codeur localisation `-=` (neuf) → sous-lot A10 → complément E (C2b, A8, A10) → G
   (STOP avant, tour éteinte).
+
+## HANDOFF 2026-12-06 (session 4 → session 5) — lire d'abord
+- HEAD : commit orchestrateur au-dessus de 465ffb2a ; arbre propre ; AUCUN agent en vol (f2fd6382 archivé, sans
+  processus résiduel). Tour pc-amd-wsl ÉTEINTE (voir « Consignes parent ») ; VPS dispo pour ci-local-fast.
+- **SYMLINK + alire.lock anystring re-pointés vers anystring-u3-a8** (sections ci-dessus, commandes de restauration).
+  anystring feat/octet-round-trip : cd06b17 + f824ed8, SHIPS r1 94b4ff8b + r2 e6aa817a, NON poussé ;
+  `run_all_backends.sh` à relancer par un runner (r2 n'a pas pu) avant la demande de push (parent → humain).
+- État sous-lots : A, B, C, C2a, C2b, D SHIPS. E : 4 refus → **Opus 5.5 neuf** (2 refus d'Opus → parent).
+  Localisation `-=` : 465ffb2a (codeur Haiku f2fd6382) — à REVOIR. A10 : à faire. Complément E : à faire. G : STOP.
+- **Localisation `-=`** (défaut confirmé par test : avant fix 3084 tests, 1 FAIL `aclida_argv_ingress_tests.adb:571`) :
+  `Assign_Locations` (lexer.adb ~:613) : jeton valeur seul plus court que l'élément → tranche suffixe ; tests `-=`+80 et
+  `-=`+`a`+80 (TAG-GAP localisation). Gate codeur : build dev/release 0, test 3085/3085 (RC non capturé, détachement
+  lean-ctx), e2e 0, prove-unit lexer RC 0 (« all proved », 1er RC perdu ; 2 `unused assignment` lignes 267/469
+  antérieurs, hors baseline — à vérifier), prove-diff non lancé (exige prove complet), pre-review 0.
+  Prochaine action : relecteur Terra neuf r1 (diff 0cf6181f..465ffb2a, règle ADR §4/A1) + runner Haiku neuf pour les RC
+  (`gmake test`, prove-unit lexer ; journal + `RC=`), en parallèle (lecture seule pour le relecteur).
+- **E r4** (Terra 41d7c182, DO NOT SHIP) : P1 LLR `llr_17_env.41`–`.44` (llr_17_env.yaml:860-913) raffinent un parent
+  `hlr_6_cli_env_config.6` (hlr yaml:103) qui ne parle pas de limite d'ingress ; P2 `.42` a deux « shall » (RS.3,
+  W-RS3). Packet Opus : re-parenter vers la HLR qui porte la limite d'ingress (A3, sous-lot A) avec meta.decision ;
+  si aucune → STOP `QUESTION:` (texte HLR + feuille CONOPS proposés) ; scinder `.42` + citations ; gate validate-reqs
+  sans W-RS3, trace-check, build, test (total), pre-review ; règles packets (ci-dessous). Après la revue de la
+  localisation (un seul écrivain).
+- **A10** (option 1, questions.md) : sous-lot dédié, codeur neuf : lemmes `Aclida.OS_Ingress_Decoding` (décoder entre
+  deux frontières `Octets_Before` = tranche du texte décodé), indices de tranche AoRTE, sans Assume/Annotate ;
+  `Native_Value` rend toujours `Candidate`, lignes 169-176 retirées ; API + seuil A3 inchangés ; preuve qui bute →
+  message GNATprove exact, escalade normale ; tests de longueur par limite injectée.
+- **Complément E** : exigences des miroirs C2b (Extended_Option/Option_Result, meta.decision A1/A6/A7/A8), localisation,
+  A10 ; rattacher les tags `TAG-GAP C2b` et `TAG-GAP localisation`.
+- **Règles packets codeurs** : Serena ; jamais run_in_background ni `&` ; commandes longues au premier plan, `timeout`
+  explicite, `flock /tmp/aclida-heavy.lock`, `env -u COLORFGBG` ; si lean-ctx détache : attendre et relever `RC=` dans
+  un journal (deux codeurs ont perdu leurs RC) ; aucune grosse allocation (limite injectée) ; ligne de total exigée.
+- Compteurs de refus : A 2, B 0, C 0, C2a 0, C2b 0 (r1 procédural non compté), D 1, E 4, anystring-A8 0,
+  localisation 0. Décisions : A8 (contrat anystring), A9 (pas de WIP), A10 ; O-U3-13 (corrigé : pas d'Unbounded),
+  O-U3-14 (borne 'First anystring + Kind déplacé). Prochaines : A11, O-U3-15.
+- Rapport final « prêt à merger » (en plus de la liste du parent) : A8 diff anystring + bump pin
+  (tools/ci/siblings.txt seulement ; CLAUDE.md local = parent) ; garde Native_Value retirée par A10 ; localisation
+  `-=` ; `gnatprove.out` cumul 14 vs 6 → prove-diff au gate G.
