@@ -1176,7 +1176,7 @@ description:
     text: |-
       When the framework receives a command-line value, it shall retain the octets
       received and return them through `Get_Raw_Value`, `Get_Raw_Value_At` and
-      `Get_Raw_Values` (one element per occurrence, in order) with `'First = 1`, a
+      `Get_Raw_Values` (one element per stored value, in order) with `'First = 1`, a
       value whose octets were valid returning the same octets as the text getter.
     parent_req:
       - hlr_2_cli_parsing.11
@@ -1190,7 +1190,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "activation of llr_8_parse_backlog.2 (utf8-string-type D3), moved to the traced container with Get_Raw_Values added (utf8-u3 2026-12-05, sub-lot E); utf8-u3 A1 2026-12-04: all getters keep the raw value (ADR-0045 § 4); A2: Get_Raw_Values returns the private Native_Vectors type"
+      decision: "activation of llr_8_parse_backlog.2 (utf8-string-type D3), moved to the traced container with Get_Raw_Values added (utf8-u3 2026-12-05, sub-lot E); utf8-u3 A1 2026-12-04: all getters keep the raw value (ADR-0045 § 4); A2: Get_Raw_Values returns the private Native_Vectors type; review r1 F1 (2026-12-05): one element per stored value, as the contract of Get_Raw_Values (aclida-cli-types-constrained-strings.ads) states"
   59:
     text: |-
       When the framework binds a command-line value, it shall give its raw value
