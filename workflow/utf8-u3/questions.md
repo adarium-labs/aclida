@@ -433,3 +433,11 @@ pour les alias traduits (écart documenté).
 
 **Options.** (A) accepter la déclaration publique ci-dessus (recommandé : seule façon de tenir la règle de provenance) ;
 (B) garder le brut `true` pour les alias traduits (écart permanent). Réponse attendue : A ou B.
+
+**Q-U3-C3 — résolue sans API (O-U3-7).** Le corps `Boolean_Value_Env_Var.Add_Value_From_Ingress` (booleans.adb) appelle
+`Bool_Enums.Add_Value_From_Ingress (Bool_Enums.Enumeration_Environment_Variable (Arg), Translated, Raw, Outcome)` : le nom
+est celui de la primitive héritée, visible via la vue du type parent ; l'appel est statique (conversion de vue, pas de
+'Class) et exécute le corps redéfini en partie privée de `Enumerations`. Compilation sans avertissement. Test
+`Test_Env_Alias_Keeps_Received_Octets` : `X=1` → valeur typée `True`, brut `1` (argument-level et instance). Aucune
+déclaration publique ajoutée. Le texte de base `true` n'est pas observable pour un handle environnement (Get_Value de la
+base ne lit que les arguments) ; il est vérifié par le corps de l'énumération (`Store_Typed`).

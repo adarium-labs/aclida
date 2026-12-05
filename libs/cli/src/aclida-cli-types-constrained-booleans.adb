@@ -178,8 +178,9 @@ is
       return Info;
    end Get_Type_Info;
 
-   --  An alias (1, yes, on, ...) is translated to its canonical form by Add_Value_From_String, which stores the
-   --  canonical text as the raw value too: the received octets are not kept for a translated alias.
+   --  An alias (1, yes, on, ...) is translated to its canonical text; the typed value and the text are stored by the
+   --  enumeration's ingress, with the received octets Raw as raw value (ADR-0045 section 4, decision A5). The call
+   --  converts the view to the parent type: a static call to the enumeration's ingress, not a dispatching one.
    overriding
    procedure Add_Value_From_Ingress
      (Arg     : in out Boolean_Value_Env_Var;
@@ -187,9 +188,21 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    is
-      pragma Unreferenced (Raw);
+      Lower      : constant String_Type := Simple_To_Lower (Value);
+      Translated : String_Type := Value;
    begin
-      Add_Value_From_String (Arg, Value, Outcome);
+      if Arg.Numeric_Enabled and then (Lower = To_String_Type ("1") or else Lower = To_String_Type ("0")) then
+         Translated := (if Lower = To_String_Type ("1") then To_String_Type ("true") else To_String_Type ("false"));
+      elsif Arg.Yes_No_Enabled and then (Lower = To_String_Type ("yes") or else Lower = To_String_Type ("no")) then
+         Translated := (if Lower = To_String_Type ("yes") then To_String_Type ("true") else To_String_Type ("false"));
+      elsif Arg.On_Off_Enabled and then (Lower = To_String_Type ("on") or else Lower = To_String_Type ("off")) then
+         Translated := (if Lower = To_String_Type ("on") then To_String_Type ("true") else To_String_Type ("false"));
+      end if;
+
+      Bool_Enums.Add_Value_From_Ingress (Bool_Enums.Enumeration_Environment_Variable (Arg), Translated, Raw, Outcome);
+      if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Enum_Message (Value, Forms (Arg, Quoted => True)));
+      end if;
    end Add_Value_From_Ingress;
 
    overriding

@@ -50,6 +50,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    procedure Test_Argument_Level_Raw_Matches_Instance (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Provider_Raw_Is_Get_Value_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Provider_Text_Is_The_Received_String (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Env_Alias_Keeps_Received_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    procedure Register_Tests (T : in out Raw_Test_Case) is
@@ -82,6 +83,10 @@ package body Aclida_Types_Constrained_Raw_Tests is
         (T,
          (Test_Provider_Text_Is_The_Received_String'Access,
           AUnit.Format ("Provider text and raw are the received string; --flag=yes keeps yes")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Env_Alias_Keeps_Received_Octets'Access,
+          AUnit.Format ("Environment alias X=1: raw octets 1, typed value True")));
    end Register_Tests;
 
    --  The raw value of a modular keeps the spelling the ingress received: 007 binds 7.
@@ -295,6 +300,26 @@ package body Aclida_Types_Constrained_Raw_Tests is
       Assert (Aclida.CLI.Arguments.Get_Raw_Value (Flag) = "yes", "--flag=yes keeps the raw value yes");
       Assert (Aclida.CLI.Arguments.Get_Value (Flag) = "yes", "--flag=yes keeps the base text yes");
    end Test_Provider_Text_Is_The_Received_String;
+
+   --  An environment alias is translated to its canonical text by the enumeration's ingress, which keeps the
+   --  received octets as raw value (ADR-0045 section 4, decision A5): X=1 has the raw value 1 and the typed value True.
+   procedure Test_Env_Alias_Keeps_Received_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_17_env_backlog.1 (environment alias raw octets, decision A5)
+      pragma Unreferenced (T);
+      Env     : constant Aclida.CLI.Arguments.Argument_Access :=
+        Aclida.CLI.Types.Constrained.Booleans.Create_Environment_Variable (Name => To_String_Type ("X"));
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("1"), "1", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "X=1 must be accepted");
+      Assert (Aclida.CLI.Types.Constrained.Booleans.Bool_Enums.Get_Value (Env), "X=1 binds the typed value True");
+      Assert
+        (Aclida.CLI.Arguments.Get_Raw_Value (Env) = "1",
+         "the argument-level raw value of X=1 is the octets received, 1");
+      Assert
+        (Aclida.CLI.Types.Constrained.Booleans.Bool_Enums.Get_Raw_Value (Env) = "1",
+         "the instance raw value of X=1 is the octets received, 1");
+   end Test_Env_Alias_Keeps_Received_Octets;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
