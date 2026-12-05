@@ -582,3 +582,9 @@ IMBRIQUÉ `Option_Values` (type privé `Stored_Value`, `Make`/`Text`/`Raw`) dans
 SPARK (gnatprove check RC 0 ; silver level 1 : 145 checks prouvés). Différence avec le frère : nom
 `Command.Options.Option_Values.Stored_Value`, pas d'unité nouvelle, corps dans `command-options.adb`. Recommandation
 orchestrateur : imbriqué. Réponse attendue = A7.
+
+A7 — 2026-12-05 — humain (relayé par le parent 49ac91b2), point 1 de Q-U3-6 bis : **paquet imbriqué**. Dans la partie
+visible de `Aclida.CLI.Command.Options` : `package Option_Values` (type privé `Stored_Value`, `Make`, `Text`, `Raw`),
+`Equal` avec `Global => null`, puis instance `SPARK.Containers.Formal.Vectors` sur `Stored_Value` pour le seul
+composant `Values` ; `Value_Vectors` (textuel) et `Get_Option_Chain` inchangés. Changement de contrat public à lister
+au rapport final.

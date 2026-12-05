@@ -191,3 +191,13 @@
   instantané seam, seam hors argv, + aide/version avec env trop long et limite de message de conversion (8 lignes).
   Waiver 3.5 supprimé (redondant) → signoff `waiver:3.5` orphelin (humain, rapport final). Plan : `llr_17_env_backlog
   .3–.5` n'existent pas.
+- Revue E : r1 Terra c1c79693 DO NOT SHIP (3 P1 : Get_Raw_Values par valeur stockée ; test env citant LLR argv ;
+  `.36` « for each reader » faux) → codeur Haiku e26c1523 (71f84a23, a65c0b34, 7cedf587 ; `.40`–`.42`) → r2 Terra
+  6cd3c5b0 DO NOT SHIP (P1 `.42` sans repli quand aucun candidat) → **escalade Sonnet** b1ba8bb0 : b5072270 (`.41`,
+  `.42`), O-U3-12 (lacune prérequis + détection shell, application A3) efec1554 + 56223785 (`.43`, `.44`, 1 test,
+  cli 3074). Refus E = 2 (palier Sonnet : 2 de plus → Opus). Piège : le gate « vert » de e26c1523 était faux (2
+  commentaires de 138 colonnes cassaient le build des tests, corrigés en 56223785) → exiger la sortie du compteur de
+  tests, pas seulement le RC.
+- **A7 (humain)** = paquet imbriqué `Option_Values` (voir questions.md). C2b débloqué (A6 + A7).
+- Rapport final, à valider par l'humain : `.40`–`.44` écrivent des comportements livrés en A sans décision humaine
+  explicite (locale et détection du shell ignorent une valeur trop longue sans diagnostic).
