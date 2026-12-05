@@ -314,3 +314,11 @@
 - **O-U3-14** : borne `'First = 1` ajoutée au contrat `To_UTF_8` d'anystring (même worktree A8, codeur ea0e97b9,
   nouveau commit, revue r2) ; côté Aclida `Text_Octets` rend `To_UTF_8 (Text)` sans rebasage + déplacement de
   l'affectation `Kind` ; codeur C2b Haiku NEUF ensuite (git diff des 4 fichiers en entrée).
+- **C2b SHIPS** (r2 Terra dd982081) : commits d20d4ab2 + e8b26a3b (codeur Haiku 00054442) ; runner 0e3074b3 :
+  test RC 0 (cli 3080/3080), e2e RC 0, prove-unit command-options RC 0 = 6 non prouvés baseline (490, 505, 522, 570,
+  574, 599), NEW 0 ; context 0 (r2). r1 7e229f23 DO NOT SHIP procédural (oracle non obtenu, verrou) non compté
+  (parent). Garde `Native_Value` : 1er repli (`root_command.adb:158`, sans origine / texte vide) atteint
+  (`Test_Shortcut_Literal_Is_Text`, aclida_argv_ingress_tests.adb:305) → retiré de la liste humaine ; 2e repli
+  (`:176`, candidat non équivalent ou trop long) SANS test (P2 r2) → tâche « garde » : codeur neuf tente de
+  l'atteindre ; sinon question humaine (retrait argumenté / exemption). `gnatprove.out` cumul 14 non prouvés projet
+  vs 6 unité : à trancher par prove-diff au gate G.
