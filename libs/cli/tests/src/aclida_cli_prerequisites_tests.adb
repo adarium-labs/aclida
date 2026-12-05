@@ -522,8 +522,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Evaluate_Single (Pri.Require_Directory (To_String_Type (Probe)), Result);
       Assert (not Pri.Is_Satisfied (Result), "an ordinary file shall not satisfy the directory prerequisite");
       Assert
-        (Pri.Error_Message_Of (Result)
-         = To_String_Type ("the command 'deploy' requires the directory '" & Probe & "'"),
+        (Pri.Error_Message_Of (Result) = To_String_Type ("the command 'deploy' requires the directory '" & Probe & "'"),
          "the default directory message shall name the command and the path");
 
       Aclida_Integration_Support.Remove_Scratch_Dir (Scratch);
@@ -558,15 +557,13 @@ package body Aclida_CLI_Prerequisites_Tests is
 
       Evaluate_Single
         (Pri.Require_Environment_Value
-           (Variable_Name  => To_String_Type (Name),
-            Expected_Value => To_String_Type ("release")),
+           (Variable_Name => To_String_Type (Name), Expected_Value => To_String_Type ("release")),
          Result);
       Assert (Pri.Is_Satisfied (Result), "a variable equal to its expected value shall satisfy the prerequisite");
 
       Evaluate_Single
         (Pri.Require_Environment_Value
-           (Variable_Name  => To_String_Type (Name),
-            Expected_Value => To_String_Type ("debug")),
+           (Variable_Name => To_String_Type (Name), Expected_Value => To_String_Type ("debug")),
          Result);
       Assert (not Pri.Is_Satisfied (Result), "a variable with another value shall fail the prerequisite");
 
@@ -576,6 +573,39 @@ package body Aclida_CLI_Prerequisites_Tests is
          Aclida_Integration_Support.Restore_Env;
          raise;
    end Test_Environment_Prerequisites_Evaluated;
+
+   --  Layer 2 of llr_17_env.43: a value above the ingress limit is read as an empty value (the unit
+   --  test of Env_Text.Equals_Item, with an injected limit). A present-empty variable then gives the
+   --  outcome the requirement states: present, never equal to a non-empty expected value, and no
+   --  ingress length diagnostic.
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Environment_Prerequisites_Empty_Variable (T : in out Prerequisites_Test) is
+      --@covers llr_17_env.43
+      pragma Unreferenced (T);
+      Name   : constant String := "ACLIDA_P7_PROBE_VARIABLE";
+      Result : Pri.Evaluation_Result;
+   begin
+      Aclida_Integration_Support.Set_Env (Name, "");
+
+      Evaluate_Single (Pri.Require_Environment (To_String_Type (Name)), Result);
+      Assert (Pri.Is_Satisfied (Result), "a present-empty variable satisfies the presence prerequisite");
+
+      Evaluate_Single
+        (Pri.Require_Environment_Value
+           (Variable_Name => To_String_Type (Name), Expected_Value => To_String_Type ("release")),
+         Result);
+      Assert (not Pri.Is_Satisfied (Result), "a present-empty variable is not equal to a non-empty expected value");
+      Assert (not Pri.Is_Callback_Raised (Result), "the comparison does not raise");
+      Assert
+        (not Contains_Text (To_Latin_1 (Pri.Error_Message_Of (Result)), "length limit"),
+         "the failure is the prerequisite message, not an ingress length diagnostic");
+
+      Aclida_Integration_Support.Restore_Env;
+   exception
+      when others =>
+         Aclida_Integration_Support.Restore_Env;
+         raise;
+   end Test_Environment_Prerequisites_Empty_Variable;
 
    --  Equality compares the variant payload of each kind: equal payloads are equal,
    --  a differing value or predicate is not, and two kinds are never equal.
@@ -604,11 +634,9 @@ package body Aclida_CLI_Prerequisites_Tests is
            Expected_Value => To_String_Type ("debug"),
            Message        => To_String_Type ("release mode required"));
       First_Pred   : constant Pri.Prerequisite_Definition :=
-        Pri.Predicates.Require_Predicate
-          (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first"));
+        Pri.Predicates.Require_Predicate (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first"));
       Second_Pred  : constant Pri.Prerequisite_Definition :=
-        Pri.Predicates.Require_Predicate
-          (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("second"));
+        Pri.Predicates.Require_Predicate (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("second"));
       Other_Key    : constant Pri.Prerequisite_Definition :=
         Pri.Require_Metadata_Value
           (Key            => To_String_Type ("channel"),
@@ -620,13 +648,10 @@ package body Aclida_CLI_Prerequisites_Tests is
            Expected_Value => To_String_Type ("release"),
            Message        => To_String_Type ("release mode required"));
       Other_Pred   : constant Pri.Prerequisite_Definition :=
-        Pri.Predicates.Require_Predicate
-          (Second_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first"));
+        Pri.Predicates.Require_Predicate (Second_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first"));
       Spark_Pred   : constant Pri.Prerequisite_Definition :=
         Pri.Predicates.Require_Predicate
-          (First_Predicate_Succeeds'Access,
-           Predicate_Name   => To_String_Type ("first"),
-           Spark_Compatible => True);
+          (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first"), Spark_Compatible => True);
    begin
       Assert (Pri.Prerequisites_Equal (Meta_Release, Meta_Release), "a metadata-equals prerequisite equals itself");
       --  Each field of the variant decides on its own: a differing key, name or handle, or a differing
@@ -646,8 +671,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Assert
         (not Pri.Prerequisites_Equal (Meta_Release, Meta_Debug),
          "metadata-equals prerequisites with different expected values must not be equal");
-      Assert
-        (Pri.Prerequisites_Equal (Env_Release, Env_Release), "an environment-equals prerequisite equals itself");
+      Assert (Pri.Prerequisites_Equal (Env_Release, Env_Release), "an environment-equals prerequisite equals itself");
       Assert
         (not Pri.Prerequisites_Equal (Env_Release, Env_Debug),
          "environment-equals prerequisites with different expected values must not be equal");
@@ -656,8 +680,7 @@ package body Aclida_CLI_Prerequisites_Tests is
         (not Pri.Prerequisites_Equal (First_Pred, Second_Pred),
          "custom predicate prerequisites with different names must not be equal");
       Assert
-        (not Pri.Prerequisites_Equal (Meta_Release, Env_Release),
-         "prerequisites of different kinds must not be equal");
+        (not Pri.Prerequisites_Equal (Meta_Release, Env_Release), "prerequisites of different kinds must not be equal");
    end Test_Prerequisite_Equality_Per_Kind;
 
    --  Is_Callback_Raised is true only for a failed chain whose predicate raised:
@@ -811,9 +834,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Other_Message : constant Pri.Prerequisite_Definition :=
         Pri.Require_File (To_String_Type ("/tmp/aclida-p7b-msg"), To_String_Type ("second message"));
    begin
-      Assert
-        (Pri.Prerequisites_Equal (Same_Message, Same_Message),
-         "a prerequisite shall equal itself");
+      Assert (Pri.Prerequisites_Equal (Same_Message, Same_Message), "a prerequisite shall equal itself");
       Assert
         (not Pri.Prerequisites_Equal (Same_Message, Other_Message),
          "two file prerequisites with the same path and other messages shall not be equal");
@@ -1403,10 +1424,11 @@ package body Aclida_CLI_Prerequisites_Tests is
         (Caller.Create
            ("Test_Directory_Prerequisite_Checks_Directory", Test_Directory_Prerequisite_Checks_Directory'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Environment_Prerequisites_Evaluated", Test_Environment_Prerequisites_Evaluated'Access));
+        (Caller.Create ("Test_Environment_Prerequisites_Evaluated", Test_Environment_Prerequisites_Evaluated'Access));
       S.Add_Test
-        (Caller.Create ("Test_Prerequisite_Equality_Per_Kind", Test_Prerequisite_Equality_Per_Kind'Access));
+        (Caller.Create
+           ("Test_Environment_Prerequisites_Empty_Variable", Test_Environment_Prerequisites_Empty_Variable'Access));
+      S.Add_Test (Caller.Create ("Test_Prerequisite_Equality_Per_Kind", Test_Prerequisite_Equality_Per_Kind'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Callback_Raised_Distinguishes_Raise_From_Failure",
@@ -1417,16 +1439,13 @@ package body Aclida_CLI_Prerequisites_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Metadata_Equals_Differing_Value_Fails", Test_Metadata_Equals_Differing_Value_Fails'Access));
-      S.Add_Test
-        (Caller.Create ("Test_Path_With_Nul_Is_Not_Met", Test_Path_With_Nul_Is_Not_Met'Access));
+      S.Add_Test (Caller.Create ("Test_Path_With_Nul_Is_Not_Met", Test_Path_With_Nul_Is_Not_Met'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Prerequisite_Equality_Compares_Failure_Message",
             Test_Prerequisite_Equality_Compares_Failure_Message'Access));
-      S.Add_Test
-        (Caller.Create ("Test_Is_Callback_Raised_Per_Outcome", Test_Is_Callback_Raised_Per_Outcome'Access));
-      S.Add_Test
-        (Caller.Create ("Test_Chain_Stops_At_First_Failure", Test_Chain_Stops_At_First_Failure'Access));
+      S.Add_Test (Caller.Create ("Test_Is_Callback_Raised_Per_Outcome", Test_Is_Callback_Raised_Per_Outcome'Access));
+      S.Add_Test (Caller.Create ("Test_Chain_Stops_At_First_Failure", Test_Chain_Stops_At_First_Failure'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Evaluate_Chain_Uses_Registration_Order", Test_Evaluate_Chain_Uses_Registration_Order'Access));

@@ -432,6 +432,61 @@ package body Aclida_Completion_Runtime_Tests is
       Restore_Env;
    end Test_Cword_Parsed_Without_Exception;
 
+   --  Layer 2 of llr_17_env.41: a value above the ingress limit is read as an absent variable (the unit
+   --  tests of Env_Text and Env_Decisions, with an injected limit); here an absent and a present-empty
+   --  variable give the behaviour the requirement states: the default cursor, the first registered
+   --  backend, and no diagnostic.
+   procedure Test_Absent_Or_Empty_Variables_Keep_Cursor_And_Backend (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.41
+      pragma Unreferenced (T);
+      Line : constant String := "project build --tag = quick,d";
+   begin
+      Set_Env ("ACLIDA_COMPLETE_SHELL", "bash");
+      declare
+         Bash_Out : constant String := Complete_Surface (Line, False).Stdout;
+      begin
+         Set_Env ("ACLIDA_COMPLETE_SHELL", "zsh");
+         declare
+            Zsh_Out : constant String := Complete_Surface (Line, False).Stdout;
+         begin
+            Assert (Zsh_Out /= Bash_Out, "the bash and the zsh output differ, so the backend is observable");
+         end;
+         Assert (Bash_Out = "6" & LF & "quick,debug" & LF, "the bash output is the delimited value candidate");
+
+         Clear_Env ("ACLIDA_COMPLETE_SHELL");
+         declare
+            Run : constant Captured_Run := Complete_Surface (Line, False);
+         begin
+            Assert (Run.Stdout = Bash_Out, "an absent ACLIDA_COMPLETE_SHELL formats with the first backend, bash");
+            Assert (Run.Stderr = "", "an absent ACLIDA_COMPLETE_SHELL reports nothing: " & Run.Stderr);
+         end;
+
+         Set_Env ("ACLIDA_COMPLETE_SHELL", "");
+         declare
+            Run : constant Captured_Run := Complete_Surface (Line, False);
+         begin
+            Assert (Run.Stdout = Bash_Out, "an empty ACLIDA_COMPLETE_SHELL formats with the first backend, bash");
+            Assert (Run.Stderr = "", "an empty ACLIDA_COMPLETE_SHELL reports nothing: " & Run.Stderr);
+         end;
+      end;
+
+      --  Cursor: absent and empty keep the default, the word after the last one.
+      Clear_Env ("ACLIDA_COMP_CWORD");
+      declare
+         Absent : constant Captured_Run := Complete ("completion z", Empty_Cursor => False);
+      begin
+         Set_Env ("ACLIDA_COMP_CWORD", "");
+         declare
+            Empty : constant Captured_Run := Complete ("completion z", Empty_Cursor => False);
+         begin
+            Assert (Absent.Stdout = "6" & LF & "zsh" & LF, "an absent ACLIDA_COMP_CWORD completes the last word");
+            Assert (Empty.Stdout = Absent.Stdout, "an empty ACLIDA_COMP_CWORD keeps the default cursor");
+            Assert (Absent.Stderr = "" and then Empty.Stderr = "", "the default cursor reports nothing");
+         end;
+      end;
+      Restore_Env;
+   end Test_Absent_Or_Empty_Variables_Keep_Cursor_And_Backend;
+
    function Raising_Provider (Incomplete : String_Type) return Comp.Completion_Result;
 
    function Raising_Provider (Incomplete : String_Type) return Comp.Completion_Result is
@@ -483,6 +538,9 @@ package body Aclida_Completion_Runtime_Tests is
       Add (Test_Zsh_Bare_Optional_Value'Access, "FUNC-SHELL-020: zsh bare optional-value option");
       Add (Test_Completion_Defect_Not_Swallowed'Access, "ADR-0041: a defect during completion is not swallowed");
       Add (Test_Cword_Parsed_Without_Exception'Access, "ADR-0041: ACLIDA_COMP_CWORD parsed without an exception");
+      Add
+        (Test_Absent_Or_Empty_Variables_Keep_Cursor_And_Backend'Access,
+         "llr_17_env.41: absent or empty variables keep the cursor and the first backend");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

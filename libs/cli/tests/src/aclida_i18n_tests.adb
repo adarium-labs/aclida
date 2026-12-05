@@ -840,8 +840,11 @@ package body Aclida_I18n_Tests is
    --  Read-only environment access (no mutation): the expectation is a
    --  test-side replica of the documented precedence algorithm, so the
    --  assertion holds whatever the environment contains ("" in bare CI).
+   --  llr_17_env.42, layer 2: an empty or absent candidate is skipped for the next one and no candidate gives
+   --  the empty locale; a value above the ingress limit is read as empty (unit test of Env_Text, injected limit).
+   --  Detect_Locale caches its first result for the process, so the live state is the one the process started with.
    procedure Test_Detect_Locale_Follows_Documented_Precedence (T : in out I18n_Test) is
-      --@covers llr_16_i18n.2
+      --@covers llr_16_i18n.2, llr_17_env.42
       pragma Unreferenced (T);
       Expected : constant String_Type := Env_Expected_Locale;
       First    : String_Type;

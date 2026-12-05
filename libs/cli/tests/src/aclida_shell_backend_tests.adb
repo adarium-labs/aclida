@@ -780,6 +780,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Register_After_Run_Fails (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.45
    procedure Test_Completion_Lists_Builtins_Then_Registered (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Absent_Or_Empty_Probes_Find_No_Shell (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.46
    procedure Test_Selector_Accepts_Canonical_And_Alias (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.46
@@ -858,6 +859,9 @@ package body Aclida_Shell_Backend_Tests is
       Add (Test_Register_Before_Run_Succeeds'Access, "Register before Run succeeds (.44)");
       Add (Test_Register_After_Run_Fails'Access, "Register after Run fails (.44)");
       Add (Test_Completion_Lists_Builtins_Then_Registered'Access, "completion lists built-ins then registered (.45)");
+      Add
+        (Test_Absent_Or_Empty_Probes_Find_No_Shell'Access,
+         "llr_17_env.44: absent or empty probes read live find no shell, completion fails");
       Add (Test_Selector_Accepts_Canonical_And_Alias'Access, "Selector accepts canonical names and aliases (.46)");
       Add (Test_Selector_Rejects_Unknown_At_Parse_Time'Access, "Selector rejects unknown at parse time (.46)");
       Add (Test_Selector_Rejection_Message_Non_Raising'Access, "Selector Rejection_Message is non-raising (.46)");
@@ -1178,6 +1182,61 @@ package body Aclida_Shell_Backend_Tests is
             "The listing must render bash, zsh, fish, powershell then toy, in that order");
       end;
    end Test_Completion_Lists_Builtins_Then_Registered;
+
+   --  Layer 2 of llr_17_env.44: a value above the ingress limit is read as the empty text (the unit tests
+   --  of Env_Text.Value_Item and of the pure detection core, with an injected limit). Here the live
+   --  reading (Detect_Shell) and the `completion` command give the outcome the requirement states for
+   --  absent and for present-empty probes: the next variable is taken, and with none left no shell is
+   --  found and the command fails with "cannot find the current shell".
+   procedure Test_Absent_Or_Empty_Probes_Find_No_Shell (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.44
+      pragma Unreferenced (T);
+
+      procedure Set_Empty_Probes is
+      begin
+         Set_Env ("SHELL", "");
+         Set_Env ("ZSH_VERSION", "");
+         Set_Env ("BASH_VERSION", "");
+         Set_Env ("FISH_VERSION", "");
+         Set_Env ("version", "");
+         Set_Env ("PSEDITION", "");
+         Set_Env ("COMSPEC", "");
+      end Set_Empty_Probes;
+
+      procedure Assert_No_Shell (State : String) is
+         Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+         App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      begin
+         Assert
+           (Detect.Detect_Shell (Reg).Status = Detect.Not_Detected,
+            State & " probes: the live detection finds no shell");
+         declare
+            Ran : constant Captured_Run := Run_Captured (App, "completion");
+         begin
+            Assert
+              (Has (Ran.Stdout & Ran.Stderr, "cannot find the current shell"),
+               State & " probes: the completion command reports no shell");
+            Assert (Ran.Code /= Root.Exit_Success, State & " probes: the completion command fails");
+         end;
+      end Assert_No_Shell;
+   begin
+      Clear_Shell_Probes;
+      Assert_No_Shell ("absent");
+
+      Set_Empty_Probes;
+      Assert_No_Shell ("empty");
+
+      --  An empty candidate is skipped for the next one.
+      Set_Env ("BASH_VERSION", "5.2.15(1)-release");
+      declare
+         Found : constant Detect.Shell_Detection := Detect.Detect_Shell (Builtin_Registry);
+      begin
+         Assert
+           (Found.Status = Detect.Detected and then Found.Backend = Builtins.Backend (Shells.Bash),
+            "an empty ZSH_VERSION is skipped for BASH_VERSION");
+      end;
+      Restore_Env;
+   end Test_Absent_Or_Empty_Probes_Find_No_Shell;
 
    ---------------------------------------------------------------------------
    --  Registry-aware selector
