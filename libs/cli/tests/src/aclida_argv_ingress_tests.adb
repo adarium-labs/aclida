@@ -547,6 +547,48 @@ package body Aclida_Argv_Ingress_Tests is
       Assert (Occ.String_Args.Get_Value (Handle) = "ab", "the value is bound");
    end Test_At_Limit_Accepted_Explicit;
 
+   --  A positional bound from argv element Element, with an undeclared "=" at the first cluster position
+   --  (the lexer consumes "-=" and emits one value token for the rest): the raw value is Expected_Raw.
+   procedure Check_Short_Equals_Prefix (Element : String; Expected_Raw : String; Label : String) is
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Pos_Arg  : constant Args.Argument_Access := Occ.String_Args.Create_Argument (Name => To_String_Type ("name"));
+      Flag     : constant Args.Argument_Access := Occ.String_Args.Create_Option (Short_Name => 'x');
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Argv     : Native.Vector;
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Argument (App, Pos_Arg);
+      Root.Add_Option (App, Flag);
+      Native.Append (Argv, Element);
+      Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
+      Assert
+        (Code = Root.Exit_Success,
+         Label & ": the run must succeed, got" & Code'Image & "; stderr: " & To_UTF_8 (Term.Captured (Err_Sink)));
+      Assert
+        (Occ.String_Args.Get_Raw_Value (Pos_Arg) = Expected_Raw, Label & ": the raw value must be the value's octets");
+      Assert
+        (Occ.String_Args.Get_Value (Pos_Arg) = Aclida.UTF_8.Substitution.To_Well_Formed (Expected_Raw),
+         Label & ": the text must be the substitution of the value's octets");
+   end Check_Short_Equals_Prefix;
+
+   --  argv "-=" followed by the octet 80: the lexer emits one value token for the octet 80 alone; its raw value
+   --  is that octet, not the whole element.
+   procedure Test_Short_Equals_Prefix_Locates_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP localisation (exigences au complément E)
+      pragma Unreferenced (T);
+   begin
+      Check_Short_Equals_Prefix ("-=" & Character'Val (16#80#), [1 => Character'Val (16#80#)], "-= then 80");
+   end Test_Short_Equals_Prefix_Locates_Value;
+
+   --  argv "-=" followed by "a" and the octet 80: the value token spans two scalars; its raw value is "a" & 80.
+   procedure Test_Short_Equals_Prefix_Multi_Scalar_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP localisation (exigences au complément E)
+      pragma Unreferenced (T);
+   begin
+      Check_Short_Equals_Prefix ("-=a" & Character'Val (16#80#), "a" & Character'Val (16#80#), "-= then a 80");
+   end Test_Short_Equals_Prefix_Multi_Scalar_Value;
+
    type Ingress_Test is new AUnit.Test_Cases.Test_Case with null record;
 
    overriding
@@ -622,6 +664,14 @@ package body Aclida_Argv_Ingress_Tests is
         (T,
          (Test_Multibyte_Delimiter_Edge_Empty'Access,
           AUnit.Format ("a multi-octet delimiter's empty edges are empty")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Short_Equals_Prefix_Locates_Value'Access,
+          AUnit.Format ("an undeclared '=' prefix locates the value octets of its element")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Short_Equals_Prefix_Multi_Scalar_Value'Access,
+          AUnit.Format ("an undeclared '=' prefix then several scalars keeps the value's octets")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

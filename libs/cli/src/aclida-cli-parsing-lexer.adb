@@ -611,7 +611,17 @@ is
          begin
             T.Level := Level;
             if Last = From then
-               T.Loc := (Arg => Index, First => 0, Last => 0);
+               --  A lone value token after a consumed prefix ("-=" of "-=" & 80) covers the value's
+               --  suffix of the element, not the element (the empty value sits on the last character).
+               declare
+                  Value_Len   : constant Natural := Code_Point_Length (T.Value);
+                  Value_First : constant Natural := (if Value_Len = 0 then CP_Len else CP_Len - Value_Len + 1);
+               begin
+                  T.Loc :=
+                    (if T.Kind = Tok.Option_Value and then Value_Len < CP_Len
+                     then (Arg => Index, First => Value_First, Last => CP_Len)
+                     else (Arg => Index, First => 0, Last => 0));
+               end;
             elsif T.Kind = Tok.Long_Option then
                T.Loc := (Arg => Index, First => 1, Last => 2 + Code_Point_Length (T.Value));
             elsif T.Kind = Tok.Option_Value and then Tok.Element (Tokens, From).Kind = Tok.Long_Option then
