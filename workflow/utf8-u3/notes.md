@@ -111,3 +111,8 @@
 - A5 (humain lot U3, 2026-12-05 ; ≠ « A5 » de l'ADR) : option A, Pre'Class affaibli (borne de longueur seule), brut
   `X=1` = "1". Envoyé en file au codeur 42b531c9 après O-U3-6. À tracer en E (`meta.decision` A5) et au rapport
   prêt-à-merger (contrat public, décidé).
+- C : 9c4045c5 (O-U3-6, tests Test_Provider_Text_Is_The_Received_String, Test_Modular_Default_Raw_Is_Text),
+  8ef55bfd (A5, diff .ads = Pre'Class + commentaire seuls), 653347c5 (O-U3-7 : Q-U3-C3 résolue sans API, appel non
+  dispatchant `Bool_Enums.Add_Value_From_Ingress (Enumeration_Environment_Variable (Arg), …)` exécute la redéfinition
+  privée ; test Test_Env_Alias_Keeps_Received_Octets). Signés, arbre propre. Revue C r1 : Terra 7f024f07 (diff
+  a95f4e07..653347c5 -- libs).
