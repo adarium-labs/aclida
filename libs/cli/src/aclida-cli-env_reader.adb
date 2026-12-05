@@ -9,7 +9,9 @@ with Aclida.CLI.Env_Text;
 with Aclida.OS_Ingress;
 with Aclida.OS_Ingress_Value;
 
-package body Aclida.CLI.Env_Reader is
+package body Aclida.CLI.Env_Reader
+  with SPARK_Mode
+is
 
    function Read_With_Limit (Name : String_Types.String_Type; Limit : Natural) return Aclida.CLI.Environment.Env_Reading
    is

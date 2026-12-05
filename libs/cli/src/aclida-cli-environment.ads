@@ -8,9 +8,8 @@
 --  Package: Aclida.CLI.Environment
 --
 --  Purpose: Centralises environment variable name derivation and reading for
---           the Aclida CLI framework.  All environment access is delegated to
---           the public `String_Types` API from the `anystrings` crate
---           (`Get_Env`, `Env_Exists`).  Aclida never calls
+--           the Aclida CLI framework.  All environment access goes through the
+--           SPARK ingress seam (Aclida.OS_Ingress); Aclida never calls
 --           Ada.Environment_Variables directly.
 --
 --  Responsibilities:
@@ -30,11 +29,11 @@
 --    and has no dependency on the rest of the Aclida.CLI hierarchy, so it can
 --    be with-ed freely from the parser and argument packages without cycles.
 --
---    `SPARK_Mode (Off)` is required because the underlying env operations in
---    `anystrings` (`Standard_Strings.Get_Env`, `Standard_Strings.Env_Exists`)
---    are themselves declared with `SPARK_Mode (Off)`.  The parser (Gold target)
---    calls into this package as a "trusted provider" of values, exactly
---    analogous to the lexer's token supply.
+--    SPARK_Mode is On: the process environment is read through the SPARK seam
+--    (Aclida.OS_Ingress.Read_Environment, Global Input OS_State, and the pure
+--    Aclida.OS_Ingress_Value functions), never through the anystrings env
+--    operations.  The only code that is not SPARK is the POSIX body of
+--    Aclida.OS_Ingress itself (ADR-0045 §4.1).
 --
 --  Requirements Coverage:
 --    - FUNC-SHELL-002:   Env variable backing for options/arguments (umbrella) @relation(FUNC-SHELL-002)
@@ -43,13 +42,12 @@
 --    - FUNC-SHELL-002-F: Empty-string / unset distinction @relation(FUNC-SHELL-002-F)
 --    - FUNC-SHELL-002-H: Multi-value env decoding @relation(FUNC-SHELL-002-H)
 --
---  External Effects: Reads process environment (via String_Types.Get_Env,
---                    String_Types.Env_Exists)
+--  External Effects: Reads process environment (via Aclida.OS_Ingress, in Read)
 --  Thread Safety: Depends on platform env API; treat as read-only from one
 --                 thread during parsing.
---  SPARK Status: Not Applicable (SPARK_Mode Off — see Design Notes)
+--  SPARK Status: SPARK_Mode On (see Design Notes)
 
-pragma SPARK_Mode (Off);
+pragma SPARK_Mode (On);
 
 with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
@@ -117,7 +115,9 @@ package Aclida.CLI.Environment is
    --  @return Derived env variable name, or Empty_String if Long_Name is empty.
    --
    --  @relation(FUNC-SHELL-002-B)
-   function Derive_Env_Name (Long_Name : String_Type; Prefix : String_Type) return String_Type;
+   function Derive_Env_Name (Long_Name : String_Type; Prefix : String_Type) return String_Type
+   with
+     Pre => Full_Upper_Length (Long_Name) <= Long_Long_Integer (Natural'Last) - Long_Long_Integer (Length (Prefix)) - 1;
 
    ---------------------------------------------------------------------------
    --  Environment Lookup
@@ -125,16 +125,17 @@ package Aclida.CLI.Environment is
 
    --  Read a single environment variable and return a discriminated result.
    --
-   --  Uses String_Types.Env_Exists to detect presence and
-   --  String_Types.Get_Env to retrieve the value.  The environment boundary
-   --  stays entirely on the `anystrings` public API.
+   --  One read of the variable through Aclida.OS_Ingress.Read_Environment; the
+   --  class and the text come from that snapshot (Aclida.CLI.Env_Reader), at the
+   --  ingress limit Aclida.CLI.Ingress.Argv_Limit.
    --
    --  @param Name  The exact environment variable name to look up.
    --  @return Env_Reading with Source = Unset, Empty, or Present.
    --
    --  @relation(FUNC-SHELL-002-A)
    --  @relation(FUNC-SHELL-002-F)
-   function Read (Name : String_Type) return Env_Reading;
+   function Read (Name : String_Type) return Env_Reading
+   with Volatile_Function;  --  the process environment changes asynchronously (OS_State)
 
    ---------------------------------------------------------------------------
    --  Multi-Value Decoding
@@ -164,7 +165,8 @@ package Aclida.CLI.Environment is
    --
    --  @relation(FUNC-SHELL-002-H)
    function Decode_Multi_Value
-     (Raw : String_Type; Delimiter : Character_Type) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+     (Raw : String_Type; Delimiter : Character_Type) return Aclida.CLI.Arguments.String_Type_Vectors.Vector
+   with Pre => Length (Raw) < Natural'Last;
 
    ---------------------------------------------------------------------------
    --  Effective Name Resolution
@@ -199,6 +201,13 @@ package Aclida.CLI.Environment is
    --  @relation(REQ-ENVPREF-001)
    function Resolve_Effective_Name
      (Long_Name : String_Type; Prefix : String_Type; Env_Name : String_Type; Env_Is_Explicit : Boolean)
-      return String_Type;
+      return String_Type
+   with
+     Pre =>
+       Env_Is_Explicit
+       or else Is_Empty (Long_Name)
+       or else Is_Empty (Prefix)
+       or else Full_Upper_Length (Long_Name)
+               <= Long_Long_Integer (Natural'Last) - Long_Long_Integer (Length (Prefix)) - 1;
 
 end Aclida.CLI.Environment;

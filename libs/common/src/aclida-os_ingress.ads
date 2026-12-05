@@ -56,7 +56,7 @@ is
    --  is the only record of that read: the functions of Aclida.OS_Ingress_Value
    --  take Item and never read the environment again.
    procedure Read_Environment (Name : String; Item : out Environment_Value)
-   with Global => (Input => OS_State);
+   with Global => (Input => OS_State), Always_Terminates;
 
    --  The number of arguments after the program name, the arguments of argv
    --  (argv (2) .. argv (argc)) numbered 1 .. Argument_Count.

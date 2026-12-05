@@ -14,15 +14,18 @@
 --  Aclida.CLI.Ingress.Argv_Limit. The command pipeline passes the limit it was given, so the
 --  tests drive the Oversized class with a small limit.
 --
---  Not SPARK: the reading is the public Aclida.CLI.Environment.Env_Reading record, whose
---  value is a String_Type (Unbounded_String on the standard backend).
+--  SPARK (O-U3-2): the OS is read only through the SPARK seam; the reading is the public
+--  Aclida.CLI.Environment.Env_Reading record.
 
 with Aclida.CLI.Environment;
+with Aclida.CLI.Ingress;
 with String_Types;
 
-private package Aclida.CLI.Env_Reader is
+private package Aclida.CLI.Env_Reader
+  with SPARK_Mode
+is
 
-   function Read_With_Limit
-     (Name : String_Types.String_Type; Limit : Natural) return Aclida.CLI.Environment.Env_Reading;
+   function Read_With_Limit (Name : String_Types.String_Type; Limit : Natural) return Aclida.CLI.Environment.Env_Reading
+   with Volatile_Function, Pre => Limit <= Aclida.CLI.Ingress.Argv_Limit;
 
 end Aclida.CLI.Env_Reader;

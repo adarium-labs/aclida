@@ -7,16 +7,15 @@
 
 --  Body for Aclida.CLI.Environment.
 --
---  Environment access is delegated to the public anystrings env API
---  (`String_Types.Get_Env`, `String_Types.Env_Exists`).  Aclida never calls
---  Ada.Environment_Variables directly, so all env names and values stay
---  in `String_Type` throughout the resolution pipeline.
+--  Environment access goes through the SPARK ingress seam (Aclida.CLI.Env_Reader,
+--  Aclida.OS_Ingress).  Aclida never calls Ada.Environment_Variables directly, so
+--  all env names and values stay in `String_Type` throughout the resolution pipeline.
 
 with Aclida.CLI.Env_Reader;
 with Aclida.CLI.Ingress;
 
 package body Aclida.CLI.Environment
-  with SPARK_Mode => Off
+  with SPARK_Mode
 is
 
    ---------------------------------------------------------------------------
@@ -36,13 +35,14 @@ is
       --  Replace '-' with '_' code-point by code-point.  To_Upper
       --  already handles the letter-casing.
       for I in 1 .. Length (Upper_Name) loop
+         pragma Loop_Invariant (Length (Result) = I - 1);
          declare
             C : constant Character_Type := Element (Upper_Name, I);
          begin
             if C = Dash then
-               Result := Result & From_Character (Underscore);
+               Result := Result & Underscore;
             else
-               Result := Result & From_Character (C);
+               Result := Result & C;
             end if;
          end;
       end loop;
@@ -76,8 +76,9 @@ is
       Start  : Positive := 1;
       N      : constant Natural := Length (Raw);
 
-      function Segment (From, To : Natural) return String_Type
-      is (if To < From then Empty_String else Slice (Raw, From, To));
+      function Segment (From : Positive; To : Natural) return String_Type
+      is (if To < From then Empty_String else Slice (Raw, From, To))
+      with Pre => From - 1 <= N and then To <= N;
    begin
       --  Stub: delimiter-based splitting (no shell whitespace, no ++ semantics).
       --  Walk the String_Type code-point by code-point so the function
@@ -87,6 +88,8 @@ is
             Append (Result, Segment (Start, I - 1));
             Start := I + 1;
          end if;
+         pragma Loop_Invariant (Start in 1 .. I + 1);
+         pragma Loop_Invariant (Natural (Length (Result)) <= I);
       end loop;
       Append (Result, Segment (Start, N));
       return Result;
