@@ -387,3 +387,6 @@
   re-parenter. À confier à Opus d54ebdcc APRÈS A10 (un seul écrivain), puis Terra r7 neuf.
 - O-U3-15 : reformulation .41 acceptée (orchestrateur).
 - En vol : codeur A10 Haiku 891b272b (seul écrivain) ; runner lexer base-vs-HEAD 8e98a5f8 (worktree jetable).
+- Lexer base 43c95630 vs HEAD (runner 8e98a5f8, prove-unit même mode, cache copié) : 31 = 31, NEW 0, GONE 0 → écart
+  « 31 vs 28 » NON imputable à U3 (comptage baseline : 27 .adb + 4 .ads ; écart de format suffixe « step limit »,
+  sans effet U3). RC base non capturé (journal : « all proved », 0 error). Journaux /tmp/u3-lexer-base/.
