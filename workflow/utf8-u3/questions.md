@@ -637,3 +637,10 @@ précédent : postconditions de longueur ajoutées 2026-11-09 ; jetable à U7 (r
 comportement inchangé et testé, perte de la garantie prouvée pour les appelants SPARK ; à rétablir à U7. (3) Exception
 à la règle String_Type : `Unbounded_String` privé (essai Astra : 123 checks, 0 non prouvé) ; 0,2 j.
 **Sans réponse.** C2b reste non commité (travail dans l'arbre) ; E, puis G bloqués derrière C2b.
+
+A8 — 2026-12-05 — humain (relayé par le parent 49ac91b2), Q-U3-C2b-2 : **option 1, contrat dans anystrings** : Post
+d'aller-retour des octets sur le backend standard (`To_UTF_8 (To_String_Type (S)) = S` ou lemme ghost équivalent),
+prouvée dans anystrings, sans Assume ; si ça ne prouve pas côté anystrings → retour humain avec le message exact. Post
+de `Make` intacte. Procédure lib sœur : worktree anystring dédié, codeur neuf n'écrivant que là, aucun push ni
+changement du checkout partagé sans accord explicite (diff montré).
+A9 — 2026-12-05 — humain : pas de commit WIP ; finir C2b, puis E.

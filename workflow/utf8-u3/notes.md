@@ -268,3 +268,5 @@
   Native_Value : argv `--name=<C3 28>` et `--name <C3 28>` n'atteignent pas `return Text` ; branche longueur >
   MAX_INPUT_LENGTH inatteignable (ingress ≤ MAX/3, `aclida-cli-ingress.ads:20`) ; garde conservée, test retiré.
   Question Q-U3-C2b-2 posée (questions.md). Reprise : codeur 0b2e8a82 (son propre travail) après réponse A8.
+- A8 (contrat aller-retour dans anystrings, worktree dédié) et A9 (pas de WIP ; C2b puis E) : questions.md. Plan
+  anystring envoyé au parent avant tout lancement ; prochaine O-U3-14.
