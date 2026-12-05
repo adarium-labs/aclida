@@ -8,6 +8,11 @@
 with Ada.Environment_Variables;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
+with Aclida.CLI.Completion.Shells;
+with Aclida.CLI.Completion.Shells.Backend;
+with Aclida.CLI.Completion.Shells.Builtins;
+with Aclida.CLI.Completion.Shells.Detect;
+with Aclida.CLI.Completion.Shells.Registry;
 with Aclida.CLI.Env_Text;
 with Aclida.OS_Ingress;
 with Aclida.OS_Ingress_Value;
@@ -27,6 +32,10 @@ with String_Types;
 package body Aclida.CLI.Environment.Oversized_Tests is
 
    use AUnit.Test_Cases.Registration;
+
+   package Shell_Detect renames Aclida.CLI.Completion.Shells.Detect;
+   package Shell_Registry renames Aclida.CLI.Completion.Shells.Registry;
+   package Shell_Builtins renames Aclida.CLI.Completion.Shells.Builtins;
 
    type Octet_List is array (Positive range <>) of Natural range 0 .. 255;
 
@@ -111,6 +120,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    procedure Test_Binding_Decision (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Completion_Cursor (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Shell_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Shell_Detection_Skips_Oversized (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Oversized_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Reader_At_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Oversized_Binding_Stops_The_Run (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -135,6 +145,10 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       Register_Routine (T, Test_Binding_Decision'Access, "Binding: each class has its exact action");
       Register_Routine (T, Test_Completion_Cursor'Access, "Completion cursor: an oversized value keeps the default");
       Register_Routine (T, Test_Shell_Name'Access, "Completion shell: an oversized value selects no backend");
+      Register_Routine
+        (T,
+         Test_Shell_Detection_Skips_Oversized'Access,
+         "Shell detection: an oversized value reads as empty, next rule or no shell");
       Register_Routine (T, Test_Oversized_Diagnostic'Access, "Rejection line: one usage error, exact text");
       Register_Routine (T, Test_Reader_At_Limit'Access, "Reader at the limit: Present, Oversized");
       Register_Routine
@@ -186,7 +200,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Text_Of_Present_Value;
 
    procedure Test_Equals_And_Presence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.36
+      --@covers llr_17_env.36, llr_17_env.43
       pragma Unreferenced (T);
    begin
       Set_All;
@@ -288,6 +302,46 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       Assert (Shell_Name_From_Env (Present, "zsh") = "zsh", "a present ACLIDA_COMPLETE_SHELL names its backend");
       Assert (Shell_Name_From_Env (Unset, "") = "", "an unset ACLIDA_COMPLETE_SHELL names no backend");
    end Test_Shell_Name;
+
+   --  The shell detection reads each variable through Value_Item (detect.adb:261-271): an oversized
+   --  value is the empty text, which the pure core treats as an unset variable.
+   procedure Test_Shell_Detection_Skips_Oversized (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.44
+      pragma Unreferenced (T);
+      use type Shell_Detect.Detection_Status;
+      use type Aclida.CLI.Completion.Shells.Backend.Nullable_Shell_Backend_Access;
+
+      function Binding (Name : String; Value : Aclida.UTF_8.UTF_8_String) return Shell_Detect.Env_Binding
+      is (Shell_Detect.Env_Binding'
+            (Name => String_Types.To_String_Type (Name), Value => String_Types.To_String_Type (Value)));
+
+      Registry : constant Shell_Registry.Shell_Backend_Registry_Access := new Shell_Registry.Shell_Backend_Registry;
+      Ignored  : Shell_Registry.Result_Type;
+   begin
+      for Kind in Aclida.CLI.Completion.Shells.Shell_Kind loop
+         Shell_Registry.Register (Registry.all, Shell_Builtins.Backend (Kind), Ignored);
+      end loop;
+      Set_All;
+      declare
+         Oversized_Text : constant Aclida.UTF_8.UTF_8_String := Text_Of (Len5_Name, 4);
+         Next_Rule      : constant Shell_Detect.Shell_Detection :=
+           Shell_Detect.Detect_Shell_From_Env
+             (Registry, [Binding ("ZSH_VERSION", Oversized_Text), Binding ("BASH_VERSION", "5.2")]);
+         None_Left      : constant Shell_Detect.Shell_Detection :=
+           Shell_Detect.Detect_Shell_From_Env
+             (Registry, [Binding ("ZSH_VERSION", Oversized_Text), Binding ("SHELL", Oversized_Text)]);
+      begin
+         Assert (Oversized_Text = "", "an oversized value is read as the empty text");
+         Assert
+           (Next_Rule.Status = Shell_Detect.Detected
+            and then Next_Rule.Backend = Shell_Builtins.Backend (Aclida.CLI.Completion.Shells.Bash),
+            "an oversized ZSH_VERSION is skipped for BASH_VERSION");
+         Assert
+           (None_Left.Status = Shell_Detect.Not_Detected and then None_Left.Backend = null,
+            "when every variable is oversized, no shell is detected");
+      end;
+      Clear_All;
+   end Test_Shell_Detection_Skips_Oversized;
 
    procedure Test_Oversized_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.36
@@ -399,7 +453,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    --  Precedent: a help request does not hide a binding error; the output is written, then the
    --  diagnostics, and the first failure's code decides (Builtin_Request_Exit, root_command.adb:7062).
    procedure Test_Oversized_With_Help_One_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, a help or version request with an oversized value: the interaction is not stated by llr_17_env.36 (O-U3-11)
+      --@covers none: TAG-GAP, help or version request with an oversized value, not stated by an LLR (O-U3-11)
       pragma Unreferenced (T);
       use type Aclida.CLI.Commands.Root_Command.Exit_Code;
       Out_Text : String_Types.String_Type;
@@ -415,7 +469,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Oversized_With_Help_One_Diagnostic;
 
    procedure Test_Oversized_With_Version_One_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, a help or version request with an oversized value: the interaction is not stated by llr_17_env.36 (O-U3-11)
+      --@covers none: TAG-GAP, help or version request with an oversized value, not stated by an LLR (O-U3-11)
       pragma Unreferenced (T);
       use type Aclida.CLI.Commands.Root_Command.Exit_Code;
       Out_Text : String_Types.String_Type;
