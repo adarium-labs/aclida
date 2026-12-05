@@ -99,3 +99,8 @@
 - B r1 (Terra c3586534) : SHIPS, 0 finding, sur e0b9583a. Agents B archivés. C lancé (codeur Haiku neuf).
 - C (Haiku 42b531c9) : 0dafb6e3..9c60aa19, signés, arbre propre, ni tools/ ni config. Q-U3-C1 → O-U3-4 option B
   (ADR §4 portée A5 : tout argument, chaîne ou typé) ; correctif demandé au même codeur.
+- O-U3-4 livré (41b8d6e8, 5f348b2a, 712d2152 ; store via Add_Value_From_Ingress public existant, 0 signature publique).
+  O-U3-5 (2026-12-05, application ADR §4) : alias booléen reçu (`yes`, `1`) → brut = octets reçus, texte inchangé
+  ("true") ; brut non-ingress = octet pour octet le texte de Get_Value (Boolean_Forms : Representation, pas T'Image) ;
+  sélection de Get_Raw_Value (handle) = règle de Get_Value. Invariant interne texte = WF(brut) public → question.
+  Renvoyé au codeur 42b531c9. Refus C = 0 (pas encore en revue).
