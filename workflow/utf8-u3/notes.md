@@ -97,3 +97,5 @@
   Écarts B acceptés : découpage sur octets `:` (équivalent bornes, ASCII), champs du 2e découpage (délimiteurs
   déclarés) brut dérivé du texte = périmètre D ; `Env_Reader.Read_Raw` + `Raw_Reading` dans unité privée.
 - B r1 (Terra c3586534) : SHIPS, 0 finding, sur e0b9583a. Agents B archivés. C lancé (codeur Haiku neuf).
+- C (Haiku 42b531c9) : 0dafb6e3..9c60aa19, signés, arbre propre, ni tools/ ni config. Q-U3-C1 → O-U3-4 option B
+  (ADR §4 portée A5 : tout argument, chaîne ou typé) ; correctif demandé au même codeur.

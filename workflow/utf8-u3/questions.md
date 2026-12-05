@@ -317,3 +317,8 @@ brut » non publique, appelable depuis les génériques enfants (ou une écritur
 veut que `Argument_Access` soit exact pour tout handle avant la clôture U3. Réponse attendue : A ou B.
 
 Effet si pas de réponse : A reste en place ; tout le reste du sous-lot C (génériques, tests, preuves) est livré.
+
+**O-U3-4 (orchestrateur, 2026-12-05) — réponse : option B.** ADR-0045 §4, portée A5 (l.262) : `Get_Raw_Value (Arg :
+Argument_Access)` couvre « every value-carrying argument, string or typed ». L'option A rendrait le texte pour un
+handle typé ou chaîne, contre une décision humaine déjà prise. B n'ajoute aucune API publique (primitive privée de
+stockage avec brut). Pas de question à l'humain. Renvoi au codeur du sous-lot C.
