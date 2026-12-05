@@ -322,3 +322,63 @@ Effet si pas de réponse : A reste en place ; tout le reste du sous-lot C (gén�
 Argument_Access)` couvre « every value-carrying argument, string or typed ». L'option A rendrait le texte pour un
 handle typé ou chaîne, contre une décision humaine déjà prise. B n'ajoute aucune API publique (primitive privée de
 stockage avec brut). Pas de question à l'humain. Renvoi au codeur du sous-lot C.
+
+## Q-U3-C2 — 2026-12-05 — codeur sous-lot C — contrat public `Add_Value_From_Ingress` : brut ≠ texte
+
+**Projet / lot.** Aclida (CLI Ada/SPARK), sous-lot C de U3. O-U3-5 exige : brut d'une valeur reçue = ses octets reçus
+(alias `yes` → brut `yes`, texte observable `true` inchangé) ; brut d'une valeur non issue de l'ingress = texte rendu
+par `Get_Value`, octet pour octet.
+
+**Blocage.** Le contrat public de `Aclida.CLI.Arguments.Add_Value_From_Ingress` (`libs/cli/src/aclida-cli-arguments.ads`,
+l.822-833) impose `Raw` ≡ `Value` (`WF(Raw) = WF(To_UTF_8 (Value))`) :
+
+```
+    procedure Add_Value_From_Ingress
+      (Argument_Instance : in out Abstract_Argument;
+       Value             : String_Type;
+       Raw               : String;
+       Outcome           : out Aclida.CLI.Types.Validation_Result)
+    with
+      Pre'Class =>
+        (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+         then
+           Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+           and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+                    = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)));
+```
+
+Un alias traduit (`yes` → `true`) ou un provider (`007` → rendu `7`) viole cette égalité : le brut ≠ le texte. Le codeur ne peut
+donc ni garder `yes` comme brut avec `true` comme texte, ni garder le texte d'entrée (`007`) pour un provider avec le
+rendu (`7`) comme brut. Le stockage (`Stored_String_Vectors.Append_Ingress`) n'a pas besoin de l'égalité (il stocke
+`Raw` et `Text` séparément ; `Raw` vide ⇒ `Text` vide seulement).
+
+**État actuel (écart à résorber par la réponse).**
+1. Alias booléen (`--flag=yes`, env `X=1`) : brut = `true` (texte canonique) au lieu de `yes` / `1`.
+2. Provider typé (`Add_Value_From_String`) : texte observable de la base (`Argument.Get_Value`) = rendu (`7`) au lieu de
+   l'entrée (`007`) ; depuis `5f348b2a`. L'instance `Get_Value` (type T) ne change pas.
+3. Rendus non-ingress alignés sur `Get_Default_Value` de chaque famille (entiers/modulaires `Numeric.Image`, flottants et
+   virgule fixe `Display_Image`, énumérations et Boolean_Forms `Representation`) : fait, testé.
+
+**Diff proposé (à valider).** Assouplir le contrat public en « Raw = octets reçus, Value = leur substitution pour une
+valeur de l'ingress, ou texte canonique pour une valeur traduite / non issue de l'ingress » :
+
+```
+-    with
+-      Pre'Class =>
+-        (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+-         then
+-           Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+-           and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
+-                    = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)));
++    with
++      Pre'Class => Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
+```
+
+(et retrait des `Pre` miroirs de `Store_Typed` / `Add_Raw` dans `aclida-cli-types-constrained-*.ads|adb`, mêmes
+conditions). Conséquence : `Get_Value` de la base = `Value` (texte observable rétabli pour 2 ; alias = `true`), brut =
+`Raw` (octets pour 1 ; rendu pour 2).
+
+**Options.** (A) assouplir le contrat comme ci-dessus (recommandé : une seule surface, aucune API nouvelle, brut =
+provenance). (B) garder le contrat et accepter les écarts 1-2 (documentés). Réponse attendue : A ou B.
+
+**Effet si pas de réponse.** Écarts 1-2 restent en place (documentés) ; tout le reste du sous-lot C est livré et prouvé.
