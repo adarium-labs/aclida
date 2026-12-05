@@ -87,9 +87,20 @@ is
    --  Level-Aware Option Access (FUNC-PARSE-005) @relation(FUNC-PARSE-005)
    ---------------------------------------------------------------------------
 
+   --  Helper: the raw value holding one octet string (ADR-0045 section 4)
+   function Single_Raw (Octets : String) return Aclida.CLI.Native_Vectors.Vector
+   with Post => Aclida.CLI.Native_Vectors.Length (Single_Raw'Result) = 1
+   is
+      Result : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
+   begin
+      Aclida.CLI.Native_Vectors.Append (Result, Octets);
+      return Result;
+   end Single_Raw;
+
    --  Helper: the result of the first entry of a recorded occurrence (ADR-0043 D13).
    --  Value_Text is "true" or "false" for a flag, the empty string for an Empty
    --  occurrence and for nothing bound, else the first value of the entry.
+   --  Raw_Value holds the octets of the bound value as received (ADR-0045 section 4).
    function To_Option_Result (Opt_Entry : Opt.Recorded_Option) return Option_Result
    is (Occ_State  => Opt_Entry.Occurrence,
        Origin     => Aclida.CLI.Value_Source.CLI,
@@ -99,7 +110,13 @@ is
           elsif Opt_Entry.Occurrence = Vs.Empty
           then Empty_String
           else Opt.First_Text (Opt_Entry)),
-       Bound      => Opt.Is_Flag (Opt_Entry) or else Opt.Value_Count (Opt_Entry) >= 1);
+       Bound      => Opt.Is_Flag (Opt_Entry) or else Opt.Value_Count (Opt_Entry) >= 1,
+       Raw_Value  =>
+         (if Opt.Is_Flag (Opt_Entry)
+          then Single_Raw (if Opt.Get_Flag_Value (Opt_Entry) then "true" else "false")
+          elsif Opt.Value_Count (Opt_Entry) >= 1
+          then Single_Raw (Opt.Get_Raw_Value_At (Opt_Entry, 1))
+          else Aclida.CLI.Native_Vectors.Empty_Vector));
 
    --  Helper: Index is 0 or the index of an entry that is not a continuation.  The postcondition of
    --  every index helper below: a lookup builds its Option_Result from such an entry only, and the
@@ -270,7 +287,7 @@ is
                   if Opt.Matches_Any (Opt_Entry, Name) and then Opt_Entry.Origin_Command_Id = Level_Id then
                      for V in 1 .. Opt.Value_Count (Opt_Entry) loop
                         if Natural (Opt.Value_Vectors.Length (Result)) < Opt.Max_Stored_Values then
-                           Opt.Value_Vectors.Append (Result, Opt.Value_Vectors.Element (Opt_Entry.Values, V));
+                           Opt.Value_Vectors.Append (Result, Opt.Get_Value_At (Opt_Entry, V));
                         end if;
                      end loop;
                   end if;
@@ -329,6 +346,7 @@ is
       Occurrence_State : Vs.Value_State;
       Has_Value        : Boolean;
       Value            : String_Type;
+      Raw              : String;
       Is_Continuation  : Boolean;
       Added            : out Boolean)
    is
@@ -340,6 +358,7 @@ is
            State           => Occurrence_State,
            Has_Value       => Has_Value,
            Value           => Value,
+           Raw             => Raw,
            Origin_Id       => Origin_Id,
            Is_Continuation => Is_Continuation);
    begin

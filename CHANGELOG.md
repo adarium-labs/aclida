@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- API: the stored values of `Aclida.CLI.Command.Options.Extended_Option` (component `Values`) have the type
+  `Stored_Value_Vector`, a bounded vector of `Option_Values.Stored_Value`. A stored value keeps its text and the octets
+  it was received as: read them with `Option_Values.Text` and `Option_Values.Raw`, build one with
+  `Option_Values.Make (Text, Raw)`. `Get_Value_At` and `Get_Option_Chain` still return the text.
+- API: `Aclida.CLI.Context.Record_Occurrence` and `Aclida.CLI.Command.Options.Make_Occurrence` take the new parameter
+  `Raw : String`, the octets the value token was received as (ADR-0045 §4). `Add_Value` keeps its signature; it stores
+  the UTF-8 of its text as the raw value.
 - `Get_Raw_Value` and `Get_Raw_Values` return, for an argument value, the octets the argument received for that
   value (ADR-0045 §4, provenance rule): a non-ASCII prefix before the value, each field of a split value (empty
   fields included) and an argument that a shortcut expansion passes through keep their octets. Before, those cases
@@ -31,6 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   GNAT 16 commits; not yet published).
 
 ### Added
+- The former option API keeps the raw value of each value: `Get_Raw_Value (Opt)` and `Get_Raw_Value_At (Opt, Index)`
+  on `Extended_Option` (the octets received, ADR-0045 §4; the UTF-8 of the default when no value is stored),
+  `Get_Raw_Value (Result)` on the `Option_Result` of the execution context (the octets of the recorded occurrence).
 - AI use policy (`AI_POLICY.md`): AI-assisted contributions are allowed and declared in the pull request; commits
   carry no AI trailer.
 - Initial project structure

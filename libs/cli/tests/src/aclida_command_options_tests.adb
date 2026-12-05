@@ -283,7 +283,12 @@ package body Aclida_Command_Options_Tests is
       else
          --  A flag stores no value: Values > 0 on a flag is set directly on the vector
          for I in 1 .. Values loop
-            Opt.Value_Vectors.Append (Result.Values, To_String_Type (if I = 1 then First else "more"));
+            declare
+               Item_Text : constant String_Type := To_String_Type (if I = 1 then First else "more");
+            begin
+               Opt.Stored_Value_Vectors.Append
+                 (Result.Values, Opt.Option_Values.Make (Item_Text, To_UTF_8 (Item_Text)));
+            end;
          end loop;
       end if;
       Result.Is_Present := Present;
@@ -381,11 +386,12 @@ package body Aclida_Command_Options_Tests is
 
       declare
          Flag_Entry   : constant Opt.Recorded_Option :=
-           Opt.Make_Occurrence ('v', To_String_Type ("verbose"), True, Vs.Given, False, Empty, Cmd.No_Command, False);
+           Opt.Make_Occurrence
+             ('v', To_String_Type ("verbose"), True, Vs.Given, False, Empty, "", Cmd.No_Command, False);
          Option_Entry : constant Opt.Recorded_Option :=
-           Opt.Make_Occurrence ('o', To_String_Type ("out"), False, Vs.Given, True, Token, Cmd.No_Command, False);
+           Opt.Make_Occurrence ('o', To_String_Type ("out"), False, Vs.Given, True, Token, "x", Cmd.No_Command, False);
          Bare_Entry   : constant Opt.Recorded_Option :=
-           Opt.Make_Occurrence ('o', To_String_Type ("out"), False, Vs.Bare, False, Empty, Cmd.No_Command, False);
+           Opt.Make_Occurrence ('o', To_String_Type ("out"), False, Vs.Bare, False, Empty, "", Cmd.No_Command, False);
       begin
          Assert (Opt.Is_Recorded (Flag_Entry), "A flag entry should be recorded");
          Assert (Opt.Value_Count (Flag_Entry) = 0, "A flag entry stores no value");
@@ -395,6 +401,48 @@ package body Aclida_Command_Options_Tests is
          Assert (To_Latin_1 (Opt.First_Text (Bare_Entry)) = "", "First_Text of a bare entry is empty");
       end;
    end Test_Make_Occurrence_Classified;
+
+   --@covers none: TAG-GAP C2b (exigences au sous-lot E)
+   --  The raw value of a stored value is the octets it was received as, not the UTF-8 of its text
+   --  (ADR-0045 section 4): the text is the replacement of C3 28, the raw value is C3 28.
+   procedure Test_Raw_Value_Keeps_Received_Octets (T : in out Options_Test) is
+      pragma Unreferenced (T);
+      Text     : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "(";
+      Received : constant String := Character'Val (16#C3#) & Character'Val (16#28#);
+      Recorded : constant Opt.Recorded_Option :=
+        Opt.Make_Occurrence
+          ('n', To_String_Type ("name"), False, Vs.Given, True, To_String_Type (Text), Received, Cmd.No_Command, False);
+   begin
+      Assert (Opt.Get_Value_At (Recorded, 1) = To_String_Type (Text), "The text is the replacement of the octets");
+      Assert (Opt.Get_Raw_Value_At (Recorded, 1) = Received, "The raw value is the octets received, C3 28");
+      Assert (Opt.Get_Raw_Value (Recorded) = Received, "Get_Raw_Value is the raw value of the only value");
+   end Test_Raw_Value_Keeps_Received_Octets;
+
+   --@covers none: TAG-GAP C2b (exigences au sous-lot E)
+   --  A default is not received: its raw value is the UTF-8 of its text. Repeated values keep their own raw
+   --  value at their own index, and a copy of the option keeps both.
+   procedure Test_Raw_Value_Of_Default_And_Repeats (T : in out Options_Test) is
+      pragma Unreferenced (T);
+      Accent : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Repeat : constant String := Character'Val (16#C3#) & Character'Val (16#28#);
+      Option : Opt.Extended_Option :=
+        Opt.Make_Option ('d', To_String_Type ("default"), Default => To_String_Type (Accent));
+      Copy   : Opt.Extended_Option;
+   begin
+      Assert (Opt.Get_Raw_Value (Option) = Accent, "A default without a stored value has the UTF-8 of its text");
+
+      Opt.Add_Value (Option, To_String_Type ("a"));
+      Opt.Stored_Value_Vectors.Append (Option.Values, Opt.Option_Values.Make (To_String_Type ("?("), Repeat));
+
+      Assert (Opt.Get_Raw_Value_At (Option, 1) = "a", "An added value has the UTF-8 of its text");
+      Assert (Opt.Get_Raw_Value_At (Option, 2) = Repeat, "The second value keeps its own received octets");
+      Assert (Opt.Get_Value_At (Option, 2) = To_String_Type ("?("), "The second text is kept");
+
+      Copy := Option;
+      Assert
+        (Opt.Get_Raw_Value_At (Copy, 2) = Repeat and then Opt.Get_Value_At (Copy, 2) = To_String_Type ("?("),
+         "A copy keeps the text and the raw value at the same index");
+   end Test_Raw_Value_Of_Default_And_Repeats;
 
    procedure Test_Find_Short_Only_By_Name (T : in out Options_Test) is
       --@covers none: Find_By_Name / Find_By_Short option-vector lookup; no test-verified requirement
@@ -1061,6 +1109,9 @@ package body Aclida_Command_Options_Tests is
       S.Add_Test (Caller.Create ("Test_Is_Recorded_Entries", Test_Is_Recorded_Entries'Access));
       S.Add_Test (Caller.Create ("Test_Consistent_Occurrence_Table", Test_Consistent_Occurrence_Table'Access));
       S.Add_Test (Caller.Create ("Test_Make_Occurrence_Classified", Test_Make_Occurrence_Classified'Access));
+      S.Add_Test (Caller.Create ("Test_Raw_Value_Keeps_Received_Octets", Test_Raw_Value_Keeps_Received_Octets'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Raw_Value_Of_Default_And_Repeats", Test_Raw_Value_Of_Default_And_Repeats'Access));
 
       --  Alias tests
       S.Add_Test (Caller.Create ("Test_Add_Long_Alias", Test_Add_Long_Alias'Access));

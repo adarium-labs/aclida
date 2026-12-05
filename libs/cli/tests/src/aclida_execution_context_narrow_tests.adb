@@ -80,6 +80,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Occurrence_State => Aclida.CLI.Value_State.Given,
          Has_Value        => not Opt.Is_Flag (Option),
          Value            => (if Opt.Is_Flag (Option) then Empty_String else Opt.Get_Value_At (Option, 1)),
+         Raw              => (if Opt.Is_Flag (Option) then "" else Opt.Get_Raw_Value_At (Option, 1)),
          Is_Continuation  => False,
          Added            => Added);
       Assert (Added, "the recorded occurrence fits the context");
@@ -616,6 +617,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Occurrence_State => Aclida.CLI.Value_State.Given,
          Has_Value        => True,
          Value            => To_String_Type ("old"),
+         Raw              => "old",
          Is_Continuation  => False,
          Added            => Added);
       Assert (Added, "the first occurrence fits the context");
@@ -629,6 +631,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Occurrence_State => Aclida.CLI.Value_State.Given,
          Has_Value        => True,
          Value            => To_String_Type ("new"),
+         Raw              => "new",
          Is_Continuation  => False,
          Added            => Added);
       Assert (Added, "the second occurrence fits the context");
@@ -673,6 +676,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Aclida.CLI.Value_State.Given,
          True,
          To_String_Type ("v"),
+         "v",
          False,
          Added);
       Ctx.Record_Occurrence
@@ -684,6 +688,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Aclida.CLI.Value_State.Empty,
          True,
          Empty_String,
+         "",
          False,
          Added);
       Ctx.Record_Occurrence
@@ -695,6 +700,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Aclida.CLI.Value_State.Bare,
          False,
          Empty_String,
+         "",
          False,
          Added);
       Ctx.Record_Occurrence
@@ -706,6 +712,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Aclida.CLI.Value_State.Given,
          False,
          Empty_String,
+         "",
          False,
          Added);
       Assert (Ctx.Option_Count (Context) = 4, "four entries recorded");
@@ -768,6 +775,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Aclida.CLI.Value_State.Given,
          True,
          To_String_Type ("a"),
+         "a",
          False,
          Added);
       Ctx.Record_Occurrence
@@ -779,6 +787,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Aclida.CLI.Value_State.Given,
          True,
          To_String_Type ("b"),
+         "b",
          False,
          Added);
       Ctx.Record_Occurrence
@@ -790,6 +799,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Aclida.CLI.Value_State.Given,
          True,
          To_String_Type ("c"),
+         "c",
          False,
          Added);
       Ctx.Record_Occurrence
@@ -801,6 +811,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Aclida.CLI.Value_State.Given,
          True,
          To_String_Type ("d"),
+         "d",
          False,
          Added);
       Assert (Ctx.Option_Count (Context) = 4, "four entries recorded");
@@ -841,6 +852,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
             Aclida.CLI.Value_State.Given,
             True,
             To_String_Type ("v"),
+            "v",
             False,
             Added);
          Assert (Added, "the context accepts entries up to its capacity");
@@ -855,6 +867,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Aclida.CLI.Value_State.Given,
          True,
          To_String_Type ("v"),
+         "v",
          False,
          Added);
       Assert (not Added, "a full context reports the refused entry through Added");
@@ -885,6 +898,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Aclida.CLI.Value_State.Given,
          True,
          To_String_Type ("a"),
+         "a",
          False,
          Added);
       Ctx.Record_Occurrence
@@ -896,6 +910,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Aclida.CLI.Value_State.Given,
          True,
          To_String_Type ("b"),
+         "b",
          True,
          Added);
 

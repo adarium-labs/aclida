@@ -57,6 +57,7 @@ with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Value_State;
+with Aclida.CLI.Native_Vectors;
 
 package Aclida.CLI.Command.Options
   with SPARK_Mode
@@ -146,6 +147,56 @@ is
    subtype Value_Vector is Value_Vectors.Vector;
 
    ---------------------------------------------------------------------------
+   --  Stored Values (ADR-0045 section 4, decision A7)
+   ---------------------------------------------------------------------------
+
+   --  A value stored by an option: its text and the octets it was received as.
+   --  The representation is private; the text and the raw octets are read
+   --  through Text and Raw, so one index names both.
+   package Option_Values is
+
+      type Stored_Value is private;
+
+      --  The text of a stored value.
+      function Text (Item : Stored_Value) return String_Type;
+
+      --  The octets a stored value was received as (lower bound 1).
+      function Raw (Item : Stored_Value) return String
+      with Post => Raw'Result'First = 1;
+
+      --  The stored value of Value, received as the octets Octets.
+      function Make (Value : String_Type; Octets : String) return Stored_Value
+      with Post => Text (Make'Result) = Value and then Raw (Make'Result) = Octets;
+
+      --  Equal when both the text and the raw octets are equal.
+      function Equal (Left, Right : Stored_Value) return Boolean
+      with Global => null, Post => Equal'Result = (Text (Left) = Text (Right) and then Raw (Left) = Raw (Right));
+
+   private
+
+      --  The raw vector of one octet string: the raw value of a stored value
+      function One_Raw (Octets : String) return Aclida.CLI.Native_Vectors.Vector
+      with Post => Aclida.CLI.Native_Vectors.Length (One_Raw'Result) = 1;
+
+      --  Every stored value, default-initialized included, holds one raw octet string (the invariant)
+      type Stored_Value is record
+         Text_Value : String_Type := Empty_String;
+         Raw_Value  : Aclida.CLI.Native_Vectors.Vector := One_Raw ("");
+      end record
+      with Type_Invariant => Aclida.CLI.Native_Vectors.Length (Stored_Value.Raw_Value) = 1;
+
+   end Option_Values;
+
+   --  Bounded vector of stored values: the element type of Extended_Option.Values
+   package Stored_Value_Vectors is new
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Option_Values.Stored_Value,
+        "="          => Option_Values.Equal);
+
+   subtype Stored_Value_Vector is Stored_Value_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
    --  Extended Option Definition
    ---------------------------------------------------------------------------
 
@@ -175,7 +226,7 @@ is
       --  Runtime state (for parsed values)
       Is_Present : Boolean;                          --  Was option provided?
       Is_Negated : Boolean;                          --  For negatable: was --no-X used?
-      Values     : Value_Vector (Max_Stored_Values); --  Stored values
+      Values     : Stored_Value_Vector (Max_Stored_Values); --  Stored values (text and raw octets)
 
       --  Origin tracking: which command defined/parsed this option.
       --  Set during option resolution in Run().
@@ -210,7 +261,7 @@ is
        Make_Flag'Result.Kind = Flag_Standard
        and then Make_Flag'Result.Short_Name = Short
        and then Make_Flag'Result.Scope = Scope
-       and then Value_Vectors.Length (Make_Flag'Result.Values) = 0;
+       and then Stored_Value_Vectors.Length (Make_Flag'Result.Values) = 0;
 
    --  Create a negatable flag option (--flag/--no-flag).
    --  At least one of Short or Long must be provided.
@@ -253,7 +304,7 @@ is
      Post =>
        Make_Option'Result.Kind = Option_Single
        and then Make_Option'Result.Short_Name = Short
-       and then Value_Vectors.Length (Make_Option'Result.Values) = 0;
+       and then Stored_Value_Vectors.Length (Make_Option'Result.Values) = 0;
 
    --  Create a long-only option (no short form)
    function Make_Long_Option
@@ -395,12 +446,22 @@ is
 
    --  Get number of stored values
    function Value_Count (Opt : Extended_Option) return Natural
-   is (Natural (Value_Vectors.Length (Opt.Values)));
+   is (Natural (Stored_Value_Vectors.Length (Opt.Values)));
 
    --  Get value by index (1-based)
    function Get_Value_At (Opt : Extended_Option; Index : Positive) return String_Type
-   is (Value_Vectors.Element (Opt.Values, Index))
+   is (Option_Values.Text (Stored_Value_Vectors.Element (Opt.Values, Index)))
    with Pre => Index <= Value_Count (Opt);
+
+   --  Get the raw value of the option (ADR-0045 section 4): the octets its first value was received
+   --  as, or the UTF-8 of Default_Value when no value is stored.
+   function Get_Raw_Value (Opt : Extended_Option) return String
+   with Pre => not Is_Flag (Opt), Post => Get_Raw_Value'Result'First = 1;
+
+   --  Get the raw value at the given index (1-based): the octets that value was received as.
+   function Get_Raw_Value_At (Opt : Extended_Option; Index : Positive) return String
+   is (Option_Values.Raw (Stored_Value_Vectors.Element (Opt.Values, Index)))
+   with Pre => Index <= Value_Count (Opt), Post => Get_Raw_Value_At'Result'First = 1;
 
    ---------------------------------------------------------------------------
    --  Option Value Modification (for parser integration)
@@ -515,6 +576,7 @@ is
       State           : Vs.Value_State;
       Has_Value       : Boolean;
       Value           : String_Type;
+      Raw             : String;
       Origin_Id       : Command_Id_Extended;
       Is_Continuation : Boolean) return Recorded_Option
    with
@@ -620,7 +682,7 @@ private
          Deprecated_Msg    => Empty_String,
          Is_Present        => False,
          Is_Negated        => False,
-         Values            => Value_Vectors.Empty_Vector (Max_Stored_Values),
+         Values            => Stored_Value_Vectors.Empty_Vector (Max_Stored_Values),
          Origin_Command_Id => No_Command,
          Occurrence        => Vs.Absent,
          Is_Continuation   => False),

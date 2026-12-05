@@ -98,6 +98,7 @@ with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_State;
+with Aclida.CLI.Native_Vectors;
 with String_Types; use String_Types;
 with Aclida_Cli_Config;
 
@@ -446,6 +447,12 @@ is
    function Get_Value (Result : Option_Result) return String_Type
    with Pre => Has_Bound_Value (Result);
 
+   --  Get the raw value of the bound value: the octets it was received as (ADR-0045 section 4). A flag
+   --  has the octets of "true" or "false"; a value with no received octets has the UTF-8 of its text.
+   --  @relation(FUNC-PARSE-005)
+   function Get_Raw_Value (Result : Option_Result) return String
+   with Pre => Has_Bound_Value (Result), Post => Get_Raw_Value'Result'First = 1;
+
    --  Get number of options in the context's Options vector.
    --  Used internally and by the level-aware accessors.
    --  @relation(FUNC-PARSE-005)
@@ -575,6 +582,8 @@ is
    --  @param Occurrence_State State of the occurrence the entry belongs to
    --  @param Has_Value       True when the entry carries a value token
    --  @param Value           The value token (ignored for a flag)
+   --  @param Raw             The octets the value token was received as (ADR-0045 section 4); the
+   --                         UTF-8 of Value when nothing was received (ignored for a flag)
    --  @param Is_Continuation True when the entry is not the first of its occurrence
    --  @param Added           False when the vector is full; the entry is then not recorded
    --  @relation(FUNC-PARSE-005)
@@ -587,6 +596,7 @@ is
       Occurrence_State : Vs.Value_State;
       Has_Value        : Boolean;
       Value            : String_Type;
+      Raw              : String;
       Is_Continuation  : Boolean;
       Added            : out Boolean)
    with
@@ -685,6 +695,8 @@ private
       Origin     : Aclida.CLI.Value_Source.Value_Source := Aclida.CLI.Value_Source.Unset;
       Value_Text : String_Type := Empty_String;
       Bound      : Boolean := False;
+      --  The octets of the bound value as received: one octet string when a value is bound, none otherwise
+      Raw_Value  : Aclida.CLI.Native_Vectors.Vector;
    end record
    with
      Type_Invariant =>
@@ -698,7 +710,11 @@ private
        --  an Empty occurrence mirrors the empty token
        and then (if Occ_State = Vs.Empty then Length (Value_Text) = 0)
        --  no bound value, no text
-       and then (if not Bound then Length (Value_Text) = 0);
+       and then (if not Bound then Length (Value_Text) = 0)
+       --  the octets of the bound value: exactly one octet string when a value is bound, none otherwise
+       and then (if Bound
+                 then Aclida.CLI.Native_Vectors.Length (Raw_Value) = 1
+                 else Aclida.CLI.Native_Vectors.Length (Raw_Value) = 0);
 
    function State (Result : Option_Result) return Vs.Value_State
    is (Result.Occ_State);
@@ -711,6 +727,9 @@ private
 
    function Get_Value (Result : Option_Result) return String_Type
    is (Result.Value_Text);
+
+   function Get_Raw_Value (Result : Option_Result) return String
+   is (Aclida.CLI.Native_Vectors.Element (Result.Raw_Value, 1));
 
    No_Option : constant Option_Result := (others => <>);
 

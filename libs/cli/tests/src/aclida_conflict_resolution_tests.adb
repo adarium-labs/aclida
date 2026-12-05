@@ -104,6 +104,7 @@ package body Aclida_Conflict_Resolution_Tests is
          Occurrence_State => Aclida.CLI.Value_State.Given,
          Has_Value        => True,
          Value            => To_String_Type (Value),
+         Raw              => Value,
          Is_Continuation  => False,
          Added            => Added);
       Assert (Added, "the recorded occurrence fits the context");
@@ -277,6 +278,64 @@ package body Aclida_Conflict_Resolution_Tests is
         (Ctx.Get_Value (Result) = To_String_Type ("leaf-value"),
          String'("Get_Local_Option should return leaf command's value, got: ") & To_Latin_1 (Ctx.Get_Value (Result)));
    end Test_Context_Get_Local_Option;
+
+   --  @covers none: TAG-GAP C2b (exigences au sous-lot E)
+   --  The raw value of an Option_Result is the octets the value was received as (ADR-0045 section 4):
+   --  the text is the replacement of C3 28, the raw value is C3 28 itself.
+   procedure Test_Context_Get_Raw_Value_Of_Received_Octets (T : in out Conflict_Test) is
+      pragma Unreferenced (T);
+      Text     : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "(";
+      Received : constant String := Character'Val (16#C3#) & Character'Val (16#28#);
+      Added    : Boolean;
+      Context  : Ctx.Execution_Context;
+      Result   : Ctx.Option_Result;
+   begin
+      Ctx.Record_Occurrence
+        (Context,
+         Short            => Opt.No_Short,
+         Long             => To_String_Type ("name"),
+         Origin_Id        => Cmd.No_Command,
+         Is_Flag_Node     => False,
+         Occurrence_State => Aclida.CLI.Value_State.Given,
+         Has_Value        => True,
+         Value            => To_String_Type (Text),
+         Raw              => Received,
+         Is_Continuation  => False,
+         Added            => Added);
+      Assert (Added, "the recorded occurrence fits the context");
+
+      Result := Ctx.Get_Local_Option (Context, To_String_Type ("name"));
+      Assert (Ctx.On_Command_Line (Result), "the option is on the command line");
+      Assert (Ctx.Get_Value (Result) = To_String_Type (Text), "the text is the replacement of the octets");
+      Assert (Ctx.Get_Raw_Value (Result) = Received, "the raw value is the octets received, C3 28");
+   end Test_Context_Get_Raw_Value_Of_Received_Octets;
+
+   --  @covers none: TAG-GAP C2b (exigences au sous-lot E)
+   --  A flag has the raw value "true" or "false", the octets of its text.
+   procedure Test_Context_Get_Raw_Value_Of_Flag (T : in out Conflict_Test) is
+      pragma Unreferenced (T);
+      Added   : Boolean;
+      Context : Ctx.Execution_Context;
+      Result  : Ctx.Option_Result;
+   begin
+      Ctx.Record_Occurrence
+        (Context,
+         Short            => Opt.No_Short,
+         Long             => To_String_Type ("verbose"),
+         Origin_Id        => Cmd.No_Command,
+         Is_Flag_Node     => True,
+         Occurrence_State => Aclida.CLI.Value_State.Given,
+         Has_Value        => False,
+         Value            => Empty_String,
+         Raw              => "",
+         Is_Continuation  => False,
+         Added            => Added);
+      Assert (Added, "the recorded flag fits the context");
+
+      Result := Ctx.Get_Local_Option (Context, To_String_Type ("verbose"));
+      Assert (Ctx.Has_Bound_Value (Result), "a flag always has a bound value");
+      Assert (Ctx.Get_Raw_Value (Result) = "true", "the raw value of a flag is the octets of ""true""");
+   end Test_Context_Get_Raw_Value_Of_Flag;
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Context_Get_Root_Option (T : in out Conflict_Test) is
@@ -621,6 +680,10 @@ package body Aclida_Conflict_Resolution_Tests is
       --  Group 4: Context Level-Aware Accessor Tests
       S.Add_Test (Caller.Create ("Test_Context_Get_Local_Option", Test_Context_Get_Local_Option'Access));
       S.Add_Test (Caller.Create ("Test_Context_Get_Root_Option", Test_Context_Get_Root_Option'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Context_Get_Raw_Value_Of_Received_Octets", Test_Context_Get_Raw_Value_Of_Received_Octets'Access));
+      S.Add_Test (Caller.Create ("Test_Context_Get_Raw_Value_Of_Flag", Test_Context_Get_Raw_Value_Of_Flag'Access));
       S.Add_Test (Caller.Create ("Test_Context_Get_Parent_Option", Test_Context_Get_Parent_Option'Access));
       S.Add_Test (Caller.Create ("Test_Context_Get_Option_Chain", Test_Context_Get_Option_Chain'Access));
 

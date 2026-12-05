@@ -35,8 +35,43 @@ is
       return Simple_To_Lower (Left) = Simple_To_Lower (Right);
    end Equal_Case_Insensitive;
 
+   package body Option_Values is
+
+      function Text (Item : Stored_Value) return String_Type
+      is (Item.Text_Value);
+
+      function Raw (Item : Stored_Value) return String
+      is (Aclida.CLI.Native_Vectors.Element (Item.Raw_Value, 1));
+
+      function One_Raw (Octets : String) return Aclida.CLI.Native_Vectors.Vector is
+         Received : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
+      begin
+         Aclida.CLI.Native_Vectors.Append (Received, Octets);
+         return Received;
+      end One_Raw;
+
+      function Make (Value : String_Type; Octets : String) return Stored_Value is
+        (Stored_Value'(Text_Value => Value, Raw_Value => One_Raw (Octets)));
+
+      function Equal (Left, Right : Stored_Value) return Boolean
+      is (Text (Left) = Text (Right) and then Raw (Left) = Raw (Right));
+
+   end Option_Values;
+
+   --  The octets of a text, with lower bound 1
+   function Text_Octets (Text : String_Type) return String
+   with Post => Text_Octets'Result'First = 1
+   is
+      Octets : constant String := To_UTF_8 (Text);
+      Result : constant String (1 .. Octets'Length) := Octets;
+   begin
+      return Result;
+   end Text_Octets;
+
    --  Create empty option with defaults
-   function Empty_Option return Extended_Option with Post => Value_Vectors.Length (Empty_Option'Result.Values) = 0 is
+   function Empty_Option return Extended_Option
+   with Post => Stored_Value_Vectors.Length (Empty_Option'Result.Values) = 0
+   is
    begin
       return
         (Short_Name        => No_Short,
@@ -52,7 +87,7 @@ is
          Deprecated_Msg    => Empty_String,
          Is_Present        => False,
          Is_Negated        => False,
-         Values            => Value_Vectors.Empty_Vector (Max_Stored_Values),
+         Values            => Stored_Value_Vectors.Empty_Vector (Max_Stored_Values),
          Origin_Command_Id => No_Command,
          Occurrence        => Vs.Absent,
          Is_Continuation   => False);
@@ -332,12 +367,21 @@ is
 
    function Get_Value (Opt : Extended_Option) return String_Type is
    begin
-      if Value_Vectors.Length (Opt.Values) > 0 then
-         return Value_Vectors.Element (Opt.Values, 1);
+      if Value_Count (Opt) > 0 then
+         return Get_Value_At (Opt, 1);
       else
          return Opt.Default_Value;
       end if;
    end Get_Value;
+
+   function Get_Raw_Value (Opt : Extended_Option) return String is
+   begin
+      if Value_Count (Opt) > 0 then
+         return Get_Raw_Value_At (Opt, 1);
+      else
+         return Text_Octets (Opt.Default_Value);
+      end if;
+   end Get_Raw_Value;
 
    ---------------------------------------------------------------------------
    --  Option Value Modification
@@ -357,14 +401,14 @@ is
    procedure Add_Value (Opt : in out Extended_Option; Value : String_Type) is
    begin
       Opt.Is_Present := True;
-      Value_Vectors.Append (Opt.Values, Value);
+      Stored_Value_Vectors.Append (Opt.Values, Option_Values.Make (Value, Text_Octets (Value)));
    end Add_Value;
 
    procedure Clear_State (Opt : in out Extended_Option) is
    begin
       Opt.Is_Present := False;
       Opt.Is_Negated := False;
-      Opt.Values := Value_Vectors.Empty_Vector (Max_Stored_Values);
+      Opt.Values := Stored_Value_Vectors.Empty_Vector (Max_Stored_Values);
       Opt.Occurrence := Vs.Absent;
       Opt.Is_Continuation := False;
    end Clear_State;
@@ -393,6 +437,7 @@ is
       State           : Vs.Value_State;
       Has_Value       : Boolean;
       Value           : String_Type;
+      Raw             : String;
       Origin_Id       : Command_Id_Extended;
       Is_Continuation : Boolean) return Recorded_Option
    is
@@ -401,7 +446,7 @@ is
    begin
       Result.Is_Present := True;
       if not Is_Flag_Node and then Has_Value then
-         Value_Vectors.Append (Result.Values, Value);
+         Stored_Value_Vectors.Append (Result.Values, Option_Values.Make (Value, Raw));
       end if;
       Result.Origin_Command_Id := Origin_Id;
       Result.Occurrence := State;
@@ -535,7 +580,7 @@ is
          begin
             --  Copy all values from the option
             for I in 1 .. Value_Count (Opt) loop
-               Value_Vectors.Append (Result, Value_Vectors.Element (Opt.Values, I));
+               Value_Vectors.Append (Result, Get_Value_At (Opt, I));
             end loop;
          end;
       end if;

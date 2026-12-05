@@ -5519,6 +5519,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Occurrence_State : Aclida.CLI.Value_State.Value_State;
             Has_Value        : Boolean;
             Value            : String_Type;
+            Raw              : String := "";
             Is_Continuation  : Boolean;
             Label            : String_Type)
          is
@@ -5533,6 +5534,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Occurrence_State => Occurrence_State,
                Has_Value        => Has_Value,
                Value            => Value,
+               Raw              => Raw,
                Is_Continuation  => Is_Continuation,
                Added            => Added);
             if not Added then
@@ -5548,7 +5550,9 @@ package body Aclida.CLI.Commands.Root_Command is
            (J : Positive; Value : String_Type; Word_Loc, Value_Loc : Source_Loc; Origin : Value_Origin)
          with Pre => Open_Entry > 0
          is
-            Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+            Reg_Arg    : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+            --  The octets the value was received as (ADR-0045 section 4), by provenance
+            Raw_Octets : constant String := Native_Value (Native_Argv, Value, Origin);
          begin
             --  Open_Entry is the entry of the open occurrence (precondition).
             Occurrence_Log.Entries (Open_Entry).Value_Count := Occurrence_Log.Entries (Open_Entry).Value_Count + 1;
@@ -5594,8 +5598,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   declare
                      Outcome : Aclida.CLI.Types.Validation_Result;
                   begin
-                     Args.Add_Value_From_Ingress
-                       (Reg_Arg.all, Value, Native_Value (Native_Argv, Value, Origin), Outcome);
+                     Args.Add_Value_From_Ingress (Reg_Arg.all, Value, Raw_Octets, Outcome);
                      if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                         --  A conversion error: primary on the value, secondary on
                         --  the option word (FUNC-DIAG-001); no arity error follows
@@ -5638,6 +5641,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Occurrence_State => Open_State,
                Has_Value        => True,
                Value            => Value,
+               Raw              => Raw_Octets,
                Is_Continuation  => Open_Entries > 0,
                Label            => Display_Name (Reg_Arg));
             Open_Entries := Open_Entries + 1;
