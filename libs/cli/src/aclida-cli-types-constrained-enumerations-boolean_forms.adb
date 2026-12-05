@@ -263,6 +263,7 @@ is
 
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed);
+      Raw_Strings.Append (Arg.Raws, "");
    end Add_Value_From_String;
 
    overriding
@@ -319,6 +320,7 @@ is
 
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed);
+      Raw_Strings.Append (Arg.Raws, "");
    end Add_Value_From_String;
 
    overriding

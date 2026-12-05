@@ -11,6 +11,7 @@
 --    @relation(FUNC-VAL-010)
 
 with Ada.Containers;
+with Aclida.CLI.Stored_String_Vectors;
 with Ada.Exceptions;
 with SPARK.Containers.Formal.Ordered_Maps;
 with Aclida.CLI.Text_Seam;
@@ -1154,6 +1155,7 @@ is
 
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
+      Raw_Strings.Append (Arg.Raws, "");
    end Add_Value_From_String;
 
    overriding
@@ -1161,6 +1163,7 @@ is
    begin
       Aclida.CLI.Arguments.Reset (Aclida.CLI.Arguments.Argument (Arg));
       Value_Vectors.Clear (Arg.Typed_Values);
+      Raw_Strings.Clear (Arg.Raws);
    end Reset;
 
    overriding
@@ -1237,6 +1240,7 @@ is
 
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
+      Raw_Strings.Append (Arg.Raws, "");
    end Add_Value_From_String;
 
    overriding
@@ -1244,6 +1248,7 @@ is
    begin
       Aclida.CLI.Arguments.Reset (Aclida.CLI.Arguments.Option (Arg));
       Value_Vectors.Clear (Arg.Typed_Values);
+      Raw_Strings.Clear (Arg.Raws);
    end Reset;
 
    overriding
@@ -1519,6 +1524,7 @@ is
       end if;
 
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
+      Raw_Strings.Append (Arg.Raws, "");
       Outcome := Aclida.CLI.Types.Validation_Success;
    end Add_Value_From_String;
 
@@ -1526,6 +1532,7 @@ is
    procedure Reset (Arg : in out Enumeration_Environment_Variable) is
    begin
       Arg.Typed_Values := Value_Vectors.Empty_Vector;
+      Arg.Raws := Raw_Strings.Empty_Vector;
    --  Default_Values are declaration data: a per-run reset keeps them (KI-009)
    end Reset;
 
@@ -1875,5 +1882,83 @@ is
    overriding
    function Get_Type_Info (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.Type_Info
    is (Enumeration_Type_Info (Arg.Validators, Arg.Type_Validator));
+
+   --  The raw octets of the typed values of Arg (empty for an argument of another kind).
+   function Raws_Of (Arg : Argument_Access) return Raw_Strings.Vector is
+   begin
+      if Arg.all in Enum_Argument'Class then
+         return Enum_Argument'Class (Arg.all).Raws;
+      elsif Arg.all in Enum_Option'Class then
+         return Enum_Option'Class (Arg.all).Raws;
+      elsif Arg.all in Enumeration_Environment_Variable'Class then
+         return Enumeration_Environment_Variable'Class (Arg.all).Raws;
+      else
+         return Raw_Strings.Empty_Vector;
+      end if;
+   end Raws_Of;
+
+   function Get_Raw_Value_At (Arg : Argument_Access; Index : Positive) return String is
+      Raws : constant Raw_Strings.Vector := Raws_Of (Arg);
+   begin
+      if Index <= Natural (Raw_Strings.Length (Raws))
+        and then Raw_Strings.Element (Raws, Index)'Length > 0
+      then
+         return Aclida.CLI.Stored_String_Vectors.Rebase (Raw_Strings.Element (Raws, Index));
+      end if;
+      return Aclida.CLI.Stored_String_Vectors.Rebase (To_UTF_8 (Image (Get_Value_At (Arg, Index))));
+   end Get_Raw_Value_At;
+
+   function Get_Raw_Value (Arg : Argument_Access) return String is
+   begin
+      return Get_Raw_Value_At (Arg, 1);
+   end Get_Raw_Value;
+
+   overriding
+   procedure Add_Value_From_Ingress
+     (Arg     : in out Enum_Argument;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+   begin
+      --  Dispatching: a derived argument (the typed Boolean forms) keeps its own parsing and aliases.
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Abstract_Argument'Class (Arg), Value, Outcome);
+      if Validation_Results.Is_Ok (Outcome) and then not Raw_Strings.Is_Empty (Arg.Raws) then
+         Raw_Strings.Replace_Element
+           (Arg.Raws, Positive (Raw_Strings.Length (Arg.Raws)), Raw);
+      end if;
+   end Add_Value_From_Ingress;
+
+   overriding
+   procedure Add_Value_From_Ingress
+     (Arg     : in out Enum_Option;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+   begin
+      --  Dispatching: a derived argument (the typed Boolean forms) keeps its own parsing and aliases.
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Abstract_Argument'Class (Arg), Value, Outcome);
+      if Validation_Results.Is_Ok (Outcome) and then not Raw_Strings.Is_Empty (Arg.Raws) then
+         Raw_Strings.Replace_Element
+           (Arg.Raws, Positive (Raw_Strings.Length (Arg.Raws)), Raw);
+      end if;
+   end Add_Value_From_Ingress;
+
+   overriding
+   procedure Add_Value_From_Ingress
+     (Arg     : in out Enumeration_Environment_Variable;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+   begin
+      --  Dispatching: a derived argument (the typed Boolean forms) keeps its own parsing and aliases.
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Abstract_Argument'Class (Arg), Value, Outcome);
+      if Validation_Results.Is_Ok (Outcome) and then not Raw_Strings.Is_Empty (Arg.Raws) then
+         Raw_Strings.Replace_Element
+           (Arg.Raws, Positive (Raw_Strings.Length (Arg.Raws)), Raw);
+      end if;
+   end Add_Value_From_Ingress;
 
 end Aclida.CLI.Types.Constrained.Enumerations;
