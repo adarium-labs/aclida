@@ -859,7 +859,7 @@ description:
       decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): review r1 F3 (2026-12-05): exception to llr_17_env.36 for the presence-only readers (Binding, Presence_Only = True; Boolean presence variables), as the code binds them; utf8-u3 A11 2026-12-06 (review E r4 P1): parent moved from hlr_6_cli_env_config.6 to hlr_6_cli_env_config.7, the HLR that carries the ingress length limit of the environment"
   41:
     text: |-
-      When an environment-variable value is longer than the framework's ingress length limit, the framework shall, for each completion reader (the completion cursor and the completion shell name), treat the variable as absent, without a usage diagnostic: the cursor keeps its default (the position after the last word) and no shell name is looked up, so that the first registered backend, if any, formats the result.
+      When an environment-variable value is longer than the framework's ingress length limit, the framework shall, for each completion reader (the completion cursor and the completion shell name), use no text from the variable, without a usage diagnostic, and fall back as for an absent variable: the cursor keeps its default (the position after the last word) and no shell name is looked up, so that the first registered backend, if any, formats the result.
     parent_req:
       - hlr_6_cli_env_config.7
     verification:
@@ -871,7 +871,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): review r1 F3 (2026-12-05): exception to llr_17_env.36 for the completion readers (Cursor_From_Env, Shell_Name_From_Env), which fall back silently as for an absent variable; review r2 F1 (2026-12-05): the fallbacks stated as the code takes them (cursor Arg_Count + 1, first registered backend, root_command.adb:10019-10047); utf8-u3 A11 2026-12-06 (review E r4 P1): parent moved from hlr_6_cli_env_config.6 to hlr_6_cli_env_config.7, the HLR that carries the ingress length limit of the environment"
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): review r1 F3 (2026-12-05): exception to llr_17_env.36 for the completion readers (Cursor_From_Env, Shell_Name_From_Env), which fall back silently as for an absent variable; review r2 F1 (2026-12-05): the fallbacks stated as the code takes them (cursor Arg_Count + 1, first registered backend, root_command.adb:10019-10047); utf8-u3 A11 2026-12-06 (review E r4 P1): parent moved from hlr_6_cli_env_config.6 to hlr_6_cli_env_config.7, the HLR that carries the ingress length limit of the environment; utf8-u3 O-U3-15 2026-12-06: reworded from 'treat the variable as absent' to 'use no text from the variable and fall back as for an absent variable', so that it agrees with the present variable of hlr_6_cli_env_config.7; behaviour unchanged"
       equivalence: "Two layers (an environment value above Argv_Limit, about 715 million octets, cannot be built on Linux): layer 1, the unit tests of Env_Text and Env_Decisions with a small injected limit, show that a too-long value is classed Oversized and that Cursor_From_Env and Shell_Name_From_Env then give the same result as for an unset variable; layer 2, Test_Absent_Or_Empty_Variables_Keep_Cursor_And_Backend runs the __complete command with the variable absent and empty and checks the default cursor, the first backend and the empty stderr."
 
   42:
