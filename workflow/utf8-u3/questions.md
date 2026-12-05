@@ -512,3 +512,58 @@ inchangé, transporter `Raw` jusqu'à `Make_Occurrence` (= P). Compilation et pr
 
 **Sans réponse.** C2b reste bloqué ; le sous-lot D (brut par provenance pour les arguments, indépendant) avance ; E et
 la clôture G attendent C2b.
+
+## Q-U3-E1 — 2026-12-05 — orchestrateur U3 (sub-lot E) — règle de longueur maximale de l'ingress sans exigence
+
+**Projet / lot.** Aclida (framework CLI Ada 2022/SPARK), lot U3 « octets bruts à l'entrée », sub-lot E (exigences et
+traçabilité). Décidé et implémenté : une valeur d'argument trop longue (A-U2-5, argv) et une valeur d'environnement
+trop longue (A3, par lecteur `Oversized`) est rejetée par un seul diagnostic d'usage, non convertie.
+
+**Problème.** Cette règle n'est énoncée par aucune exigence : ni dans `requirements/llr/` (llr_8_parse, llr_17_env),
+ni dans les backlogs. Les 24 tests qui la vérifient ne peuvent donc citer aucune LLR ; ils portent
+`--@covers none: TAG-GAP … (length rule, Q-U3-E1)`. Fichiers : `aclida-cli-environment-oversized_tests.adb` (12),
+`aclida-cli-ingress_tests.adb` (6), `aclida_typed_ingress_limit_tests.adb` (4), `aclida_argv_ingress_tests.adb` (2).
+Les anciennes citations `llr_17_env_backlog.1` et `llr_8_parse_backlog.1` étaient fausses : ce texte ne dit rien de la
+longueur.
+
+**Exemple.** `ACLIDA_X=<valeur de 5 000 caractères>` avec une limite de 4 096 : aucune conversion, un seul message
+d'usage, pas de handler, et le défaut n'est pas appliqué.
+
+**Options.**
+- (a) Ajouter deux exigences traçées : `llr_8_parse.61` (argv : une valeur au-delà de la limite est rejetée, un seul
+  diagnostic, pas de handler) et `llr_17_env.36` (environnement : même règle par lecteur, la présence compte). Coût :
+  environ 0,25 j de rédaction, puis relancer validate-reqs et trace-check ; les 24 tests citent alors ces identifiants.
+- (b) Garder TAG-GAP et accepter, jusqu'à la version 1.0, que la règle de longueur reste sans exigence tracée.
+
+**Recommandation.** (a). La règle est décidée et observable : sans exigence, elle est la seule garantie de
+l'ingress qui n'est pas traçable.
+
+**Effet sans réponse.** La validation passe (les tests restent exécutés, la règle reste testée) mais la règle reste
+hors traçabilité. Aucune action bloquante.
+
+## Q-U3-E2 — 2026-12-05 — orchestrateur U3 (sub-lot E) — clauses testées sans exigence tracée
+
+**Projet / lot.** Même lot U3 ; ces clauses sont testées et implémentées mais aucune LLR tracée ne les énonce. Les
+tests portent `--@covers none: TAG-GAP …` (aucune citation de faux positif).
+
+**Clauses concernées (fichier:ligne des tests).**
+1. Conteneur `Native_Vectors` (A2) : vide, ajout et élément — `aclida_raw_values_tests.adb:118`, `:127`.
+2. Argument sans valeur, sans défaut : brut — `aclida_raw_values_tests.adb:149`, `:246`.
+3. Chemins `HOME` / `XDG_*` bâtis depuis les octets bruts (hlr_6.6 le dit, aucune LLR) :
+   `aclida_completion_tests.adb:4038`, `:4075` (valeur vide = non définie pour le chemin d'installation).
+4. Env : découpage par champ avec octets bruts par champ (provenance) — `aclida_env_raw_tests.adb:140` ;
+   argv gagne sur l'env, brut = octets argv — `:182`.
+5. Lecture unique par recherche (instantané) — `aclida-os_ingress_tests.adb:240`.
+6. Seam sur chaîne contrainte mal formée, hors chemin argv — `aclida_types_constrained_strings_tests.adb:571`.
+
+**Options.**
+- (a) Ajouter une LLR par groupe (1 : conteneur ; 2 : valeur sans défaut ; 3 : chemins HOME/XDG ; 4 : provenance par
+  champ et précédence argv/env ; 5 : instantané ; 6 : seam). Coût : environ 0,5 j, puis recalcul des citations.
+- (b) Accepter ces clauses en TAG-GAP. Les clauses 3 et 4 touchent des exigences déjà décidées (hlr_6.6, ADR-0045 § 4) :
+  seule la clause 1 et la clause 5 sont des détails d'API.
+- (c) Mixte : (a) pour 3 et 4 (décidées), (b) pour 1, 2, 5, 6.
+
+**Recommandation.** (c).
+
+**Effet sans réponse.** Validation et trace-check passent avec ces clauses en TAG-GAP ; la traçabilité de hlr_6.6 se
+limite à llr_17_env.35 (POSIX).
