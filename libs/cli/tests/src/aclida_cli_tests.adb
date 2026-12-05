@@ -52,6 +52,7 @@ with Aclida_Execution_Context_Narrow_Tests;
 with Aclida_Failure_Text_Bound_Tests;
 with Aclida_Types_Constrained_Strings_Tests;
 with Aclida_Argv_Ingress_Tests;
+with Aclida_Env_Raw_Tests;
 with Aclida_Typed_Ingress_Limit_Tests;
 with Aclida_Unified_Defaults_Tests;
 with Aclida_CLI_Hooks_Tests;
@@ -175,6 +176,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Failure_Text_Bound_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Strings_Tests.Suite);
       Result.Add_Test (Aclida_Argv_Ingress_Tests.Suite);
+      Result.Add_Test (Aclida_Env_Raw_Tests.Suite);
       Result.Add_Test (Aclida_Unified_Defaults_Tests.Suite);
       Result.Add_Test (Aclida_CLI_Hooks_Tests.Suite);
       Result.Add_Test (Aclida_CLI_Prerequisites_Tests.Suite);
