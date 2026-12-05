@@ -96,3 +96,4 @@
   privée ; écart non déclaré (rapport B « publiques inchangées »). Renvoyé au même codeur avant revue. Refus B = 0.
   Écarts B acceptés : découpage sur octets `:` (équivalent bornes, ASCII), champs du 2e découpage (délimiteurs
   déclarés) brut dérivé du texte = périmètre D ; `Env_Reader.Read_Raw` + `Raw_Reading` dans unité privée.
+- B r1 (Terra c3586534) : SHIPS, 0 finding, sur e0b9583a. Agents B archivés. C lancé (codeur Haiku neuf).
