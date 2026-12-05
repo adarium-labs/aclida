@@ -257,3 +257,14 @@
 - **O-U3-13** : brut de `Stored_Value` stocké dans un `String_Type` (règle projet : données stockées en String_Type,
   précédent sous-lot C), repli `Unbounded_String` seulement si String_Type ne prouve pas `Raw (Make (T, R)) = R` /
   `'First = 1` (justifier) ; pas d'invariant ; API A7 inchangée → pas de question humaine. Codeur C2b neuf.
+- **O-U3-13 corrigé (parent 49ac91b2)** : repli `Unbounded_String` RETIRÉ (règle projet : String_Type obligatoire pour
+  les données stockées). Échec de preuve en String_Type → question humaine, pas de repli orchestrateur.
+- Codeur C2b Haiku 0b2e8a82 (inactif) : Stored_Value = Text_Value + Raw_Value en String_Type, sans invariant →
+  erreur « invariant check not yet supported » levée ; MAIS `command-options.ads:168:56: medium: postcondition might
+  fail, cannot prove Raw (Make'Result) = Octets [provers reached step limit]` (contrat anystrings de To_String_Type :
+  Length seulement). Rien commité ; 4 fichiers modifiés dans l'arbre (command-options.ads/.adb, root_command.adb,
+  aclida_argv_ingress_tests.adb) ; gate partiel vert : build dev/release 0, cli 3080/3080, e2e 0, prove context 0,
+  prove command-options 6 baseline + 1 NEW (:168:56). Mirror corrigé (flag → "true"/"false", test OK). Garde
+  Native_Value : argv `--name=<C3 28>` et `--name <C3 28>` n'atteignent pas `return Text` ; branche longueur >
+  MAX_INPUT_LENGTH inatteignable (ingress ≤ MAX/3, `aclida-cli-ingress.ads:20`) ; garde conservée, test retiré.
+  Question Q-U3-C2b-2 posée (questions.md). Reprise : codeur 0b2e8a82 (son propre travail) après réponse A8.

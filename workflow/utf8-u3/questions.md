@@ -619,3 +619,21 @@ sur le gate prove.
 **Effet sans réponse.** Le commit 3c16f383 reste rouge sur `prove-unit` (command-options). Le test argv
 `Test_Option_Result_Keeps_Octets_From_Argv` (`aclida_argv_ingress_tests.adb`) est écrit mais non compilé ni commité.
 `gmake pre-review` n'est pas lancé. Rien d'autre du lot n'est bloqué.
+
+## Q-U3-C2b-2 — 2026-12-05 — orchestrateur session 4 — prouver « brut restitué » de `Stored_Value` sans Unbounded_String
+
+**Projet / lot.** Aclida, lot U3 (octets bruts argv/env), sous-lot C2b : chaque valeur d'option garde texte + octets
+reçus dans le type privé `Option_Values.Stored_Value` (API A7, inchangée).
+**Constat.** Brut stocké en `String_Type` (règle projet), sans invariant : erreur GNATprove « invariant check not yet
+supported » levée ; build, 3080 tests, e2e verts ; reste 1 non prouvé NOUVEAU :
+`aclida-cli-command-options.ads:168:56: postcondition might fail, cannot prove Raw (Make'Result) = Octets`.
+Cause : anystrings ne promet que la longueur de `To_String_Type`, pas l'aller-retour octets → String_Type → octets.
+Exemple : `Make (Text, Octets => (C3, 28))` puis `Raw` rend bien `(C3, 28)` (test vert) mais ce n'est pas prouvé.
+**Déjà décidé.** API A7 ; pas d'invariant ; pas d'Unbounded_String ; pas de SPARK Off ; pas d'Assume.
+**Options.** (1, recommandée) Contrat dans anystrings (lib sœur, backend standard) : Post d'aller-retour
+`To_UTF_8 (To_String_Type (S)) = S` (ou lemme ghost) ; worktree anystrings, bump de pin, push à autoriser ; ~0,5 j ;
+précédent : postconditions de longueur ajoutées 2026-11-09 ; jetable à U7 (retrait d'anystrings). (2) Retirer
+`and then Raw (Make'Result) = Octets` de la Post publique de `Make` (garder `Text (Make'Result) = Value`) : 0 j,
+comportement inchangé et testé, perte de la garantie prouvée pour les appelants SPARK ; à rétablir à U7. (3) Exception
+à la règle String_Type : `Unbounded_String` privé (essai Astra : 123 checks, 0 non prouvé) ; 0,2 j.
+**Sans réponse.** C2b reste non commité (travail dans l'arbre) ; E, puis G bloqués derrière C2b.
