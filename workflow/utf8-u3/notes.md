@@ -306,3 +306,11 @@
   `Text_Octets'Result = To_UTF_8 (Text)` ; root_command.adb — Mirror sans défaut ; aclida_argv_ingress_tests.adb).
   Gate partiel du codeur : build dev/release 0, cli 3080/3080, e2e 0 ; prove command-options/context non faits.
 - Diagnostic Astra b9e377ab en cours (VC alt-ergo) ; ensuite codeur Haiku NEUF, git diff en entrée du packet.
+- Diagnostic Astra b9e377ab : VC bloqué = Post `Result.Kind = Flag_Negatable` de `Make_Negatable_Flag`
+  (command-options.ads:271:14) ; alt-ergo boucle sans incrémenter ses pas (cvc5/z3 terminent) ; remède privé testé :
+  déplacer `Opt.Kind := Flag_Negatable;` (adb:123) juste avant `return Opt` → l'unité termine ; reste 3 diags sur le
+  rebasage de `Text_Octets` (:42). Astra proposait `Ada.Strings.Unbounded.To_String (Text)` dans Text_Octets
+  (6 non prouvés baseline, NEW = 0) — écarté (règle String_Type / abstraction anystrings).
+- **O-U3-14** : borne `'First = 1` ajoutée au contrat `To_UTF_8` d'anystring (même worktree A8, codeur ea0e97b9,
+  nouveau commit, revue r2) ; côté Aclida `Text_Octets` rend `To_UTF_8 (Text)` sans rebasage + déplacement de
+  l'affectation `Kind` ; codeur C2b Haiku NEUF ensuite (git diff des 4 fichiers en entrée).
