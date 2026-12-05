@@ -812,13 +812,12 @@ package Aclida.CLI.Arguments is
    is abstract;
 
    --  Framework ingress hook, not meant for clients: stores a value read from the
-   --  command line together with Raw, the raw value of that value (rule: ADR-0045
-   --  section 4: the raw copy is kept only when the text replaced something). Value
-   --  is the well-formed text, Raw the raw value. The default
-   --  forwards to Add_Value_From_String and ignores Raw (no raw storage); the
-   --  constrained-string arguments override it to keep the raw copy. The caller proves
-   --  that Raw produces Value: the substitution of Raw is the substitution of Value (a
-   --  Value above the substitution's input limit is rejected before anything is stored).
+   --  command line or the environment, with Raw, the raw value it was read as (ADR-0045 section 4,
+   --  decision A5 of the U3 lot: the octets received). Value is the text the argument stores; it can be a
+   --  translation of the received octets (an alias such as yes or 1 is stored as its canonical text, true),
+   --  so Raw and Value may differ. A Value above the substitution's input limit is rejected before anything
+   --  is stored. The default forwards to Add_Value_From_String and ignores Raw (no raw storage); the
+   --  constrained-string arguments and the typed kinds override it to keep the raw copy.
    procedure Add_Value_From_Ingress
      (Argument_Instance : in out Abstract_Argument;
       Value             : String_Type;
@@ -827,10 +826,7 @@ package Aclida.CLI.Arguments is
    with
      Pre'Class =>
        (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-        then
-          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
-                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)));
+        then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
 
    --  Resets the argument to its initial state (clears values)
    procedure Reset (Argument_Instance : in out Abstract_Argument) is abstract;

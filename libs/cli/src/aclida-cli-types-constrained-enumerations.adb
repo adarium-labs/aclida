@@ -1152,10 +1152,7 @@ is
    with
      Pre =>
        (if To_UTF_8 (Text)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-        then
-          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
-                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)))
+        then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
@@ -1174,10 +1171,7 @@ is
    with
      Pre =>
        (if To_UTF_8 (Text)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-        then
-          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
-                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)))
+        then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
@@ -1196,10 +1190,7 @@ is
    with
      Pre =>
        (if To_UTF_8 (Text)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-        then
-          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
-                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)))
+        then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Environment_Variable (Arg), Text, Raw, Outcome);

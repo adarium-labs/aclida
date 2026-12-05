@@ -1132,10 +1132,7 @@ private
    with
      Pre =>
        (if To_UTF_8 (Text)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-        then
-          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
-                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)));
+        then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
 
    procedure Store_Typed
      (Arg     : in out Integer_Option;
@@ -1146,10 +1143,7 @@ private
    with
      Pre =>
        (if To_UTF_8 (Text)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-        then
-          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
-                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)));
+        then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
 
    procedure Store_Typed
      (Arg     : in out Integer_Environment_Variable;
@@ -1160,10 +1154,7 @@ private
    with
      Pre =>
        (if To_UTF_8 (Text)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-        then
-          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
-                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)));
+        then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
 
    --  The ingress of each kind: parses Value, then stores it with its raw octets Raw.
    procedure Add_Raw
@@ -1175,10 +1166,7 @@ private
    with
      Pre =>
        (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-        then
-          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
-                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)));
+        then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
 
    procedure Add_Raw
      (Arg     : in out Integer_Option;
@@ -1189,10 +1177,7 @@ private
    with
      Pre =>
        (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-        then
-          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
-                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)));
+        then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
 
    procedure Add_Raw
      (Arg     : in out Integer_Environment_Variable;
@@ -1203,9 +1188,6 @@ private
    with
      Pre =>
        (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-        then
-          Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-          and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
-                   = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)));
+        then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
 
 end Aclida.CLI.Types.Constrained.Integers;

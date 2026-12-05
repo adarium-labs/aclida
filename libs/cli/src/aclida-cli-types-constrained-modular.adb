@@ -716,10 +716,7 @@ is
      Pre =>
        Raw'Length = 0
        or else (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-                then
-                  Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-                  and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
-                           = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)))
+                then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
       Parsed_Value : T;
       Parsed_Ok    : Boolean;
@@ -825,10 +822,7 @@ is
      Pre =>
        Raw'Length = 0
        or else (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-                then
-                  Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-                  and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
-                           = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)))
+                then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
       Parsed_Value : T;
       Parsed_Ok    : Boolean;
@@ -1175,10 +1169,7 @@ is
      Pre =>
        Raw'Length = 0
        or else (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-                then
-                  Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-                  and then Aclida.UTF_8.Substitution.To_Well_Formed (Raw)
-                           = Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Value)))
+                then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
       Parsed_Value : T;
       Parsed_Ok    : Boolean;
