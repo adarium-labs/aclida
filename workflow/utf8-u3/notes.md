@@ -60,3 +60,7 @@
   `Always_Terminates` sur `Read_Environment`). Gate vert (cli 3032), MASKING = seul corps POSIX. À lister au rapport
   prêt-à-merger : nouvelles préconditions publiques `Derive_Env_Name`, `Resolve_Effective_Name`,
   `Decode_Multi_Value` (bornes proches de Natural'Last, motif A-U2-Q1). Revue r3 delta : Terra f47b756a.
+- Parent 2026-12-05 : rapport prêt-à-merger → section « changements de contrat public à valider » : (1) Pre de
+  longueur Derive_Env_Name / Resolve_Effective_Name / Decode_Multi_Value (diff exact, borne, lien A-U2-Q1) ;
+  (2) `Read` Volatile_Function (effet exact pour un client SPARK) ; (3) `Always_Terminates` sur Read_Environment
+  (unité privée `Aclida.OS_Ingress` → pas d'API publique, à confirmer). Présentés groupés à l'humain, pas de blocage.
