@@ -798,7 +798,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of utf8-u3 A3 (Oversized per reader, presence counts) and of the length rule of utf8-string-type A-U2-5; review r1 F3 (2026-12-05): restricted to the readers that convert the value; the exceptions of the presence, completion and locale readers are llr_17_env.40 to .42; the prerequisite and shell-detection readers, which do not convert the value either, are not stated by an LLR (reported, r2)"
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of utf8-u3 A3 (Oversized per reader, presence counts) and of the length rule of utf8-string-type A-U2-5; review r1 F3 (2026-12-05): restricted to the readers that convert the value; the exceptions of the other readers are llr_17_env.40 to .44"
   37:
     text: |-
       When the framework builds an install path from `HOME` or `XDG_*` on a POSIX system, it shall use the exact received octets of the variable it selects, and treat an empty variable as unset.
@@ -887,3 +887,34 @@ description:
       status: implemented
       origin: synthesized
       decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): review r1 F3 (2026-12-05): exception to llr_17_env.36 for the locale chain LC_ALL, LC_MESSAGES, LANG (Env_Text.First_Non_Empty, called by Aclida.CLI.I18n), which skips an oversized candidate silently; review r2 F1 (2026-12-05): the fallback when no candidate remains, the empty locale (Detect_Locale, aclida-cli-i18n.adb:258-266), stated"
+  43:
+    text: |-
+      When an environment-variable value is longer than the framework's ingress length limit, the framework shall, for each environment prerequisite, count the variable as present, and never equal to the expected value, without a usage diagnostic.
+    parent_req:
+      - hlr_6_cli_env_config.6
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Prerequisites.Predicates
+      - Aclida.CLI.Env_Text
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "utf8-u3 O-U3-12 (A3, 2026-12-05): exception to llr_17_env.36 for the environment prerequisites (Environment_Present, Environment_Equals, aclida-cli-prerequisites-predicates.adb:55-71), which only test presence or equality and convert nothing"
+  44:
+    text: |-
+      When an environment-variable value read for the detection of the invoking shell is longer than the framework's ingress length limit, the framework shall read it as empty, without a usage diagnostic, so that the detection goes on with the next variable or rule, if any; when none remains, the detection finds no shell, and the completion-script command given no shell name fails with the error "cannot find the current shell".
+    parent_req:
+      - hlr_6_cli_env_config.6
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Detect
+      - Aclida.CLI.Env_Text
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "utf8-u3 O-U3-12 (A3, 2026-12-05): exception to llr_17_env.36 for the shell detection (Detect_Shell reads through Env_Text.Value_Item, aclida-cli-completion-shells-detect.adb:261-271; no candidate gives Not_Detected, detect.adb:233, and the caller reports the error, root_command.adb:9826-9844)"
