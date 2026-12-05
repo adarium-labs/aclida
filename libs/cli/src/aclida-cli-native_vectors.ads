@@ -61,7 +61,10 @@ is
      Pre    => Length (Container) < MAXIMUM_LENGTH,
      Post   =>
        Length (Container) = Length (Container'Old) + 1
-       and then Element (Container, Positive (Length (Container))) = Item;
+       and then Element (Container, Positive (Length (Container))) = Item
+       and then (for all I in 1 .. Natural (Length (Container'Old)) =>
+                   Natural (I) <= Natural (Length (Container))
+                   and then Element (Container, Positive (I)) = Element (Container'Old, Positive (I)));
 
 private
 
