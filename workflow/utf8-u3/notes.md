@@ -125,3 +125,34 @@
   sans Post de longueur — pas de compte public — + 6 génériques Post longueur/éléments). cli 3066 tests. O-U3-8 :
   écarts acceptés sauf Post d'Append sans préservation → renvoyé (quantificateur borné par Length'Old). À lister au
   rapport : diff public complet de Native_Vectors (A2) et Get_Raw_Values.
+- C2a : 86a991fe (Post Append préservation, garde `I <= Length` acceptée). Revue r1 Terra 260dc99a : SHIPS, 0 finding.
+  Refus C2a = 0. Agents archivés.
+
+## HANDOFF 2026-12-05 (session 2 → session 3) — lire d'abord
+- État : A, B, C, C2a **SHIPS**. **C2b en cours** : codeur Haiku **a16faf83** (srv_tKppX7rQUaTw, workspace
+  wks_424fcbf05a3ac94a), lancé par la session 2 → sa notification n'arrivera PAS chez la session 3 : vérifier
+  `get_agent_status a16faf83-dd9f-4e95-8ef1-47ee9585f931` + `git log 86a991fe..HEAD`. Packet C2b : A4 (type privé
+  d'élément de `Extended_Option.Values`, un index pour brut + texte, pas de composant parallèle), Get_Raw_Value/_At sur
+  Extended_Option, surcharge Add_Value avec Raw, Option_Result.Get_Raw_Value + provenance Record_Occurrence /
+  Make_Occurrence / To_Option_Result, Get_Option_Chain inchangé. Tout accesseur public nouveau au-delà de la lecture du
+  texte → question. Puis revue Terra neuve à l'aveugle (diff 86a991fe..HEAD -- libs).
+- Décisions humaines : A1–A4 (session 1), **A5 lot U3** (≠ « A5 » de l'ADR) : Pre'Class `Add_Value_From_Ingress`
+  réduit à la borne de longueur. Orchestrateur : O-U3-1, O-U3-2 (session 1), O-U3-3 (Env_Fields privé), O-U3-4 (brut
+  base pour tout handle, ADR §4 portée), O-U3-5 (alias → octets reçus ; brut non-ingress = texte Get_Value ; sélection
+  = première valeur), O-U3-6 (texte de base = main ; chaîne non-ingress = brut ; rendu seulement défaut typé), O-U3-7
+  (Q-U3-C3 sans API : appel non dispatchant de la redéfinition privée), O-U3-8 (écarts C2a acceptés, Append préservation).
+- Compteurs de refus : A 2 (Haiku) puis 0 (Sonnet) ; B 0 ; C 0 ; C2a 0 ; C2b 0.
+- Ensuite : D (règle par provenance : préfixe non ASCII A-U2-7 option C, champs délimités dont 2e découpage env
+  (écart B), raccourcis ; inverser tests « U0 deviation » aclida_argv_ingress_tests.adb:205,:234 ; docs aux 3 sites +
+  CHANGELOG ; ADR §4) → E (exigences, meta.decision A1–A5, ADR §4 ajout B) → G (rebase main, runner neuf :
+  `gmake remote-gate REMOTE_ARGS="pc-amd@pc-amd-wsl feat/utf8-u3-ingress-raw closing"`, puis ci-local-fast VPS).
+- Rapport prêt-à-merger, section « changements de contrat public à valider » : Pre longueur Derive_Env_Name /
+  Resolve_Effective_Name / Decode_Multi_Value ; `Read` Volatile_Function ; Always_Terminates Read_Environment (unité
+  privée) ; **A5 Pre'Class Add_Value_From_Ingress (décidé)** ; nouvelles signatures C (`Get_Raw_Value` Argument_Access +
+  `Get_Raw_Value`/`_At` ×5 génériques) ; C2a (Native_Vectors privé SPARK : diff complet, `Empty_Vector` fonction,
+  `MAXIMUM_LENGTH`, contrats Append/Element ; `Get_Raw_Values` ×7) ; C2b (type d'élément Values, accesseurs, getters,
+  surcharge Add_Value). + MASKING unique corps POSIX pour accord humain. Outillage (parent) : pre-review MASKING ne voit
+  pas une unité sans aspect SPARK.
+- Pièges : codeurs Haiku déclarent « aucun changement public » à tort (vérifier `grep ^private package` et le diff
+  .ads) ; relecteur confond unité privée et API publique (réfuter par fichier:ligne) ; ctx_shell refuse les `;` dans
+  une chaîne printf → éditer avec Edit ; commits orchestrateur `git commit -s -- workflow/utf8-u3`.
