@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 874 (hlr 123, llr 751)
-status: approved=83, draft=4, implemented=785, retired=2
+statements: 880 (hlr 123, llr 757)
+status: approved=83, draft=4, implemented=791, retired=2
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 335, Approved -> retired: 1, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -888,6 +888,10 @@ violations: 0
 | `llr_16_i18n.10` | implemented | T3-11 H.Q1, 2026-11-17: the run's observer records the failure as a numbered callback-error (llr_7_exit_codes.20); the bounded text keeps the containment total (no unbounded buffer fed by a translator message). |
 | `llr_16_i18n.11` | implemented | T3-11 H.Q5, 2026-11-17: rule and audit in this work. Lot 2, 2026-11-20: one registry of the run's sensitive values; equality or whole delimited occurrence at the seam, occurrence replacement of opaque text at its source (human decision 2026-11-20: no substring masking of framework parameters, no length threshold, never leaking has priority); covered by the redaction tests of the seam and of the run (T9). |
 | `llr_17_env.35` | implemented | split and activation of llr_17_env_backlog.1 (utf8-string-type D3, POSIX part), moved to the traced container (utf8-u3 2026-12-05, sub-lot E); utf8-u3 A1 2026-12-04: raw value scope; utf8-string-type A5 2026-12-01: raw octets for environment-sourced values |
+| `llr_17_env.36` | implemented | utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of utf8-u3 A3 (Oversized per reader, presence counts) and of the length rule of utf8-string-type A-U2-5 |
+| `llr_17_env.37` | implemented | utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of utf8-string-type A5 (HOME and XDG_* read raw, ADR-0045 § 4); empty = unset as before |
+| `llr_17_env.38` | implemented | utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of utf8-u3 A1 (raw value by provenance, per field, ADR-0045 § 4) |
+| `llr_17_env.39` | implemented | utf8-u3 O-U3-11 (2026-12-05, sub-lot E): existing precedence of the command line over the environment, raw value by provenance (utf8-u3 A1 2026-12-04) |
 | `llr_19_config.5` | approved | retired in place (Track 2 A29, ADR-0037, config-v2 design-gate answers A1 and A3): FUNC-CONF-011 (String_Default_Func fields for titles, tags and the usage prefix) is retired in legacy_dispositions.yaml; this slot states the replacement contract, one text-override path through the i18n seam, so no statement is renumbered. |
 | `llr_19_config.6` | approved | retired in place (Track 2 A29, ADR-0037, config-v2 design-gate answers A1 and A3): FUNC-CONF-012 (Config fields for annotation prefixes and suffixes) is retired in legacy_dispositions.yaml; the annotation templates were derived from the active Config fragments (i18n.md §4.4 D4), which made the msgid set run-time dependent; they become fixed literals (llr_16_i18n.6). |
 | `llr_19_config.7` | approved | retired in place (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): FUNC-CONF-020 (Config Msg_* error templates, never read by the error factories) is retired in legacy_dispositions.yaml; this slot states the replacement contract, the i18n seam. |
@@ -1001,6 +1005,8 @@ violations: 0
 | `llr_8_parse.58` | implemented | activation of llr_8_parse_backlog.2 (utf8-string-type D3), moved to the traced container with Get_Raw_Values added (utf8-u3 2026-12-05, sub-lot E); utf8-u3 A1 2026-12-04: all getters keep the raw value (ADR-0045 § 4); A2: Get_Raw_Values returns the private Native_Vectors type |
 | `llr_8_parse.59` | implemented | split: provenance rule of ADR-0045 § 4 (utf8-u3 A1 2026-12-04: raw value by provenance, not by equality of text; A-U2-7 option C: non-ASCII prefix keeps its octets; sub-lot D). Cut from llr_8_parse.58 so that each statement carries one shall |
 | `llr_8_parse.60` | implemented | split: non-received raw value of ADR-0045 § 4 (utf8-u3 A1 2026-12-04; O-U3-5 and O-U3-6, sub-lot C and D: the raw value is never a guess, it is the UTF-8 of the text supplied) |
+| `llr_8_parse.61` | implemented | utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of the length rule decided by utf8-string-type A-U2-5 (argv) and utf8-u3 A3 (environment, per reader); no new behaviour |
+| `llr_8_parse.62` | implemented | utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of O-U3-5 (raw value without a value) and ADR-0045 § 4 (raw value never a guess) |
 | `llr_9_val.27` | implemented | human decision 2026-10-31: Long_Long_Float proof is platform-dependent (x87 80-bit on x86_64, GNATprove float model does not cover it); the conversion API exposes Float and Long_Float only; amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018 |
 | `llr_9_val.28` | implemented | human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data; amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018 |
 | `llr_9_val.29` | implemented | human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data. Scoped to floating point on 2026-11-01 (review of e892e56): the fixed-point rounding rule is llr_9_val.30 |
