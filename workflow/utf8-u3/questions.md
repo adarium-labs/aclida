@@ -399,3 +399,37 @@ l'ADR-0045 (octets bruts argv/env, HOME/XDG). `Add_Value_From_Ingress` `Pre'Clas
 `To_Well_Formed`). Env booléen `X=1` → brut "1", texte "true". Preuves des familles typées refaites (prove-unit, 0 non
 prouvé), test octets exacts, `meta.decision` tracé (sous-lot E). Listé au rapport prêt-à-merger, section « changements
 de contrat public », comme décidé.
+
+## Q-U3-C3 — 2026-12-05 — codeur sous-lot C — env booléen traduit `X=1` : brut "1" impossible sans un ingress enum visible
+
+**Projet / lot.** Aclida (CLI Ada/SPARK), sous-lot C de U3, décision A5 (Pre'Class assoupli, appliqué). Demande :
+env booléen `X=1` → texte base `true` (inchangé), brut `1` (base et instance).
+
+**Blocage.** Le booléen d'environnement traduit est `Boolean_Value_Env_Var` (`aclida-cli-types-constrained-booleans.adb`),
+dérivé de `Enumeration_Environment_Variable` (instance `Bool_Enums`). Son ingress doit appeler l'ingress de l'énumération
+environnement, qui parse la valeur, stocke le texte `true` et le brut `1` (`Store_Typed`). Cet ingress est déclaré en partie
+PRIVÉE de `aclida-cli-types-constrained-enumerations.ads` (l.1215, après `private` l.960). Le paquet `Booleans` n'est pas enfant
+de `Enumerations` : il ne voit pas cette partie privée. Aucun autre chemin ne donne accès au brut de l'instance (champ `Raws`
+privé). Le codeur n'ajoute donc aucune API ; le brut `true` reste en place (écart ouvert).
+
+**Diff proposé (une seule déclaration publique, surcharge d'un primitif existant).** Dans `aclida-cli-types-constrained-enumerations.ads`,
+partie publique, juste après la déclaration de `Enumeration_Environment_Variable` (l.~1120), ajouter :
+
+```
++   overriding
++   procedure Add_Value_From_Ingress
++     (Arg     : in out Enumeration_Environment_Variable;
++      Value   : String_Type;
++      Raw     : String;
++      Outcome : out Aclida.CLI.Types.Validation_Result);
+```
+
+et dans `aclida-cli-types-constrained-booleans.adb`, `Boolean_Value_Env_Var.Add_Value_From_Ingress` : après la traduction
+(`Translated`), appeler `Aclida.CLI.Arguments.Add_Value_From_Ingress (Bool_Enums.Enumeration_Environment_Variable (Arg), Translated, Raw, Outcome)`
+(brut = octets reçus `1`, texte = `true`). Le `Pre'Class` nouveau (sans égalité) rend cet appel valide.
+
+**Effet.** Une déclaration publique de plus (override, pas de nouveau nom). Sinon : aucune modification de l'API, brut `true`
+pour les alias traduits (écart documenté).
+
+**Options.** (A) accepter la déclaration publique ci-dessus (recommandé : seule façon de tenir la règle de provenance) ;
+(B) garder le brut `true` pour les alias traduits (écart permanent). Réponse attendue : A ou B.
