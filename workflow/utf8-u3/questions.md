@@ -703,3 +703,13 @@ conops.md:183-189).
 jour) est prêt à faire dans la même passe dès la réponse.
 
 **Sans réponse.** Sous-lot E bloqué (aucun fichier modifié hors cette question).
+
+Avis Astra (codex/gpt-6.2-astra high, a199a2e9, 2026-12-06) sur Q-U3-E-1 : aucune HLR existante ne couvre la longueur
+(hlr_6:77 et hlr_3_cli_validation:87 = dimensionnement de conteneurs / politique applicative). **A**, avec : (a) textes
+resserrés — env : « When an environment-variable value exceeds the ingress limit in octets, the framework shall treat
+it as a present variable whose text is unavailable. » ; argv : « When a command-line value exceeds the ingress limit in
+octets, the framework shall reject that value with exactly one usage diagnostic. » (effets par lecteur en LLR ;
+« without decoding » non observable) ; (b) préciser dans hlr_6.6 et hlr_2.11 que la livraison UTF-8 vaut jusqu'au
+seuil inclus (sinon valeur mal formée ET trop longue = deux réponses incompatibles) ; (c) re-parenter aussi les deux
+LLR issues de la scission de `.42`. Sources CONOPS §3.5 + §7.1 suffisantes ; seuil et A3/A-U2-5 dans meta.decision.
+Recommandation orchestrateur U3 : A + (a)(b)(c).
