@@ -661,3 +661,45 @@ indices de tranche, AoRTE, sans Assume/Annotate ; `Native_Value` rend toujours `
 API et seuil Oversized (A3) inchangés. Ordre : E → correctif localisation `-=` (test 3 octets d'abord) → sous-lot A10
 (codeur neuf ; si la preuve bute : retour avec message GNATprove exact, escalade normale). Tests de longueur
 uniquement par limite injectée. Trace `meta.decision` A10.
+
+## Q-U3-E-1 — 2026-12-06 — codeur E r5 (Opus 5.5) — quelle HLR porte la limite de longueur d'ingress ?
+
+**Projet / lot.** Aclida (framework CLI Ada 2022/SPARK), lot U3 (octets bruts argv/env), sous-lot E (exigences). La
+revue r4 (DO NOT SHIP) relève que les LLR `llr_17_env.41` à `.44` (requirements/llr/llr_17_env.yaml:860-927 :
+lecteurs de complétion, chaîne de locale, prérequis d'environnement, détection du shell, chacun face à une valeur
+d'environnement plus longue que la limite d'ingress) raffinent `hlr_6_cli_env_config.6`
+(requirements/hlr/hlr_6_cli_env_config.yaml:103-117), qui ne parle que d'UTF-8 mal formé et d'octets natifs, jamais
+d'une limite de longueur. La limite est celle décidée par A3 (2026-12-04, variante `Oversized` par lecteur) et par
+utf8-string-type A-U2-5 (argv) : seuil `Argv_Limit` = 715 827 861 octets, borne au-delà de laquelle le décodage
+(expansion ×3 en U+FFFD) ne tient plus dans `Natural` ; elle sert l'absence d'erreur à l'exécution.
+
+**Constat.** Aucune HLR de requirements/hlr/ ne mentionne une limite de longueur d'ingress (recherche « limit »,
+« length », « ingress », « Argv_Limit », « octet » : seules `hlr_6_cli_env_config.6` et `hlr_2_cli_parsing.11`,
+toutes deux sur l'UTF-8 mal formé). Le même défaut touche `llr_17_env.36` et `.40` (même parent) et
+`llr_8_parse.61` (rejet d'une valeur argv trop longue, parent `hlr_2_cli_parsing.11`, llr_8_parse.yaml:1232-1246).
+Le packet interdit à un agent de créer une HLR : arrêt, rien n'est modifié.
+
+**Feuilles CONOPS existantes qui couvriraient** (aucune feuille nouvelle requise) : §3.5 (« Text crosses the
+framework's interface as well-formed UTF-8 … command-line or environment-variable value … reaches the handler »,
+conops.md:130-136) et §7.1 (« free of run-time errors by design … every parse … failure is a result value »,
+conops.md:183-189).
+
+**HLR proposées (EARS, une seule « shall »).**
+- `hlr_6_cli_env_config.7` (source CONOPS §3.5, §7.1) : « When an environment-variable value is longer than the
+  framework's ingress length limit, the framework shall count the variable as present and decode no text from it,
+  each reader of the variable then applying its documented rejection or fallback. »
+- `hlr_2_cli_parsing.12` (source CONOPS §3.5, §7.1) : « When a command-line value is longer than the framework's
+  ingress length limit, the framework shall reject it with one usage diagnostic without decoding it. »
+
+**Options.**
+- **A (recommandée)** — créer ces deux HLR (meta.decision « utf8-u3 A3 2026-12-04, utf8-string-type A-U2-5 ; revue E
+  r4 P1 ») ; re-parenter `llr_17_env.36`, `.40`–`.44` (+ la nouvelle LLR issue de la scission de `.42`) vers
+  `hlr_6_cli_env_config.7`, et `llr_8_parse.61` vers `hlr_2_cli_parsing.12`. Coût : ~0,5 h. Traçabilité exacte.
+- **B** — amender `hlr_6_cli_env_config.6` et `hlr_2_cli_parsing.11` pour y ajouter la limite. Elles deviendraient
+  composées (deux comportements, risque RS.3 / W-RS3 sur la HLR). Déconseillé.
+- **C** — garder le parent actuel avec une justification `meta.decision`. Ne lève pas P1 ; la revue refusera.
+
+**Indépendant de la réponse.** P2 (scinder `.42` en deux LLR, une « shall » chacune, citations `--@covers` mises à
+jour) est prêt à faire dans la même passe dès la réponse.
+
+**Sans réponse.** Sous-lot E bloqué (aucun fichier modifié hors cette question).
