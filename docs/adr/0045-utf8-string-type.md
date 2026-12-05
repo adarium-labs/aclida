@@ -279,7 +279,7 @@ end Aclida.UTF_8_Storage;
 
     The arena keeps a separate raw copy only when ingress replaced something; otherwise the raw value is the text.
     The scope and the provenance rule above are the decision `utf8-u3 A1 2026-12-04` (registered in the decision table
-    at the end of this record; requirements `llr_8_parse.58` to `llr_8_parse.60` and `llr_17_env.35`).
+    at the end of this record; requirements `llr_8_parse.58` to `llr_8_parse.62`, `llr_17_env.35` and `llr_17_env.37` to `llr_17_env.39`).
     Aclida's own reads of `HOME` and `XDG_*` (completion install, `aclida-cli-completion-install.adb:146-196`) use the
     raw octets for the paths they build (A5).
   * **Survey note.** No surveyed framework returns U+FFFD-replaced text from its main getter. clap rejects invalid
@@ -599,7 +599,7 @@ the stable `meta.decision` text that requirement yaml cites.
 | A7 | Frozen lot 3b | `utf8-string-type A7 2026-12-01: lot 3b stays frozen, rebased after U7, merged before KI-051 K3` | migration plan § 3, § 4 |
 | A8 | Forum reply | `utf8-string-type A8 2026-12-01: two forum messages, drafted by the parent with the human` | `forum-draft.md` (not edited by this lot) |
 | A9 | This record and the plan | `utf8-string-type A9 2026-12-01: ADR-0045 and the migration plan accepted in principle` | Status `accepted` 2026-12-01 after the delta review (r2 SHIPS) |
-| U3-A1 | Scope of the raw getters (lot utf8-u3) | `utf8-u3 A1 2026-12-04: every value getter has a raw mirror (Get_Raw_Value, Get_Raw_Value_At, Get_Raw_Values); the raw value is the received octets of the value's element by provenance, and the UTF-8 of its text when no octets were received` | § 4 (Scope), `llr_8_parse.58` to `llr_8_parse.60`, `llr_17_env.35` |
+| U3-A1 | Scope of the raw getters (lot utf8-u3) | `utf8-u3 A1 2026-12-04: every value getter has a raw mirror (Get_Raw_Value, Get_Raw_Value_At, Get_Raw_Values); the raw value is the received octets of the value's element by provenance, and the UTF-8 of its text when no octets were received` | § 4 (Scope), `llr_8_parse.58` to `llr_8_parse.62`, `llr_17_env.35`, `llr_17_env.37` to `llr_17_env.39` |
 
 ## Open questions for the human
 
