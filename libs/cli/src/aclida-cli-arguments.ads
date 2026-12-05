@@ -118,6 +118,7 @@ with Ada.Assertions;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
+with Aclida.CLI.Native_Vectors;
 private with Aclida.CLI.Stored_String_Vectors;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Callback_Outcome;
@@ -1388,6 +1389,14 @@ package Aclida.CLI.Arguments is
    --  @return The raw value of the first value (lower bound 1)
    function Get_Raw_Value (Argument_Instance : Argument_Access) return String
    with Post => Get_Raw_Value'Result'First = 1;
+
+   --  Returns the raw values of all stored values, in order: the octets received for each value (ADR-0045 section 4);
+   --  a value that is not from the ingress has the UTF-8 of its text. Without a stored value, the raw values of the
+   --  declared defaults, as Get_Raw_Value. Empty when there is no value.
+   --
+   --  @param Argument_Instance Captured Argument_Access handle
+   --  @return The raw values, element i being the raw value of the i-th value (lower bound 1)
+   function Get_Raw_Values (Argument_Instance : Argument_Access) return Aclida.CLI.Native_Vectors.Vector;
 
    ---------------------------------------------------------------------------
    --  Value Accessors for Flag

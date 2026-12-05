@@ -73,6 +73,7 @@
 
 with Ada.Containers;
 with Ada.Assertions;
+with Aclida.CLI.Native_Vectors;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.UTF_8;
 private with Aclida.CLI.Stored_String_Vectors;
@@ -926,6 +927,18 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @return The raw value of the value at the given position (rule: Get_Raw_Value, ADR-0045 section 4)
    function Get_Raw_Value_At (Arg : Argument_Access; Index : Positive) return String
    with Pre => Index <= Value_Count (Arg), Post => Get_Raw_Value_At'Result'First = 1;
+
+   --  Returns the raw values of all typed values, in order: the octets the ingress received for each value
+   --  (ADR-0045 section 4), otherwise the UTF-8 of the text Get_Value returns (see Get_Raw_Value_At).
+   --
+   --  @param Arg Captured Argument_Access handle
+   --  @return The raw values, element i being the raw value of the i-th value (lower bound 1)
+   function Get_Raw_Values (Arg : Argument_Access) return Aclida.CLI.Native_Vectors.Vector
+   with
+     Post =>
+       Aclida.CLI.Native_Vectors.Length (Get_Raw_Values'Result) = Ada.Containers.Count_Type (Value_Count (Arg))
+       and then (for all I in 1 .. Value_Count (Arg) =>
+                   Aclida.CLI.Native_Vectors.Element (Get_Raw_Values'Result, I) = Get_Raw_Value_At (Arg, I));
 
    ---------------------------------------------------------------------------
    --  Built-In String Validation Operations                          @relation(FUNC-CS-005)

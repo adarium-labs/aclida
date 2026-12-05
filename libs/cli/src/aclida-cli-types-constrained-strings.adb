@@ -1245,6 +1245,19 @@ is
       return Aclida.CLI.Stored_String_Vectors.Raw_At (Aclida.CLI.Stored_String_Vectors.Vector (Values), 1);
    end Get_Raw_Value;
 
+   function Get_Raw_Values (Arg : Argument_Access) return Aclida.CLI.Native_Vectors.Vector is
+      Result : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
+   begin
+      for I in 1 .. Value_Count (Arg) loop
+         pragma Loop_Invariant (Aclida.CLI.Native_Vectors.Length (Result) = Ada.Containers.Count_Type (I - 1));
+         pragma
+           Loop_Invariant
+             (for all J in 1 .. I - 1 => Aclida.CLI.Native_Vectors.Element (Result, J) = Get_Raw_Value_At (Arg, J));
+         Aclida.CLI.Native_Vectors.Append (Result, Get_Raw_Value_At (Arg, I));
+      end loop;
+      return Result;
+   end Get_Raw_Values;
+
    function Get_Raw_Value_At (Arg : Argument_Access; Index : Positive) return String is
       Values : constant Value_Vector := Get_Values (Arg);
    begin

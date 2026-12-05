@@ -11,7 +11,6 @@
 --    @relation(FUNC-VAL-010)
 --    @relation(FUNC-VAL-011)
 
-with Ada.Containers;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
@@ -145,8 +144,6 @@ is
          end;
       end loop;
    end Check_Values;
-
-   use type Ada.Containers.Count_Type;
 
    --  Instantiate Vaton's generic fixed-point converter for our type
    package Fixed_Conv is new Aclida.Conversion.Fixed_Point_Conversion (Fixed_Type => T);
@@ -1592,6 +1589,19 @@ is
    begin
       return Get_Raw_Value_At (Arg, 1);
    end Get_Raw_Value;
+
+   function Get_Raw_Values (Arg : Argument_Access) return Aclida.CLI.Native_Vectors.Vector is
+      Result : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
+   begin
+      for I in 1 .. Value_Count (Arg) loop
+         pragma Loop_Invariant (Aclida.CLI.Native_Vectors.Length (Result) = Ada.Containers.Count_Type (I - 1));
+         pragma
+           Loop_Invariant
+             (for all J in 1 .. I - 1 => Aclida.CLI.Native_Vectors.Element (Result, J) = Get_Raw_Value_At (Arg, J));
+         Aclida.CLI.Native_Vectors.Append (Result, Get_Raw_Value_At (Arg, I));
+      end loop;
+      return Result;
+   end Get_Raw_Values;
 
    overriding
    procedure Add_Value_From_Ingress

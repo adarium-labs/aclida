@@ -13,6 +13,7 @@ with AUnit.Reporter.Text;
 with AUnit.Test_Suites;
 with Aclida_Types_Constrained_Integers_Tests;
 with Aclida_Types_Constrained_Raw_Tests;
+with Aclida_Raw_Values_Tests;
 with Aclida_Types_Constrained_Floats_Tests;
 with Aclida_Types_Constrained_Fixed_Point_Tests;
 with Aclida_Types_Constrained_Enumerations_Tests;
@@ -138,6 +139,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Typed_Ingress_Limit_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Integers_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Raw_Tests.Suite);
+      Result.Add_Test (Aclida_Raw_Values_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Floats_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Fixed_Point_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Enumerations_Tests.Suite);

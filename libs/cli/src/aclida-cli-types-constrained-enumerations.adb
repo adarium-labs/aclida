@@ -10,7 +10,6 @@
 --    @relation(FUNC-VAL-002)
 --    @relation(FUNC-VAL-010)
 
-with Ada.Containers;
 with Aclida.CLI.Stored_String_Vectors;
 with Aclida.UTF_8.Substitution;
 with Ada.Exceptions;
@@ -24,8 +23,6 @@ package body Aclida.CLI.Types.Constrained.Enumerations
 is
 
    package Seam renames Aclida.CLI.Text_Seam;
-
-   use type Ada.Containers.Count_Type;
 
    Default_Alias_Capacity : constant := 64;
 
@@ -1976,6 +1973,19 @@ is
    begin
       return Get_Raw_Value_At (Arg, 1);
    end Get_Raw_Value;
+
+   function Get_Raw_Values (Arg : Argument_Access) return Aclida.CLI.Native_Vectors.Vector is
+      Result : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
+   begin
+      for I in 1 .. Value_Count (Arg) loop
+         pragma Loop_Invariant (Aclida.CLI.Native_Vectors.Length (Result) = Ada.Containers.Count_Type (I - 1));
+         pragma
+           Loop_Invariant
+             (for all J in 1 .. I - 1 => Aclida.CLI.Native_Vectors.Element (Result, J) = Get_Raw_Value_At (Arg, J));
+         Aclida.CLI.Native_Vectors.Append (Result, Get_Raw_Value_At (Arg, I));
+      end loop;
+      return Result;
+   end Get_Raw_Values;
 
    overriding
    procedure Add_Value_From_Ingress

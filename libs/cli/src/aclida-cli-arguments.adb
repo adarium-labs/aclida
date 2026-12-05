@@ -813,6 +813,35 @@ package body Aclida.CLI.Arguments is
       end if;
    end Get_Raw_Value;
 
+   function Get_Raw_Values (Argument_Instance : Argument_Access) return Aclida.CLI.Native_Vectors.Vector is
+      Result : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
+   begin
+      if Argument_Instance.all in Argument'Class
+        and then not Stored_String_Vectors.Is_Empty (Argument'Class (Argument_Instance.all).Values)
+      then
+         for I in 1 .. Natural (Stored_String_Vectors.Length (Argument'Class (Argument_Instance.all).Values)) loop
+            Aclida.CLI.Native_Vectors.Append
+              (Result, Stored_String_Vectors.Raw_At (Argument'Class (Argument_Instance.all).Values, I));
+         end loop;
+      elsif Argument_Instance.all in Environment_Variable'Class
+        and then not Stored_String_Vectors.Is_Empty (Environment_Variable'Class (Argument_Instance.all).Values)
+      then
+         declare
+            Env : Environment_Variable'Class renames Environment_Variable'Class (Argument_Instance.all);
+         begin
+            for I in 1 .. Natural (Stored_String_Vectors.Length (Env.Values)) loop
+               Aclida.CLI.Native_Vectors.Append (Result, Stored_String_Vectors.Raw_At (Env.Values, I));
+            end loop;
+         end;
+      elsif Uses_Declared_Default (Argument_Instance) then
+         for I in 1 .. Default_Count (Argument_Instance) loop
+            Aclida.CLI.Native_Vectors.Append
+              (Result, Stored_String_Vectors.Rebase (To_UTF_8 (Get_Default_Value (Argument_Instance, I))));
+         end loop;
+      end if;
+      return Result;
+   end Get_Raw_Values;
+
    ---------------------------------------------------------------------------
    --  Value Accessors for Flag
    ---------------------------------------------------------------------------
