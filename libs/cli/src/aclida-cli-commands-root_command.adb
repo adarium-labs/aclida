@@ -35,6 +35,7 @@ with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.I18n.Parse_Messages;
 with Anystrings_UTF_8_Replace;
 with Aclida.CLI.Env_Decisions;
+with Aclida.CLI.Env_Fields;
 with Aclida.CLI.Env_Reader;
 with Aclida.CLI.Commands.Root_Command.Internal;
 with Aclida.CLI.Env_Text;
@@ -5914,7 +5915,8 @@ package body Aclida.CLI.Commands.Root_Command is
                end;
             else
                declare
-                  Reading : constant Env.Env_Reading := Env_Reader.Read_With_Limit (Env_Name, Limit);
+                  Lookup  : constant Env_Reader.Raw_Reading := Env_Reader.Read_Raw (Env_Name, Limit);
+                  Reading : constant Env.Env_Reading := Lookup.Reading;
                   Action  : constant Env_Internal.Binding_Action :=
                     Env_Internal.Binding
                       (Env_Class_Of (Reading.Source), Args.Is_Flag (Entity), Args.Has_Allow_Empty_Env (Entity));
@@ -5939,10 +5941,12 @@ package body Aclida.CLI.Commands.Root_Command is
                                    (Entity,
                                     Args.String_Type_Vectors.Element
                                       (Values, Args.String_Type_Vectors.Extended_Index (J)));
-                                 Args.Add_Value_From_String
+                                 --  ADR-0045 section 4: the field keeps its own raw octets.
+                                 Args.Add_Value_From_Ingress
                                    (Entity.all,
                                     Args.String_Type_Vectors.Element
                                       (Values, Args.String_Type_Vectors.Extended_Index (J)),
+                                    Aclida.CLI.Env_Fields.Field_Raw (Lookup.Raw, J),
                                     Outcome);
                                  if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                                     Append_Reserved
@@ -5963,7 +5967,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Outcome : Aclida.CLI.Types.Validation_Result;
                         begin
                            Note_Sensitive_Value (Entity, Reading.Value);
-                           Args.Add_Value_From_String (Entity.all, Reading.Value, Outcome);
+                           Args.Add_Value_From_Ingress (Entity.all, Reading.Value, Lookup.Raw, Outcome);
                            if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                               Append_Reserved
                                 (Diags, Env_Value_Error (Entity, Env_Name, Reading.Value, Outcome), Reserve);
@@ -6100,6 +6104,23 @@ package body Aclida.CLI.Commands.Root_Command is
    --  provider answer with no value leaves the entity Unset, so the default
    --  applies.
    --  @relation(FUNC-SHELL-002-H) @relation(FUNC-SHELL-003-F) @relation(FUNC-PARSE-015)
+   package Raw_Element_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, String);
+
+   --  The raw octets of each element of an environment value (ADR-0045 section 4): one
+   --  element for a single value, one per ':' field for a multi-value binding.
+   function Env_Element_Raws (Raw : String; Multi : Boolean) return Raw_Element_Vectors.Vector is
+      Result : Raw_Element_Vectors.Vector;
+   begin
+      if Multi then
+         for J in 1 .. Aclida.CLI.Env_Fields.Field_Count (Raw) loop
+            Result.Append (Aclida.CLI.Env_Fields.Field_Raw (Raw, J));
+         end loop;
+      else
+         Result.Append (Raw);
+      end if;
+      return Result;
+   end Env_Element_Raws;
+
    procedure Bind_Source_Elements
      (Root_Cmd     : Root_Command_Access;
       Entity       : Args.Argument_Access;
@@ -6110,6 +6131,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Env_Value    : String_Type := Empty_String;
       Stamp_Always : Boolean;
       Source_Label : String_Type := Empty_String;
+      Element_Raws : Raw_Element_Vectors.Vector := Raw_Element_Vectors.Empty_Vector;
       Diags        : in out Diag.Diagnostic_List)
    is
       use type Aclida.CLI.Occurrences.Occurrence_Declaration;
@@ -6119,8 +6141,10 @@ package body Aclida.CLI.Commands.Root_Command is
       Total      : Natural := 0;
       Stored     : Boolean := False;
       Failed     : Boolean := False;
+      Index      : Natural := 0;
    begin
       for Element of Elements loop
+         Index := Index + 1;
          Note_Sensitive_Value (Entity, Element);
          declare
             Fields : constant Args.String_Type_Vectors.Vector := Args.Split_Option_Value (Entity, Element);
@@ -6133,7 +6157,16 @@ package body Aclida.CLI.Commands.Root_Command is
                   Outcome : Aclida.CLI.Types.Validation_Result;
                begin
                   Note_Sensitive_Value (Entity, Field);
-                  Args.Add_Value_From_String (Entity.all, Field, Outcome);
+                  --  A single-field element keeps its raw octets (ADR-0045 section 4); a
+                  --  further split (declared delimiters) keeps the text of each field.
+                  if Count = 1
+                    and then Index <= Natural (Element_Raws.Length)
+                    and then String_Types."=" (Field, Element)
+                  then
+                     Args.Add_Value_From_Ingress (Entity.all, Field, Element_Raws (Index), Outcome);
+                  else
+                     Args.Add_Value_From_String (Entity.all, Field, Outcome);
+                  end if;
                   if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                      Failed := True;
                      if Length (Env_Var) > 0 then
@@ -6448,7 +6481,8 @@ package body Aclida.CLI.Commands.Root_Command is
                begin
                   if Length (Effective) > 0 then
                      declare
-                        Reading : constant Env.Env_Reading := Env_Reader.Read_With_Limit (Effective, Limit);
+                        Lookup  : constant Env_Reader.Raw_Reading := Env_Reader.Read_Raw (Effective, Limit);
+                        Reading : constant Env.Env_Reading := Lookup.Reading;
                         Action  : constant Env_Internal.Binding_Action :=
                           Env_Internal.Binding
                             (Env_Class_Of (Reading.Source), Args.Is_Flag (Entity), Args.Has_Allow_Empty_Env (Entity));
@@ -6481,6 +6515,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Env_Note (Effective),
                                  Env_Var      => Effective,
                                  Env_Value    => Reading.Value,
+                                 Element_Raws => Env_Element_Raws (Lookup.Raw, Multi => True),
                                  Stamp_Always => True,
                                  Diags        => Diags);
                            else
@@ -6499,6 +6534,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                     Env_Note (Effective),
                                     Env_Var      => Effective,
                                     Env_Value    => Reading.Value,
+                                    Element_Raws => Env_Element_Raws (Lookup.Raw, Multi => False),
                                     Stamp_Always => False,
                                     Diags        => Diags);
                               end;

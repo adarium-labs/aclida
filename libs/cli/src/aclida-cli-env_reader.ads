@@ -28,4 +28,15 @@ is
    function Read_With_Limit (Name : String_Types.String_Type; Limit : Natural) return Aclida.CLI.Environment.Env_Reading
    with Volatile_Function, Pre => Limit <= Aclida.CLI.Ingress.Argv_Limit;
 
+   --  A lookup with the raw octets of the value it read (ADR-0045 section 4): Raw is the
+   --  octets of the received value when Reading.Source is Present, and empty otherwise.
+   --  Reading is the one Read_With_Limit returns for the same read.
+   type Raw_Reading (Length : Natural) is record
+      Reading : Aclida.CLI.Environment.Env_Reading;
+      Raw     : String (1 .. Length);
+   end record;
+
+   function Read_Raw (Name : String_Types.String_Type; Limit : Natural) return Raw_Reading
+   with Volatile_Function, Pre => Limit <= Aclida.CLI.Ingress.Argv_Limit;
+
 end Aclida.CLI.Env_Reader;
