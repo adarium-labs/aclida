@@ -766,11 +766,11 @@ description:
       decision: "A55/A56 (human, 2026-10-12): sensitive option/flag-bound env values masked in help; split from .24 per RS.3"
   35:
     text: |-
-      When the framework reads an environment-variable value on a POSIX system, it
-      shall give it the same text and raw treatment as a command-line value: the
-      exact received octets as its raw value, and the well-formed text of
-      Algorithm R as its text value, the absent and the present-empty variable
-      being distinct.
+      When the framework reads an environment-variable value of at most the
+      ingress limit in octets on a POSIX system, it shall give it the same text
+      and raw treatment as a command-line value: the exact received octets as
+      its raw value, and the well-formed text of Algorithm R as its text value,
+      the absent and the present-empty variable being distinct.
     parent_req:
       - hlr_6_cli_env_config.6
     verification:
@@ -783,7 +783,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "split and activation of llr_17_env_backlog.1 (utf8-string-type D3, POSIX part), moved to the traced container (utf8-u3 2026-12-05, sub-lot E); utf8-u3 A1 2026-12-04: raw value scope; utf8-string-type A5 2026-12-01: raw octets for environment-sourced values"
+      decision: "split and activation of llr_17_env_backlog.1 (utf8-string-type D3, POSIX part), moved to the traced container (utf8-u3 2026-12-05, sub-lot E); utf8-u3 A1 2026-12-04: raw value scope; utf8-string-type A5 2026-12-01: raw octets for environment-sourced values; utf8-u3 A11 2026-12-06 (review E r6 P1): bounded to a value of at most the ingress limit in octets, as hlr_6_cli_env_config.6; a longer value has no text (hlr_6_cli_env_config.7, Env_Text.Value_Item)"
   36:
     text: |-
       When an environment-variable value is longer than the framework's ingress length limit, the framework shall count the variable as present and, for each reader that converts the value into the value it binds, reject it with one usage diagnostic, convert no value from it, and not apply the reader's default.
