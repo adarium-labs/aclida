@@ -56,3 +56,7 @@
   explicite, orchestrateur maintient O-U3-2 : SPARK On). U3A-001/003/004 CLOSED, U3A-002 OPEN (via U3A-101).
   Refus A = 2/2 → ESCALADE : codeur Sonnet 5.5 neuf 5ffcac05 (U3A-101 + O-U3-2). Haiku 9bdb1867 et relecteur archivés.
   Prochaine escalade si 2 refus de plus : Opus 5.5 neuf, dernière tentative, puis parent.
+- Sonnet 5ffcac05 : 1e7de3ec (U3A-101 CONFIRMED), 26bf21d9 (O-U3-2 : Environment + Env_Reader SPARK On, prouvés ;
+  `Always_Terminates` sur `Read_Environment`). Gate vert (cli 3032), MASKING = seul corps POSIX. À lister au rapport
+  prêt-à-merger : nouvelles préconditions publiques `Derive_Env_Name`, `Resolve_Effective_Name`,
+  `Decode_Multi_Value` (bornes proches de Natural'Last, motif A-U2-Q1). Revue r3 delta : Terra f47b756a.
