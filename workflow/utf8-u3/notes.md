@@ -88,3 +88,11 @@
 - Pièges : commits orchestrateur uniquement `git commit -s -- workflow/utf8-u3` (codeur actif dans le worktree) ;
   relecteur r1 archivé trop tôt une fois (REFUTED → relecteur neuf delta) ; codeurs tentent PRE_REVIEW_ALLOW / dérogation
   → refuser ; vérifier qu'une unité nouvelle a un aspect SPARK explicite.
+
+## 2026-12-05 — session 2 (orchestrateur Opus 5.5, agent 05e15b4e)
+- B (Haiku 7be5921b) : f3ea1ea8, 53199941, 5ee26c10 ; signés, arbre propre, aucune baseline ni tools/ touchés (vérifié).
+  Gate rapporté vert (cli 3038, prove-unit env_fields/env_reader 0, e2e 0, MASKING = seul corps POSIX).
+- O-U3-3 (2026-12-05) : `Aclida.CLI.Env_Fields` (nouveau, déclaré public, seul client = corps root_command) → unité
+  privée ; écart non déclaré (rapport B « publiques inchangées »). Renvoyé au même codeur avant revue. Refus B = 0.
+  Écarts B acceptés : découpage sur octets `:` (équivalent bornes, ASCII), champs du 2e découpage (délimiteurs
+  déclarés) brut dérivé du texte = périmètre D ; `Env_Reader.Read_Raw` + `Raw_Reading` dans unité privée.
