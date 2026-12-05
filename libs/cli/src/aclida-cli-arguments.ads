@@ -1383,7 +1383,8 @@ package Aclida.CLI.Arguments is
    function Get_Values (Argument_Instance : Argument_Access) return String_Type_Vectors.Vector;
 
    --  Returns the raw value of the first value: the raw octets the ingress received for it (ADR-0045 section 4);
-   --  otherwise the UTF-8 of the text Get_Value returns. Empty when the argument has no value.
+   --  the UTF-8 of the default text when the argument takes its declared default; empty when it has no value.
+   --  A typed handle (integers, enumerations, ...) returns the same raw value as its own Get_Raw_Value.
    --
    --  @param Argument_Instance Captured Argument_Access handle
    --  @return The raw value of the first value (lower bound 1)
@@ -1753,6 +1754,20 @@ private
    --  Environment_Variable Type - Private Part
    ---------------------------------------------------------------------------
 
-   type Environment_Variable is abstract new Abstract_Argument with null record;
+   type Environment_Variable is abstract new Abstract_Argument with record
+      --  The raw store of the values bound from the environment (ADR-0045 section 4), as Argument.Values
+      Values : Aclida.CLI.Stored_String_Vectors.Vector := Aclida.CLI.Stored_String_Vectors.Empty_Vector;
+   end record;
+
+   --  Keeps the raw octets of a value bound from the environment (non-dispatching, as Argument).
+   overriding
+   procedure Add_Value_From_Ingress
+     (Argument_Instance : in out Environment_Variable;
+      Value             : String_Type;
+      Raw               : String;
+      Outcome           : out Aclida.CLI.Types.Validation_Result);
+
+   overriding
+   procedure Reset (Argument_Instance : in out Environment_Variable);
 
 end Aclida.CLI.Arguments;

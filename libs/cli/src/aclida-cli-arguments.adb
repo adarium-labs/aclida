@@ -348,6 +348,23 @@ package body Aclida.CLI.Arguments is
       Add_Value_From_String (Abstract_Argument'Class (Argument_Instance), Value, Outcome);
    end Add_Value_From_Ingress;
 
+   procedure Store_Ingress
+     (Values  : in out Stored_String_Vectors.Vector;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+      Text : constant String := To_UTF_8 (Value);
+   begin
+      --  Same length rule as Add_Value_From_String: above the limit is a failure, not an encoding rejection.
+      if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
+         return;
+      end if;
+      Stored_String_Vectors.Append_Ingress (Values, Aclida.UTF_8.Substitution.To_Well_Formed (Text), Raw);
+      Outcome := Aclida.CLI.Types.Validation_Success;
+   end Store_Ingress;
+
    overriding
    procedure Add_Value_From_Ingress
      (Argument_Instance : in out Argument;
@@ -355,17 +372,26 @@ package body Aclida.CLI.Arguments is
       Raw               : String;
       Outcome           : out Aclida.CLI.Types.Validation_Result) is
    begin
-      --  Stores the value through the dispatching Add_Value_From_String (the typed families parse and store
-      --  there), then keeps the raw octets of the value just stored (ADR-0045 section 4). A raw copy is kept only
-      --  for a value the ingress received with octets: an empty Raw has no copy.
-      Add_Value_From_String (Abstract_Argument'Class (Argument_Instance), Value, Outcome);
-      if Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome)
-        and then Raw'Length > 0
-        and then not Stored_String_Vectors.Is_Empty (Argument_Instance.Values)
-      then
-         Stored_String_Vectors.Set_Last_Raw (Argument_Instance.Values, Raw);
-      end if;
+      --  Stores the text and the raw octets the ingress received (ADR-0045 section 4). Not dispatching: the typed
+      --  families store their own values and call this for the raw copy.
+      Store_Ingress (Argument_Instance.Values, Value, Raw, Outcome);
    end Add_Value_From_Ingress;
+
+   overriding
+   procedure Add_Value_From_Ingress
+     (Argument_Instance : in out Environment_Variable;
+      Value             : String_Type;
+      Raw               : String;
+      Outcome           : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      Store_Ingress (Argument_Instance.Values, Value, Raw, Outcome);
+   end Add_Value_From_Ingress;
+
+   overriding
+   procedure Reset (Argument_Instance : in out Environment_Variable) is
+   begin
+      Stored_String_Vectors.Clear (Argument_Instance.Values);
+   end Reset;
 
    overriding
    procedure Reset (Argument_Instance : in out Argument) is
@@ -772,16 +798,16 @@ package body Aclida.CLI.Arguments is
 
    function Get_Raw_Value (Argument_Instance : Argument_Access) return String is
    begin
-      if Argument_Instance.all in Argument'Class then
-         declare
-            Arg : constant access Argument'Class := Argument'Class (Argument_Instance.all)'Access;
-         begin
-            if Stored_String_Vectors.Is_Empty (Arg.Values) then
-               return "";
-            else
-               return Stored_String_Vectors.Raw_At (Arg.Values, 1);
-            end if;
-         end;
+      if Argument_Instance.all in Argument'Class
+        and then not Stored_String_Vectors.Is_Empty (Argument'Class (Argument_Instance.all).Values)
+      then
+         return Stored_String_Vectors.Raw_At (Argument'Class (Argument_Instance.all).Values, 1);
+      elsif Argument_Instance.all in Environment_Variable'Class
+        and then not Stored_String_Vectors.Is_Empty (Environment_Variable'Class (Argument_Instance.all).Values)
+      then
+         return Stored_String_Vectors.Raw_At (Environment_Variable'Class (Argument_Instance.all).Values, 1);
+      elsif Uses_Declared_Default (Argument_Instance) and then Default_Count (Argument_Instance) > 0 then
+         return Stored_String_Vectors.Rebase (To_UTF_8 (Get_Default_Value (Argument_Instance, 1)));
       else
          return "";
       end if;
