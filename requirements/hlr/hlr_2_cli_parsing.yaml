@@ -150,14 +150,27 @@ description:
       decision: "umbrella: groups FUNC-PARSE-028"
   11:
     text: |-
-      When a command-line value is not well formed UTF-8 on a POSIX system, the
-      framework shall deliver it to the handler as UTF-8 text in which each
-      maximal ill-formed subpart is replaced by one U+FFFD, and also deliver the
-      exact received octets as its native value.
+      When a command-line value of at most the ingress limit in octets is not
+      well formed UTF-8 on a POSIX system, the framework shall deliver it to
+      the handler as UTF-8 text in which each maximal ill-formed subpart is
+      replaced by one U+FFFD, and also deliver the exact received octets as
+      its native value.
     source:
       - CONOPS §3.5
     meta:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "split: POSIX part of hlr_2_cli_parsing_backlog.1 (utf8-string-type D3); the Windows part stays in backlog (utf8-u3 2026-12-05). utf8-u3 A1 2026-12-04: raw value scope and provenance, ADR-0045 § 4; utf8-string-type A5 2026-12-01: raw octets for argv"
+      decision: "split: POSIX part of hlr_2_cli_parsing_backlog.1 (utf8-string-type D3); the Windows part stays in backlog (utf8-u3 2026-12-05). utf8-u3 A1 2026-12-04: raw value scope and provenance, ADR-0045 § 4; utf8-string-type A5 2026-12-01: raw octets for argv; utf8-u3 A11 2026-12-06 (review E r4 P1): the guarantee holds for a value up to the ingress limit inclusive, a longer value is hlr_2_cli_parsing.12"
+  12:
+    text: |-
+      When a command-line value exceeds the ingress limit in octets, the
+      framework shall reject that value with exactly one usage diagnostic.
+    source:
+      - CONOPS §3.5
+      - CONOPS §7.1
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "utf8-u3 A11 2026-12-06 (human, answer to Q-U3-E-1, review E r4 P1): carries the ingress length limit of the command line, decided by utf8-string-type A-U2-5 (length rule) and applied with utf8-u3 A3 2026-12-04; the limit is Argv_Limit = 715 827 861 octets, that is Aclida.Conversion.MAX_INPUT_LENGTH / 3: the U+FFFD substitution turns a value into at most three times its octets, which the conversions accept within Natural, so the decoding is free of run-time errors (CONOPS §7.1); a longer value is never decoded"

@@ -1233,7 +1233,7 @@ description:
     text: |-
       When a command-line value is longer than the framework's ingress length limit, the framework shall reject it with one usage diagnostic, without converting it and without invoking a handler; a value at or below the limit is not rejected by this rule.
     parent_req:
-      - hlr_2_cli_parsing.11
+      - hlr_2_cli_parsing.12
     verification:
       - method: test
     implemented_by:
@@ -1243,7 +1243,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of the length rule decided by utf8-string-type A-U2-5 (argv) and utf8-u3 A3 (environment, per reader); no new behaviour"
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of the length rule decided by utf8-string-type A-U2-5 (argv) and utf8-u3 A3 (environment, per reader); no new behaviour; utf8-u3 A11 2026-12-06 (review E r4 P1): parent moved from hlr_2_cli_parsing.11 to hlr_2_cli_parsing.12, the HLR that carries the ingress length limit of the command line"
   62:
     text: |-
       When an argument has no value and no default, the framework shall return an empty vector from `Get_Raw_Values`.

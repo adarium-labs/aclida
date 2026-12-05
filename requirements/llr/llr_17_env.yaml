@@ -788,7 +788,7 @@ description:
     text: |-
       When an environment-variable value is longer than the framework's ingress length limit, the framework shall count the variable as present and, for each reader that converts the value into the value it binds, reject it with one usage diagnostic, convert no value from it, and not apply the reader's default.
     parent_req:
-      - hlr_6_cli_env_config.6
+      - hlr_6_cli_env_config.7
     verification:
       - method: test
     implemented_by:
@@ -798,7 +798,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of utf8-u3 A3 (Oversized per reader, presence counts) and of the length rule of utf8-string-type A-U2-5; review r1 F3 (2026-12-05): restricted to the readers that convert the value; the exceptions of the other readers are llr_17_env.40 to .44"
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of utf8-u3 A3 (Oversized per reader, presence counts) and of the length rule of utf8-string-type A-U2-5; review r1 F3 (2026-12-05): restricted to the readers that convert the value; the exceptions of the other readers are llr_17_env.40 to .44; utf8-u3 A11 2026-12-06 (review E r4 P1): parent moved from hlr_6_cli_env_config.6 to hlr_6_cli_env_config.7, the HLR that carries the ingress length limit of the environment"
   37:
     text: |-
       When the framework builds an install path from `HOME` or `XDG_*` on a POSIX system, it shall use the exact received octets of the variable it selects, and treat an empty variable as unset.
@@ -846,7 +846,7 @@ description:
     text: |-
       When an environment-variable value is longer than the framework's ingress length limit, the framework shall, for each reader that binds only the presence of the variable, bind that presence as its presence meaning, without converting the value and without a usage diagnostic.
     parent_req:
-      - hlr_6_cli_env_config.6
+      - hlr_6_cli_env_config.7
     verification:
       - method: test
     implemented_by:
@@ -856,12 +856,12 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): review r1 F3 (2026-12-05): exception to llr_17_env.36 for the presence-only readers (Binding, Presence_Only = True; Boolean presence variables), as the code binds them"
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): review r1 F3 (2026-12-05): exception to llr_17_env.36 for the presence-only readers (Binding, Presence_Only = True; Boolean presence variables), as the code binds them; utf8-u3 A11 2026-12-06 (review E r4 P1): parent moved from hlr_6_cli_env_config.6 to hlr_6_cli_env_config.7, the HLR that carries the ingress length limit of the environment"
   41:
     text: |-
       When an environment-variable value is longer than the framework's ingress length limit, the framework shall, for each completion reader (the completion cursor and the completion shell name), treat the variable as absent, without a usage diagnostic: the cursor keeps its default (the position after the last word) and no shell name is looked up, so that the first registered backend, if any, formats the result.
     parent_req:
-      - hlr_6_cli_env_config.6
+      - hlr_6_cli_env_config.7
     verification:
       - method: test
     implemented_by:
@@ -871,14 +871,14 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): review r1 F3 (2026-12-05): exception to llr_17_env.36 for the completion readers (Cursor_From_Env, Shell_Name_From_Env), which fall back silently as for an absent variable; review r2 F1 (2026-12-05): the fallbacks stated as the code takes them (cursor Arg_Count + 1, first registered backend, root_command.adb:10019-10047)"
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): review r1 F3 (2026-12-05): exception to llr_17_env.36 for the completion readers (Cursor_From_Env, Shell_Name_From_Env), which fall back silently as for an absent variable; review r2 F1 (2026-12-05): the fallbacks stated as the code takes them (cursor Arg_Count + 1, first registered backend, root_command.adb:10019-10047); utf8-u3 A11 2026-12-06 (review E r4 P1): parent moved from hlr_6_cli_env_config.6 to hlr_6_cli_env_config.7, the HLR that carries the ingress length limit of the environment"
       equivalence: "Two layers (an environment value above Argv_Limit, about 715 million octets, cannot be built on Linux): layer 1, the unit tests of Env_Text and Env_Decisions with a small injected limit, show that a too-long value is classed Oversized and that Cursor_From_Env and Shell_Name_From_Env then give the same result as for an unset variable; layer 2, Test_Absent_Or_Empty_Variables_Keep_Cursor_And_Backend runs the __complete command with the variable absent and empty and checks the default cursor, the first backend and the empty stderr."
 
   42:
     text: |-
-      When an environment-variable value that selects the message locale is longer than the framework's ingress length limit, the framework shall skip that value without a usage diagnostic, as if it were empty, and take the next candidate of the locale chain (LC_ALL, then LC_MESSAGES, then LANG), if any; when no candidate remains, the framework shall detect the empty locale, as for a locale chain with no variable set.
+      When an environment-variable value that selects the message locale is longer than the framework's ingress length limit, the framework shall skip that value without a usage diagnostic, as if it were empty, and take the next candidate of the locale chain (LC_ALL, then LC_MESSAGES, then LANG), if any.
     parent_req:
-      - hlr_6_cli_env_config.6
+      - hlr_6_cli_env_config.7
     verification:
       - method: test
     implemented_by:
@@ -888,14 +888,14 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): review r1 F3 (2026-12-05): exception to llr_17_env.36 for the locale chain LC_ALL, LC_MESSAGES, LANG (Env_Text.First_Non_Empty, called by Aclida.CLI.I18n), which skips an oversized candidate silently; review r2 F1 (2026-12-05): the fallback when no candidate remains, the empty locale (Detect_Locale, aclida-cli-i18n.adb:258-266), stated"
-      equivalence: "Two layers: layer 1, the unit test of Env_Text with a small injected limit shows that a too-long value reads as the empty text and that First_Non_Empty skips it and yields the empty text when none remains; layer 2, Test_Detect_Locale_Follows_Documented_Precedence compares Detect_Locale with the documented chain on the live environment (empty or absent candidates skipped, none gives the empty locale). Detect_Locale caches its first result for the process, so layer 2 checks the state the process started with and cannot drive each chain state."
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): review r1 F3 (2026-12-05): exception to llr_17_env.36 for the locale chain LC_ALL, LC_MESSAGES, LANG (Env_Text.First_Non_Empty, called by Aclida.CLI.I18n), which skips an oversized candidate silently; utf8-u3 A11 2026-12-06 (review E r4 P1): parent moved from hlr_6_cli_env_config.6 to hlr_6_cli_env_config.7, the HLR that carries the ingress length limit of the environment; split per RS.3 (review E r4 P2), the fallback when no candidate remains moved to llr_17_env.45"
+      equivalence: "Two layers: layer 1, the unit test of Env_Text with a small injected limit shows that a too-long value reads as the empty text and that First_Non_Empty skips it for the next candidate; layer 2, Test_Detect_Locale_Follows_Documented_Precedence compares Detect_Locale with the documented chain on the live environment (empty or absent candidates skipped for the next one). Detect_Locale caches its first result for the process, so layer 2 checks the state the process started with and cannot drive each chain state."
 
   43:
     text: |-
       When an environment-variable value is longer than the framework's ingress length limit, the framework shall, for each environment prerequisite, count the variable as present, and never equal to the expected value, without a usage diagnostic.
     parent_req:
-      - hlr_6_cli_env_config.6
+      - hlr_6_cli_env_config.7
     verification:
       - method: test
     implemented_by:
@@ -905,14 +905,14 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "utf8-u3 O-U3-12 (A3, 2026-12-05): exception to llr_17_env.36 for the environment prerequisites (Environment_Present, Environment_Equals, aclida-cli-prerequisites-predicates.adb:55-71), which only test presence or equality and convert nothing"
+      decision: "utf8-u3 O-U3-12 (A3, 2026-12-05): exception to llr_17_env.36 for the environment prerequisites (Environment_Present, Environment_Equals, aclida-cli-prerequisites-predicates.adb:55-71), which only test presence or equality and convert nothing; utf8-u3 A11 2026-12-06 (review E r4 P1): parent moved from hlr_6_cli_env_config.6 to hlr_6_cli_env_config.7, the HLR that carries the ingress length limit of the environment"
       equivalence: "Two layers: layer 1, the unit tests of Env_Text with a small injected limit show that a too-long value is Oversized, never equal and still present; layer 2, Test_Environment_Prerequisites_Empty_Variable evaluates the prerequisites on a present-empty variable (present, not equal to a non-empty expected value, no ingress length message). The equivalence holds for a non-empty expected value: an empty variable is equal to the empty expected value, a too-long one is not."
 
   44:
     text: |-
       When an environment-variable value read for the detection of the invoking shell is longer than the framework's ingress length limit, the framework shall read it as empty, without a usage diagnostic, so that the detection goes on with the next variable or rule, if any; when none remains, the detection finds no shell, and the completion-script command given no shell name fails with the error "cannot find the current shell".
     parent_req:
-      - hlr_6_cli_env_config.6
+      - hlr_6_cli_env_config.7
     verification:
       - method: test
     implemented_by:
@@ -923,5 +923,22 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "utf8-u3 O-U3-12 (A3, 2026-12-05): exception to llr_17_env.36 for the shell detection (Detect_Shell reads through Env_Text.Value_Item, aclida-cli-completion-shells-detect.adb:261-271; no candidate gives Not_Detected, detect.adb:233, and the caller reports the error, root_command.adb:9826-9844)"
+      decision: "utf8-u3 O-U3-12 (A3, 2026-12-05): exception to llr_17_env.36 for the shell detection (Detect_Shell reads through Env_Text.Value_Item, aclida-cli-completion-shells-detect.adb:261-271; no candidate gives Not_Detected, detect.adb:233, and the caller reports the error, root_command.adb:9826-9844); utf8-u3 A11 2026-12-06 (review E r4 P1): parent moved from hlr_6_cli_env_config.6 to hlr_6_cli_env_config.7, the HLR that carries the ingress length limit of the environment"
       equivalence: "Two layers: layer 1, the unit tests of Env_Text.Value_Item and of the pure detection core with a small injected limit show that a too-long value reads as empty and that the next variable is taken; layer 2, Test_Absent_Or_Empty_Probes_Find_No_Shell runs the live Detect_Shell and the completion command on absent and on empty probes (next probe taken, none left gives Not_Detected and the error cannot find the current shell)."
+
+  45:
+    text: |-
+      When every candidate of the message locale chain (LC_ALL, then LC_MESSAGES, then LANG) is absent, empty or longer than the framework's ingress length limit, the framework shall detect the empty locale, without a usage diagnostic, as for a locale chain with no variable set.
+    parent_req:
+      - hlr_6_cli_env_config.7
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.I18n
+      - Aclida.CLI.Env_Text
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "utf8-u3 A11 2026-12-06 (review E r4 P2): split from llr_17_env.42 per RS.3; carries the fallback of review r2 F1 (2026-12-05), the empty locale when no candidate remains (Detect_Locale, aclida-cli-i18n.adb:258-266); parent hlr_6_cli_env_config.7, the HLR that carries the ingress length limit of the environment"
+      equivalence: "Two layers: layer 1, the unit test of Env_Text with a small injected limit shows that First_Non_Empty yields the empty text when every candidate is oversized or empty; layer 2, Test_Detect_Locale_Follows_Documented_Precedence compares Detect_Locale with the documented chain on the live environment (no usable candidate gives the empty locale). Detect_Locale caches its first result for the process, so layer 2 checks the state the process started with and cannot drive each chain state."

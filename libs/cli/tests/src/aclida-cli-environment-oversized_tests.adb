@@ -216,7 +216,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Equals_And_Presence;
 
    procedure Test_Candidates_Skip_Oversized (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.42
+      --@covers llr_17_env.42, llr_17_env.45
       pragma Unreferenced (T);
       use Aclida.CLI.Env_Text;
    begin
