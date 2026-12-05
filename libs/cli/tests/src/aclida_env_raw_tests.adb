@@ -81,7 +81,7 @@ package body Aclida_Env_Raw_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Single_Ill_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_17_env_backlog.1 (env single value C3 28: raw C3 28, text U+FFFD 28)
+      --@covers llr_17_env.35
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Occ.New_App;
       Handle : constant Args.Argument_Access := Make_Option (App, Env_Single, Repeatable => False);
@@ -93,7 +93,7 @@ package body Aclida_Env_Raw_Tests is
    end Test_Single_Ill_Formed;
 
    procedure Test_Single_Well_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_17_env_backlog.1 (env single well-formed non-ASCII value: raw = text)
+      --@covers llr_17_env.35
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Occ.New_App;
       Value  : constant String := "caf" & C3_A9;
@@ -137,7 +137,7 @@ package body Aclida_Env_Raw_Tests is
    --  A leading empty field, a field of U+FFFD at the start and a trailing ill-formed field,
    --  bound to a positional (standalone) argument.
    procedure Test_Argument_Multi_Leading_And_Trailing (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_17_env_backlog.1 (env ':' split on a positional: raw per field)
+      --@covers none: TAG-GAP, env ':' split on a positional: raw per field
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Occ.New_App;
       Handle : constant Args.Argument_Access :=
@@ -161,7 +161,7 @@ package body Aclida_Env_Raw_Tests is
 
    --  A single (non-variadic) positional bound to an environment value keeps the value's octets.
    procedure Test_Argument_Single_Ill_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_17_env_backlog.1 (env single value on a positional: raw C3 28, text U+FFFD 28)
+      --@covers llr_17_env.35
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Occ.New_App;
       Handle : constant Args.Argument_Access :=
@@ -179,7 +179,7 @@ package body Aclida_Env_Raw_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Argv_Wins_Over_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_17_env_backlog.1 (argv value wins over env; the raw value is the argv octets)
+      --@covers none: TAG-GAP, argv value wins over env; the raw value is the argv octets
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);

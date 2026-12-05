@@ -115,7 +115,7 @@ package body Aclida_Raw_Values_Tests is
 
    --  The vector of no argument is empty.
    procedure Test_Native_Empty_Vector_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (native octets vector, empty)
+      --@covers none: TAG-GAP, native octets vector, empty
       pragma Unreferenced (T);
       V : constant Native.Vector := Native.Empty_Vector;
    begin
@@ -124,7 +124,7 @@ package body Aclida_Raw_Values_Tests is
 
    --  Elements come back in append order, lower bound 1, with the octets as appended (an ill-formed sequence included).
    procedure Test_Native_Append_Keeps_Order_And_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (native octets vector, append and element)
+      --@covers none: TAG-GAP, native octets vector, append and element
       pragma Unreferenced (T);
       Bad : constant String := "caf" & Character'Val (16#E9#) & ".txt";
       Raw : constant String := "x" & Character'Val (16#FF#) & Character'Val (16#C3#);
@@ -146,7 +146,7 @@ package body Aclida_Raw_Values_Tests is
 
    --  An argument without value has no raw value to return.
    procedure Test_Argument_Raw_Values_Without_Value_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (argument raw values without value)
+      --@covers none: TAG-GAP, argument raw values without value
       pragma Unreferenced (T);
       Handle : constant Aclida.CLI.Arguments.Argument_Access := new Aclida.CLI.Arguments.Argument;
       V      : constant Native.Vector := Aclida.CLI.Arguments.Get_Raw_Values (Handle);
@@ -156,7 +156,7 @@ package body Aclida_Raw_Values_Tests is
 
    --  Each value keeps its own octets, the first being the raw value of Get_Raw_Value.
    procedure Test_Argument_Raw_Values_Keep_Octets_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (argument raw values, octets in order)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Bad     : constant String := "caf" & Character'Val (16#E9#) & ".txt";
       Input   : constant String_Type := To_String_Type (Bad);
@@ -180,7 +180,7 @@ package body Aclida_Raw_Values_Tests is
    --  Several occurrences of an integer argument: the spelling of each (007 and 0x2A) is kept, and equals the
    --  raw value of the same index.
    procedure Test_Integer_Raw_Values_Keep_Each_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (integer raw values, one per occurrence)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
         Counts.Create_Argument (Name => To_String_Type ("count"));
@@ -207,7 +207,7 @@ package body Aclida_Raw_Values_Tests is
    end Test_Integer_Raw_Values_Keep_Each_Spelling;
 
    procedure Test_Modular_Raw_Values_Keep_Each_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (modular raw values, one per occurrence)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
         Bytes.Create_Argument (Name => To_String_Type ("bytes"));
@@ -231,7 +231,7 @@ package body Aclida_Raw_Values_Tests is
 
    --  A default, not from the ingress, has the text Get_Value renders as its raw value.
    procedure Test_Modular_Raw_Values_Default_Is_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (modular raw values of a default is the text)
+      --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Opt : constant Aclida.CLI.Arguments.Argument_Access :=
         Bytes.Create_Option (Long_Name => To_String_Type ("level"), Default => 9);
@@ -243,7 +243,7 @@ package body Aclida_Raw_Values_Tests is
    end Test_Modular_Raw_Values_Default_Is_Text;
 
    procedure Test_Modular_Raw_Values_Without_Value_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (modular raw values without value and without default)
+      --@covers none: TAG-GAP, modular raw values without value and without default
       pragma Unreferenced (T);
       Arg : constant Aclida.CLI.Arguments.Argument_Access := Bytes.Create_Argument (Name => To_String_Type ("none"));
       V   : constant Native.Vector := Bytes.Get_Raw_Values (Arg);
@@ -252,7 +252,7 @@ package body Aclida_Raw_Values_Tests is
    end Test_Modular_Raw_Values_Without_Value_Is_Empty;
 
    procedure Test_Float_Raw_Values_Keep_Each_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (float raw values, one per occurrence)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
         Ratios.Create_Argument (Name => To_String_Type ("ratio"));
@@ -270,7 +270,7 @@ package body Aclida_Raw_Values_Tests is
    end Test_Float_Raw_Values_Keep_Each_Spelling;
 
    procedure Test_Fixed_Raw_Values_Keep_Each_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (fixed-point raw values, one per occurrence)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
         Steps.Create_Argument (Name => To_String_Type ("step"));
@@ -288,7 +288,7 @@ package body Aclida_Raw_Values_Tests is
    end Test_Fixed_Raw_Values_Keep_Each_Spelling;
 
    procedure Test_Enum_Raw_Values_Keep_Each_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (enumeration raw values, one per occurrence)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
         Shades.Create_Argument (Name => To_String_Type ("shade"));
@@ -307,7 +307,7 @@ package body Aclida_Raw_Values_Tests is
 
    --  A string argument keeps the octets received of each value, ill-formed ones included.
    procedure Test_String_Raw_Values_Keep_Octets_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (string raw values, octets in order)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Bad     : constant String := "caf" & Character'Val (16#E9#) & ".txt";
       Input   : constant String_Type := To_String_Type (Bad);

@@ -91,7 +91,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
 
    --  The raw value of a modular keeps the spelling the ingress received: 007 binds 7.
    procedure Test_Modular_Raw_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (modular raw value keeps the spelling)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
         Bytes.Create_Argument (Name => To_String_Type ("byte"));
@@ -106,7 +106,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
 
    --  Get_Raw_Value_At returns the spelling of each value of a multi-value modular argument.
    procedure Test_Modular_Raw_At_Index (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (modular raw values by index)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
         Bytes.Create_Argument (Name => To_String_Type ("bytes"));
@@ -120,7 +120,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
 
    --  A default (not from the ingress) has the text Get_Value returns as its raw value.
    procedure Test_Modular_Default_Raw_Is_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (default modular value: raw is the text of Get_Value)
+      --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Opt : constant Aclida.CLI.Arguments.Argument_Access :=
         Bytes.Create_Option (Long_Name => To_String_Type ("level"), Default => 9);
@@ -130,7 +130,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    end Test_Modular_Default_Raw_Is_Text;
 
    procedure Test_Float_Raw_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (float raw value keeps the spelling)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
         Ratios.Create_Argument (Name => To_String_Type ("ratio"));
@@ -142,7 +142,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    end Test_Float_Raw_Keeps_Spelling;
 
    procedure Test_Fixed_Raw_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (fixed-point raw value keeps the spelling)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
         Steps.Create_Argument (Name => To_String_Type ("step"));
@@ -154,7 +154,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    end Test_Fixed_Raw_Keeps_Spelling;
 
    procedure Test_Enum_Raw_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (enumeration raw value keeps the spelling)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
         Shades.Create_Argument (Name => To_String_Type ("shade"));
@@ -167,7 +167,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    end Test_Enum_Raw_Keeps_Spelling;
 
    procedure Test_Enum_Env_Raw_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_17_env_backlog.1 (environment enumeration raw value keeps the spelling)
+      --@covers llr_17_env.35
       pragma Unreferenced (T);
       Env     : constant Aclida.CLI.Arguments.Argument_Access :=
         Shades.Create_Environment_Variable (Name => To_String_Type ("SHADE"));
@@ -182,7 +182,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    --  the ingress (007 keeps its spelling; an enumeration keeps its spelling), a value not from the ingress (a provider
    --  value: its text as Get_Value renders it; a default: the default text).
    procedure Test_Argument_Level_Raw_Matches_Instance (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (argument-level raw equals the instance raw, ADR-0045 section 4)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Byte_Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
         Bytes.Create_Argument (Name => To_String_Type ("byte"));
@@ -224,7 +224,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    --  A value that is not from the ingress has, as raw value, the UTF-8 of the text Get_Value renders: the same text
    --  as the same value declared as a default. The first stored value is selected, as Get_Value selects it.
    procedure Test_Provider_Raw_Is_Get_Value_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (provider raw is the text Get_Value renders, ADR-0045 section 4)
+      --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Outcome : Aclida.CLI.Types.Validation_Result;
       Byte_P  : constant Aclida.CLI.Arguments.Argument_Access :=
@@ -260,7 +260,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    --  A provider string is the stored text as well as the raw value: the base text is the string received (as main
    --  stored it), and the instance Get_Value is the typed value.
    procedure Test_Provider_Text_Is_The_Received_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (provider text unchanged; raw is the string received)
+      --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Outcome : Aclida.CLI.Types.Validation_Result;
       Byte    : constant Aclida.CLI.Arguments.Argument_Access :=
@@ -304,7 +304,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    --  An environment alias is translated to its canonical text by the enumeration's ingress, which keeps the
    --  received octets as raw value (ADR-0045 section 4, decision A5): X=1 has the raw value 1 and the typed value True.
    procedure Test_Env_Alias_Keeps_Received_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_17_env_backlog.1 (environment alias raw octets, decision A5)
+      --@covers llr_17_env.35
       pragma Unreferenced (T);
       Env     : constant Aclida.CLI.Arguments.Argument_Access :=
         Aclida.CLI.Types.Constrained.Booleans.Create_Environment_Variable (Name => To_String_Type ("X"));

@@ -144,7 +144,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    --  The raw value of an integer keeps the spelling the ingress received (ADR-0045 section 4); the value is 80.
    procedure Test_Raw_Value_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (integer raw value keeps the spelling, Get_Raw_Value)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
         Port_Args.Create_Argument (Name => To_String_Type ("port"));
@@ -159,7 +159,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    --  Get_Raw_Value_At returns the spelling of each value of a multi-value integer argument.
    procedure Test_Raw_Value_At_Index (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (integer raw values by index, Get_Raw_Value_At)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
         Port_Args.Create_Argument (Name => To_String_Type ("ports"));
@@ -175,7 +175,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    --  A value not received from the ingress (a default) has the text Get_Value returns as its raw value.
    procedure Test_Raw_Value_Default_Is_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (default integer value: raw is the text of Get_Value)
+      --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Opt : constant Aclida.CLI.Arguments.Argument_Access :=
         Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
@@ -186,7 +186,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    --  An environment variable keeps the spelling of its value (ADR-0045 section 4).
    procedure Test_Env_Raw_Value_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_17_env_backlog.1 (environment integer raw value keeps the spelling)
+      --@covers llr_17_env.35
       pragma Unreferenced (T);
       Env     : constant Aclida.CLI.Arguments.Argument_Access :=
         Port_Args.Create_Environment_Variable (Name => To_String_Type ("PORT"));

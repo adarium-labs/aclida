@@ -100,7 +100,7 @@ package body Aclida_UTF_8_Substitution_Tests is
    end Register_Tests;
 
    procedure Test_Well_Formed_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (well-formed input unchanged by Algorithm R)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       Check ("", "", "empty string");
@@ -110,7 +110,7 @@ package body Aclida_UTF_8_Substitution_Tests is
    end Test_Well_Formed_Unchanged;
 
    procedure Test_Ill_Formed_Classes (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (ill-formed octet classes replaced per maximal subpart)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       Check (Octets ([16#C0#, 16#80#]), Octets (FFFD & FFFD), "overlong C0 80");
@@ -124,7 +124,7 @@ package body Aclida_UTF_8_Substitution_Tests is
    end Test_Ill_Formed_Classes;
 
    procedure Test_Truncated_Sequences (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (truncated sequences: one U+FFFD per maximal subpart)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       Check (Octets ([16#E2#, 16#82#]), Octets (FFFD), "E2 82 at the end");
@@ -134,7 +134,7 @@ package body Aclida_UTF_8_Substitution_Tests is
    end Test_Truncated_Sequences;
 
    procedure Test_Mixed_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (mixed valid and ill-formed input, Algorithm R)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       Check (Octets ([16#61#, 16#F0#, 16#9F#, 16#98#, 16#62#]), Octets ([16#61#] & FFFD & [16#62#]), "a F0 9F 98 b");
@@ -146,7 +146,7 @@ package body Aclida_UTF_8_Substitution_Tests is
    end Test_Mixed_Input;
 
    procedure Test_Unicode_Table_3_8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (Unicode Table 3-8 example U+FFFD counts)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       Check
@@ -157,7 +157,7 @@ package body Aclida_UTF_8_Substitution_Tests is
    end Test_Unicode_Table_3_8;
 
    procedure Test_Maximal_Subpart_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (maximal subpart length bound of Algorithm R)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
       Table : constant String :=
         Octets
@@ -172,7 +172,7 @@ package body Aclida_UTF_8_Substitution_Tests is
    end Test_Maximal_Subpart_Length;
 
    procedure Test_Four_Octet_Subpart_Lengths (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (subpart of a four-octet lead: 3, 2 or 2 octets)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       Check (Octets ([16#F0#, 16#90#, 16#80#, 16#41#]), Octets (FFFD & [16#41#]), "F0 90 80 is one subpart of 3");

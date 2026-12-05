@@ -137,7 +137,7 @@ package body Aclida.OS_Ingress_Tests is
    end Register_Tests;
 
    procedure Test_Boundaries_Well_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (boundaries of the well-formed text of a raw value)
+      --@covers llr_8_parse.59
       pragma Unreferenced (T);
    begin
       Check_Boundaries (Raw => "", Bounds => Bound_List'(1 .. 0 => 0), Label => "empty");
@@ -148,7 +148,7 @@ package body Aclida.OS_Ingress_Tests is
    end Test_Boundaries_Well_Formed;
 
    procedure Test_Boundaries_Ill_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (one U+FFFD per maximal subpart, boundaries per scalar)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       --  C3 is a lead with no continuation: one subpart of 1 octet, then the ASCII '('.
@@ -163,7 +163,7 @@ package body Aclida.OS_Ingress_Tests is
    end Test_Boundaries_Ill_Formed;
 
    procedure Test_Boundaries_Ill_Formed_Four_Octet (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (a truncated sequence is one subpart)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       --  E1 80 at the end is a valid prefix cut short: one subpart of 2 octets.
@@ -176,7 +176,7 @@ package body Aclida.OS_Ingress_Tests is
    end Test_Boundaries_Ill_Formed_Four_Octet;
 
    procedure Test_Environment_Absent_And_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_17_env_backlog.1 (POSIX: a variable is read, absent and present-empty apart)
+      --@covers llr_17_env.35
       pragma Unreferenced (T);
    begin
       Ada.Environment_Variables.Clear (Absent_Name);
@@ -190,7 +190,7 @@ package body Aclida.OS_Ingress_Tests is
    end Test_Environment_Absent_And_Empty;
 
    procedure Test_Environment_Raw_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_17_env_backlog.1 (POSIX: the exact octets of an ill-formed value)
+      --@covers llr_17_env.35
       pragma Unreferenced (T);
       Expected : constant String := Octets ([16#C3#, 16#28#, 16#E0#, 16#80#, 16#80#]);
    begin
@@ -202,7 +202,7 @@ package body Aclida.OS_Ingress_Tests is
    end Test_Environment_Raw_Octets;
 
    procedure Test_Argument_Binding (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (the process arguments are the raw octets of argv)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Count : constant Natural := Aclida.OS_Ingress.Argument_Count;
    begin
@@ -237,7 +237,7 @@ package body Aclida.OS_Ingress_Tests is
    end Check_Environment_Value;
 
    procedure Test_Snapshot_Is_Immutable (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_17_env_backlog.1 (one read per lookup: the snapshot survives a later change)
+      --@covers none: TAG-GAP, one read per lookup: the snapshot survives a later change
       pragma Unreferenced (T);
       Item : Aclida.OS_Ingress.Environment_Value;
    begin
@@ -250,8 +250,8 @@ package body Aclida.OS_Ingress_Tests is
    end Test_Snapshot_Is_Immutable;
 
    procedure Test_Text_And_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (text and boundaries of a raw value, one U+FFFD per subpart)
-      --@covers none: backlog llr_17_env_backlog.1 (POSIX: the text of an environment value)
+      --@covers llr_8_parse.57
+      --@covers llr_17_env.35
       pragma Unreferenced (T);
       Replacement : constant String := Octets ([16#EF#, 16#BF#, 16#BD#]);
       use Aclida.OS_Ingress;

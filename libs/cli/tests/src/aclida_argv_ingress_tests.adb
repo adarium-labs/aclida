@@ -104,56 +104,56 @@ package body Aclida_Argv_Ingress_Tests is
    E_ACUTE  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
 
    procedure Test_C3_28 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: C3 28 attached value, U+FFFD count)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       Check (C3_28, Attached, Replacement & "(", "C3 28 attached");
    end Test_C3_28;
 
    procedure Test_E0_80_80 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: E0 80 80 attached value, U+FFFD count)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       Check (E0_80_80, Attached, Replacement & Replacement & Replacement, "E0 80 80 attached");
    end Test_E0_80_80;
 
    procedure Test_F4_90_80_80 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: F4 90 80 80 attached value, U+FFFD count)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       Check (F4_90, Attached, Replacement & Replacement & Replacement & Replacement, "F4 90 80 80 attached");
    end Test_F4_90_80_80;
 
    procedure Test_ED_A0_80 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: ED A0 80 attached value, U+FFFD count)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       Check (ED_A0_80, Attached, Replacement & Replacement & Replacement, "ED A0 80 attached");
    end Test_ED_A0_80;
 
    procedure Test_E2_82 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: truncated E2 82 attached value, U+FFFD count)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       Check (E2_82, Attached, Replacement, "E2 82 attached");
    end Test_E2_82;
 
    procedure Test_Separate_Token (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: C3 28 as a separate token)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       Check (C3_28, Next_Token, Replacement & "(", "C3 28 as a separate token");
    end Test_Separate_Token;
 
    procedure Test_Positional (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: C3 28 positional value)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       Check (C3_28, Positional, Replacement & "(", "C3 28 positional");
    end Test_Positional;
 
    procedure Test_Well_Formed_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: well-formed non-ASCII passes unchanged)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
       Cafe : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
    begin
@@ -162,7 +162,7 @@ package body Aclida_Argv_Ingress_Tests is
    end Test_Well_Formed_Non_ASCII;
 
    procedure Test_Short_Attached (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: short option attached value)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       Check (C3_28, Short_Attached, Replacement & "(", "-oC3 28 (short option, attached value)");
@@ -170,7 +170,7 @@ package body Aclida_Argv_Ingress_Tests is
    end Test_Short_Attached;
 
    procedure Test_After_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: values after --)
+      --@covers llr_8_parse.57
       pragma Unreferenced (T);
    begin
       Check (C3_28, After_Delimiter, Replacement & "(", "C3 28 after --");
@@ -179,7 +179,7 @@ package body Aclida_Argv_Ingress_Tests is
 
    --  Each occurrence of a repeated option keeps its own raw value, in order.
    procedure Test_Repeated_Occurrences (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (raw octets kept per occurrence of a repeated option)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -208,7 +208,7 @@ package body Aclida_Argv_Ingress_Tests is
    --  A passed-through argument of a shortcut expansion keeps the octets it was received with: the
    --  expansion token `--name`, then the received element `C3 28`, gives the raw value `C3 28`.
    procedure Test_Shortcut_Passthrough_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (rewritten argv: a passed-through argument keeps its octets)
+      --@covers llr_8_parse.59
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -236,7 +236,7 @@ package body Aclida_Argv_Ingress_Tests is
 
    --  A literal token of a shortcut expansion has no received octets: its raw value is the UTF-8 of its text.
    procedure Test_Shortcut_Literal_Is_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (rewritten argv: a literal token of the expansion is its text)
+      --@covers llr_8_parse.60
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -263,7 +263,7 @@ package body Aclida_Argv_Ingress_Tests is
 
    --  A non-ASCII prefix before the value (the option name) does not hide the octets received.
    procedure Test_Non_ASCII_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (argv: a non-ASCII prefix keeps the octets after it)
+      --@covers llr_8_parse.59
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -282,7 +282,7 @@ package body Aclida_Argv_Ingress_Tests is
    --  The raw value of a delimited field is the octets of its own range in the element, not the text
    --  of the field: the first field keeps C3 28, the last one is exact.
    procedure Test_Delimited_Field_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (split field: raw octets of the field's own range)
+      --@covers llr_8_parse.59
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -306,7 +306,7 @@ package body Aclida_Argv_Ingress_Tests is
    --  Every field of a split value, empty fields included, keeps its own octets: U+FFFD at the left edge,
    --  an empty field, U+FFFD at the right edge, and a well-formed non-ASCII field.
    procedure Test_Delimited_Each_Field (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (split fields: each field's octets, empty and U+FFFD edge fields)
+      --@covers llr_8_parse.59
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -337,7 +337,7 @@ package body Aclida_Argv_Ingress_Tests is
 
    --  U+FFFD at the right edge of the last field: its raw value is the octets received, E2 82.
    procedure Test_Delimited_Last_Field_Edge (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (split last field: U+FFFD at its right edge keeps the octets)
+      --@covers llr_8_parse.59
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -360,7 +360,7 @@ package body Aclida_Argv_Ingress_Tests is
 
    --  A typed value bound from argv keeps the spelling it was received with (001) as its raw value.
    procedure Test_Typed_Spelling_From_Argv (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (typed value from argv: raw keeps the spelling 001)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -378,7 +378,7 @@ package body Aclida_Argv_Ingress_Tests is
    --  A multi-octet delimiter (U+00E9, C3 A9) splits by code point: the spans of the fields are scalar
    --  positions, so the octets of each field are the ones its own range spans, edge fields included.
    procedure Test_Multibyte_Delimiter_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (multi-octet delimiter: fields keep their own octets)
+      --@covers llr_8_parse.59
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -401,7 +401,7 @@ package body Aclida_Argv_Ingress_Tests is
 
    --  Edge fields around a multi-octet delimiter are empty: their raw values are empty.
    procedure Test_Multibyte_Delimiter_Edge_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (multi-octet delimiter: empty edge fields keep empty raw)
+      --@covers llr_8_parse.59
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -426,7 +426,7 @@ package body Aclida_Argv_Ingress_Tests is
    --  The explicit overload without sinks takes native octets as the one with sinks does:
    --  the text is the substitution, the raw value the octets received.
    procedure Test_Plain_Overload_Keeps_Raw (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (explicit argv without sinks keeps the octets received)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Occ.New_App;
       Handle : constant Args.Argument_Access := Occ.String_Args.Create_Argument (Name => To_String_Type ("name"));
@@ -442,7 +442,7 @@ package body Aclida_Argv_Ingress_Tests is
    --  The explicit path rejects an oversized argument as the process path does: the real
    --  rejection, end to end through Run, with a limit of 9 octets (A-U2-5).
    procedure Test_Oversized_Rejected_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: a value above the length limit, explicit argv)
+      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
       pragma Unreferenced (T);
       Message  : constant String := "argument value exceeds the length limit" & ASCII.LF;
       App      : constant Root.Root_Command_Access := Occ.New_App;
@@ -465,7 +465,7 @@ package body Aclida_Argv_Ingress_Tests is
 
    --  An argument of exactly the limit is accepted.
    procedure Test_At_Limit_Accepted_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: a value at the length limit, explicit argv)
+      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Handle   : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name"));

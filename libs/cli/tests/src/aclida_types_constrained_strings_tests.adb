@@ -568,7 +568,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  An ill-formed value is replaced, not rejected: each maximal ill-formed subpart becomes U+FFFD (A-T2-5).
    procedure Test_Ill_Formed_Value_Is_Replaced (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (seam replacement of an ill-formed value, not the argv path)
+      --@covers none: TAG-GAP, seam replacement of an ill-formed value, not the argv path
       pragma Unreferenced (T);
       --  "caf" followed by a lone lead octet E9: a maximal ill-formed subpart of one octet.
       Bad      : constant String := "caf" & Character'Val (16#E9#);
@@ -594,7 +594,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    --  The argument-level raw value (Aclida.CLI.Arguments.Get_Raw_Value on an Argument_Access) keeps the
    --  octets the ingress received, byte for byte (ADR-0045 section 4).
    procedure Test_Argument_Access_Raw_Value_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (argument-level raw octets, Get_Raw_Value on Argument_Access)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Bad     : constant String := "caf" & Character'Val (16#E9#) & ".txt";
       Input   : constant String_Type := To_String_Type (Bad);
@@ -628,7 +628,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  The native octets of a replaced value are kept exactly (ADR-0045 section 4, Get_Raw_Value).
    procedure Test_Raw_Value_Keeps_Native_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (native octets kept for an ill-formed value)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       --  "caf" followed by a lone lead octet E9, then ".txt": the octets of argv (63 61 66 E9 2E 74 78 74).
       Bad      : constant String := "caf" & Character'Val (16#E9#) & ".txt";
@@ -657,7 +657,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  A well-formed value has no replacement, so its raw value is its text (ADR-0045 section 4).
    procedure Test_Raw_Value_Equals_Text_When_Well_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (raw equals text for well-formed values)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Cafe_UTF_8 : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
       Arg        : constant String_Args.Argument_Access :=
@@ -670,7 +670,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  Get_Raw_Value_At returns the raw value of each position of a multi-value argument.
    procedure Test_Raw_Value_At_Index (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (raw octets by index, Get_Raw_Value_At)
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Bad : constant String := "caf" & Character'Val (16#E9#) & ".txt";
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("tags"));

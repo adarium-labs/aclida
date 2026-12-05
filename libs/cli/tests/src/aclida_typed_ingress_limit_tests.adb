@@ -92,7 +92,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    end Assert_Accepted;
 
    procedure Test_Integer_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (typed integer value above the ingress length limit, A-U2-5)
+      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
       pragma Unreferenced (T);
       Arg_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => To_String_Type ("count"));
       Opt_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("count"));
@@ -124,7 +124,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    end Test_Integer_Oversized_Rejected;
 
    procedure Test_Float_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (typed float value above the ingress length limit, A-U2-5)
+      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
       pragma Unreferenced (T);
       Arg_Ref : constant Pct_Args.Argument_Access := Pct_Args.Create_Argument (Name => To_String_Type ("share"));
       Opt_Ref : constant Pct_Args.Argument_Access := Pct_Args.Create_Option (Long_Name => To_String_Type ("share"));
@@ -154,7 +154,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    end Test_Float_Oversized_Rejected;
 
    procedure Test_Fixed_Point_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (typed fixed-point value above the ingress length limit, A-U2-5)
+      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
       pragma Unreferenced (T);
       Arg_Ref : constant Money_Args.Argument_Access := Money_Args.Create_Argument (Name => To_String_Type ("price"));
       Opt_Ref : constant Money_Args.Argument_Access := Money_Args.Create_Option (Long_Name => To_String_Type ("price"));
@@ -186,7 +186,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    end Test_Fixed_Point_Oversized_Rejected;
 
    procedure Test_Modular_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.1 (typed modular value above the ingress length limit, A-U2-5)
+      --@covers none: TAG-GAP, the ingress length limit (A-U2-5, A3) is stated by no LLR yet (Q-U3-E1)
       pragma Unreferenced (T);
       Arg_Ref : constant Byte_Args.Argument_Access := Byte_Args.Create_Argument (Name => To_String_Type ("level"));
       Opt_Ref : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("level"));
