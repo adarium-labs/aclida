@@ -283,3 +283,26 @@
   `ln -sfn /home/heziode/workspaces/anystring /home/heziode/.paseo/worktrees/2sulhz1d/anystring`
 - A8 anystring : codeur ea0e97b9 (cd06b17 ; prove standard 591→594 checks 0 non prouvé ; 5/5 backends, 143/143) ;
   relecteur r1 Terra 94b4ff8b SHIPS (0 finding). Push/merge anystring, checkouts partagés local/tour/VPS : parent.
+- **alire.lock aussi re-pointés (A8)** : les 44 alire.lock (non suivis) du worktree U3 résolvaient le chemin RÉEL de
+  l'ancienne cible (Astra 05c63f3f, empreinte ALI) → `workspaces/anystring"` remplacé par
+  `.paseo/worktrees/2sulhz1d/anystring-u3-a8"`. Restauration avec le lien :
+  `cd /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u3 && grep -rl 'anystring-u3-a8"' --include=alire.lock . | xargs sed -i 's#\.paseo/worktrees/2sulhz1d/anystring-u3-a8"#workspaces/anystring"#'`
+  (après bump du pin : plutôt viser le checkout partagé au nouveau commit).
+
+## Consignes parent (session 4)
+- **TOUR pc-amd-wsl ÉTEINTE** (WSL arrêté par l'humain, 2026-12-05) : rien dessus (ni remote-gate, ni ssh, ni agent
+  srv_0e8e6ZZD7Xzm). Sous-lots en local. Au gate G : S'ARRÊTER et rapporter au parent (tour revenue ou repli
+  `gmake local-gate` : décision du parent, pas de l'orchestrateur). VPS paseo-agents dispo pour ci-local-fast.
+- Packets codeurs : « jamais de run_in_background ni de `&` ; toute commande longue au premier plan avec timeout
+  explicite ».
+
+## Incident 2026-12-05 — codeur C2b 0b2e8a82 ARCHIVÉ
+- Après la correction des alire.lock, `prove-unit command-options` ne termine pas : un alt-ergo `--steps-bound 11200`
+  bloqué > 28 min sur le VC `…commandmnoptions-T-defqtvc.psmt2` (copie /tmp/u3-vc-hang/) ; run tué par l'orchestrateur.
+- Le codeur avait lancé la preuve en TÂCHE DE FOND de shell (`b1mih7jlk`) : elle a redémarré après l'ordre d'arrêt
+  (tuée : gmake, alr, gnatprove, gprbuild + 8 gcc orphelins). Violation de règle → archivé sur ordre du parent ; ps :
+  plus aucun processus. ALI de preuve : `D string_types.ads 20261205174043` (= cd06b17, lu).
+- Arbre : 4 fichiers C2b non commités (command-options.ads/.adb — Stored_Value String_Type sans invariant, Post
+  `Text_Octets'Result = To_UTF_8 (Text)` ; root_command.adb — Mirror sans défaut ; aclida_argv_ingress_tests.adb).
+  Gate partiel du codeur : build dev/release 0, cli 3080/3080, e2e 0 ; prove command-options/context non faits.
+- Diagnostic Astra b9e377ab en cours (VC alt-ergo) ; ensuite codeur Haiku NEUF, git diff en entrée du packet.
