@@ -156,3 +156,17 @@
 - Pièges : codeurs Haiku déclarent « aucun changement public » à tort (vérifier `grep ^private package` et le diff
   .ads) ; relecteur confond unité privée et API publique (réfuter par fichier:ligne) ; ctx_shell refuse les `;` dans
   une chaîne printf → éditer avec Edit ; commits orchestrateur `git commit -s -- workflow/utf8-u3`.
+
+## Session 3 (2026-12-05)
+- C2b codeur a16faf83 arrêté sur Q-U3-6 (élément privé de `Values` illégal en même partie visible, RM 13.14), commit
+  b6d2db48 (questions seul), archivé. Avis Astra 1235eaee : option D (paquetage frère `Command.Option_Values`,
+  instance de vecteur dédiée à `Values`, instance textuelle gardée pour `Get_Option_Chain`) + P (paramètre `Raw` sur
+  `Record_Occurrence`/`Make_Occurrence`, pas de surcharge `Add_Value`). Question consolidée Q-U3-6 bis → parent ;
+  réponse attendue = A6. C2b reprend avec un codeur NEUF après A6.
+- **O-U3-9** : D avant C2b (D ne touche que la provenance `Argument_Access` via `Native_Value` ; `Extended_Option` /
+  `Option_Result` reçoivent le brut par `Mirror`/`Record_Occurrence`, branché en C2b sur la provenance de D).
+- D codeur c47b40be : 3b48e2c5 + 6c4b95ac, gate rapporté vert (cli 3071, e2e, pre-review), aucune déclaration .ads
+  (vérifié). **O-U3-10** : garde de cohérence de `Native_Value` (`root_command.adb:170-177`, octets candidats ≠ texte →
+  brut = texte) conservée : préexistante (b6d2db48), non atteignable par construction, retirer = prouver la provenance
+  à travers le parseur (hors SPARK) ; valeur implicite → `No_Origin` (brut = texte, conforme O-U3-5).
+- Revue D : Terra neuve à l'aveugle, diff b6d2db48..6c4b95ac -- libs docs CHANGELOG.md.

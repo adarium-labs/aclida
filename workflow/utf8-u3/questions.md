@@ -460,3 +460,55 @@ Vérifié : arbre revenu à HEAD `79f46a9b`, aucun changement gardé, aucun comm
 **Recommandation codeur.** (B) : seule option qui garde `Stored_Value` privé comme A4 le demande. (A) si l'humain préfère livrer plus vite au prix de deux composants publics. Réponse attendue : A ou B.
 
 **Effet.** Arrêt de C2b (aucun commit de code). Aucun accesseur public ajouté. Tests, gate et revue attendent la réponse.
+
+## Q-U3-6 bis — 2026-12-05 — orchestrateur (session 3) — question humaine consolidée (remplace la forme « A ou B » ci-dessus)
+
+**Projet / lot.** Aclida (framework CLI Ada 2022/SPARK), lot U3 « octets bruts à l'entrée » : chaque valeur reçue
+d'argv ou de l'environnement garde ses octets d'origine (`Get_Raw_Value`) à côté de son texte UTF-8 réparé. Sous-lot
+C2b : la même chose pour l'ancienne API d'options `Extended_Option` (record public de
+`libs/cli/src/aclida-cli-command-options.ads`) et pour le résultat d'option du contexte d'exécution (`Option_Result`).
+
+**Déjà décidé (ne se rouvre pas).** Miroirs bruts des getters d'`Extended_Option` et d'`Option_Result`, brut gardé
+pour chaque occurrence enregistrée (décision humaine du 2026-12-04, « tous les miroirs ») ; le brut est stocké dans les
+éléments de `Extended_Option.Values`, devenus un type privé qui garde texte et brut sous un seul index, sans composant
+parallèle (décision humaine du 2026-12-04 sur le stockage) ; `Get_Option_Chain` reste textuel.
+
+**Problème 1 — le type privé décidé ne compile pas tel quel.** Déclarer `type Stored_Value is private` dans
+`Command.Options` puis l'utiliser comme élément du vecteur borné public `Value_Vectors` dans la même partie visible est
+illégal en Ada (gel d'un type privé avant sa vue complète, RM 13.14). Build dev : `aclida-cli-command-options.ads:152:04:
+error: type "Element_Type" must be frozen before this point`.
+- (A) Élément = record visible à deux champs publics `Text`, `Raw`. 0,5 j. Contraire à « type privé » ; masquer plus
+  tard casse les clients qui lisent les champs (peu réversible).
+- (B) Le vecteur lui-même devient privé (`Value_Vectors` passe en partie privée, opérations ré-exposées). 1,5–2 j. Va
+  au-delà de la décision (seul l'élément devait changer) ; les clients qui manipulent `Value_Vectors` migrent.
+- (D, recommandée) Le type privé est déclaré dans un nouveau petit paquetage public frère,
+  `Aclida.CLI.Command.Option_Values` : `type Stored_Value is private` + `function Make (Text : String_Type; Raw :
+  String) return Stored_Value`, `function Text (V) return String_Type`, `function Raw (V) return String` (Post
+  `'First = 1`), égalité sur les deux. Légal (le paquetage est complet quand `Command.Options` instancie le vecteur). Une
+  nouvelle instance de vecteur borné sur `Stored_Value` sert au seul composant `Values` ; l'instance textuelle
+  `Value_Vectors` reste pour `Get_Option_Chain` (aucun appelant cassé, ex. test
+  `aclida_execution_context_narrow_tests.adb:323`). Visible pour l'utilisateur : le type déclaré du composant `Values`
+  change (lecture directe `Opt.Values` → passer par `Text`/`Raw` ou les getters), + ce paquetage et ses 3 fonctions.
+  0,5–1 j. Représentation privée modifiable ensuite (réversible).
+
+**Problème 2 — comment le brut arrive jusqu'à l'occurrence enregistrée.** Le chemin réel est
+`root_command.adb:5480` `Mirror` → `Context.Record_Occurrence` (public, `aclida-cli-context.ads:581`) →
+`Command.Options.Make_Occurrence` (public, `aclida-cli-command-options.ads:511`) → ajout dans `Values`. Les deux
+appelés sont publics et ne prennent que le texte ; aucun n'est dans une unité enfant de l'appelant, donc pas de voie
+privée.
+- (P, recommandée) Ajouter un paramètre `Raw : String` à `Record_Occurrence` et `Make_Occurrence` (changement de
+  signature publique ; appelants : root_command + 5 fichiers de tests). Pas de surcharge publique de `Add_Value` :
+  `Add_Value (Opt, Value)` garde sa signature et stocke brut = octets du texte (règle déjà décidée pour une valeur non
+  reçue) ; une routine locale commune aux deux chemins. +0,25 j.
+- (Q) Comme P, plus une surcharge publique `Add_Value (Opt, Value, Raw)` pour les utilisateurs qui remplissent
+  `Extended_Option` à la main. +0,1 j ; une API de plus à maintenir, aucun appelant en production.
+- Sans paramètre `Raw` : le miroir brut d'`Option_Result` rendrait toujours les octets du texte, ce qui contredit la
+  décision « brut gardé pour chaque occurrence ».
+
+**Avis indépendant (Codex Astra 6.2, high, lecture seule).** D légal en Ada 2022 et recommandé ; garder `Add_Value`
+inchangé, transporter `Raw` jusqu'à `Make_Occurrence` (= P). Compilation et preuve GNATprove à confirmer par le codeur.
+
+**Recommandation orchestrateur.** D + P.
+
+**Sans réponse.** C2b reste bloqué ; le sous-lot D (brut par provenance pour les arguments, indépendant) avance ; E et
+la clôture G attendent C2b.
