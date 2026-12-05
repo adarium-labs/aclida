@@ -170,7 +170,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Classify_At_Limit;
 
    procedure Test_Text_Of_Present_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.57
+      --@covers llr_17_env.35
       pragma Unreferenced (T);
    begin
       Set_All;
@@ -202,7 +202,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Equals_And_Presence;
 
    procedure Test_Candidates_Skip_Oversized (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.36
+      --@covers llr_17_env.42
       pragma Unreferenced (T);
       use Aclida.CLI.Env_Text;
    begin
@@ -232,7 +232,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Source_At_Limit;
 
    procedure Test_Binding_Decision (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.36
+      --@covers llr_17_env.36, llr_17_env.40
       pragma Unreferenced (T);
       use Aclida.CLI.Env_Text;
       use Aclida.CLI.Env_Decisions;
@@ -262,7 +262,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Binding_Decision;
 
    procedure Test_Completion_Cursor (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.36
+      --@covers llr_17_env.41
       pragma Unreferenced (T);
       use Aclida.CLI.Env_Text;
       use Aclida.CLI.Env_Decisions;
@@ -279,7 +279,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    end Test_Completion_Cursor;
 
    procedure Test_Shell_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.36
+      --@covers llr_17_env.41
       pragma Unreferenced (T);
       use Aclida.CLI.Env_Text;
       use Aclida.CLI.Env_Decisions;
