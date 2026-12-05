@@ -169,4 +169,7 @@
   (vérifié). **O-U3-10** : garde de cohérence de `Native_Value` (`root_command.adb:170-177`, octets candidats ≠ texte →
   brut = texte) conservée : préexistante (b6d2db48), non atteignable par construction, retirer = prouver la provenance
   à travers le parseur (hors SPARK) ; valeur implicite → `No_Origin` (brut = texte, conforme O-U3-5).
-- Revue D : Terra neuve à l'aveugle, diff b6d2db48..6c4b95ac -- libs docs CHANGELOG.md.
+- Revue D : r1 Terra 43e6f144 DO NOT SHIP (P2 : pas de test délimiteur multi-octets) → codeur 99ba2249 (test seul,
+  bug code réfuté : Split_Delimited en points de code) → r2 Terra 03ac84a4 **SHIPS**. Refus D = 1. Codeur archivé.
+- Suite : E (exigences, part A–D) lancé pendant l'attente de A6 ; C2b après A6 (codeur neuf), puis complément E pour
+  C2b, puis G.
