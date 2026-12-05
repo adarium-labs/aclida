@@ -713,3 +713,11 @@ octets, the framework shall reject that value with exactly one usage diagnostic.
 seuil inclus (sinon valeur mal formée ET trop longue = deux réponses incompatibles) ; (c) re-parenter aussi les deux
 LLR issues de la scission de `.42`. Sources CONOPS §3.5 + §7.1 suffisantes ; seuil et A3/A-U2-5 dans meta.decision.
 Recommandation orchestrateur U3 : A + (a)(b)(c).
+
+A11 — 2026-12-06 — humain (relayé par le parent 49ac91b2) : **A.** Créer deux HLR à une seule « shall », sources CONOPS
+§3.5 et §7.1, formulations exactes : env « When an environment-variable value exceeds the ingress limit in octets, the
+framework shall treat it as a present variable whose text is unavailable. » ; argv « When a command-line value exceeds
+the ingress limit in octets, the framework shall reject that value with exactly one usage diagnostic. » Re-parenter
+les 8 LLR (llr_17_env.36, .40–.44, les deux issues de la scission de .42 ; llr_8_parse.61 côté argv). Préciser « jusqu'au
+seuil inclus » sur hlr_6_cli_env_config.6 et hlr_2_cli_parsing.11. meta.decision A11. Agent Opus d54ebdcc autorisé à
+créer ces HLR dans ce cadre exact et rien d'autre ; puis revue r6 Terra neuve.
