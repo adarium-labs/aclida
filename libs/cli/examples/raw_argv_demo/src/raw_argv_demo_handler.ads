@@ -29,9 +29,14 @@ package Raw_Argv_Demo_Handler is
    package Ctx renames Aclida.CLI.Context;
    package Strings is new Aclida.CLI.Types.Constrained.Strings;
 
-   --  Positional argument: a file name, of any octets.
+   --  Positional argument: a file name, of any octets. The environment variable
+   --  RAW_ARGV_DEMO_PATH supplies it when argv does not (its raw value is the variable's octets).
    Path_Arg : constant Args.Argument_Access :=
-     Strings.Create_Argument (Name => To_String_Type ("path"), Description => To_String_Type ("File name, any octets"));
+     Strings.Create_Argument
+       (Name            => To_String_Type ("path"),
+        Description     => To_String_Type ("File name, any octets"),
+        Env_Name        => To_String_Type ("RAW_ARGV_DEMO_PATH"),
+        Env_Is_Explicit => True);
 
    --  Prints "raw : " and "text: " followed by the hex octets of the value
    --  (Get_Raw_Value, then Get_Value), or "path: (not provided)".

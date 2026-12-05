@@ -30,3 +30,17 @@ raw : 63 61 66 C3 A9 2E 74 78 74
 text: 63 61 66 C3 A9 2E 74 78 74
 exit: 0
 ```
+
+## Scenario: a file name from the environment keeps the variable's raw octets
+
+The variable `RAW_ARGV_DEMO_PATH` holds the same octets as the first scenario
+(`caf`, E9, `.txt`) and no argv value is given: the raw value is the variable's
+octets, and the text replaces E9 with U+FFFD.
+
+- When I run `sh -c "RAW_ARGV_DEMO_PATH=$(printf 'caf\\351.txt') ./bin/raw_argv_demo; echo exit: $?"`
+- Then the output is
+```
+raw : 63 61 66 E9 2E 74 78 74
+text: 63 61 66 EF BF BD 2E 74 78 74
+exit: 0
+```
