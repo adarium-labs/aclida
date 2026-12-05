@@ -441,3 +441,22 @@ est celui de la primitive héritée, visible via la vue du type parent ; l'appel
 `Test_Env_Alias_Keeps_Received_Octets` : `X=1` → valeur typée `True`, brut `1` (argument-level et instance). Aucune
 déclaration publique ajoutée. Le texte de base `true` n'est pas observable pour un handle environnement (Get_Value de la
 base ne lit que les arguments) ; il est vérifié par le corps de l'énumération (`Store_Typed`).
+
+## Q-U3-6 — 2026-12-05 — codeur C2b — type privé d'élément de `Extended_Option.Values` (A4) : instanciation impossible
+
+**Projet / lot.** Aclida, sous-lot U3 C2b (A4) : le type des éléments de `Extended_Option.Values` doit devenir un type privé qui garde le brut et rend le texte. Fichier : `libs/cli/src/aclida-cli-command-options.ads`.
+
+**Blocage constaté.** Avec `type Stored_Value is private;` dans la partie visible, `Value_Vectors` (SPARK.Containers.Formal.Vectors) instancié sur `Stored_Value` (l.143-144), et le composant `Values : Value_Vector (Max_Stored_Values)` du record visible (l.178), `alr build` (dev) échoue :
+`aclida-cli-command-options.ads:152:04: error: type "Element_Type" must be frozen before this point`, suivi d'une cinquantaine d'erreurs `premature use of private type` / `instantiation error at spark-containers-formal-vectors.ads` et `functional-vectors.ads`. Le conteneur SPARK exige la vue complète de l'élément au gel de l'enregistrement visible. Un type privé dont la vue complète est en partie privée ne peut donc pas être élément de `Value_Vectors` déclaré en partie visible.
+Vérifié : arbre revenu à HEAD `79f46a9b`, aucun changement gardé, aucun commit de code.
+
+**Conséquence.** Toute la partie C2b dépend de ce point : `Get_Raw_Value` / `Get_Raw_Value_At` sur `Extended_Option`, surcharge `Add_Value` avec `Raw`, et la provenance brute de `Option_Result` (`Record_Occurrence` context.ads:581, `Make_Occurrence`, `To_Option_Result` context.adb:93, type `Option_Result` context.ads:683). Cette provenance passe par l'entrée enregistrée (`Recorded_Option`, sous-type d'`Extended_Option`, l.478) : le brut doit donc être stocké dans `Values` ou dans le record. Rien de C2b n'est codé.
+
+**Options.**
+- (A) `Stored_Value` = record visible à deux composants publics `Text` et `Raw` (`String_Type`). `Value_Vectors` reste inchangé. Coût ~0,5 j. Écart : deux composants publics au lieu d'un type privé ; pas d'accesseur ajouté.
+- (B) `Value_Vector` devient un type privé avec discriminant de capacité dans la partie visible (`type Value_Vector (Capacity : Count_Type) is private`) ; le paquetage `Value_Vectors` passe en partie privée ; `Stored_Value` reste privé avec un accesseur `Value_Text`. Les sites à adapter sont ceux qui lisent `Values` (grep : `command-options.adb`, `command-serialization.adb`, `completion-shells-registry.adb`, `context.adb`, `root_command.adb`, un test `VP.Empty_Values`). Coût ~1,5 à 2 j. Écart : le paquetage visible `Value_Vectors` disparaît (même schéma que `Native_Vectors`, A2) ; les opérations exposées sont à lister.
+- (C) Brut dans un composant parallèle de `Extended_Option` (un `String_Type` par valeur, hors `Values`). Interdit par A4 (« pas de composant parallèle »), listé pour mémoire.
+
+**Recommandation codeur.** (B) : seule option qui garde `Stored_Value` privé comme A4 le demande. (A) si l'humain préfère livrer plus vite au prix de deux composants publics. Réponse attendue : A ou B.
+
+**Effet.** Arrêt de C2b (aucun commit de code). Aucun accesseur public ajouté. Tests, gate et revue attendent la réponse.
