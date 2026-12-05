@@ -316,7 +316,7 @@ package body Aclida.CLI.Arguments is
    function Is_Set (Argument_Instance : access Argument) return Boolean is
       use type Ada.Containers.Count_Type;
    begin
-      return Stored_Vectors.Length (Argument_Instance.Values) > 0;
+      return Stored_String_Vectors.Length (Argument_Instance.Values) > 0;
    end Is_Set;
 
    overriding
@@ -332,8 +332,7 @@ package body Aclida.CLI.Arguments is
             Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
             return;
          end if;
-         Stored_Vectors.Append
-           (Argument_Instance.Values, Aclida.UTF_8_Storage.To_Stored (Aclida.UTF_8.Substitution.To_Well_Formed (Text)));
+         Stored_String_Vectors.Append_Text (Argument_Instance.Values, Aclida.UTF_8.Substitution.To_Well_Formed (Text));
          Outcome := Aclida.CLI.Types.Validation_Success;
       end;
    end Add_Value_From_String;
@@ -350,9 +349,29 @@ package body Aclida.CLI.Arguments is
    end Add_Value_From_Ingress;
 
    overriding
+   procedure Add_Value_From_Ingress
+     (Argument_Instance : in out Argument;
+      Value             : String_Type;
+      Raw               : String;
+      Outcome           : out Aclida.CLI.Types.Validation_Result)
+   is
+   begin
+      --  Stores the value through the dispatching Add_Value_From_String (the typed families parse and store
+      --  there), then keeps the raw octets of the value just stored (ADR-0045 section 4). A raw copy is kept only
+      --  for a value the ingress received with octets: an empty Raw has no copy.
+      Add_Value_From_String (Abstract_Argument'Class (Argument_Instance), Value, Outcome);
+      if Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome)
+        and then Raw'Length > 0
+        and then not Stored_String_Vectors.Is_Empty (Argument_Instance.Values)
+      then
+         Stored_String_Vectors.Set_Last_Raw (Argument_Instance.Values, Raw);
+      end if;
+   end Add_Value_From_Ingress;
+
+   overriding
    procedure Reset (Argument_Instance : in out Argument) is
    begin
-      Stored_Vectors.Clear (Argument_Instance.Values);
+      Stored_String_Vectors.Clear (Argument_Instance.Values);
       Argument_Instance.Occurrence := Aclida.CLI.Value_State.Absent;
       Argument_Instance.Arg_Value_Source := Aclida.CLI.Value_Source.Unset;
    end Reset;
@@ -725,10 +744,10 @@ package body Aclida.CLI.Arguments is
          declare
             Arg : constant access Argument'Class := Argument'Class (Argument_Instance.all)'Access;
          begin
-            if Stored_Vectors.Is_Empty (Arg.Values) then
+            if Stored_String_Vectors.Is_Empty (Arg.Values) then
                return "";
             else
-               return Aclida.UTF_8_Storage.Value (Stored_Vectors.First_Element (Arg.Values));
+               return Stored_String_Vectors.First_Text (Arg.Values);
             end if;
          end;
       else
@@ -744,15 +763,30 @@ package body Aclida.CLI.Arguments is
             Arg : constant access Argument'Class := Argument'Class (Argument_Instance.all)'Access;
          begin
             --  Copy for the existing readers; the stored form stays in Arg.Values.
-            for I in 1 .. Stored_Vectors.Length (Arg.Values) loop
-               String_Type_Vectors.Append
-                 (Result,
-                  To_String_Type (Aclida.UTF_8_Storage.Value (Stored_Vectors.Element (Arg.Values, Positive (I)))));
+            for I in 1 .. Natural (Stored_String_Vectors.Length (Arg.Values)) loop
+               String_Type_Vectors.Append (Result, Stored_String_Vectors.Element (Arg.Values, I));
             end loop;
          end;
       end if;
       return Result;
    end Get_Values;
+
+   function Get_Raw_Value (Argument_Instance : Argument_Access) return String is
+   begin
+      if Argument_Instance.all in Argument'Class then
+         declare
+            Arg : constant access Argument'Class := Argument'Class (Argument_Instance.all)'Access;
+         begin
+            if Stored_String_Vectors.Is_Empty (Arg.Values) then
+               return "";
+            else
+               return Stored_String_Vectors.Raw_At (Arg.Values, 1);
+            end if;
+         end;
+      else
+         return "";
+      end if;
+   end Get_Raw_Value;
 
    ---------------------------------------------------------------------------
    --  Value Accessors for Flag

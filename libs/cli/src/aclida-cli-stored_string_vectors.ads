@@ -101,6 +101,15 @@ is
        Length (Container) = Length (Container)'Old + 1
        and then Raw_At (Container, Natural (Length (Container))) = Native;
 
+   --  Sets the raw octets of the last text, which Append_Text or Append_Ingress has just stored. Raw is
+   --  non-empty: a value the ingress received with octets (ADR-0045 section 4).
+   procedure Set_Last_Raw (Container : in out Vector; Raw : String)
+   with
+     Global => null,
+     Pre    =>
+       Length (Container) in 1 .. MAXIMUM_LENGTH and then Raw'Length > 0,
+     Post   => Raw_At (Container, Natural (Length (Container))) = Raw;
+
    procedure Clear (Container : in out Vector)
    with Global => null, Post => Length (Container) = 0;
 

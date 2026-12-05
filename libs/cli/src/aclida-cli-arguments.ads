@@ -118,7 +118,7 @@ with Ada.Assertions;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
-private with Aclida.UTF_8_Storage;
+private with Aclida.CLI.Stored_String_Vectors;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Completion;
@@ -1382,6 +1382,14 @@ package Aclida.CLI.Arguments is
    --  @relation(FUNC-HCAA-002)
    function Get_Values (Argument_Instance : Argument_Access) return String_Type_Vectors.Vector;
 
+   --  Returns the raw value of the first value: the raw octets the ingress received for it (ADR-0045 section 4);
+   --  otherwise the UTF-8 of the text Get_Value returns. Empty when the argument has no value.
+   --
+   --  @param Argument_Instance Captured Argument_Access handle
+   --  @return The raw value of the first value (lower bound 1)
+   function Get_Raw_Value (Argument_Instance : Argument_Access) return String
+   with Post => Get_Raw_Value'Result'First = 1;
+
    ---------------------------------------------------------------------------
    --  Value Accessors for Flag
    ---------------------------------------------------------------------------
@@ -1616,17 +1624,18 @@ private
    --  Argument Type - Private Part
    ---------------------------------------------------------------------------
 
-   --  Stored values of an argument (D-T2, A-T2-1): Stored_String, not String_Type.
-   package Stored_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors
-       (Index_Type   => Positive,
-        Element_Type => Aclida.UTF_8_Storage.Stored_String,
-        "="          => Aclida.UTF_8_Storage."=");
-
    type Argument is new Abstract_Argument with record
-      --  Stored string values
-      Values : Stored_Vectors.Vector;
+      --  Stored string values, with the raw copies the ingress kept (ADR-0045 section 4, D-T2, A-T2-1)
+      Values : Aclida.CLI.Stored_String_Vectors.Vector := Aclida.CLI.Stored_String_Vectors.Empty_Vector;
    end record;
+
+   --  Keeps the raw octets of a value read from the command line or the environment.
+   overriding
+   procedure Add_Value_From_Ingress
+     (Argument_Instance : in out Argument;
+      Value             : String_Type;
+      Raw               : String;
+      Outcome           : out Aclida.CLI.Types.Validation_Result);
 
    --  Override abstract primitives for Argument
    overriding

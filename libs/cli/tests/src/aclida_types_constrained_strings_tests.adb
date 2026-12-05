@@ -387,6 +387,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Non_ASCII_Value_Round_Trips (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Ill_Formed_Value_Is_Replaced (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   procedure Test_Argument_Access_Raw_Value_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Default_Value_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -455,6 +457,10 @@ package body Aclida_Types_Constrained_Strings_Tests is
           AUnit.Format ("Get_Raw_Value of a well-formed value is its text")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Raw_Value_At_Index'Access, AUnit.Format ("Get_Raw_Value_At returns the raw value at each index")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Argument_Access_Raw_Value_Keeps_Octets'Access,
+          AUnit.Format ("Argument-level Get_Raw_Value keeps the ingress octets")));
    end Register_Tests;
 
    --  @relation(FUNC-CS-004)
@@ -584,6 +590,28 @@ package body Aclida_Types_Constrained_Strings_Tests is
             "the ill-formed E9 must become one U+FFFD");
       end if;
    end Test_Ill_Formed_Value_Is_Replaced;
+
+   --  The argument-level raw value (Aclida.CLI.Arguments.Get_Raw_Value on an Argument_Access) keeps the
+   --  octets the ingress received, byte for byte (ADR-0045 section 4).
+   procedure Test_Argument_Access_Raw_Value_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (argument-level raw octets, Get_Raw_Value on Argument_Access)
+      pragma Unreferenced (T);
+      Bad     : constant String := "caf" & Character'Val (16#E9#) & ".txt";
+      Input   : constant String_Type := To_String_Type (Bad);
+      Octets  : constant String := To_UTF_8 (Input);
+      Handle  : constant Aclida.CLI.Arguments.Argument_Access := new Aclida.CLI.Arguments.Argument;
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Handle.all, Input, Bad, Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "the ingress value must be accepted");
+      Assert
+        (Aclida.CLI.Arguments.Get_Value (Handle) = Aclida.UTF_8.Substitution.To_Well_Formed (Octets),
+         "the text must be the U+FFFD substitution of the native octets");
+      Assert
+        (Aclida.CLI.Arguments.Get_Raw_Value (Handle) = Octets,
+         "Get_Raw_Value on an Argument_Access must return the native octets");
+      Assert (Aclida.CLI.Arguments.Get_Raw_Value (Handle)'First = 1, "Get_Raw_Value must have lower bound 1");
+   end Test_Argument_Access_Raw_Value_Keeps_Octets;
 
    --  The native octets of a replaced value are kept exactly (ADR-0045 section 4, Get_Raw_Value).
    procedure Test_Raw_Value_Keeps_Native_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is

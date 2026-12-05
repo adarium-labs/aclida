@@ -59,6 +59,12 @@ is
       Append_Text (Container, To_UTF_8 (Item));
    end Append;
 
+   procedure Set_Last_Raw (Container : in out Vector; Raw : String) is
+      Index : constant Positive := Positive (Length (Container));
+   begin
+      Raw_Strings.Replace_Element (Container.Raws, Index, Raw);
+   end Set_Last_Raw;
+
    procedure Clear (Container : in out Vector) is
    begin
       Stored.Clear (Container.Texts);
