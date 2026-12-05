@@ -382,3 +382,13 @@ conditions). Conséquence : `Get_Value` de la base = `Value` (texte observable r
 provenance). (B) garder le contrat et accepter les écarts 1-2 (documentés). Réponse attendue : A ou B.
 
 **Effet si pas de réponse.** Écarts 1-2 restent en place (documentés) ; tout le reste du sous-lot C est livré et prouvé.
+
+**Arbitrage orchestrateur (2026-12-05, avis Codex Astra 10d85f39).**
+- Écart 2 = régression (main 43c95630 : `Add_Value_From_String ("007")` → texte de base "007") → **O-U3-6** : texte
+  de base = celui de main ; brut non-ingress avec chaîne d'origine = cette chaîne (texte = brut, contrat inchangé) ;
+  rendu seulement pour un défaut typé sans chaîne. Corrigé par le codeur, pas de question.
+- Option `--flag=yes` (Boolean_Forms) : brut "yes" déjà correct (root_command.adb:5549 → boolean_forms.adb:384).
+- Reste un seul cas : variable d'environnement liée à un booléen, valeur traduite (`X=1` → texte "true"). Brut "1"
+  exige d'affaiblir le `Pre'Class` public → **question humaine Q-U3-C2bis** (relayée au parent), options :
+  A corrigée (Astra) : `(if To_UTF_8 (Value)'Length <= MAX then Raw'Length <= MAX)` (garde l'implication, retire
+  l'égalité WF) ; D : garder le contrat, brut "true" pour ce seul cas, documenté. Sans réponse : D en place.

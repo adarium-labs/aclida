@@ -104,3 +104,7 @@
   ("true") ; brut non-ingress = octet pour octet le texte de Get_Value (Boolean_Forms : Representation, pas T'Image) ;
   sélection de Get_Raw_Value (handle) = règle de Get_Value. Invariant interne texte = WF(brut) public → question.
   Renvoyé au codeur 42b531c9. Refus C = 0 (pas encore en revue).
+- C : 435d1056 (rendus non-ingress, sélection = première valeur) + Q-U3-C2 (dd6a3a22, Pre'Class public). Avis Astra
+  10d85f39 : régression "007"→"7" réelle (5f348b2a) ; option Boolean_Forms déjà brut "yes". O-U3-6 : texte de base =
+  main ; brut non-ingress avec chaîne = la chaîne ; rendu seulement défaut typé. Codeur relancé. Seul cas ouvert : env
+  booléen traduit (`X=1`) → question humaine (A corrigée vs D), D en place sans réponse. Revue C après correctif.
