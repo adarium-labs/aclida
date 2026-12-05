@@ -108,3 +108,6 @@
   10d85f39 : régression "007"→"7" réelle (5f348b2a) ; option Boolean_Forms déjà brut "yes". O-U3-6 : texte de base =
   main ; brut non-ingress avec chaîne = la chaîne ; rendu seulement défaut typé. Codeur relancé. Seul cas ouvert : env
   booléen traduit (`X=1`) → question humaine (A corrigée vs D), D en place sans réponse. Revue C après correctif.
+- A5 (humain lot U3, 2026-12-05 ; ≠ « A5 » de l'ADR) : option A, Pre'Class affaibli (borne de longueur seule), brut
+  `X=1` = "1". Envoyé en file au codeur 42b531c9 après O-U3-6. À tracer en E (`meta.decision` A5) et au rapport
+  prêt-à-merger (contrat public, décidé).

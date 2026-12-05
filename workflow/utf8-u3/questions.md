@@ -392,3 +392,10 @@ provenance). (B) garder le contrat et accepter les écarts 1-2 (documentés). R�
   exige d'affaiblir le `Pre'Class` public → **question humaine Q-U3-C2bis** (relayée au parent), options :
   A corrigée (Astra) : `(if To_UTF_8 (Value)'Length <= MAX then Raw'Length <= MAX)` (garde l'implication, retire
   l'égalité WF) ; D : garder le contrat, brut "true" pour ce seul cas, documenté. Sans réponse : D en place.
+
+**A5 (humain, 2026-12-05) — réponse à Q-U3-C2bis : option A.** Distincte de la décision « A5 » citée par
+l'ADR-0045 (octets bruts argv/env, HOME/XDG). `Add_Value_From_Ingress` `Pre'Class` devient
+`(if To_UTF_8 (Value)'Length <= MAX_INPUT_LENGTH then Raw'Length <= MAX_INPUT_LENGTH)` (retrait de l'égalité
+`To_Well_Formed`). Env booléen `X=1` → brut "1", texte "true". Preuves des familles typées refaites (prove-unit, 0 non
+prouvé), test octets exacts, `meta.decision` tracé (sous-lot E). Listé au rapport prêt-à-merger, section « changements
+de contrat public », comme décidé.
