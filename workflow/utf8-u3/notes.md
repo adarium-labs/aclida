@@ -116,3 +116,7 @@
   dispatchant `Bool_Enums.Add_Value_From_Ingress (Enumeration_Environment_Variable (Arg), …)` exécute la redéfinition
   privée ; test Test_Env_Alias_Keeps_Received_Octets). Signés, arbre propre. Revue C r1 : Terra 7f024f07 (diff
   a95f4e07..653347c5 -- libs).
+- C r1 (Terra 7f024f07) : DO NOT SHIP U3-C-001 P2 (`Rebase` public) → REFUTED (unité privée, ssv.ads:39) → ACCEPTED
+  par le même relecteur → SHIPS. Refus C = 0. Agents C archivés.
+- C2 découpé (planification orchestrateur) : C2a = Native_Vectors privé SPARK (A2) + `Get_Raw_Values` (argument simple
+  + génériques) ; C2b = Extended_Option.Values éléments privés (A4) + getters + Option_Result (provenance).
