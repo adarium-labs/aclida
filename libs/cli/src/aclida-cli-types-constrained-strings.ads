@@ -909,11 +909,12 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
 
    --  Returns the first (or only) value as its raw value
    --  (ADR-0045 section 4). The octets are the text when nothing was replaced, and may be
-   --  ill-formed UTF-8 when something was. From argv (process or explicit Run), the octets
-   --  received are kept only when the value is bound directly from one argument (not produced
-   --  by a shortcut rewrite, not a delimited field other than the last one), the part of that
-   --  argument before the value is ASCII, and the replaced text of those octets is the value;
-   --  otherwise the result is the UTF-8 of the value's text (ADR-0045 section 4).
+   --  ill-formed UTF-8 when something was. From argv (process or explicit Run), the raw value is the
+   --  octets of the argument that span the value, by provenance: a value bound from one argument
+   --  element keeps the octets of its own range in that element, so a non-ASCII prefix before it, each
+   --  field of a split value (empty fields included) and an argument that a shortcut expansion passes
+   --  through keep their received octets. A value with no received octets (a literal of a shortcut
+   --  expansion, an implicit value, a default, a provider value) has the UTF-8 of its text.
    --
    --  @param Arg Captured Argument_Access handle
    --  @return The raw value of the first stored value (rule: Get_Raw_Value, ADR-0045 section 4)

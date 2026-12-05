@@ -262,14 +262,18 @@ end Aclida.UTF_8_Storage;
   * **Scope (A5).** Every value-carrying argument, string or typed, like clap, which keeps `raw_vals` beside the typed
     values for every argument (`clap/clap_builder/src/parser/matches/matched_arg.rs:20-21`). Per source:
     * argv, from the process or from an explicit `Run (Root, Argv)` vector (native octets,
-      `Aclida.CLI.Native_Vectors.Vector`, A-U2-Q2, read by the same ingress): a value bound directly from one argument
-      keeps the octets received when three conditions hold: it is bound directly from one argument (for `--opt=value`
-      and `-ovalue`, the octets of the value part; not produced by a shortcut expansion, not a delimited field other
-      than the last one); the part of that argument before the value is ASCII; and the U+FFFD-replaced text of those
-      octets is the value. Otherwise the raw value is the UTF-8 of the value's text, each ill-formed subpart replaced
-      by U+FFFD. Examples: `--name=` followed by `C3 28` gives `C3 28`; `--nàme=` followed by `C3 28`, or the same
-      value produced through a shortcut, gives `EF BF BD 28`. The raw value is never a guess (`Native_Value`,
-      `aclida-cli-commands-root_command.adb:117-161`);
+      `Aclida.CLI.Native_Vectors.Vector`, A-U2-Q2, read by the same ingress): the raw value is the octets
+      of the argument that span the value, by provenance (decisions A1 of 2026-12-04 and A-U2-7 option C).
+      A value is bound from one argument element; its raw value is the octets of that element between the
+      octets consumed by the scalars before the value and those consumed by the scalars through its end
+      (the decoded text of the element, `Aclida.OS_Ingress_Decoding`). So whatever precedes the value (a
+      non-ASCII prefix included), each field of a split value (empty fields and U+FFFD at a field edge
+      included), and an argument that a shortcut expansion passes through keep their received octets.
+      Examples: `--name=` followed by `C3 28` gives `C3 28`; `--nàme=` followed by `C3 28` gives `C3 28`;
+      `--list=` followed by `C3 28,b` gives `C3 28` for the first field and `b` for the second. A literal
+      token of a shortcut expansion, an implicit value, a default or a provider value has no received
+      octets: its raw value is the UTF-8 of its text. The raw value is never a guess (`Native_Value`,
+      `aclida-cli-commands-root_command.adb:154-178`);
     * environment variable: the value's octets (decision A5);
     * a default or a value provider: the text that was supplied.
 

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- `Get_Raw_Value` and `Get_Raw_Values` return, for an argument value, the octets the argument received for that
+  value (ADR-0045 §4, provenance rule): a non-ASCII prefix before the value, each field of a split value (empty
+  fields included) and an argument that a shortcut expansion passes through keep their octets. Before, those cases
+  returned the UTF-8 of the text. A literal token of a shortcut expansion has the UTF-8 of its text.
 - API: the explicit-argv overloads of `Aclida.CLI.Commands.Root_Command.Run` take an
   `Aclida.CLI.Native_Vectors.Vector` (the native octets of each argument, no UTF-8 predicate) instead of an
   `Aclida.Containers.String_Vectors.Vector`. They read the octets with the same ingress as the process command line:

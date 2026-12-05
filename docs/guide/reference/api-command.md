@@ -66,15 +66,12 @@ function Run
   octets of one argument, with no UTF-8 requirement, as the operating system
   hands them over. An explicit `Argv` goes through the same ingress as the
   process command line: the text value of an argument has each ill-formed
-  sequence replaced by U+FFFD. `Get_Raw_Value` returns the octets received when
-  a value is bound directly from one argument (a positional value, the token
-  after an option, the value part of `--opt=value` or `-ovalue`; not produced by
-  a shortcut rewrite; not a delimited field other than the last one), the part of
-  that argument before the value is ASCII, and the U+FFFD-replaced text of those
-  octets is the value. Otherwise it returns the UTF-8 of the value's text, each
-  ill-formed subpart replaced by U+FFFD: `--name=` followed by `C3 28` gives
-  `C3 28`, but `--nàme=` followed by `C3 28`, or the same value produced through
-  a shortcut, gives `EF BF BD 28`.
+  sequence replaced by U+FFFD. `Get_Raw_Value` returns the octets the argument received for the value, by
+  provenance: the octets of the argument that span the value's own text. So a non-ASCII prefix before the
+  value (`--nàme=`), each field of a split value (`--opt=a,b`, empty fields included) and an argument that a
+  shortcut passes through keep their received octets. `--name=` followed by `C3 28` gives `C3 28`, and so
+  does `--nàme=` followed by `C3 28`. A literal token of a shortcut expansion, an implicit value, a default
+  and a value supplied by a provider have no received octets: their raw value is the UTF-8 of their text.
   An element longer than the ingress limit rejects the run before parsing, with
   the usage exit code and the message `argument value exceeds the length limit`.
 - `Run` returns the exit status; it does not call
