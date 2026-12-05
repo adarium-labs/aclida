@@ -64,3 +64,27 @@
   longueur Derive_Env_Name / Resolve_Effective_Name / Decode_Multi_Value (diff exact, borne, lien A-U2-Q1) ;
   (2) `Read` Volatile_Function (effet exact pour un client SPARK) ; (3) `Always_Terminates` sur Read_Environment
   (unité privée `Aclida.OS_Ingress` → pas d'API publique, à confirmer). Présentés groupés à l'humain, pas de blocage.
+
+## HANDOFF 2026-12-05 (session 1 → orchestrateur neuf) — lire d'abord
+- État : sous-lot A **SHIPS** (r3 Terra f47b756a, 0 finding) sur 26bf21d9 ; refus A = 2 (Haiku) puis 0 (Sonnet).
+  Agents A archivés. Sous-lot B **en cours** : codeur Haiku **7be5921b** (serveur srv_tKppX7rQUaTw, workspace
+  wks_424fcbf05a3ac94a), packet = brut des valeurs issues de l'env (valeur simple + champs délimités par frontières
+  `Octets_Before`), sans changement public, gate complet. Sa notification de fin arrive à l'ancienne session : le
+  nouvel orchestrateur vérifie `get_agent_status 7be5921b` / `git log 490594da..HEAD` lui-même.
+- Décisions humaines du lot : A1 (tous les miroirs bruts), A2 (Native_Vectors privé SPARK), A3 (Oversized + table par
+  lecteur), A4 (éléments privés d'Extended_Option.Values). Orchestrateur : O-U3-1 (pas de dérogation MASKING globale ;
+  seul corps POSIX Off), O-U3-2 (Environment + Env_Reader SPARK On). Toutes dans questions.md.
+- Prochaines étapes : B → revue Terra neuve à l'aveugle → C (packet depuis c2-signatures.md §C ; brut garde
+  l'orthographe reçue ; défaut/provider = UTF-8 du texte de Get_Value) → C2 (A1/A2/A4 ; signatures c2-signatures.md ;
+  tout écart de signature → question) → D (règle par provenance ; inverser tests « U0 deviation »
+  aclida_argv_ingress_tests.adb:205,:234 ; docs aux 3 sites de définition ; ADR §4) → E (exigences, meta.decision
+  A1–A4, ADR §4 ajout B) → G (rebase main, `gmake remote-gate REMOTE_ARGS="pc-amd@pc-amd-wsl feat/utf8-u3-ingress-raw
+  closing"` par un runner neuf, puis ci-local-fast VPS).
+- Rapport prêt-à-merger : section « changements de contrat public à valider » (Pre longueur Derive_Env_Name /
+  Resolve_Effective_Name / Decode_Multi_Value ; `Read` Volatile_Function ; `Always_Terminates` sur Read_Environment —
+  unité privée), + hit MASKING unique `libs/common/src/posix/aclida-os_ingress.adb` (ADR-0045 §4.1) pour accord humain,
+  + liste des signatures publiques nouvelles (A1–A4). Suivi outillage (parent) : pre-review MASKING ne voit pas une
+  unité sans aspect SPARK.
+- Pièges : commits orchestrateur uniquement `git commit -s -- workflow/utf8-u3` (codeur actif dans le worktree) ;
+  relecteur r1 archivé trop tôt une fois (REFUTED → relecteur neuf delta) ; codeurs tentent PRE_REVIEW_ALLOW / dérogation
+  → refuser ; vérifier qu'une unité nouvelle a un aspect SPARK explicite.
