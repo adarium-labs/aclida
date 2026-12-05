@@ -110,8 +110,7 @@ is
    procedure Set_Last_Raw (Container : in out Vector; Raw : String)
    with
      Global => null,
-     Pre    =>
-       Length (Container) in 1 .. MAXIMUM_LENGTH and then Raw'Length > 0,
+     Pre    => Length (Container) in 1 .. MAXIMUM_LENGTH and then Raw'Length > 0,
      Post   => Raw_At (Container, Natural (Length (Container))) = Raw;
 
    procedure Clear (Container : in out Vector)

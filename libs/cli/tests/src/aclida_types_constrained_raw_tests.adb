@@ -13,7 +13,7 @@ with Aclida.CLI.Types.Constrained.Modular;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Types.Constrained.Enumerations;
-with String_Types; use String_Types;
+with String_Types;     use String_Types;
 
 package body Aclida_Types_Constrained_Raw_Tests is
 

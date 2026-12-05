@@ -353,8 +353,7 @@ package body Aclida.CLI.Arguments is
      (Argument_Instance : in out Argument;
       Value             : String_Type;
       Raw               : String;
-      Outcome           : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome           : out Aclida.CLI.Types.Validation_Result) is
    begin
       --  Stores the value through the dispatching Add_Value_From_String (the typed families parse and store
       --  there), then keeps the raw octets of the value just stored (ADR-0045 section 4). A raw copy is kept only

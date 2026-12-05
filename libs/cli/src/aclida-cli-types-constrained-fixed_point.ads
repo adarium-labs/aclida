@@ -1043,17 +1043,11 @@ private
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg     : in out Fixed_Argument;
-      Value   : String_Type;
-      Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result);
+     (Arg : in out Fixed_Argument; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg     : in out Fixed_Option;
-      Value   : String_Type;
-      Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result);
+     (Arg : in out Fixed_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Add_Value_From_Ingress
