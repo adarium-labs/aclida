@@ -46,6 +46,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    procedure Test_Fixed_Raw_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Enum_Raw_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Enum_Env_Raw_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Argument_Level_Raw_Matches_Instance (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    procedure Register_Tests (T : in out Raw_Test_Case) is
@@ -66,6 +67,10 @@ package body Aclida_Types_Constrained_Raw_Tests is
         (T,
          (Test_Enum_Env_Raw_Keeps_Spelling'Access,
           AUnit.Format ("Environment enumeration raw value keeps the spelling")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Argument_Level_Raw_Matches_Instance'Access,
+          AUnit.Format ("Argument-level Get_Raw_Value equals the typed handle's Get_Raw_Value")));
    end Register_Tests;
 
    --  The raw value of a modular keeps the spelling the ingress received: 007 binds 7.
@@ -156,6 +161,49 @@ package body Aclida_Types_Constrained_Raw_Tests is
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "Dark must be accepted from the environment");
       Assert (Shades.Get_Raw_Value (Env) = "Dark", "the environment raw value must keep the spelling Dark");
    end Test_Enum_Env_Raw_Keeps_Spelling;
+
+   --  Aclida.CLI.Arguments.Get_Raw_Value on any handle is the raw value of its typed instance: a value received from
+   --  the ingress (007 keeps its spelling; an enumeration keeps its spelling), a value not from the ingress (a provider
+   --  value: its text as Get_Value renders it; a default: the default text).
+   procedure Test_Argument_Level_Raw_Matches_Instance (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (argument-level raw equals the instance raw, ADR-0045 section 4)
+      pragma Unreferenced (T);
+      Byte_Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
+        Bytes.Create_Argument (Name => To_String_Type ("byte"));
+      Shade_Arg    : constant Aclida.CLI.Arguments.Argument_Access :=
+        Shades.Create_Argument (Name => To_String_Type ("shade"));
+      Byte_Prov    : constant Aclida.CLI.Arguments.Argument_Access :=
+        Bytes.Create_Argument (Name => To_String_Type ("provided"));
+      Byte_Default : constant Aclida.CLI.Arguments.Argument_Access :=
+        Bytes.Create_Option (Long_Name => To_String_Type ("level"), Default => 9);
+      Outcome      : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Byte_Arg.all, To_String_Type ("007"), "007", Outcome);
+      Assert (Aclida.CLI.Arguments.Get_Raw_Value (Byte_Arg) = "007", "argument-level raw of 007 must be 007");
+      Assert
+        (Aclida.CLI.Arguments.Get_Raw_Value (Byte_Arg) = Bytes.Get_Raw_Value (Byte_Arg),
+         "argument-level raw must equal the modular instance raw");
+
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Shade_Arg.all, To_String_Type ("Dark"), "Dark", Outcome);
+      Assert (Aclida.CLI.Arguments.Get_Raw_Value (Shade_Arg) = "Dark", "argument-level raw of Dark must be Dark");
+      Assert
+        (Aclida.CLI.Arguments.Get_Raw_Value (Shade_Arg) = Shades.Get_Raw_Value (Shade_Arg),
+         "argument-level raw must equal the enumeration instance raw");
+
+      Aclida.CLI.Arguments.Add_Value_From_String (Byte_Prov.all, To_String_Type ("007"), Outcome);
+      Assert
+        (Aclida.CLI.Arguments.Get_Raw_Value (Byte_Prov) = Bytes.Get_Raw_Value (Byte_Prov),
+         "a provider value: argument-level raw must equal the instance raw");
+      Assert
+        (Aclida.CLI.Arguments.Get_Raw_Value (Byte_Prov) = "7",
+         "a provider value's raw is the text Get_Value renders (7)");
+
+      Assert
+        (Aclida.CLI.Arguments.Get_Raw_Value (Byte_Default) = Bytes.Get_Raw_Value (Byte_Default),
+         "a default: argument-level raw must equal the instance raw");
+      Assert
+        (Aclida.CLI.Arguments.Get_Raw_Value (Byte_Default) = "9", "a default's raw is the text of its default value");
+   end Test_Argument_Level_Raw_Matches_Instance;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

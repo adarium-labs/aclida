@@ -611,6 +611,19 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (Aclida.CLI.Arguments.Get_Raw_Value (Handle) = Octets,
          "Get_Raw_Value on an Argument_Access must return the native octets");
       Assert (Aclida.CLI.Arguments.Get_Raw_Value (Handle)'First = 1, "Get_Raw_Value must have lower bound 1");
+      declare
+         Str_Handle : constant Aclida.CLI.Arguments.Argument_Access :=
+           String_Args.Create_Argument (Name => To_String_Type ("name"));
+      begin
+         --  A string handle: the argument-level raw is the octets received, the same as its instance.
+         Aclida.CLI.Arguments.Add_Value_From_Ingress (Str_Handle.all, Input, Bad, Outcome);
+         Assert
+           (Aclida.CLI.Arguments.Get_Raw_Value (Str_Handle) = Octets,
+            "a string handle's argument-level raw must be the octets received");
+         Assert
+           (Aclida.CLI.Arguments.Get_Raw_Value (Str_Handle) = String_Args.Get_Raw_Value (Str_Handle),
+            "a string handle's argument-level raw must equal its instance raw");
+      end;
    end Test_Argument_Access_Raw_Value_Keeps_Octets;
 
    --  The native octets of a replaced value are kept exactly (ADR-0045 section 4, Get_Raw_Value).
