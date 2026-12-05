@@ -1226,8 +1226,7 @@ private
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result);
 
-   --  The text of a value as its Get_Default_Value renders it (its representation): the raw copy of a value that
-   --  is not from the ingress, and the text of Boolean_Forms values (child packages).
+   --  The representation of a value: the text its Get_Default_Value renders (declared default values only).
    function Image (Value : T) return String_Type;
 
 end Aclida.CLI.Types.Constrained.Enumerations;

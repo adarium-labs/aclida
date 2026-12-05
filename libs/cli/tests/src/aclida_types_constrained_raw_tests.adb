@@ -13,6 +13,7 @@ with Aclida.CLI.Types.Constrained.Modular;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Types.Constrained.Enumerations;
+with Aclida.CLI.Types.Constrained.Booleans;
 with String_Types;     use String_Types;
 
 package body Aclida_Types_Constrained_Raw_Tests is
@@ -48,6 +49,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    procedure Test_Enum_Env_Raw_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Argument_Level_Raw_Matches_Instance (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Provider_Raw_Is_Get_Value_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Provider_Text_Is_The_Received_String (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    procedure Register_Tests (T : in out Raw_Test_Case) is
@@ -76,6 +78,10 @@ package body Aclida_Types_Constrained_Raw_Tests is
         (T,
          (Test_Provider_Raw_Is_Get_Value_Text'Access,
           AUnit.Format ("Provider raw is the Get_Value text, first value selected")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Provider_Text_Is_The_Received_String'Access,
+          AUnit.Format ("Provider text and raw are the received string; --flag=yes keeps yes")));
    end Register_Tests;
 
    --  The raw value of a modular keeps the spelling the ingress received: 007 binds 7.
@@ -200,8 +206,8 @@ package body Aclida_Types_Constrained_Raw_Tests is
         (Aclida.CLI.Arguments.Get_Raw_Value (Byte_Prov) = Bytes.Get_Raw_Value (Byte_Prov),
          "a provider value: argument-level raw must equal the instance raw");
       Assert
-        (Aclida.CLI.Arguments.Get_Raw_Value (Byte_Prov) = "7",
-         "a provider value's raw is the text Get_Value renders (7)");
+        (Aclida.CLI.Arguments.Get_Raw_Value (Byte_Prov) = "007",
+         "a provider string's raw value is the string received (007)");
 
       Assert
         (Aclida.CLI.Arguments.Get_Raw_Value (Byte_Default) = Bytes.Get_Raw_Value (Byte_Default),
@@ -220,41 +226,22 @@ package body Aclida_Types_Constrained_Raw_Tests is
         Bytes.Create_Argument (Name => To_String_Type ("provided"));
       Byte_D  : constant Aclida.CLI.Arguments.Argument_Access :=
         Bytes.Create_Option (Long_Name => To_String_Type ("level"), Default => 7);
-      Ratio_P : constant Aclida.CLI.Arguments.Argument_Access :=
-        Ratios.Create_Argument (Name => To_String_Type ("ratio"));
-      Ratio_D : constant Aclida.CLI.Arguments.Argument_Access :=
-        Ratios.Create_Option (Long_Name => To_String_Type ("ratio"), Default => 1.5);
-      Step_P  : constant Aclida.CLI.Arguments.Argument_Access :=
-        Steps.Create_Argument (Name => To_String_Type ("step"));
-      Step_D  : constant Aclida.CLI.Arguments.Argument_Access :=
-        Steps.Create_Option (Long_Name => To_String_Type ("step"), Default => 2.5);
       Shade_P : constant Aclida.CLI.Arguments.Argument_Access :=
         Shades.Create_Argument (Name => To_String_Type ("shade"));
-      Shade_D : constant Aclida.CLI.Arguments.Argument_Access :=
-        Shades.Create_Option (Long_Name => To_String_Type ("shade"), Default => Dark);
       Multi   : constant Aclida.CLI.Arguments.Argument_Access :=
         Bytes.Create_Argument (Name => To_String_Type ("bytes"));
    begin
-      Aclida.CLI.Arguments.Add_Value_From_String (Byte_P.all, To_String_Type ("007"), Outcome);
+      --  A canonical provider string has the same raw value as the default of the same value.
+      Aclida.CLI.Arguments.Add_Value_From_String (Byte_P.all, To_String_Type ("7"), Outcome);
       Assert
         (Aclida.CLI.Arguments.Get_Raw_Value (Byte_P) = Aclida.CLI.Arguments.Get_Raw_Value (Byte_D),
          "a modular provider value must have the raw value of the same default");
-      Assert (Aclida.CLI.Arguments.Get_Raw_Value (Byte_P) = "7", "the modular provider raw is the text 7");
-
-      Aclida.CLI.Arguments.Add_Value_From_String (Ratio_P.all, To_String_Type ("1.50"), Outcome);
-      Assert
-        (Aclida.CLI.Arguments.Get_Raw_Value (Ratio_P) = Aclida.CLI.Arguments.Get_Raw_Value (Ratio_D),
-         "a float provider value must have the raw value of the same default");
-
-      Aclida.CLI.Arguments.Add_Value_From_String (Step_P.all, To_String_Type ("2.50"), Outcome);
-      Assert
-        (Aclida.CLI.Arguments.Get_Raw_Value (Step_P) = Aclida.CLI.Arguments.Get_Raw_Value (Step_D),
-         "a fixed-point provider value must have the raw value of the same default");
+      Assert (Aclida.CLI.Arguments.Get_Raw_Value (Byte_P) = "7", "the modular provider raw is the string 7");
 
       Aclida.CLI.Arguments.Add_Value_From_String (Shade_P.all, To_String_Type ("Dark"), Outcome);
       Assert
-        (Aclida.CLI.Arguments.Get_Raw_Value (Shade_P) = Aclida.CLI.Arguments.Get_Raw_Value (Shade_D),
-         "an enumeration provider value must have the raw value of the same default");
+        (Aclida.CLI.Arguments.Get_Raw_Value (Shade_P) = "Dark",
+         "an enumeration provider string's raw value is the string received (Dark)");
 
       --  Selection: the first stored value, as Get_Value selects it.
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Multi.all, To_String_Type ("007"), "007", Outcome);
@@ -264,6 +251,50 @@ package body Aclida_Types_Constrained_Raw_Tests is
         (Aclida.CLI.Arguments.Get_Raw_Value (Multi) = "007",
          "the argument-level raw selects the first value, as Get_Value does (007)");
    end Test_Provider_Raw_Is_Get_Value_Text;
+
+   --  A provider string is the stored text as well as the raw value: the base text is the string received (as main
+   --  stored it), and the instance Get_Value is the typed value.
+   procedure Test_Provider_Text_Is_The_Received_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (provider text unchanged; raw is the string received)
+      pragma Unreferenced (T);
+      Outcome : Aclida.CLI.Types.Validation_Result;
+      Byte    : constant Aclida.CLI.Arguments.Argument_Access :=
+        Bytes.Create_Argument (Name => To_String_Type ("byte"));
+      Ratio   : constant Aclida.CLI.Arguments.Argument_Access :=
+        Ratios.Create_Argument (Name => To_String_Type ("ratio"));
+      Step    : constant Aclida.CLI.Arguments.Argument_Access :=
+        Steps.Create_Argument (Name => To_String_Type ("step"));
+      Shade   : constant Aclida.CLI.Arguments.Argument_Access :=
+        Shades.Create_Argument (Name => To_String_Type ("shade"));
+      Flag    : constant Aclida.CLI.Arguments.Argument_Access :=
+        Aclida.CLI.Types.Constrained.Booleans.Create_Argument (Name => To_String_Type ("flag"));
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_String (Byte.all, To_String_Type ("007"), Outcome);
+      Assert (Aclida.CLI.Arguments.Get_Value (Byte) = "007", "the base text is 007, as stored on main");
+      Assert (Aclida.CLI.Arguments.Get_Raw_Value (Byte) = "007", "the argument-level raw is 007");
+      Assert (Bytes.Get_Raw_Value (Byte) = "007", "the instance raw is 007");
+      Assert (Bytes.Get_Value (Byte) = 7, "the instance value is 7");
+
+      Aclida.CLI.Arguments.Add_Value_From_String (Ratio.all, To_String_Type ("1.50"), Outcome);
+      Assert (Aclida.CLI.Arguments.Get_Value (Ratio) = "1.50", "the base text is 1.50");
+      Assert (Aclida.CLI.Arguments.Get_Raw_Value (Ratio) = "1.50", "the argument-level raw is 1.50");
+      Assert (Ratios.Get_Raw_Value (Ratio) = "1.50", "the instance raw is 1.50");
+
+      Aclida.CLI.Arguments.Add_Value_From_String (Step.all, To_String_Type ("2.50"), Outcome);
+      Assert (Aclida.CLI.Arguments.Get_Value (Step) = "2.50", "the base text is 2.50");
+      Assert (Aclida.CLI.Arguments.Get_Raw_Value (Step) = "2.50", "the argument-level raw is 2.50");
+      Assert (Steps.Get_Raw_Value (Step) = "2.50", "the instance raw is 2.50");
+
+      Aclida.CLI.Arguments.Add_Value_From_String (Shade.all, To_String_Type ("Dark"), Outcome);
+      Assert (Aclida.CLI.Arguments.Get_Value (Shade) = "Dark", "the base text is Dark");
+      Assert (Aclida.CLI.Arguments.Get_Raw_Value (Shade) = "Dark", "the argument-level raw is Dark");
+      Assert (Shades.Get_Raw_Value (Shade) = "Dark", "the instance raw is Dark");
+
+      --  --flag=yes from the command line: the raw value is yes, the base text is yes.
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Flag.all, To_String_Type ("yes"), "yes", Outcome);
+      Assert (Aclida.CLI.Arguments.Get_Raw_Value (Flag) = "yes", "--flag=yes keeps the raw value yes");
+      Assert (Aclida.CLI.Arguments.Get_Value (Flag) = "yes", "--flag=yes keeps the base text yes");
+   end Test_Provider_Text_Is_The_Received_String;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

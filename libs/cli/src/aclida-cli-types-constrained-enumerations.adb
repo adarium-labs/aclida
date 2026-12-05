@@ -1221,9 +1221,9 @@ is
          return;
       end if;
       declare
-         Image_Text : constant String_Type := Image (Parsed_Value);
+         Provided : constant String_Type := Value;
       begin
-         Store_Typed (Arg, Parsed_Value, Image_Text, To_UTF_8 (Image_Text), Outcome);
+         Store_Typed (Arg, Parsed_Value, Provided, To_UTF_8 (Provided), Outcome);
       end;
    end Add_Value_From_String;
 
@@ -1306,9 +1306,9 @@ is
          return;
       end if;
       declare
-         Image_Text : constant String_Type := Image (Parsed_Value);
+         Provided : constant String_Type := Value;
       begin
-         Store_Typed (Arg, Parsed_Value, Image_Text, To_UTF_8 (Image_Text), Outcome);
+         Store_Typed (Arg, Parsed_Value, Provided, To_UTF_8 (Provided), Outcome);
       end;
    end Add_Value_From_String;
 
@@ -1592,9 +1592,9 @@ is
          return;
       end if;
       declare
-         Image_Text : constant String_Type := Image (Parsed_Value);
+         Provided : constant String_Type := Value;
       begin
-         Store_Typed (Arg, Parsed_Value, Image_Text, To_UTF_8 (Image_Text), Outcome);
+         Store_Typed (Arg, Parsed_Value, Provided, To_UTF_8 (Provided), Outcome);
       end;
    end Add_Value_From_String;
 

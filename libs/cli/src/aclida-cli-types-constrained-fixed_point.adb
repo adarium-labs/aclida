@@ -789,9 +789,9 @@ is
       begin
          if Raw'Length = 0 then
             declare
-               Image_Text : constant String_Type := Display_Image (Parsed);
+               Provided : constant String_Type := Value;
             begin
-               Store_Typed (Arg, Parsed, Image_Text, To_UTF_8 (Image_Text), Outcome);
+               Store_Typed (Arg, Parsed, Provided, To_UTF_8 (Provided), Outcome);
             end;
          else
             Store_Typed (Arg, Parsed, Value, Raw, Outcome);
@@ -901,9 +901,9 @@ is
       begin
          if Raw'Length = 0 then
             declare
-               Image_Text : constant String_Type := Display_Image (Parsed);
+               Provided : constant String_Type := Value;
             begin
-               Store_Typed (Arg, Parsed, Image_Text, To_UTF_8 (Image_Text), Outcome);
+               Store_Typed (Arg, Parsed, Provided, To_UTF_8 (Provided), Outcome);
             end;
          else
             Store_Typed (Arg, Parsed, Value, Raw, Outcome);
@@ -1253,9 +1253,9 @@ is
       begin
          if Raw'Length = 0 then
             declare
-               Image_Text : constant String_Type := Display_Image (Parsed);
+               Provided : constant String_Type := Value;
             begin
-               Store_Typed (Arg, Parsed, Image_Text, To_UTF_8 (Image_Text), Outcome);
+               Store_Typed (Arg, Parsed, Provided, To_UTF_8 (Provided), Outcome);
             end;
          else
             Store_Typed (Arg, Parsed, Value, Raw, Outcome);

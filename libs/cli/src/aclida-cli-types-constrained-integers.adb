@@ -906,7 +906,7 @@ is
          return;
       end if;
 
-      Store_Typed (Arg, Parsed_Value, Numeric.Image (Parsed_Value), To_UTF_8 (Numeric.Image (Parsed_Value)), Outcome);
+      Store_Typed (Arg, Parsed_Value, Value, To_UTF_8 (Value), Outcome);
    end Add_Value_From_String;
 
    overriding
@@ -991,7 +991,7 @@ is
          return;
       end if;
 
-      Store_Typed (Arg, Parsed_Value, Numeric.Image (Parsed_Value), To_UTF_8 (Numeric.Image (Parsed_Value)), Outcome);
+      Store_Typed (Arg, Parsed_Value, Value, To_UTF_8 (Value), Outcome);
    end Add_Value_From_String;
 
    overriding
@@ -1317,7 +1317,7 @@ is
          return;
       end if;
 
-      Store_Typed (Arg, Parsed_Value, Numeric.Image (Parsed_Value), To_UTF_8 (Numeric.Image (Parsed_Value)), Outcome);
+      Store_Typed (Arg, Parsed_Value, Value, To_UTF_8 (Value), Outcome);
       Outcome := Aclida.CLI.Types.Validation_Success;
    end Add_Value_From_String;
 

@@ -735,9 +735,9 @@ is
       end if;
       if Raw'Length = 0 then
          declare
-            Image_Text : constant String_Type := Numeric.Image (Parsed_Value);
+            Provided : constant String_Type := Value;
          begin
-            Store_Typed (Arg, Parsed_Value, Image_Text, To_UTF_8 (Image_Text), Outcome);
+            Store_Typed (Arg, Parsed_Value, Provided, To_UTF_8 (Provided), Outcome);
          end;
       else
          Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
@@ -844,9 +844,9 @@ is
       end if;
       if Raw'Length = 0 then
          declare
-            Image_Text : constant String_Type := Numeric.Image (Parsed_Value);
+            Provided : constant String_Type := Value;
          begin
-            Store_Typed (Arg, Parsed_Value, Image_Text, To_UTF_8 (Image_Text), Outcome);
+            Store_Typed (Arg, Parsed_Value, Provided, To_UTF_8 (Provided), Outcome);
          end;
       else
          Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
@@ -1194,9 +1194,9 @@ is
       end if;
       if Raw'Length = 0 then
          declare
-            Image_Text : constant String_Type := Numeric.Image (Parsed_Value);
+            Provided : constant String_Type := Value;
          begin
-            Store_Typed (Arg, Parsed_Value, Image_Text, To_UTF_8 (Image_Text), Outcome);
+            Store_Typed (Arg, Parsed_Value, Provided, To_UTF_8 (Provided), Outcome);
          end;
       else
          Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
