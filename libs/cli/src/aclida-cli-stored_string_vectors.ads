@@ -101,6 +101,10 @@ is
        Length (Container) = Length (Container)'Old + 1
        and then Raw_At (Container, Natural (Length (Container))) = Native;
 
+   --  Item with lower bound 1 (the raw octets of an ingress value, whatever their bounds).
+   function Rebase (Item : String) return String
+   with Global => null, Post => Rebase'Result'First = 1 and then Rebase'Result = Item;
+
    --  Sets the raw octets of the last text, which Append_Text or Append_Ingress has just stored. Raw is
    --  non-empty: a value the ingress received with octets (ADR-0045 section 4).
    procedure Set_Last_Raw (Container : in out Vector; Raw : String)

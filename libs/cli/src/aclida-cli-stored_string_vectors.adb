@@ -59,6 +59,12 @@ is
       Append_Text (Container, To_UTF_8 (Item));
    end Append;
 
+   function Rebase (Item : String) return String is
+      subtype Result_Range is String (1 .. Item'Length);
+   begin
+      return Result_Range (Item);
+   end Rebase;
+
    procedure Set_Last_Raw (Container : in out Vector; Raw : String) is
       Index : constant Positive := Positive (Length (Container));
    begin

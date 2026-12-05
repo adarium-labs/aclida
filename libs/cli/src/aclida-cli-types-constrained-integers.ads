@@ -733,6 +733,23 @@ package Aclida.CLI.Types.Constrained.Integers with SPARK_Mode => On is
    function Get_Value_At (Arg : Argument_Access; Index : Positive) return T
    with Pre => Index <= Value_Count (Arg);
 
+   --  Returns the raw value of the first typed value: the octets the ingress received for it (ADR-0045 section 4);
+   --  otherwise the UTF-8 of the text Get_Value returns.
+   --
+   --  @param Arg Captured Argument_Access handle
+   --  @return The raw value of the first typed value (lower bound 1)
+   function Get_Raw_Value (Arg : Argument_Access) return String
+   with Pre => Has_Value (Arg), Post => Get_Raw_Value'Result'First = 1;
+
+   --  Returns the raw value of the typed value at the specified 1-based index (ADR-0045 section 4: the octets the
+   --  ingress received for it, otherwise the UTF-8 of the text Get_Value returns).
+   --
+   --  @param Arg Captured Argument_Access handle
+   --  @param Index The position of the value, 1-based
+   --  @return The raw value of the value at Index (lower bound 1)
+   function Get_Raw_Value_At (Arg : Argument_Access; Index : Positive) return String
+   with Pre => Index <= Value_Count (Arg), Post => Get_Raw_Value_At'Result'First = 1;
+
    ---------------------------------------------------------------------------
    --  Validator Registration
    ---------------------------------------------------------------------------
@@ -956,8 +973,13 @@ private
    --  Integer_Argument Private Part
    ---------------------------------------------------------------------------
 
+   --  The raw octets of each typed value, parallel to Typed_Values; an empty entry is no raw copy (the text).
+   package Raw_Strings is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String);
+
    type Integer_Argument is new Aclida.CLI.Arguments.Argument with record
       Typed_Values   : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
+      Raws           : Raw_Strings.Vector := Raw_Strings.Empty_Vector;
       Default_Values : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
       Validators     : Validator_List := Empty_Validators;
       Type_Validator : Type_Validator_Access := null;
@@ -999,6 +1021,7 @@ private
 
    type Integer_Option is new Aclida.CLI.Arguments.Option with record
       Typed_Values   : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
+      Raws           : Raw_Strings.Vector := Raw_Strings.Empty_Vector;
       Default_Values : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
       Validators     : Validator_List := Empty_Validators;
       Type_Validator : Type_Validator_Access := null;
@@ -1040,6 +1063,7 @@ private
 
    type Integer_Environment_Variable is new Aclida.CLI.Arguments.Environment_Variable with record
       Typed_Values   : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
+      Raws           : Raw_Strings.Vector := Raw_Strings.Empty_Vector;
       Default_Values : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
       Validators     : Validator_List := Empty_Validators;
       Type_Validator : Type_Validator_Access := null;
@@ -1076,5 +1100,26 @@ private
 
    overriding
    function Get_Default_Value (Arg : access Integer_Environment_Variable; Index : Positive) return String_Type;
+
+   overriding
+   procedure Add_Value_From_Ingress
+     (Arg     : in out Integer_Argument;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
+
+   overriding
+   procedure Add_Value_From_Ingress
+     (Arg     : in out Integer_Option;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
+
+   overriding
+   procedure Add_Value_From_Ingress
+     (Arg     : in out Integer_Environment_Variable;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
 end Aclida.CLI.Types.Constrained.Integers;

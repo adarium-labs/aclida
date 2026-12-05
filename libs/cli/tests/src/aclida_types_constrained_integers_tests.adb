@@ -75,6 +75,10 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Value_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Value_At_Index (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Value_Default_Is_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Env_Raw_Value_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Parse_Valid_Port (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Parse_Invalid_Port_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Parse_Invalid_Port_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -98,6 +102,14 @@ package body Aclida_Types_Constrained_Integers_Tests is
         (T, (Test_Create_Option_No_Default'Access, AUnit.Format ("Create option without default")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Option_With_Default'Access, AUnit.Format ("Create option with default value")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Raw_Value_Keeps_Spelling'Access, AUnit.Format ("Integer raw value keeps the ingress spelling")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Raw_Value_At_Index'Access, AUnit.Format ("Integer raw values by index keep their spelling")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Raw_Value_Default_Is_Text'Access, AUnit.Format ("Integer default raw value is the text")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Env_Raw_Value_Keeps_Spelling'Access, AUnit.Format ("Environment integer raw value keeps spelling")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Parse_Valid_Port'Access, AUnit.Format ("Parse valid port number")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Parse_Invalid_Port_Out_Of_Range'Access, AUnit.Format ("Parse out of range port number")));
@@ -129,6 +141,61 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Port_Opt)) = "port", "Name should be 'port'");
       Assert (Aclida.CLI.Arguments.Get_Short_Name (Port_Opt) = 'p', "Short name should be 'p'");
    end Test_Create_Option_No_Default;
+
+   --  The raw value of an integer keeps the spelling the ingress received (ADR-0045 section 4); the value is 80.
+   procedure Test_Raw_Value_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (integer raw value keeps the spelling, Get_Raw_Value)
+      pragma Unreferenced (T);
+      Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
+        Port_Args.Create_Argument (Name => To_String_Type ("port"));
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("00080"), "00080", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "00080 must be accepted");
+      Assert (Port_Args.Get_Value (Arg) = 80, "00080 must bind 80");
+      Assert (Port_Args.Get_Raw_Value (Arg) = "00080", "Get_Raw_Value must keep the spelling 00080");
+      Assert (Port_Args.Get_Raw_Value (Arg)'First = 1, "Get_Raw_Value must have lower bound 1");
+   end Test_Raw_Value_Keeps_Spelling;
+
+   --  Get_Raw_Value_At returns the spelling of each value of a multi-value integer argument.
+   procedure Test_Raw_Value_At_Index (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (integer raw values by index, Get_Raw_Value_At)
+      pragma Unreferenced (T);
+      Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
+        Port_Args.Create_Argument (Name => To_String_Type ("ports"));
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("00080"), "00080", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("8080"), "8080", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("00443"), "00443", Outcome);
+      Assert (Port_Args.Get_Raw_Value_At (Arg, 1) = "00080", "index 1 must keep 00080");
+      Assert (Port_Args.Get_Raw_Value_At (Arg, 2) = "8080", "index 2 must keep 8080");
+      Assert (Port_Args.Get_Raw_Value_At (Arg, 3) = "00443", "index 3 must keep 00443");
+   end Test_Raw_Value_At_Index;
+
+   --  A value not received from the ingress (a default) has the text Get_Value returns as its raw value.
+   procedure Test_Raw_Value_Default_Is_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (default integer value: raw is the text of Get_Value)
+      pragma Unreferenced (T);
+      Opt : constant Aclida.CLI.Arguments.Argument_Access :=
+        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
+   begin
+      Assert (Port_Args.Get_Value (Opt) = 8080, "the default must bind 8080");
+      Assert (Port_Args.Get_Raw_Value (Opt) = "8080", "a default's raw value is the text of Get_Value");
+   end Test_Raw_Value_Default_Is_Text;
+
+   --  An environment variable keeps the spelling of its value (ADR-0045 section 4).
+   procedure Test_Env_Raw_Value_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_17_env_backlog.1 (environment integer raw value keeps the spelling)
+      pragma Unreferenced (T);
+      Env     : constant Aclida.CLI.Arguments.Argument_Access :=
+        Port_Args.Create_Environment_Variable (Name => To_String_Type ("PORT"));
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("00080"), "00080", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "00080 must be accepted from the environment");
+      Assert (Port_Args.Get_Raw_Value (Env) = "00080", "the environment raw value must keep the spelling 00080");
+   end Test_Env_Raw_Value_Keeps_Spelling;
 
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is
