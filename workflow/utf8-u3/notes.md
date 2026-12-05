@@ -368,3 +368,8 @@
 - Rapport final « prêt à merger » (en plus de la liste du parent) : A8 diff anystring + bump pin
   (tools/ci/siblings.txt seulement ; CLAUDE.md local = parent) ; garde Native_Value retirée par A10 ; localisation
   `-=` ; `gnatprove.out` cumul 14 vs 6 → prove-diff au gate G.
+
+## Session 5 (2026-12-06)
+- Localisation `-=` 465ffb2a : **SHIPS r1** (Terra b3ee4a92, 0 finding ; Serena non exposé côté Codex).
+- En vol : runner Haiku 3bdd5357 (gmake test + prove lexer + statut « unused assignment » lexer:267/:469, absents de
+  tools/proof_baseline/cli.txt) ; E r5 Opus 5.5 d54ebdcc (re-parentage .41–.44 vers HLR A3, scission .42).
