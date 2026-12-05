@@ -35,38 +35,29 @@ is
       return Simple_To_Lower (Left) = Simple_To_Lower (Right);
    end Equal_Case_Insensitive;
 
+   --  The octets of a text, with lower bound 1
+   function Text_Octets (Text : String_Type) return String
+   with Post => Text_Octets'Result'First = 1 and then Text_Octets'Result = To_UTF_8 (Text)
+   is
+   begin
+      return To_UTF_8 (Text);
+   end Text_Octets;
+
    package body Option_Values is
 
       function Text (Item : Stored_Value) return String_Type
       is (Item.Text_Value);
 
       function Raw (Item : Stored_Value) return String
-      is (Aclida.CLI.Native_Vectors.Element (Item.Raw_Value, 1));
+      is (Text_Octets (Item.Raw_Value));
 
-      function One_Raw (Octets : String) return Aclida.CLI.Native_Vectors.Vector is
-         Received : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
-      begin
-         Aclida.CLI.Native_Vectors.Append (Received, Octets);
-         return Received;
-      end One_Raw;
-
-      function Make (Value : String_Type; Octets : String) return Stored_Value is
-        (Stored_Value'(Text_Value => Value, Raw_Value => One_Raw (Octets)));
+      function Make (Value : String_Type; Octets : String) return Stored_Value
+      is (Stored_Value'(Text_Value => Value, Raw_Value => To_String_Type (Octets)));
 
       function Equal (Left, Right : Stored_Value) return Boolean
       is (Text (Left) = Text (Right) and then Raw (Left) = Raw (Right));
 
    end Option_Values;
-
-   --  The octets of a text, with lower bound 1
-   function Text_Octets (Text : String_Type) return String
-   with Post => Text_Octets'Result'First = 1
-   is
-      Octets : constant String := To_UTF_8 (Text);
-      Result : constant String (1 .. Octets'Length) := Octets;
-   begin
-      return Result;
-   end Text_Octets;
 
    --  Create empty option with defaults
    function Empty_Option return Extended_Option
@@ -128,7 +119,6 @@ is
    begin
       Opt.Short_Name := Short;
       Opt.Long_Name := Long;
-      Opt.Kind := Flag_Negatable;
       Opt.Visibility := Visibility;
       Opt.Scope := Scope;
       Opt.Description := Description;
@@ -139,6 +129,7 @@ is
       else
          Opt.Default_Value := To_String_Type ("false");
       end if;
+      Opt.Kind := Flag_Negatable;
       return Opt;
    end Make_Negatable_Flag;
 

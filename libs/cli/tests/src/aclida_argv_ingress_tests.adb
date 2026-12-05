@@ -10,6 +10,7 @@ with AUnit.Test_Cases;
 with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Callback_Outcome;
+with Aclida.CLI.Context;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Commands.Root_Command;
@@ -102,6 +103,71 @@ package body Aclida_Argv_Ingress_Tests is
    ED_A0_80 : constant String := Character'Val (16#ED#) & Character'Val (16#A0#) & Character'Val (16#80#);
    E2_82    : constant String := Character'Val (16#E2#) & Character'Val (16#82#);
    E_ACUTE  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+
+   --  The octets an argv option is given, and whether the handler read them back through the option
+   --  result of the command line (ADR-0045 section 4, the level-aware accessor of the context)
+   Option_Octets      : constant String := Character'Val (16#C3#) & Character'Val (16#28#);
+   Option_Raw_Matches : Boolean := False;
+
+   procedure Read_Option_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
+      Result : constant Aclida.CLI.Context.Option_Result :=
+        Aclida.CLI.Context.Get_Local_Option (Context, To_String_Type ("name"));
+   begin
+      if Aclida.CLI.Context.Has_Bound_Value (Result) then
+         Option_Raw_Matches := Aclida.CLI.Context.Get_Raw_Value (Result) = Option_Octets;
+      end if;
+   end Read_Option_Handler;
+
+   --@covers none: TAG-GAP C2b (exigences au sous-lot E)
+   procedure Test_Option_Result_Keeps_Octets_From_Argv (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Handle   : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name"));
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Argv     : Native.Vector;
+      Code     : Root.Exit_Code;
+   begin
+      Option_Raw_Matches := False;
+      Root.Add_Option (App, Handle);
+      Root.Set_Handler (App, Read_Option_Handler'Access);
+      Native.Append (Argv, "--name=" & Option_Octets);
+      Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
+      Assert
+        (Code = Root.Exit_Success,
+         "the run must succeed, got" & Code'Image & "; stderr: " & To_UTF_8 (Term.Captured (Err_Sink)));
+      Assert (Option_Raw_Matches, "the option result of the command line keeps the octets C3 28 received from argv");
+   end Test_Option_Result_Keeps_Octets_From_Argv;
+
+   --  A flag has no received octets: its raw value is the UTF-8 of its text, "true" (ADR-0045 section 4).
+   Flag_Raw_Is_True : Boolean := False;
+
+   procedure Read_Flag_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
+      Result : constant Aclida.CLI.Context.Option_Result :=
+        Aclida.CLI.Context.Get_Local_Option (Context, To_String_Type ("verbose"));
+   begin
+      if Aclida.CLI.Context.Has_Bound_Value (Result) then
+         Flag_Raw_Is_True := Aclida.CLI.Context.Get_Raw_Value (Result) = "true";
+      end if;
+   end Read_Flag_Handler;
+
+   procedure Test_Flag_Raw_Value_Is_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Flag     : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Argv     : Native.Vector;
+      Code     : Root.Exit_Code;
+   begin
+      Flag_Raw_Is_True := False;
+      Root.Add_Flag (App, Flag);
+      Root.Set_Handler (App, Read_Flag_Handler'Access);
+      Native.Append (Argv, "--verbose");
+      Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
+      Assert (Code = Root.Exit_Success, "the run must succeed, got" & Code'Image);
+      Assert (Flag_Raw_Is_True, "the raw value of a flag is the text true");
+   end Test_Flag_Raw_Value_Is_True;
 
    procedure Test_C3_28 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.57
@@ -499,6 +565,12 @@ package body Aclida_Argv_Ingress_Tests is
    procedure Register_Tests (T : in out Ingress_Test) is
    begin
       AUnit.Test_Cases.Add_Routine (T, (Test_C3_28'Access, AUnit.Format ("argv C3 28 gives U+FFFD 28, raw C3 28")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Result_Keeps_Octets_From_Argv'Access,
+          AUnit.Format ("argv C3 28 reaches the option result of the context as raw C3 28")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Flag_Raw_Value_Is_True'Access, AUnit.Format ("a flag's raw value is the text true")));
       AUnit.Test_Cases.Add_Routine (T, (Test_E0_80_80'Access, AUnit.Format ("argv E0 80 80 gives three U+FFFD")));
       AUnit.Test_Cases.Add_Routine (T, (Test_F4_90_80_80'Access, AUnit.Format ("argv F4 90 80 80 gives four U+FFFD")));
       AUnit.Test_Cases.Add_Routine (T, (Test_ED_A0_80'Access, AUnit.Format ("argv ED A0 80 gives three U+FFFD")));

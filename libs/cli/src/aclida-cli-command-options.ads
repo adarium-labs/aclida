@@ -57,7 +57,6 @@ with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Value_State;
-with Aclida.CLI.Native_Vectors;
 
 package Aclida.CLI.Command.Options
   with SPARK_Mode
@@ -174,16 +173,11 @@ is
 
    private
 
-      --  The raw vector of one octet string: the raw value of a stored value
-      function One_Raw (Octets : String) return Aclida.CLI.Native_Vectors.Vector
-      with Post => Aclida.CLI.Native_Vectors.Length (One_Raw'Result) = 1;
-
-      --  Every stored value, default-initialized included, holds one raw octet string (the invariant)
+      --  The text, and the octets it was received as, stored as String_Type (no invariant)
       type Stored_Value is record
          Text_Value : String_Type := Empty_String;
-         Raw_Value  : Aclida.CLI.Native_Vectors.Vector := One_Raw ("");
-      end record
-      with Type_Invariant => Aclida.CLI.Native_Vectors.Length (Stored_Value.Raw_Value) = 1;
+         Raw_Value  : String_Type := Empty_String;
+      end record;
 
    end Option_Values;
 

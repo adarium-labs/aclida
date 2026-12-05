@@ -5519,7 +5519,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Occurrence_State : Aclida.CLI.Value_State.Value_State;
             Has_Value        : Boolean;
             Value            : String_Type;
-            Raw              : String := "";
+            Raw              : String;
             Is_Continuation  : Boolean;
             Label            : String_Type)
          is
@@ -5698,6 +5698,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Occurrence_State => Aclida.CLI.Value_State.Bare,
                   Has_Value        => False,
                   Value            => Empty_String,
+                  Raw              => "",
                   Is_Continuation  => False,
                   Label            => Display_Name (Reg_Arg));
             end if;
@@ -5726,6 +5727,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Occurrence_State => Aclida.CLI.Value_State.Given,
                Has_Value        => False,
                Value            => Empty_String,
+               Raw              => (if Present then "true" else "false"),
                Is_Continuation  => False,
                Label            => Display_Name (Reg_Arg));
          end Bind_Flag;
@@ -5785,6 +5787,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Occurrence_State => Aclida.CLI.Value_State.Given,
                            Has_Value        => False,
                            Value            => Empty_String,
+                           Raw              => "true",
                            Is_Continuation  => False,
                            Label            => To_String_Type ("--") & AST.Get_Name (Node.Flag_Data));
                      end if;
