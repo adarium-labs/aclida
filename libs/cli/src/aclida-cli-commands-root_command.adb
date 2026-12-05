@@ -47,6 +47,7 @@ with Aclida.CLI.Ingress;
 with Aclida.CLI.Ingress_Rejection;
 with Aclida.CLI.Text_Seam;
 with Aclida.OS_Ingress;
+with Aclida.OS_Ingress_Decoding;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Completion.Shells.Builtins;
@@ -117,49 +118,62 @@ package body Aclida.CLI.Commands.Root_Command is
    --  The native octets of each argv element, beside the decoded text (ADR-0045 section 4).
    package Native_Vectors renames Aclida.CLI.Native_Vectors;
 
-   --  The native octets of a value bound from the command line. Loc places the value in the
-   --  argv (Loc.Arg an element of the decoded vector; Loc.First the code point where an
-   --  attached value starts, 0 for a whole element). An attached value starts after an
-   --  ASCII prefix (`--name=`, `-x`), whose octets and code points coincide, so the raw
-   --  value is the octets from there. The candidate is taken only when its replaced text is
-   --  the value (this also rejects a vector the shortcut expansion rewrote, a delimited
-   --  field, and a non-ASCII prefix); otherwise the raw value is the text's own octets
-   --  (no raw copy), never a guess. The result always meets the precondition of
-   --  Add_Value_From_Ingress: either the candidate, whose replaced text is the replaced text
-   --  of the value, or the value's own octets; a value above the length limit is rejected
-   --  by the ingress before any raw copy is stored, and the precondition does not bind it.
-   function Native_Value
-     (Native_Argv : Native_Vectors.Vector; Value : String_Type; Loc : Aclida.CLI.Parsing.Source_Loc) return String
+   --  Where a bound value sits in the argv (ADR-0045 section 4, provenance rule). Arg is the
+   --  element of the argv the parser read (0: no origin, the raw value is the text). Before is the
+   --  number of scalars of that element's decoded text that come before the value; the value ends
+   --  after Through scalars, or at the end of the element when To_End. An empty value has
+   --  Through = Before.
+   type Value_Origin is record
+      Arg     : Natural := 0;
+      Before  : Natural := 0;
+      Through : Natural := 0;
+      To_End  : Boolean := True;
+   end record;
+
+   --  The origin of a value with no place in the argv: a bare option's implicit value.
+   No_Origin : constant Value_Origin := (Arg => 0, Before => 0, Through => 0, To_End => True);
+
+   --  The origin of the value of Value_Loc, whole or attached: Loc.First is the code point where an
+   --  attached value starts (`--name=`, `-x`, after any prefix), 0 for a whole element. An attached
+   --  value runs to the end of its element.
+   function Token_Origin (Value_Loc : Aclida.CLI.Parsing.Source_Loc) return Value_Origin is
+   begin
+      return
+        (Arg     => Value_Loc.Arg,
+         Before  => (if Value_Loc.First = 0 then 0 else Value_Loc.First - 1),
+         Through => 0,
+         To_End  => True);
+   end Token_Origin;
+
+   --  The native octets of a value bound from argv (ADR-0045 section 4): the octets of its element
+   --  from those consumed by the first Before scalars up to those consumed by the first Through
+   --  scalars (Aclida.OS_Ingress_Decoding.Octets_Before). Whatever precedes the value (a non-ASCII
+   --  prefix included), and the value of each delimited field (empty fields included), keeps the
+   --  octets received. The octets must produce the value's text, else the text is the raw value
+   --  (no guess). Without an origin, the raw value is the text's own octets.
+   function Native_Value (Native_Argv : Native_Vectors.Vector; Value : String_Type; Origin : Value_Origin) return String
    is
       Text : constant String := To_UTF_8 (Value);
    begin
-      if Loc.Arg not in 1 .. Natural (Native_Vectors.Length (Native_Argv)) or else Text'Length = 0 then
+      if Origin.Arg not in 1 .. Natural (Native_Vectors.Length (Native_Argv)) or else Text'Length = 0 then
          return Text;
       end if;
       declare
-         Element : constant String := Native_Vectors.Element (Native_Argv, Loc.Arg);
-         Skip    : constant Natural := (if Loc.First > 1 then Loc.First - 1 else 0);
+         Element   : constant String := Native_Vectors.Element (Native_Argv, Origin.Arg);
+         Through   : constant Natural :=
+           (if Origin.To_End then Aclida.OS_Ingress_Decoding.Scalar_Count (Element) else Origin.Through);
+         From      : constant Natural := Aclida.OS_Ingress_Decoding.Octets_Before (Element, Origin.Before);
+         Up_To     : constant Natural := Aclida.OS_Ingress_Decoding.Octets_Before (Element, Through);
+         Candidate : constant String := Element (Element'First + From .. Element'First + Up_To - 1);
       begin
-         if Skip >= Element'Length then
-            return Text;
+         if Text'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+           and then Candidate'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+           and then Aclida.UTF_8.Substitution.To_Well_Formed (Candidate)
+                    = Aclida.UTF_8.Substitution.To_Well_Formed (Text)
+         then
+            return Candidate;
          end if;
-         for K in Element'First .. Element'First + Skip - 1 loop
-            if Character'Pos (Element (K)) >= 128 then
-               return Text;
-            end if;
-         end loop;
-         declare
-            Candidate : constant String := Element (Element'First + Skip .. Element'Last);
-         begin
-            if Text'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-              and then Candidate'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-              and then Aclida.UTF_8.Substitution.To_Well_Formed (Candidate)
-                       = Aclida.UTF_8.Substitution.To_Well_Formed (Text)
-            then
-               return Candidate;
-            end if;
-            return Text;
-         end;
+         return Text;
       end;
    end Native_Value;
    package VP renames Aclida.CLI.Value_Providers;
@@ -638,6 +652,30 @@ package body Aclida.CLI.Commands.Root_Command is
       end;
    end Bind_Shortcuts;
 
+   --  The native octets of the rewritten argv of a shortcut expansion (ADR-0045 section 4): an argument
+   --  that the expansion passes through from the source argv keeps its octets (argument K of Raw_Argv,
+   --  K >= 2); a literal token of the expansion has the octets of its text. Empty when the run has no
+   --  native vector.
+   function Expanded_Native
+     (Rewritten : Str_Vec.Vector; Raw_Argv : Str_Vec.Vector; Native_Argv : Native_Vectors.Vector)
+      return Native_Vectors.Vector
+   is
+      Input_Length  : constant Natural := Natural (Str_Vec.Length (Raw_Argv));
+      Literal_Count : constant Natural := Natural (Str_Vec.Length (Rewritten)) - (Input_Length - 1);
+      Result        : Native_Vectors.Vector := Native_Vectors.Empty_Vector;
+   begin
+      if Native_Vectors.Length (Native_Argv) = 0 then
+         return Result;
+      end if;
+      for K in 1 .. Literal_Count loop
+         Native_Vectors.Append (Result, Str_Vec.Element (Rewritten, K));
+      end loop;
+      for K in 2 .. Input_Length loop
+         Native_Vectors.Append (Result, Native_Vectors.Element (Native_Argv, K));
+      end loop;
+      return Result;
+   end Expanded_Native;
+
    --  Render one diagnostic on the active stderr sink.  @relation(FUNC-DIAG-002)
    procedure Emit_Diagnostic (D : Diag.Diagnostic) is
    begin
@@ -721,6 +759,15 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
       return (Arg => Value_Loc.Arg, First => Base + Span.First - 1, Last => Base + Span.Last - 1);
    end Field_Loc;
+
+   --  The origin of Value_Loc narrowed to one delimited field: the scalars of the field in the decoded
+   --  text of its element, empty fields included (Span.Last = Span.First - 1).
+   function Field_Origin (Value_Loc : Source_Loc; Span : Ari.Field_Span) return Value_Origin is
+      Base : constant Positive := (if Value_Loc.First = 0 then 1 else Value_Loc.First);
+   begin
+      return
+        (Arg => Value_Loc.Arg, Before => Base - 1 + Span.First - 1, Through => Base - 1 + Span.Last, To_End => False);
+   end Field_Origin;
 
    --  "'--x'" from "--x".
    function Quoted (S : String_Type) return String_Type
@@ -5379,7 +5426,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Args.Add_Value_From_Ingress
                                    (Reg_Arg.all,
                                     Positional_Value,
-                                    Native_Value (Native_Argv, Positional_Value, Value_Loc),
+                                    Native_Value (Native_Argv, Positional_Value, Token_Origin (Value_Loc)),
                                     Outcome);
                                  if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                                     --  A conversion error, on the value token
@@ -5497,7 +5544,8 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Bind one value (a field after splitting) onto the handle of
          --  Custom_Args (J): counted toward the open occurrence (Step 7.6),
          --  located, converted, mirrored.
-         procedure Bind_One_Value (J : Positive; Value : String_Type; Word_Loc, Value_Loc : Source_Loc)
+         procedure Bind_One_Value
+           (J : Positive; Value : String_Type; Word_Loc, Value_Loc : Source_Loc; Origin : Value_Origin)
          with Pre => Open_Entry > 0
          is
             Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
@@ -5547,7 +5595,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      Outcome : Aclida.CLI.Types.Validation_Result;
                   begin
                      Args.Add_Value_From_Ingress
-                       (Reg_Arg.all, Value, Native_Value (Native_Argv, Value, Value_Loc), Outcome);
+                       (Reg_Arg.all, Value, Native_Value (Native_Argv, Value, Origin), Outcome);
                      if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                         --  A conversion error: primary on the value, secondary on
                         --  the option word (FUNC-DIAG-001); no arity error follows
@@ -5608,7 +5656,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Count      : constant Natural := Natural (Ari.Delimited_Field_Vectors.Length (Pieces.Fields));
          begin
             if Count = 1 then
-               Bind_One_Value (J, Value, Word_Loc, Value_Loc);
+               Bind_One_Value (J, Value, Word_Loc, Value_Loc, Token_Origin (Value_Loc));
                return;
             end if;
             for K in 1 .. Count loop
@@ -5617,7 +5665,8 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   Field : constant Ari.Delimited_Field := Ari.Delimited_Field_Vectors.Element (Pieces.Fields, K);
                begin
-                  Bind_One_Value (J, Field.Value, Word_Loc, Field_Loc (Value_Loc, Field.Span));
+                  Bind_One_Value
+                    (J, Field.Value, Word_Loc, Field_Loc (Value_Loc, Field.Span), Field_Origin (Value_Loc, Field.Span));
                end;
             end loop;
          end Bind_Option_Value;
@@ -5632,7 +5681,7 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             for K in 1 .. Args.Implicit_Count (Reg_Arg) loop
                exit when not Is_Empty (Context_Overflow);
-               Bind_One_Value (J, Args.Get_Implicit_Value (Reg_Arg, K), Word_Loc, Word_Loc);
+               Bind_One_Value (J, Args.Get_Implicit_Value (Reg_Arg, K), Word_Loc, Word_Loc, No_Origin);
             end loop;
             --  No implicit value: the bare occurrence is recorded once, without a
             --  value (ADR-0043 D16e, through the Record_Occurrence shim)
@@ -7270,6 +7319,10 @@ package body Aclida.CLI.Commands.Root_Command is
            Original_Shortcut,
            Winning_Provider,
            Shortcut_Outcome);
+      --  The native octets of the argv the parser reads: those of the rewritten argv after a
+      --  shortcut expansion (ADR-0045 section 4), else the argv as received.
+      Parse_Native_Argv : constant Native_Vectors.Vector :=
+        (if Shortcut_Expanded then Expanded_Native (Args_Vector, Raw_Argv, Native_Argv) else Native_Argv);
 
       --  The hooks of an error point (On_Parse_Error, On_Command_Not_Found),
       --  fired before the diagnostic is printed.  Their context carries what
@@ -7985,7 +8038,7 @@ package body Aclida.CLI.Commands.Root_Command is
                        (Root_Cmd,
                         Resolved_Cmd_Id,
                         Parse_Result.Tree,
-                        (if Shortcut_Expanded then Native_Vectors.Empty_Vector else Native_Argv),
+                        Parse_Native_Argv,
                         Resolution.Remaining_Args,
                         Context,
                         Diags,

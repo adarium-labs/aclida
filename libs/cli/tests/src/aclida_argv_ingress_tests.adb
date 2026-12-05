@@ -11,6 +11,7 @@ with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Shortcuts;
+with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Commands.Root_Command.Internal;
 with Aclida.Terminal;
@@ -28,6 +29,9 @@ package body Aclida_Argv_Ingress_Tests is
    package SC renames Aclida.CLI.Shortcuts;
    package CO renames Aclida.CLI.Callback_Outcome;
    package Native renames Aclida.CLI.Native_Vectors;
+
+   type Count_Value is range 0 .. 65_535;
+   package Counts is new Aclida.CLI.Types.Constrained.Integers (T => Count_Value);
 
    use type Root.Exit_Code;
 
@@ -97,6 +101,7 @@ package body Aclida_Argv_Ingress_Tests is
      Character'Val (16#F4#) & Character'Val (16#90#) & Character'Val (16#80#) & Character'Val (16#80#);
    ED_A0_80 : constant String := Character'Val (16#ED#) & Character'Val (16#A0#) & Character'Val (16#80#);
    E2_82    : constant String := Character'Val (16#E2#) & Character'Val (16#82#);
+   E_ACUTE  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
 
    procedure Test_C3_28 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: backlog llr_8_parse_backlog.1 (argv ingress: C3 28 attached value, U+FFFD count)
@@ -200,10 +205,10 @@ package body Aclida_Argv_Ingress_Tests is
       Assert (Occ.String_Args.Get_Value_At (Handle, 3) = Third, "third text");
    end Test_Repeated_Occurrences;
 
-   --  A rewritten argv (shortcut expansion) has no native vector to consult: the raw value is
-   --  the text's own octets, never a guess.
-   procedure Test_Shortcut_Expansion_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (rewritten argv: raw is the text's octets; U0 deviation, see report)
+   --  A passed-through argument of a shortcut expansion keeps the octets it was received with: the
+   --  expansion token `--name`, then the received element `C3 28`, gives the raw value `C3 28`.
+   procedure Test_Shortcut_Passthrough_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (rewritten argv: a passed-through argument keeps its octets)
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -226,13 +231,58 @@ package body Aclida_Argv_Ingress_Tests is
       Native.Append (Argv, C3_28);
       Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
       Assert (Occ.String_Args.Get_Value (Handle) = Replacement & "(", "exact text");
-      Assert (Occ.String_Args.Get_Raw_Value (Handle) = Replacement & "(", "the raw value is the text's own octets");
-   end Test_Shortcut_Expansion_Fallback;
+      Assert (Occ.String_Args.Get_Raw_Value (Handle) = C3_28, "the raw value is the octets received");
+   end Test_Shortcut_Passthrough_Keeps_Octets;
 
-   --  A delimited field before the last one keeps a text-derived raw value (U0 T4 deviation:
-   --  the raw octets of a field are not sliced); the last field has no ill-formed octet.
-   procedure Test_Delimited_Field_Is_Text_Derived (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse_backlog.2 (split field: raw is text-derived; U0 deviation, see report)
+   --  A literal token of a shortcut expansion has no received octets: its raw value is the UTF-8 of its text.
+   procedure Test_Shortcut_Literal_Is_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (rewritten argv: a literal token of the expansion is its text)
+      pragma Unreferenced (T);
+      App       : constant Root.Root_Command_Access := Occ.New_App;
+      Out_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Handle    : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name"));
+      Provider  : aliased SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("ingress.literal"));
+      Expansion : SC.Token_Vector := SC.Empty_Tokens;
+      Result    : SC.Result_Type := SC.Make_Success;
+      Outcome   : CO.Outcome;
+      Argv      : Native.Vector;
+   begin
+      Root.Add_Option (App, Handle);
+      SC.Append (Expansion, To_String_Type ("--name=" & E_ACUTE));
+      SC.Add (Provider, To_String_Type ("lit"), Expansion, Result);
+      Assert (SC.Is_Success (Result), "the shortcut is added");
+      Root.Enable_Shortcuts (App);
+      Root.Register_Shortcut_Provider (App, Provider'Unchecked_Access, Result, Outcome);
+      Assert (SC.Is_Success (Result) and then CO.Is_Ok (Outcome), "the provider registers");
+      Native.Append (Argv, "lit");
+      Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
+      Assert (Occ.String_Args.Get_Value (Handle) = E_ACUTE, "exact text");
+      Assert (Occ.String_Args.Get_Raw_Value (Handle) = E_ACUTE, "the raw value is the UTF-8 of the literal's text");
+   end Test_Shortcut_Literal_Is_Text;
+
+   --  A non-ASCII prefix before the value (the option name) does not hide the octets received.
+   procedure Test_Non_ASCII_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (argv: a non-ASCII prefix keeps the octets after it)
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Handle   : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Option (Long_Name => To_String_Type ("n" & E_ACUTE & "me"));
+      Argv     : Native.Vector;
+   begin
+      Root.Add_Option (App, Handle);
+      Native.Append (Argv, "--n" & E_ACUTE & "me=" & C3_28);
+      Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
+      Assert (Occ.String_Args.Get_Value (Handle) = Replacement & "(", "exact text");
+      Assert (Occ.String_Args.Get_Raw_Value (Handle) = C3_28, "the raw value is the octets after the prefix");
+   end Test_Non_ASCII_Prefix;
+
+   --  The raw value of a delimited field is the octets of its own range in the element, not the text
+   --  of the field: the first field keeps C3 28, the last one is exact.
+   procedure Test_Delimited_Field_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (split field: raw octets of the field's own range)
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -249,11 +299,81 @@ package body Aclida_Argv_Ingress_Tests is
       Native.Append (Argv, "--list=" & C3_28 & ",b");
       Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
       Assert (Occ.String_Args.Value_Count (Handle) = 2, "two fields");
-      Assert
-        (Occ.String_Args.Get_Raw_Value_At (Handle, 1) = Replacement & "(",
-         "a field before the last keeps the text as its raw value");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 1) = C3_28, "the first field keeps C3 28");
       Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 2) = "b", "the last field is exact");
-   end Test_Delimited_Field_Is_Text_Derived;
+   end Test_Delimited_Field_Keeps_Octets;
+
+   --  Every field of a split value, empty fields included, keeps its own octets: U+FFFD at the left edge,
+   --  an empty field, U+FFFD at the right edge, and a well-formed non-ASCII field.
+   procedure Test_Delimited_Each_Field (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (split fields: each field's octets, empty and U+FFFD edge fields)
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Handle   : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Option
+          (Long_Name   => To_String_Type ("list"),
+           Arity_In    => Args.One_Plus,
+           Delimiters  => ",",
+           Occurrences => Args.Repeatable);
+      Argv     : Native.Vector;
+   begin
+      Root.Add_Option (App, Handle);
+      Native.Append (Argv, "--list=" & C3_28 & ",b,,x" & E2_82 & "," & E_ACUTE);
+      Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
+      Assert (Occ.String_Args.Value_Count (Handle) = 5, "five fields");
+      Assert (Occ.String_Args.Get_Value_At (Handle, 1) = Replacement & "(", "field 1 text");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 1) = C3_28, "field 1 raw: C3 28");
+      Assert (Occ.String_Args.Get_Value_At (Handle, 2) = "b", "field 2 text");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 2) = "b", "field 2 raw");
+      Assert (Occ.String_Args.Get_Value_At (Handle, 3) = "", "field 3 (empty) text");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 3) = "", "field 3 (empty) raw is empty");
+      Assert (Occ.String_Args.Get_Value_At (Handle, 4) = "x" & Replacement, "field 4 text");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 4) = "x" & E2_82, "field 4 raw: x then E2 82");
+      Assert (Occ.String_Args.Get_Value_At (Handle, 5) = E_ACUTE, "field 5 text");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 5) = E_ACUTE, "field 5 raw");
+   end Test_Delimited_Each_Field;
+
+   --  U+FFFD at the right edge of the last field: its raw value is the octets received, E2 82.
+   procedure Test_Delimited_Last_Field_Edge (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (split last field: U+FFFD at its right edge keeps the octets)
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Handle   : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Option
+          (Long_Name   => To_String_Type ("list"),
+           Arity_In    => Args.One_Plus,
+           Delimiters  => ",",
+           Occurrences => Args.Repeatable);
+      Argv     : Native.Vector;
+   begin
+      Root.Add_Option (App, Handle);
+      Native.Append (Argv, "--list=b," & E2_82);
+      Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
+      Assert (Occ.String_Args.Value_Count (Handle) = 2, "two fields");
+      Assert (Occ.String_Args.Get_Value_At (Handle, 2) = Replacement, "field 2 text");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 2) = E2_82, "field 2 raw: E2 82");
+   end Test_Delimited_Last_Field_Edge;
+
+   --  A typed value bound from argv keeps the spelling it was received with (001) as its raw value.
+   procedure Test_Typed_Spelling_From_Argv (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (typed value from argv: raw keeps the spelling 001)
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Handle   : constant Args.Argument_Access := Counts.Create_Option (Long_Name => To_String_Type ("count"));
+      Argv     : Native.Vector;
+   begin
+      Root.Add_Option (App, Handle);
+      Native.Append (Argv, "--count=001");
+      Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
+      Assert (Counts.Value_Count (Handle) = 1, "one value");
+      Assert (Counts.Get_Raw_Value (Handle) = "001", "the raw value keeps the spelling 001");
+   end Test_Typed_Spelling_From_Argv;
 
    --  The explicit overload without sinks takes native octets as the one with sinks does:
    --  the text is the substitution, the raw value the octets received.
@@ -342,9 +462,7 @@ package body Aclida_Argv_Ingress_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Well_Formed_Non_ASCII'Access, AUnit.Format ("a well-formed value has raw = text")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Delimited_Field_Is_Text_Derived'Access,
-          AUnit.Format ("a delimited field before the last has a text-derived raw")));
+        (T, (Test_Delimited_Field_Keeps_Octets'Access, AUnit.Format ("a delimited field keeps its own octets")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Short_Attached'Access, AUnit.Format ("a short option's attached value keeps its raw octets")));
       AUnit.Test_Cases.Add_Routine
@@ -355,8 +473,8 @@ package body Aclida_Argv_Ingress_Tests is
           AUnit.Format ("each occurrence of a repeated option keeps its raw octets")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Shortcut_Expansion_Fallback'Access,
-          AUnit.Format ("a shortcut-expanded argv keeps the text's own octets as raw")));
+         (Test_Shortcut_Passthrough_Keeps_Octets'Access,
+          AUnit.Format ("a shortcut passes an argument through with its received octets")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Plain_Overload_Keeps_Raw'Access,
@@ -367,6 +485,16 @@ package body Aclida_Argv_Ingress_Tests is
           AUnit.Format ("an oversized argument rejects the explicit run (limit 9)")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_At_Limit_Accepted_Explicit'Access, AUnit.Format ("an argument at the limit runs (limit 9)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Shortcut_Literal_Is_Text'Access, AUnit.Format ("a shortcut literal's raw value is its text")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Non_ASCII_Prefix'Access, AUnit.Format ("a non-ASCII prefix keeps the octets after it")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Delimited_Each_Field'Access, AUnit.Format ("every split field keeps its own octets")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Delimited_Last_Field_Edge'Access, AUnit.Format ("a split last field with U+FFFD at its edge")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Typed_Spelling_From_Argv'Access, AUnit.Format ("a typed value from argv keeps its spelling 001")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
