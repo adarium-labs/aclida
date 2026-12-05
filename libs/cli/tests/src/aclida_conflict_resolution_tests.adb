@@ -279,10 +279,10 @@ package body Aclida_Conflict_Resolution_Tests is
          String'("Get_Local_Option should return leaf command's value, got: ") & To_Latin_1 (Ctx.Get_Value (Result)));
    end Test_Context_Get_Local_Option;
 
-   --  @covers none: TAG-GAP C2b (exigences au sous-lot E)
    --  The raw value of an Option_Result is the octets the value was received as (ADR-0045 section 4):
    --  the text is the replacement of C3 28, the raw value is C3 28 itself.
    procedure Test_Context_Get_Raw_Value_Of_Received_Octets (T : in out Conflict_Test) is
+      --@covers none: TAG-GAP C2b (exigences au sous-lot E)
       pragma Unreferenced (T);
       Text     : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "(";
       Received : constant String := Character'Val (16#C3#) & Character'Val (16#28#);
@@ -310,9 +310,9 @@ package body Aclida_Conflict_Resolution_Tests is
       Assert (Ctx.Get_Raw_Value (Result) = Received, "the raw value is the octets received, C3 28");
    end Test_Context_Get_Raw_Value_Of_Received_Octets;
 
-   --  @covers none: TAG-GAP C2b (exigences au sous-lot E)
    --  A flag has the raw value "true" or "false", the octets of its text.
    procedure Test_Context_Get_Raw_Value_Of_Flag (T : in out Conflict_Test) is
+      --@covers none: TAG-GAP C2b (exigences au sous-lot E)
       pragma Unreferenced (T);
       Added   : Boolean;
       Context : Ctx.Execution_Context;

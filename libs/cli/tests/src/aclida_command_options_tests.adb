@@ -402,10 +402,10 @@ package body Aclida_Command_Options_Tests is
       end;
    end Test_Make_Occurrence_Classified;
 
-   --@covers none: TAG-GAP C2b (exigences au sous-lot E)
    --  The raw value of a stored value is the octets it was received as, not the UTF-8 of its text
    --  (ADR-0045 section 4): the text is the replacement of C3 28, the raw value is C3 28.
    procedure Test_Raw_Value_Keeps_Received_Octets (T : in out Options_Test) is
+      --@covers none: TAG-GAP C2b (exigences au sous-lot E)
       pragma Unreferenced (T);
       Text     : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "(";
       Received : constant String := Character'Val (16#C3#) & Character'Val (16#28#);
@@ -418,10 +418,10 @@ package body Aclida_Command_Options_Tests is
       Assert (Opt.Get_Raw_Value (Recorded) = Received, "Get_Raw_Value is the raw value of the only value");
    end Test_Raw_Value_Keeps_Received_Octets;
 
-   --@covers none: TAG-GAP C2b (exigences au sous-lot E)
    --  A default is not received: its raw value is the UTF-8 of its text. Repeated values keep their own raw
    --  value at their own index, and a copy of the option keeps both.
    procedure Test_Raw_Value_Of_Default_And_Repeats (T : in out Options_Test) is
+      --@covers none: TAG-GAP C2b (exigences au sous-lot E)
       pragma Unreferenced (T);
       Accent : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
       Repeat : constant String := Character'Val (16#C3#) & Character'Val (16#28#);
