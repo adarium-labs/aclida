@@ -284,3 +284,36 @@ operations are Off » (`:33-35`), justification devenue fausse : l'environnement
 `Env_Reader` en SPARK On et prouvé (ou fusionné dans un corps SPARK), tout reste hors SPARK isolé et justifié site par
 site. Constat outillage : `gmake pre-review` (MASKING) ne détecte que `SPARK_Mode Off` explicite, pas une unité
 nouvelle sans aspect SPARK → suivi pour le lot outillage (parent).
+
+## Q-U3-C1 — 2026-12-05 — codeur sous-lot C — `Get_Raw_Value (Argument_Access)` rend le texte pour les valeurs typées et chaînes
+
+**Projet / lot.** Aclida (CLI Ada/SPARK), sous-lot C de U3 (miroirs `Get_Raw_Value*`, ADR-0045 §4).
+
+**Ce qui est livré.** `Aclida.CLI.Arguments.Get_Raw_Value (Argument_Access) return String` (signature de c2-signatures.md
+§C, argument simple) rend les octets reçus quand la valeur est stockée dans `Argument.Values` par l'ingress. Les
+arguments typés (entiers, modulaires, flottants, virgule fixe, énumérations, booléens) et chaînes ont leur propre store
+brut : leur `Get_Raw_Value` (défini dans chaque instance générique) rend le brut exact. Mais la fonction
+`Aclida.CLI.Arguments.Get_Raw_Value (Argument_Access)`, elle, lit le store texte de la base `Argument` : pour un handle
+typé ou chaîne, elle rend le **texte** (`007` → `007`, pas `007` brut si la valeur est `1`; pour une chaîne non
+ASCII mal formée, le texte U+FFFD et non les octets).
+
+**Pourquoi ce n'est pas trivial.** Le store de la base reçoit son brut par `Set_Last_Raw` seulement quand la surcharge
+ingress `Argument` est appelée ; un dérivé typé ou chaîne appelle son propre `Add_Value_From_String` (et donc la base
+en texte) sans passer le brut à la base. Faire passer le brut jusqu'à la base demande une primitive « store avec
+brut » non publique, appelable depuis les génériques enfants (ou une écriture directe du store, interdite hors
+`Argument`).
+
+**Options.**
+- **A (recommandée, en place) — documenter.** Le brut au niveau `Argument` n'est exact que pour les valeurs d'un
+  `Argument` nu ; un handle typé ou chaîne lit son brut via son instance (`Int_Args.Get_Raw_Value`, etc.). Pas de
+  surface publique ajoutée. Risque : un appelant qui prend un `Argument_Access` d'une chaîne et appelle
+  `Aclida.CLI.Arguments.Get_Raw_Value` reçoit le texte sans erreur. Pour éviter l'ambiguïté, la fonction a le même
+  profil que `String_Args.Get_Raw_Value` : un client qui fait `use` des deux paquets obtient une erreur de
+  compilation (pas un choix silencieux).
+- **B — brut complet au niveau base.** Une primitive privée de store-avec-brut, appelée par les génériques enfants et
+  les chaînes. Coût : ~0,5 j, tests et preuve de `arguments.adb` à refaire. Aucune nouvelle API publique.
+
+**Recommandation.** A pour ce sous-lot (rien de publique ajouté, pas de faux brut visible en test), B si le parent
+veut que `Argument_Access` soit exact pour tout handle avant la clôture U3. Réponse attendue : A ou B.
+
+Effet si pas de réponse : A reste en place ; tout le reste du sous-lot C (génériques, tests, preuves) est livré.
