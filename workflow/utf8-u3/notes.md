@@ -270,3 +270,16 @@
   Question Q-U3-C2b-2 posée (questions.md). Reprise : codeur 0b2e8a82 (son propre travail) après réponse A8.
 - A8 (contrat aller-retour dans anystrings, worktree dédié) et A9 (pas de WIP ; C2b puis E) : questions.md. Plan
   anystring envoyé au parent avant tout lancement ; prochaine O-U3-14.
+
+## ⚠ SYMLINK anystring re-pointé (A8) — À RESTAURER
+- Date : 2026-12-05 ~18:00 (session 4). Lien : `/home/heziode/.paseo/worktrees/2sulhz1d/anystring` (résolu par les pins
+  `{ path = "../../../anystring" }` de tous les worktrees de 2sulhz1d).
+- Ancienne cible : `/home/heziode/workspaces/anystring` (checkout partagé, 914f551 détaché, intact).
+- Nouvelle cible : `/home/heziode/.paseo/worktrees/2sulhz1d/anystring-u3-a8` (branche feat/octet-round-trip, cd06b17 =
+  914f551 + Post aller-retour octets ; SHIPS r1 Terra 94b4ff8b ; non poussé).
+- Vérif avant : list_agents → aucun agent running hors orchestrateur ; aucun build/prove/alr ; seuls des serveurs MCP
+  inactifs ont leur cwd dans lot3b-shortcuts, lot3b-t0-coverage, anystring-pin-d13a3ef (snowy-bullfrog : rien).
+- Restauration (dès le bump du pin, ou abandon de A8) :
+  `ln -sfn /home/heziode/workspaces/anystring /home/heziode/.paseo/worktrees/2sulhz1d/anystring`
+- A8 anystring : codeur ea0e97b9 (cd06b17 ; prove standard 591→594 checks 0 non prouvé ; 5/5 backends, 143/143) ;
+  relecteur r1 Terra 94b4ff8b SHIPS (0 finding). Push/merge anystring, checkouts partagés local/tour/VPS : parent.
