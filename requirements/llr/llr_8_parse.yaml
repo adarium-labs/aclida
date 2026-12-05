@@ -1153,3 +1153,79 @@ description:
       status: implemented
       origin: synthesized
       decision: "KI-048 D-k (human decision 2026-11-23, study section 0.1, as cobra): an empty first word after a command with sub-commands is an unknown command, not a silent run; the existing unknown-command msgid is reused, no new message"
+  57:
+    text: |-
+      When the framework runs on a POSIX system, it shall replace each process
+      argument by the well-formed text of Algorithm R (Unicode Standard § 3.9,
+      one U+FFFD per maximal ill-formed subpart) before tokenization, an injected
+      `Run (Root, Argv)` vector taking the same path.
+    parent_req:
+      - hlr_2_cli_parsing.11
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.UTF_8
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Arguments
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "split and activation of llr_8_parse_backlog.1 (utf8-string-type D3, POSIX part), moved to the traced container (utf8-u3 2026-12-05, sub-lot E); utf8-u3 A1 2026-12-04: raw value scope"
+  58:
+    text: |-
+      When the framework receives a command-line value, it shall retain the octets
+      received and return them through `Get_Raw_Value`, `Get_Raw_Value_At` and
+      `Get_Raw_Values` (one element per occurrence, in order) with `'First = 1`, a
+      value whose octets were valid returning the same octets as the text getter.
+    parent_req:
+      - hlr_2_cli_parsing.11
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.UTF_8
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Arguments
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "activation of llr_8_parse_backlog.2 (utf8-string-type D3), moved to the traced container with Get_Raw_Values added (utf8-u3 2026-12-05, sub-lot E); utf8-u3 A1 2026-12-04: all getters keep the raw value (ADR-0045 § 4); A2: Get_Raw_Values returns the private Native_Vectors type"
+  59:
+    text: |-
+      When the framework binds a command-line value, it shall give its raw value
+      the octets of the received argument element between the octets consumed by
+      the characters before the value and the octets consumed through its end, so
+      that a non-ASCII prefix, each field of a delimited value (empty fields and
+      U+FFFD at a field edge included) and an argument passed through by a
+      shortcut expansion keep their received octets.
+    parent_req:
+      - hlr_2_cli_parsing.11
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Arguments
+      - Aclida.OS_Ingress_Decoding
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "split: provenance rule of ADR-0045 § 4 (utf8-u3 A1 2026-12-04: raw value by provenance, not by equality of text; A-U2-7 option C: non-ASCII prefix keeps its octets; sub-lot D). Cut from llr_8_parse.58 so that each statement carries one shall"
+  60:
+    text: |-
+      When a value has no received octets (a literal token of a shortcut
+      expansion, an implicit value, a default or a value provider), the framework
+      shall give its raw value the UTF-8 octets of its text.
+    parent_req:
+      - hlr_2_cli_parsing.11
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Arguments
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "split: non-received raw value of ADR-0045 § 4 (utf8-u3 A1 2026-12-04; O-U3-5 and O-U3-6, sub-lot C and D: the raw value is never a guess, it is the UTF-8 of the text supplied)"

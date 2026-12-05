@@ -99,3 +99,19 @@ description:
       origin: synthesized
       decision: >-
         umbrella: groups FUNC-CONF-052.
+
+  6:
+    text: |-
+      When an environment-variable value is not well formed UTF-8 on a POSIX
+      system, the framework shall deliver it to the handler as UTF-8 text in
+      which each maximal ill-formed subpart is replaced by one U+FFFD, and also
+      deliver the exact received octets as its native value, including for the
+      values the framework reads for its own use (HOME, XDG_*).
+    source:
+      - CONOPS §3.5
+      - CONOPS §3.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "split: POSIX part of hlr_6_cli_env_config_backlog.1 (utf8-string-type D3); the Windows part stays in backlog (utf8-u3 2026-12-05). utf8-u3 A1 2026-12-04: raw value scope, ADR-0045 § 4; utf8-string-type A5 2026-12-01: raw octets for environment values and for HOME and XDG_*"

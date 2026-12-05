@@ -10,7 +10,7 @@ context: |-
 description:
   1:
     text: |-
-      The framework shall give environment-variable values the same text and raw treatment as command-line values on every platform (POSIX: the exact octets; Windows: `GetEnvironmentVariableW` and `GetEnvironmentStringsW`, WTF-8), building paths from the raw octets of `HOME` and `XDG_*` when it reads them for its own use.
+      When the framework runs on Windows, it shall give environment-variable values the same text and raw treatment as command-line values, read with `GetEnvironmentVariableW` and `GetEnvironmentStringsW` and kept as WTF-8 raw octets, and build the paths of `HOME` and `XDG_*` from those raw octets when it reads them for its own use.
     parent_req:
       - hlr_6_cli_env_config_backlog.1
     verification:
@@ -23,4 +23,4 @@ description:
       priority: must
       status: approved
       origin: synthesized
-      decision: "synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4; utf8-string-type A5 2026-12-01: raw octets for argv and environment-sourced values; Aclida reads HOME and XDG_* raw; utf8-string-type A3 2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide environment), raw octets in WTF-8, UTF-16 return path for wide Windows calls"
+      decision: "split: the POSIX part moved to llr_17_env.35 (utf8-u3 2026-12-05); this statement keeps the Windows part (U3w). synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4; utf8-string-type A5 2026-12-01: raw octets for argv and environment-sourced values; Aclida reads HOME and XDG_* raw; utf8-string-type A3 2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide environment), raw octets in WTF-8, UTF-16 return path for wide Windows calls"

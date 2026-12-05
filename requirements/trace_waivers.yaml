@@ -9,14 +9,6 @@ waivers:
       Q-B), whose LLRs are approved and land from sub-lot K3 on
       (workflow/ki-051-root-ownership/PLAN.md). The waiver is removed when the
       umbrella moves to hlr_1_cli_commands.10.
-  - leaf: "3.5"
-    reason: >-
-      backlog: realized only by hlr_2_cli_parsing_backlog.1,
-      hlr_6_cli_env_config_backlog.1 and hlr_13_nfr_backlog.5 (leaf added by
-      human decision 2026-12-01, utf8-string-type A6), whose LLRs are approved
-      and land with sub-lots U0, U3 and U3w (workflow/utf8-string-type/). The
-      waiver is removed when the umbrellas move to hlr_2_cli_parsing,
-      hlr_6_cli_env_config and hlr_13_nfr.
   - leaf: "7.3"
     reason: >-
       backlog: realized only by hlr_13_nfr_backlog.1 (NFR-PERF-001, -002,
