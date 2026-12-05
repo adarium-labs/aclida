@@ -1229,3 +1229,32 @@ description:
       status: implemented
       origin: synthesized
       decision: "split: non-received raw value of ADR-0045 § 4 (utf8-u3 A1 2026-12-04; O-U3-5 and O-U3-6, sub-lot C and D: the raw value is never a guess, it is the UTF-8 of the text supplied)"
+  61:
+    text: |-
+      When a command-line value is longer than the framework's ingress length limit, the framework shall reject it with one usage diagnostic, without converting it and without invoking a handler; a value at or below the limit is not rejected by this rule.
+    parent_req:
+      - hlr_2_cli_parsing.11
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Arguments
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of the length rule decided by utf8-string-type A-U2-5 (argv) and utf8-u3 A3 (environment, per reader); no new behaviour"
+  62:
+    text: |-
+      When an argument has no value and no default, the framework shall return an empty vector from `Get_Raw_Values`.
+    parent_req:
+      - hlr_2_cli_parsing.11
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of O-U3-5 (raw value without a value) and ADR-0045 § 4 (raw value never a guess)"

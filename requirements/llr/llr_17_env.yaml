@@ -784,3 +784,61 @@ description:
       status: implemented
       origin: synthesized
       decision: "split and activation of llr_17_env_backlog.1 (utf8-string-type D3, POSIX part), moved to the traced container (utf8-u3 2026-12-05, sub-lot E); utf8-u3 A1 2026-12-04: raw value scope; utf8-string-type A5 2026-12-01: raw octets for environment-sourced values"
+  36:
+    text: |-
+      When an environment-variable value is longer than the framework's ingress length limit, the framework shall, for each reader of that variable, reject it with one usage diagnostic, convert no value from it, not apply the reader's default, and count the variable as present.
+    parent_req:
+      - hlr_6_cli_env_config.6
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Environment
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of utf8-u3 A3 (Oversized per reader, presence counts) and of the length rule of utf8-string-type A-U2-5"
+  37:
+    text: |-
+      When the framework builds an install path from `HOME` or `XDG_*` on a POSIX system, it shall use the exact received octets of the variable it selects, and treat an empty variable as unset.
+    parent_req:
+      - hlr_6_cli_env_config.6
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Completion.Install
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of utf8-string-type A5 (HOME and XDG_* read raw, ADR-0045 § 4); empty = unset as before"
+  38:
+    text: |-
+      When the framework binds a delimited environment-variable value, it shall give each field its own raw value: the octets of that field, the empty and ill-formed fields included.
+    parent_req:
+      - hlr_6_cli_env_config.6
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Arguments
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of utf8-u3 A1 (raw value by provenance, per field, ADR-0045 § 4)"
+  39:
+    text: |-
+      When a command-line value and an environment-variable value are both supplied to the same entity, the framework shall bind the command-line value and give it the octets of its command-line element as raw value.
+    parent_req:
+      - hlr_6_cli_env_config.6
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): existing precedence of the command line over the environment, raw value by provenance (utf8-u3 A1 2026-12-04)"
