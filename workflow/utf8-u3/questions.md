@@ -644,3 +644,20 @@ prouvée dans anystrings, sans Assume ; si ça ne prouve pas côté anystrings �
 de `Make` intacte. Procédure lib sœur : worktree anystring dédié, codeur neuf n'écrivant que là, aucun push ni
 changement du checkout partagé sans accord explicite (diff montré).
 A9 — 2026-12-05 — humain : pas de commit WIP ; finir C2b, puis E.
+
+## Q-U3-NV-1 — 2026-12-05 — orchestrateur session 4 — second repli de `Native_Value` (root_command.adb:169-176)
+
+**Projet / lot.** Aclida, lot U3 (octets bruts argv/env). `Native_Value` rend le texte UTF-8 au lieu des octets reçus
+si ceux-ci ne redonnent pas le texte ou dépassent `Substitution.MAX_INPUT_LENGTH` ; aucun test ne l'exécute.
+Atteignable : (i) par longueur via `Run (App, Argv)` (≥ 238 609 295 octets ill-formés ; `Argv_Limit` = 715 827 861 >
+borne de la garde 715 827 882 / 3 d'expansion) ; (ii) par un défaut de localisation (argv `2D 3D 80` = `-=` + `80`,
+jeton unique → élément entier, brut `EF BF BD` au lieu de `80` ; avis Astra adcf938f, déduit du code).
+**Options.** (1) prouver la cohérence octets↔texte entre frontières de décodage (lemmes OS_Ingress_Decoding,
+AoRTE), `Native_Value` rend toujours `Candidate`, lignes 169-176 retirées ; ~2–3 j ; API et seuil inchangés.
+(2) abaisser le seuil Oversized (A3) à 238 609 294 ; branche d'égalité restante. (3) documenter ; rouge de couverture.
+
+A10 — 2026-12-05 — humain (relayé par le parent 49ac91b2) : **option 1**. Lemmes `Aclida.OS_Ingress_Decoding` +
+indices de tranche, AoRTE, sans Assume/Annotate ; `Native_Value` rend toujours `Candidate`, lignes 169-176 retirées ;
+API et seuil Oversized (A3) inchangés. Ordre : E → correctif localisation `-=` (test 3 octets d'abord) → sous-lot A10
+(codeur neuf ; si la preuve bute : retour avec message GNATprove exact, escalade normale). Tests de longueur
+uniquement par limite injectée. Trace `meta.decision` A10.

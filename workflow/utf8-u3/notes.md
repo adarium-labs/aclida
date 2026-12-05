@@ -322,3 +322,12 @@
   (`:176`, candidat non équivalent ou trop long) SANS test (P2 r2) → tâche « garde » : codeur neuf tente de
   l'atteindre ; sinon question humaine (retrait argumenté / exemption). `gnatprove.out` cumul 14 non prouvés projet
   vs 6 unité : à trancher par prove-diff au gate G.
+- **Règle (parent)** : aucun essai à grosse allocation (centaines de Mo) sur dev (16 Gio partagés, OOM) ; cas de bord
+  de longueur UNIQUEMENT par limite injectée (`Run_With_Limit`, petite limite d'Env_Text). Dans chaque packet.
+- Garde `Native_Value` :176 : codeur c115167b (25 argv, non atteint ; par calcul atteignable par longueur, 2 OOM) ;
+  Astra adcf938f : contre-exemple court `2D 3D 80` (`-=`+`80`, lexer.adb:410, Assign_Locations :613 → élément entier)
+  → défaut de provenance (règle A1/ADR §4) à corriger sans question. Q-U3-NV-1 → **A10 = option 1** (questions.md).
+- E r3 : Sonnet b1ba8bb0 → 0ee1f38d (validate-reqs, trace-check, build, test 3083, pre-review : RC 0 ; 3 tests aval
+  ajoutés ; `meta.equivalence` .41–.44 ; limite .42 : cache de Detect_Locale, test sur env de démarrage seulement).
+  Revue r4 Terra neuve. Suivant : codeur localisation `-=` (neuf) → sous-lot A10 → complément E (C2b, A8, A10) → G
+  (STOP avant, tour éteinte).
