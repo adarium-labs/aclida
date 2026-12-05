@@ -588,3 +588,34 @@ visible de `Aclida.CLI.Command.Options` : `package Option_Values` (type privé `
 `Equal` avec `Global => null`, puis instance `SPARK.Containers.Formal.Vectors` sur `Stored_Value` pour le seul
 composant `Values` ; `Value_Vectors` (textuel) et `Get_Option_Chain` inchangés. Changement de contrat public à lister
 au rapport final.
+
+## Q-U3-C2b-1 — 2026-12-05 — codeur C2b (orchestrateur parent) — `Stored_Value` avec invariant de type : GNATprove refuse l'instanciation du vecteur
+
+**Projet / lot.** Aclida (CLI Ada 2022/SPARK), lot U3, sous-lot C2b (décision A7) : chaque valeur stockée par une option
+(`Extended_Option.Values`, `libs/cli/src/aclida-cli-command-options.ads`) garde son texte et les octets reçus. Le
+paquet imbriqué `Option_Values` porte le type privé `Stored_Value`.
+
+**Constat.** `Stored_Value` est un record `Text_Value : String_Type` + `Raw_Value : Native_Vectors.Vector`, avec
+l'invariant `Length (Raw_Value) = 1`, qui rend `Raw` total (sans précondition). Build dev et release, `gmake test`
+(3078 tests, 0 échec) et `gmake e2e` passent. Mais `gmake prove-unit UNIT=libs/cli/src/aclida-cli-command-options.adb`
+échoue : `aclida-cli-command-options.ads:191:04: access to incomplete or private type which needs an invariant check is
+not yet supported` (instanciation de `SPARK.Containers.Formal.Vectors` sur `Stored_Value`). Sans invariant,
+`Native_Vectors.Element (Raw_Value, 1)` n'est pas prouvable ; une précondition publique sur `Raw` ne se transmet pas
+aux appelants prouvés. Le commit 3c16f383 (`feat(cli): keep the octets received for option values`) est donc rouge
+sur le gate prove.
+
+**Options.**
+- (a) (recommandée) Stockage discriminé : `Stored_Value (Raw_Length : Natural)` avec `Raw_Value : String (1 .. Raw_Length)`.
+  `Raw` devient total, sans invariant. Conséquence : le type devient indéfini (`type Stored_Value (<>) is private`, pas
+  `is private` strict) ; `Values` ne peut plus être un vecteur borné `SPARK.Containers.Formal.Vectors` de cet élément,
+  il faut un conteneur à éléments indéfinis (`Unbounded_Vectors`), et `Max_Stored_Values` est tenu par la précondition
+  de `Add_Value` et `Make_Occurrence`. Écart de contrat public : `Extended_Option.Values` change de type. Coût : 2 à 3 j.
+  Réversible tant que `Extended_Option` n'est pas publié.
+- (b) Garder l'invariant et sortir `Option_Values` de SPARK (`SPARK_Mode => Off`) : exception permise seulement aux
+  frontières `Off`, décision humaine (AGENTS.md). Coût : 0,5 j. `Extended_Option` perd alors sa preuve sur `Values`.
+- (c) Un accesseur total `Octets_Of` dans `Native_Vectors` (API publique non listée). Ne résout pas la preuve tant que
+  l'invariant n'est pas supporté : écarté.
+
+**Effet sans réponse.** Le commit 3c16f383 reste rouge sur `prove-unit` (command-options). Le test argv
+`Test_Option_Result_Keeps_Octets_From_Argv` (`aclida_argv_ingress_tests.adb`) est écrit mais non compilé ni commité.
+`gmake pre-review` n'est pas lancé. Rien d'autre du lot n'est bloqué.
