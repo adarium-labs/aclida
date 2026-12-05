@@ -786,7 +786,7 @@ description:
       decision: "split and activation of llr_17_env_backlog.1 (utf8-string-type D3, POSIX part), moved to the traced container (utf8-u3 2026-12-05, sub-lot E); utf8-u3 A1 2026-12-04: raw value scope; utf8-string-type A5 2026-12-01: raw octets for environment-sourced values"
   36:
     text: |-
-      When an environment-variable value is longer than the framework's ingress length limit, the framework shall, for each reader of that variable, reject it with one usage diagnostic, convert no value from it, not apply the reader's default, and count the variable as present.
+      When an environment-variable value is longer than the framework's ingress length limit, the framework shall count the variable as present and, for each reader that converts the value into the value it binds, reject it with one usage diagnostic, convert no value from it, and not apply the reader's default.
     parent_req:
       - hlr_6_cli_env_config.6
     verification:
@@ -798,7 +798,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of utf8-u3 A3 (Oversized per reader, presence counts) and of the length rule of utf8-string-type A-U2-5"
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): application of utf8-u3 A3 (Oversized per reader, presence counts) and of the length rule of utf8-string-type A-U2-5; review r1 F3 (2026-12-05): restricted to the readers that convert the value; the other readers' exceptions are llr_17_env.40 to .42"
   37:
     text: |-
       When the framework builds an install path from `HOME` or `XDG_*` on a POSIX system, it shall use the exact received octets of the variable it selects, and treat an empty variable as unset.
@@ -842,3 +842,48 @@ description:
       status: implemented
       origin: synthesized
       decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): existing precedence of the command line over the environment, raw value by provenance (utf8-u3 A1 2026-12-04)"
+  40:
+    text: |-
+      When an environment-variable value is longer than the framework's ingress length limit, the framework shall, for each reader that binds only the presence of the variable, bind that presence as its presence meaning, without converting the value and without a usage diagnostic.
+    parent_req:
+      - hlr_6_cli_env_config.6
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Env_Decisions
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): review r1 F3 (2026-12-05): exception to llr_17_env.36 for the presence-only readers (Binding, Presence_Only = True; Boolean presence variables), as the code binds them"
+  41:
+    text: |-
+      When an environment-variable value is longer than the framework's ingress length limit, the framework shall, for each completion reader (the completion cursor and the completion shell name), treat the variable as absent, without a usage diagnostic: the cursor keeps its default and no shell name is selected.
+    parent_req:
+      - hlr_6_cli_env_config.6
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Env_Decisions
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): review r1 F3 (2026-12-05): exception to llr_17_env.36 for the completion readers (Cursor_From_Env, Shell_Name_From_Env), which fall back silently as for an absent variable"
+  42:
+    text: |-
+      When an environment-variable value that selects the message locale is longer than the framework's ingress length limit, the framework shall skip that value without a usage diagnostic, as if it were empty, and take the next candidate of the locale chain.
+    parent_req:
+      - hlr_6_cli_env_config.6
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.I18n
+      - Aclida.CLI.Env_Text
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "utf8-u3 O-U3-11 (2026-12-05, sub-lot E): review r1 F3 (2026-12-05): exception to llr_17_env.36 for the locale chain LC_ALL, LC_MESSAGES, LANG (Env_Text.First_Non_Empty, called by Aclida.CLI.I18n), which skips an oversized candidate silently"
