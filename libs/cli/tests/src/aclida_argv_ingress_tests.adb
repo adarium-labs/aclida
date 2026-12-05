@@ -375,6 +375,54 @@ package body Aclida_Argv_Ingress_Tests is
       Assert (Counts.Get_Raw_Value (Handle) = "001", "the raw value keeps the spelling 001");
    end Test_Typed_Spelling_From_Argv;
 
+   --  A multi-octet delimiter (U+00E9, C3 A9) splits by code point: the spans of the fields are scalar
+   --  positions, so the octets of each field are the ones its own range spans, edge fields included.
+   procedure Test_Multibyte_Delimiter_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (multi-octet delimiter: fields keep their own octets)
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Handle   : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Option
+          (Long_Name   => To_String_Type ("list"),
+           Arity_In    => Args.One_Plus,
+           Delimiters  => Args.Delimiters (To_String_Type (E_ACUTE)),
+           Occurrences => Args.Repeatable);
+      Argv     : Native.Vector;
+   begin
+      Root.Add_Option (App, Handle);
+      Native.Append (Argv, "--list=" & C3_28 & E_ACUTE & "b");
+      Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
+      Assert (Occ.String_Args.Value_Count (Handle) = 2, "two fields");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 1) = C3_28, "field 1 raw: C3 28");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 2) = "b", "field 2 raw");
+   end Test_Multibyte_Delimiter_Keeps_Octets;
+
+   --  Edge fields around a multi-octet delimiter are empty: their raw values are empty.
+   procedure Test_Multibyte_Delimiter_Edge_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_8_parse_backlog.2 (multi-octet delimiter: empty edge fields keep empty raw)
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Handle   : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Option
+          (Long_Name   => To_String_Type ("list"),
+           Arity_In    => Args.One_Plus,
+           Delimiters  => Args.Delimiters (To_String_Type (E_ACUTE)),
+           Occurrences => Args.Repeatable);
+      Argv     : Native.Vector;
+   begin
+      Root.Add_Option (App, Handle);
+      Native.Append (Argv, "--list=" & E_ACUTE & "b" & E_ACUTE);
+      Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
+      Assert (Occ.String_Args.Value_Count (Handle) = 3, "three fields");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 1) = "", "initial empty field raw is empty");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 2) = "b", "middle field raw");
+      Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 3) = "", "final empty field raw is empty");
+   end Test_Multibyte_Delimiter_Edge_Empty;
+
    --  The explicit overload without sinks takes native octets as the one with sinks does:
    --  the text is the substitution, the raw value the octets received.
    procedure Test_Plain_Overload_Keeps_Raw (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -495,6 +543,12 @@ package body Aclida_Argv_Ingress_Tests is
         (T, (Test_Delimited_Last_Field_Edge'Access, AUnit.Format ("a split last field with U+FFFD at its edge")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Typed_Spelling_From_Argv'Access, AUnit.Format ("a typed value from argv keeps its spelling 001")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Multibyte_Delimiter_Keeps_Octets'Access, AUnit.Format ("a multi-octet delimiter keeps the octets")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Multibyte_Delimiter_Edge_Empty'Access,
+          AUnit.Format ("a multi-octet delimiter's empty edges are empty")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
