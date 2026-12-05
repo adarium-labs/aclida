@@ -379,3 +379,11 @@
   comparés par prove_findings.sh:87-104 → hors périmètre. **Localisation `-=` close.**
 - A11 = A (questions.md) → Opus d54ebdcc E r5 en cours ; puis Terra r6 neuf ; puis A10.
   ⚠ lexer : 31 findings en prove-unit vs 28 entrées baseline — à trancher par prove-diff CRATE=cli au gate G (modes différents possibles).
+- E r5 Opus d54ebdcc : a5528f39 (A11 : 2 HLR, re-parentage, scission .42→.42/.45) + e9e79955 (O-U3-15 : .41
+  reformulée sans « absent », comportement inchangé). Gate : validate-reqs/trace-check/build/test 0 (cli 3085) ;
+  pre-review 2 = MASKING connu seul.
+- **E r6 Terra fb587bd9 : DO NOT SHIP** (refus Opus 1/2 ; E total 5). P1 : llr_17_env.35 (:769) impose le texte
+  Algorithm R sans borne → contredit hlr_6.7. Correctif : borner .35 « at most the ingress limit in octets » + A11, sans
+  re-parenter. À confier à Opus d54ebdcc APRÈS A10 (un seul écrivain), puis Terra r7 neuf.
+- O-U3-15 : reformulation .41 acceptée (orchestrateur).
+- En vol : codeur A10 Haiku 891b272b (seul écrivain) ; runner lexer base-vs-HEAD 8e98a5f8 (worktree jetable).
