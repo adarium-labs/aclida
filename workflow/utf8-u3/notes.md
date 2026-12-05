@@ -120,3 +120,8 @@
   par le même relecteur → SHIPS. Refus C = 0. Agents C archivés.
 - C2 découpé (planification orchestrateur) : C2a = Native_Vectors privé SPARK (A2) + `Get_Raw_Values` (argument simple
   + génériques) ; C2b = Extended_Option.Values éléments privés (A4) + getters + Option_Result (provenance).
+- C2a (Haiku 4f7b3912) : d47ddead (Native_Vectors privé SPARK sur SPARK.Containers.Formal.Unbounded_Vectors,
+  `Empty_Vector` fonction, `MAXIMUM_LENGTH = Positive'Last`, Pre Append), 43b77f50 (`Get_Raw_Values` argument simple
+  sans Post de longueur — pas de compte public — + 6 génériques Post longueur/éléments). cli 3066 tests. O-U3-8 :
+  écarts acceptés sauf Post d'Append sans préservation → renvoyé (quantificateur borné par Length'Old). À lister au
+  rapport : diff public complet de Native_Vectors (A2) et Get_Raw_Values.
