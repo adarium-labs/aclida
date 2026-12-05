@@ -373,3 +373,9 @@
 - Localisation `-=` 465ffb2a : **SHIPS r1** (Terra b3ee4a92, 0 finding ; Serena non exposé côté Codex).
 - En vol : runner Haiku 3bdd5357 (gmake test + prove lexer + statut « unused assignment » lexer:267/:469, absents de
   tools/proof_baseline/cli.txt) ; E r5 Opus 5.5 d54ebdcc (re-parentage .41–.44 vers HLR A3, scission .42).
+- Runner 3bdd5357 (HEAD a8982c0d) : gmake test RC 0 (cli 3085, docgen 312, style 183, reflow 87, common 144,
+  terminal 37 ; 0 échec) ; prove-unit lexer RC 0, 31 checks non prouvés (comparaison baseline au gate G via
+  prove-diff). « unused assignment » 267/469 : antérieurs à la base (blame 8ee452bde, 62738207f), warnings jamais
+  comparés par prove_findings.sh:87-104 → hors périmètre. **Localisation `-=` close.**
+- A11 = A (questions.md) → Opus d54ebdcc E r5 en cours ; puis Terra r6 neuf ; puis A10.
+  ⚠ lexer : 31 findings en prove-unit vs 28 entrées baseline — à trancher par prove-diff CRATE=cli au gate G (modes différents possibles).
