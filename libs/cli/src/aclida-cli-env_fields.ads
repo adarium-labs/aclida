@@ -27,7 +27,7 @@
 
 pragma SPARK_Mode (On);
 
-package Aclida.CLI.Env_Fields
+private package Aclida.CLI.Env_Fields
   with Always_Terminates
 is
 
