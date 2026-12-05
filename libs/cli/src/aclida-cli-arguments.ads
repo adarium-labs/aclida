@@ -1382,8 +1382,10 @@ package Aclida.CLI.Arguments is
    --  @relation(FUNC-HCAA-002)
    function Get_Values (Argument_Instance : Argument_Access) return String_Type_Vectors.Vector;
 
-   --  Returns the raw value of the first value: the raw octets the ingress received for it (ADR-0045 section 4);
-   --  the UTF-8 of the default text when the argument takes its declared default; empty when it has no value.
+   --  Returns the raw value of the first value, the value Get_Value returns (same selection rule: the first stored
+   --  value, else the declared default when the argument takes it). For a value received from the ingress, the raw
+   --  value is the octets received (ADR-0045 section 4). For a value that is not from the ingress (a default, a
+   --  provider value), it is the UTF-8 of the text Get_Value renders, byte for byte. Empty when there is no value.
    --  A typed handle (integers, enumerations, ...) returns the same raw value as its own Get_Raw_Value.
    --
    --  @param Argument_Instance Captured Argument_Access handle

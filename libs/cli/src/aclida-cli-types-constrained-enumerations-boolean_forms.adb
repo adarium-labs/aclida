@@ -273,7 +273,7 @@ is
       end if;
       --  The value's text is the canonical form of the parsed value; its raw copy is that text.
       declare
-         Text : constant String_Type := To_String_Type (T'Image (Parsed));
+         Text : constant String_Type := Image (Parsed);
       begin
          Aclida.CLI.Arguments.Add_Value_From_Ingress
            (Aclida.CLI.Arguments.Argument (Arg), Text, To_UTF_8 (Text), Outcome);
@@ -358,7 +358,7 @@ is
          return;
       end if;
       declare
-         Text : constant String_Type := To_String_Type (T'Image (Parsed));
+         Text : constant String_Type := Image (Parsed);
       begin
          Aclida.CLI.Arguments.Add_Value_From_Ingress
            (Aclida.CLI.Arguments.Argument (Arg), Text, To_UTF_8 (Text), Outcome);

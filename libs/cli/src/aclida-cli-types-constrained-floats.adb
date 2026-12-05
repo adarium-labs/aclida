@@ -816,7 +816,7 @@ is
          end if;
          if Raw'Length = 0 then
             declare
-               Image_Text : constant String_Type := Numeric.Image (T (Float_Value));
+               Image_Text : constant String_Type := Display_Image (T (Float_Value));
             begin
                Store_Typed (Arg, T (Float_Value), Image_Text, To_UTF_8 (Image_Text), Outcome);
             end;
@@ -933,7 +933,7 @@ is
          end if;
          if Raw'Length = 0 then
             declare
-               Image_Text : constant String_Type := Numeric.Image (T (Float_Value));
+               Image_Text : constant String_Type := Display_Image (T (Float_Value));
             begin
                Store_Typed (Arg, T (Float_Value), Image_Text, To_UTF_8 (Image_Text), Outcome);
             end;
@@ -1288,7 +1288,7 @@ is
          end if;
          if Raw'Length = 0 then
             declare
-               Image_Text : constant String_Type := Numeric.Image (T (Float_Value));
+               Image_Text : constant String_Type := Display_Image (T (Float_Value));
             begin
                Store_Typed (Arg, T (Float_Value), Image_Text, To_UTF_8 (Image_Text), Outcome);
             end;
@@ -1624,7 +1624,12 @@ is
       if Index <= Natural (Raw_Strings.Length (Raws)) and then Raw_Strings.Element (Raws, Index)'Length > 0 then
          return Aclida.CLI.Stored_String_Vectors.Rebase (Raw_Strings.Element (Raws, Index));
       end if;
-      return Aclida.CLI.Stored_String_Vectors.Rebase (To_UTF_8 (Image (Get_Value_At (Arg, Index))));
+      --  Not stored: the value is a default, whose raw value is the text its Get_Default_Value renders.
+      if Index <= Aclida.CLI.Arguments.Default_Count (Arg) then
+         return
+           Aclida.CLI.Stored_String_Vectors.Rebase (To_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value (Arg, Index)));
+      end if;
+      return "";
    end Get_Raw_Value_At;
 
    function Get_Raw_Value (Arg : Argument_Access) return String is
