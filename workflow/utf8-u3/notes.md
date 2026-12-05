@@ -173,3 +173,21 @@
   bug code réfuté : Split_Delimited en points de code) → r2 Terra 03ac84a4 **SHIPS**. Refus D = 1. Codeur archivé.
 - Suite : E (exigences, part A–D) lancé pendant l'attente de A6 ; C2b après A6 (codeur neuf), puis complément E pour
   C2b, puis G.
+- **O-U3-10 révisé (parent, 2026-12-05)** : la garde de `Native_Value` (`root_command.adb:170-177`) N'EST PAS une
+  décision orchestrateur (règle « SPARK way : pas de code défensif », disposition d'inatteignable = humain). Si la
+  couverture de clôture la signale : aucune exemption ; question humaine à 2 options chiffrées (a) retrait de la garde
+  avec argument d'inatteignabilité, (b) exemption justifiée. Si un test peut l'atteindre = défaut à corriger. Le packet
+  C2b demande d'essayer de l'atteindre. Partie conservée d'O-U3-10 : valeur implicite → brut = texte (O-U3-5).
+- **A6 (humain, 2026-12-05, point 2 de Q-U3-6 bis) = P** : paramètre `Raw : String` sur `Record_Occurrence` et
+  `Make_Occurrence` ; `Add_Value (Opt, Value)` inchangé (brut = octets du texte) ; pas de surcharge publique. À tracer
+  (meta.decision) et au rapport final (contrat public).
+- Point 1 de Q-U3-6 bis (élément de `Values`) : non tranché. Essai orchestrateur /tmp/u3-nested : paquet IMBRIQUÉ
+  `Option_Values` (type privé + Make/Text/Raw) dans la partie visible, instance Formal.Vectors après lui → gprbuild
+  RC 0, gnatprove check RC 0 (seul avertissement Global de `Equal` → `Global => null`), silver level 1 : 145 checks
+  prouvés. Recommandation orchestrateur : imbriqué (A4 à la lettre, pas d'unité nouvelle). Réponse attendue = A7.
+- E codeur 2705a8ef : 8d5e0b5f f899b05c f1b3a940 175231a5 + (O-U3-11) 3880af4e c3e7dd0f 475d253f 9bf1a9cf ; gate
+  vert rapporté (validate-reqs, trace-check, test 3073, pre-review). **O-U3-11** : Q-U3-E1 → (a) `llr_8_parse.61`,
+  `llr_17_env.36` ; Q-U3-E2 → LLR `llr_8_parse.62`, `llr_17_env.37`–`.39` ; TAG-GAP gardés : Native_Vectors API,
+  instantané seam, seam hors argv, + aide/version avec env trop long et limite de message de conversion (8 lignes).
+  Waiver 3.5 supprimé (redondant) → signoff `waiver:3.5` orphelin (humain, rapport final). Plan : `llr_17_env_backlog
+  .3–.5` n'existent pas.

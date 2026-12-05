@@ -567,3 +567,18 @@ tests portent `--@covers none: TAG-GAP …` (aucune citation de faux positif).
 
 **Effet sans réponse.** Validation et trace-check passent avec ces clauses en TAG-GAP ; la traçabilité de hlr_6.6 se
 limite à llr_17_env.35 (POSIX).
+
+O-U3-11 — 2026-12-05 — orchestrateur, réponse à Q-U3-E1 et Q-U3-E2 (application de décisions déjà prises) : E1 → (a)
+`llr_8_parse.61`, `llr_17_env.36` ; E2 → (a) pour les groupes 2, 3, 4 (`llr_8_parse.62`, `llr_17_env.37`–`.39`),
+TAG-GAP pour 1, 5, 6. Commits 3880af4e, c3e7dd0f, 475d253f, 9bf1a9cf.
+
+A6 — 2026-12-05 — humain (relayé par le parent 49ac91b2), point 2 de Q-U3-6 bis : **P**. Paramètre `Raw : String`
+ajouté à `Context.Record_Occurrence` et `Command.Options.Make_Occurrence` ; `Add_Value (Opt, Value)` inchangé (brut =
+octets du texte) ; pas de surcharge publique `Add_Value`. Changement de contrat public à lister au rapport final.
+
+Point 1 de Q-U3-6 bis — 2026-12-05 — non tranché ; variante demandée par l'humain vérifiée par l'orchestrateur : paquet
+IMBRIQUÉ `Option_Values` (type privé `Stored_Value`, `Make`/`Text`/`Raw`) dans la partie visible de
+`Command.Options`, instance `SPARK.Containers.Formal.Vectors` déclarée après lui → légal (GNAT 16.1 gprbuild RC 0),
+SPARK (gnatprove check RC 0 ; silver level 1 : 145 checks prouvés). Différence avec le frère : nom
+`Command.Options.Option_Values.Stored_Value`, pas d'unité nouvelle, corps dans `command-options.adb`. Recommandation
+orchestrateur : imbriqué. Réponse attendue = A7.
