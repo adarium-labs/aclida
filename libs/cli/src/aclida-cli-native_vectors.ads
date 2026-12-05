@@ -18,11 +18,68 @@
 --  value is given by Get_Raw_Value (Aclida.CLI.Types.Constrained.Strings)
 --  (rule: ADR-0045 section 4).
 --
+--  The vector is private (ADR-0045 section 4, decision A2): it is backed by a
+--  SPARKlib formal vector, so only the operations below are visible. An
+--  element comes back with lower bound 1.
+--
 --  External Effects: None
 --  Thread Safety: As Ada.Containers.Indefinite_Vectors
---  SPARK Status: Not applicable (SPARK_Mode => Off)
+--  SPARK Status: SPARK_Mode => On (proved, no unproved check)
 
-with Ada.Containers.Indefinite_Vectors;
+with Ada.Containers;
 
-package Aclida.CLI.Native_Vectors is new
-  Ada.Containers.Indefinite_Vectors (Index_Type => Positive, Element_Type => String);
+private with SPARK.Containers.Formal.Unbounded_Vectors;
+
+package Aclida.CLI.Native_Vectors
+  with SPARK_Mode
+is
+
+   use type Ada.Containers.Count_Type;
+
+   --  The arguments, in order, as octets.
+   type Vector is private with Default_Initial_Condition => Length (Vector) = 0;
+
+   --  The number of arguments a vector holds at most.
+   MAXIMUM_LENGTH : constant Ada.Containers.Count_Type := Ada.Containers.Count_Type (Positive'Last);
+
+   --  An empty vector.
+   function Empty_Vector return Vector
+   with Global => null, Post => Length (Empty_Vector'Result) = 0;
+
+   --  The number of arguments.
+   function Length (Container : Vector) return Ada.Containers.Count_Type
+   with Global => null;
+
+   --  The octets of the argument at Index, with lower bound 1.
+   function Element (Container : Vector; Index : Positive) return String
+   with Global => null, Pre => Index <= Natural (Length (Container)), Post => Element'Result'First = 1;
+
+   --  Appends Item after the last argument. The vector must not be full.
+   procedure Append (Container : in out Vector; Item : String)
+   with
+     Global => null,
+     Pre    => Length (Container) < MAXIMUM_LENGTH,
+     Post   =>
+       Length (Container) = Length (Container'Old) + 1
+       and then Element (Container, Positive (Length (Container))) = Item;
+
+private
+
+   package Octets is new SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String);
+
+   type Vector is record
+      Items : Octets.Vector;
+   end record;
+
+   function Length (Container : Vector) return Ada.Containers.Count_Type
+   is (Octets.Length (Container.Items));
+
+   --  Item with lower bound 1 (the octets of an argument, whatever their bounds).
+   function Rebase (Item : String) return String
+   with Global => null, Post => Rebase'Result'First = 1 and then Rebase'Result = Item;
+
+   --  An expression function, so that proof sees the stored octets of Append.
+   function Element (Container : Vector; Index : Positive) return String
+   is (Rebase (Octets.Element (Container.Items, Index)));
+
+end Aclida.CLI.Native_Vectors;
