@@ -477,6 +477,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Raw_Values_By_Kind (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Received_Octets_Use_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Reset_Clears_Raw_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Raw_Test_Case) return AUnit.Message_String is
@@ -497,7 +498,11 @@ package body Aclida_Types_Constrained_Floats_Tests is
          (Test_Empty_Received_Octets_Use_Text'Access,
           AUnit.Format ("Raw value without received octets is the text or the rendered default")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Reset_Clears_Raw_Values'Access, AUnit.Format ("Reset clears the raw values")));
+        (T,
+          (Test_Empty_Raw_Is_Not_Absence'Access,
+           AUnit.Format ("An empty received raw value is kept, not replaced by the default text")));
+      AUnit.Test_Cases.Add_Routine
+         (T, (Test_Reset_Clears_Raw_Values'Access, AUnit.Format ("Reset clears the raw values")));
    end Register_Tests;
 
    --  The received octets are kept as the raw value of each kind; an argument of another kind has none
@@ -568,6 +573,26 @@ package body Aclida_Types_Constrained_Floats_Tests is
         (Natural (Aclida.CLI.Native_Vectors.Length (Prob_Args.Get_Raw_Values (Env))) = 0,
          "A reset environment variable must hold no raw value");
    end Test_Reset_Clears_Raw_Values;
+
+   --  A stored raw value that is empty is a received value: the default does not replace it (llr_8_parse.60).
+   procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.60
+      pragma Unreferenced (T);
+      Opt     : constant Pct_Args.Argument_Access :=
+        Pct_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Percentage'(50.0));
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("12.5"), "", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
+      Assert (Pct_Args.Get_Value (Opt) = Percentage'(12.5), "The option must store 12.5");
+      Assert (Pct_Args.Get_Raw_Value (Opt) = "", "An empty received raw value must not become the default text");
+      declare
+         Raws : constant Aclida.CLI.Native_Vectors.Vector := Pct_Args.Get_Raw_Values (Opt);
+      begin
+         Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 1, "Get_Raw_Values must hold one raw value");
+         Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "", "Get_Raw_Values must hold an empty raw value");
+      end;
+   end Test_Empty_Raw_Is_Not_Absence;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

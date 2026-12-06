@@ -922,6 +922,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Raw_Values_By_Kind (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Raw_Value_Defaults_To_Rendered_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Ingress_Rejects_Unknown_Literal (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Raw_Test_Case) return AUnit.Message_String is
@@ -945,6 +946,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
         (T,
          (Test_Ingress_Rejects_Unknown_Literal'Access,
           AUnit.Format ("Ingress rejects an unknown literal without storing it")));
+      AUnit.Test_Cases.Add_Routine
+         (T,
+          (Test_Empty_Raw_Is_Not_Absence'Access,
+           AUnit.Format ("An empty received raw value is kept, not replaced by the default text")));
    end Register_Tests;
 
    --  The raw octets of an option and of an environment variable are the received text, and an argument of
@@ -995,6 +1000,25 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Assert (Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome), "An unknown literal must fail the ingress");
       Assert (Log_Args.Value_Count (Arg) = 0, "A rejected literal must store no value");
    end Test_Ingress_Rejects_Unknown_Literal;
+
+   --  A stored raw value that is empty is a received value: the default does not replace it (llr_8_parse.60).
+   procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.60
+      pragma Unreferenced (T);
+      Opt     : constant Log_Args.Argument_Access :=
+        Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Default => Info);
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("error"), "", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
+      Assert (Log_Args.Get_Raw_Value (Opt) = "", "An empty received raw value must not become the default text");
+      declare
+         Raws : constant Aclida.CLI.Native_Vectors.Vector := Log_Args.Get_Raw_Values (Opt);
+      begin
+         Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 1, "Get_Raw_Values must hold one raw value");
+         Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "", "Get_Raw_Values must hold an empty raw value");
+      end;
+   end Test_Empty_Raw_Is_Not_Absence;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

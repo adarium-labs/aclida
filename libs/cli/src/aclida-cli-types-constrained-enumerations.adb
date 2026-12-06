@@ -1958,7 +1958,7 @@ is
    function Get_Raw_Value_At (Arg : Argument_Access; Index : Positive) return String is
       Raws : constant Raw_Strings.Vector := Raws_Of (Arg);
    begin
-      if Index <= Natural (Raw_Strings.Length (Raws)) and then Raw_Strings.Element (Raws, Index)'Length > 0 then
+      if Index <= Natural (Raw_Strings.Length (Raws)) then
          return Aclida.CLI.Stored_String_Vectors.Rebase (Raw_Strings.Element (Raws, Index));
       end if;
       --  Not stored: the value is a default, whose raw value is the text its Get_Default_Value renders.

@@ -9,6 +9,7 @@ with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
+with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Callback_Outcome;
@@ -682,6 +683,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    procedure Test_Raw_Value_Of_Environment_And_Other_Kind (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Raw_Value_Of_Default_Is_Rendered_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Raw_Test_Case) return AUnit.Message_String is
@@ -701,6 +703,10 @@ package body Aclida_Types_Constrained_Integers_Tests is
         (T,
          (Test_Raw_Value_Of_Default_Is_Rendered_Text'Access,
           AUnit.Format ("Raw value of a default is its rendered text")));
+      AUnit.Test_Cases.Add_Routine
+         (T,
+          (Test_Empty_Raw_Is_Not_Absence'Access,
+           AUnit.Format ("An empty received raw value is kept, not replaced by the default text")));
    end Register_Tests;
 
    --  The received octets of an environment variable are its raw value; an argument of another kind has none
@@ -729,6 +735,26 @@ package body Aclida_Types_Constrained_Integers_Tests is
         (Port_Args.Get_Raw_Value (Dflt) = As_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value_As_String (Dflt)),
          "The raw value of a default must be its rendered text");
    end Test_Raw_Value_Of_Default_Is_Rendered_Text;
+
+   --  A stored raw value that is empty is a received value: the default does not replace it (llr_8_parse.60).
+   procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.60
+      pragma Unreferenced (T);
+      Opt     : constant Aclida.CLI.Arguments.Argument_Access :=
+        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("9000"), "", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
+      Assert (Port_Args.Get_Value (Opt) = 9000, "the option must store 9000");
+      Assert (Port_Args.Get_Raw_Value (Opt) = "", "An empty received raw value must not become the default text");
+      declare
+         Raws : constant Aclida.CLI.Native_Vectors.Vector := Port_Args.Get_Raw_Values (Opt);
+      begin
+         Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 1, "Get_Raw_Values must hold one raw value");
+         Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "", "Get_Raw_Values must hold an empty raw value");
+      end;
+   end Test_Empty_Raw_Is_Not_Absence;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
