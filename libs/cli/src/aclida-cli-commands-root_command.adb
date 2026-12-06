@@ -48,6 +48,7 @@ with Aclida.CLI.Ingress_Rejection;
 with Aclida.CLI.Text_Seam;
 with Aclida.OS_Ingress;
 with Aclida.OS_Ingress_Decoding;
+with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Completion.Shells.Builtins;
@@ -152,23 +153,47 @@ package body Aclida.CLI.Commands.Root_Command is
    --  included), keeps the octets received. Without an origin, the raw value is the text's own
    --  octets.
    --
-   --  That the token's text is the slice [Before, Through) of the element's decoded text is an
-   --  invariant of the lexer (Assign_Locations): TESTED, not proved (decision A12). It is what makes
-   --  Raw_Slice's precondition hold (Before <= Through <= Scalar_Count (Element); the element is at
-   --  most the ingress limit, below MAX_INPUT_LENGTH). Tests: Aclida_Argv_Ingress_Tests
-   --  Test_Short_Equals_Prefix_Locates_Value, Test_Short_Equals_Prefix_Multi_Scalar_Value,
-   --  Test_Non_ASCII_Prefix, Test_Delimited_Each_Field, Test_Delimited_Last_Field_Edge,
-   --  Test_Multibyte_Delimiter_Edge_Empty, Test_E2_82, Test_E0_80_80; Aclida.OS_Ingress_Tests
-   --  (Raw_Slice).
-   function Native_Value (Native_Argv : Native_Vectors.Vector; Value : String_Type; Origin : Value_Origin) return String
+   --  Text is the decoded text of the value (the caller's To_UTF_8 of it), returned as is when
+   --  there is no origin or the value is empty.
+   --
+   --  The lexer link is a precondition, not a proof (decision A12): the value's text is the slice
+   --  [Before, Through) of its element's decoded text, an invariant of the lexer (Assign_Locations),
+   --  TESTED, not proved. It makes Raw_Slice's precondition hold for every origin of an argv
+   --  element: Before <= Through <= Scalar_Count (Element), and the element is at most the ingress
+   --  limit MAX_INPUT_LENGTH. The caller establishes it; the lexer tests pin it. Tests:
+   --  Aclida_Argv_Ingress_Tests Test_Short_Equals_Prefix_Locates_Value,
+   --  Test_Short_Equals_Prefix_Multi_Scalar_Value, Test_Non_ASCII_Prefix, Test_Delimited_Each_Field,
+   --  Test_Delimited_Last_Field_Edge, Test_Multibyte_Delimiter_Edge_Empty, Test_E2_82,
+   --  Test_E0_80_80; Aclida.OS_Ingress_Tests (Raw_Slice).
+   function Native_Value (Native_Argv : Native_Vectors.Vector; Text : String; Origin : Value_Origin) return String
+   with
+     SPARK_Mode => On,
+     Global     => null,
+     Pre        =>
+       Text'First = 1
+       and then (for all I in 1 .. Natural (Native_Vectors.Length (Native_Argv)) =>
+                   Native_Vectors.Element (Native_Argv, Positive (I))'Length
+                   <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
+       and then (if Origin.Arg in 1 .. Natural (Native_Vectors.Length (Native_Argv))
+                 then
+                   (if Origin.To_End
+                    then
+                      Origin.Before
+                      <= Aclida.OS_Ingress_Decoding.Scalar_Count
+                           (Native_Vectors.Element (Native_Argv, Positive (Origin.Arg)))
+                    else
+                      Origin.Before <= Origin.Through
+                      and then Origin.Through
+                               <= Aclida.OS_Ingress_Decoding.Scalar_Count
+                                    (Native_Vectors.Element (Native_Argv, Positive (Origin.Arg))))),
+     Post       => Native_Value'Result'First = 1
    is
-      Text : constant String := To_UTF_8 (Value);
    begin
       if Origin.Arg not in 1 .. Natural (Native_Vectors.Length (Native_Argv)) or else Text'Length = 0 then
          return Text;
       end if;
       declare
-         Element : constant String := Native_Vectors.Element (Native_Argv, Origin.Arg);
+         Element : constant String := Native_Vectors.Element (Native_Argv, Positive (Origin.Arg));
          Through : constant Natural :=
            (if Origin.To_End then Aclida.OS_Ingress_Decoding.Scalar_Count (Element) else Origin.Through);
       begin
@@ -5425,7 +5450,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Args.Add_Value_From_Ingress
                                    (Reg_Arg.all,
                                     Positional_Value,
-                                    Native_Value (Native_Argv, Positional_Value, Token_Origin (Value_Loc)),
+                                    Native_Value (Native_Argv, To_UTF_8 (Positional_Value), Token_Origin (Value_Loc)),
                                     Outcome);
                                  if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                                     --  A conversion error, on the value token
@@ -5551,7 +5576,7 @@ package body Aclida.CLI.Commands.Root_Command is
          is
             Reg_Arg    : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
             --  The octets the value was received as (ADR-0045 section 4), by provenance
-            Raw_Octets : constant String := Native_Value (Native_Argv, Value, Origin);
+            Raw_Octets : constant String := Native_Value (Native_Argv, To_UTF_8 (Value), Origin);
          begin
             --  Open_Entry is the entry of the open occurrence (precondition).
             Occurrence_Log.Entries (Open_Entry).Value_Count := Occurrence_Log.Entries (Open_Entry).Value_Count + 1;
