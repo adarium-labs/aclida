@@ -669,6 +669,71 @@ package body Aclida_Types_Constrained_Integers_Tests is
    ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
+   ---------------------------------------------------------------------------
+   --  Test Case: Raw Values of Environment Variables, Other Kinds and Defaults
+   ---------------------------------------------------------------------------
+   type Raw_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Raw_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Raw_Test_Case);
+
+   procedure Test_Raw_Value_Of_Environment_And_Other_Kind (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Value_Of_Default_Is_Rendered_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Raw_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Integer Raw Values of Environment, Other Kinds and Defaults");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Raw_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Raw_Value_Of_Environment_And_Other_Kind'Access,
+          AUnit.Format ("Raw value of an environment variable is its received octets; other kinds have none")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Raw_Value_Of_Default_Is_Rendered_Text'Access,
+          AUnit.Format ("Raw value of a default is its rendered text")));
+   end Register_Tests;
+
+   --  The received octets of an environment variable are its raw value; an argument of another kind has none
+   --  (llr_17_env.35, llr_8_parse.58).
+   procedure Test_Raw_Value_Of_Environment_And_Other_Kind (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.35 llr_8_parse.58
+      pragma Unreferenced (T);
+      Env     : constant Port_Args.Argument_Access :=
+        Port_Args.Create_Environment_Variable (Name => To_String_Type ("PORT"));
+      Plain   : constant Aclida.CLI.Arguments.Argument_Access := new Aclida.CLI.Arguments.Argument;
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("8080"), "08080", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
+      Assert (Port_Args.Get_Value (Env) = Port_Number'(8080), "The environment must store 8080");
+      Assert (Port_Args.Get_Raw_Value (Env) = "08080", "The environment raw value must keep the received text");
+
+      Aclida_Value_Support.Add_Accepted (Plain.all, To_String_Type ("1"));
+      Assert (Port_Args.Get_Raw_Value (Plain) = "", "An argument of another kind has no raw octets");
+   end Test_Raw_Value_Of_Environment_And_Other_Kind;
+
+   --  A default has no received octets: its raw value is the text its default renders (llr_8_parse.60).
+   procedure Test_Raw_Value_Of_Default_Is_Rendered_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.60
+      pragma Unreferenced (T);
+      Dflt : constant Port_Args.Argument_Access :=
+        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
+   begin
+      Assert
+        (Port_Args.Get_Raw_Value (Dflt) = As_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value_As_String (Dflt)),
+         "The raw value of a default must be its rendered text");
+   end Test_Raw_Value_Of_Default_Is_Rendered_Text;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
@@ -676,6 +741,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Validator_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Signed_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Argument_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Raw_Test_Case));
       return Result;
    end Suite;
 

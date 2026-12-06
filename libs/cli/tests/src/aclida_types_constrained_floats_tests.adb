@@ -8,6 +8,7 @@
 with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
+with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Arguments;
@@ -462,12 +463,129 @@ package body Aclida_Types_Constrained_Floats_Tests is
    ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
+   ---------------------------------------------------------------------------
+   --  Test Case: Raw Values by Kind, Empty Received Octets and Reset
+   ---------------------------------------------------------------------------
+   type Raw_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Raw_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Raw_Test_Case);
+
+   procedure Test_Raw_Values_By_Kind (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Empty_Received_Octets_Use_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Reset_Clears_Raw_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Raw_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Float Raw Values, Empty Octets and Reset");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Raw_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Raw_Values_By_Kind'Access,
+          AUnit.Format ("Raw values of an argument, an option and an environment variable")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Empty_Received_Octets_Use_Text'Access,
+          AUnit.Format ("Raw value without received octets is the text or the rendered default")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Reset_Clears_Raw_Values'Access, AUnit.Format ("Reset clears the raw values")));
+   end Register_Tests;
+
+   --  The received octets are kept as the raw value of each kind; an argument of another kind has none
+   --  (llr_8_parse.58, llr_17_env.35).
+   procedure Test_Raw_Values_By_Kind (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.58 llr_17_env.35
+      pragma Unreferenced (T);
+      Arg     : constant Pct_Args.Argument_Access := Pct_Args.Create_Argument (Name => To_String_Type ("pct"));
+      Opt     : constant Prob_Args.Argument_Access := Prob_Args.Create_Option (Long_Name => To_String_Type ("prob"));
+      Env     : constant Temp_Args.Argument_Access :=
+        Temp_Args.Create_Environment_Variable (Name => To_String_Type ("TEMP"));
+      Plain   : constant Aclida.CLI.Arguments.Argument_Access := new Aclida.CLI.Arguments.Argument;
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("12.5"), "12.50", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
+      Assert (Pct_Args.Get_Value (Arg) = Percentage'(12.5), "The argument must store 12.5");
+      Assert (Pct_Args.Get_Raw_Value (Arg) = "12.50", "The argument raw value must keep the received octets");
+
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("0.5"), "0.500", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
+      Assert (Prob_Args.Get_Value (Opt) = Probability'(0.5), "The option must store 0.5");
+      Assert (Prob_Args.Get_Raw_Value (Opt) = "0.500", "The option raw value must keep the received octets");
+
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("21.5"), "21.500", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
+      Assert (Temp_Args.Get_Value (Env) = Temperature'(21.5), "The environment must store 21.5");
+      Assert (Temp_Args.Get_Raw_Value (Env) = "21.500", "The environment raw value must keep the received text");
+
+      Aclida_Value_Support.Add_Accepted (Plain.all, To_String_Type ("1.5"));
+      Assert (Pct_Args.Get_Raw_Value (Plain) = "", "An argument of another kind has no raw octets");
+   end Test_Raw_Values_By_Kind;
+
+   --  Without received octets the raw value is the text of the value, or the rendered default (llr_8_parse.60).
+   procedure Test_Empty_Received_Octets_Use_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.60
+      pragma Unreferenced (T);
+      Opt     : constant Pct_Args.Argument_Access := Pct_Args.Create_Option (Long_Name => To_String_Type ("pct"));
+      Env     : constant Temp_Args.Argument_Access :=
+        Temp_Args.Create_Environment_Variable (Name => To_String_Type ("TEMP"));
+      Dflt    : constant Pct_Args.Argument_Access :=
+        Pct_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Percentage'(50.0));
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_String (Opt.all, To_String_Type ("33.25"), Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option text must be accepted");
+      Assert (Pct_Args.Get_Raw_Value (Opt) = "33.25", "The option raw value must be the text of the value");
+
+      Aclida.CLI.Arguments.Add_Value_From_String (Env.all, To_String_Type ("21.5"), Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment text must be accepted");
+      Assert (Temp_Args.Get_Raw_Value (Env) = "21.5", "The environment raw value must be the text of the value");
+
+      Assert
+        (Pct_Args.Get_Raw_Value (Dflt) = As_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value_As_String (Dflt)),
+         "The raw value of a default must be its rendered text");
+   end Test_Empty_Received_Octets_Use_Text;
+
+   --  A reset removes the values and their raw octets (llr_8_parse.62).
+   procedure Test_Reset_Clears_Raw_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.62
+      pragma Unreferenced (T);
+      Arg     : constant Pct_Args.Argument_Access := Pct_Args.Create_Argument (Name => To_String_Type ("pct"));
+      Env     : constant Prob_Args.Argument_Access :=
+        Prob_Args.Create_Environment_Variable (Name => To_String_Type ("PROB"));
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("12.5"), "12.5", Outcome);
+      Aclida.CLI.Arguments.Reset (Arg.all);
+      Assert (Pct_Args.Value_Count (Arg) = 0, "A reset argument must hold no value");
+      Assert
+        (Natural (Aclida.CLI.Native_Vectors.Length (Pct_Args.Get_Raw_Values (Arg))) = 0,
+         "A reset argument must hold no raw value");
+
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("0.5"), "0.5", Outcome);
+      Aclida.CLI.Arguments.Reset (Env.all);
+      Assert (Prob_Args.Value_Count (Env) = 0, "A reset environment variable must hold no value");
+      Assert
+        (Natural (Aclida.CLI.Native_Vectors.Length (Prob_Args.Get_Raw_Values (Env))) = 0,
+         "A reset environment variable must hold no raw value");
+   end Test_Reset_Clears_Raw_Values;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Temp_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Validator_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Percentage_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Raw_Test_Case));
       return Result;
    end Suite;
 

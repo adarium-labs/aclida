@@ -9,6 +9,7 @@ with Ada.Wide_Wide_Characters.Handling;
 with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
+with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Arguments;
@@ -907,6 +908,98 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
+   ---------------------------------------------------------------------------
+   --  Test Case: Raw Values by Kind, Defaults and Ingress Rejection
+   ---------------------------------------------------------------------------
+   type Raw_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Raw_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Raw_Test_Case);
+
+   procedure Test_Raw_Values_By_Kind (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Value_Defaults_To_Rendered_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ingress_Rejects_Unknown_Literal (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Raw_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Enumeration Raw Values, Defaults and Ingress Rejection");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Raw_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Raw_Values_By_Kind'Access,
+          AUnit.Format ("Raw values of an option, an environment variable and another kind")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Raw_Value_Defaults_To_Rendered_Text'Access,
+          AUnit.Format ("Raw value of a default is its rendered text")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Ingress_Rejects_Unknown_Literal'Access,
+          AUnit.Format ("Ingress rejects an unknown literal without storing it")));
+   end Register_Tests;
+
+   --  The raw octets of an option and of an environment variable are the received text, and an argument of
+   --  another kind has none (llr_8_parse.58, llr_17_env.35).
+   procedure Test_Raw_Values_By_Kind (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.58 llr_17_env.35
+      pragma Unreferenced (T);
+      Opt     : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("level"));
+      Env     : constant Log_Args.Argument_Access :=
+        Log_Args.Create_Environment_Variable (Name => To_String_Type ("LEVEL"));
+      Plain   : constant Aclida.CLI.Arguments.Argument_Access := new Aclida.CLI.Arguments.Argument;
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("error"), "Error", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option literal must be accepted");
+      Assert (Log_Args.Get_Value (Opt) = Log_Level'(Error), "The option must store Error");
+      Assert (Log_Args.Get_Raw_Value (Opt) = "Error", "The raw value must keep the received octets");
+      declare
+         Raws : constant Aclida.CLI.Native_Vectors.Vector := Log_Args.Get_Raw_Values (Opt);
+      begin
+         Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 1, "One raw value must be stored");
+         Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "Error", "The stored raw value must be Error");
+      end;
+
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("critical"), "critical", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment literal must be accepted");
+      Assert (Log_Args.Get_Value (Env) = Log_Level'(Critical), "The environment variable must store Critical");
+      Assert (Log_Args.Get_Raw_Value (Env) = "critical", "The environment raw value must keep the received text");
+
+      Aclida_Value_Support.Add_Accepted (Plain.all, To_String_Type ("info"));
+      Assert (Log_Args.Get_Raw_Value (Plain) = "", "An argument of another kind has no raw octets");
+   end Test_Raw_Values_By_Kind;
+
+   --  A default has no received octets: its raw value is the text its default renders (llr_8_parse.60).
+   procedure Test_Raw_Value_Defaults_To_Rendered_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.60
+      pragma Unreferenced (T);
+      Opt : constant Log_Args.Argument_Access :=
+        Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Default => Info);
+   begin
+      Assert (Log_Args.Get_Raw_Value (Opt) = "info", "The raw value of a default must be its rendered text");
+   end Test_Raw_Value_Defaults_To_Rendered_Text;
+
+   --  An unknown literal fails the ingress and stores no value (llr_11_constrained_enumerations.2).
+   procedure Test_Ingress_Rejects_Unknown_Literal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_11_constrained_enumerations.2
+      pragma Unreferenced (T);
+      Arg     : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => To_String_Type ("level"));
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("verbose"), "verbose", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome), "An unknown literal must fail the ingress");
+      Assert (Log_Args.Value_Count (Arg) = 0, "A rejected literal must store no value");
+   end Test_Ingress_Rejects_Unknown_Literal;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
@@ -914,6 +1007,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Validator_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Format_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Argument_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Raw_Test_Case));
       return Result;
    end Suite;
 
