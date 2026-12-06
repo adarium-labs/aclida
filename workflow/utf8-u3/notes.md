@@ -565,3 +565,16 @@
 - A16 : revue r1 Terra 48a0f836 SHIPS (5 P3 de conformité, aucun correctif). Compteur A16 : 0 refus.
 - Runner 2abd0d4f anystring f824ed8 : run_all_backends RC 0 (5×143/143), prove standard RC 0 (594/0 ; client 625/0).
 - origin/master anystring = d13a3ef (≠ 914f551) ; merge-tree d13a3ef+f824ed8 propre ; pas de ff → Q-U3-G1 (parent).
+- A17 exécutée : feat/octet-round-trip rebasée sur d13a3ef (c3c6a5e + c5ca8f6, range-diff `=`), runner 3f1753ab
+  backends RC 0 (5×153/153 ; +10 tests venus de d13a3ef), preuve standard RC 0 (594/0 ; client 639/0) ; push
+  branche + ff master GitHub = c5ca8f6 (runner e387727b). anystring n'a aucune CI GitHub (pas de .github/).
+- A18 exécutée (runner 8e3cb3e9) : ~/workspaces/anystring local = master c5ca8f6 (.serena/project.yml conservé par stash
+  tagué) ; tour et VPS = c5ca8f6 détaché, fetch par URL GitHub : leurs bare ~/git/anystring.git (origin) n'ont PAS
+  c5ca8f6 (seulement pin, feat/string-type-eq-equivalence) — à signaler. Symlink 2sulhz1d/anystring → workspaces/anystring
+  restauré ; 44 alire.lock → workspaces/anystring.
+- Pin : 2f95f2ab build(ci) siblings.txt 914f551 → c5ca8f6 (codeur 252e7184 ; gmake build RC 0, common RC 0, ALI
+  string_types.ads = checkout partagé, nouvelle Post présente).
+- Worktree gelé anystring-pin-d13a3ef (lot « anystring pin bump ») : partiellement obsolète, pin d13a3ef absorbé par U3
+  (c5ca8f6 ⊃ d13a3ef) ; non touché ; le parent le signale à l'humain.
+- G : main = 43c95630 = base, pas de rebase. Slug tour aclida-feat-utf8-u3-ingress-raw absent et clone partagé sans
+  .proof-cache → worktree neuf sans cache (équivaut à PROOF_CACHE=off ; remote_gate ne transmet pas l'env).
