@@ -676,3 +676,30 @@
   assertions G1b restent (régression). Signalé au parent (défaut de main embarqué dans U3).
 - Lignes « autre genre » (enumerations 1953-1954, fixed 1569-1571 + équiv.) : classées inatteignables (Pre Has_Value)
   par le codeur → à faire classer à l'aveugle par le relecteur Terra de G1b.
+
+## HANDOFF 2026-12-06 (session 8 → session 9) — lire d'abord
+- Lire d'abord « Règles permanentes » en tête (revue aveugle préalable de TOUT arbitrage ; jamais Unbounded).
+- HEAD : ce commit au-dessus de 5143e6a1. Décisions humaines A20 (A), A21, A22 ; O-U3-22 approuvé ; O-U3-23..25 ci-dessus.
+- **En vol** (notifications perdues pour la session 9 : `get_agent_status` puis `send_agent_prompt` « rapport final seul ») :
+  - codeur A20 Haiku 35f3c472-d22a-4f7d-8a47-43e2c74ebb99 (seul écrivain) : commits ⓪ défaut env fixed/modular
+    (O-U3-25), ① raw vide (O-U3-23), ② stockage numérique sans gardes Is_Ok, ③ borne injectée privée + tests frontière +
+    « no gap » ; puis local-gate test-cli prove prove-diff-cli prove-diff-common coverage. Consigne : ne jamais stager
+    workflow/. Compteur de refus A20 : 0.
+  - relecteur Terra 3a84dad9-e9c9-442b-a6e2-5f6ec8eb4544 : revue aveugle G1b (952ab44d..54c49fec, tests) + classement
+    des branches « autre genre » (enumerations 1953-1954, fixed 1569-1571 + équiv.). Compteur de refus G1b : 0.
+- À la fin : vérifier hashes/.rc soi-même (~/.cache/aclida-local-gate/feat-utf8-u3-ingress-raw/, champ head du .meta) ;
+  revue Terra aveugle de A20 (diff 5143e6a1..HEAD -- libs) ; tout arbitrage → revue aveugle Astra/Terra avant décision.
+- Puis : lot G2 (codeur neuf) : tests arguments 806-838 (Get_Raw_Value(s) arg/env), context 116 (flag false → raw
+  "false"), env_text 46-47 (LC_ALL), root_command 6005-6008 (env > Limit via Run_With_Limit) et 5989 (descendant qui
+  rejette par dispatch), command-options 58 (à confirmer) ; binaire de tests common avec argv ≥ 1 pour
+  posix/aclida-os_ingress.adb 74-94 (O-U3-22) ; root_command 6245 / 692-693 : suppression privée après invariant (Astra
+  ba7112f7) → arbitrage avec revue aveugle. Mesure : local-gate coverage (coverage-test doit être vert).
+- Puis A21 (commit dédié citant A21 : baseline booleans 20→22, boolean_forms ajouté à 10, rien d'autre) ; A22
+  (docs/proof/boundaries.md : 2 sites MASKING avec justification A16 / ADR-0045 §4.1 ; PRE_REVIEW_ALLOW="MASKING" ; tout
+  autre site → stop).
+- Puis G r3 tour (runner neuf ; src a changé → preuve SANS cache : renommer sur la tour .proof-cache et les obj de preuve
+  du slug ~/workspaces/aclida-feat-utf8-u3-ingress-raw, avec accord du parent) ; ci-local-fast VPS ; rapport « prêt à
+  merger » (listes HANDOFF sessions 6 et 7 + défaut O-U3-25 préexistant sur main embarqué dans U3).
+- Gotchas : ./bin/aclida_cli_tests lancé à la main bloque (futex, 0 CPU) → toujours local-gate ; coverage saute le check
+  si coverage-test rouge ; codeurs Haiku : exiger UNE attente sur .rc (sinon rafales de notifications « j'attends ») ;
+  machine chargée (load 12-16) : test-cli ≈ 6-10 min, coverage ≈ 30+ min.
