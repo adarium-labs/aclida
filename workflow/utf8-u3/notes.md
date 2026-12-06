@@ -390,3 +390,8 @@
 - Lexer base 43c95630 vs HEAD (runner 8e98a5f8, prove-unit même mode, cache copié) : 31 = 31, NEW 0, GONE 0 → écart
   « 31 vs 28 » NON imputable à U3 (comptage baseline : 27 .adb + 4 .ads ; écart de format suffixe « step limit »,
   sans effet U3). RC base non capturé (journal : « all proved », 0 error). Journaux /tmp/u3-lexer-base/.
+- A10 : codeur 891b272b STOP sans commit — Native_Value hors SPARK (gnatprove.out:696/:1418). Avis Astra 22324d35 :
+  option (a) Raw_Slice privé prouvé. Question Q-U3-A10-1 (questions.md, 3fb9341f) → A12 attendue.
+- E : 19f0e684 (borne .35 + llr_8_parse.57). **r7 Terra 3d20dac3 : DO NOT SHIP** (refus Opus 2/2, E total 6) : P1
+  llr_17_env.44 (:913) « read … as empty » contredit hlr_6.7 ; correctif proposé « use no text from it and proceed as
+  for an empty candidate » (comportement/tests inchangés, analogue O-U3-15). Règle : 2 refus Opus → retour parent.
