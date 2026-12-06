@@ -32,20 +32,29 @@
 --  the UTF-16 value and decodes it directly (one U+FFFD per unpaired surrogate, a
 --  lone surrogate being 3 WTF-8 octets and 1 scalar); the same specification holds.
 --
---  The OS reads are the external abstract state OS_State (Async_Writers): the
---  process environment and argument vector are modelled as written by others, and
---  every OS read is one call to Read_Environment or Argument_Raw. Absent and
---  present-empty variables are different (Present, empty raw octets versus Absent).
+--  The package has two abstract states:
 --
---  Argument functions keep their contracts: they are not called from SPARK code
---  that needs their results to be stable (argv is immutable for the process).
+--    * OS_State (External => Async_Writers): the process environment, modelled as
+--      written by others. Read_Environment is the only reader of it; every
+--      environment read is one call to Read_Environment. Absent and present-empty
+--      variables are different (Present, empty raw octets versus Absent).
+--
+--    * Argument_State (External => Async_Readers, Initializes): the command-line
+--      arguments. The number and the octets of the arguments are stable for the
+--      whole execution: the POSIX body reads them through Ada.Command_Line, and
+--      they are never modified. The Argument_* functions read only this state, so
+--      their results are stable across calls. The environment remains Async_Writers
+--      and is never part of Argument_State.
 
 with Aclida.OS_Ingress_Value;
 with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
 
 private package Aclida.OS_Ingress
-  with SPARK_Mode, Abstract_State => (OS_State with External => Async_Writers)
+  with
+    SPARK_Mode,
+    Abstract_State => ((OS_State with External => Async_Writers), (Argument_State with External => Async_Readers)),
+    Initializes    => Argument_State
 is
 
    --  The immutable snapshot of one environment lookup: whether the variable is set,
@@ -61,29 +70,29 @@ is
    --  The number of arguments after the program name, the arguments of argv
    --  (argv (2) .. argv (argc)) numbered 1 .. Argument_Count.
    function Argument_Count return Natural
-   with Global => (Input => OS_State);
+   with Global => (Input => Argument_State);
 
    --  The raw octets of argument Index (1 = the first argument after the
    --  program name), lower bound 1.
    function Argument_Raw (Index : Positive) return String
-   with Global => (Input => OS_State), Pre => Index <= Argument_Count, Post => Argument_Raw'Result'First = 1;
+   with Global => (Input => Argument_State), Pre => Index <= Argument_Count, Post => Argument_Raw'Result'First = 1;
 
    --  The number of raw octets of argument Index.
    function Argument_Length (Index : Positive) return Natural
-   with Global => (Input => OS_State), Pre => Index <= Argument_Count;
+   with Global => (Input => Argument_State), Pre => Index <= Argument_Count;
 
    --  The well-formed text of argument Index, produced by the OS body (see the header).
    --  The caller has tested the raw length against the substitution input bound.
    function Argument_Text (Index : Positive) return Aclida.UTF_8.UTF_8_String
    with
-     Global => (Input => OS_State),
+     Global => (Input => Argument_State),
      Pre    => Index <= Argument_Count and then Argument_Length (Index) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
      Post   => Argument_Text'Result'First = 1 and then Argument_Text'Result'Length <= 3 * Argument_Length (Index);
 
    --  The number of scalars of the text of argument Index.
    function Argument_Scalar_Count (Index : Positive) return Natural
    with
-     Global => (Input => OS_State),
+     Global => (Input => Argument_State),
      Pre    => Index <= Argument_Count,
      Post   => Argument_Scalar_Count'Result <= Argument_Length (Index);
 
@@ -91,7 +100,7 @@ is
    --  of argument Index. B (0) is zero, and B (scalar count) is the raw length.
    function Argument_Octets_Before (Index : Positive; Scalars : Natural) return Natural
    with
-     Global => (Input => OS_State),
+     Global => (Input => Argument_State),
      Pre    => Index <= Argument_Count and then Scalars <= Argument_Scalar_Count (Index),
      Post   =>
        Argument_Octets_Before'Result <= Argument_Length (Index)
