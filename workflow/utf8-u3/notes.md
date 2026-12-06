@@ -397,3 +397,8 @@
   for an empty candidate » (comportement/tests inchangés, analogue O-U3-15). Règle : 2 refus Opus → retour parent.
 - **A12 = (b)** (questions.md) : A10 en 2 étapes — (1) Raw_Slice + retrait repli ; (2) Native_Value SPARK On.
   Compteurs : A10-1 0, A10-2 0. E : attente décision parent (r7 P1 .44, refus Opus 2/2).
+- 2026-12-06 parent : **tour pc-amd-wsl de nouveau dispo** (32 cœurs, 47 Gio ; clone aclida-next @43c95630,
+  anystring partagé @914f551). Usage : G + runs lourds (prove complet) via `gmake remote-gate REMOTE_ARGS="pc-amd@pc-amd-wsl …"`.
+  Prérequis G : push anystring (cd06b17+f824ed8) + MAJ checkouts partagés local/tour/VPS + bump tools/ci/siblings.txt
+  → demande au parent (accord humain) quand A12 et E SHIPS : diff exact + run_all_backends relancé par runner.
+- En vol : A10-1 codeur Haiku 0c86f603 (seul écrivain). E : attente décision parent (i Opus / ii orchestrateur).
