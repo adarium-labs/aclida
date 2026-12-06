@@ -408,3 +408,8 @@
   (corps) et l'ingress délèguent ; Post de Raw_Slice exprimée sur ce décodeur ; 3-5 j ; octets seuls = affaiblit A12.
 - **O-U3-16** (orchestrateur) : voie Astra retenue — aucune spec publique touchée, signature Raw_Slice d'A12 intacte,
   comportement de To_Well_Formed inchangé. Si un lemme doit apparaître dans une spec publique → question humaine.
+- A10-1 v2 codeur f9ebffe5 : STOP avant tentative (lemmes UTF-8 en partie privée d'aclida-utf_8.ads invisibles d'un
+  enfant privé d'Aclida ; modèle de décodage ~300 l.). **O-U3-17** (orchestrateur) : (b) déplacer ces 7 lemmes vers un
+  enfant privé frère (partie privée = pas d'API cliente) ; découpage 1a relocation → 1b modèle Decode + L1-L4 →
+  1c Raw_Slice + tests → 1d Native_Value sans repli, un commit par étape ; boucle ghost à invariants linéaires (pas de
+  Post récursive, cf. mémoire step budget) ; tentative de preuve obligatoire avant tout STOP (message exact).
