@@ -11,6 +11,9 @@
   Longueurs de texte tirées du contrat anystring (Length / To_UTF_8 avec la Post A8 c5ca8f6). Si une preuve l'exige →
   le codeur s'arrête, question humaine. (Proposition Astra déjà rejetée le 2026-12-05 pour Text_Octets, re-rejetée pour
   O-U3-24.)
+- 2026-12-06 — (parent) Tout packet codeur exige, AVANT chaque commit et chaque gate : `awk 'length > 120'` sur les
+  fichiers modifiés (sortie vide) et compilation des tests (build côté tests). Un gate complet ne sert jamais à trouver
+  une ligne trop longue (3 gates perdus ainsi dans A20-bis).
 
 ## 2026-12-04 — session 1 (orchestrateur Opus 5.5, rapporte au parent)
 - Exploration déléguée (2 agents lecture seule) → constats dans plan.md.
@@ -751,3 +754,17 @@
     restructuration entièrement privée est impossible (Values en partie privée d'Arguments, familles sous Types).
     → écart à A20 → question humaine Q-U3-A24 (questions.md). Le travail continue sans ② ; couverture numérique rouge
     jusqu'à A24.
+- A24 (humain) = A : Post publique spécifique (pas 'Class) sur les 2 Add_Value_From_Ingress concrets (Argument,
+  Environment_Variable), rendus visibles : `Post => (if To_UTF_8 (Value)'Length <= MAX_INPUT_LENGTH then Is_Ok (Outcome))` ;
+  les 12 gardes numériques → appels sans test ; aucune autre déclaration publique ; diff exact au rapport final.
+- A25 (humain) : trash /home/heziode/workspaces/umwi/lib/gnatprove (umwi.ali corrompu « inconsistent spark version »,
+  écrit 15:18 hors worktree ; prove RC 1 sur 5 crates) sous flock, puis relancer prove + prove-diff ; si réapparition,
+  chercher qui lance un gnatprove 15.
+- Codeur A20-bis 5e03c683 (fini, 3 tentatives d'auto-fix consommées sur compil./style) : 25d3c0b2 (O-U3-26), 49effb88
+  (O-U3-27, tests integers seulement), d9a4a44e (③), c81af189, 0a7b39c2 (CHANGELOG A23), 3637fefa/07bff14f/700336ff
+  (compil./style tests). Gate 700336ff (vérifié .rc/.meta) : test-cli 0 (3110/0/0), prove 1 (umwi), prove-diff cli/common
+  0 (112/8 = baseline), coverage 2 : arguments 13→21, command-options 8→9, root_command 207→211, context 15→16, env_text
+  0→2, booleans 20→22 (A21), boolean_forms 0→14 (A21 = 10 ; 4 gardes Is_Ok), fixed 150→168, integers 79→88, modular
+  150→169 (A24), strings 107→108, os_ingress 0→5 (G2). floats et enumerations désormais OK.
+  Restes : tests Raws_Of pour floats/modular/fixed/enumerations ; `Opt` dans Test_Raw_Values_Of_Each_Kind (integers) ;
+  dernier `return ""` de Get_Raw_Value_At non analysé ; --@covers llr_8_parse.60/61 des nouveaux tests à valider.
