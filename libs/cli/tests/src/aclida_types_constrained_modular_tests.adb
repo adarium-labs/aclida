@@ -435,6 +435,9 @@ package body Aclida_Types_Constrained_Modular_Tests is
    procedure Test_Reset_Clears_Raw_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Raw_Values_Of_Foreign_Handle_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Unset_Environment_Uses_Default_Or_Absence (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Get_Raw_Value_At_Received (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Get_Raw_Value_At_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Raw_Test_Case) return AUnit.Message_String is
@@ -464,6 +467,14 @@ package body Aclida_Types_Constrained_Modular_Tests is
         (T,
          (Test_Raw_Values_Of_Foreign_Handle_Is_Empty'Access,
           AUnit.Format ("Raw values of a handle of another kind are empty")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Unset_Environment_Uses_Default_Or_Absence'Access,
+          AUnit.Format ("An unset environment variable has its default, or no value")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Get_Raw_Value_At_Received'Access, AUnit.Format ("Get_Raw_Value_At gives the received octets")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Get_Raw_Value_At_Default'Access, AUnit.Format ("Get_Raw_Value_At gives the rendered default")));
    end Register_Tests;
 
    --  The received octets are kept as the raw value of each kind: the command-line argument and option
@@ -576,6 +587,52 @@ package body Aclida_Types_Constrained_Modular_Tests is
    begin
       Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 0, "A handle of another kind has no raw values");
    end Test_Raw_Values_Of_Foreign_Handle_Is_Empty;
+
+   --  An unset environment variable takes its declared default, else it has no value; a received value out of
+   --  range is refused and leaves the variable unset (llr_17_env.4).
+   procedure Test_Unset_Environment_Uses_Default_Or_Absence (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.4
+      pragma Unreferenced (T);
+      Absent_Env  : constant Byte_Args.Argument_Access :=
+        Byte_Args.Create_Environment_Variable (Name => To_String_Type ("BYTE"));
+      Default_Env : constant Byte_Args.Argument_Access :=
+        Byte_Args.Create_Environment_Variable (Name => To_String_Type ("BYTE"), Default => Byte'(16));
+      Outcome     : Aclida.CLI.Types.Validation_Result;
+   begin
+      Assert (Byte_Args.Value_Count (Absent_Env) = 0, "An unset variable without default has no value");
+      Assert (not Byte_Args.Has_Typed_Value (Absent_Env), "An unset variable without default is not typed");
+
+      Assert (Byte_Args.Value_Count (Default_Env) = 1, "An unset variable with default holds the default");
+      Assert (Byte_Args.Has_Typed_Value (Default_Env), "An unset variable with default is typed");
+      Assert (Byte_Args.Get_Value (Default_Env) = Byte'(16), "The default must be 16");
+      Assert (Byte_Args.Get_Value_At (Default_Env, 1) = Byte'(16), "The default collection must hold 16 at 1");
+
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Absent_Env.all, To_String_Type ("300"), "300", Outcome);
+      Assert (not Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "An out-of-range value must be refused");
+      Assert (Byte_Args.Value_Count (Absent_Env) = 0, "A refused value must leave the variable without value");
+   end Test_Unset_Environment_Uses_Default_Or_Absence;
+
+   --  The received octets of a modular argument are its raw value at index 1 (llr_8_parse.58).
+   procedure Test_Get_Raw_Value_At_Received (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.58
+      pragma Unreferenced (T);
+      Arg     : constant Byte_Args.Argument_Access := Byte_Args.Create_Argument (Name => To_String_Type ("level"));
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("7"), "007", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
+      Assert (Byte_Args.Get_Raw_Value_At (Arg, 1) = "007", "The raw value at 1 must keep the received octets");
+   end Test_Get_Raw_Value_At_Received;
+
+   --  An option without received value renders its default as raw value at index 1 (llr_8_parse.60).
+   procedure Test_Get_Raw_Value_At_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.60
+      pragma Unreferenced (T);
+      Option_Arg : constant Byte_Args.Argument_Access :=
+        Byte_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Byte'(255));
+   begin
+      Assert (Byte_Args.Get_Raw_Value_At (Option_Arg, 1) = "255", "The raw value at 1 of a default must be its text");
+   end Test_Get_Raw_Value_At_Default;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
