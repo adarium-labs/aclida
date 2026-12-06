@@ -711,3 +711,14 @@
   fixed_point 1569-1571 + équiv. floats/modular/integers) atteignables SEULEMENT en violant un contrat public
   (Has_Value / Index <= Value_Count ; Get_Raw_Values boucle vide) — consensus codeur + Terra. Code inatteignable →
   restructuration privée (Pre sur Raws_Of) ou question humaine.
+- Retour codeur A20 35f3c472 (arrêté, QUESTIONS ouvertes ; arbre propre) : commits e76b0e36 ⓪ (env fixed/modular,
+  O-U3-25), 0b6fc3b7 ① (raw vide, O-U3-23), 76801662 ④ (findings G1b ; écart : littéraux fixed/floats non déduits →
+  comparaison à Get_Default_Value_As_String conservée ; abréviations restantes dans Test_Empty_Raw_Is_Not_Absence et Env
+  dans integers). ② et ③ NON faits. local-gate test-cli après ④ : RC 2, 3 FAIL + 2 ERROR, tous « An empty received
+  raw value is kept » (5 familles).
+  - **Q2** : Pre de Stored_String_Vectors.Append_Ingress (ads:99) « Native vide ⇒ Text vide » contredit O-U3-23. Le
+    codeur l'a crue API publique : FAUX, aclida-cli-stored_string_vectors.ads:39 = `private package` → relâcher la Pre
+    est une décision O-U3 (pas humaine), après revue aveugle Astra (impact preuve des appelants, Post « dernier texte »).
+  - **Q1** (② bloqué) : options du codeur « sous-paquetage interne privé avec Post » ou « Post publique » ; détail
+    dans son rapport (get_agent_activity 35f3c472). Revue aveugle Astra avant décision ; Post publique → humain.
+  - ③ non démarré : indépendant ; à relancer avec un codeur NEUF après décisions Q1/Q2 (un écrivain).
