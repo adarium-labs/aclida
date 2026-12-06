@@ -796,3 +796,18 @@ par octet ni ghost coûteux à l'exécution. Réussite → A12 continue (retrait
 nouvelle question ; signaler la bascule au parent.
 A15 — 2026-12-06 — humain : **oui**, `pragma Assertion_Policy (Ghost => Ignore)` limité aux unités concernées
 (précédent aclida-utf_8-case_mapping.ads:38), sans toucher Global_Configuration_Pragmas ; GNATprove garde les obligations.
+
+## Q-U3-A16 — 2026-12-06 — orchestrateur session 6 — état SPARK de la façade privée `Aclida.OS_Ingress`
+Lot U3 (ingress UTF-8 : argv/env gardent leurs octets bruts). La façade privée `Aclida.OS_Ingress` (libs/common, corps
+POSIX SPARK_Mode Off) déclare l'état de l'OS. Une preuve complète sans cache de common a révélé deux défauts introduits
+par U3 (absents de main, masqués par l'incrémental) : (1) 42 E0006 (fonctions non volatiles lisant un état
+Async_Writers) — CORRIGÉ par 5f353505 (O-U3-18 : OS_State = environnement Async_Writers, Argument_State = argv
+Async_Readers + Initializes ; signatures/Pre/Post inchangées ; tests verts) ; (2) RESTE 2 erreurs de légalité
+« OS_State / Argument_State needs to be a constituent of some state abstraction » (SPARK RM 7.2.6(3) : l'état d'un
+enfant PRIVÉ exige Part_Of vers un état du parent ou d'un descendant PUBLIC ; `Aclida` est Pure, sans état) →
+prove-diff common = 2 NEW, clôture exige 0.
+Options : (A, recommandée, avis Astra e97dda80) nouvel enfant PUBLIC `Aclida.OS_State` portant seulement les deux états
+(aucune opération, corps vide Off, modèle aclida-cli-user_code.ads:34) ; OS_Ingress le cite dans ses Global ; aucun
+appelant cli modifié ; ~30 lignes, réversible. (B) accepter 2 NEW en baseline (violation de légalité subsiste). (C)
+Abstract_State sur `Aclida` (spec racine publique, lever Pure ; déconseillé).
+Sans réponse : Native_Value SPARK (A12 étape 2) et complément E continuent ; seule la clôture G est bloquée.

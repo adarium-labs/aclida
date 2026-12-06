@@ -457,3 +457,54 @@
   si (d) ; (4) demande anystring ; (5) G sur la tour. Rapport « prêt à merger » : liste du parent + A8 + Raw_Slice/A12.
 - Rouges connus hors périmètre : couverture booleans.adb 20→22, boolean_forms.adb 0→10. Lexer : 31 findings = base.
 - Symlink + alire.lock anystring re-pointés vers anystring-u3-a8 : voir HANDOFF session 4 pour la restauration.
+
+## Session 6 (2026-12-06) — journal
+
+### 2026-12-06 ~03:05 CET — E r8 = SHIPS
+- Relecteur : Terra 85de1932-32f7-4f10-a4f5-9a8358a16f62, plage a5528f39..7b77868c. Aucun P0/P1. Sous-lot E → SHIPS
+  (compteur E : 6 refus puis SHIPS au r8).
+- P3 confirmé, à intégrer au complément E (après Opus) : trois commentaires de test disent encore « read as absent/empty »
+  - libs/cli/tests/src/aclida_completion_runtime_tests.adb:435
+  - libs/cli/tests/src/aclida_cli_prerequisites_tests.adb:577
+  - libs/cli/tests/src/aclida_shell_backend_tests.adb:1186
+  Reformulation : « no text is used; fallback proceeds as for absent/empty ». Assertions inchangées.
+  (chemins confirmés par le rapport Terra : libs/cli/tests/src/)
+- Rapport direct Terra reçu : delta revu 0b109989..7b77868c (a5528f39, e9e79955, 19f0e684, 7b77868c) + diff
+  requirements/ depuis la base 43c95630 ; aucun build/test (consigne) ; questions : aucune.
+### 2026-12-06 — Opus A14(d) : tâche de fond
+- Opus a lancé `prove.sh common -- -f` en tâche de fond (sous flock + timeout 3500, mémoire OK). Parent : run non
+  interrompu ; steer envoyé « plus de tâche de fond, premier plan + timeout ». Récidive → archivage + agent neuf
+  depuis l'état commité (comme le codeur C2b). Commits à ce stade : ef4d840e, 845ff40e.
+
+### 2026-12-06 — Livraison Opus A14(d) : SUCCÈS (pas de bascule b)
+- Commits ef4d840e, 845ff40e, b8dcc5e1 (style, touche aussi utf_8_lemmas.ads + sparklib_bridge.adb). Vérifié : -s,
+  pas de trailer IA, arbre propre, aucun process, baselines intactes. RC rapportés : prove-unit 11 unités 0 ; build 0 ;
+  test 0 (cli 3085, common 147) ; release build 0 ; e2e 0 (36) ; pre-review 2 (MASKING posix seul) ; prove-diff common 2.
+- prove-diff common : 42 NEW E0006 dans aclida-os_ingress.ads (fonctions non Volatile_Function, OS_State
+  Async_Writers). Opus dit « préexistant » : FAUX vs main — le fichier est créé par U3 (d7798c77, sous-lot A), absent de
+  main et de 43c95630. → à corriger pour NEW = 0. Décision O-U3-18 en cours (avis Astra e25a4ced-4328-4908-92b0-0e271d8520dc).
+- Cache VC .proof-cache/common/vc non fiable (résultats périmés) : gate de clôture avec PROOF_CACHE=off -f.
+- Commentaire périmé spec publique aclida-utf_8-substitution.ads:26-27 (UTF_8_Storage) : commentaire seul, pas d'API →
+  à corriger dans le complément (à confirmer au parent).
+- O-U3-18 (orchestrateur, avis Astra e25a4ced) : scinder l'état — OS_State (env, Async_Writers) inchangé ;
+  Argument_State (External => Async_Readers, Initializes) pour les 6 fonctions Argument_* ; signatures/Pre/Post
+  inchangées ; Volatile_Function rejeté (contrats existants deviendraient illégaux). Pas de révision ADR (précise « Seam »).
+  Codeur Haiku 3781d9e7-8f68-423b-ba8a-f551913a2671.
+- A12 étape 2 (Native_Value SPARK_Mode On) NON faite (root_command.adb sans pragma SPARK_Mode) → tâche suivante.
+- O-U3-19 : correction du commentaire aclida-utf_8-substitution.ads:26-27 = pas un changement d'API, dans le complément.
+- A14 r1 Terra 42cca190 : DO NOT SHIP sur P1 « Ghost => Ignore en production » → RÉFUTÉ (packet plus strict que A15 ;
+  précédent case_mapping.ads:38). Parent : réfutation acceptée, refus NON compté. Post => Ignore (Post de Raw_Slice citant
+  du ghost ignoré) = conséquence légale de A15, couvert. Rapport final : section « politiques d'assertion locales » listant
+  chaque site (git grep Assertion_Policy sur le diff). Packet r2 : A15 mot pour mot + ce point.
+- Revue Terra neuve r1 : 42cca190-eeb5-4691-85b1-a3319c3f9626 (6df4db90..b8dcc5e1).
+- prove-diff CRATE=cli non lancé → runner tour.
+
+- Complément E (après Opus) = exigences miroirs C2b + localisation + A10/A12 + tags TAG-GAP + ce P3.
+
+### 2026-12-06 — O-U3-18 commité, A16 posée
+- 5f353505 (Haiku 3781d9e7) : Argument_State séparé ; 42 E0006 disparus ; prove common -f RC 0 ; prove-diff common RC 2
+  (2 NEW « needs to be a constituent », SPARK RM 7.2.6(3), préexistant à la scission) ; build/test RC 0.
+- Q-U3-A16 posée (option A recommandée : enfant public Aclida.OS_State sans opération).
+- Prochain : A12 étape 2 (Native_Value SPARK_Mode On, Haiku neuf, escalade normale) ; puis Terra r2 6df4db90..HEAD
+  (A15 mot pour mot + Post => Ignore) ; puis complément E (miroirs C2b, localisation, A10/A12, TAG-GAP, P3 r8,
+  commentaire substitution.ads:26-27) ; runner gate PROOF_CACHE=off + prove-diff cli tour.
