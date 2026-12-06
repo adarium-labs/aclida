@@ -41,9 +41,9 @@ is
    procedure Append_Ingress (Container : in out Vector; Text : Aclida.UTF_8.UTF_8_String; Native : String) is
    begin
       if Native = Text then
-         Raw_Strings.Append (Container.Raws, "");
+         Raw_Strings.Append (Container.Raws, (Length => 0, Received => False, Octets => ""));
       else
-         Raw_Strings.Append (Container.Raws, Native);
+         Raw_Strings.Append (Container.Raws, (Length => Native'Length, Received => True, Octets => Rebase (Native)));
       end if;
       Stored.Append (Container.Texts, Aclida.UTF_8_Storage.To_Stored (Text));
    end Append_Ingress;

@@ -808,15 +808,7 @@ is
             Outcome := Aclida.CLI.Types.Validation_Failure (Float_Out_Of_Range_Message (Value, Range_Description));
             return;
          end if;
-         if Raw'Length = 0 then
-            declare
-               Provided : constant String_Type := Value;
-            begin
-               Store_Typed (Arg, T (Float_Value), Provided, To_UTF_8 (Provided), Outcome);
-            end;
-         else
-            Store_Typed (Arg, T (Float_Value), Value, Raw, Outcome);
-         end if;
+         Store_Typed (Arg, T (Float_Value), Value, Raw, Outcome);
       end;
    end Add_Raw;
 
@@ -826,7 +818,16 @@ is
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Add_Raw (Arg, Value, "", Limit, Outcome);
+      declare
+         Text : constant String := To_UTF_8 (Value);
+      begin
+         if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
+            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+            return;
+         end if;
+         --  No ingress: the value received its own text, so the raw value is that text (take the text).
+         Add_Raw (Arg, Value, Text, Limit, Outcome);
+      end;
    end Add_Value_From_String;
 
    overriding
@@ -922,15 +923,7 @@ is
             Outcome := Aclida.CLI.Types.Validation_Failure (Float_Out_Of_Range_Message (Value, Range_Description));
             return;
          end if;
-         if Raw'Length = 0 then
-            declare
-               Provided : constant String_Type := Value;
-            begin
-               Store_Typed (Arg, T (Float_Value), Provided, To_UTF_8 (Provided), Outcome);
-            end;
-         else
-            Store_Typed (Arg, T (Float_Value), Value, Raw, Outcome);
-         end if;
+         Store_Typed (Arg, T (Float_Value), Value, Raw, Outcome);
       end;
    end Add_Raw;
 
@@ -938,7 +931,16 @@ is
      (Arg : in out Float_Option; Value : String_Type; Limit : Natural; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
    begin
-      Add_Raw (Arg, Value, "", Limit, Outcome);
+      declare
+         Text : constant String := To_UTF_8 (Value);
+      begin
+         if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
+            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+            return;
+         end if;
+         --  No ingress: the value received its own text, so the raw value is that text (take the text).
+         Add_Raw (Arg, Value, Text, Limit, Outcome);
+      end;
    end Add_Value_From_String;
 
    overriding
@@ -1274,15 +1276,7 @@ is
             Outcome := Aclida.CLI.Types.Validation_Failure (Float_Out_Of_Range_Message (Value, Range_Description));
             return;
          end if;
-         if Raw'Length = 0 then
-            declare
-               Provided : constant String_Type := Value;
-            begin
-               Store_Typed (Arg, T (Float_Value), Provided, To_UTF_8 (Provided), Outcome);
-            end;
-         else
-            Store_Typed (Arg, T (Float_Value), Value, Raw, Outcome);
-         end if;
+         Store_Typed (Arg, T (Float_Value), Value, Raw, Outcome);
       end;
    end Add_Raw;
 
@@ -1292,7 +1286,16 @@ is
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Add_Raw (Arg, Value, "", Limit, Outcome);
+      declare
+         Text : constant String := To_UTF_8 (Value);
+      begin
+         if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
+            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+            return;
+         end if;
+         --  No ingress: the value received its own text, so the raw value is that text (take the text).
+         Add_Raw (Arg, Value, Text, Limit, Outcome);
+      end;
    end Add_Value_From_String;
 
    overriding

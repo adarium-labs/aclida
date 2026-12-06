@@ -23,11 +23,11 @@
 --
 --  The ingress seams append with Append_Ingress: the text, already replaced
 --  with Aclida.UTF_8.Substitution.To_Well_Formed, and the native octets. The
---  raw octets the ingress stored are kept, possibly ill-formed, only when they differ from the
+--  received octets are kept, possibly ill-formed or empty, only when they differ from the
 --  text; Raw_At returns them, or the text when none are kept (Get_Raw_Value).
---  A parallel vector of String holds one entry per text: the kept octets, or
---  empty for "no raw copy". An empty native value has an empty text, so an
---  empty entry is never a kept copy.
+--  A parallel vector holds one entry per text: either the received octets (which may be
+--  empty), or no copy, which means "take the text". The two kinds are explicit, so an
+--  empty received value is kept as is.
 
 with Ada.Containers;
 with String_Types; use String_Types;
@@ -91,12 +91,12 @@ is
 
    --  Appends the ingress value: Text is the well-formed text (the seams substitute
    --  with Aclida.UTF_8.Substitution.To_Well_Formed), Native the octets the ingress
-   --  received. The raw copy is kept only when Native differs from Text. An empty
-   --  Native has an empty Text (the replacement of nothing is nothing).
+   --  received. The raw copy is kept only when Native differs from Text; an empty
+   --  Native is then kept as the empty raw value.
    procedure Append_Ingress (Container : in out Vector; Text : Aclida.UTF_8.UTF_8_String; Native : String)
    with
      Global => null,
-     Pre    => Length (Container) < MAXIMUM_LENGTH and then (if Native'Length = 0 then Text'Length = 0),
+     Pre    => Length (Container) < MAXIMUM_LENGTH,
      Post   =>
        Length (Container) = Length (Container)'Old + 1
        and then Raw_At (Container, Natural (Length (Container))) = Native;
@@ -120,10 +120,15 @@ private
         Element_Type => Aclida.UTF_8_Storage.Stored_String,
         "="          => Same_Text);
 
-   --  The raw octets the ingress stored for each text: the octets of a text the ingress replaced
-   --  something in, else empty (no raw copy, ADR-0045 section 4).
+   --  The raw copy of one text: either the octets the ingress received (Received), which may
+   --  be empty, or no copy at all, in which case the raw value is the text itself (ADR-0045 section 4).
+   type Raw_Copy (Length : Natural) is record
+      Received : Boolean;
+      Octets   : String (1 .. Length);
+   end record;
+
    package Raw_Strings is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String);
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Raw_Copy);
 
    type Vector is record
       Texts : Stored.Vector;
@@ -144,8 +149,8 @@ private
    with Global => null, Post => Rebased'Result'First = 1 and then Rebased'Result = Item;
 
    function Raw_At (Container : Vector; Index : Positive) return String
-   is (if Raw_Strings.Element (Container.Raws, Index)'Length > 0
-       then Rebased (Raw_Strings.Element (Container.Raws, Index))
+   is (if Raw_Strings.Element (Container.Raws, Index).Received
+       then Rebased (Raw_Strings.Element (Container.Raws, Index).Octets)
        else Text_At (Container, Index));
 
 end Aclida.CLI.Stored_String_Vectors;
