@@ -1339,7 +1339,6 @@ description:
       - hlr_2_cli_parsing.11
     verification:
       - method: proof
-      - method: test
     implemented_by:
       - Aclida.OS_Ingress_Decoding
     meta:
@@ -1354,7 +1353,6 @@ description:
       - hlr_2_cli_parsing.11
     verification:
       - method: proof
-      - method: test
     implemented_by:
       - Aclida.OS_Ingress_Decoding
       - Aclida.UTF_8_Lemmas
