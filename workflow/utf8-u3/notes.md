@@ -703,3 +703,11 @@
 - Gotchas : ./bin/aclida_cli_tests lancé à la main bloque (futex, 0 CPU) → toujours local-gate ; coverage saute le check
   si coverage-test rouge ; codeurs Haiku : exiger UNE attente sur .rc (sinon rafales de notifications « j'attends ») ;
   machine chargée (load 12-16) : test-cli ≈ 6-10 min, coverage ≈ 30+ min.
+- Mise à jour post-handoff : revue Terra aveugle G1b 3a84dad9 = **SHIPS** (P2 --@covers llr_8_parse.58 / llr_17_env.35
+  non justifiés ; P2 Reset sans vérif préalable ; P3 attendus littéraux, abréviations Arg/Opt/Env/Dflt) → envoyés au
+  codeur A20 comme commit ④ + restauration des Get_Value (Env) retirées par 54c49fec (dans le contrat). Codeur G1b
+  744db209 archivé (coverage RC 2 sur 54c49fec, non mesurée).
+- **À arbitrer (session 9, revue aveugle Astra d'abord)** : branches « autre genre » de Raws_Of (enumerations 1953-1954,
+  fixed_point 1569-1571 + équiv. floats/modular/integers) atteignables SEULEMENT en violant un contrat public
+  (Has_Value / Index <= Value_Count ; Get_Raw_Values boucle vide) — consensus codeur + Terra. Code inatteignable →
+  restructuration privée (Pre sur Raws_Of) ou question humaine.
