@@ -980,3 +980,9 @@ une borne injectée privée, tests de quelques octets, aucune API publique, base
 Note orchestrateur : le texte relayé cite la borne d9a4a44e (partie privée d'Aclida.CLI.Arguments, invisible depuis
 boolean_forms) ; c'est l'option A CORRIGÉE qui est livrée (O-U3-28, a89e0564 : borne privée propre à Boolean_Forms,
 Parse_And_Store) ; même effet, conforme à A26 (privé, quelques octets, boolean_forms mesuré 10). Revue A24 SHIPS.
+
+A25-bis — 2026-12-07 — humain (relayé par le parent) : **oui**. Sous `flock /tmp/aclida-heavy.lock`, `trash`
+/home/heziode/workspaces/umwi/obj/release/gnatprove (artefact ignoré par git, en-tête « GNAT Lib v15 », 2026-12-06 15:18 ;
+aucune source umwi touchée ; config/umwi_config.* non touché). Puis runner neuf : prove + prove-diff des 7 crates ;
+confirmer si les 6 NEW de style (aclida-os_ingress_decoding) disparaissent. Si « Corrupted ali » réapparaît : chercher
+l'écrivain (ps, PATH, crontab, autres worktrees/agents) et rapporter.
