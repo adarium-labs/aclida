@@ -546,6 +546,19 @@ is
                   else 0);
             end if;
          end;
+      elsif Arg.all in Fixed_Point_Environment_Variable'Class then
+         declare
+            Fix_Env : Fixed_Point_Environment_Variable'Class renames Fixed_Point_Environment_Variable'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (Fix_Env.Typed_Values) > 0 then
+               return Natural (Value_Vectors.Length (Fix_Env.Typed_Values));
+            else
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (Fix_Env.Default_Values))
+                  else 0);
+            end if;
+         end;
       else
          return 0;
       end if;
@@ -581,6 +594,20 @@ is
                     else Fix_Opt.Typed_Values);
             end if;
          end;
+      elsif Arg.all in Fixed_Point_Environment_Variable'Class then
+         declare
+            Fix_Env : Fixed_Point_Environment_Variable'Class renames Fixed_Point_Environment_Variable'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (Fix_Env.Typed_Values) > 0 then
+               return Value_Vectors.First_Element (Fix_Env.Typed_Values);
+            else
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                    then Fix_Env.Default_Values
+                    else Fix_Env.Typed_Values);
+            end if;
+         end;
       else
          raise Constraint_Error with "Not a fixed-point argument";
       end if;
@@ -611,6 +638,19 @@ is
                return
                  (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
                   then Fix_Opt.Default_Values
+                  else Value_Vectors.Empty_Vector);
+            end if;
+         end;
+      elsif Arg.all in Fixed_Point_Environment_Variable'Class then
+         declare
+            Fix_Env : Fixed_Point_Environment_Variable'Class renames Fixed_Point_Environment_Variable'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (Fix_Env.Typed_Values) > 0 then
+               return Fix_Env.Typed_Values;
+            else
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Fix_Env.Default_Values
                   else Value_Vectors.Empty_Vector);
             end if;
          end;
@@ -648,6 +688,15 @@ is
               Value_Vectors.Length (Fixed_Opt.Typed_Values) > 0
               or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
                        and then Value_Vectors.Length (Fixed_Opt.Default_Values) > 0);
+         end;
+      elsif Arg.all in Fixed_Point_Environment_Variable'Class then
+         declare
+            Fixed_Env : Fixed_Point_Environment_Variable'Class renames Fixed_Point_Environment_Variable'Class (Arg.all);
+         begin
+            return
+              Value_Vectors.Length (Fixed_Env.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Fixed_Env.Default_Values) > 0);
          end;
       else
          return False;

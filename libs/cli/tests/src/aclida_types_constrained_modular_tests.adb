@@ -479,6 +479,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
 
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("255"), "0255", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
+      Assert (Byte_Args.Get_Value (Env) = Byte'(255), "The environment must store 255");
       Assert (Byte_Args.Get_Raw_Value (Env) = "0255", "The environment raw value must keep the received text");
    end Test_Raw_Values_By_Kind;
 
