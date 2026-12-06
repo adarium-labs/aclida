@@ -427,6 +427,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   public API is unchanged; each bound stays a precondition of its `Add_*` operation.
 
 ### Fixed
+- Typed values of `Fixed_Point` and `Modular` types (a defect already on `main`): a value supplied only by an
+  environment variable had `Value_Count = 0`, so `Get_Value` raised `Constraint_Error` while `Has_Value` was true. The
+  environment value is now stored and read like the other typed families.
 - README Quick Start (`README.md`): the block did not compile. It was a fragment (a `...` line, no `with` clauses, and
   `Strings` used without its instantiation). It is now the complete program of the new `readme_quickstart` example, and
   `tools/check_readme_example.sh` plus an e2e scenario keep it compiling and printing what the README shows.
