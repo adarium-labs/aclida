@@ -784,3 +784,29 @@
   Reste signalé : Test_Raw_Values_Of_Each_Kind (integers) cite llr_8_parse.60 alors qu'il injecte des raws reçus (P2-01 bis).
 - A25-bis demandé au parent (trash umwi/obj/release/gnatprove, source de l'ali corrompu 15:18 « GNAT Lib v15 ») ; style
   6 NEW (os_ingress_decoding) jugés environnementaux, à confirmer après nettoyage / G r3.
+- Revue Terra aveugle A24 7208092c (834eb579..a89e0564) = **SHIPS**, 0 finding. Compteur refus A24 : 0.
+- Terra aveugle 917c6ea5 (couverture résiduelle, a89e0564) : 0 inatteignable ; ~24 scénarios T publics ; B (gardes
+  `> MAX_INPUT_LENGTH` sur constante : fixed ~840/948/1300, modular ~785/892/1240, strings ~2720) non testables par les
+  seams existantes. Après T : tous ≤ baseline SAUF strings.adb (108 > 107, garde B 2720-2722).
+
+## HANDOFF 2026-12-06 (session 9 → session 10) — lire d'abord
+- Lire « Règles permanentes » (revue aveugle préalable de TOUT arbitrage ; jamais Unbounded ; awk > 120 + compilation
+  tests avant chaque commit/gate). HEAD : ce commit au-dessus de b9ccd562 (code = a89e0564).
+- Décisions session 9 : O-U3-26, O-U3-27, O-U3-28 ; humain A24 (A), A25 (umwi lib/gnatprove trash, fait). Revues :
+  A20 SHIPS (dc565796), A24 SHIPS (7208092c). Compteurs de refus : A20 0, A24 0.
+- **En vol** : codeur G2 Haiku 858562b4-66a7-4e2a-b8b4-51b200178072 (seul écrivain ; TESTS seulement, 8 fichiers +
+  traçabilité Test_Raw_Values_Of_Each_Kind .60 → .58 ; gate local-gate test-cli coverage). Notification perdue pour la
+  session 10 : `get_agent_status` puis `send_agent_prompt` « rapport final seul » ; vérifier .rc/.meta/git log soi-même.
+  Ensuite revue Terra aveugle de G2 (b9ccd562..HEAD -- libs).
+- **Attendu du parent** : A25-bis (trash umwi/obj/release/gnatprove, vraie source de l'ali corrompu « GNAT Lib v15 »
+  15:18 recopié dans lib/gnatprove ; prove local RC 1 tant que non fait ; puis runner prove + 7 prove-diff ; style 6 NEW
+  os_ingress_decoding à confirmer environnementaux) ; A26 (boolean_forms ; défaut A = O-U3-28 déjà livré).
+- **À arbitrer** (revue aveugle Astra d'abord) : strings.adb:2720-2722 garde `Text'Length > MAX_INPUT_LENGTH` (1 ligne
+  au-dessus de la baseline) : seam privé de borne (modèle O-U3-28) ou autre ; si API publique / baseline → humain.
+  Les gardes B de fixed/modular ne bloquent pas (fichiers ≤ baseline après G2) mais même nature : à mentionner.
+- Puis A21 (commit dédié : baseline booleans 20→22, boolean_forms ajouté à 10 — mesuré 10, OK), A22 (boundaries.md +
+  PRE_REVIEW_ALLOW="MASKING", 2 sites), G r3 tour (runner neuf, preuve SANS cache, renommer .proof-cache/obj de preuve du
+  slug, accord parent), ci-local-fast VPS, rapport « prêt à merger » : listes HANDOFF sessions 6-8 + A23 (défaut
+  préexistant corrigé, CHANGELOG 0a7b39c2) + diff exact du contrat public A24 (42b26b53 : 2 Add_Value_From_Ingress
+  concrets rendus publics avec Post spécifique) + annexe Strings.Has_Typed_Value sans branche env (strings.adb:1420) +
+  worktree anystring-pin-d13a3ef partiellement obsolète + config umwi modifiée par les builds partagés.
