@@ -777,18 +777,18 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Raw_Values_Of_Each_Kind (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
-      Arg     : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => To_String_Type ("port"));
-      Opt     : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
-      Env_Var : constant Port_Args.Argument_Access :=
+      Arg        : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => To_String_Type ("port"));
+      Option_Arg : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Env_Var    : constant Port_Args.Argument_Access :=
         Port_Args.Create_Environment_Variable (Name => To_String_Type ("PORT"));
-      Outcome : Aclida.CLI.Types.Validation_Result;
+      Outcome    : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("8080"), "08080", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
       Assert (Port_Args.Get_Raw_Value (Arg) = "08080", "The argument raw value must keep the received text");
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("9000"), "09000", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, To_String_Type ("9000"), "09000", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
-      Assert (Port_Args.Get_Raw_Value (Opt) = "09000", "The option raw value must keep the received text");
+      Assert (Port_Args.Get_Raw_Value (Option_Arg) = "09000", "The option raw value must keep the received text");
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Env_Var.all, To_String_Type ("7000"), "07000", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert (Port_Args.Get_Raw_Value (Env_Var) = "07000", "The environment raw value must keep the received text");

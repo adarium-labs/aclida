@@ -671,6 +671,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Empty_Received_Octets_Use_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Reset_Clears_Raw_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Values_Of_Foreign_Handle_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Raw_Test_Case) return AUnit.Message_String is
@@ -696,6 +697,10 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
            AUnit.Format ("An empty received raw value is kept, not replaced by the default text")));
       AUnit.Test_Cases.Add_Routine
          (T, (Test_Reset_Clears_Raw_Values'Access, AUnit.Format ("Reset clears the raw values")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Raw_Values_Of_Foreign_Handle_Is_Empty'Access,
+          AUnit.Format ("Raw values of a handle of another kind are empty")));
    end Register_Tests;
 
    --  The received octets are kept as the raw value of each kind: the command-line argument and option
@@ -819,6 +824,17 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
             "Get_Raw_Values must hold an empty raw value");
       end;
    end Test_Empty_Raw_Is_Not_Absence;
+
+   --  A handle of another kind has no raw values of this type: Get_Raw_Values is empty.
+   procedure Test_Raw_Values_Of_Foreign_Handle_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Flag : constant Aclida.CLI.Arguments.Argument_Access :=
+        Aclida.CLI.Arguments.To_Argument_Access
+          (Aclida.CLI.Arguments.New_Flag (Long_Name => To_String_Type ("verbose")));
+      Raws : constant Aclida.CLI.Native_Vectors.Vector := Currency_Args.Get_Raw_Values (Flag);
+   begin
+      Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 0, "A handle of another kind has no raw values");
+   end Test_Raw_Values_Of_Foreign_Handle_Is_Empty;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

@@ -923,6 +923,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Raw_Value_Defaults_To_Rendered_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Ingress_Rejects_Unknown_Literal (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Values_Of_Foreign_Handle_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Raw_Test_Case) return AUnit.Message_String is
@@ -950,6 +951,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
          (T,
           (Test_Empty_Raw_Is_Not_Absence'Access,
            AUnit.Format ("An empty received raw value is kept, not replaced by the default text")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Raw_Values_Of_Foreign_Handle_Is_Empty'Access,
+          AUnit.Format ("Raw values of a handle of another kind are empty")));
    end Register_Tests;
 
    --  The raw octets of an option and of an environment variable are the received text (llr_8_parse.58, llr_17_env.35).
@@ -1024,6 +1029,17 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
             "Get_Raw_Values must hold an empty raw value");
       end;
    end Test_Empty_Raw_Is_Not_Absence;
+
+   --  A handle of another kind has no raw values of this type: Get_Raw_Values is empty.
+   procedure Test_Raw_Values_Of_Foreign_Handle_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Flag : constant Aclida.CLI.Arguments.Argument_Access :=
+        Aclida.CLI.Arguments.To_Argument_Access
+          (Aclida.CLI.Arguments.New_Flag (Long_Name => To_String_Type ("verbose")));
+      Raws : constant Aclida.CLI.Native_Vectors.Vector := Log_Args.Get_Raw_Values (Flag);
+   begin
+      Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 0, "A handle of another kind has no raw values");
+   end Test_Raw_Values_Of_Foreign_Handle_Is_Empty;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
