@@ -228,6 +228,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
         (First_Non_Empty (Text_Of (Len5_Name, 4), Text_Of (Len5_Name, 4), "en_US") = "en_US",
          "two oversized candidates are skipped for LANG");
       Assert (First_Non_Empty ("", "", "") = "", "no candidate gives the empty text");
+      Assert (First_Non_Empty ("fr_FR", "", "") = "fr_FR", "a non-empty first candidate wins");
       Clear_All;
    end Test_Candidates_Skip_Oversized;
 
