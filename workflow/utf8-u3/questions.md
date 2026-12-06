@@ -811,3 +811,8 @@ Options : (A, recommandée, avis Astra e97dda80) nouvel enfant PUBLIC `Aclida.OS
 appelant cli modifié ; ~30 lignes, réversible. (B) accepter 2 NEW en baseline (violation de légalité subsiste). (C)
 Abstract_State sur `Aclida` (spec racine publique, lever Pure ; déconseillé).
 Sans réponse : Native_Value SPARK (A12 étape 2) et complément E continuent ; seule la clôture G est bloquée.
+A16 — 2026-12-06 — humain (relayé par le parent 49ac91b2), Q-U3-A16 : **(A)**. Nouvel enfant public `Aclida.OS_State`
+ne déclarant QUE les deux états abstraits (aucune opération, aucun type), corps vide SPARK Off (modèle
+aclida-cli-user_code.ads:34) ; OS_Ingress y rattache ses états (Part_Of) et le cite dans ses Global ; aucun appelant
+libs/cli modifié ; note dans plan.md (pas de révision d'ADR). Gate : preuve complète common sans cache, prove-diff
+common NEW = 0, build, test. À lister au rapport final (nouveau nom public).
