@@ -758,3 +758,33 @@ A13 — 2026-12-06 — humain (relayé par le parent 49ac91b2), E r7 P1 : **(i)*
 llr_17_env.44 (« use no text from it and proceed as for an empty candidate », comportement et tests inchangés), APRÈS
 l'étape 1 d'A12 (un seul écrivain), puis relecteur Terra neuf r8. Exception humaine à l'échelle épuisée pour ce seul
 correctif ; si r8 refuse encore → retour au parent avec l'état.
+
+## Q-U3-A14 — 2026-12-06 — orchestrateur session 5 — la preuve de `Raw_Slice` (A12) bute deux fois : quelle suite ?
+
+**Projet / lot.** Aclida, lot U3 (octets bruts argv/env). A12 : `Raw_Slice` prouvé dans un paquet privé (Post : octets
+entre deux frontières ET décodage du résultat = tranche du décodage), appelé par `Native_Value` dont le repli
+root_command.adb:169-176 (texte rendu au lieu des octets) est retiré ; puis `Native_Value` en SPARK.
+**Constat.** Étape 1a livrée et SHIPS (2b7471b1, lemmes UTF-8 en paquet privé). 1b : Haiku bute (23 VCs « step
+limit »), Sonnet bute après 4 architectures (22 VCs « step limit » restantes dans 4 nouvelles unités ; WIP sur la
+branche locale wip/u3-a12-raw-slice @e278ad21). Défaut de conception du WIP : `-gnata` est actif (aclida_common.gpr:32,
+aclida_cli.gpr:59) donc le ghost s'exécute (replay O(n²)), et `Decode` construit une table non ghost `Boundaries`
+d'une entrée par octet : 5,33 Gio au seuil d'ingress 715 827 861 octets. Inacceptable (pas de grosse allocation).
+**Déjà décidé.** Pas d'Assume/Annotate, pas de code défensif, budget --steps 11200 fixe, aucune API publique, seuil
+A3 inchangé ; un seul décodeur (To_Well_Formed délègue) ; lien « texte du jeton = tranche » testé, non prouvé.
+**Options** (avis Astra 5f4d25ae, estimations en jours) :
+- (d, recommandée) Opus 5.5 neuf, tentative BORNÉE à 2 j : prouver le pas local et sa composition sur le décodeur
+  effectif, parcours à deux curseurs en espace O(1), aucune table ni ghost coûteux à l'exécution. Réussite → suite
+  de (a) ; échec → (b) sans nouvelle question. Rien de livré pendant l'essai.
+- (a) A12 intégral : 4-8 j (Raw_Slice) + 1-3 j (Native_Value SPARK), risque élevé. Octets ET décodage prouvés.
+- (b) Réviser A12 : Post de Raw_Slice sur les octets seuls (bornes + copie exacte prouvées), décodage testé.
+  1-3 j + 1-3 j. Perte : rien ne prouve qu'une sous-partie tronquée `E2 82` reste groupée en UN seul U+FFFD après
+  découpe ; contrat renforçable plus tard.
+- (c) Revenir sur A10/A12 : garder le repli, couvert par test à limite injectée ; 0,5-1 j. Aucune preuve de
+  cohérence ; texte expansé au-delà du seuil → texte rendu, octets natifs perdus.
+- Variante transverse « ghost désactivé à l'exécution » : `pragma Assertion_Policy (Ghost => Ignore)` local aux
+  unités concernées (précédent aclida-utf_8-case_mapping.ads:38), sans toucher Global_Configuration_Pragmas. Valable
+  pour supprimer le coût du ghost ; GNATprove garde les obligations ; ne supprime PAS une allocation non ghost ;
+  effet tests : les Post/assertions qui citent du ghost ne sont plus vérifiées à l'exécution des tests (la preuve
+  les couvre). Recommandée en complément de (d)/(a)/(b) si un ghost coûteux reste nécessaire.
+**Sans réponse.** A12 en attente (rien de livré au-delà de 1a). Le reste avance (E r8, puis complément E). G bloqué
+derrière A12 et le push anystring.
