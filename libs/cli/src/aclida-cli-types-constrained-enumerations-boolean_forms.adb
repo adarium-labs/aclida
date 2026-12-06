@@ -27,14 +27,6 @@ is
    --  Declaration Types  @relation(llr_40_typed_booleans.3)
    ---------------------------------------------------------------------------
 
-   --  The three toggles of one declaration.  Each declaration carries its own
-   --  copy, so the pairs enabled for one declaration do not leak to another.
-   type Toggle_Set is record
-      Numeric_On : Boolean;
-      Yes_No_On  : Boolean;
-      On_Off_On  : Boolean;
-   end record;
-
    type Boolean_Argument is new Enum_Argument with record
       Toggles : Toggle_Set;
    end record;
@@ -257,6 +249,29 @@ is
    --  Boolean_Argument Overrides  @relation(llr_40_typed_booleans.5)
    ---------------------------------------------------------------------------
 
+   procedure Parse_And_Store
+     (Arg     : in out Aclida.CLI.Arguments.Argument;
+      Toggles : Toggle_Set;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Form_Text_Limit;
+      Parsed  : out T;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+   begin
+      if not Parse_Form (Value, Toggles, Parsed) then
+         Outcome :=
+           Aclida.CLI.Types.Validation_Failure
+             (Invalid_Message (Value, Forms (Toggles, Quoted => True, With_Aliases => True)));
+         return;
+      end if;
+      if To_UTF_8 (Value)'Length > Limit then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
+         return;
+      end if;
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg, Value, Raw, Outcome);
+   end Parse_And_Store;
+
    --  A rejected token leaves the argument unchanged (ADR-0041).  The
    --  rejection names the effective set, registered aliases included.
    overriding
@@ -265,23 +280,14 @@ is
    is
       Parsed : T;
    begin
-      if not Parse_Form (Value, Arg.Toggles, Parsed) then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure
-             (Invalid_Message (Value, Forms (Arg.Toggles, Quoted => True, With_Aliases => True)));
-         return;
-      end if;
       --  The value's text is the canonical form of the parsed value; its raw copy is that text.
-      declare
-         Text : constant String_Type := Value;
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_Ingress
-           (Aclida.CLI.Arguments.Argument (Arg), Text, To_UTF_8 (Text), Outcome);
-         if Validation_Results.Is_Ok (Outcome) then
-            Value_Vectors.Append (Arg.Typed_Values, Parsed);
-            Raw_Strings.Append (Arg.Raws, To_UTF_8 (Text));
-         end if;
-      end;
+      Parse_And_Store
+        (Aclida.CLI.Arguments.Argument (Arg), Arg.Toggles, Value, To_UTF_8 (Value),
+         Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, Parsed, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, To_UTF_8 (Value));
+      end if;
    end Add_Value_From_String;
 
    overriding
@@ -293,13 +299,9 @@ is
    is
       Parsed : T;
    begin
-      if not Parse_Form (Value, Arg.Toggles, Parsed) then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure
-             (Invalid_Message (Value, Forms (Arg.Toggles, Quoted => True, With_Aliases => True)));
-         return;
-      end if;
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Value, Raw, Outcome);
+      Parse_And_Store
+        (Aclida.CLI.Arguments.Argument (Arg), Arg.Toggles, Value, Raw,
+         Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, Parsed, Outcome);
       if Validation_Results.Is_Ok (Outcome) then
          Value_Vectors.Append (Arg.Typed_Values, Parsed);
          Raw_Strings.Append (Arg.Raws, Raw);
@@ -351,22 +353,13 @@ is
    is
       Parsed : T;
    begin
-      if not Parse_Form (Value, Arg.Toggles, Parsed) then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure
-             (Invalid_Message (Value, Forms (Arg.Toggles, Quoted => True, With_Aliases => True)));
-         return;
+      Parse_And_Store
+        (Aclida.CLI.Arguments.Argument (Arg), Arg.Toggles, Value, To_UTF_8 (Value),
+         Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, Parsed, Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, To_UTF_8 (Value));
       end if;
-      declare
-         Text : constant String_Type := Value;
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_Ingress
-           (Aclida.CLI.Arguments.Argument (Arg), Text, To_UTF_8 (Text), Outcome);
-         if Validation_Results.Is_Ok (Outcome) then
-            Value_Vectors.Append (Arg.Typed_Values, Parsed);
-            Raw_Strings.Append (Arg.Raws, To_UTF_8 (Text));
-         end if;
-      end;
    end Add_Value_From_String;
 
    overriding
@@ -375,13 +368,9 @@ is
    is
       Parsed : T;
    begin
-      if not Parse_Form (Value, Arg.Toggles, Parsed) then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure
-             (Invalid_Message (Value, Forms (Arg.Toggles, Quoted => True, With_Aliases => True)));
-         return;
-      end if;
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Value, Raw, Outcome);
+      Parse_And_Store
+        (Aclida.CLI.Arguments.Argument (Arg), Arg.Toggles, Value, Raw,
+         Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, Parsed, Outcome);
       if Validation_Results.Is_Ok (Outcome) then
          Value_Vectors.Append (Arg.Typed_Values, Parsed);
          Raw_Strings.Append (Arg.Raws, Raw);

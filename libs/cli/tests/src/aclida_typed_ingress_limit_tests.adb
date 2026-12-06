@@ -18,6 +18,9 @@ with Aclida.CLI.Types.Constrained.Integers.Internal;
 with Aclida.CLI.Types.Constrained.Modular;
 with Aclida.CLI.Types.Constrained.Modular.Internal;
 with Aclida.CLI.Arguments.Ingress_Access;
+with Aclida.CLI.Native_Vectors;
+with Aclida.CLI.Types.Constrained.Booleans;
+with Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms.Ingress_Access;
 with Aclida.Errors;
 with String_Types; use String_Types;
 
@@ -57,6 +60,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    procedure Test_Fixed_Point_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Modular_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Store_Ingress_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Boolean_Form_Store_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    use AUnit.Test_Cases.Registration;
 
@@ -79,6 +83,10 @@ package body Aclida_Typed_Ingress_Limit_Tests is
         (T,
           Test_Store_Ingress_Boundary'Access,
           "Store_Ingress: a text at the limit is kept, one octet above is refused");
+      Register_Routine
+        (T,
+          Test_Boolean_Form_Store_Boundary'Access,
+          "Boolean form: a form at the limit is stored, one octet above is refused, the first value kept");
    end Register_Tests;
 
    --  The rejection is the ingress message, and the value is not stored.
@@ -243,6 +251,42 @@ package body Aclida_Typed_Ingress_Limit_Tests is
         (not Aclida.CLI.Arguments.Ingress_Access.Accepted ("abcd", 3),
          "a text of 4 octets is refused above the limit 3");
    end Test_Store_Ingress_Boundary;
+
+   --  The argument of the boolean-form boundary test: a library-level object, since its access is kept by the aliases.
+   Boolean_Form_Argument : aliased Aclida.CLI.Arguments.Argument;
+
+   --  The boolean form instance is library level too: its ingress hands out access values to library-level types.
+   package Bool_Enums renames Aclida.CLI.Types.Constrained.Booleans.Bool_Enums;
+   package Bool_Forms is new Bool_Enums.Boolean_Forms (False_Value => False, True_Value => True);
+   package Bool_Store is new Bool_Forms.Ingress_Access;
+
+   --  A recognised boolean form above the limit is refused on its length, before anything is stored: "abcde" at the
+   --  limit 4 gets the ingress message and the first value stays; "abcd" at 4 is stored with its own raw octets.
+   procedure Test_Boolean_Form_Store_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.61
+      pragma Unreferenced (T);
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Bool_Enums.Add_Alias_For (Boolean_Form_Argument'Access, True, To_String_Type ("abcd"));
+      Bool_Enums.Add_Alias_For (Boolean_Form_Argument'Access, True, To_String_Type ("abcde"));
+      Bool_Store.Store (Boolean_Form_Argument, To_String_Type ("abcd"), "ABCD", 4, Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "a form of 4 octets is accepted at the limit 4");
+      Bool_Store.Store (Boolean_Form_Argument, To_String_Type ("abcde"), "ABCDE", 4, Outcome);
+      Assert
+        (not Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome),
+         "a form of 5 octets is refused above the limit 4");
+      Assert
+        (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome))
+         = "argument value exceeds the length limit",
+         "the refusal is the ingress length message");
+      declare
+         Raws : constant Aclida.CLI.Native_Vectors.Vector :=
+           Aclida.CLI.Arguments.Get_Raw_Values (Boolean_Form_Argument'Access);
+      begin
+         Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 1, "one stored value after the refusal");
+         Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "ABCD", "the first raw value is kept");
+      end;
+   end Test_Boolean_Form_Store_Boundary;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

@@ -95,6 +95,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Occurrences;
+with Aclida.UTF_8.Substitution;
 
 generic
    False_Value : T;
@@ -361,5 +362,30 @@ package Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms is
        and then (not Required
                  or else raise Ada.Assertions.Assertion_Error
                            with "Create_Option: Required => True excludes a default (drop the default or Required)");
+
+private
+
+   --  The three toggles of one declaration.  Each declaration carries its own copy, so the pairs enabled for one
+   --  declaration do not leak to another.
+   type Toggle_Set is record
+      Numeric_On : Boolean;
+      Yes_No_On  : Boolean;
+      On_Off_On  : Boolean;
+   end record;
+
+   --  The octet limit of a value a form is parsed from: at most the seam bound.
+   subtype Form_Text_Limit is Natural range 0 .. Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
+
+   --  Parses Value as a form of Toggles, then stores it in Arg with its raw octets Raw.  An unrecognised form keeps
+   --  its diagnostic; a recognised form above Limit octets fails on its length before anything is stored.  Parsed
+   --  is meaningful only when Outcome is a success.
+   procedure Parse_And_Store
+     (Arg     : in out Aclida.CLI.Arguments.Argument;
+      Toggles : Toggle_Set;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Form_Text_Limit;
+      Parsed  : out T;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
 end Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms;
