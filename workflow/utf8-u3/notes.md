@@ -722,3 +722,6 @@
   - **Q1** (② bloqué) : options du codeur « sous-paquetage interne privé avec Post » ou « Post publique » ; détail
     dans son rapport (get_agent_activity 35f3c472). Revue aveugle Astra avant décision ; Post publique → humain.
   - ③ non démarré : indépendant ; à relancer avec un codeur NEUF après décisions Q1/Q2 (un écrivain).
+- A23 (humain) : O-U3-25 corrigé dans U3 — déjà fait en e76b0e36 (⓪). À faire : vérifier que la vérification
+  floats/enumerations a bien été faite (rapport 35f3c472) ; entrée CHANGELOG « fix » (défaut préexistant sur main) ; à
+  lister au rapport « prêt à merger ».

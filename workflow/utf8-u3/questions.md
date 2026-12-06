@@ -921,3 +921,8 @@ deux sites aclida-os_state.adb:13 et posix/aclida-os_ingress.adb:30 ; les lister
 justification (A16, ADR-0045 §4.1). Tout autre site MASKING signalé → stop.
 O-U3-22 (pas d'exemption Xcov os_ingress ; tests avec argv) : approuvé par l'humain. Ordre : G1b, A20 (codeur neuf après
 G1b), G2, A21/A22, gate r3, ci-local-fast, rapport.
+A23 — 2026-12-06 — humain (relayé par le parent 49ac91b2), défaut O-U3-25 (fixed_point/modular, variable
+d'environnement autonome : Value_Count 0, Get_Value lève Constraint_Error ; préexistant sur main) : **corriger dans U3**.
+Premier commit du lot A20 = branche environnement dans les lecteurs typés de fixed_point et modular (corps privés),
+vérification floats/enumerations ; les deux assertions G1b restent comme tests de non-régression. Rapport final : « défaut
+préexistant sur main corrigé dans U3 » + entrée CHANGELOG fix.
