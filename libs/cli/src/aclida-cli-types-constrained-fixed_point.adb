@@ -767,10 +767,8 @@ is
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
-      if Validation_Results.Is_Ok (Outcome) then
-         Value_Vectors.Append (Arg.Typed_Values, Parsed);
-         Raw_Strings.Append (Arg.Raws, Raw);
-      end if;
+      Value_Vectors.Append (Arg.Typed_Values, Parsed);
+      Raw_Strings.Append (Arg.Raws, Raw);
    end Store_Typed;
 
    procedure Store_Typed
@@ -781,10 +779,8 @@ is
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
-      if Validation_Results.Is_Ok (Outcome) then
-         Value_Vectors.Append (Arg.Typed_Values, Parsed);
-         Raw_Strings.Append (Arg.Raws, Raw);
-      end if;
+      Value_Vectors.Append (Arg.Typed_Values, Parsed);
+      Raw_Strings.Append (Arg.Raws, Raw);
    end Store_Typed;
 
    procedure Store_Typed
@@ -795,10 +791,8 @@ is
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Environment_Variable (Arg), Text, Raw, Outcome);
-      if Validation_Results.Is_Ok (Outcome) then
-         Value_Vectors.Append (Arg.Typed_Values, Parsed);
-         Raw_Strings.Append (Arg.Raws, Raw);
-      end if;
+      Value_Vectors.Append (Arg.Typed_Values, Parsed);
+      Raw_Strings.Append (Arg.Raws, Raw);
    end Store_Typed;
 
    --  The value of an argument of Arg's kind, parsed within Limit; Raw is the raw octets the ingress received, and
