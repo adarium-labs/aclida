@@ -7,6 +7,10 @@
   (classification, atteignabilité). Le problème lui est donné À L'AVEUGLE (code + faits, sans options ni
   recommandation). Puis comparer ; la décision ou la question indique « consensus » ou « divergence » et cite toute
   option nouvelle proposée par le relecteur.
+- 2026-12-06 — Jamais `Ada.Strings.Unbounded` (ni appel ni nom) dans libs/cli et libs/common : String_Type obligatoire.
+  Longueurs de texte tirées du contrat anystring (Length / To_UTF_8 avec la Post A8 c5ca8f6). Si une preuve l'exige →
+  le codeur s'arrête, question humaine. (Proposition Astra déjà rejetée le 2026-12-05 pour Text_Octets, re-rejetée pour
+  O-U3-24.)
 
 ## 2026-12-04 — session 1 (orchestrateur Opus 5.5, rapporte au parent)
 - Exploration déléguée (2 agents lecture seule) → constats dans plan.md.
@@ -649,3 +653,26 @@
 - Q-U3-A20 → A20 (A), A21 (baseline exacte, commit dédié), A22 (MASKING 2 sites + docs/proof/boundaries.md).
 - Codeur G1b 744db209 en vol (tests types contraints + caractérisation brut vide).
 - Règle « revue aveugle préalable » reçue (voir Règles permanentes). Q-U3-A20 avait l'avis Astra ba7112f7 (problème posé avec options : non aveugle au sens strict) ; déjà tranchée par l'humain, non rouverte.
+- O-U3-23 (consensus Terra ee24a38f + Astra ba7112f7 ; codeur G1b réfuté) : défaut « raw stocké vide confondu avec
+  absence » dans les 5 familles typées (Get_Raw_Value(s) rend le défaut déclaré) ; atteignable par l'API publique
+  (Add_Value_From_Ingress Pre'Class sans relation Raw/Value) ; contredit arguments.ads:1383, llr_8_parse.yaml:1179.
+  Correction privée : présence ≠ longueur ; test valeur valide + raw vide + défaut différent. Lot A20.
+- O-U3-24 (Astra aveugle 7860b22d ; consensus principe, divergence visibilité acceptée ; options nouvelles retenues) :
+  conception A20 = ① raw vide (Get_Raw_Value_At teste l'index seul ; sentinelle supprimée floats/modular/fixed) ;
+  ② stockage numérique : Store_Typed sans Outcome, Pre Length (Value) ≤ Substitution.MAX_INPUT_LENGTH ; la primitive
+  de base est sœur (Arguments) → variante « résultat de base écarté » permise SEULEMENT si GNATprove prouve le succès par
+  les contrats existants, sinon QUESTION (pas de Post sur primitive publique sans humain) ; longueur via anystring, JAMAIS
+  Unbounded (correction parent) ; ③ borne injectée : surcharges en partie privée des parents, sous-type
+  0 .. MAX_INPUT_LENGTH, enfants d'accès AUnit sous tests/src ; tests frontière limite 4 puis 3 ; « no gap » corrigé.
+  Approuvé par le parent (hors Unbounded).
+- G1b (codeur 744db209) : 6e62ef41 (tests, +509), 093760d4, 54c49fec (retraits d'assertions hors contrat : Get_Raw_Value
+  sur autre genre, Pre Has_Value ; Get_Value env). local-gate test-cli sur 54c49fec RC 1 : 3102 tests, 2 erreurs
+  fixed_point_tests.adb:721 et modular_tests.adb:482 (Pre Get_Raw_Value_At fixed_point.ads:733) ; coverage non mesurée
+  (coverage-test rouge). Lancer le binaire à la main bloque (futex) : passer par local-gate.
+- O-U3-25 (Terra aveugle 2f328c31, consensus) : défaut PRÉEXISTANT sur main : fixed_point/modular, variable
+  d'environnement autonome : Value_Count = 0 et Get_Value lève Constraint_Error (fixed_point.adb:507/522/554,
+  modular.adb:343/357/390) alors que Has_Value vrai ; U3 l'expose via Get_Raw_Value. llr_17_env.yaml:10, :769. Correction
+  dans A20 (commit ⓪, privé : branches env de tous les accesseurs typés ; vérifier floats/enumerations) ; les 2
+  assertions G1b restent (régression). Signalé au parent (défaut de main embarqué dans U3).
+- Lignes « autre genre » (enumerations 1953-1954, fixed 1569-1571 + équiv.) : classées inatteignables (Pre Has_Value)
+  par le codeur → à faire classer à l'aveugle par le relecteur Terra de G1b.
