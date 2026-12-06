@@ -560,3 +560,8 @@
   restauration symlink/alire.lock ; cache VC common non fiable ; nouvelle Pre Text'First=1 de Native_Value vérifiée
   à l'exécution seulement aux sites hors SPARK.
 - Rouges connus hors périmètre : couverture booleans.adb 20→22, boolean_forms.adb 0→10. Lexer : 31 findings = base.
+
+## Session 7 (2026-12-06)
+- A16 : revue r1 Terra 48a0f836 SHIPS (5 P3 de conformité, aucun correctif). Compteur A16 : 0 refus.
+- Runner 2abd0d4f anystring f824ed8 : run_all_backends RC 0 (5×143/143), prove standard RC 0 (594/0 ; client 625/0).
+- origin/master anystring = d13a3ef (≠ 914f551) ; merge-tree d13a3ef+f824ed8 propre ; pas de ff → Q-U3-G1 (parent).

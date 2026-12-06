@@ -816,3 +816,24 @@ ne déclarant QUE les deux états abstraits (aucune opération, aucun type), cor
 aclida-cli-user_code.ads:34) ; OS_Ingress y rattache ses états (Part_Of) et le cite dans ses Global ; aucun appelant
 libs/cli modifié ; note dans plan.md (pas de révision d'ADR). Gate : preuve complète common sans cache, prove-diff
 common NEW = 0, build, test. À lister au rapport final (nouveau nom public).
+
+## Q-U3-G1 — 2026-12-06 — orchestrateur session 7 — prérequis de clôture G : publier le correctif anystring
+Lot U3 (ingress UTF-8 : argv/env gardent leurs octets bruts). La preuve U3 s'appuie sur une Post ajoutée à anystring
+(backend standard) : `To_String_Type (Raw)` puis `To_UTF_8` rendent exactement les octets de `Raw`, borne basse 1.
+Branche anystring `feat/octet-round-trip` = cd06b17 + f824ed8 sur 914f551 (pin actuel d'Aclida), NON poussée,
+relue SHIPS deux fois. Runner 2abd0d4f, 2026-12-06 : run_all_backends RC 0 (5 backends × 143/143), preuve standard
+RC 0 (594 checks, 0 non prouvé ; client 625, 0 non prouvé). 8 fichiers, +112/−3 ; specs : Post de
+`Standard_String_Operations.To_UTF_8` (= To_String (Source), 'First = 1) et de `String_Types.To_String_Type`
+(+ To_UTF_8 (Result) = Source) ; nouvelle sonde de test + 1 test. Journaux : /tmp/u3-anystring-runner/.
+Constat nouveau : origin/master d'anystring = d13a3ef (12 commits après 914f551 : String_Type privé sur vss, Post de
+"=" sur les backends non standard ; un lot Aclida « anystring pin bump » vers d13a3ef est gelé). Merge à blanc
+d13a3ef + f824ed8 : sans conflit. Pas de fast-forward possible.
+Options : (A, recommandée) rebaser feat/octet-round-trip sur d13a3ef, re-runner (backends + preuve), push + ff master ;
+pin U3 → nouveau HEAD master (embarque les 12 commits, testés par le gate G). (B) pousser la branche telle quelle et
+merger (commit de merge) sur master ; pin U3 = ce merge (mêmes 12 commits embarqués). (C) pousser la branche seule,
+pin U3 = f824ed8 (hors master, sans les 12 commits ; master à merger plus tard). Toutes réversibles avant merge U3.
+Étapes après accord : push + master (humain, ou runner sur accord explicite) ; MAJ checkouts partagés
+~/workspaces/anystring local (détaché 914f551, `.serena/project.yml` modifié localement), tour pc-amd-wsl, VPS
+paseo-agents (runner via ssh, sur accord) ; bump tools/ci/siblings.txt (commit dédié, codeur Haiku) ; restauration
+symlink 2sulhz1d/anystring → ~/workspaces/anystring et des 44 alire.lock (orchestrateur via runner).
+Sans réponse : clôture G bloquée ; rien d'autre en cours (A16 SHIPS r1 48a0f836, 0 finding bloquant).
