@@ -725,3 +725,29 @@
 - A23 (humain) : O-U3-25 corrigé dans U3 — déjà fait en e76b0e36 (⓪). À faire : vérifier que la vérification
   floats/enumerations a bien été faite (rapport 35f3c472) ; entrée CHANGELOG « fix » (défaut préexistant sur main) ; à
   lister au rapport « prêt à merger ».
+
+## Session 9 (2026-12-06, orchestrateur Opus 5.5)
+- Rapport codeur A20 35f3c472 relu (arrêté, rien en vol). Hashes ⓪ e76b0e36, ① 0b6fc3b7, ④ 76801662. Restes ④ :
+  abréviations Opt/Env/Raws dans les 5 Test_Empty_Raw_Is_Not_Absence et Test_Raw_Value_Of_Environment_Keeps_Octets ;
+  littéraux fixed/floats remplacés par comparaison à Get_Default_Value_As_String (écart accepté : rendu non déductible).
+- A23 vérifié (Terra aveugle db856ec2) : floats, integers, enumerations, strings, booleans SANS le défaut env ; fixed/modular
+  corrigés par e76b0e36. Annexe hors périmètre (rapport final) : Strings.Has_Typed_Value / Get_Typed_Value sans branche
+  env (strings.adb:1420), incohérence potentielle pour les contraintes typées.
+- Astra aveugle 9ab56c22 (problèmes posés sans options) :
+  - O-U3-26 (Q2, **consensus** avec O-U3-23 ; codeur avait cru l'API publique) : Stored_String_Vectors (paquet privé)
+    Append_Ingress : Pre réduite à la capacité ; sentinelle "" remplacée par une représentation explicite privée par
+    entrée (discriminant « reprendre le texte » / « octets reçus », ce dernier admettant ""), choisir « texte » si
+    Native = Text ; garder les Post (longueur +1, dernier Raw_At = Native, 'First = 1), l'invariant d'égalité des
+    longueurs (ajout, Clear) et le texte bien formé ; corriger floats.adb:811, modular.adb:779, fixed_point.adb:833 qui
+    remplacent un Raw vide par To_UTF_8 (Value) avant stockage. Option nouvelle Astra rejetée : toujours stocker Native
+    (copie, contraire ADR-0045 §4).
+  - O-U3-27 (Raws_Of « autre genre », **consensus** codeur + Terra 3a84dad9 + Astra : inatteignable par appel conforme) :
+    prédicat privé d'appartenance aux 3 classes de l'instance, Pre privée de Raws_Of, branche supprimée ; implications
+    privées Value_Count > 0 ⇒ appartient, Has_Value ⇒ Value_Count > 0 ; tests : 3 genres, défaut déclaré,
+    Get_Raw_Values sur handle étranger → vide ; aucun test ne viole une Pre. Dernier `return ""` du lecteur indexé
+    (integers.adb:633-641) : justification séparée si non couvert → signaler.
+  - Q1 (②) : **divergence** avec A20 et le codeur. Astra : gardes Is_Ok NON prouvées inatteignables par contrat
+    (Text_Seam : pas de Post de longueur sur To_UTF_8) ; corps numériques SPARK_Mode Off (aucune preuve) ; une
+    restructuration entièrement privée est impossible (Values en partie privée d'Arguments, familles sous Types).
+    → écart à A20 → question humaine Q-U3-A24 (questions.md). Le travail continue sans ② ; couverture numérique rouge
+    jusqu'à A24.

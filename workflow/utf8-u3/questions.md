@@ -926,3 +926,35 @@ d'environnement autonome : Value_Count 0, Get_Value lève Constraint_Error ; pr�
 Premier commit du lot A20 = branche environnement dans les lecteurs typés de fixed_point et modular (corps privés),
 vérification floats/enumerations ; les deux assertions G1b restent comme tests de non-régression. Rapport final : « défaut
 préexistant sur main corrigé dans U3 » + entrée CHANGELOG fix.
+
+QUESTION: Q-U3-A24 — 2026-12-06 — orchestrateur U3 session 9 (pour l'humain, via le parent)
+**Projet / lot.** Aclida, chantier « une seule représentation UTF-8 », lot U3 (branche feat/utf8-u3-ingress-raw) : chaque
+valeur reçue (argv, variable d'environnement) est stockée deux fois, octets natifs reçus (« raw ») et texte UTF-8.
+
+**Problème.** Votre décision A20 (A) demandait de supprimer, en PRIVÉ, 12 gardes `if not Is_Ok (Outcome)` dans les corps
+des familles numériques (integers, floats, modular, fixed_point ; ex. aclida-cli-types-constrained-integers.adb:512, 526,
+540, 560). Ces gardes testent le résultat du stockage parent (Add_Value_From_Ingress des types Argument et
+Environment_Variable d'Aclida.CLI.Arguments), qui rejette un texte de plus de MAX_INPUT_LENGTH (Natural'Last/3) octets.
+Jamais exécutées par les tests → 12 violations de couverture. Le codeur s'est arrêté : impossible sans toucher une API.
+Revue aveugle Astra (problème posé sans options) : **divergence** avec l'hypothèse d'A20 :
+1. l'inatteignabilité n'est PAS établie par contrat : la longueur UTF-8 du texte n'a pas de Post (aclida-cli-text_seam.ads:24, 80) ;
+2. ces corps sont `SPARK_Mode => Off` : aucune preuve ne serait obtenue, seulement des contrats vérifiés à l'exécution ;
+3. une solution entièrement privée est impossible : le stockage parent est dans la partie privée d'Arguments, que les
+   familles (sous Aclida.CLI.Types) ne voient pas.
+
+**Déjà décidé, non rouvert.** A20 pour le reste (borne injectée privée et tests de frontière, commentaire « no gap ») ;
+A21, A22, A23.
+
+**Options.**
+- (A, recommandée par Astra) Post publique **spécifique** (pas 'Class) sur les deux Add_Value_From_Ingress concrets
+  d'Argument et d'Environment_Variable, aujourd'hui déclarés en partie privée (aclida-cli-arguments.ads:1642, 1771) :
+  `Post => (if To_UTF_8 (Value)'Length <= MAX_INPUT_LENGTH then Is_Ok (Outcome))`. Les gardes deviennent des appels sans
+  test. Coût : API publique enrichie (contrat plus fort, compatible pour les appelants), ½ j codeur ; vérifié à
+  l'exécution seulement (corps hors SPARK). Réversible.
+- (B) Nouvelle opération publique dans Aclida.CLI.Arguments, stockage sans Outcome avec Pre de longueur, réservée aux
+  familles typées. Coût : nouvelle API publique « interne » documentée, ~1 j. Réversible.
+- (C) Garder les 12 gardes (vrais chemins d'erreur au sens d'Astra) : baseline de couverture relevée de 12 lignes sur
+  4 fichiers (diff exact fourni au moment du commit). Aucun changement d'API ; contraire à l'esprit « pas de code défensif ».
+
+**Sans réponse.** Le lot continue (Append_Ingress, Raws_Of, borne injectée, CHANGELOG) ; le gate de couverture reste
+rouge sur ces 4 fichiers ; merge bloqué.
