@@ -686,6 +686,8 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Raw_Values_Of_Each_Kind (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Raw_Values_Of_Foreign_Handle_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Get_Raw_Value_At_Received (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Get_Raw_Value_At_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Raw_Test_Case) return AUnit.Message_String is
@@ -717,6 +719,11 @@ package body Aclida_Types_Constrained_Integers_Tests is
          (T,
           (Test_Raw_Values_Of_Foreign_Handle_Is_Empty'Access,
            AUnit.Format ("Raw values of a handle of another kind are empty")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Get_Raw_Value_At_Received'Access, AUnit.Format ("Get_Raw_Value_At gives the received octets")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Get_Raw_Value_At_Default'Access, AUnit.Format ("Get_Raw_Value_At gives the rendered default")));
    end Register_Tests;
 
    --  The received octets of an environment variable are its raw value (llr_17_env.35).
@@ -773,9 +780,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
       end;
    end Test_Empty_Raw_Is_Not_Absence;
 
-   --  The three kinds of this type each keep the octets they received (llr_8_parse.60).
+   --  The three kinds of this type each keep the octets they received (llr_8_parse.58).
    procedure Test_Raw_Values_Of_Each_Kind (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.60
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg        : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => To_String_Type ("port"));
       Option_Arg : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
@@ -805,6 +812,30 @@ package body Aclida_Types_Constrained_Integers_Tests is
    begin
       Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 0, "A handle of another kind has no raw values");
    end Test_Raw_Values_Of_Foreign_Handle_Is_Empty;
+
+   --  The received octets of an integer argument are its raw value at index 1 (llr_8_parse.58).
+   procedure Test_Get_Raw_Value_At_Received (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.58
+      pragma Unreferenced (T);
+      Arg     : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => To_String_Type ("port"));
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("8080"), "08080", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
+      Assert (Port_Args.Get_Raw_Value_At (Arg, 1) = "08080", "The raw value at 1 must keep the received octets");
+   end Test_Get_Raw_Value_At_Received;
+
+   --  An option without received value renders its default as raw value at index 1 (llr_8_parse.60).
+   procedure Test_Get_Raw_Value_At_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.60
+      pragma Unreferenced (T);
+      Option_Arg : constant Port_Args.Argument_Access :=
+        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
+   begin
+      Assert
+        (Port_Args.Get_Raw_Value_At (Option_Arg, 1) = "8080",
+         "The raw value at 1 of a default must be its rendered text");
+   end Test_Get_Raw_Value_At_Default;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
