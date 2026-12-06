@@ -5,6 +5,8 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8_Lemmas;
+use Aclida.UTF_8_Lemmas;
 with Aclida.UTF_8_Storage;
 
 package body Aclida.UTF_8.Substitution

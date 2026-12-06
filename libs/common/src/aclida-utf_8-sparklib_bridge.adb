@@ -5,6 +5,9 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8_Lemmas;
+use Aclida.UTF_8_Lemmas;
+
 package body Aclida.UTF_8.SPARKlib_Bridge
   with SPARK_Mode
 is
