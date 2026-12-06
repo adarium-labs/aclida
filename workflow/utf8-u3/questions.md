@@ -974,3 +974,9 @@ enumerations.ads:850, n'exige qu'un alias non vide) ; la Post A24 ne couvre pas 
 injectable en partie privée de boolean_forms, tests de quelques octets ; les 4 gardes deviennent des appels (Post A24) ;
 aucune API publique ; baseline A21 inchangée. (B) Pre publique de longueur sur Add_Alias_For. (C) baseline 14.
 Sans réponse : (A).
+
+A26 — 2026-12-06 — humain (relayé par le parent) : **A**. 4 gardes boolean_forms (l. 280, 303, 365, 385) couvertes par
+une borne injectée privée, tests de quelques octets, aucune API publique, baseline A21 inchangée (boolean_forms = 10).
+Note orchestrateur : le texte relayé cite la borne d9a4a44e (partie privée d'Aclida.CLI.Arguments, invisible depuis
+boolean_forms) ; c'est l'option A CORRIGÉE qui est livrée (O-U3-28, a89e0564 : borne privée propre à Boolean_Forms,
+Parse_And_Store) ; même effet, conforme à A26 (privé, quelques octets, boolean_forms mesuré 10). Revue A24 SHIPS.
