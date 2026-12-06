@@ -17,6 +17,7 @@ with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Integers.Internal;
 with Aclida.CLI.Types.Constrained.Modular;
 with Aclida.CLI.Types.Constrained.Modular.Internal;
+with Aclida.CLI.Arguments.Ingress_Access;
 with Aclida.Errors;
 with String_Types; use String_Types;
 
@@ -55,6 +56,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    procedure Test_Float_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Fixed_Point_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Modular_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Store_Ingress_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    use AUnit.Test_Cases.Registration;
 
@@ -73,6 +75,8 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       Register_Routine
         (T, Test_Fixed_Point_Oversized_Rejected'Access, "Fixed_Point: oversized value at the ingress limit");
       Register_Routine (T, Test_Modular_Oversized_Rejected'Access, "Modular: oversized value at the ingress limit");
+      Register_Routine
+        (T, Test_Store_Ingress_Boundary'Access, "Store_Ingress: a text at the limit is kept, one octet above is refused");
    end Register_Tests;
 
    --  The rejection is the ingress message, and the value is not stored.
@@ -220,6 +224,22 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
+   --  Store_Ingress refuses a text above the octet limit it is given and keeps one at the limit: the boundary is
+   --  exercised with small texts, no large allocation (llr_8_parse.61).
+   procedure Test_Store_Ingress_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.61
+      pragma Unreferenced (T);
+   begin
+      Assert (Aclida.CLI.Arguments.Ingress_Access.Accepted ("abcd", 4), "a text of 4 octets is accepted at the limit 4");
+      Assert
+        (not Aclida.CLI.Arguments.Ingress_Access.Accepted ("abcde", 4),
+         "a text of 5 octets is refused above the limit 4");
+      Assert (Aclida.CLI.Arguments.Ingress_Access.Accepted ("abc", 3), "a text of 3 octets is accepted at the limit 3");
+      Assert
+        (not Aclida.CLI.Arguments.Ingress_Access.Accepted ("abcd", 3),
+         "a text of 4 octets is refused above the limit 3");
+   end Test_Store_Ingress_Boundary;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin

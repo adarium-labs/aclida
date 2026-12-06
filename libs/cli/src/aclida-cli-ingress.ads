@@ -20,8 +20,10 @@
 --  Argv_Limit is Aclida.Conversion.MAX_INPUT_LENGTH / 3, not the seam bound
 --  Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH: a value of Argv_Limit octets
 --  is replaced by at most 3 * Argv_Limit octets (Substitution), which the
---  conversions accept, so the chain from the ingress to the conversions is
---  proved with no gap.
+--  conversions accept. The seam bound is a second, explicit refusal in
+--  Aclida.CLI.Arguments.Store_Ingress: a text longer than the seam bound is a
+--  failure, not truncated. The process check above does not cover it, since a
+--  value that bypasses the process check (a typed seam value) reaches it.
 
 with Aclida.Conversion;
 with String_Types; use String_Types;

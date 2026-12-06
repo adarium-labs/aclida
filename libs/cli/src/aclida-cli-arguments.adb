@@ -354,10 +354,21 @@ package body Aclida.CLI.Arguments is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    is
+   begin
+      Store_Ingress (Values, Value, Raw, Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, Outcome);
+   end Store_Ingress;
+
+   procedure Store_Ingress
+     (Values  : in out Stored_String_Vectors.Vector;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Ingress_Text_Limit;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Text : constant String := To_UTF_8 (Value);
    begin
       --  Same length rule as Add_Value_From_String: above the limit is a failure, not an encoding rejection.
-      if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
+      if Text'Length > Limit then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
          return;
       end if;

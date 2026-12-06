@@ -1499,6 +1499,19 @@ package Aclida.CLI.Arguments is
 
 private
 
+   --  The octet limit of an ingress text: the seam bound, as the limit parameter of the Store_Ingress overload below.
+   subtype Ingress_Text_Limit is Natural range 0 .. Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
+
+   --  Stores the text and the raw octets of an ingress value; a text longer than Limit octets is a failure. The public
+   --  path passes the seam bound. The tests pass a small Limit (through a child package), so the boundary needs no
+   --  large value.
+   procedure Store_Ingress
+     (Values  : in out Stored_String_Vectors.Vector;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Ingress_Text_Limit;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
+
    ---------------------------------------------------------------------------
    --  Literal Parameter Types - Private Part
    ---------------------------------------------------------------------------
