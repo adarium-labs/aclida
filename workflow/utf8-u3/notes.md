@@ -413,3 +413,6 @@
   enfant privé frère (partie privée = pas d'API cliente) ; découpage 1a relocation → 1b modèle Decode + L1-L4 →
   1c Raw_Slice + tests → 1d Native_Value sans repli, un commit par étape ; boucle ghost à invariants linéaires (pas de
   Post récursive, cf. mémoire step budget) ; tentative de preuve obligatoire avant tout STOP (message exact).
+- A10-1a 2b7471b1 (relocation lemmes → Aclida.UTF_8_Lemmas) : gate codeur 10×RC=0 (prove-unit ×5 0 finding,
+  prove-diff common 0 NEW, build dev/rel, test cli 3085) ; **SHIPS r1** (Terra 79ae707b, 0 finding).
+- En vol : f9ebffe5 sur 1b (Emit_Rest approuvé, repli lockstep) → 1c → 1d.
