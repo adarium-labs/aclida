@@ -721,3 +721,27 @@ the ingress limit in octets, the framework shall reject that value with exactly 
 les 8 LLR (llr_17_env.36, .40–.44, les deux issues de la scission de .42 ; llr_8_parse.61 côté argv). Préciser « jusqu'au
 seuil inclus » sur hlr_6_cli_env_config.6 et hlr_2_cli_parsing.11. meta.decision A11. Agent Opus d54ebdcc autorisé à
 créer ces HLR dans ce cadre exact et rien d'autre ; puis revue r6 Terra neuve.
+
+## Q-U3-A10-1 — 2026-12-06 — orchestrateur session 5 — `Native_Value` n'est pas analysé par GNATprove : comment tenir A10 ?
+
+**Projet / lot.** Aclida, lot U3 (octets bruts argv/env). A10 (option 1) : prouver, par des lemmes dans le paquet privé
+`Aclida.OS_Ingress_Decoding`, que les octets entre deux frontières de décodage redonnent la tranche du texte, prouver
+les indices de tranche de `Native_Value` (root_command.adb:154), puis retirer son repli (lignes 169-176).
+**Fait nouveau.** `Native_Value` est hors SPARK : gnatprove.out:696 « unit root_command, 5 … out of 1216 analyzed »,
+:1418 « Native_Value … skipped; SPARK_Mode => Off ». Retirer le repli donne un prove-unit vert mais vide (codeur A10
+891b272b, arrêt sans commit). Le lien « texte du jeton = tranche de l'élément argv » vient de l'invariant du lexer et
+n'est porté par aucun type ; il reste testé, pas prouvé, quelle que soit l'option.
+**Déjà décidé.** Pas d'Assume/Annotate, pas de code défensif, seuil A3 inchangé, API publique inchangée.
+**Options.**
+- (a, recommandée, Astra 22324d35) Fonction SPARK prouvée dans le paquet privé (aucune API publique) :
+  `function Raw_Slice (Raw : String; Before, Through : Natural) return String with Pre => Raw'Length <=
+  Substitution.MAX_INPUT_LENGTH and then Before <= Through and then Through <= Scalar_Count (Raw);` Post : octets entre
+  `Octets_Before (Before)` et `Octets_Before (Through)`, et leur décodage = tranche [Before, Through) du décodage de Raw
+  (lemmes de monotonie et de conservation). `Native_Value` (Off) rend toujours `Raw_Slice`, repli retiré ; le cas
+  « expansion ×3 » ne déclenche plus de repli (on ne redécode plus le texte). Prouvé : la tranche et ses indices.
+  Testé : préconditions à l'appel Off et lien lexer. 3 à 5 j (A10 annonçait 2-3). Réversible localement.
+- (b) Passer `Native_Value` seul en SPARK : 1 à 3 j d'investigation en plus de (a), issue incertaine, lien lexer
+  toujours testé. Corps entier de root_command : plusieurs semaines (hors lot, Track 3).
+- (c) Réviser A10 : garder le repli, le couvrir par limite injectée (seuil privé), documenter. 0,5-1 j. Aucune preuve
+  de cohérence ; une valeur très mal formée peut encore perdre ses octets natifs.
+**Sans réponse.** A10 en attente ; le reste du lot avance (E, complément E). G reste bloqué (tour éteinte).
