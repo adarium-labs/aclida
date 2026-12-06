@@ -420,3 +420,5 @@
   bornes arbitraires ; overflow S'First+…). WIP /tmp/u3-a10-1b/wip/. Pas de hausse de --steps (budget fixe, leçon
   mémoire). **Escalade Sonnet 5.5 neuf a19e1609** sur 1b→1d (bornes normalisées, invariants linéaires, pas de
   récursion ghost). Compteur A10-1 : blocage Haiku 1 (prochain niveau Opus si Sonnet bute 2×).
+- **A13 = (i)** (questions.md) : .44 par Opus d54ebdcc après A12 étape 1, puis Terra r8 ; refus r8 → parent.
+  Voie A12 actuelle = privée (O-U3-16/17), aucune spec publique ; prochaine question humaine éventuelle = A14.

@@ -753,3 +753,8 @@ de Raw), repli root_command.adb:169-176 retiré, PLUS `Native_Value` seule en SP
 root_command hors SPARK). Aucune API publique, ni Assume/Annotate, ni code défensif. Lien lexer documenté comme testé.
 Deux étapes commitées séparément : (1) Raw_Slice prouvé + appel depuis Native_Value + repli retiré + tests ;
 (2) Native_Value en SPARK. Si (2) bute après l'escalade normale (message GNATprove exact) → parent ; (1) reste acquis.
+
+A13 — 2026-12-06 — humain (relayé par le parent 49ac91b2), E r7 P1 : **(i)** Opus d54ebdcc applique le correctif de
+llr_17_env.44 (« use no text from it and proceed as for an empty candidate », comportement et tests inchangés), APRÈS
+l'étape 1 d'A12 (un seul écrivain), puis relecteur Terra neuf r8. Exception humaine à l'échelle épuisée pour ce seul
+correctif ; si r8 refuse encore → retour au parent avec l'état.
