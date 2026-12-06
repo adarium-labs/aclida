@@ -723,14 +723,16 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Raw_Value_Of_Environment_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.35
       pragma Unreferenced (T);
-      Env     : constant Port_Args.Argument_Access :=
+      Environment_Arg : constant Port_Args.Argument_Access :=
         Port_Args.Create_Environment_Variable (Name => To_String_Type ("PORT"));
-      Outcome : Aclida.CLI.Types.Validation_Result;
+      Outcome         : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("8080"), "08080", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Environment_Arg.all, To_String_Type ("8080"), "08080", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
-      Assert (Port_Args.Get_Value (Env) = Port_Number'(8080), "The environment must store 8080");
-      Assert (Port_Args.Get_Raw_Value (Env) = "08080", "The environment raw value must keep the received text");
+      Assert (Port_Args.Get_Value (Environment_Arg) = Port_Number'(8080), "The environment must store 8080");
+      Assert
+        (Port_Args.Get_Raw_Value (Environment_Arg) = "08080",
+         "The environment raw value must keep the received text");
    end Test_Raw_Value_Of_Environment_Keeps_Octets;
 
    --  A default has no received octets: its raw value is the text its default renders (llr_8_parse.60).
@@ -749,19 +751,25 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
-      Opt     : constant Aclida.CLI.Arguments.Argument_Access :=
+      Option_Arg : constant Aclida.CLI.Arguments.Argument_Access :=
         Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
-      Outcome : Aclida.CLI.Types.Validation_Result;
+      Outcome    : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("9000"), "", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, To_String_Type ("9000"), "", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
-      Assert (Port_Args.Get_Value (Opt) = 9000, "the option must store 9000");
-      Assert (Port_Args.Get_Raw_Value (Opt) = "", "An empty received raw value must not become the default text");
+      Assert (Port_Args.Get_Value (Option_Arg) = 9000, "the option must store 9000");
+      Assert
+        (Port_Args.Get_Raw_Value (Option_Arg) = "",
+         "An empty received raw value must not become the default text");
       declare
-         Raws : constant Aclida.CLI.Native_Vectors.Vector := Port_Args.Get_Raw_Values (Opt);
+         Raw_Values : constant Aclida.CLI.Native_Vectors.Vector := Port_Args.Get_Raw_Values (Option_Arg);
       begin
-         Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 1, "Get_Raw_Values must hold one raw value");
-         Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "", "Get_Raw_Values must hold an empty raw value");
+         Assert
+           (Natural (Aclida.CLI.Native_Vectors.Length (Raw_Values)) = 1,
+            "Get_Raw_Values must hold one raw value");
+         Assert
+           (Aclida.CLI.Native_Vectors.Element (Raw_Values, 1) = "",
+            "Get_Raw_Values must hold an empty raw value");
       end;
    end Test_Empty_Raw_Is_Not_Absence;
 

@@ -591,19 +591,25 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
-      Opt     : constant Pct_Args.Argument_Access :=
+      Option_Arg : constant Pct_Args.Argument_Access :=
         Pct_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Percentage'(50.0));
-      Outcome : Aclida.CLI.Types.Validation_Result;
+      Outcome    : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("12.5"), "", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, To_String_Type ("12.5"), "", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
-      Assert (Pct_Args.Get_Value (Opt) = Percentage'(12.5), "The option must store 12.5");
-      Assert (Pct_Args.Get_Raw_Value (Opt) = "", "An empty received raw value must not become the default text");
+      Assert (Pct_Args.Get_Value (Option_Arg) = Percentage'(12.5), "The option must store 12.5");
+      Assert
+        (Pct_Args.Get_Raw_Value (Option_Arg) = "",
+         "An empty received raw value must not become the default text");
       declare
-         Raws : constant Aclida.CLI.Native_Vectors.Vector := Pct_Args.Get_Raw_Values (Opt);
+         Raw_Values : constant Aclida.CLI.Native_Vectors.Vector := Pct_Args.Get_Raw_Values (Option_Arg);
       begin
-         Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 1, "Get_Raw_Values must hold one raw value");
-         Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "", "Get_Raw_Values must hold an empty raw value");
+         Assert
+           (Natural (Aclida.CLI.Native_Vectors.Length (Raw_Values)) = 1,
+            "Get_Raw_Values must hold one raw value");
+         Assert
+           (Aclida.CLI.Native_Vectors.Element (Raw_Values, 1) = "",
+            "Get_Raw_Values must hold an empty raw value");
       end;
    end Test_Empty_Raw_Is_Not_Absence;
 

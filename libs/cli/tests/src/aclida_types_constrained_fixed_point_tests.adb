@@ -809,10 +809,14 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         (Currency_Args.Get_Raw_Value (Option_Value) = "",
          "An empty received raw value must not become the default text");
       declare
-         Raws : constant Aclida.CLI.Native_Vectors.Vector := Currency_Args.Get_Raw_Values (Option_Value);
+         Raw_Values : constant Aclida.CLI.Native_Vectors.Vector := Currency_Args.Get_Raw_Values (Option_Value);
       begin
-         Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 1, "Get_Raw_Values must hold one raw value");
-         Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "", "Get_Raw_Values must hold an empty raw value");
+         Assert
+           (Natural (Aclida.CLI.Native_Vectors.Length (Raw_Values)) = 1,
+            "Get_Raw_Values must hold one raw value");
+         Assert
+           (Aclida.CLI.Native_Vectors.Element (Raw_Values, 1) = "",
+            "Get_Raw_Values must hold an empty raw value");
       end;
    end Test_Empty_Raw_Is_Not_Absence;
 
