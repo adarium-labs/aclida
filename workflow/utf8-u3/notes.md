@@ -585,3 +585,48 @@
   aclida_cli_prerequisites_tests.adb:577 et aclida_completion_runtime_tests.adb:435, 130 col.), coverage (même cause,
   check-coverage non exécuté), pot (numéros de ligne périmés root_command.adb), pre-review (TREE : map de migration
   régénérée non commitée ; MASKING Off aclida-os_state.adb:13 et posix/aclida-os_ingress.adb:30 = humain). → codeur.
+- G1 corrections (codeur ebf26c27) : 165fc37b (3 commentaires de test ≤ 120 col.), 7e2a0914 (.pot régénéré, 117 `#:`),
+  64a3cc36 (map de migration régénérée : llr_8_parse.63-.70, réelle). Pas de revue Terra (commentaires + générés).
+- G r2 (runner c7db91e2, tour, 64a3cc36) : 18/20 verts ; prove 88 s (worktree du r1 réutilisé ; r1 = preuve sans cache
+  521 s NEW 0, valable : r2 ne change que commentaires/générés) ; prove-diff NEW 0 ×7. Rouges : pre-review MASKING seul
+  (aclida-os_state.adb:13, posix/aclida-os_ingress.adb:30) ; coverage : 14 fichiers (tableau dans le handoff).
+- Analyse couverture f65e2c7c (XML tour) : 1132 violations = 143 sur hunks U3 + 989 sur lignes inchangées ; mesure de
+  main sur la tour impossible (main pin anystring 914f551 ≠ tour c5ca8f6 → remote_gate exit 3).
+- G1a (codeur 95f69d24) : 25d6845e, 3 tests booleans (+109 l.) ; gmake test 3088/3088 ; booleans 30→22 (cible OK) ;
+  boolean_forms 20→14 (les 6 lignes Parse_Form « inexpliquées » 268-272/354-358 désormais couvertes) ; reste 4 lignes
+  U3 INATTEIGNABLES L280/303/365/385 : `Is_Ok` faux après Parse_Form réussi ; Store_Ingress (arguments.adb:350)
+  n'échoue que si longueur > MAX_INPUT_LENGTH = Natural'Last/3 → garde défensive introduite par U3.
+- Carte : workflow/utf8-u3/coverage-map.tsv (849 violations des 8 types contraints, colonne origin U3/base, extraite
+  AVANT 25d6845e) + coverage-map-extract.py (lancer avec `python3 -I`, sur reports/coverage/xml locaux).
+
+## HANDOFF 2026-12-06 (session 7 → session 8) — lire d'abord
+- HEAD : commit orchestrateur au-dessus de 25d6845e ; arbre propre ; base main 43c95630 (inchangée, pas de rebase).
+  Aucun agent en vol. Compteurs de refus : aucun (aucune revue en cours ; A16 SHIPS r1 48a0f836).
+- Fait en session 7 : A16 SHIPS ; A17 (anystring rebasé d13a3ef, master GitHub = c5ca8f6, pas de CI GitHub dans
+  anystring) ; A18 (checkouts partagés local/tour/VPS = c5ca8f6 ; symlink + 44 alire.lock restaurés) ; A19 (bare
+  ~/git/anystring.git tour+VPS : master créé c5ca8f6) ; pin 2f95f2ab ; G r1 puis r2 ; G1a.
+- Couverture (base → G r2 → cible ; cible = base, sauf rouges connus booleans 22 / boolean_forms 10) :
+  booleans 20→30→≤22 FAIT (22) ; boolean_forms 0→20→≤10 : 14 (4 inatteignables) ; enumerations 98→100→≤98 ;
+  fixed_point 150→170→≤150 ; floats 163→183→≤163 ; integers 79→92→≤79 ; modular 150→161→≤150 ; strings 107→108→≤107
+  (lot G1b, carte TSV) ; arguments 13→25 ; command-options 8→9 ; root_command 207→211 ; context 15→16 ; env_text 0→2 ;
+  aclida-os_ingress (common) 0→5 (lot G2).
+- **Piste prioritaire avant G1b** : les violations U3 des types numériques ont sans doute la même forme que
+  boolean_forms (garde `Is_Ok` après Store_Ingress, inatteignable sous MAX_INPUT_LENGTH). Faire vérifier (analyste
+  lecture seule sur la carte) AVANT d'écrire des tests. Si oui : une seule question humaine — restructurer (Pre de
+  longueur sur Store_Ingress prouvée depuis la limite d'ingress, garde supprimée ; règle SPARK « pas de code
+  défensif ») ou autre ; une exemption Xcov n'est PAS permise hors frontière SPARK_Mode Off (AGENTS.md).
+  Vérifier si Store_Ingress / sa Pre est API publique (→ question avant de coder).
+- Décisions humaines à venir (questions autoportantes à rédiger) : (1) baseline couverture des rouges connus
+  préexistants booleans.adb 20→22 et boolean_forms.adb 0→10 (diff exact de tools/coverage_baseline.json) ;
+  (2) gardes défensives U3 inatteignables (boolean_forms L280/303/365/385 + probables équivalents numériques) ;
+  (3) exemption Xcov éventuelle des chemins d'échec OS du corps POSIX aclida-os_ingress.adb (SPARK Off, permis) ;
+  (4) dérogation MASKING pre-review : SPARK_Mode Off aclida-os_state.adb:13 (A16, corps vide) et
+  posix/aclida-os_ingress.adb:30.
+- Puis : G r3 tour (`gmake remote-gate REMOTE_ARGS="pc-amd@pc-amd-wsl feat/utf8-u3-ingress-raw closing"` ; slug
+  existant : prove incrémental ; preuve sans cache déjà faite au r1 sur code identique hors tests — refaire sans cache si
+  src change, en renommant ~/workspaces/aclida-feat-utf8-u3-ingress-raw/.proof-cache et obj gnatprove, avec accord) ;
+  `ci-local-fast` VPS ; rapport « prêt à merger » (liste HANDOFF session 6 + anystring c5ca8f6 publié, worktree gelé
+  anystring-pin-d13a3ef partiellement obsolète, tests G1 non relus par Terra, gate client coupé à 590 s → --resume).
+- Gotchas : runners Haiku dont la commande dépasse 600 s passent en arrière-plan d'office (notifications
+  intermédiaires « j'attends ») ; vérifier ps / .rc avant de conclure. Le harness Bash coupe à 600 s : `timeout 7200`
+  ne sert à rien au premier plan.
