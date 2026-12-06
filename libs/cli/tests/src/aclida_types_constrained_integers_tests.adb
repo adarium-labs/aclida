@@ -799,7 +799,8 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Flag : constant Aclida.CLI.Arguments.Argument_Access :=
-        Aclida.CLI.Arguments.To_Argument_Access (Aclida.CLI.Arguments.New_Flag (Long_Name => To_String_Type ("verbose")));
+        Aclida.CLI.Arguments.To_Argument_Access
+          (Aclida.CLI.Arguments.New_Flag (Long_Name => To_String_Type ("verbose")));
       Raws : constant Aclida.CLI.Native_Vectors.Vector := Port_Args.Get_Raw_Values (Flag);
    begin
       Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 0, "A handle of another kind has no raw values");
