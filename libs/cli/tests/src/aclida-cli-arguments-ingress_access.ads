@@ -16,6 +16,7 @@
 package Aclida.CLI.Arguments.Ingress_Access is
 
    --  Whether a text of Text stored as an ingress value with the octet limit Limit is accepted.
-   function Accepted (Text : String; Limit : Ingress_Text_Limit) return Boolean;
+   --  Limit is in octets; the body checks it against the seam bound.
+   function Accepted (Text : String; Limit : Natural) return Boolean;
 
 end Aclida.CLI.Arguments.Ingress_Access;

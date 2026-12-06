@@ -76,7 +76,9 @@ package body Aclida_Typed_Ingress_Limit_Tests is
         (T, Test_Fixed_Point_Oversized_Rejected'Access, "Fixed_Point: oversized value at the ingress limit");
       Register_Routine (T, Test_Modular_Oversized_Rejected'Access, "Modular: oversized value at the ingress limit");
       Register_Routine
-        (T, Test_Store_Ingress_Boundary'Access, "Store_Ingress: a text at the limit is kept, one octet above is refused");
+        (T,
+          Test_Store_Ingress_Boundary'Access,
+          "Store_Ingress: a text at the limit is kept, one octet above is refused");
    end Register_Tests;
 
    --  The rejection is the ingress message, and the value is not stored.
@@ -230,7 +232,9 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       --@covers llr_8_parse.61
       pragma Unreferenced (T);
    begin
-      Assert (Aclida.CLI.Arguments.Ingress_Access.Accepted ("abcd", 4), "a text of 4 octets is accepted at the limit 4");
+      Assert
+        (Aclida.CLI.Arguments.Ingress_Access.Accepted ("abcd", 4),
+         "a text of 4 octets is accepted at the limit 4");
       Assert
         (not Aclida.CLI.Arguments.Ingress_Access.Accepted ("abcde", 4),
          "a text of 5 octets is refused above the limit 4");
