@@ -32,28 +32,33 @@
 --  the UTF-16 value and decodes it directly (one U+FFFD per unpaired surrogate, a
 --  lone surrogate being 3 WTF-8 octets and 1 scalar); the same specification holds.
 --
---  The package has two abstract states:
+--  The package has two abstract states, both constituents of the public states of
+--  Aclida.OS_State (Part_Of, SPARK RM 7.2.6(3); the public child names the OS inputs):
 --
---    * OS_State (External => Async_Writers): the process environment, modelled as
---      written by others. Read_Environment is the only reader of it; every
---      environment read is one call to Read_Environment. Absent and present-empty
---      variables are different (Present, empty raw octets versus Absent).
+--    * OS_State (Part_Of Aclida.OS_State.Environment_State, External => Async_Writers):
+--      the process environment, modelled as written by others. Read_Environment is
+--      the only reader of it; every environment read is one call to Read_Environment.
+--      Absent and present-empty variables are different (Present, empty raw octets
+--      versus Absent).
 --
---    * Argument_State (External => Async_Readers, Initializes): the command-line
---      arguments. The number and the octets of the arguments are stable for the
---      whole execution: the POSIX body reads them through Ada.Command_Line, and
---      they are never modified. The Argument_* functions read only this state, so
---      their results are stable across calls. The environment remains Async_Writers
---      and is never part of Argument_State.
+--    * Argument_State (Part_Of Aclida.OS_State.Argument_State, External => Async_Readers,
+--      Initializes): the command-line arguments. The number and the octets of the
+--      arguments are stable for the whole execution: the POSIX body reads them through
+--      Ada.Command_Line, and they are never modified. The Argument_* functions read only
+--      this state, so their results are stable across calls. The environment remains
+--      Async_Writers and is never part of Argument_State.
 
 with Aclida.OS_Ingress_Value;
+with Aclida.OS_State;
 with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
 
 private package Aclida.OS_Ingress
   with
     SPARK_Mode,
-    Abstract_State => ((OS_State with External => Async_Writers), (Argument_State with External => Async_Readers)),
+    Abstract_State =>
+      ((OS_State with External => Async_Writers, Part_Of => Aclida.OS_State.Environment_State),
+      (Argument_State with External => Async_Readers, Part_Of => Aclida.OS_State.Argument_State)),
     Initializes    => Argument_State
 is
 

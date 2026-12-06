@@ -41,6 +41,9 @@ natifs), A-U2-7 (option C « préfixe non ASCII garde les octets » différée �
   pas `Field_Loc`), éléments transmis tels quels par un raccourci. Littéraux de raccourci, valeurs implicites, défauts,
   providers : brut = UTF-8 du texte fourni, même s'il coïncide avec du reçu. Idem pour l'env (valeur simple et
   multi-valeurs). Le brut garde l'orthographe reçue des typés (`001` → brut `001`).
+- **A16 (2026-12-06)** : états OS portés par l'enfant public `Aclida.OS_State` (aucune opération, aucun type ; corps
+  vide SPARK Off, modèle `Aclida.CLI.User_Code`). `Aclida.OS_Ingress` rattache ses états par `Part_Of` (SPARK RM 7.2.6(3)).
+  Nouveau nom public à lister au rapport final. Pas d'ADR.
 
 ## Sous-lots
 
