@@ -958,3 +958,19 @@ A21, A22, A23.
 
 **Sans réponse.** Le lot continue (Append_Ingress, Raws_Of, borne injectée, CHANGELOG) ; le gate de couverture reste
 rouge sur ces 4 fichiers ; merge bloqué.
+
+A24 — 2026-12-06 — humain (relayé par le parent) : **A**. Post publique spécifique (pas 'Class) sur les deux
+Add_Value_From_Ingress concrets d'Argument et d'Environment_Variable, rendus visibles :
+`Post => (if To_UTF_8 (Value)'Length <= MAX_INPUT_LENGTH then Is_Ok (Outcome))` ; les 12 gardes Is_Ok numériques →
+appels sans test. Aucune autre déclaration publique (écart → question). Rapport final : diff exact du contrat public.
+A25 — 2026-12-06 — humain : trash umwi/lib/gnatprove (fait) ; relance prove. Réapparu (source obj/release/gnatprove
+15:18, en-tête GNAT Lib v15) → demande A25-bis au parent (trash obj/release/gnatprove).
+
+QUESTION: Q-U3-A26 — 2026-12-06 — orchestrateur U3 session 9 (envoyée au parent, avec correction de l'option A)
+boolean_forms : 4 gardes Is_Ok (l. 280, 303, 365, 385, SPARK Off) après Arguments.Add_Value_From_Ingress concret
+d'Argument ; atteignables (Terra aveugle 550c72cc) par un alias booléen > Natural'Last/3 octets (Add_Alias_For,
+enumerations.ads:850, n'exige qu'un alias non vide) ; la Post A24 ne couvre pas ce cas → couverture 14 au lieu de 10 (A21).
+(A, recommandée) contrôle explicite de longueur dans le corps de boolean_forms avant l'appel (même refus), borne
+injectable en partie privée de boolean_forms, tests de quelques octets ; les 4 gardes deviennent des appels (Post A24) ;
+aucune API publique ; baseline A21 inchangée. (B) Pre publique de longueur sur Add_Alias_For. (C) baseline 14.
+Sans réponse : (A).
