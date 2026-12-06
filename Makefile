@@ -574,7 +574,8 @@ coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the s
 	          -cargs:Ada -gnatec="$(GNATCOV_SPARK_ADC)")
 	  exe="bin/$$name"
 	  launch=""; [ "$$crate" = "$(DETACHED_TEST_CRATE)" ] && launch="$(DETACH)"; \
-	  (cd "$$crate" && $(TEST_ENV) GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" $$launch "./$$exe") \
+	  args=""; [ "$$crate" = "libs/common/tests" ] && args="café"; \
+	  (cd "$$crate" && $(TEST_ENV) GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" $$launch "./$$exe" $$args) \
 	    > "$(GNATCOV_TRACES)/$$name.log" 2>&1 || { tail -5 "$(GNATCOV_TRACES)/$$name.log"; exit 1; }
 	  tail -3 "$(GNATCOV_TRACES)/$$name.log"
 	  # Kept beside the trace now: instrumenting a later crate cleans the
