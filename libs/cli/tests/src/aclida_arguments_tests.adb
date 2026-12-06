@@ -15,6 +15,8 @@ with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arguments.Handle;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Native_Vectors;
+with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Strings;
 
 with Aclida_Value_Support;
@@ -56,6 +58,9 @@ package body Aclida_Arguments_Tests is
    procedure Test_Argument_Kind_Identification (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Uniform_Handling (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Handle_Is_Null_Only_For_No_Handle (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Environment_Received_Raw (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Environment_Unset_Without_Default_Raw (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Environment_Default_Raw (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    ---------------------------------------------------------------------------
    --  Name and Registration
@@ -97,6 +102,18 @@ package body Aclida_Arguments_Tests is
           AUnit.Format ("Test Argument Kind Identification"))); --  @relation(FUNC-PARSE-016)
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Uniform_Handling'Access, AUnit.Format ("Test Uniform Handling"))); --  @relation(FUNC-PARSE-016)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Environment_Received_Raw'Access,
+          AUnit.Format ("Raw value of an environment variable is its received octets")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Environment_Unset_Without_Default_Raw'Access,
+          AUnit.Format ("An unset environment variable without default has no raw value")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Environment_Default_Raw'Access,
+          AUnit.Format ("An unset environment variable with default has the rendered default as raw value")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -399,6 +416,51 @@ package body Aclida_Arguments_Tests is
             String'("Argument at index") & I'Image & String'(" should not be set initially"));
       end loop;
    end Test_Uniform_Handling;
+
+   --  The received octets of an environment variable are its raw value (llr_17_env.35).
+   procedure Test_Environment_Received_Raw (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.35
+      pragma Unreferenced (T);
+      Env     : constant Args.Argument_Access :=
+        String_Args.Create_Environment_Variable (Name => To_String_Type ("MODE"));
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Args.Add_Value_From_Ingress (Env.all, To_String_Type ("dev"), "dev", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
+      Assert (Args.Get_Raw_Value (Env) = "dev", "The raw value must be the received octets");
+      Assert
+        (Natural (Aclida.CLI.Native_Vectors.Length (Args.Get_Raw_Values (Env))) = 1,
+         "The environment must hold one raw value");
+   end Test_Environment_Received_Raw;
+
+   --  An unset environment variable without declared default has no value, hence an empty raw value
+   --  and no raw values (llr_17_env.4).
+   procedure Test_Environment_Unset_Without_Default_Raw (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.4
+      pragma Unreferenced (T);
+      Env : constant Args.Argument_Access :=
+        String_Args.Create_Environment_Variable (Name => To_String_Type ("MODE"));
+   begin
+      Assert (Args.Get_Raw_Value (Env) = "", "An unset environment without default has an empty raw value");
+      Assert
+        (Natural (Aclida.CLI.Native_Vectors.Length (Args.Get_Raw_Values (Env))) = 0,
+         "An unset environment without default has no raw value");
+   end Test_Environment_Unset_Without_Default_Raw;
+
+   --  An unset environment variable with a declared default has the rendered default as raw value
+   --  (llr_8_parse.60).
+   procedure Test_Environment_Default_Raw (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.60
+      pragma Unreferenced (T);
+      Env : constant Args.Argument_Access :=
+        String_Args.Create_Environment_Variable
+          (Name => To_String_Type ("MODE"), Default => To_String_Type ("fallback"));
+   begin
+      Assert (Args.Get_Raw_Value (Env) = "fallback", "The raw value of a default must be its rendered text");
+      Assert
+        (Natural (Aclida.CLI.Native_Vectors.Length (Args.Get_Raw_Values (Env))) = 1,
+         "A declared default must give one raw value");
+   end Test_Environment_Default_Raw;
 
    ---------------------------------------------------------------------------
    --  Suite Function
