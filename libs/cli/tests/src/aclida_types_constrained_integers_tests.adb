@@ -684,6 +684,8 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Raw_Value_Of_Environment_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Raw_Value_Of_Default_Is_Rendered_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Values_Of_Each_Kind (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Values_Of_Foreign_Handle_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Raw_Test_Case) return AUnit.Message_String is
@@ -707,6 +709,14 @@ package body Aclida_Types_Constrained_Integers_Tests is
          (T,
           (Test_Empty_Raw_Is_Not_Absence'Access,
            AUnit.Format ("An empty received raw value is kept, not replaced by the default text")));
+      AUnit.Test_Cases.Add_Routine
+         (T,
+          (Test_Raw_Values_Of_Each_Kind'Access,
+           AUnit.Format ("Raw values of an argument, an option and an environment variable keep their octets")));
+      AUnit.Test_Cases.Add_Routine
+         (T,
+          (Test_Raw_Values_Of_Foreign_Handle_Is_Empty'Access,
+           AUnit.Format ("Raw values of a handle of another kind are empty")));
    end Register_Tests;
 
    --  The received octets of an environment variable are its raw value (llr_17_env.35).
@@ -754,6 +764,38 @@ package body Aclida_Types_Constrained_Integers_Tests is
          Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "", "Get_Raw_Values must hold an empty raw value");
       end;
    end Test_Empty_Raw_Is_Not_Absence;
+
+   --  The three kinds of this type each keep the octets they received (llr_8_parse.60).
+   procedure Test_Raw_Values_Of_Each_Kind (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.60
+      pragma Unreferenced (T);
+      Arg     : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => To_String_Type ("port"));
+      Opt     : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Env_Var : constant Port_Args.Argument_Access :=
+        Port_Args.Create_Environment_Variable (Name => To_String_Type ("PORT"));
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("8080"), "08080", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
+      Assert (Port_Args.Get_Raw_Value (Arg) = "08080", "The argument raw value must keep the received text");
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("9000"), "09000", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
+      Assert (Port_Args.Get_Raw_Value (Opt) = "09000", "The option raw value must keep the received text");
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env_Var.all, To_String_Type ("7000"), "07000", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
+      Assert (Port_Args.Get_Raw_Value (Env_Var) = "07000", "The environment raw value must keep the received text");
+   end Test_Raw_Values_Of_Each_Kind;
+
+   --  A handle of another kind has no raw values of this type: Get_Raw_Values is empty (llr_8_parse.60).
+   procedure Test_Raw_Values_Of_Foreign_Handle_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.60
+      pragma Unreferenced (T);
+      Flag : constant Aclida.CLI.Arguments.Argument_Access :=
+        Aclida.CLI.Arguments.New_Flag (Long_Name => To_String_Type ("verbose"));
+      Raws : constant Aclida.CLI.Native_Vectors.Vector := Port_Args.Get_Raw_Values (Flag);
+   begin
+      Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 0, "A handle of another kind has no raw values");
+   end Test_Raw_Values_Of_Foreign_Handle_Is_Empty;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

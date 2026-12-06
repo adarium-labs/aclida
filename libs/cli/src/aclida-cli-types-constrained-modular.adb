@@ -1566,25 +1566,29 @@ is
    function Get_Type_Info (Arg : Modular_Environment_Variable) return Aclida.CLI.Arguments.Type_Info
    is (Modular_Type_Info (Arg.Validators, Arg.Type_Validator));
 
-   --  The raw octets of the typed values of Arg (empty for an argument of another kind).
-   function Raws_Of (Arg : Argument_Access) return Raw_Strings.Vector is
+   --  Whether Arg is an argument, an option or an environment variable of this type: the three kinds Raws_Of serves.
+   function Is_Raw_Holder (Arg : Argument_Access) return Boolean
+   is (Arg.all in Modular_Argument'Class or else Arg.all in Modular_Option'Class
+       or else Arg.all in Modular_Environment_Variable'Class);
+
+   --  The raw octets of the typed values of Arg, which is one of the three kinds (Is_Raw_Holder).
+   function Raws_Of (Arg : Argument_Access) return Raw_Strings.Vector
+   with Pre => Is_Raw_Holder (Arg)
+   is
    begin
       if Arg.all in Modular_Argument'Class then
          return Modular_Argument'Class (Arg.all).Raws;
       elsif Arg.all in Modular_Option'Class then
          return Modular_Option'Class (Arg.all).Raws;
-      elsif Arg.all in Modular_Environment_Variable'Class then
-         return Modular_Environment_Variable'Class (Arg.all).Raws;
       else
-         return Raw_Strings.Empty_Vector;
+         return Modular_Environment_Variable'Class (Arg.all).Raws;
       end if;
    end Raws_Of;
 
    function Get_Raw_Value_At (Arg : Argument_Access; Index : Positive) return String is
-      Raws : constant Raw_Strings.Vector := Raws_Of (Arg);
    begin
-      if Index <= Natural (Raw_Strings.Length (Raws)) then
-         return Aclida.CLI.Stored_String_Vectors.Rebase (Raw_Strings.Element (Raws, Index));
+      if Is_Raw_Holder (Arg) and then Index <= Natural (Raw_Strings.Length (Raws_Of (Arg))) then
+         return Aclida.CLI.Stored_String_Vectors.Rebase (Raw_Strings.Element (Raws_Of (Arg), Index));
       end if;
       --  Not stored: the value is a default, whose raw value is the text its Get_Default_Value renders.
       if Index <= Aclida.CLI.Arguments.Default_Count (Arg) then
@@ -1602,6 +1606,10 @@ is
    function Get_Raw_Values (Arg : Argument_Access) return Aclida.CLI.Native_Vectors.Vector is
       Result : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
    begin
+      --  A handle of another kind has no raw values: the loop below must not reach Raws_Of.
+      if not Is_Raw_Holder (Arg) then
+         return Result;
+      end if;
       for I in 1 .. Value_Count (Arg) loop
          pragma Loop_Invariant (Aclida.CLI.Native_Vectors.Length (Result) = Ada.Containers.Count_Type (I - 1));
          pragma
