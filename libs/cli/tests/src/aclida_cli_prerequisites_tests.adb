@@ -574,10 +574,10 @@ package body Aclida_CLI_Prerequisites_Tests is
          raise;
    end Test_Environment_Prerequisites_Evaluated;
 
-   --  Layer 2 of llr_17_env.43: a value above the ingress limit: no text is used; fallback proceeds as for absent/empty (the unit
-   --  test of Env_Text.Equals_Item, with an injected limit). A present-empty variable then gives the
-   --  outcome the requirement states: present, never equal to a non-empty expected value, and no
-   --  ingress length diagnostic.
+   --  Layer 2 of llr_17_env.43: a value above the ingress limit: no text is used; fallback
+   --  proceeds as for absent/empty (the unit test of Env_Text.Equals_Item, with an injected
+   --  limit). A present-empty variable then gives the outcome the requirement states: present,
+   --  never equal to a non-empty expected value, and no ingress length diagnostic.
    --  @relation(FUNC-CMD-018)
    procedure Test_Environment_Prerequisites_Empty_Variable (T : in out Prerequisites_Test) is
       --@covers llr_17_env.43
