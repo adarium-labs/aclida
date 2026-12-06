@@ -402,3 +402,9 @@
   Prérequis G : push anystring (cd06b17+f824ed8) + MAJ checkouts partagés local/tour/VPS + bump tools/ci/siblings.txt
   → demande au parent (accord humain) quand A12 et E SHIPS : diff exact + run_all_backends relancé par runner.
 - En vol : A10-1 codeur Haiku 0c86f603 (seul écrivain). E : attente décision parent (i Opus / ii orchestrateur).
+- A10-1 codeur 0c86f603 : STOP spec (Post décodage inexprimable : To_Well_Formed sans contrat structurel ; lemme
+  dans la spec publique de Substitution sinon). Avis Astra df195608 : décodeur canonique + pas + lemmes dans un
+  **enfant privé direct d'Aclida** (visible des corps de Substitution et d'OS_Ingress_Decoding) ; To_Well_Formed
+  (corps) et l'ingress délèguent ; Post de Raw_Slice exprimée sur ce décodeur ; 3-5 j ; octets seuls = affaiblit A12.
+- **O-U3-16** (orchestrateur) : voie Astra retenue — aucune spec publique touchée, signature Raw_Slice d'A12 intacte,
+  comportement de To_Well_Formed inchangé. Si un lemme doit apparaître dans une spec publique → question humaine.
