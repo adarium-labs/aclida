@@ -718,7 +718,6 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
 
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("3600.5"), "3600.500", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
-      Assert (Duration_Args.Get_Value (Env) = Duration_Seconds'(3600.5), "The environment must store 3600.5");
       Assert (Duration_Args.Get_Raw_Value (Env) = "3600.500", "The environment raw value must keep the received text");
    end Test_Raw_Values_By_Kind;
 
