@@ -578,3 +578,10 @@
   (c5ca8f6 ⊃ d13a3ef) ; non touché ; le parent le signale à l'humain.
 - G : main = 43c95630 = base, pas de rebase. Slug tour aclida-feat-utf8-u3-ingress-raw absent et clone partagé sans
   .proof-cache → worktree neuf sans cache (équivaut à PROOF_CACHE=off ; remote_gate ne transmet pas l'env).
+- A19 exécutée (runner 45d73388, vérifié par ssh) : bare ~/git/anystring.git tour et VPS : master absent → créé à
+  c5ca8f6 (update-ref, sans force) ; autres refs inchangées (pin 914f551 ; tour : feat/string-type-eq-equivalence d13a3ef).
+- G r1 (runner addfc82f, tour, HEAD 6a8c2149, 3 × --resume après coupure client 590 s) : 16/20 verts ; prove 7 crates
+  Summary OK, prove-diff NEW 0 partout. Rouges, tous causés par U3 : test-cli (compil. -gnatyM120 :
+  aclida_cli_prerequisites_tests.adb:577 et aclida_completion_runtime_tests.adb:435, 130 col.), coverage (même cause,
+  check-coverage non exécuté), pot (numéros de ligne périmés root_command.adb), pre-review (TREE : map de migration
+  régénérée non commitée ; MASKING Off aclida-os_state.adb:13 et posix/aclida-os_ingress.adb:30 = humain). → codeur.

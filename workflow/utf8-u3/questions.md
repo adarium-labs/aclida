@@ -846,3 +846,5 @@ A18 — 2026-12-06 — humain (relayé par le parent 49ac91b2) : checkout partag
 (ssh, runner). Accord pour ces trois mises à jour. Puis bump tools/ci/siblings.txt (commit dédié), restauration
 symlink + 44 alire.lock, vérification de compilation U3 contre le checkout partagé ; ne pas toucher le worktree gelé
 anystring-pin-d13a3ef (partiellement obsolète : pin d13a3ef absorbé par U3) ; puis G sur la tour.
+A19 — 2026-12-06 — humain (relayé par le parent 49ac91b2) : oui, sur la tour et le VPS, mettre à jour les bare
+~/git/anystring.git : fast-forward de master (ou création) vers c5ca8f6, sans force ni réécriture ; divergence → arrêt.
