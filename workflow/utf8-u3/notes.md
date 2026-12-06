@@ -395,3 +395,5 @@
 - E : 19f0e684 (borne .35 + llr_8_parse.57). **r7 Terra 3d20dac3 : DO NOT SHIP** (refus Opus 2/2, E total 6) : P1
   llr_17_env.44 (:913) « read … as empty » contredit hlr_6.7 ; correctif proposé « use no text from it and proceed as
   for an empty candidate » (comportement/tests inchangés, analogue O-U3-15). Règle : 2 refus Opus → retour parent.
+- **A12 = (b)** (questions.md) : A10 en 2 étapes — (1) Raw_Slice + retrait repli ; (2) Native_Value SPARK On.
+  Compteurs : A10-1 0, A10-2 0. E : attente décision parent (r7 P1 .44, refus Opus 2/2).

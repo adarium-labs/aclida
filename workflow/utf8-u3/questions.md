@@ -745,3 +745,11 @@ n'est porté par aucun type ; il reste testé, pas prouvé, quelle que soit l'op
 - (c) Réviser A10 : garder le repli, le couvrir par limite injectée (seuil privé), documenter. 0,5-1 j. Aucune preuve
   de cohérence ; une valeur très mal formée peut encore perdre ses octets natifs.
 **Sans réponse.** A10 en attente ; le reste du lot avance (E, complément E). G reste bloqué (tour éteinte).
+
+A12 — 2026-12-06 — humain (relayé par le parent 49ac91b2), Q-U3-A10-1 : **(b)** = (a) + Native_Value en SPARK.
+`Raw_Slice` SPARK prouvé dans le paquet privé `Aclida.OS_Ingress_Decoding` (Pre : Raw'Length ≤
+Substitution.MAX_INPUT_LENGTH, Before ≤ Through ≤ Scalar_Count (Raw) ; Post : décodage du résultat = tranche du décodage
+de Raw), repli root_command.adb:169-176 retiré, PLUS `Native_Value` seule en SPARK_Mode On et prouvée (reste de
+root_command hors SPARK). Aucune API publique, ni Assume/Annotate, ni code défensif. Lien lexer documenté comme testé.
+Deux étapes commitées séparément : (1) Raw_Slice prouvé + appel depuis Native_Value + repli retiré + tests ;
+(2) Native_Value en SPARK. Si (2) bute après l'escalade normale (message GNATprove exact) → parent ; (1) reste acquis.
