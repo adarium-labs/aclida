@@ -447,13 +447,19 @@ generate-config: ## Generate the Alire config/ of every crate the tracer loads
 
 # One run per library, scoped to that library's own project (`-U` would drag
 # the whole Alire closure in), then merged: the CODE layer reads one document.
+# A run also reads the sources of the libraries it compiles against (style
+# compiles libs/common/src), so each run is filtered to its own crate directory
+# (`libs/<crate>`, its src/ and generated config/): every source file is
+# inventoried once.
 code-inventory: build-tracer generate-config ## Generate the CODE-layer inventory
 	mkdir -p "$(CRATE_INVENTORIES)"
-	rm -f "$(CRATE_INVENTORIES)"/code_*.json
+	rm -f "$(CRATE_INVENTORIES)"/code_*.json "$(CRATE_INVENTORIES)"/raw_code_*.json
 	for spec in $(CODE_CRATES); do
 	  crate=$${spec%%:*}; rest=$${spec#*:}; gpr=$${rest%%:*}; name=$${rest#*:}
 	  (cd "$$crate" && $(ALR) exec -- "$(TRACER)" -P "$$gpr" --subproject "$$name" \
-	      --base-dir "$(CURDIR)" -o "$(CRATE_INVENTORIES)/code_$$name.json")
+	      --base-dir "$(CURDIR)" -o "$(CRATE_INVENTORIES)/raw_code_$$name.json")
+	  $(UVR) python tools/merge_inventories.py --owned-by "$${crate%/tests}" \
+	      -o "$(CRATE_INVENTORIES)/code_$$name.json" "$(CRATE_INVENTORIES)/raw_code_$$name.json"
 	done
 	$(UVR) python tools/merge_inventories.py -o "$(CODE_INVENTORY)" "$(CRATE_INVENTORIES)"/code_*.json
 
