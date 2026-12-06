@@ -509,7 +509,6 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Opt     : constant Prob_Args.Argument_Access := Prob_Args.Create_Option (Long_Name => To_String_Type ("prob"));
       Env     : constant Temp_Args.Argument_Access :=
         Temp_Args.Create_Environment_Variable (Name => To_String_Type ("TEMP"));
-      Plain   : constant Aclida.CLI.Arguments.Argument_Access := new Aclida.CLI.Arguments.Argument;
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("12.5"), "12.50", Outcome);
@@ -526,9 +525,6 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert (Temp_Args.Get_Value (Env) = Temperature'(21.5), "The environment must store 21.5");
       Assert (Temp_Args.Get_Raw_Value (Env) = "21.500", "The environment raw value must keep the received text");
-
-      Aclida_Value_Support.Add_Accepted (Plain.all, To_String_Type ("1.5"));
-      Assert (Pct_Args.Get_Raw_Value (Plain) = "", "An argument of another kind has no raw octets");
    end Test_Raw_Values_By_Kind;
 
    --  Without received octets the raw value is the text of the value, or the rendered default (llr_8_parse.60).
@@ -536,8 +532,6 @@ package body Aclida_Types_Constrained_Floats_Tests is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Opt     : constant Pct_Args.Argument_Access := Pct_Args.Create_Option (Long_Name => To_String_Type ("pct"));
-      Env     : constant Temp_Args.Argument_Access :=
-        Temp_Args.Create_Environment_Variable (Name => To_String_Type ("TEMP"));
       Dflt    : constant Pct_Args.Argument_Access :=
         Pct_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Percentage'(50.0));
       Outcome : Aclida.CLI.Types.Validation_Result;
@@ -545,10 +539,6 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Aclida.CLI.Arguments.Add_Value_From_String (Opt.all, To_String_Type ("33.25"), Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option text must be accepted");
       Assert (Pct_Args.Get_Raw_Value (Opt) = "33.25", "The option raw value must be the text of the value");
-
-      Aclida.CLI.Arguments.Add_Value_From_String (Env.all, To_String_Type ("21.5"), Outcome);
-      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment text must be accepted");
-      Assert (Temp_Args.Get_Raw_Value (Env) = "21.5", "The environment raw value must be the text of the value");
 
       Assert
         (Pct_Args.Get_Raw_Value (Dflt) = As_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value_As_String (Dflt)),

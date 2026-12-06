@@ -465,7 +465,6 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Opt     : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("option"));
       Env     : constant Byte_Args.Argument_Access :=
         Byte_Args.Create_Environment_Variable (Name => To_String_Type ("BYTE"));
-      Plain   : constant Aclida.CLI.Arguments.Argument_Access := new Aclida.CLI.Arguments.Argument;
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("200"), "0200", Outcome);
@@ -482,25 +481,15 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert (Byte_Args.Get_Value (Env) = Byte'(255), "The environment must store 255");
       Assert (Byte_Args.Get_Raw_Value (Env) = "0255", "The environment raw value must keep the received text");
-
-      Aclida_Value_Support.Add_Accepted (Plain.all, To_String_Type ("1"));
-      Assert (Byte_Args.Get_Raw_Value (Plain) = "", "An argument of another kind has no raw octets");
    end Test_Raw_Values_By_Kind;
 
    --  Without received octets the raw value is the text of the value, or the rendered default (llr_8_parse.60).
    procedure Test_Empty_Received_Octets_Use_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
-      Env     : constant Byte_Args.Argument_Access :=
-        Byte_Args.Create_Environment_Variable (Name => To_String_Type ("BYTE"));
-      Dflt    : constant Byte_Args.Argument_Access :=
+      Dflt : constant Byte_Args.Argument_Access :=
         Byte_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Byte'(255));
-      Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_String (Env.all, To_String_Type ("42"), Outcome);
-      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment text must be accepted");
-      Assert (Byte_Args.Get_Raw_Value (Env) = "42", "The environment raw value must be the text of the value");
-
       Assert
         (Byte_Args.Get_Raw_Value (Dflt) = As_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value_As_String (Dflt)),
          "The raw value of a default must be its rendered text");

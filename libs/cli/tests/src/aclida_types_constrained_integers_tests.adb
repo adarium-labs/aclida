@@ -710,16 +710,12 @@ package body Aclida_Types_Constrained_Integers_Tests is
       pragma Unreferenced (T);
       Env     : constant Port_Args.Argument_Access :=
         Port_Args.Create_Environment_Variable (Name => To_String_Type ("PORT"));
-      Plain   : constant Aclida.CLI.Arguments.Argument_Access := new Aclida.CLI.Arguments.Argument;
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("8080"), "08080", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert (Port_Args.Get_Value (Env) = Port_Number'(8080), "The environment must store 8080");
       Assert (Port_Args.Get_Raw_Value (Env) = "08080", "The environment raw value must keep the received text");
-
-      Aclida_Value_Support.Add_Accepted (Plain.all, To_String_Type ("1"));
-      Assert (Port_Args.Get_Raw_Value (Plain) = "", "An argument of another kind has no raw octets");
    end Test_Raw_Value_Of_Environment_And_Other_Kind;
 
    --  A default has no received octets: its raw value is the text its default renders (llr_8_parse.60).

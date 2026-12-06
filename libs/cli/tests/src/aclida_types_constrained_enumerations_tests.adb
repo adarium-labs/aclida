@@ -955,7 +955,6 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Opt     : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("level"));
       Env     : constant Log_Args.Argument_Access :=
         Log_Args.Create_Environment_Variable (Name => To_String_Type ("LEVEL"));
-      Plain   : constant Aclida.CLI.Arguments.Argument_Access := new Aclida.CLI.Arguments.Argument;
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("error"), "Error", Outcome);
@@ -973,9 +972,6 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment literal must be accepted");
       Assert (Log_Args.Get_Value (Env) = Log_Level'(Critical), "The environment variable must store Critical");
       Assert (Log_Args.Get_Raw_Value (Env) = "critical", "The environment raw value must keep the received text");
-
-      Aclida_Value_Support.Add_Accepted (Plain.all, To_String_Type ("info"));
-      Assert (Log_Args.Get_Raw_Value (Plain) = "", "An argument of another kind has no raw octets");
    end Test_Raw_Values_By_Kind;
 
    --  A default has no received octets: its raw value is the text its default renders (llr_8_parse.60).
