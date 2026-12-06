@@ -526,3 +526,37 @@
 - 7 TAG-GAP ouverts volontairement (liste : rapport complément E). Rapport final : common tests non tracés.
 - Attente parent : arbitrage Pre => Ignore ; A16 (humain). Puis runner neuf : rebase main, `closing` tour
   PROOF_CACHE=off, prove-diff cli+common NEW=0, couverture ; G prérequis (anystring push etc.).
+
+### 2026-12-06 — A16 livrée ; arbitrage Pre => Ignore
+- A16 = (A) (humain) → 53c4f83d (Haiku 995a2bb2) : enfant public `Aclida.OS_State` (Environment_State Async_Writers,
+  Argument_State Async_Readers + Initializes ; aucune opération/type ; corps vide Off) ; OS_Ingress : Part_Of (voie a).
+  RC : build-common 1→0 (ligne >120, auto-fix), prove common -k -f 0 (8 unproved = baseline), prove-diff common 0
+  (« no new finding » ; FIXED non compté car capture -k -f vs baseline -k), build 0, test 0 (cli 3085, common 147),
+  trace-check 0, format 0. Revue Terra r1 en vol : 48a0f836-c5ef-4570-b133-62e8de4589fd.
+- Arbitrage parent `Pre => Ignore` (aclida-utf_8_decoding.adb:20) : couvert par A15 si (1) dans un corps — OK
+  (.adb:18-24) ; (2) chaque Pre locale prouvée — OK (gnatprove.out:611-616, tout UTF_8_Decoding prouvé, 0 Assume).
+  → Revue r2 (a4f8aa5b) = SHIPS (refus non compté) : A14 + O-U3-18 + A12-2 SHIPS.
+
+## HANDOFF 2026-12-06 (session 6 → session 7) — lire d'abord
+- HEAD : commit orchestrateur au-dessus de 53c4f83d ; arbre propre. Base 43c95630 ; rebase sur main à faire avant G.
+- **En vol** : Terra 48a0f836-c5ef-4570-b133-62e8de4589fd — revue r1 de 53c4f83d (A16). Sa notification n'arrivera
+  pas à la session 7 : `get_agent_status` puis `send_agent_prompt` (queue, notifyOnFinish) « rapport final seul ».
+  SHIPS → G. DO NOT SHIP → codeur Haiku neuf (compteur A16 : 0 refus).
+- **Verdicts** : E SHIPS (r8) ; A14+O-U3-18+A12-2 SHIPS (r2 après arbitrage) ; complément E + outillage SHIPS
+  (7beb93a1 ; P2 suivi merge_inventories.py:35 chemins absolus) ; A16 en revue.
+- **Décisions session 6** : O-U3-18 (scission état), O-U3-19 (commentaire spec publique ≠ API), O-U3-20 (--@covers de
+  preuve), O-U3-21 (common tests non inventoriés ; LLR 68-70 proof seule) ; A16 (A) ; arbitrage Pre => Ignore.
+  Refus non comptés : A14 r1 (42cca190) et r2 (a4f8aa5b) — packets plus stricts que A15.
+- **Prochaines actions** : (1) verdict A16 ; (2) prérequis G via le parent avec accord humain et diff exact : push
+  anystring cd06b17+f824ed8, MAJ checkouts partagés local/tour/VPS, bump tools/ci/siblings.txt, restauration symlink
+  + alire.lock (HANDOFF session 4), run_all_backends relancé par un runner ; (3) runner neuf : rebase main, `gmake
+  remote-gate REMOTE_ARGS="pc-amd@pc-amd-wsl feat/utf8-u3-ingress-raw closing"` avec PROOF_CACHE=off (cache VC common
+  non fiable), vérifier prove-diff cli ET common NEW=0, couverture (rouges connus hors périmètre : booleans.adb 20→22,
+  boolean_forms.adb 0→10) ; `ci-local-fast` VPS ; (4) rapport « prêt à merger ».
+- **Rapport prêt à merger — à inclure en plus de la liste du parent** : nouveau nom public Aclida.OS_State
+  (Environment_State, Argument_State) ; politiques d'assertion locales (17 sites listés par r2 a4f8aa5b + Pre => Ignore
+  utf_8_decoding.adb:20) ; dérogation MASKING corps POSIX ; LLR llr_8_parse.63-.70 + .40-.45 + HLR A11 à valider ;
+  waiver:3.5 orphelin ; 7 TAG-GAP ouverts ; common tests non tracés (52) ; P2 merge_inventories ; anystring à pousser ;
+  restauration symlink/alire.lock ; cache VC common non fiable ; nouvelle Pre Text'First=1 de Native_Value vérifiée
+  à l'exécution seulement aux sites hors SPARK.
+- Rouges connus hors périmètre : couverture booleans.adb 20→22, boolean_forms.adb 0→10. Lexer : 31 findings = base.
