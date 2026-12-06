@@ -698,51 +698,62 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
          (T, (Test_Reset_Clears_Raw_Values'Access, AUnit.Format ("Reset clears the raw values")));
    end Register_Tests;
 
-   --  The received octets are kept as the raw value of each kind; an argument of another kind has none
-   --  (llr_8_parse.58, llr_17_env.35).
+   --  The received octets are kept as the raw value of each kind: the command-line argument and option
+   --  (llr_8_parse.58) and the environment variable (llr_17_env.35). Only these clauses are asserted here.
    procedure Test_Raw_Values_By_Kind (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58 llr_17_env.35
       pragma Unreferenced (T);
-      Arg     : constant Currency_Args.Argument_Access :=
+      Argument_Value    : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Argument (Name => To_String_Type ("amount"));
-      Opt     : constant Currency_Args.Argument_Access :=
+      Option_Value      : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
-      Env     : constant Duration_Args.Argument_Access :=
+      Environment_Value : constant Duration_Args.Argument_Access :=
         Duration_Args.Create_Environment_Variable (Name => To_String_Type ("TIMEOUT"));
-      Outcome : Aclida.CLI.Types.Validation_Result;
+      Outcome           : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("7.25"), "7.250", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Argument_Value.all, To_String_Type ("7.25"), "7.250", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
-      Assert (Currency_Args.Get_Value (Arg) = Currency'(7.25), "The argument must store 7.25");
-      Assert (Currency_Args.Get_Raw_Value (Arg) = "7.250", "The argument raw value must keep the received octets");
+      Assert (Currency_Args.Get_Value (Argument_Value) = Currency'(7.25), "The argument must store 7.25");
+      Assert
+        (Currency_Args.Get_Raw_Value (Argument_Value) = "7.250",
+         "The argument raw value must keep the received octets");
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("12.5"), "12.50", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Value.all, To_String_Type ("12.5"), "12.50", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
-      Assert (Currency_Args.Get_Value (Opt) = Currency'(12.5), "The option must store 12.5");
-      Assert (Currency_Args.Get_Raw_Value (Opt) = "12.50", "The option raw value must keep the received octets");
+      Assert (Currency_Args.Get_Value (Option_Value) = Currency'(12.5), "The option must store 12.5");
+      Assert
+        (Currency_Args.Get_Raw_Value (Option_Value) = "12.50",
+         "The option raw value must keep the received octets");
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("3600.5"), "3600.500", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress
+        (Environment_Value.all, To_String_Type ("3600.5"), "3600.500", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
-      Assert (Duration_Args.Get_Value (Env) = Duration_Seconds'(3600.5), "The environment must store 3600.5");
-      Assert (Duration_Args.Get_Raw_Value (Env) = "3600.500", "The environment raw value must keep the received text");
+      Assert
+        (Duration_Args.Get_Value (Environment_Value) = Duration_Seconds'(3600.5),
+         "The environment must store 3600.5");
+      Assert
+        (Duration_Args.Get_Raw_Value (Environment_Value) = "3600.500",
+         "The environment raw value must keep the received octets");
    end Test_Raw_Values_By_Kind;
 
    --  Without received octets the raw value is the text of the value, or the rendered default (llr_8_parse.60).
    procedure Test_Empty_Received_Octets_Use_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
-      Opt     : constant Currency_Args.Argument_Access :=
+      Option_Value   : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
-      Dflt    : constant Currency_Args.Argument_Access :=
+      Default_Option : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("fee"), Default => Currency'(1.5));
-      Outcome : Aclida.CLI.Types.Validation_Result;
+      Outcome        : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_String (Opt.all, To_String_Type ("19.25"), Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_String (Option_Value.all, To_String_Type ("19.25"), Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option text must be accepted");
-      Assert (Currency_Args.Get_Raw_Value (Opt) = "19.25", "The option raw value must be the text of the value");
-
       Assert
-        (Currency_Args.Get_Raw_Value (Dflt) = As_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value_As_String (Dflt)),
+        (Currency_Args.Get_Raw_Value (Option_Value) = "19.25",
+         "The option raw value must be the text of the value");
+      Assert
+        (Currency_Args.Get_Raw_Value (Default_Option) =
+           As_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value_As_String (Default_Option)),
          "The raw value of a default must be its rendered text");
    end Test_Empty_Received_Octets_Use_Text;
 
@@ -750,24 +761,36 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Reset_Clears_Raw_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.62
       pragma Unreferenced (T);
-      Arg     : constant Currency_Args.Argument_Access :=
+      Argument_Value    : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Argument (Name => To_String_Type ("amount"));
-      Env     : constant Duration_Args.Argument_Access :=
+      Environment_Value : constant Duration_Args.Argument_Access :=
         Duration_Args.Create_Environment_Variable (Name => To_String_Type ("TIMEOUT"));
-      Outcome : Aclida.CLI.Types.Validation_Result;
+      Outcome           : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("7.25"), "7.25", Outcome);
-      Aclida.CLI.Arguments.Reset (Arg.all);
-      Assert (Currency_Args.Value_Count (Arg) = 0, "A reset argument must hold no value");
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Argument_Value.all, To_String_Type ("7.25"), "7.25", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
+      Assert (Currency_Args.Value_Count (Argument_Value) = 1, "The argument must hold one value before the reset");
       Assert
-        (Natural (Aclida.CLI.Native_Vectors.Length (Currency_Args.Get_Raw_Values (Arg))) = 0,
+        (Currency_Args.Get_Raw_Value (Argument_Value) = "7.25",
+         "The argument must hold its raw value before the reset");
+      Aclida.CLI.Arguments.Reset (Argument_Value.all);
+      Assert (Currency_Args.Value_Count (Argument_Value) = 0, "A reset argument must hold no value");
+      Assert
+        (Natural (Aclida.CLI.Native_Vectors.Length (Currency_Args.Get_Raw_Values (Argument_Value))) = 0,
          "A reset argument must hold no raw value");
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("60.5"), "60.5", Outcome);
-      Aclida.CLI.Arguments.Reset (Env.all);
-      Assert (Duration_Args.Value_Count (Env) = 0, "A reset environment variable must hold no value");
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Environment_Value.all, To_String_Type ("60.5"), "60.5", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert
-        (Natural (Aclida.CLI.Native_Vectors.Length (Duration_Args.Get_Raw_Values (Env))) = 0,
+        (Duration_Args.Value_Count (Environment_Value) = 1,
+         "The environment must hold one value before the reset");
+      Assert
+        (Duration_Args.Get_Raw_Value (Environment_Value) = "60.5",
+         "The environment must hold its raw value before the reset");
+      Aclida.CLI.Arguments.Reset (Environment_Value.all);
+      Assert (Duration_Args.Value_Count (Environment_Value) = 0, "A reset environment variable must hold no value");
+      Assert
+        (Natural (Aclida.CLI.Native_Vectors.Length (Duration_Args.Get_Raw_Values (Environment_Value))) = 0,
          "A reset environment variable must hold no raw value");
    end Test_Reset_Clears_Raw_Values;
 
@@ -775,16 +798,18 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
-      Opt     : constant Currency_Args.Argument_Access :=
+      Option_Value : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"), Default => Currency'(1.5));
-      Outcome : Aclida.CLI.Types.Validation_Result;
+      Outcome      : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("19.25"), "", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Value.all, To_String_Type ("19.25"), "", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
-      Assert (Currency_Args.Get_Value (Opt) = Currency'(19.25), "The option must store 19.25");
-      Assert (Currency_Args.Get_Raw_Value (Opt) = "", "An empty received raw value must not become the default text");
+      Assert (Currency_Args.Get_Value (Option_Value) = Currency'(19.25), "The option must store 19.25");
+      Assert
+        (Currency_Args.Get_Raw_Value (Option_Value) = "",
+         "An empty received raw value must not become the default text");
       declare
-         Raws : constant Aclida.CLI.Native_Vectors.Vector := Currency_Args.Get_Raw_Values (Opt);
+         Raws : constant Aclida.CLI.Native_Vectors.Vector := Currency_Args.Get_Raw_Values (Option_Value);
       begin
          Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 1, "Get_Raw_Values must hold one raw value");
          Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "", "Get_Raw_Values must hold an empty raw value");

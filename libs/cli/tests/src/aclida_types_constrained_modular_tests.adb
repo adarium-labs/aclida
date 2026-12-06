@@ -461,8 +461,10 @@ package body Aclida_Types_Constrained_Modular_Tests is
          (T, (Test_Reset_Clears_Raw_Values'Access, AUnit.Format ("Reset clears the raw values")));
    end Register_Tests;
 
-   --  The received octets are kept as the raw value of each kind; an argument of another kind has none
-   --  (llr_8_parse.58, llr_17_env.35).
+   --  The received octets are kept as the raw value of each kind: the command-line argument and option
+    --  (llr_8_parse.58),
+    --  and the environment
+   --  variable (llr_17_env.35).
    procedure Test_Raw_Values_By_Kind (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58 llr_17_env.35
       pragma Unreferenced (T);
@@ -492,11 +494,11 @@ package body Aclida_Types_Constrained_Modular_Tests is
    procedure Test_Empty_Received_Octets_Use_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
-      Dflt : constant Byte_Args.Argument_Access :=
+      Default_Option : constant Byte_Args.Argument_Access :=
         Byte_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Byte'(255));
    begin
       Assert
-        (Byte_Args.Get_Raw_Value (Dflt) = As_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value_As_String (Dflt)),
+        (Byte_Args.Get_Raw_Value (Default_Option) = "255",
          "The raw value of a default must be its rendered text");
    end Test_Empty_Received_Octets_Use_Text;
 
@@ -504,23 +506,32 @@ package body Aclida_Types_Constrained_Modular_Tests is
    procedure Test_Reset_Clears_Raw_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.62
       pragma Unreferenced (T);
-      Arg     : constant Byte_Args.Argument_Access := Byte_Args.Create_Argument (Name => To_String_Type ("byte"));
-      Env     : constant Byte_Args.Argument_Access :=
+      Argument_Value    : constant Byte_Args.Argument_Access :=
+        Byte_Args.Create_Argument (Name => To_String_Type ("byte"));
+      Environment_Value : constant Byte_Args.Argument_Access :=
         Byte_Args.Create_Environment_Variable (Name => To_String_Type ("BYTE"));
-      Outcome : Aclida.CLI.Types.Validation_Result;
+      Outcome           : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("7"), "7", Outcome);
-      Aclida.CLI.Arguments.Reset (Arg.all);
-      Assert (Byte_Args.Value_Count (Arg) = 0, "A reset argument must hold no value");
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Argument_Value.all, To_String_Type ("7"), "7", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
+      Assert (Byte_Args.Value_Count (Argument_Value) = 1, "The argument must hold one value before the reset");
+      Assert (Byte_Args.Get_Raw_Value (Argument_Value) = "7", "The argument must hold its raw value before the reset");
+      Aclida.CLI.Arguments.Reset (Argument_Value.all);
+      Assert (Byte_Args.Value_Count (Argument_Value) = 0, "A reset argument must hold no value");
       Assert
-        (Natural (Aclida.CLI.Native_Vectors.Length (Byte_Args.Get_Raw_Values (Arg))) = 0,
+        (Natural (Aclida.CLI.Native_Vectors.Length (Byte_Args.Get_Raw_Values (Argument_Value))) = 0,
          "A reset argument must hold no raw value");
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("9"), "9", Outcome);
-      Aclida.CLI.Arguments.Reset (Env.all);
-      Assert (Byte_Args.Value_Count (Env) = 0, "A reset environment variable must hold no value");
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Environment_Value.all, To_String_Type ("9"), "9", Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
+      Assert (Byte_Args.Value_Count (Environment_Value) = 1, "The environment must hold one value before the reset");
       Assert
-        (Natural (Aclida.CLI.Native_Vectors.Length (Byte_Args.Get_Raw_Values (Env))) = 0,
+        (Byte_Args.Get_Raw_Value (Environment_Value) = "9",
+         "The environment must hold its raw value before the reset");
+      Aclida.CLI.Arguments.Reset (Environment_Value.all);
+      Assert (Byte_Args.Value_Count (Environment_Value) = 0, "A reset environment variable must hold no value");
+      Assert
+        (Natural (Aclida.CLI.Native_Vectors.Length (Byte_Args.Get_Raw_Values (Environment_Value))) = 0,
          "A reset environment variable must hold no raw value");
    end Test_Reset_Clears_Raw_Values;
 

@@ -681,7 +681,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    overriding
    procedure Register_Tests (T : in out Raw_Test_Case);
 
-   procedure Test_Raw_Value_Of_Environment_And_Other_Kind (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Value_Of_Environment_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Raw_Value_Of_Default_Is_Rendered_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -697,8 +697,8 @@ package body Aclida_Types_Constrained_Integers_Tests is
    begin
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Raw_Value_Of_Environment_And_Other_Kind'Access,
-          AUnit.Format ("Raw value of an environment variable is its received octets; other kinds have none")));
+         (Test_Raw_Value_Of_Environment_Keeps_Octets'Access,
+          AUnit.Format ("Raw value of an environment variable is its received octets")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Raw_Value_Of_Default_Is_Rendered_Text'Access,
@@ -709,10 +709,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
            AUnit.Format ("An empty received raw value is kept, not replaced by the default text")));
    end Register_Tests;
 
-   --  The received octets of an environment variable are its raw value; an argument of another kind has none
-   --  (llr_17_env.35, llr_8_parse.58).
-   procedure Test_Raw_Value_Of_Environment_And_Other_Kind (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.35 llr_8_parse.58
+   --  The received octets of an environment variable are its raw value (llr_17_env.35).
+   procedure Test_Raw_Value_Of_Environment_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.35
       pragma Unreferenced (T);
       Env     : constant Port_Args.Argument_Access :=
         Port_Args.Create_Environment_Variable (Name => To_String_Type ("PORT"));
@@ -722,17 +721,17 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert (Port_Args.Get_Value (Env) = Port_Number'(8080), "The environment must store 8080");
       Assert (Port_Args.Get_Raw_Value (Env) = "08080", "The environment raw value must keep the received text");
-   end Test_Raw_Value_Of_Environment_And_Other_Kind;
+   end Test_Raw_Value_Of_Environment_Keeps_Octets;
 
    --  A default has no received octets: its raw value is the text its default renders (llr_8_parse.60).
    procedure Test_Raw_Value_Of_Default_Is_Rendered_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
-      Dflt : constant Port_Args.Argument_Access :=
+      Default_Option : constant Port_Args.Argument_Access :=
         Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
    begin
       Assert
-        (Port_Args.Get_Raw_Value (Dflt) = As_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value_As_String (Dflt)),
+        (Port_Args.Get_Raw_Value (Default_Option) = "8080",
          "The raw value of a default must be its rendered text");
    end Test_Raw_Value_Of_Default_Is_Rendered_Text;
 

@@ -937,7 +937,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Raw_Values_By_Kind'Access,
-          AUnit.Format ("Raw values of an option, an environment variable and another kind")));
+          AUnit.Format ("Raw values of an option and an environment variable")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Raw_Value_Defaults_To_Rendered_Text'Access,
@@ -952,8 +952,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
            AUnit.Format ("An empty received raw value is kept, not replaced by the default text")));
    end Register_Tests;
 
-   --  The raw octets of an option and of an environment variable are the received text, and an argument of
-   --  another kind has none (llr_8_parse.58, llr_17_env.35).
+   --  The raw octets of an option and of an environment variable are the received text (llr_8_parse.58, llr_17_env.35).
    procedure Test_Raw_Values_By_Kind (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58 llr_17_env.35
       pragma Unreferenced (T);
