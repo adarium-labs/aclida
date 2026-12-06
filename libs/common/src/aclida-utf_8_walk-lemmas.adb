@@ -67,4 +67,22 @@ is
       end loop;
    end Lemma_Steps_Increase;
 
+   ------------------------
+   -- Lemma_Out_Increase --
+   ------------------------
+
+   procedure Lemma_Out_Increase (S : String; Offset, Later : Natural) is
+      Current : Natural := Offset;
+   begin
+      while Current < Later loop
+         pragma Loop_Invariant (Current in Offset .. Later);
+         pragma Loop_Invariant (Is_Boundary (S, Current));
+         pragma Loop_Invariant (Out_At (S, Offset) <= Out_At (S, Current));
+         pragma Loop_Variant (Increases => Current);
+         Lemma_No_Straddle (S, Current, Later);
+         Lemma_Walk_Next (S, Current);
+         Current := Current + Step_Width (S, Current);
+      end loop;
+   end Lemma_Out_Increase;
+
 end Aclida.UTF_8_Walk.Lemmas;

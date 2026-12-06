@@ -24,13 +24,17 @@
 --  (Aclida.UTF_8_Walk: Steps_To counts the scalars before a boundary).
 --
 --  Raw_Slice cuts a raw value at two such boundaries: the octets that the
---  scalars [Before, Through) of the text were decoded from.
+--  scalars [Before, Through) of the text were decoded from. Their decoding
+--  (Aclida.UTF_8_Decoding.Decode, the body of To_Well_Formed) is the part of
+--  the decoding of the value that these scalars make up: a cut at a
+--  boundary keeps, step by step, the octets consumed and the octets emitted.
 --
 --  The ghost code and the postconditions are not executed (the assertion
 --  policy below); GNATprove proves them. The preconditions are checked.
 
 with Aclida.UTF_8.Substitution;
 with Aclida.UTF_8_Boundaries;
+with Aclida.UTF_8_Decoding;
 with Aclida.UTF_8_Steps;
 with Aclida.UTF_8_Walk;
 
@@ -78,6 +82,12 @@ is
        and then (Steps_To (Raw, Octets_Before'Result) = Scalars
                  or else (Octets_Before'Result = Raw'Length and then Steps_To (Raw, Raw'Length) < Scalars));
 
+   --  The number of octets of the well-formed text of the first Scalars
+   --  scalars of Raw.
+   function Text_Before (Raw : String; Scalars : Natural) return Natural
+   is (Out_At (Raw, Octets_Before (Raw, Scalars)))
+   with Ghost, Global => null, Pre => Raw'Length <= MAX_LENGTH;
+
    --  The octets of Raw that the scalars [Before, Through) of its well-formed
    --  text were decoded from: from Octets_Before (Raw, Before) up to
    --  Octets_Before (Raw, Through), with lower bound 1. Before <= Through <=
@@ -95,6 +105,10 @@ is
        and then Octets_Before (Raw, Before) <= Octets_Before (Raw, Through)
        and then Raw_Slice'Result'Length = Octets_Before (Raw, Through) - Octets_Before (Raw, Before)
        and then (for all K in 0 .. Raw_Slice'Result'Length - 1 =>
-                   Raw_Slice'Result (1 + K) = Raw (Raw'First + Octets_Before (Raw, Before) + K));
+                   Raw_Slice'Result (1 + K) = Raw (Raw'First + Octets_Before (Raw, Before) + K))
+       and then Text_Before (Raw, Before) <= Text_Before (Raw, Through)
+       and then Text_Before (Raw, Through) <= Aclida.UTF_8_Decoding.Decode (Raw)'Length
+       and then Aclida.UTF_8_Decoding.Decode (Raw_Slice'Result)
+                = Aclida.UTF_8_Decoding.Decode (Raw) (1 + Text_Before (Raw, Before) .. Text_Before (Raw, Through));
 
 end Aclida.OS_Ingress_Decoding;

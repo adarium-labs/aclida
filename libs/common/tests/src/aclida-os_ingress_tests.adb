@@ -13,6 +13,7 @@ with Aclida.OS_Ingress;
 with Aclida.OS_Ingress_Decoding;
 with Aclida.OS_Ingress_Value;
 with Aclida.UTF_8.Substitution;
+with Aclida.UTF_8_Decoding;
 
 package body Aclida.OS_Ingress_Tests is
 
@@ -117,6 +118,7 @@ package body Aclida.OS_Ingress_Tests is
    procedure Test_Snapshot_Is_Immutable (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Raw_Slice_Cases (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Raw_Slice_Decodes_To_Text_Slice (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Decode_Matches_Former_Loop (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Ingress_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -139,6 +141,8 @@ package body Aclida.OS_Ingress_Tests is
       Register_Routine (T, Test_Raw_Slice_Cases'Access, "Raw_Slice keeps the octets between two boundaries");
       Register_Routine
         (T, Test_Raw_Slice_Decodes_To_Text_Slice'Access, "Raw_Slice decodes to the slice of the decoded text");
+      Register_Routine
+        (T, Test_Decode_Matches_Former_Loop'Access, "The proved decoder gives what the former loop gave");
    end Register_Tests;
 
    procedure Test_Boundaries_Well_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -257,6 +261,60 @@ package body Aclida.OS_Ingress_Tests is
       Check_Value (Octets ([16#61#, 16#F1#, 16#80#, 16#80#, 16#62#, 16#F0#, 16#90#, 16#80#]), "a F1 80 80 b F0 90 80");
       Check_Value ("x" & Octets ([16#C3#, 16#A9#, 16#F0#, 16#9F#, 16#98#, 16#80#]) & "y", "well-formed mix");
    end Test_Raw_Slice_Decodes_To_Text_Slice;
+
+   --  The loop To_Well_Formed ran before it returned Aclida.UTF_8_Decoding.Decode (lot U3, A14): each
+   --  well-formed sequence copied, each maximal ill-formed subpart replaced by U+FFFD.
+   function Former_Loop (S : String) return String is
+      Offset : Natural := 0;
+      Width  : Natural;
+      Result : String (1 .. 3 * S'Length);
+      Last   : Natural := 0;
+   begin
+      while Offset < S'Length loop
+         Width := Aclida.UTF_8.Sequence_Width_At (S, Offset);
+         if Width > 0 then
+            Result (Last + 1 .. Last + Width) := S (S'First + Offset .. S'First + Offset + Width - 1);
+            Last := Last + Width;
+            Offset := Offset + Width;
+         else
+            Result (Last + 1 .. Last + 3) := Aclida.UTF_8.Substitution.REPLACEMENT_CHARACTER;
+            Last := Last + 3;
+            Offset := Offset + Aclida.UTF_8.Substitution.Maximal_Subpart_Length (S, Offset);
+         end if;
+      end loop;
+      return Result (1 .. Last);
+   end Former_Loop;
+
+   procedure Test_Decode_Matches_Former_Loop (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.57
+      pragma Unreferenced (T);
+
+      procedure Check (S : String; Label : String) is
+      begin
+         Assert (Aclida.UTF_8_Decoding.Decode (S) = Former_Loop (S), Label & ": Decode");
+         Assert (Aclida.UTF_8.Substitution.To_Well_Formed (S) = Former_Loop (S), Label & ": To_Well_Formed");
+         Assert (Aclida.UTF_8_Decoding.Decode (S)'First = 1, Label & ": lower bound 1");
+      end Check;
+
+      Odd_Bounds : constant String (10 .. 13) := "a" & Octets ([16#E2#, 16#82#]) & "b";
+   begin
+      Check ("", "empty");
+      Check ("abc", "ASCII");
+      Check (Octets ([16#C3#, 16#A9#, 16#E2#, 16#82#, 16#AC#, 16#F0#, 16#9F#, 16#98#, 16#80#]), "well formed");
+      Check (Octets ([16#80#]), "a lone 80");
+      Check (Octets ([16#80#, 16#80#, 16#80#]), "80 80 80");
+      Check (Octets ([16#C3#, 16#28#]), "C3 28");
+      Check (Octets ([16#E0#, 16#80#, 16#80#]), "E0 80 80");
+      Check (Octets ([16#ED#, 16#A0#, 16#80#]), "ED A0 80");
+      Check (Octets ([16#F4#, 16#90#, 16#80#, 16#80#]), "F4 90 80 80");
+      Check (Octets ([16#E2#, 16#82#]), "E2 82 at the end");
+      Check (Octets ([16#E2#, 16#82#, 16#E2#, 16#82#, 16#AC#]), "E2 82 then a euro sign");
+      Check (Octets ([16#F0#, 16#90#, 16#80#, 16#41#]), "F0 90 80 41");
+      Check (Octets ([16#61#, 16#F1#, 16#80#, 16#80#, 16#62#]), "a F1 80 80 b");
+      Check (Octets ([16#C0#, 16#C1#, 16#F5#, 16#FF#, 16#FE#]), "octets that start nothing");
+      Check (Octets ([16#EF#, 16#BF#, 16#BD#, 16#EF#, 16#BF#]), "U+FFFD then EF BF");
+      Check (Odd_Bounds, "bounds 10 .. 13");
+   end Test_Decode_Matches_Former_Loop;
 
    procedure Test_Environment_Absent_And_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.35

@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8_Decoded.Properties;
 with Aclida.UTF_8_Walk.Lemmas;
 
 package body Aclida.OS_Ingress_Decoding
@@ -95,6 +96,34 @@ is
       end if;
    end Lemma_Ordered;
 
+   --  The decoding of the octets of Raw between the boundaries From and Up_To
+   --  is the part of the decoding of Raw between the octets emitted before
+   --  them.
+   procedure Lemma_Slice_Decodes (Raw, Slice : String; From, Up_To : Natural)
+   with
+     Ghost,
+     Global => null,
+     Pre    =>
+       Raw'Length <= MAX_LENGTH
+       and then From <= Up_To
+       and then Up_To <= Raw'Length
+       and then Is_Boundary (Raw, From)
+       and then Is_Boundary (Raw, Up_To)
+       and then Slice'First = 1
+       and then Slice'Length = Up_To - From
+       and then (for all K in 0 .. Slice'Length - 1 => Slice (1 + K) = Raw (Raw'First + From + K)),
+     Post   =>
+       Out_At (Raw, From) <= Out_At (Raw, Up_To)
+       and then Out_At (Raw, Up_To) <= Aclida.UTF_8_Decoding.Decode (Raw)'Length
+       and then Aclida.UTF_8_Decoding.Decode (Slice)
+                = Aclida.UTF_8_Decoding.Decode (Raw) (1 + Out_At (Raw, From) .. Out_At (Raw, Up_To));
+
+   procedure Lemma_Slice_Decodes (Raw, Slice : String; From, Up_To : Natural) is
+   begin
+      Aclida.UTF_8_Decoded.Properties.Lemma_Decoded_Slice
+        (Raw, Slice, Aclida.UTF_8_Decoding.Decode (Raw), Aclida.UTF_8_Decoding.Decode (Slice), From, Up_To);
+   end Lemma_Slice_Decodes;
+
    ---------------
    -- Raw_Slice --
    ---------------
@@ -105,11 +134,13 @@ is
    begin
       Lemma_Ordered (Raw, Before, Through, From, Up_To);
       if From = Up_To then
+         Lemma_Slice_Decodes (Raw, "", From, Up_To);
          return "";
       end if;
       declare
          Result : constant String (1 .. Up_To - From) := Raw (Raw'First + From .. Raw'First + (Up_To - 1));
       begin
+         Lemma_Slice_Decodes (Raw, Result, From, Up_To);
          return Result;
       end;
    end Raw_Slice;

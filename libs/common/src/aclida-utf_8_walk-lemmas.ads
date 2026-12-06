@@ -60,4 +60,17 @@ is
        and then Is_Boundary (S, Later),
      Post   => Steps_To (S, Offset) < Steps_To (S, Later);
 
+   --  A later boundary has at least as many octets emitted before it.
+   procedure Lemma_Out_Increase (S : String; Offset, Later : Natural)
+   with
+     Ghost,
+     Global => null,
+     Pre    =>
+       S'Length <= MAX_LENGTH
+       and then Offset <= Later
+       and then Later <= S'Length
+       and then Is_Boundary (S, Offset)
+       and then Is_Boundary (S, Later),
+     Post   => Out_At (S, Offset) <= Out_At (S, Later);
+
 end Aclida.UTF_8_Walk.Lemmas;
