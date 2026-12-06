@@ -416,3 +416,7 @@
 - A10-1a 2b7471b1 (relocation lemmes → Aclida.UTF_8_Lemmas) : gate codeur 10×RC=0 (prove-unit ×5 0 finding,
   prove-diff common 0 NEW, build dev/rel, test cli 3085) ; **SHIPS r1** (Terra 79ae707b, 0 finding).
 - En vol : f9ebffe5 sur 1b (Emit_Rest approuvé, repli lockstep) → 1c → 1d.
+- A10-1b : Haiku f9ebffe5 bute après 3 tentatives (23 VCs « step limit » : Pieces récursif + égalités de chaînes à
+  bornes arbitraires ; overflow S'First+…). WIP /tmp/u3-a10-1b/wip/. Pas de hausse de --steps (budget fixe, leçon
+  mémoire). **Escalade Sonnet 5.5 neuf a19e1609** sur 1b→1d (bornes normalisées, invariants linéaires, pas de
+  récursion ghost). Compteur A10-1 : blocage Haiku 1 (prochain niveau Opus si Sonnet bute 2×).
