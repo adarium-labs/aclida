@@ -402,6 +402,21 @@ package body Aclida_Command_Options_Tests is
       end;
    end Test_Make_Occurrence_Classified;
 
+   --  Two stored values are equal when their text and their raw value are both equal: the same text
+   --  received as other octets is another stored value (ADR-0045 section 4).
+   procedure Test_Stored_Value_Equal_Needs_Same_Raw (T : in out Options_Test) is
+      --@covers none: Option_Values.Equal, the stored-value equality of ADR-0045 section 4; no LLR states it
+      pragma Unreferenced (T);
+      Received_A : constant Opt.Option_Values.Stored_Value := Opt.Option_Values.Make (To_String_Type ("x"), "a");
+      Received_B : constant Opt.Option_Values.Stored_Value := Opt.Option_Values.Make (To_String_Type ("x"), "b");
+      Same_A     : constant Opt.Option_Values.Stored_Value := Opt.Option_Values.Make (To_String_Type ("x"), "a");
+   begin
+      Assert
+        (not Opt.Option_Values.Equal (Received_A, Received_B),
+         "The same text received as other octets is not an equal stored value");
+      Assert (Opt.Option_Values.Equal (Received_A, Same_A), "The same text and the same octets are equal");
+   end Test_Stored_Value_Equal_Needs_Same_Raw;
+
    --  The raw value of a stored value is the octets it was received as, not the UTF-8 of its text
    --  (ADR-0045 section 4): the text is the replacement of C3 28, the raw value is C3 28.
    procedure Test_Raw_Value_Keeps_Received_Octets (T : in out Options_Test) is
@@ -1140,6 +1155,8 @@ package body Aclida_Command_Options_Tests is
       S.Add_Test (Caller.Create ("Test_Single_Option_Value", Test_Single_Option_Value'Access));
       S.Add_Test (Caller.Create ("Test_Option_Default_Value", Test_Option_Default_Value'Access));
       S.Add_Test (Caller.Create ("Test_Multiple_Option_Values", Test_Multiple_Option_Values'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Stored_Value_Equal_Needs_Same_Raw", Test_Stored_Value_Equal_Needs_Same_Raw'Access));
       S.Add_Test (Caller.Create ("Test_Clear_State", Test_Clear_State'Access));
 
       --  Property tests
