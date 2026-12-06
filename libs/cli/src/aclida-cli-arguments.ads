@@ -1092,6 +1092,18 @@ package Aclida.CLI.Arguments is
    --  Concrete type for positional arguments with string value storage.
    type Argument is new Abstract_Argument with private;
 
+   --  Keeps the raw octets of a value read from the command line or the environment.
+   overriding
+   procedure Add_Value_From_Ingress
+     (Argument_Instance : in out Argument;
+      Value             : String_Type;
+      Raw               : String;
+      Outcome           : out Aclida.CLI.Types.Validation_Result)
+   with
+     Post =>
+       (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+        then Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome));
+
    ---------------------------------------------------------------------------
    --  Concrete Option Type (Named Options)
    ---------------------------------------------------------------------------
@@ -1497,6 +1509,18 @@ package Aclida.CLI.Arguments is
    function To_Argument_Access (Flag_Instance : Flag_Access) return Argument_Access
    is (Argument_Access (Flag_Instance));
 
+   --  Keeps the raw octets of a value bound from the environment (non-dispatching, as Argument).
+   overriding
+   procedure Add_Value_From_Ingress
+     (Argument_Instance : in out Environment_Variable;
+      Value             : String_Type;
+      Raw               : String;
+      Outcome           : out Aclida.CLI.Types.Validation_Result)
+   with
+     Post =>
+       (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+        then Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome));
+
 private
 
    --  The octet limit of an ingress text: the seam bound, as the limit parameter of the Store_Ingress overload below.
@@ -1650,14 +1674,6 @@ private
       Values : Aclida.CLI.Stored_String_Vectors.Vector := Aclida.CLI.Stored_String_Vectors.Empty_Vector;
    end record;
 
-   --  Keeps the raw octets of a value read from the command line or the environment.
-   overriding
-   procedure Add_Value_From_Ingress
-     (Argument_Instance : in out Argument;
-      Value             : String_Type;
-      Raw               : String;
-      Outcome           : out Aclida.CLI.Types.Validation_Result);
-
    --  Override abstract primitives for Argument
    overriding
    function Is_Set (Argument_Instance : access Argument) return Boolean;
@@ -1778,14 +1794,6 @@ private
       --  The raw store of the values bound from the environment (ADR-0045 section 4), as Argument.Values
       Values : Aclida.CLI.Stored_String_Vectors.Vector := Aclida.CLI.Stored_String_Vectors.Empty_Vector;
    end record;
-
-   --  Keeps the raw octets of a value bound from the environment (non-dispatching, as Argument).
-   overriding
-   procedure Add_Value_From_Ingress
-     (Argument_Instance : in out Environment_Variable;
-      Value             : String_Type;
-      Raw               : String;
-      Outcome           : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Argument_Instance : in out Environment_Variable);
