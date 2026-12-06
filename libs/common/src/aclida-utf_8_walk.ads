@@ -44,7 +44,7 @@ is
    function Steps_To (S : String; Offset : Natural) return Natural
    with
      Ghost,
-     Global => null,
+     Global             => null,
      Pre                => Offset <= S'Length and then Is_Boundary (S, Offset),
      Post               => Steps_To'Result <= Offset,
      Subprogram_Variant => (Decreases => Offset);
@@ -54,7 +54,7 @@ is
    function Out_At (S : String; Offset : Natural) return Natural
    with
      Ghost,
-     Global => null,
+     Global             => null,
      Pre                => S'Length <= MAX_LENGTH and then Offset <= S'Length and then Is_Boundary (S, Offset),
      Post               => Out_At'Result <= 3 * Offset,
      Subprogram_Variant => (Decreases => Offset);

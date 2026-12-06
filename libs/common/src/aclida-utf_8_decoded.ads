@@ -44,9 +44,7 @@ is
 
    --  T is the decoding of S.
    function Decodes (S, T : String) return Boolean
-   is (Is_Boundary (S, S'Length)
-       and then T'Length = Out_At (S, S'Length)
-       and then Decodes_Up_To (S, T, S'Length))
+   is (Is_Boundary (S, S'Length) and then T'Length = Out_At (S, S'Length) and then Decodes_Up_To (S, T, S'Length))
    with Ghost, Global => null, Pre => S'Length <= MAX_LENGTH;
 
    --  Nothing is decoded before the boundary 0.
@@ -106,7 +104,6 @@ is
      Post   =>
        Out_At (S, Offset) <= T'Length
        and then Out_At (S, P) + Emit_Width (S, P) <= Out_At (S, Offset)
-       and then (for all D in 0 .. Emit_Width (S, P) - 1 =>
-                   T (T'First + Out_At (S, P) + D) = Emit_Octet (S, P, D));
+       and then (for all D in 0 .. Emit_Width (S, P) - 1 => T (T'First + Out_At (S, P) + D) = Emit_Octet (S, P, D));
 
 end Aclida.UTF_8_Decoded;

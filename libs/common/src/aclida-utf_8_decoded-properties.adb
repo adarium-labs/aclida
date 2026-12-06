@@ -205,16 +205,19 @@ is
             pragma Assert (Slice_Text (Slice_Text'First + Slice_Base + D) = Emit_Octet (Slice, Q, D));
             pragma Assert (Text (Text'First + Text_Base + D) = Emit_Octet (S, From + Q, D));
             pragma Assert (Emit_Octet (Slice, Q, D) = Emit_Octet (S, From + Q, D));
-            pragma Loop_Invariant
-              (for all J in Slice_Base .. Slice_Base + D =>
-                 Slice_Text (Slice_Text'First + J) = Text (Text'First + Origin + J));
+            pragma
+              Loop_Invariant
+                (for all J in Slice_Base .. Slice_Base + D =>
+                   Slice_Text (Slice_Text'First + J) = Text (Text'First + Origin + J));
          end loop;
          pragma Assert (Out_At (Slice, Q + Step_Width (Slice, Q)) = Slice_Base + Emit_Width (Slice, Q));
-         pragma Assert
-           (for all J in 0 .. Slice_Base - 1 => Slice_Text (Slice_Text'First + J) = Text (Text'First + Origin + J));
-         pragma Assert
-           (for all J in 0 .. Slice_Base + Emit_Width (Slice, Q) - 1 =>
-              Slice_Text (Slice_Text'First + J) = Text (Text'First + Origin + J));
+         pragma
+           Assert
+             (for all J in 0 .. Slice_Base - 1 => Slice_Text (Slice_Text'First + J) = Text (Text'First + Origin + J));
+         pragma
+           Assert
+             (for all J in 0 .. Slice_Base + Emit_Width (Slice, Q) - 1 =>
+                Slice_Text (Slice_Text'First + J) = Text (Text'First + Origin + J));
       end;
    end Lemma_Slice_Step;
 

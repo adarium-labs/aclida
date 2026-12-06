@@ -217,8 +217,7 @@ package body Aclida.OS_Ingress_Tests is
       --  "a" then E2 82 cut short: one subpart of two octets, one scalar.
       Check_Slice (Cut_Euro, 1, 2, Octets ([16#E2#, 16#82#]), "a then E2 82");
       Assert
-        (Aclida.UTF_8.Substitution.To_Well_Formed (Aclida.OS_Ingress_Decoding.Raw_Slice (Cut_Euro, 1, 2))
-         = U_FFFD,
+        (Aclida.UTF_8.Substitution.To_Well_Formed (Aclida.OS_Ingress_Decoding.Raw_Slice (Cut_Euro, 1, 2)) = U_FFFD,
          "a then E2 82: the cut subpart decodes to one U+FFFD");
       --  A well-formed two-octet scalar between ASCII.
       Check_Slice ("x" & Octets ([16#C3#, 16#A9#]) & "y", 1, 2, Octets ([16#C3#, 16#A9#]), "x e-acute y");

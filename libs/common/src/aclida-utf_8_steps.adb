@@ -97,8 +97,7 @@ is
        S_Offset < S'Length
        and then T_Offset < T'Length
        and then T'Length - T_Offset <= S'Length - S_Offset
-       and then (for all D in 0 .. T'Length - T_Offset - 1 =>
-                   Octet_At (S, S_Offset + D) = Octet_At (T, T_Offset + D))
+       and then (for all D in 0 .. T'Length - T_Offset - 1 => Octet_At (S, S_Offset + D) = Octet_At (T, T_Offset + D))
        and then Sequence_Width_At (S, S_Offset) = 0
        and then Sequence_Width_At (T, T_Offset) = 0
        and then Subpart_Length (S, S_Offset) <= T'Length - T_Offset,

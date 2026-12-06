@@ -66,10 +66,7 @@ is
      Ghost,
      Global => null,
      Pre    =>
-       Offset < Later
-       and then Later <= S'Length
-       and then Is_Boundary (S, Offset)
-       and then Is_Boundary (S, Later),
+       Offset < Later and then Later <= S'Length and then Is_Boundary (S, Offset) and then Is_Boundary (S, Later),
      Post   => Step_Width (S, Offset) <= Later - Offset;
 
    --  The boundary before the boundary Offset: the start of the step that

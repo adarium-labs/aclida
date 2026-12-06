@@ -16,12 +16,12 @@ is
    --  it is not executed either (the precondition of Decode is).
    pragma
      Assertion_Policy
-       (Ghost          => Ignore,
-        Pre            => Ignore,
-        Post           => Ignore,
+       (Ghost => Ignore,
+        Pre => Ignore,
+        Post => Ignore,
         Loop_Invariant => Ignore,
-        Assert         => Ignore,
-        Loop_Variant   => Ignore);
+        Assert => Ignore,
+        Loop_Variant => Ignore);
 
    use Aclida.UTF_8_Boundaries;
    use Aclida.UTF_8_Decoded;
@@ -67,10 +67,8 @@ is
        and then New_T'Length = Old_T'Length
        and then Out_At (S, Offset + Step_Width (S, Offset)) <= New_T'Length,
      Post   =>
-       Lemma_Step_Written'Result
-       = (Decodes_Up_To (S, Old_T, Offset) and then Step_Written (S, Old_T, New_T, Offset))
-       and then (if Lemma_Step_Written'Result
-                 then Decodes_Up_To (S, New_T, Offset + Step_Width (S, Offset)));
+       Lemma_Step_Written'Result = (Decodes_Up_To (S, Old_T, Offset) and then Step_Written (S, Old_T, New_T, Offset))
+       and then (if Lemma_Step_Written'Result then Decodes_Up_To (S, New_T, Offset + Step_Width (S, Offset)));
 
    function Lemma_Step_Written (S, Old_T, New_T : String; Offset : Natural) return Boolean is
    begin

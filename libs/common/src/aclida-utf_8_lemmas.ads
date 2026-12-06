@@ -49,9 +49,7 @@ is
      Ghost,
      Global => null,
      Pre    =>
-       Start <= Offset
-       and then Offset < S'Length
-       and then Offset - Start < Aclida.UTF_8.Sequence_Width_At (S, Start),
+       Start <= Offset and then Offset < S'Length and then Offset - Start < Aclida.UTF_8.Sequence_Width_At (S, Start),
      Post   => Aclida.UTF_8.Is_Covered (S, Offset);
 
    --  Coverage carries over to a string B that holds all the octets of A,

@@ -54,10 +54,7 @@ is
      Ghost,
      Global => null,
      Pre    =>
-       Offset < Later
-       and then Later <= S'Length
-       and then Is_Boundary (S, Offset)
-       and then Is_Boundary (S, Later),
+       Offset < Later and then Later <= S'Length and then Is_Boundary (S, Offset) and then Is_Boundary (S, Later),
      Post   => Steps_To (S, Offset) < Steps_To (S, Later);
 
    --  A later boundary has at least as many octets emitted before it.
