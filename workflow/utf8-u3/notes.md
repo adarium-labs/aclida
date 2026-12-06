@@ -768,3 +768,19 @@
   150→169 (A24), strings 107→108, os_ingress 0→5 (G2). floats et enumerations désormais OK.
   Restes : tests Raws_Of pour floats/modular/fixed/enumerations ; `Opt` dans Test_Raw_Values_Of_Each_Kind (integers) ;
   dernier `return ""` de Get_Raw_Value_At non analysé ; --@covers llr_8_parse.60/61 des nouveaux tests à valider.
+- Revue Terra aveugle A20 dc565796 (5143e6a1..700336ff) = **SHIPS**, 1 P2 (--@covers .60 → .58 des 5 tests raw vide) :
+  CONFIRMÉ par le codeur, corrigé b847c60c. Compteur refus A20 : 0.
+- Terra aveugle 550c72cc : 4 gardes boolean_forms atteignables (alias > Natural'Last/3, Add_Alias_For sans borne) → Q-U3-A26
+  (défaut A). Astra aveugle 039c8726 → **O-U3-28** (consensus avec option (c) du codeur) : procédure privée
+  Parse_And_Store (partie privée de Boolean_Forms : Toggle_Set, sous-type de borne, déclaration) ; contrôle de longueur
+  après Parse_Form avant écriture ; un seul Is_Ok global par entrée (sinon désynchronisation des vecteurs) ; tests
+  alias abcd/abcde borne 4.
+- Codeur A24 c33be0e3 (fini) : 42b26b53 (Post publique A24, diff vérifié = décision exacte), b847c60c (P2-01),
+  68dcae46 (12 gardes numériques retirées), 47f14b27 (tests handle étranger 4 familles, Opt renommé), a89e0564 (O-U3-28).
+  Gate a89e0564 vérifié : test-cli 0 (3115/3115), prove-diff cli 0 (112) / common 0 (8), coverage 2. Prove global non
+  lancé (umwi). Couverture mesuré/baseline : fixed 160/150, integers 85/79, modular 161/150, strings 108/107, booleans
+  22/20 (A21), boolean_forms 10/absent (A21), arguments 21/13, root_command 211/207, command-options 9/8, context 16/15,
+  env_text 2/0, os_ingress 5/0 ; floats 155/163 et enumerations 87/98 sous la baseline.
+  Reste signalé : Test_Raw_Values_Of_Each_Kind (integers) cite llr_8_parse.60 alors qu'il injecte des raws reçus (P2-01 bis).
+- A25-bis demandé au parent (trash umwi/obj/release/gnatprove, source de l'ali corrompu 15:18 « GNAT Lib v15 ») ; style
+  6 NEW (os_ingress_decoding) jugés environnementaux, à confirmer après nettoyage / G r3.
