@@ -432,3 +432,28 @@
   O(n²) → incompatible avec Argv_Limit 715 Mo / pas de grosse allocation. Maximal_Subpart_Length déplacé (Post faible).
   Compteur A10-1 : Haiku bloqué 1, Sonnet bloqué 1. Avis Astra demandé avant question A14.
 - WIP A12 (Sonnet + Haiku) sauvegardé hors /tmp : branche locale **wip/u3-a12-raw-slice** @e278ad21 (sources en libs/common/src, README + logs p27 + wip Haiku sous workflow/utf8-u3/wip-a12/). Jamais mergée dans le lot.
+
+## HANDOFF 2026-12-06 03:00 CET (session 5 → session 6) — lire d'abord
+- HEAD : commit orchestrateur au-dessus de 7b77868c ; arbre propre au lancement des agents en vol.
+- **En vol** (srv_tKppX7rQUaTw) :
+  - **Opus 7e63b5aa — A14(d)**, SEUL écrivain. **Début 2026-12-06 02:55 CET, échéance 2026-12-08 02:55 CET.** Règle
+    de bascule (humaine) : preuve du décodage pas verte à l'échéance OU blocage avéré avant (3 tentatives sans progrès,
+    message GNATprove exact) → (b) Post octets seuls (bornes + copie exacte), décodage testé, SANS nouvelle question ;
+    signaler la bascule au parent. A15 : Ghost => Ignore local autorisé. Livrables : Raw_Slice, Native_Value sans
+    repli, tests ; étape 2 (Native_Value SPARK) ensuite seulement si (d) réussi.
+  - **Terra 85de1932 — E r8** (lecture seule) sur a5528f39..7b77868c. Refus r8 → retour parent avec l'état (A13).
+- Compteurs : E 6 refus (Opus 2/2 + exception A13 pour .44) ; A10-1 : Haiku bloqué 1, Sonnet bloqué 1, Opus en cours
+  (tentative bornée, pas d'échelle au-delà : bascule (b)). Localisation `-=` close. A10-1a SHIPS.
+- Décisions session 5 : A11 (HLR ingress), A12 (b : Raw_Slice + Native_Value SPARK), A13 (.44 par Opus), A14 (d),
+  A15 (Ghost Ignore local) ; O-U3-15 (.41), O-U3-16 (décodeur privé unique), O-U3-17 (lemmes → Aclida.UTF_8_Lemmas,
+  découpage 1a-1d). Exception assumée : Sonnet d'emblée sur blocage de preuve Haiku (notes ci-dessus).
+- WIP : branche locale wip/u3-a12-raw-slice @e278ad21 (jamais mergée).
+- Tour pc-amd-wsl DISPO (gmake remote-gate REMOTE_ARGS="pc-amd@pc-amd-wsl …") pour prove complet (prove-diff CRATE=cli)
+  et G. Prérequis G : push anystring cd06b17+f824ed8 + MAJ checkouts partagés + bump tools/ci/siblings.txt → demande
+  au parent (diff exact + run_all_backends relancé par runner) quand A12 et E SHIPS.
+- Prochaines actions : (1) verdict r8 → si SHIPS, complément E (exigences miroirs C2b, localisation, A10/A12, tags
+  TAG-GAP) après la livraison Opus (un seul écrivain) ; (2) livraison Opus → relecteur Terra neuf (vérifier : un seul
+  décodeur, aucune allocation proportionnelle, Ghost Ignore local seulement) + runner ; (3) étape 2 Native_Value SPARK
+  si (d) ; (4) demande anystring ; (5) G sur la tour. Rapport « prêt à merger » : liste du parent + A8 + Raw_Slice/A12.
+- Rouges connus hors périmètre : couverture booleans.adb 20→22, boolean_forms.adb 0→10. Lexer : 31 findings = base.
+- Symlink + alire.lock anystring re-pointés vers anystring-u3-a8 : voir HANDOFF session 4 pour la restauration.

@@ -788,3 +788,11 @@ A3 inchangé ; un seul décodeur (To_Well_Formed délègue) ; lien « texte du j
   les couvre). Recommandée en complément de (d)/(a)/(b) si un ghost coûteux reste nécessaire.
 **Sans réponse.** A12 en attente (rien de livré au-delà de 1a). Le reste avance (E r8, puis complément E). G bloqué
 derrière A12 et le push anystring.
+
+A14 — 2026-12-06 — humain (relayé par le parent 49ac91b2), Q-U3-A14 : **(d)** Opus 5.5 NEUF, tentative bornée à 2 jours
+(depuis son lancement) : pas de décodage + composition sur le décodeur réel, deux curseurs, mémoire constante, ni table
+par octet ni ghost coûteux à l'exécution. Réussite → A12 continue (retrait du repli, puis Native_Value SPARK). Échec à
+2 j ou blocage avéré avant → bascule automatique sur (b) Post octets seuls (bornes + copie exacte), décodage testé, sans
+nouvelle question ; signaler la bascule au parent.
+A15 — 2026-12-06 — humain : **oui**, `pragma Assertion_Policy (Ghost => Ignore)` limité aux unités concernées
+(précédent aclida-utf_8-case_mapping.ads:38), sans toucher Global_Configuration_Pragmas ; GNATprove garde les obligations.
