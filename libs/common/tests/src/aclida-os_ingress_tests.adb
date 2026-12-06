@@ -115,6 +115,8 @@ package body Aclida.OS_Ingress_Tests is
    procedure Test_Argument_Binding (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Text_And_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Snapshot_Is_Immutable (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Slice_Cases (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Slice_Decodes_To_Text_Slice (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Ingress_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -134,6 +136,9 @@ package body Aclida.OS_Ingress_Tests is
       Register_Routine (T, Test_Argument_Binding'Access, "Argument count and values match Ada.Command_Line");
       Register_Routine (T, Test_Text_And_Boundaries'Access, "Text and boundaries of raw values from the OS body");
       Register_Routine (T, Test_Snapshot_Is_Immutable'Access, "A snapshot is not changed by a later unset");
+      Register_Routine (T, Test_Raw_Slice_Cases'Access, "Raw_Slice keeps the octets between two boundaries");
+      Register_Routine
+        (T, Test_Raw_Slice_Decodes_To_Text_Slice'Access, "Raw_Slice decodes to the slice of the decoded text");
    end Register_Tests;
 
    procedure Test_Boundaries_Well_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -174,6 +179,84 @@ package body Aclida.OS_Ingress_Tests is
       Check_Boundaries
         (Raw => Octets ([16#61#, 16#F1#, 16#80#, 16#80#, 16#62#]), Bounds => [1, 4, 5], Label => "a, F1 80 80, b");
    end Test_Boundaries_Ill_Formed_Four_Octet;
+
+   --  Asserts Raw_Slice (Raw, Before, Through) = Expected, with lower bound 1.
+   procedure Check_Slice (Raw : String; Before, Through : Natural; Expected : String; Label : String);
+
+   procedure Check_Slice (Raw : String; Before, Through : Natural; Expected : String; Label : String) is
+      Slice : constant String := Aclida.OS_Ingress_Decoding.Raw_Slice (Raw, Before, Through);
+   begin
+      Assert (Slice = Expected, Label & ": the octets of the slice");
+      Assert (Slice'First = 1, Label & ": the lower bound of the slice");
+   end Check_Slice;
+
+   U_FFFD : constant String := Octets ([16#EF#, 16#BF#, 16#BD#]);
+
+   procedure Test_Raw_Slice_Cases (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP A10/A12 raw slice (exigences au complément E)
+      pragma Unreferenced (T);
+      Dash_Equal_80 : constant String := "-=" & Octets ([16#80#]);
+      Lone_80s      : constant String := Octets ([16#80#, 16#80#, 16#80#]);
+      Cut_Euro      : constant String := "a" & Octets ([16#E2#, 16#82#]);
+   begin
+      --  "-=" then 80: the value is the third scalar, the octet 80 alone.
+      Check_Slice (Dash_Equal_80, 2, 3, Octets ([16#80#]), "-= then 80");
+      Check_Slice (Dash_Equal_80, 0, 2, "-=", "-= then 80, the prefix");
+      --  Empty slices at every boundary, the empty value included.
+      for K in 0 .. Aclida.OS_Ingress_Decoding.Scalar_Count (Dash_Equal_80) loop
+         Check_Slice (Dash_Equal_80, K, K, "", "-= then 80, empty at" & K'Image);
+      end loop;
+      Check_Slice ("", 0, 0, "", "empty value");
+      --  Three lone 80: the text is nine octets (three U+FFFD), the slices are the raw octets.
+      Check_Slice (Lone_80s, 0, 3, Lone_80s, "80 80 80, whole");
+      Check_Slice (Lone_80s, 1, 2, Octets ([16#80#]), "80 80 80, the second");
+      --  "a" then E2 82 cut short: one subpart of two octets, one scalar.
+      Check_Slice (Cut_Euro, 1, 2, Octets ([16#E2#, 16#82#]), "a then E2 82");
+      Assert
+        (Aclida.UTF_8.Substitution.To_Well_Formed (Aclida.OS_Ingress_Decoding.Raw_Slice (Cut_Euro, 1, 2))
+         = U_FFFD,
+         "a then E2 82: the cut subpart decodes to one U+FFFD");
+      --  A well-formed two-octet scalar between ASCII.
+      Check_Slice ("x" & Octets ([16#C3#, 16#A9#]) & "y", 1, 2, Octets ([16#C3#, 16#A9#]), "x e-acute y");
+   end Test_Raw_Slice_Cases;
+
+   --  For every value of a small corpus and every pair Before <= Through, the slice decodes to the
+   --  part of the decoded value between the text of the first Before scalars and that of the first
+   --  Through scalars (the text before k scalars is the decoding of the octets before them).
+   procedure Test_Raw_Slice_Decodes_To_Text_Slice (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP A10/A12 raw slice (exigences au complément E)
+      pragma Unreferenced (T);
+      use Aclida.OS_Ingress_Decoding;
+
+      procedure Check_Value (Raw : String; Label : String) is
+         Text : constant String := Aclida.UTF_8.Substitution.To_Well_Formed (Raw);
+
+         --  The octets of the text of the first K scalars.
+         function Text_Before (K : Natural) return Natural is
+            Prefix : constant String := Raw (Raw'First .. Raw'First + Octets_Before (Raw, K) - 1);
+         begin
+            return Aclida.UTF_8.Substitution.To_Well_Formed (Prefix)'Length;
+         end Text_Before;
+      begin
+         for Before in 0 .. Scalar_Count (Raw) loop
+            for Through in Before .. Scalar_Count (Raw) loop
+               Assert
+                 (Aclida.UTF_8.Substitution.To_Well_Formed (Raw_Slice (Raw, Before, Through))
+                  = Text (Text'First + Text_Before (Before) .. Text'First + Text_Before (Through) - 1),
+                  Label & ": slice" & Before'Image & " .." & Through'Image);
+            end loop;
+         end loop;
+      end Check_Value;
+   begin
+      Check_Value ("-=" & Octets ([16#80#]), "-= then 80");
+      Check_Value (Octets ([16#80#, 16#80#, 16#80#]), "80 80 80");
+      Check_Value ("a" & Octets ([16#E2#, 16#82#]), "a then E2 82");
+      Check_Value (Octets ([16#E2#, 16#82#, 16#E2#, 16#82#, 16#AC#]), "E2 82 then a euro sign");
+      Check_Value
+        (Octets ([16#C3#, 16#28#, 16#E0#, 16#80#, 16#80#, 16#ED#, 16#A0#, 16#80#]), "C3 28 E0 80 80 ED A0 80");
+      Check_Value (Octets ([16#61#, 16#F1#, 16#80#, 16#80#, 16#62#, 16#F0#, 16#90#, 16#80#]), "a F1 80 80 b F0 90 80");
+      Check_Value ("x" & Octets ([16#C3#, 16#A9#, 16#F0#, 16#9F#, 16#98#, 16#80#]) & "y", "well-formed mix");
+   end Test_Raw_Slice_Decodes_To_Text_Slice;
 
    procedure Test_Environment_Absent_And_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.35

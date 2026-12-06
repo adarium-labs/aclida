@@ -69,7 +69,6 @@ with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Shortcuts.Handle.Callbacks;
 with Aclida.CLI.Value_Providers.Handle.Callbacks;
 with Aclida.CLI.Types.Constrained.Strings;
-with Aclida.UTF_8.Substitution;
 
 package body Aclida.CLI.Commands.Root_Command is
 
@@ -147,10 +146,20 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  The native octets of a value bound from argv (ADR-0045 section 4): the octets of its element
    --  from those consumed by the first Before scalars up to those consumed by the first Through
-   --  scalars (Aclida.OS_Ingress_Decoding.Octets_Before). Whatever precedes the value (a non-ASCII
-   --  prefix included), and the value of each delimited field (empty fields included), keeps the
-   --  octets received. The octets must produce the value's text, else the text is the raw value
-   --  (no guess). Without an origin, the raw value is the text's own octets.
+   --  scalars, cut by Aclida.OS_Ingress_Decoding.Raw_Slice (proved: the octets between the two
+   --  decoding boundaries Octets_Before (Before) and Octets_Before (Through)). Whatever precedes the
+   --  value (a non-ASCII prefix included), and the value of each delimited field (empty fields
+   --  included), keeps the octets received. Without an origin, the raw value is the text's own
+   --  octets.
+   --
+   --  That the token's text is the slice [Before, Through) of the element's decoded text is an
+   --  invariant of the lexer (Assign_Locations): TESTED, not proved (decision A12). It is what makes
+   --  Raw_Slice's precondition hold (Before <= Through <= Scalar_Count (Element); the element is at
+   --  most the ingress limit, below MAX_INPUT_LENGTH). Tests: Aclida_Argv_Ingress_Tests
+   --  Test_Short_Equals_Prefix_Locates_Value, Test_Short_Equals_Prefix_Multi_Scalar_Value,
+   --  Test_Non_ASCII_Prefix, Test_Delimited_Each_Field, Test_Delimited_Last_Field_Edge,
+   --  Test_Multibyte_Delimiter_Edge_Empty, Test_E2_82, Test_E0_80_80; Aclida.OS_Ingress_Tests
+   --  (Raw_Slice).
    function Native_Value (Native_Argv : Native_Vectors.Vector; Value : String_Type; Origin : Value_Origin) return String
    is
       Text : constant String := To_UTF_8 (Value);
@@ -159,21 +168,11 @@ package body Aclida.CLI.Commands.Root_Command is
          return Text;
       end if;
       declare
-         Element   : constant String := Native_Vectors.Element (Native_Argv, Origin.Arg);
-         Through   : constant Natural :=
+         Element : constant String := Native_Vectors.Element (Native_Argv, Origin.Arg);
+         Through : constant Natural :=
            (if Origin.To_End then Aclida.OS_Ingress_Decoding.Scalar_Count (Element) else Origin.Through);
-         From      : constant Natural := Aclida.OS_Ingress_Decoding.Octets_Before (Element, Origin.Before);
-         Up_To     : constant Natural := Aclida.OS_Ingress_Decoding.Octets_Before (Element, Through);
-         Candidate : constant String := Element (Element'First + From .. Element'First + Up_To - 1);
       begin
-         if Text'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-           and then Candidate'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-           and then Aclida.UTF_8.Substitution.To_Well_Formed (Candidate)
-                    = Aclida.UTF_8.Substitution.To_Well_Formed (Text)
-         then
-            return Candidate;
-         end if;
-         return Text;
+         return Aclida.OS_Ingress_Decoding.Raw_Slice (Element, Origin.Before, Through);
       end;
    end Native_Value;
    package VP renames Aclida.CLI.Value_Providers;
