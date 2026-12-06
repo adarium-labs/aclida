@@ -119,7 +119,7 @@ package body Aclida_Argv_Ingress_Tests is
    end Read_Option_Handler;
 
    procedure Test_Option_Result_Keeps_Octets_From_Argv (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP C2b (exigences au sous-lot E)
+      --@covers llr_8_parse.65
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Handle   : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name"));
@@ -152,7 +152,7 @@ package body Aclida_Argv_Ingress_Tests is
    end Read_Flag_Handler;
 
    procedure Test_Flag_Raw_Value_Is_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP C2b (exigences au sous-lot E)
+      --@covers llr_8_parse.66
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Flag     : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
@@ -575,7 +575,7 @@ package body Aclida_Argv_Ingress_Tests is
    --  argv "-=" followed by the octet 80: the lexer emits one value token for the octet 80 alone; its raw value
    --  is that octet, not the whole element.
    procedure Test_Short_Equals_Prefix_Locates_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP localisation (exigences au complément E)
+      --@covers llr_8_parse.67
       pragma Unreferenced (T);
    begin
       Check_Short_Equals_Prefix ("-=" & Character'Val (16#80#), [1 => Character'Val (16#80#)], "-= then 80");
@@ -583,7 +583,7 @@ package body Aclida_Argv_Ingress_Tests is
 
    --  argv "-=" followed by "a" and the octet 80: the value token spans two scalars; its raw value is "a" & 80.
    procedure Test_Short_Equals_Prefix_Multi_Scalar_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP localisation (exigences au complément E)
+      --@covers llr_8_parse.67
       pragma Unreferenced (T);
    begin
       Check_Short_Equals_Prefix ("-=a" & Character'Val (16#80#), "a" & Character'Val (16#80#), "-= then a 80");

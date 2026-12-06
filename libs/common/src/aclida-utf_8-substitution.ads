@@ -23,8 +23,8 @@
 --  is at most three times as long as the input: the precondition bounds the
 --  input length so that this length is representable.
 --
---  This child is not Pure (unlike Aclida.UTF_8): its body builds the result
---  in Aclida.UTF_8_Storage.
+--  This child is not Pure (unlike Aclida.UTF_8): its body delegates to
+--  Aclida.UTF_8_Decoding.Decode, the one decoder.
 
 package Aclida.UTF_8.Substitution
   with SPARK_Mode, Always_Terminates

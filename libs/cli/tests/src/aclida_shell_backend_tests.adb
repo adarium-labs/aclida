@@ -1183,7 +1183,7 @@ package body Aclida_Shell_Backend_Tests is
       end;
    end Test_Completion_Lists_Builtins_Then_Registered;
 
-   --  Layer 2 of llr_17_env.44: a value above the ingress limit is read as the empty text (the unit tests
+   --  Layer 2 of llr_17_env.44: a value above the ingress limit: no text is used; fallback proceeds as for absent/empty (the unit tests
    --  of Env_Text.Value_Item and of the pure detection core, with an injected limit). Here the live
    --  reading (Detect_Shell) and the `completion` command give the outcome the requirement states for
    --  absent and for present-empty probes: the next variable is taken, and with none left no shell is

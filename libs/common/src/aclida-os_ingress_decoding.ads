@@ -100,6 +100,8 @@ is
        Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
        and then Before <= Through
        and then Through <= Scalar_Count (Raw),
+     --@covers llr_8_parse.68
+     --@covers llr_8_parse.69
      Post   =>
        Raw_Slice'Result'First = 1
        and then Octets_Before (Raw, Before) <= Octets_Before (Raw, Through)

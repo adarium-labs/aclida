@@ -186,6 +186,7 @@ package body Aclida.CLI.Commands.Root_Command is
                       and then Origin.Through
                                <= Aclida.OS_Ingress_Decoding.Scalar_Count
                                     (Native_Vectors.Element (Native_Argv, Positive (Origin.Arg))))),
+     --@covers llr_8_parse.70
      Post       => Native_Value'Result'First = 1
    is
    begin

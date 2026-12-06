@@ -432,7 +432,7 @@ package body Aclida_Completion_Runtime_Tests is
       Restore_Env;
    end Test_Cword_Parsed_Without_Exception;
 
-   --  Layer 2 of llr_17_env.41: a value above the ingress limit is read as an absent variable (the unit
+   --  Layer 2 of llr_17_env.41: a value above the ingress limit: no text is used; fallback proceeds as for absent/empty (the unit
    --  tests of Env_Text and Env_Decisions, with an injected limit); here an absent and a present-empty
    --  variable give the behaviour the requirement states: the default cursor, the first registered
    --  backend, and no diagnostic.

@@ -282,7 +282,7 @@ package body Aclida_Conflict_Resolution_Tests is
    --  The raw value of an Option_Result is the octets the value was received as (ADR-0045 section 4):
    --  the text is the replacement of C3 28, the raw value is C3 28 itself.
    procedure Test_Context_Get_Raw_Value_Of_Received_Octets (T : in out Conflict_Test) is
-      --@covers none: TAG-GAP C2b (exigences au sous-lot E)
+      --@covers llr_8_parse.65
       pragma Unreferenced (T);
       Text     : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "(";
       Received : constant String := Character'Val (16#C3#) & Character'Val (16#28#);
@@ -312,7 +312,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  A flag has the raw value "true" or "false", the octets of its text.
    procedure Test_Context_Get_Raw_Value_Of_Flag (T : in out Conflict_Test) is
-      --@covers none: TAG-GAP C2b (exigences au sous-lot E)
+      --@covers llr_8_parse.66
       pragma Unreferenced (T);
       Added   : Boolean;
       Context : Ctx.Execution_Context;

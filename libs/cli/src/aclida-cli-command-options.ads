@@ -165,7 +165,9 @@ is
 
       --  The stored value of Value, received as the octets Octets.
       function Make (Value : String_Type; Octets : String) return Stored_Value
-      with Post => Text (Make'Result) = Value and then Raw (Make'Result) = Octets;
+      with
+        --@covers llr_8_parse.63
+        Post => Text (Make'Result) = Value and then Raw (Make'Result) = Octets;
 
       --  Equal when both the text and the raw octets are equal.
       function Equal (Left, Right : Stored_Value) return Boolean
