@@ -19,12 +19,17 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Context;
+with Ada.Containers;
+with Aclida.CLI.Native_Vectors;
+with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Booleans;
 
 with Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support;
 
 package body Aclida_Typed_Booleans_Tests is
+
+   use type Ada.Containers.Count_Type;
 
    package Args renames Aclida.CLI.Arguments;
    package Bools renames Aclida.CLI.Types.Constrained.Booleans;
@@ -257,6 +262,9 @@ package body Aclida_Typed_Booleans_Tests is
    procedure Test_Dump_Positional_And_Option (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Two_Declarations_Share_Alias (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Default_Overloads_Used_When_Absent (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Env_Boolean_Pairs_Translate (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Env_Boolean_Rejects_Unknown_Token (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Rejected_Token_Leaves_Argument_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Typed_Boolean_Test) return AUnit.Message_String is
@@ -326,6 +334,18 @@ package body Aclida_Typed_Booleans_Tests is
         (T,
          (Test_Default_Overloads_Used_When_Absent'Access,
           AUnit.Format ("Typed Boolean: Default => True used when absent")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Env_Boolean_Pairs_Translate'Access,
+          AUnit.Format ("Typed Boolean env: 1/0, yes/no, on/off translate to their literal")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Env_Boolean_Rejects_Unknown_Token'Access,
+          AUnit.Format ("Typed Boolean env: an unknown or disabled-pair token is a failure")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Rejected_Token_Leaves_Argument_Unchanged'Access,
+          AUnit.Format ("Typed Boolean: a rejected token leaves the argument unchanged")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -657,6 +677,95 @@ package body Aclida_Typed_Booleans_Tests is
          Assert (Seen_Two_Set and then Seen_Two, "the option must bind its default True");
       end;
    end Test_Default_Overloads_Used_When_Absent;
+
+   --  The environment ingress of a Boolean translates each pair (1/0, yes/no, on/off) to its literal and keeps the
+   --  received text as its raw value (llr_17_env.35).
+   procedure Test_Env_Boolean_Pairs_Translate (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.3 llr_17_env.35
+      pragma Unreferenced (T);
+
+      procedure Check_Env (Token : String; Expected : Boolean; Label : String) is
+         Env     : constant Args.Argument_Access :=
+           Bools.Create_Environment_Variable (Name => To_String_Type ("FLAG"));
+         Outcome : Aclida.CLI.Types.Validation_Result;
+      begin
+         Args.Add_Value_From_Ingress (Env.all, To_String_Type (Token), Token, Outcome);
+         Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), Label & ": must be accepted");
+         Assert (Bool_Enums.Get_Value (Env) = Expected, Label & ": typed value");
+         Assert (Bool_Enums.Get_Raw_Value (Env) = Token, Label & ": raw value keeps the received text");
+      end Check_Env;
+   begin
+      Check_Env ("1", True, "1");
+      Check_Env ("0", False, "0");
+      Check_Env ("yes", True, "yes");
+      Check_Env ("no", False, "no");
+      Check_Env ("on", True, "on");
+      Check_Env ("off", False, "off");
+   end Test_Env_Boolean_Pairs_Translate;
+
+   --  An environment token that matches no effective spelling is a failure and stores no value; "1" is no spelling
+   --  when the numeric pair is disabled (llr_40_typed_booleans.5).
+   procedure Test_Env_Boolean_Rejects_Unknown_Token (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.5
+      pragma Unreferenced (T);
+
+      procedure Check_Env_Rejected
+        (Token   : String;
+         Numeric : Boolean;
+         Yes_No  : Boolean;
+         On_Off  : Boolean;
+         Label   : String)
+      is
+         Env     : constant Args.Argument_Access :=
+           Bools.Create_Environment_Variable
+             (Name           => To_String_Type ("FLAG"),
+              Enable_Numeric => Numeric,
+              Enable_Yes_No  => Yes_No,
+              Enable_On_Off  => On_Off);
+         Outcome : Aclida.CLI.Types.Validation_Result;
+      begin
+         Args.Add_Value_From_Ingress (Env.all, To_String_Type (Token), Token, Outcome);
+         Assert (Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome), Label & ": must be a failure");
+         Assert
+           (Aclida.CLI.Native_Vectors.Length (Args.Get_Raw_Values (Env)) = 0,
+            Label & ": no value must be stored");
+      end Check_Env_Rejected;
+   begin
+      Check_Env_Rejected ("maybe", True, True, True, "maybe");
+      Check_Env_Rejected ("1", False, True, True, "1 with numeric off");
+      --  Each pair toggle independently decides its own spelling (MC/DC of the translation guards).
+      Check_Env_Rejected ("yes", True, False, True, "yes with yes/no off");
+      Check_Env_Rejected ("on", True, True, False, "on with on/off off");
+   end Test_Env_Boolean_Rejects_Unknown_Token;
+
+   --  A rejected token leaves a Boolean argument or option without value, on both the string and the ingress paths
+   --  (ADR-0041); a later accepted token is then the only stored value (llr_40_typed_booleans.5).
+   procedure Test_Rejected_Token_Leaves_Argument_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.5
+      pragma Unreferenced (T);
+
+      procedure Check_Argument (Arg : Args.Argument_Access; Label : String) is
+         Outcome : Aclida.CLI.Types.Validation_Result;
+      begin
+         Args.Add_Value_From_String (Arg.all, To_String_Type ("maybe"), Outcome);
+         Assert (Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome), Label & ": string path must fail");
+         Args.Add_Value_From_Ingress (Arg.all, To_String_Type ("maybe"), "maybe", Outcome);
+         Assert (Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome), Label & ": ingress path must fail");
+         Assert
+           (Aclida.CLI.Native_Vectors.Length (Args.Get_Raw_Values (Arg)) = 0,
+            Label & ": no value must be stored after the rejections");
+
+         Args.Add_Value_From_String (Arg.all, To_String_Type ("yes"), Outcome);
+         Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), Label & ": yes must be accepted");
+         Assert
+           (Aclida.CLI.Native_Vectors.Length (Args.Get_Raw_Values (Arg)) = 1,
+            Label & ": exactly one value must be stored");
+         Assert (Args.Get_Raw_Value (Arg) = "yes", Label & ": raw value must be yes");
+      end Check_Argument;
+   begin
+      Check_Argument (Bools.Create_Argument (Name => +"level"), "positional");
+      Check_Argument (Bools.Create_Option (Long_Name => +"mode"), "option");
+   end Test_Rejected_Token_Leaves_Argument_Unchanged;
 
    ---------------------------------------------------------------------------
    --  Suite
