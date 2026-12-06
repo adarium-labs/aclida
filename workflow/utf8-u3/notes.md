@@ -422,3 +422,12 @@
   récursion ghost). Compteur A10-1 : blocage Haiku 1 (prochain niveau Opus si Sonnet bute 2×).
 - **A13 = (i)** (questions.md) : .44 par Opus d54ebdcc après A12 étape 1, puis Terra r8 ; refus r8 → parent.
   Voie A12 actuelle = privée (O-U3-16/17), aucune spec publique ; prochaine question humaine éventuelle = A14.
+- Réponses au parent (2026-12-06) : (1) Sonnet a19e1609 d'emblée = EXCEPTION orchestrateur (blocage de preuve Haiku
+  après 3 tentatives lu comme palier d'escalade A10, pas 2 DO NOT SHIP) ; (2) un seul décodeur : corps de
+  To_Well_Formed délègue à Decode (spec publique intacte), Post publiques reprouvées, test corpus ; à faire vérifier
+  par le relecteur.
+- A10-1b Sonnet a19e1609 : BUTE (4 architectures, rien commité, arbre propre). WIP /tmp/u3-a10-1s/wip/ (13 fichiers,
+  README). Restes « step limit » : Walk_Model 16, Well_Formed_Step 3, Well_Formed_Text 2, Well_Formed_Slice 1.
+  ⚠ Coût run-time : -gnata partout → ghost exécuté ; Boundaries non-ghost (~1 Mio / 128 Kio d'argument), replay
+  O(n²) → incompatible avec Argv_Limit 715 Mo / pas de grosse allocation. Maximal_Subpart_Length déplacé (Post faible).
+  Compteur A10-1 : Haiku bloqué 1, Sonnet bloqué 1. Avis Astra demandé avant question A14.
