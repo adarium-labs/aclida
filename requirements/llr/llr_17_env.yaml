@@ -910,7 +910,7 @@ description:
 
   44:
     text: |-
-      When an environment-variable value read for the detection of the invoking shell is longer than the framework's ingress length limit, the framework shall read it as empty, without a usage diagnostic, so that the detection goes on with the next variable or rule, if any; when none remains, the detection finds no shell, and the completion-script command given no shell name fails with the error "cannot find the current shell".
+      When an environment-variable value read for the detection of the invoking shell is longer than the framework's ingress length limit, the framework shall use no text from it and proceed as for an empty candidate, without a usage diagnostic, so that the detection goes on with the next variable or rule, if any; when none remains, the detection finds no shell, and the completion-script command given no shell name fails with the error "cannot find the current shell".
     parent_req:
       - hlr_6_cli_env_config.7
     verification:
@@ -923,7 +923,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "utf8-u3 O-U3-12 (A3, 2026-12-05): exception to llr_17_env.36 for the shell detection (Detect_Shell reads through Env_Text.Value_Item, aclida-cli-completion-shells-detect.adb:261-271; no candidate gives Not_Detected, detect.adb:233, and the caller reports the error, root_command.adb:9826-9844); utf8-u3 A11 2026-12-06 (review E r4 P1): parent moved from hlr_6_cli_env_config.6 to hlr_6_cli_env_config.7, the HLR that carries the ingress length limit of the environment"
+      decision: "utf8-u3 O-U3-12 (A3, 2026-12-05): exception to llr_17_env.36 for the shell detection (Detect_Shell reads through Env_Text.Value_Item, aclida-cli-completion-shells-detect.adb:261-271; no candidate gives Not_Detected, detect.adb:233, and the caller reports the error, root_command.adb:9826-9844); utf8-u3 A11 2026-12-06 (review E r4 P1): parent moved from hlr_6_cli_env_config.6 to hlr_6_cli_env_config.7, the HLR that carries the ingress length limit of the environment; utf8-u3 A13 2026-12-06 (review E r7 P1): reworded from 'read it as empty' to 'use no text from it and proceed as for an empty candidate', so that it agrees with the present variable whose text is unavailable of hlr_6_cli_env_config.7; behaviour and tests unchanged"
       equivalence: "Two layers: layer 1, the unit tests of Env_Text.Value_Item and of the pure detection core with a small injected limit show that a too-long value reads as empty and that the next variable is taken; layer 2, Test_Absent_Or_Empty_Probes_Find_No_Shell runs the live Detect_Shell and the completion command on absent and on empty probes (next probe taken, none left gives Not_Detected and the error cannot find the current shell)."
 
   45:
