@@ -1,5 +1,13 @@
 # utf8-u3 — notes (passation)
 
+## Règles permanentes (humain) — s'appliquent à toutes les sessions
+- 2026-12-06 — Revue aveugle préalable de TOUT questionnement : question humaine ET arbitrage O-U3 tranché par
+  l'orchestrateur (refus/acceptation d'écart, réfutation de finding, choix de représentation ; aucune exception pour les
+  petits arbitrages). D'abord, revue indépendante de la problématique : Codex Astra high (choix de conception) ou Terra
+  (classification, atteignabilité). Le problème lui est donné À L'AVEUGLE (code + faits, sans options ni
+  recommandation). Puis comparer ; la décision ou la question indique « consensus » ou « divergence » et cite toute
+  option nouvelle proposée par le relecteur.
+
 ## 2026-12-04 — session 1 (orchestrateur Opus 5.5, rapporte au parent)
 - Exploration déléguée (2 agents lecture seule) → constats dans plan.md.
 - Avis conception Codex Astra demandé (agent 83a1991c, lecture seule) : règle brute généralisée (étendue mappée par
@@ -630,3 +638,14 @@
 - Gotchas : runners Haiku dont la commande dépasse 600 s passent en arrière-plan d'office (notifications
   intermédiaires « j'attends ») ; vérifier ps / .rc avant de conclure. Le harness Bash coupe à 600 s : `timeout 7200`
   ne sert à rien au premier plan.
+
+## Session 8 (2026-12-06)
+- Analyste 2bbe4a88 : classement des violations U3 (a/b/c). Avis Astra ba7112f7 : garde Store_Ingress = vrai chemin
+  d'erreur (raw 238 609 295 × 0xFF → texte > Natural'Last/3) ; « no gap » ingress.ads:20-24 faux ; 12 gardes Is_Ok
+  numériques réellement inatteignables ; brut vide (Value "1", Raw "") permis par le contrat public.
+- Analyste 8f9d6b0a : preuves baseline (boolean_forms absent, créé après ratchet 6d2ea86b), MASKING (seul mécanisme
+  PRE_REVIEW_ALLOW), os_ingress 74-94 = tests sans argv (pas des échecs OS).
+- O-U3-22 : pas d'exemption Xcov os_ingress ; tests avec argv (G2). Approuvé.
+- Q-U3-A20 → A20 (A), A21 (baseline exacte, commit dédié), A22 (MASKING 2 sites + docs/proof/boundaries.md).
+- Codeur G1b 744db209 en vol (tests types contraints + caractérisation brut vide).
+- Règle « revue aveugle préalable » reçue (voir Règles permanentes). Q-U3-A20 avait l'avis Astra ba7112f7 (problème posé avec options : non aveugle au sens strict) ; déjà tranchée par l'humain, non rouverte.

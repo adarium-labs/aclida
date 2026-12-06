@@ -848,3 +848,76 @@ symlink + 44 alire.lock, vérification de compilation U3 contre le checkout part
 anystring-pin-d13a3ef (partiellement obsolète : pin d13a3ef absorbé par U3) ; puis G sur la tour.
 A19 — 2026-12-06 — humain (relayé par le parent 49ac91b2) : oui, sur la tour et le VPS, mettre à jour les bare
 ~/git/anystring.git : fast-forward de master (ou création) vers c5ca8f6, sans force ni réécriture ; divergence → arrêt.
+
+## Q-U3-A20 — 2026-12-06 — orchestrateur session 8 — clôture couverture/pre-review du lot U3 : 3 décisions
+QUESTION: Lot U3 du chantier « une seule représentation de chaîne UTF-8 » (ADR-0045) : les arguments de ligne de
+commande et variables d'environnement gardent leurs octets bruts (raw) ; le texte UTF-8 en est dérivé, chaque octet
+invalide devenant U+FFFD (3 octets de texte par octet brut). Gate de clôture G r2 (tour, 64a3cc36) : 18/20 verts ;
+rouges = couverture (check-coverage) et pre-review (règle MASKING). Déjà décidé, non rouvert : A1–A19 ; preuves
+prove-diff NEW 0 sur les 7 crates ; aucune exemption Xcov hors SPARK_Mode Off ; ni Assume ni Annotate GNATprove.
+Tests ajoutés pour toutes les lignes atteignables à coût normal (lots G1a fait, G1b et G2 en cours).
+
+**1. Gardes de stockage jamais exécutées (introduites par U3).** `Store_Ingress` (corps privé
+libs/cli/src/aclida-cli-arguments.adb:351-366) refuse un texte > Natural'Last/3 (≈ 715 Mo). Avis Codex Astra (high),
+vérifié dans le code : le refus est un VRAI chemin d'erreur, pas du code mort. Exemple : argv explicite de 238 609 295
+octets 0xFF → raw accepté (limite d'ingress Argv_Limit = Natural'Last/3 sur le raw, aclida-cli-ingress.ads:36) → texte
+715 827 885 octets → refusé. Le commentaire « no gap » aclida-cli-ingress.ads:20-24 est faux (il raisonne sur la borne de
+conversion, pas de substitution). Lignes concernées : arguments.adb 360-362, strings.adb 2720-2722 (chemins simples) ;
+enumerations.adb 1156/1175/1194 et boolean_forms.adb 280/303/365/385 (un alias peut dépasser la borne) ; et, pour
+integers/modular/floats/fixed_point (3 lignes chacun : 513/527/541, 670/684/698, 743/757/771, 721/735/749), des
+`Is_Ok` faux après un contrôle de texte réussi, réellement inatteignables. Le tester tel quel exige > 227 Mio d'entrée
+(interdit : aucune grosse allocation).
+- (A, recommandée, avis Astra) Numériques : restructuration PRIVÉE (procédure de stockage interne sans résultat, Pre
+  bornant texte et brut), 12 gardes supprimées, aucun changement d'API ni de comportement. Chemins simples, énumérations,
+  booléens : refus conservé ; borne rendue injectable en privé (même principe que l'existant
+  `Root_Command.Internal.Run_With_Limit`, root_command.ads:2210) pour tester la frontière avec quelques octets ;
+  commentaire « no gap » corrigé. Coût : 2 lots codeur + revue, src change → preuve SANS cache au gate G r3 (~10 min
+  tour). Réversible.
+- (B) Resserrer la borne d'ingress (raw ≤ Natural'Last/9, donc texte ≤ Natural'Last/3 partout) : Pre prouvable,
+  toutes les gardes simples supprimées. Changement de comportement : argv/env entre ≈ 238 Mo et ≈ 715 Mo refusés à
+  l'ingress (hors limites réelles Linux, 128 Kio par argument). Les alias d'énumération/booléen exigent en plus une Pre
+  de longueur à l'enregistrement de l'alias = API publique. Coût supérieur, preuve plus large.
+- (C) Tout garder, lignes non couvertes acceptées : baseline de couverture relevée de ≈ 24 lignes sur 8 fichiers
+  (diff exact fourni sur demande). Contredit la règle « pas de code défensif » pour les 12 gardes numériques.
+Sans réponse : G1b/G2 continuent (tests) ; aucune modification de src ; gate G r3 bloqué.
+
+**2. Baseline de couverture des rouges antérieurs à U3.** tools/coverage_baseline.json:48 : booleans.adb = 20 ;
+boolean_forms.adb ABSENT (= 0 pour le ratchet, check_coverage.py:127). Dernier ratchet 6d2ea86b (2026-11-27) ;
+boolean_forms.adb créé et booleans.adb modifié par 11899547 (2026-11-30, sur main) APRÈS ce ratchet. Preuve : les 22
+violations « base » de booleans (21 lignes) et les 10 de boolean_forms sont, au texte près, identiques sur main 43c95630
+(script de correspondance des lignes hors hunks U3). Mesure de main sur la tour impossible (pin anystring différent).
+Diff proposé (appliqué à la main, PAS via coverage-baseline-update qui réécrirait d'autres champs et exige RESET=1) :
+```diff
+-    "aclida-cli-types-constrained-booleans.adb": 20,
++    "aclida-cli-types-constrained-booleans.adb": 22,
++    "aclida-cli-types-constrained-enumerations-boolean_forms.adb": 10,
+     "aclida-cli-types-constrained-enumerations.adb": 98,
+```
+- (A, recommandée) Accepter ce diff (commit dédié à la clôture du lot). (B) Refuser : écrire les tests manquants des
+  lignes héritées de main dans U3 (hors périmètre, + 1 lot). Sans réponse : check-coverage reste rouge.
+
+**3. Pre-review MASKING.** La règle (tools/pre_review.sh:23-42) refuse toute ligne AJOUTÉE contenant
+`SPARK_Mode => Off`. U3 en ajoute deux : libs/common/src/aclida-os_state.adb:13 (corps vide de l'état abstrait de la
+façade OS, décision A16) et libs/common/src/posix/aclida-os_ingress.adb:30 (corps POSIX appelant Ada.Command_Line /
+Ada.Environment_Variables, hors SPARK par nature). Aucun marqueur ni allowlist n'existe ; seul mécanisme :
+`PRE_REVIEW_ALLOW="MASKING"` (pre_review.sh:55-56), qui liste les emplacements.
+- (A, recommandée) Autoriser `PRE_REVIEW_ALLOW="MASKING"` pour ces deux emplacements, au gate G r3 et dans le rapport.
+- (B) Tenter un corps SPARK On pour aclida-os_state.adb (Refined_State à ajouter, non vérifié), dérogation pour
+  os_ingress seul. + 1 lot codeur + preuve.
+Sans réponse : pre-review reste rouge, gate bloqué.
+
+Info (décidé par l'orchestrateur, O-U3-22) : PAS d'exemption Xcov dans posix/aclida-os_ingress.adb. Ses 5 violations
+(l.74-94) ne sont pas des échecs OS : le binaire de tests common tourne sans argument, donc les boucles
+`1 .. Argument_Count` des tests (aclida-os_ingress_tests.adb:344-355, 419) ne s'exécutent pas ; corrigé côté tests (G2).
+A20 — 2026-12-06 — humain (relayé par le parent 49ac91b2), Q-U3-A20 point 1 : **(A)**. Restructuration PRIVÉE des
+types numériques (procédure de stockage interne avec Pre de longueur, suppression des 12 gardes Is_Ok inatteignables) ;
+autres refus conservés et testés à la frontière par une borne injectée en privé (quelques octets, aucune grosse
+allocation) ; commentaire « no gap » aclida-cli-ingress.ads:20-24 corrigé. Aucune API publique (écart → question).
+Preuve à établir ; gate r3 avec preuve sans cache.
+A21 — 2026-12-06 — humain (relayé par le parent), point 2 : **oui**. tools/coverage_baseline.json : booleans 20→22,
+boolean_forms ajouté à 10, exactement ce diff, commit dédié citant A21. Rien d'autre dans la baseline.
+A22 — 2026-12-06 — humain (relayé par le parent), point 3 : **oui**. PRE_REVIEW_ALLOW="MASKING" pour ce lot, limité aux
+deux sites aclida-os_state.adb:13 et posix/aclida-os_ingress.adb:30 ; les lister dans docs/proof/boundaries.md avec
+justification (A16, ADR-0045 §4.1). Tout autre site MASKING signalé → stop.
+O-U3-22 (pas d'exemption Xcov os_ingress ; tests avec argv) : approuvé par l'humain. Ordre : G1b, A20 (codeur neuf après
+G1b), G2, A21/A22, gate r3, ci-local-fast, rapport.
