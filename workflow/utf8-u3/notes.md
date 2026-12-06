@@ -508,3 +508,21 @@
 - Prochain : A12 étape 2 (Native_Value SPARK_Mode On, Haiku neuf, escalade normale) ; puis Terra r2 6df4db90..HEAD
   (A15 mot pour mot + Post => Ignore) ; puis complément E (miroirs C2b, localisation, A10/A12, TAG-GAP, P3 r8,
   commentaire substitution.ads:26-27) ; runner gate PROOF_CACHE=off + prove-diff cli tour.
+
+### 2026-12-06 — session 6 (suite) : étape 2 A12, complément E, outillage trace
+- f2f0f4db (Haiku ad538514) : Native_Value SPARK_Mode On, Global null, Pre = lien lexer (TESTÉ, A12), Post 'First=1 ;
+  gnatprove.out:697 proved (10 checks) ; test 3085. Text passé en paramètre (To_UTF_8 non SPARK).
+- Revue r2 (Terra a4f8aa5b) sur 6df4db90..f2f0f4db : DO NOT SHIP P1 « Assertion_Policy au-delà de Ghost/Post » →
+  Loop_Invariant/Assert/Loop_Variant RÉFUTÉ (précédent exact aclida-utf_8-case_mapping.adb:12) ; `Pre => Ignore`
+  (aclida-utf_8_decoding.adb:20, Pre ghost de Put_Step ; effet sur Pre locales 41/60/88/112 prouvées) → ARBITRAGE
+  DEMANDÉ AU PARENT. Liste des 17 sites Assertion_Policy dans le rapport r2 (pour « politiques d'assertion locales »).
+- Complément E (Haiku 8bba1748) : 1c11cd12 (LLR llr_8_parse.63-.70, parent hlr_2_cli_parsing.11), 53e88e70 (--@covers,
+  commentaires P3 r8 + substitution.ads O-U3-19). O-U3-20 : --@covers de preuve en commentaire sur contrats.
+- Outillage (Haiku 06067d35) : f9697931 (inventaire de code par crate propriétaire, E-CHECK-DUPID levé ; style 33→1
+  pkgs) ; O-U3-21 : libs/common/tests NON inventorié (52 tests anciens sans exigence, préexistant) → 59fb38bf LLR 68/69
+  en proof seule. trace-check/trace-check-code/validate-reqs RC 0.
+- Revue Terra 7beb93a1 sur f2f0f4db..59fb38bf : SHIPS ; P2 suivi : merge_inventories.py:35 --owned-by ne gère pas les
+  chemins absolus (inventaires actuels relatifs).
+- 7 TAG-GAP ouverts volontairement (liste : rapport complément E). Rapport final : common tests non tracés.
+- Attente parent : arbitrage Pre => Ignore ; A16 (humain). Puis runner neuf : rebase main, `closing` tour
+  PROOF_CACHE=off, prove-diff cli+common NEW=0, couverture ; G prérequis (anystring push etc.).
