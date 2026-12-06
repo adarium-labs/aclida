@@ -810,3 +810,15 @@
   préexistant corrigé, CHANGELOG 0a7b39c2) + diff exact du contrat public A24 (42b26b53 : 2 Add_Value_From_Ingress
   concrets rendus publics avec Post spécifique) + annexe Strings.Has_Typed_Value sans branche env (strings.adb:1420) +
   worktree anystring-pin-d13a3ef partiellement obsolète + config umwi modifiée par les builds partagés.
+- **Mise à jour post-handoff (session 9)** : codeur G2 858562b4 FINI (rien en vol). Commits 28b1f758, 560720ef, ac991fe2,
+  1cc1dfb2, cc45d16a, 02eb83e9, 5eec7ff0 (Makefile : binaire common lancé avec l'argument « café » sous couverture —
+  hors « tests seulement », à faire relire). Gate 5eec7ff0 vérifié : test-cli 0 (3127/3127), coverage 2. fixed_point et
+  modular OK. Restent : arguments 14/13, command-options 9/8 (malgré le test Equal : à diagnostiquer), root_command
+  211/207 (aucun cas écrit), context 16/15 (flag nié non construit par Make_Occurrence → Run complet), integers 85/79
+  (inchangé malgré les tests Get_Raw_Value_At : vérifier enregistrement des tests), strings 108/107 (arbitrage),
+  booleans 22 / boolean_forms 10 (A21). env_text et os_ingress : non listés en violation.
+  **Divergence à arbitrer** (revue aveugle) : le codeur juge inatteignables sous Pre integers.adb ~635/639 (dernier
+  `return ""` de Get_Raw_Value_At, Value_Count = 0 interdit l'appel), l'équivalent fixed/modular, et root_command
+  ~5988-5989 (mode présence) ; Terra 917c6ea5 les classait T. command-options test cité `none` (aucune LLR sur Equal).
+  Prochaine action session 10 : revue Terra aveugle G2 (9c8eb07d..5eec7ff0, + Makefile), analyste sur les 4 écarts
+  inexpliqués (integers, command-options, arguments, context), arbitrage divergence, codeur G2-bis neuf.
