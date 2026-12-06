@@ -431,3 +431,4 @@
   ⚠ Coût run-time : -gnata partout → ghost exécuté ; Boundaries non-ghost (~1 Mio / 128 Kio d'argument), replay
   O(n²) → incompatible avec Argv_Limit 715 Mo / pas de grosse allocation. Maximal_Subpart_Length déplacé (Post faible).
   Compteur A10-1 : Haiku bloqué 1, Sonnet bloqué 1. Avis Astra demandé avant question A14.
+- WIP A12 (Sonnet + Haiku) sauvegardé hors /tmp : branche locale **wip/u3-a12-raw-slice** @e278ad21 (sources en libs/common/src, README + logs p27 + wip Haiku sous workflow/utf8-u3/wip-a12/). Jamais mergée dans le lot.
