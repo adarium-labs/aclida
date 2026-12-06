@@ -837,3 +837,12 @@ pin U3 = f824ed8 (hors master, sans les 12 commits ; master à merger plus tard)
 paseo-agents (runner via ssh, sur accord) ; bump tools/ci/siblings.txt (commit dédié, codeur Haiku) ; restauration
 symlink 2sulhz1d/anystring → ~/workspaces/anystring et des 44 alire.lock (orchestrateur via runner).
 Sans réponse : clôture G bloquée ; rien d'autre en cours (A16 SHIPS r1 48a0f836, 0 finding bloquant).
+A17 — 2026-12-06 — humain (relayé par le parent 49ac91b2), Q-U3-G1 : **(A)**. Rebaser feat/octet-round-trip sur
+origin/master d13a3ef (worktree anystring-u3-a8), runner neuf run_all_backends + preuve standard (mêmes totaux). Vert →
+accord pour push de la branche + fast-forward master sur ce commit (clé id_rsa_github), puis vérifier la CI GitHub
+d'anystring (gh run list). Rouge → stop, rapport.
+A18 — 2026-12-06 — humain (relayé par le parent 49ac91b2) : checkout partagé local ~/workspaces/anystring : git stash
+(.serena/project.yml), checkout du nouveau master, stash pop ; tour et VPS : ~/workspaces/anystring au même commit
+(ssh, runner). Accord pour ces trois mises à jour. Puis bump tools/ci/siblings.txt (commit dédié), restauration
+symlink + 44 alire.lock, vérification de compilation U3 contre le checkout partagé ; ne pas toucher le worktree gelé
+anystring-pin-d13a3ef (partiellement obsolète : pin d13a3ef absorbé par U3) ; puis G sur la tour.
