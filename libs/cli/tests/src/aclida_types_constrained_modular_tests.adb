@@ -535,9 +535,9 @@ package body Aclida_Types_Constrained_Modular_Tests is
          "A reset environment variable must hold no raw value");
    end Test_Reset_Clears_Raw_Values;
 
-   --  A stored raw value that is empty is a received value: the default does not replace it (llr_8_parse.60).
+   --  A stored raw value that is empty is a received value: the default does not replace it (llr_8_parse.58).
    procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.60
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Option_Arg : constant Byte_Args.Argument_Access :=
         Byte_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Byte'(255));

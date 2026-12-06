@@ -1000,9 +1000,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Assert (Log_Args.Value_Count (Arg) = 0, "A rejected literal must store no value");
    end Test_Ingress_Rejects_Unknown_Literal;
 
-   --  A stored raw value that is empty is a received value: the default does not replace it (llr_8_parse.60).
+   --  A stored raw value that is empty is a received value: the default does not replace it (llr_8_parse.58).
    procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.60
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Option_Arg : constant Log_Args.Argument_Access :=
         Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Default => Info);

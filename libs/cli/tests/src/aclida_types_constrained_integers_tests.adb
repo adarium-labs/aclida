@@ -747,9 +747,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
          "The raw value of a default must be its rendered text");
    end Test_Raw_Value_Of_Default_Is_Rendered_Text;
 
-   --  A stored raw value that is empty is a received value: the default does not replace it (llr_8_parse.60).
+   --  A stored raw value that is empty is a received value: the default does not replace it (llr_8_parse.58).
    procedure Test_Empty_Raw_Is_Not_Absence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.60
+      --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Option_Arg : constant Aclida.CLI.Arguments.Argument_Access :=
         Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
