@@ -822,3 +822,27 @@
   ~5988-5989 (mode présence) ; Terra 917c6ea5 les classait T. command-options test cité `none` (aucune LLR sur Equal).
   Prochaine action session 10 : revue Terra aveugle G2 (9c8eb07d..5eec7ff0, + Makefile), analyste sur les 4 écarts
   inexpliqués (integers, command-options, arguments, context), arbitrage divergence, codeur G2-bis neuf.
+
+## Session 10 (2026-12-07, fd6ec34f) — reconstitué par la session 11 (la session 10 s'est arrêtée sans notes)
+- A25-bis appliqué : runner fe08edd5 a mis umwi/obj/release/gnatprove à la corbeille. Gate prove sur 10d7276b (00:12) :
+  prove RC 1 ; prove-diff cli et docgen RC 1 « last run did not analyse » ; style 6 NEW (aclida-os_ingress_decoding,
+  présumés environnementaux) ; common/layout/reflow/terminal RC 0. Cause restante : umwi/lib/gnatprove (12-06 21:31,
+  recopie de l'ancien obj v15) → 4 « Corrupted ali ». Couvert par A25 : trash sous flock, puis runner neuf prove +
+  7 prove-diff ; NEW 0 attendu partout (style compris) ; si « Corrupted ali » revient → stop, rapport.
+- Revue Terra aveugle G2 43711c1b = **DO NOT SHIP** (compteur refus G2 = 1) : P1 assertion env non discriminante
+  (texte = brut = « dev ») ; P1 `--@covers llr_17_env.4` non justifié dans 3 tests ; P2 isolation env
+  d'Oversized_Tests sans restauration. Makefile 5eec7ff0 jugé correct. → codeur G2-bis (CONFIRMÉ/RÉFUTÉ par finding).
+- Classement Terra aveugle 69d36434 : T (API publique) arguments 820, command-options 58, context 109/116 ; B (borne
+  injectée) root_command 6005-6008, integers 554-600, strings 2720 ; I (inatteignables) dernier `return ""` de
+  Get_Raw_Value_At, root_command 5988-5989.
+- **O-U3-29** (Astra aveugle 298a5f10, **consensus**) : strings → borne privée injectée (modèle O-U3-28, sans API
+  publique) ; fixed_point et modular → suppression des 6 gardes de longueur redondantes (Add_Raw refuse en amont).
+- **O-U3-30** (Astra aveugle 996e154b, **divergence** avec Terra 69d36434 : atteignables par dérivation des types
+  publics étiquetés) : root_command 5988-5989 gardé, testé via dérivée de test dont Add_Value_From_String refuse ;
+  Get_Raw_Value_At : suppression du test Is_Raw_Holder redondant sous la Pre (5 familles, consensus Terra+Astra) ;
+  `return ""` final testé par dérivée redéfinissant Default_Count à 0. Aucune API publique.
+
+## Session 11 (2026-12-07, orchestrateur Opus 5.5)
+- Prochaines actions : (b) trash umwi/lib/gnatprove + runner prove/prove-diff 7 crates ; (c) codeur Haiku neuf G2-bis
+  (findings G2, O-U3-29, O-U3-30, tests T, borne injectée root_command 6005-6008 / integers 554-600) ; revue Terra
+  aveugle ; (d) A21, A22 ; (e) G r3 tour, ci-local-fast VPS, rapport « prêt à merger ».
