@@ -970,3 +970,5 @@
   scindé par moi, arbre identique vérifié (git diff a46c1f18 HEAD vide) : 86206ca5 fix(cli) F1, 5c7c4f14 docs, 7d2a7d1b
   style, 75a4fc36 test F2 (dérivée de test, --@covers none), 8f3fb24f docs(reqs) F3. Gate a46c1f18 vaut pour 8f3fb24f
   (même arbre). → revue Terra aveugle neuve 3b6f68ee..HEAD (A28 + O-U3-31 + correctif).
+- Revue Terra aveugle 029327bd (3b6f68ee..8f3fb24f) = **SHIPS**, 0 finding. Tâche A28 close (G2 : Haiku 2/2, Sonnet 1/2).
+  main = 43c95630 = base → pas de rebase. → G r3 tour (runner Haiku neuf, preuve sans cache) sur 07c43d80+.
