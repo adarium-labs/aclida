@@ -991,3 +991,7 @@
   **SHIPS** (P3 « returns » → procédure : corrigé par moi, amend) → 5cd25b51. Pas de G r3 complet pour ce commit docs.
 - Brouillon du rapport « prêt à merger » : /tmp/u3-ready-to-merge.md (Sonnet 9f05d119). En vol : runner VPS 546390e1
   ci-local-fast sur 82058c69.
+- ci-local-fast VPS (runner 546390e1) vérifié par moi (ssh) : RC 0, head 82058c69, 2029 s, 6 jobs act succeeded.
+- **LOT PRÊT À MERGER** : rapport workflow/utf8-u3/ready-to-merge.md (Sonnet 9f05d119, relu). Décision de merge = humain.
+  Aucun agent en vol. Points humains : contrats publics §1 (1.1 Pre longueur env et 1.2 Read volatile sans réponse
+  tracée), waiver:3.5 + signoffs.yaml:17-19 (§4 bis), HLR/LLR §4, annexes §6.
