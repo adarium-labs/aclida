@@ -1610,7 +1610,7 @@ is
 
    function Get_Raw_Value_At (Arg : Argument_Access; Index : Positive) return String is
    begin
-      if Is_Raw_Holder (Arg) and then Index <= Natural (Raw_Strings.Length (Raws_Of (Arg))) then
+      if Index <= Natural (Raw_Strings.Length (Raws_Of (Arg))) then
          return Aclida.CLI.Stored_String_Vectors.Rebase (Raw_Strings.Element (Raws_Of (Arg), Index));
       end if;
       --  Not stored: the value is a default, whose raw value is the text its Get_Default_Value renders.

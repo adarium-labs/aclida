@@ -688,6 +688,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Raw_Values_Of_Foreign_Handle_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Get_Raw_Value_At_Received (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Get_Raw_Value_At_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Get_Raw_Value_At_Without_Default_Count (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Raw_Test_Case) return AUnit.Message_String is
@@ -724,6 +725,10 @@ package body Aclida_Types_Constrained_Integers_Tests is
          (Test_Get_Raw_Value_At_Received'Access, AUnit.Format ("Get_Raw_Value_At gives the received octets")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Get_Raw_Value_At_Default'Access, AUnit.Format ("Get_Raw_Value_At gives the rendered default")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Get_Raw_Value_At_Without_Default_Count'Access,
+          AUnit.Format ("Get_Raw_Value_At without a default count gives the empty raw value")));
    end Register_Tests;
 
    --  The received octets of an environment variable are its raw value (llr_17_env.35).
@@ -836,6 +841,27 @@ package body Aclida_Types_Constrained_Integers_Tests is
         (Port_Args.Get_Raw_Value_At (Option_Arg, 1) = "8080",
          "The raw value at 1 of a default must be its rendered text");
    end Test_Get_Raw_Value_At_Default;
+
+   --  A test-only derivation whose Default_Count is 0 while its declared default still counts as a value: the
+   --  last return of Get_Raw_Value_At (no received octets, no default rendering) is the empty raw value.
+   type Zero_Default_Count_Option is new Port_Args.Integer_Option with null record;
+
+   overriding
+   function Default_Count (Arg : access Zero_Default_Count_Option) return Natural
+   is (0);
+
+   --  llr_8_parse.60: a value with no received octets and no rendered default has the empty raw value.
+   procedure Test_Get_Raw_Value_At_Without_Default_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.60
+      pragma Unreferenced (T);
+      Base : constant Port_Args.Argument_Access :=
+        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
+      Zero : constant Port_Args.Argument_Access :=
+        new Zero_Default_Count_Option'(Port_Args.Integer_Option (Base.all) with null record);
+   begin
+      Assert (Port_Args.Value_Count (Zero) = 1, "the declared default still counts as the one value");
+      Assert (Port_Args.Get_Raw_Value_At (Zero, 1) = "", "without default count the raw value is empty");
+   end Test_Get_Raw_Value_At_Without_Default_Count;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
