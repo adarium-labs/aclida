@@ -435,12 +435,16 @@ is
    is
       Negated : constant Boolean := Is_Flag_Node and then Is_Negated;
       Result  : Extended_Option :=
-        (if Negated
-         then Make_Negatable_Flag (Short => Short, Long => Long)
-         elsif Is_Flag_Node
+        (if Is_Flag_Node
          then Make_Flag (Short => Short, Long => Long)
          else Make_Option (Short => Short, Long => Long));
    begin
+      if Negated then
+         --  The negatable flag of Make_Negatable_Flag, built from Make_Flag so that the empty value vector
+         --  its postcondition states stays known here (Recorded_Option predicate)
+         Result.Kind := Flag_Negatable;
+         Result.Default_Value := To_String_Type ("false");
+      end if;
       Result.Is_Present := True;
       Result.Is_Negated := Negated;
       if not Is_Flag_Node and then Has_Value then
