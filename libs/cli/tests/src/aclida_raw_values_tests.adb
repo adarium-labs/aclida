@@ -10,6 +10,7 @@ with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Containers;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Native_Vectors;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Modular;
@@ -38,6 +39,59 @@ package body Aclida_Raw_Values_Tests is
    package Shades is new Aclida.CLI.Types.Constrained.Enumerations (T => Shade);
    package Texts is new Aclida.CLI.Types.Constrained.Strings;
 
+   --  A test-only environment variable that keeps the default Add_Value_From_Ingress of Environment_Variable: it
+   --  overrides only what the base type leaves abstract.
+   type Default_Ingress_Variable is new Aclida.CLI.Arguments.Environment_Variable with null record;
+   type Default_Ingress_Access is access all Default_Ingress_Variable;
+
+   overriding
+   function Is_Set (Argument_Instance : access Default_Ingress_Variable) return Boolean;
+
+   overriding
+   procedure Reset (Argument_Instance : in out Default_Ingress_Variable) is null;
+
+   overriding
+   procedure Add_Value_From_String
+     (Argument_Instance : in out Default_Ingress_Variable;
+      Value             : String_Type;
+      Outcome           : out Aclida.CLI.Types.Validation_Result);
+
+   overriding
+   procedure Check_Validators
+     (Argument_Instance : access Default_Ingress_Variable;
+      Result            : out Aclida.CLI.Types.Validation_Result;
+      Outcome           : out Aclida.CLI.Callback_Outcome.Outcome);
+
+   overriding
+   function Is_Set (Argument_Instance : access Default_Ingress_Variable) return Boolean is
+      pragma Unreferenced (Argument_Instance);
+   begin
+      return False;
+   end Is_Set;
+
+   overriding
+   procedure Add_Value_From_String
+     (Argument_Instance : in out Default_Ingress_Variable;
+      Value             : String_Type;
+      Outcome           : out Aclida.CLI.Types.Validation_Result)
+   is
+      pragma Unreferenced (Argument_Instance, Value);
+   begin
+      Outcome := Aclida.CLI.Types.Validation_Success;
+   end Add_Value_From_String;
+
+   overriding
+   procedure Check_Validators
+     (Argument_Instance : access Default_Ingress_Variable;
+      Result            : out Aclida.CLI.Types.Validation_Result;
+      Outcome           : out Aclida.CLI.Callback_Outcome.Outcome)
+   is
+      pragma Unreferenced (Argument_Instance);
+   begin
+      Result := Aclida.CLI.Types.Validation_Success;
+      Outcome := Aclida.CLI.Callback_Outcome.Success;
+   end Check_Validators;
+
    type Raw_Values_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
    overriding
@@ -62,6 +116,7 @@ package body Aclida_Raw_Values_Tests is
    procedure Test_Fixed_Raw_Values_Keep_Each_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Enum_Raw_Values_Keep_Each_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_String_Raw_Values_Keep_Octets_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Default_Environment_Ingress_Stores_Raw (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    procedure Register_Tests (T : in out Raw_Values_Test_Case) is
@@ -111,6 +166,10 @@ package body Aclida_Raw_Values_Tests is
         (T,
          (Test_String_Raw_Values_Keep_Octets_In_Order'Access,
           AUnit.Format ("String: Get_Raw_Values keeps each value's octets, in order")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Default_Environment_Ingress_Stores_Raw'Access,
+          AUnit.Format ("Environment_Variable default ingress stores the raw octets")));
    end Register_Tests;
 
    --  The vector of no argument is empty.
@@ -332,5 +391,19 @@ package body Aclida_Raw_Values_Tests is
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Raw_Values_Test_Case));
       return Result;
    end Suite;
+
+   --  The default Add_Value_From_Ingress of Environment_Variable stores the text and the raw octets of the value.
+   procedure Test_Default_Environment_Ingress_Stores_Raw (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: default primitive of the Environment_Variable base type; no LLR states it on its own
+      pragma Unreferenced (T);
+      Variable : constant Default_Ingress_Access := new Default_Ingress_Variable;
+      Handle   : constant Aclida.CLI.Arguments.Argument_Access := Aclida.CLI.Arguments.Argument_Access (Variable);
+      Raw      : constant String := "a" & Character'Val (16#C3#) & Character'Val (16#28#);
+      Outcome  : Aclida.CLI.Types.Validation_Result;
+   begin
+      Variable.Add_Value_From_Ingress (To_String_Type ("a?("), Raw, Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "the value is accepted");
+      Assert (Aclida.CLI.Arguments.Get_Raw_Value (Handle) = Raw, "the raw value is the octets received");
+   end Test_Default_Environment_Ingress_Stores_Raw;
 
 end Aclida_Raw_Values_Tests;
