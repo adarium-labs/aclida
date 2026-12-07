@@ -892,3 +892,16 @@
 - Runner 1448c42f : cache docgen du worktree à la corbeille → prove 0850dfbc **RC 0** « all proved: common style reflow
   layout aclida_terminal cli docgen », prove-diff-docgen 0 (vérifié .rc/.meta 12:04). FAIL docgen = cache du worktree,
   vss_text non touché (lignes spark_report vss = bruit). prove-diff-style toujours 6 NEW (dernier run 7da7c9e2).
+- Codeur preuve 6a007483 (Haiku) : rien commité. Mesures : corps seul (lemmes, Succ, Count <= Offset) → style 4 NEW,
+  common 5 NEW ; Pre seule → boucles non prouvées ; Pre `Raw'Length <= MAX_LENGTH` (Scalar_Count, Octets_Before) +
+  Pre propagée OS_Ingress_Value (ads:49,60) + corps → unité prouvée dans style et common. Patches /tmp/u3-ads-pre-
+  experiment.patch, /tmp/u3-h2-body.patch, /tmp/u3-candidate-succ.patch. Paquets = `private package` créés dans U3
+  (d7798c77) → pas d'API publique du framework.
+- Astra aveugle 36b679ff : mêmes réglages de preuve common/style (level 2, steps 11200) ; écart = contexte (style
+  retraduit common/src sans -gnata) ; os_ingress_decoding jamais dans la baseline style. Appelants de production déjà
+  bornés (Env_Reader classe Oversized avant ; Native_Value borne argv ; CLI Oversized_Argv_Exit avant décodage) ; wrappers
+  POSIX (SPARK Off) n'établissent pas la borne. Recommande corps seul : invariant Count <= Offset <= Raw'Length,
+  Loop_Variant (Increases => Offset), helper d'incrément, lemme ghost indépendant de Out_At (non vérifié).
+- **O-U3-32** (**divergence** Astra/codeur sur la faisabilité du corps seul) : 1) nouvel essai CORPS SEUL selon la
+  recette Astra (≤ 3 tentatives) ; 2) à défaut, Pre privées 1+2 + corps (paquets privés du lot, appelants de production
+  déjà bornés), contrats des wrappers POSIX inchangés, signalé au rapport final. Aucune Assume, aucune baseline.
