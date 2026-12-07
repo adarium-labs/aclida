@@ -207,3 +207,37 @@ For the validator dispatch units, the not-claimed list also includes: that the v
 * **Not claimed**: that the body is analysed by GNATprove; that the spelling match is correct for every spelling (the tests check the accepted and rejected sets, not all strings); that the registered aliases are the same for every declaration of the instantiation beyond the shared-alias test; that the `Enable_*` toggles of one declaration never affect another (checked by the tests, not proved).
 * **Evidence**: the AUnit tests of the typed Boolean factories (`libs/cli/tests/src/aclida_typed_booleans_tests.adb`, llr_40_typed_booleans.1 to .9) on the standard back end, all passing after the test fixes of commit `0786a4e2`; the standard suite 2961 run, 0 failed; `prove-unit` on the specification, 0 findings. Planned: the same tests on the uxstring and wide back ends, and the T3 proof of the body together with the enumerations body.
 * **Owner ADR**: none; decided by human decision A3 (child generic realisation, 2026-11-30) and A5 (body Off, 2026-11-30, lot 3). The Track 3 follow-up (`docs/plans/2026-10-31-track3-spark-prep.md`) proves it with the enumerations body.
+
+### B-OS-1: empty body of the OS state facade (Aclida.OS_State)
+
+* **Unit**: the package body `Aclida.OS_State`, `libs/common/src/aclida-os_state.adb`,
+  `SPARK_Mode` Off (line 13). Its specification, `libs/common/src/aclida-os_state.ads`,
+  is `SPARK_Mode` On and declares the abstract states of the OS facade.
+* **Status**: in force from lot U3, human decision A16 (new public child `Aclida.OS_State`).
+  Listed under decision A22 (2026-12-06). The lot's pre-review runs with
+  `PRE_REVIEW_ALLOW="MASKING"`, limited to this site and B-OS-2.
+* **Why Off**: the specification states `Elaborate_Body`, which requires a package body.
+  The body declares and runs nothing; the abstract states have no SPARK refinement, so the
+  body is `SPARK_Mode => Off`.
+* **Contract shape**: none. The body adds no subprogram and no object.
+* **Not claimed**: that the states are refined anywhere. Nothing is outside the proof beyond the empty unit itself.
+* **Owner**: decision A16 and decision A22 in `workflow/utf8-u3/questions.md`.
+
+### B-OS-2: POSIX body of the OS ingress (Aclida.OS_Ingress)
+
+* **Unit**: the POSIX body of `Aclida.OS_Ingress`,
+  `libs/common/src/posix/aclida-os_ingress.adb`, `SPARK_Mode` Off (line 30). The body is
+  selected by the project file on every POSIX host. Its specification,
+  `libs/common/src/aclida-os_ingress.ads`, is `SPARK_Mode` On with the `Pre` and `Post`
+  of the `Argument_*` and `Read_Environment` operations.
+* **Status**: in force from lot U3, decision A22 (2026-12-06). The lot's pre-review runs
+  with `PRE_REVIEW_ALLOW="MASKING"`, limited to this site and B-OS-1.
+* **Why Off**: the body calls `Ada.Command_Line` and `Ada.Environment_Variables`, which
+  are outside SPARK by nature. It is the OS binding of ADR-0045 section 4.1, a few lines
+  per call.
+* **Contract shape**: the contracts of the specification. They are trusted for this body,
+  not proved against it.
+* **Not claimed**: that the run-time returns the argument and environment octets as the
+  Ada reference manual describes them. That is checked by the tests on the POSIX host,
+  not proved.
+* **Owner**: ADR-0045 section 4.1 and decision A22 in `workflow/utf8-u3/questions.md`.
