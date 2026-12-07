@@ -2714,22 +2714,30 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      declare
-         Text : constant String := To_UTF_8 (Value);
-      begin
-         if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
-            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
-            return;
-         end if;
-         Aclida.CLI.Arguments.Add_Value_From_Ingress
-           (Aclida.CLI.Arguments.Environment_Variable (Arg), Value, Raw, Outcome);
-         --  Store typed value (for strings, typed = raw): the substituted text, and the native octets.
-         Aclida.CLI.Stored_String_Vectors.Append_Ingress
-           (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values),
-            Aclida.UTF_8.Substitution.To_Well_Formed (Text),
-            Raw);
-      end;
+      Add_Env_Ingress_Bounded (Arg, Value, Raw, Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, Outcome);
    end Add_Value_From_Ingress;
+
+   procedure Add_Env_Ingress_Bounded
+     (Arg     : in out String_Environment_Variable;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+      Text : constant String := To_UTF_8 (Value);
+   begin
+      if Text'Length > Limit then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
+         return;
+      end if;
+      Aclida.CLI.Arguments.Add_Value_From_Ingress
+        (Aclida.CLI.Arguments.Environment_Variable (Arg), Value, Raw, Outcome);
+      --  Store typed value (for strings, typed = raw): the substituted text, and the native octets.
+      Aclida.CLI.Stored_String_Vectors.Append_Ingress
+        (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values),
+         Aclida.UTF_8.Substitution.To_Well_Formed (Text),
+         Raw);
+   end Add_Env_Ingress_Bounded;
 
    overriding
    procedure Reset (Arg : in out String_Environment_Variable) is

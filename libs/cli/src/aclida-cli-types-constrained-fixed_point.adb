@@ -834,16 +834,9 @@ is
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      declare
-         Text : constant String := To_UTF_8 (Value);
-      begin
-         if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
-            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-            return;
-         end if;
-         --  No ingress: the value received its own text, so the raw value is that text (take the text).
-         Add_Raw (Arg, Value, Text, Limit, Outcome);
-      end;
+      --  No ingress: the value received its own text, so the raw value is that text. Add_Raw refuses an
+      --  oversized text itself (Length_OK, Limit <= MAX_INPUT_LENGTH / 3): no length guard here.
+      Add_Raw (Arg, Value, To_UTF_8 (Value), Limit, Outcome);
    end Add_Value_From_String;
 
    overriding
@@ -942,16 +935,9 @@ is
      (Arg : in out Fixed_Option; Value : String_Type; Limit : Natural; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
    begin
-      declare
-         Text : constant String := To_UTF_8 (Value);
-      begin
-         if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
-            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-            return;
-         end if;
-         --  No ingress: the value received its own text, so the raw value is that text (take the text).
-         Add_Raw (Arg, Value, Text, Limit, Outcome);
-      end;
+      --  No ingress: the value received its own text, so the raw value is that text. Add_Raw refuses an
+      --  oversized text itself (Length_OK, Limit <= MAX_INPUT_LENGTH / 3): no length guard here.
+      Add_Raw (Arg, Value, To_UTF_8 (Value), Limit, Outcome);
    end Add_Value_From_String;
 
    overriding
@@ -1294,16 +1280,9 @@ is
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      declare
-         Text : constant String := To_UTF_8 (Value);
-      begin
-         if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
-            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-            return;
-         end if;
-         --  No ingress: the value received its own text, so the raw value is that text (take the text).
-         Add_Raw (Arg, Value, Text, Limit, Outcome);
-      end;
+      --  No ingress: the value received its own text, so the raw value is that text. Add_Raw refuses an
+      --  oversized text itself (Length_OK, Limit <= MAX_INPUT_LENGTH / 3): no length guard here.
+      Add_Raw (Arg, Value, To_UTF_8 (Value), Limit, Outcome);
    end Add_Value_From_String;
 
    overriding

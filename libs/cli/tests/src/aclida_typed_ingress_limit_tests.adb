@@ -21,6 +21,7 @@ with Aclida.CLI.Arguments.Ingress_Access;
 with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms.Ingress_Access;
+with Aclida.CLI.Types.Constrained.Strings.Ingress_Access;
 with Aclida.Errors;
 with String_Types; use String_Types;
 
@@ -61,6 +62,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    procedure Test_Modular_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Store_Ingress_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Boolean_Form_Store_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_String_Env_Store_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    use AUnit.Test_Cases.Registration;
 
@@ -87,6 +89,10 @@ package body Aclida_Typed_Ingress_Limit_Tests is
         (T,
           Test_Boolean_Form_Store_Boundary'Access,
           "Boolean form: a form at the limit is stored, one octet above is refused, the first value kept");
+      Register_Routine
+        (T,
+         Test_String_Env_Store_Boundary'Access,
+         "String environment: a text at the limit is stored, one octet above is refused, the first value kept");
    end Register_Tests;
 
    --  The rejection is the ingress message, and the value is not stored.
@@ -260,6 +266,9 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    package Bool_Forms is new Bool_Enums.Boolean_Forms (False_Value => False, True_Value => True);
    package Bool_Store is new Bool_Forms.Ingress_Access;
 
+   package Str_Args is new Aclida.CLI.Types.Constrained.Strings;
+   package Str_Store is new Str_Args.Ingress_Access;
+
    --  A recognised boolean form above the limit is refused on its length, before anything is stored: "abcde" at the
    --  limit 4 gets the ingress message and the first value stays; "abcd" at 4 is stored with its own raw octets.
    procedure Test_Boolean_Form_Store_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -287,6 +296,33 @@ package body Aclida_Typed_Ingress_Limit_Tests is
          Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "ABCD", "the first raw value is kept");
       end;
    end Test_Boolean_Form_Store_Boundary;
+
+   --  An environment text above the limit is refused on its length, before anything is stored: "abcde" at the limit
+   --  4 gets the ingress message and the first value stays; "abcd" at 4 is stored with its raw octets.
+   procedure Test_String_Env_Store_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.61
+      pragma Unreferenced (T);
+      Env     : constant Aclida.CLI.Arguments.Argument_Access :=
+        Str_Args.Create_Environment_Variable (Name => To_String_Type ("ACLIDA_STR_BOUND"));
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Str_Store.Store (Env.all, To_String_Type ("abcd"), "abcd", 4, Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "a text of 4 octets is accepted at the limit 4");
+      Str_Store.Store (Env.all, To_String_Type ("abcde"), "abcde", 4, Outcome);
+      Assert
+        (not Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome),
+         "a text of 5 octets is refused above the limit 4");
+      Assert
+        (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome))
+         = "argument value exceeds the length limit",
+         "the refusal is the ingress length message");
+      declare
+         Raws : constant Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Arguments.Get_Raw_Values (Env);
+      begin
+         Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 1, "one stored value after the refusal");
+         Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "abcd", "the first raw value is kept");
+      end;
+   end Test_String_Env_Store_Boundary;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

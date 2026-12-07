@@ -1529,4 +1529,13 @@ private
    overriding
    function Get_Default_Value (Arg : access String_Environment_Variable; Index : Positive) return String_Type;
 
+   --  Ingress of an environment value with an injected octet bound: a text above Limit octets is refused before
+   --  anything is stored. The public Add_Value_From_Ingress passes Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH.
+   procedure Add_Env_Ingress_Bounded
+     (Arg     : in out String_Environment_Variable;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
+
 end Aclida.CLI.Types.Constrained.Strings;
