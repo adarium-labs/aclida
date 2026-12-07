@@ -856,3 +856,18 @@
   665a651d vérifié : test-cli 0 (3128), coverage 2 : arguments 14/13, command-options 9/8, root_command 211/207,
   context 16/15, integers 85/79, booleans/boolean_forms (A21). Groupes 3-5 (O-U3-30, T, B) à faire : relancé même agent.
 - Suite : fin G2-bis → codeur neuf A27 → codeur neuf preuve style (6 NEW) → revue Terra aveugle → A21/A22 → G r3.
+- G2-bis groupes 3-5 (76e2a152) : 6aa2dd7f (conjoint Is_Raw_Holder retiré de Get_Raw_Value_At, 5 familles), 5e49504f
+  (tests), 63a42533 (test context flag nié retiré, jugé inatteignable). Gate 63a42533 vérifié : test-cli 0 (3133),
+  coverage 2 : context 16/15 seul hors A21 ; arguments 13, command-options 8, root_command 195, integers 72, strings 105,
+  fixed 133, modular 134, floats 154, enumerations 84 (≤ baseline).
+- Revue Terra aveugle G2-bis 2873e073 = **DO NOT SHIP** → compteur refus G2 = **2** → escalade : agent **Sonnet** neuf.
+  P1 : Pre de Raws_Of (Is_Raw_Holder) non établie dans Get_Raw_Value_At (aucun contrat Value_Count > 0 ⇒ holder ;
+  cf. O-U3-27). Contrôles : context 109/116 ATTEIGNABLE via `--no-x` (parser.adb:754-772 → root_command.adb:5736-5757 →
+  context.adb:107-119) → divergence avec le codeur, tranchée par la trace : test à écrire ; enfants Ingress_Access
+  dans tests/src seulement (OK).
+- Codeur A27 c82e96c6 : a401b2c6 (Store_Environment_Ingress, procédure publique non primitive sur
+  Environment_Variable'Class, Pre = borne A5, Post = Post A24 ; override + 6 Store_Typed l'appellent). Gate a401b2c6
+  vérifié : test-cli 0 (3133), prove-diff-cli 0 (112 = baseline, 0 NEW, aucun sur Raws_Of : corps numériques
+  SPARK_Mode Off, ex. integers.adb:25), prove-diff-docgen 0, nondispatching 0 ; prove 1 = FAIL docgen « error during flow
+  analysis and proof » avec seulement des `spark_report: error when processing file ./vss-*.spark` (artefacts vss
+  périmés ?) → diagnostic en lecture seule.
