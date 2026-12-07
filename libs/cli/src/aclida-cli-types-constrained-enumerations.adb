@@ -1960,9 +1960,11 @@ is
    end Raws_Of;
 
    function Get_Raw_Value_At (Arg : Argument_Access; Index : Positive) return String is
+      --  1 <= Index <= Value_Count (Arg) implies a holder: Value_Count is 0 outside the three kinds.
+      Raws : constant Raw_Strings.Vector := Raws_Of (Arg);
    begin
-      if Index <= Natural (Raw_Strings.Length (Raws_Of (Arg))) then
-         return Aclida.CLI.Stored_String_Vectors.Rebase (Raw_Strings.Element (Raws_Of (Arg), Index));
+      if Index <= Natural (Raw_Strings.Length (Raws)) then
+         return Aclida.CLI.Stored_String_Vectors.Rebase (Raw_Strings.Element (Raws, Index));
       end if;
       --  Not stored: the value is a default, whose raw value is the text its Get_Default_Value renders.
       if Index <= Aclida.CLI.Arguments.Default_Count (Arg) then
