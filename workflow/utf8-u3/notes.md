@@ -940,3 +940,6 @@
     A28 ; **coverage 2 : seule régression aclida-cli-arguments.adb 13 → 14** (reste ≤ baseline, A21 appliqué).
 - Prochaines actions : diagnostic Terra aveugle (2 NEW + arguments 14) → correctif Sonnet → revue Terra aveugle A28 +
   O-U3-31 → G r3 tour (sans cache de preuve) → ci-local-fast VPS → rapport « prêt à merger ».
+- En vol (lecture seule, parallèle) : Terra fd4ba8e7 diagnostic aveugle 2 NEW command-options + arguments 13→14 ;
+  Terra 6dd0572f revue aveugle 3b6f68ee..4f1475ce (A28 + O-U3-31 + 10ca5e4f). Codeur a35ef0b3 « closed » → correctif par
+  Sonnet neuf (refus G2 = 2 ; prochain refus → Opus).
