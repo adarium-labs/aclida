@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - API: the stored values of `Aclida.CLI.Command.Options.Extended_Option` (component `Values`) have the type
-  `Stored_Value_Vector`, a bounded vector of `Option_Values.Stored_Value`. A stored value keeps its text and the octets
-  it was received as: read them with `Option_Values.Text` and `Option_Values.Raw`, build one with
+  `Stored_Value_Vector`, a bounded vector of `Option_Values.Stored_Value`, a type of the package
+  `Aclida.CLI.Command.Options.Option_Values` nested in `Aclida.CLI.Command.Options`. A stored value keeps its text and
+  the octets it was received as: read them with `Option_Values.Text` and `Option_Values.Raw`, build one with
   `Option_Values.Make (Text, Raw)`. `Get_Value_At` and `Get_Option_Chain` still return the text.
 - API: `Aclida.CLI.Context.Record_Occurrence` and `Aclida.CLI.Command.Options.Make_Occurrence` take the new parameter
   `Raw : String`, the octets the value token was received as (ADR-0045 §4). `Add_Value` keeps its signature; it stores
@@ -26,6 +27,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ADR-0045 §4). An argument above the ingress limit rejects the run
   before parsing (usage exit code, message `argument value exceeds the length limit`). Callers build the vector with
   `Native_Vectors.Append (Argv, "token")`.
+- API: `Aclida.CLI.Native_Vectors.Vector` is a private SPARK type (it was an instance of the indefinite vectors).
+  `Empty_Vector` is now a function, and cursors, `for ... of` loops and indexing `V (I)` are no longer available: use
+  `Length`, `Element` and `Append`.
+- API: `Add_Value_From_Ingress` has a weaker class-wide precondition: the raw octets only have to fit the ingress limit.
+  The raw octets no longer have to equal the well-formed text, because a translated alias (`yes` for `true`) has other
+  octets than its text.
+- API: an environment variable whose value is above the ingress limit has the new `Env_Source` value `Oversized`
+  (`Aclida.CLI.Environment`): it is present, and its text is not available.
+- API: `Aclida.CLI.Environment.Read` is a volatile function (`Volatile_Function`), because the process environment
+  changes asynchronously (`Aclida.OS_State`). SPARK callers may call it only where a volatile function is allowed.
+- API: `Aclida.CLI.Environment.Derive_Env_Name`, `Decode_Multi_Value` and `Resolve_Effective_Name` have a precondition
+  that bounds the length of their inputs, so that the length arithmetic does not overflow. SPARK callers must prove it.
 - Build: the library crates require GNAT 16 with GNATprove 16.1.0 and SPARKlib
   16.1.0 (`gnat_native 16.1.0` validated; the GNAT 15 floor is withdrawn).
   The tracer and the i18n extractor keep their GNAT 15 pins, because
@@ -85,6 +98,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   identity from the issuer itself, so a reference of another arena or of an earlier life is never owned. Every
   precondition a
   caller can break raises `Assertion_Error` with its own message constant under `-gnata`.
+- New public package `Aclida.OS_State` (`libs/common`): two abstract states, `Environment_State` (external, asynchronous
+  writers) and `Argument_State` (external, asynchronous readers). It has no operation.
+- `Aclida.CLI.Arguments.Store_Environment_Ingress` is a public procedure, not a primitive operation. It stores the value
+  of an `Environment_Variable'Class` from its text and its raw octets, and sets its `Outcome` (`Validation_Result`).
+- `Add_Value_From_Ingress` of `Argument` and of `Environment_Variable` is public, with a postcondition: when the text
+  fits the ingress limit, the outcome is `Ok`.
+- The typed argument and option families (integers, modular, floats, fixed-point, enumerations, Booleans and strings)
+  have `Get_Raw_Value`, `Get_Raw_Value_At` and `Get_Raw_Values`: the octets the value was received as, one element per
+  value.
 
 ### Changed
 - The documentation is licensed under the same licence as the code, Apache-2.0 WITH LLVM-exception; only the
