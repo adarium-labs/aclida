@@ -964,3 +964,9 @@
   Make_Negatable_Flag = contrat public non décidé → si local impossible, le codeur s'arrête → question A29.
 - **O-U3-35** (consensus fd4ba8e7 ; précédent O-U3-30) : test via dérivée concrète de test d'Environment_Variable sans
   redéfinition (tests/src), appel de la primitive héritée ; pas de changement d'API (rendre abstraite = public, rejeté).
+- Codeur Sonnet a35ef0b3 (correctif DO NOT SHIP 6dd0572f) : F1/F2/F3 CONFIRMÉS corrigés. Gate a46c1f18 vérifié (.rc/.meta) :
+  test-cli 0 (3135/3135), prove 0, prove-diff-cli 0 (0 NEW), coverage 0 (none grown, baseline intacte). Mon commit docs
+  617d2ce7 avait embarqué son correctif F1 (commit -a pendant son écriture : à éviter, `git add` du seul notes.md) →
+  scindé par moi, arbre identique vérifié (git diff a46c1f18 HEAD vide) : 86206ca5 fix(cli) F1, 5c7c4f14 docs, 7d2a7d1b
+  style, 75a4fc36 test F2 (dérivée de test, --@covers none), 8f3fb24f docs(reqs) F3. Gate a46c1f18 vaut pour 8f3fb24f
+  (même arbre). → revue Terra aveugle neuve 3b6f68ee..HEAD (A28 + O-U3-31 + correctif).
