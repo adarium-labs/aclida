@@ -1001,3 +1001,15 @@ Environment_Variable'Class; …)`), Pre spécifique = borne A5, Post spécifique
 l'appellent ; comportement inchangé ; gardes toujours retirées. Aucune autre déclaration publique (écart → question). Nom et
 signature exacts choisis avec le codeur, listés au rapport final (diff exact). Codeur neuf après G2-bis ; prove-unit des 6
 familles + cli/docgen doivent analyser ; revue Terra aveugle.
+
+## Q-U3-A28 (2026-12-07, session 11) — flag nié lu « true » dans le contexte d'exécution
+QUESTION: `--no-color` (flag New_Flag) : Args.Get_Flag = False (correct) mais Context.Get_Local_Option = texte « true »
+(et brut « true » depuis U3). Cause préexistante (4f6f6f2c, blame sur 43c95630) : Make_Occurrence
+(command-options.adb:435) construit tout flag « présent, non nié » ; context.adb:109/116 en déduit « true » ;
+llr_8_parse.66 prescrit littéralement « true ». Branche « faux » de context inatteignable → couverture context 16/15.
+Options : A corriger dans U3 (Is_Negated de Bind_Flag → Mirror → Record_Occurrence → Make_Occurrence, Flag_Negatable ;
+2 déclarations publiques changent ; llr_8_parse.66 alignée ; test Root.Run 2 polarités) ; B lot séparé, baseline context
+15→16 acceptée ; C polarité déduite de Raw (aucune déclaration publique, contrat « Raw ignored for a flag » changé en
+silence). Avis aveugle Astra 850f593d : recommande A ; préexistence confirmée par blame. Codeur Sonnet eec7a8c3 : test
+rouge d4b84ee6 (reproduction).
+A28 : (en attente)

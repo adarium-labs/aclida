@@ -884,3 +884,11 @@
   context.adb:107-119 inatteignable tant que non corrigé (divergence avec Terra 2873e073, tranchée par le test rouge).
   (2) P1 Raws_Of : CONFIRMÉ formellement (aucun contrat), inatteignable à l'exécution (Pre publique Index <= Value_Count,
   Value_Count = 0 hors genres) ; corps SPARK_Mode Off → ni lemme ni Post privée prouvable. → revue aveugle Astra (2 points).
+- **O-U3-31** (Astra aveugle 850f593d : **consensus** avec le codeur Sonnet, **divergence** avec Terra 2873e073 qui
+  voulait un contrat formel) : P1 Raws_Of → garder Pre privée Is_Raw_Holder, Raws_Of évalué une fois (constante locale)
+  + commentaire « 1 <= Index <= Value_Count ⇒ holder (Value_Count = 0 hors genres) » ; pas de contrat public, pas de
+  conjoint (mcdc) ; preuve formelle au passage SPARK_Mode On. À coder avec A28 (Sonnet neuf, refus G2 = 2).
+- Q-U3-A28 posée au parent (flag nié, voir questions.md).
+- Runner 1448c42f : cache docgen du worktree à la corbeille → prove 0850dfbc **RC 0** « all proved: common style reflow
+  layout aclida_terminal cli docgen », prove-diff-docgen 0 (vérifié .rc/.meta 12:04). FAIL docgen = cache du worktree,
+  vss_text non touché (lignes spark_report vss = bruit). prove-diff-style toujours 6 NEW (dernier run 7da7c9e2).
