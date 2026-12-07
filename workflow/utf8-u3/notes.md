@@ -846,3 +846,13 @@
 - Prochaines actions : (b) trash umwi/lib/gnatprove + runner prove/prove-diff 7 crates ; (c) codeur Haiku neuf G2-bis
   (findings G2, O-U3-29, O-U3-30, tests T, borne injectée root_command 6005-6008 / integers 554-600) ; revue Terra
   aveugle ; (d) A21, A22 ; (e) G r3 tour, ci-local-fast VPS, rapport « prêt à merger ».
+- Runner 78ac1acf (HEAD 7da7c9e2) : umwi/lib/gnatprove à la corbeille ; Corrupted ali 0. prove 1 (cli, docgen : erreur de
+  légalité RM 6.1.1(18.2/5), introduite par 42b26b53/A24) ; prove-diff style 1 = 6 NEW RÉELS (os_ingress_decoding, commit
+  ef4d840e modèle Steps_To : bornes Count <= Offset / lemme Steps_To manquants ; Terra 1dd9cef6) ; autres prove-diff 0.
+  umwi/obj/release/gnatprove recréé 00:08 par ce run (sans lien causal).
+- A27 (humain) = A : procédure publique non primitive (voir questions.md Q-U3-A27). Astra 5cbbc92a.
+- Codeur G2-bis 76e2a152 (Haiku) : d8bff302 (3 findings G2 CONFIRMÉS, corrigés), af8c8766 (O-U3-29 : borne privée
+  strings Add_Env_Ingress_Bounded + enfant de test dans tests/src ; 6 gardes fixed/modular retirées), 665a651d. Gate
+  665a651d vérifié : test-cli 0 (3128), coverage 2 : arguments 14/13, command-options 9/8, root_command 211/207,
+  context 16/15, integers 85/79, booleans/boolean_forms (A21). Groupes 3-5 (O-U3-30, T, B) à faire : relancé même agent.
+- Suite : fin G2-bis → codeur neuf A27 → codeur neuf preuve style (6 NEW) → revue Terra aveugle → A21/A22 → G r3.

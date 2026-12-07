@@ -986,3 +986,18 @@ A25-bis — 2026-12-07 — humain (relayé par le parent) : **oui**. Sous `flock
 aucune source umwi touchée ; config/umwi_config.* non touché). Puis runner neuf : prove + prove-diff des 7 crates ;
 confirmer si les 6 NEW de style (aclida-os_ingress_decoding) disparaissent. Si « Corrupted ali » réapparaît : chercher
 l'écrivain (ps, PATH, crontab, autres worktrees/agents) et rapporter.
+
+## Q-U3-A27 (2026-12-07, session 11) — appel de stockage des variables d'environnement typées illégal pour GNATprove
+QUESTION: depuis A24 (42b26b53, overrides concrets `Add_Value_From_Ingress` publics avec Post), GNATprove rejette 6 appels
+statiques `Arguments.Add_Value_From_Ingress (Environment_Variable (Arg), …)` dans les corps des 6 familles contraintes
+(RM 6.1.1(18.2/5) : appel non dispatchant d'une primitive d'un type abstrait avec Pre'Class non statique, borne A5).
+Appel dispatchant exclu (récursion : les familles redéfinissent la primitive). Options : A procédure publique non
+primitive sur `Environment_Variable'Class` (Pre = borne A5, Post = Post A24), appelée par l'override et les 6 familles ;
+B reprivatiser les overrides + gardes Is_Ok (divergence Terra/Astra sur sa légalité) ; C paquet enfant public ; D rendre
+Environment_Variable concret. Avis aveugles : Terra 1dd9cef6 (diagnostic, liste sans recommandation), Astra 5cbbc92a
+(recommande A) — consensus sur la cause, divergence sur B.
+A27 (humain, 2026-12-07) : **A**. Une seule procédure publique NON primitive (ex. `Store_Environment_Ingress (Arg : in out
+Environment_Variable'Class; …)`), Pre spécifique = borne A5, Post spécifique = Post A24 ; l'override public et les 6 familles
+l'appellent ; comportement inchangé ; gardes toujours retirées. Aucune autre déclaration publique (écart → question). Nom et
+signature exacts choisis avec le codeur, listés au rapport final (diff exact). Codeur neuf après G2-bis ; prove-unit des 6
+familles + cli/docgen doivent analyser ; revue Terra aveugle.
