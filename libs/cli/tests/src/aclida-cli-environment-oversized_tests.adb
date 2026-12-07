@@ -86,6 +86,8 @@ package body Aclida.CLI.Environment.Oversized_Tests is
 
    procedure Set_All is
    begin
+      --  Start from the absent state: a test that failed before its Clear_All leaves no value behind.
+      Clear_All;
       Ada.Environment_Variables.Set (Len5_Name, "abcde");
       Ada.Environment_Variables.Set (Ill_Name, Octets ([16#C3#, 16#28#]));
       Ada.Environment_Variables.Set (E0_Name, Octets ([16#E0#, 16#80#, 16#80#]));

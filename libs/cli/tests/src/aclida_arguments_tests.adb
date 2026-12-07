@@ -14,6 +14,7 @@ with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arguments.Handle;
+with Aclida.CLI.Value_Source;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Types;
@@ -28,6 +29,7 @@ package body Aclida_Arguments_Tests is
 
    use type Ada.Containers.Count_Type;
    use type Args.Argument_Access;
+   use type Aclida.CLI.Value_Source.Value_Source;
 
    ---------------------------------------------------------------------------
    --  Test Case Type
@@ -425,22 +427,33 @@ package body Aclida_Arguments_Tests is
         String_Args.Create_Environment_Variable (Name => To_String_Type ("MODE"));
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Args.Add_Value_From_Ingress (Env.all, To_String_Type ("dev"), "dev", Outcome);
+      --  Text (U+FFFD, EF BF BD) and received octets (FF) differ: the raw value must be the octets.
+      Args.Add_Value_From_Ingress
+        (Env.all,
+         To_String_Type (Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#)),
+         [1 => Character'Val (16#FF#)],
+         Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
-      Assert (Args.Get_Raw_Value (Env) = "dev", "The raw value must be the received octets");
+      Assert
+        (Args.Get_Raw_Value (Env) = [1 => Character'Val (16#FF#)],
+         "The raw value must be the received octets, not the decoded text");
       Assert
         (Natural (Aclida.CLI.Native_Vectors.Length (Args.Get_Raw_Values (Env))) = 1,
          "The environment must hold one raw value");
    end Test_Environment_Received_Raw;
 
-   --  An unset environment variable without declared default has no value, hence an empty raw value
-   --  and no raw values (llr_17_env.4).
+   --  An unset environment variable without declared default is absent (llr_17_env.4: Is_Set False,
+   --  Value_Source Unset), hence an empty raw value and no raw values.
    procedure Test_Environment_Unset_Without_Default_Raw (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.4
       pragma Unreferenced (T);
       Env : constant Args.Argument_Access :=
         String_Args.Create_Environment_Variable (Name => To_String_Type ("MODE"));
    begin
+      Assert (not Args.Is_Set (Env), "An unset environment without default is not set");
+      Assert
+        (Args.Get_Value_Source (Env) = Aclida.CLI.Value_Source.Unset,
+         "An unset environment without default has the Unset source");
       Assert (Args.Get_Raw_Value (Env) = "", "An unset environment without default has an empty raw value");
       Assert
         (Natural (Aclida.CLI.Native_Vectors.Length (Args.Get_Raw_Values (Env))) = 0,

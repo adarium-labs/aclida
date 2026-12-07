@@ -15,6 +15,7 @@ with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Value_Source;
 with Aclida.Errors;
 with String_Types;          use String_Types;
 
@@ -41,6 +42,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    package Duration_Args is new Aclida.CLI.Types.Constrained.Fixed_Point (T => Duration_Seconds);
 
    use type Aclida.CLI.Arguments.Category_Access;
+   use type Aclida.CLI.Value_Source.Value_Source;
 
    --  Test category constant (Category_Access references long-lived storage).
    Payment_Options_Cat : aliased constant Aclida.CLI.Arguments.Category_Description :=
@@ -847,8 +849,8 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 0, "A handle of another kind has no raw values");
    end Test_Raw_Values_Of_Foreign_Handle_Is_Empty;
 
-   --  An unset environment variable takes its declared default, else it has no value; a received value out of
-   --  range is refused and leaves the variable unset (llr_17_env.4).
+   --  llr_17_env.4 clauses 1 and 2: an unset environment variable takes its declared default (Default source,
+   --  set), else it is absent (Unset source, not set). The out-of-range refusal is the ingress check of the type.
    procedure Test_Unset_Environment_Uses_Default_Or_Absence (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.4
       pragma Unreferenced (T);
@@ -861,6 +863,14 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    begin
       Assert (Duration_Args.Value_Count (Absent_Env) = 0, "An unset variable without default has no value");
       Assert (not Duration_Args.Has_Typed_Value (Absent_Env), "An unset variable without default is not typed");
+      Assert (not Aclida.CLI.Arguments.Is_Set (Absent_Env), "An unset variable without default is not set");
+      Assert
+        (Aclida.CLI.Arguments.Get_Value_Source (Absent_Env) = Aclida.CLI.Value_Source.Unset,
+         "An unset variable without default has the Unset source");
+      Assert
+        (Aclida.CLI.Arguments.Get_Value_Source (Default_Env) = Aclida.CLI.Value_Source.Default,
+         "An unset variable with default has the Default source");
+      Assert (Aclida.CLI.Arguments.Is_Set (Default_Env), "An unset variable with default is set");
 
       Assert (Duration_Args.Value_Count (Default_Env) = 1, "An unset variable with default holds the default");
       Assert (Duration_Args.Has_Typed_Value (Default_Env), "An unset variable with default is typed");
