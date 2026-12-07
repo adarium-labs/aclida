@@ -947,3 +947,14 @@
   parent) → correctif par Sonnet (a35ef0b3 si joignable, sinon neuf) ; Opus seulement au 2e refus sur Sonnet. P1 2 NEW prove-diff-cli ; P1 couverture
   arguments 13→14 ; P2 llr_8_parse.yaml:1308 > 120 col. Fond A28 jugé correct (polarité Present → Is_Negated →
   Make_Occurrence, seul chemin ; test discriminant ; 2 API publiques ajoutées = A28) ; O-U3-31 homogène 5 familles.
+- Diagnostic Terra aveugle fd4ba8e7 : 2 NEW = même obligation, command-options.adb:452 (retour Make_Occurrence, prédicat
+  Recorded_Option .ads:520-532 exige Value_Count = 0 pour un flag) ; cause 4f1475ce (branche Make_Negatable_Flag dont la
+  Post .ads:264-273 ne dit que Kind, contrairement à Make_Flag .ads:256-260). 0a2aaea8 sans lien. Couverture :
+  arguments.adb:397 stmt `Store_Environment_Ingress(...)` (corps par défaut de la primitive) non exécuté ; introduit par
+  A27 a401b2c6 (dernier gate couverture antérieur = 63a42533, avant A27) ; atteignable par extension publique
+  d'Environment_Variable sans redéfinition.
+- **O-U3-34** (consensus avec l'inventaire aveugle fd4ba8e7, sans recommandation de sa part) : correction LOCALE seulement
+  (auxiliaire privé de construction à contrat local, ou restructuration du corps) ; renforcer la Post publique de
+  Make_Negatable_Flag = contrat public non décidé → si local impossible, le codeur s'arrête → question A29.
+- **O-U3-35** (consensus fd4ba8e7 ; précédent O-U3-30) : test via dérivée concrète de test d'Environment_Variable sans
+  redéfinition (tests/src), appel de la primitive héritée ; pas de changement d'API (rendre abstraite = public, rejeté).
