@@ -1304,8 +1304,9 @@ description:
       origin: synthesized
       decision: "utf8-u3 C2b (sub-lot E, 2026-12-06): mirror Option_Result.Get_Raw_Value of the execution context, decided by utf8-u3 A1 2026-12-04 option B and A6 (the raw parameter of Record_Occurrence keeps the occurrence exact, not the last one); the fallback to the text is llr_8_parse.60"
   66:
-    text: |-
-      When an option result comes from a flag occurrence, the framework shall give its text value and its raw value the UTF-8 octets of the boolean value of that occurrence, true or false.
+    text: >-
+      When an option result comes from a flag occurrence, the framework shall give its text value and its raw
+      value the UTF-8 octets of the boolean value of that occurrence, true or false.
     parent_req:
       - hlr_2_cli_parsing.11
     verification:
