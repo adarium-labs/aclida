@@ -943,7 +943,7 @@
 - En vol (lecture seule, parallèle) : Terra fd4ba8e7 diagnostic aveugle 2 NEW command-options + arguments 13→14 ;
   Terra 6dd0572f revue aveugle 3b6f68ee..4f1475ce (A28 + O-U3-31 + 10ca5e4f). Codeur a35ef0b3 « closed » → correctif par
   Sonnet neuf (refus G2 = 2 ; prochain refus → Opus).
-- Revue Terra aveugle 6dd0572f (3b6f68ee..4f1475ce) = **DO NOT SHIP** → compteur refus G2/A28 = **3** → correctif par
-  **Opus** neuf (consigne parent : prochain refus → Opus ; ensuite humain). P1 2 NEW prove-diff-cli ; P1 couverture
+- Revue Terra aveugle 6dd0572f (3b6f68ee..4f1475ce) = **DO NOT SHIP** → compteur G2 : **Haiku 2/2, Sonnet 1/2** (correction
+  parent) → correctif par Sonnet (a35ef0b3 si joignable, sinon neuf) ; Opus seulement au 2e refus sur Sonnet. P1 2 NEW prove-diff-cli ; P1 couverture
   arguments 13→14 ; P2 llr_8_parse.yaml:1308 > 120 col. Fond A28 jugé correct (polarité Present → Is_Negated →
   Make_Occurrence, seul chemin ; test discriminant ; 2 API publiques ajoutées = A28) ; O-U3-31 homogène 5 familles.
