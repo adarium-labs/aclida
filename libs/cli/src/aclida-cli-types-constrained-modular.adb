@@ -1541,13 +1541,12 @@ is
 
    --  Whether Arg is an argument, an option or an environment variable of this type: the three kinds Raws_Of serves.
    function Is_Raw_Holder (Arg : Argument_Access) return Boolean
-   is (Arg.all in Modular_Argument'Class or else Arg.all in Modular_Option'Class
+   is (Arg.all in Modular_Argument'Class
+       or else Arg.all in Modular_Option'Class
        or else Arg.all in Modular_Environment_Variable'Class);
 
    --  The raw octets of the typed values of Arg, which is one of the three kinds (Is_Raw_Holder).
-   function Raws_Of (Arg : Argument_Access) return Raw_Strings.Vector
-   with Pre => Is_Raw_Holder (Arg)
-   is
+   function Raws_Of (Arg : Argument_Access) return Raw_Strings.Vector with Pre => Is_Raw_Holder (Arg) is
    begin
       if Arg.all in Modular_Argument'Class then
          return Modular_Argument'Class (Arg.all).Raws;

@@ -256,8 +256,7 @@ is
       Raw     : String;
       Limit   : Form_Text_Limit;
       Parsed  : out T;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       if not Parse_Form (Value, Toggles, Parsed) then
          Outcome :=
@@ -282,8 +281,13 @@ is
    begin
       --  The value's text is the canonical form of the parsed value; its raw copy is that text.
       Parse_And_Store
-        (Aclida.CLI.Arguments.Argument (Arg), Arg.Toggles, Value, To_UTF_8 (Value),
-         Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, Parsed, Outcome);
+        (Aclida.CLI.Arguments.Argument (Arg),
+         Arg.Toggles,
+         Value,
+         To_UTF_8 (Value),
+         Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
+         Parsed,
+         Outcome);
       if Validation_Results.Is_Ok (Outcome) then
          Value_Vectors.Append (Arg.Typed_Values, Parsed);
          Raw_Strings.Append (Arg.Raws, To_UTF_8 (Value));
@@ -300,8 +304,13 @@ is
       Parsed : T;
    begin
       Parse_And_Store
-        (Aclida.CLI.Arguments.Argument (Arg), Arg.Toggles, Value, Raw,
-         Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, Parsed, Outcome);
+        (Aclida.CLI.Arguments.Argument (Arg),
+         Arg.Toggles,
+         Value,
+         Raw,
+         Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
+         Parsed,
+         Outcome);
       if Validation_Results.Is_Ok (Outcome) then
          Value_Vectors.Append (Arg.Typed_Values, Parsed);
          Raw_Strings.Append (Arg.Raws, Raw);
@@ -354,8 +363,13 @@ is
       Parsed : T;
    begin
       Parse_And_Store
-        (Aclida.CLI.Arguments.Argument (Arg), Arg.Toggles, Value, To_UTF_8 (Value),
-         Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, Parsed, Outcome);
+        (Aclida.CLI.Arguments.Argument (Arg),
+         Arg.Toggles,
+         Value,
+         To_UTF_8 (Value),
+         Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
+         Parsed,
+         Outcome);
       if Validation_Results.Is_Ok (Outcome) then
          Value_Vectors.Append (Arg.Typed_Values, Parsed);
          Raw_Strings.Append (Arg.Raws, To_UTF_8 (Value));
@@ -369,8 +383,13 @@ is
       Parsed : T;
    begin
       Parse_And_Store
-        (Aclida.CLI.Arguments.Argument (Arg), Arg.Toggles, Value, Raw,
-         Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, Parsed, Outcome);
+        (Aclida.CLI.Arguments.Argument (Arg),
+         Arg.Toggles,
+         Value,
+         Raw,
+         Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
+         Parsed,
+         Outcome);
       if Validation_Results.Is_Ok (Outcome) then
          Value_Vectors.Append (Arg.Typed_Values, Parsed);
          Raw_Strings.Append (Arg.Raws, Raw);

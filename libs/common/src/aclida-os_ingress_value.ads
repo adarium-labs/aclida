@@ -64,7 +64,7 @@ is
    with
      Global => null,
      Pre    => Length (Item) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
-      Post   => Octets_Before'Result <= Length (Item) and then (if Scalars = 0 then Octets_Before'Result = 0);
+     Post   => Octets_Before'Result <= Length (Item) and then (if Scalars = 0 then Octets_Before'Result = 0);
 
 private
 

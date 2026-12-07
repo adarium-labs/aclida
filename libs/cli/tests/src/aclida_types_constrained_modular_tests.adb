@@ -461,10 +461,10 @@ package body Aclida_Types_Constrained_Modular_Tests is
           AUnit.Format ("Raw value without received octets is the text or the rendered default")));
       AUnit.Test_Cases.Add_Routine
         (T,
-          (Test_Empty_Raw_Is_Not_Absence'Access,
-           AUnit.Format ("An empty received raw value is kept, not replaced by the default text")));
+         (Test_Empty_Raw_Is_Not_Absence'Access,
+          AUnit.Format ("An empty received raw value is kept, not replaced by the default text")));
       AUnit.Test_Cases.Add_Routine
-         (T, (Test_Reset_Clears_Raw_Values'Access, AUnit.Format ("Reset clears the raw values")));
+        (T, (Test_Reset_Clears_Raw_Values'Access, AUnit.Format ("Reset clears the raw values")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Raw_Values_Of_Foreign_Handle_Is_Empty'Access,
@@ -480,8 +480,8 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Register_Tests;
 
    --  The received octets are kept as the raw value of each kind: the command-line argument and option
-    --  (llr_8_parse.58),
-    --  and the environment
+   --  (llr_8_parse.58),
+   --  and the environment
    --  variable (llr_17_env.35).
    procedure Test_Raw_Values_By_Kind (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58 llr_17_env.35
@@ -515,9 +515,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Default_Option : constant Byte_Args.Argument_Access :=
         Byte_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Byte'(255));
    begin
-      Assert
-        (Byte_Args.Get_Raw_Value (Default_Option) = "255",
-         "The raw value of a default must be its rendered text");
+      Assert (Byte_Args.Get_Raw_Value (Default_Option) = "255", "The raw value of a default must be its rendered text");
    end Test_Empty_Received_Octets_Use_Text;
 
    --  A reset removes the values and their raw octets (llr_8_parse.62).
@@ -544,8 +542,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert (Byte_Args.Value_Count (Environment_Value) = 1, "The environment must hold one value before the reset");
       Assert
-        (Byte_Args.Get_Raw_Value (Environment_Value) = "9",
-         "The environment must hold its raw value before the reset");
+        (Byte_Args.Get_Raw_Value (Environment_Value) = "9", "The environment must hold its raw value before the reset");
       Aclida.CLI.Arguments.Reset (Environment_Value.all);
       Assert (Byte_Args.Value_Count (Environment_Value) = 0, "A reset environment variable must hold no value");
       Assert
@@ -565,17 +562,12 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
       Assert (Byte_Args.Get_Value (Option_Arg) = Byte'(7), "The option must store 7");
       Assert
-        (Byte_Args.Get_Raw_Value (Option_Arg) = "",
-         "An empty received raw value must not become the default text");
+        (Byte_Args.Get_Raw_Value (Option_Arg) = "", "An empty received raw value must not become the default text");
       declare
          Raw_Values : constant Aclida.CLI.Native_Vectors.Vector := Byte_Args.Get_Raw_Values (Option_Arg);
       begin
-         Assert
-           (Natural (Aclida.CLI.Native_Vectors.Length (Raw_Values)) = 1,
-            "Get_Raw_Values must hold one raw value");
-         Assert
-           (Aclida.CLI.Native_Vectors.Element (Raw_Values, 1) = "",
-            "Get_Raw_Values must hold an empty raw value");
+         Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raw_Values)) = 1, "Get_Raw_Values must hold one raw value");
+         Assert (Aclida.CLI.Native_Vectors.Element (Raw_Values, 1) = "", "Get_Raw_Values must hold an empty raw value");
       end;
    end Test_Empty_Raw_Is_Not_Absence;
 

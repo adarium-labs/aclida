@@ -1532,7 +1532,7 @@ package Aclida.CLI.Arguments is
       Raw               : String;
       Outcome           : out Aclida.CLI.Types.Validation_Result)
    with
-     Pre =>
+     Pre  =>
        (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
         then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH),
      Post =>

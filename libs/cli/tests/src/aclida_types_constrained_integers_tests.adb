@@ -709,20 +709,19 @@ package body Aclida_Types_Constrained_Integers_Tests is
          (Test_Raw_Value_Of_Default_Is_Rendered_Text'Access,
           AUnit.Format ("Raw value of a default is its rendered text")));
       AUnit.Test_Cases.Add_Routine
-         (T,
-          (Test_Empty_Raw_Is_Not_Absence'Access,
-           AUnit.Format ("An empty received raw value is kept, not replaced by the default text")));
-      AUnit.Test_Cases.Add_Routine
-         (T,
-          (Test_Raw_Values_Of_Each_Kind'Access,
-           AUnit.Format ("Raw values of an argument, an option and an environment variable keep their octets")));
-      AUnit.Test_Cases.Add_Routine
-         (T,
-          (Test_Raw_Values_Of_Foreign_Handle_Is_Empty'Access,
-           AUnit.Format ("Raw values of a handle of another kind are empty")));
+        (T,
+         (Test_Empty_Raw_Is_Not_Absence'Access,
+          AUnit.Format ("An empty received raw value is kept, not replaced by the default text")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Get_Raw_Value_At_Received'Access, AUnit.Format ("Get_Raw_Value_At gives the received octets")));
+         (Test_Raw_Values_Of_Each_Kind'Access,
+          AUnit.Format ("Raw values of an argument, an option and an environment variable keep their octets")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Raw_Values_Of_Foreign_Handle_Is_Empty'Access,
+          AUnit.Format ("Raw values of a handle of another kind are empty")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Get_Raw_Value_At_Received'Access, AUnit.Format ("Get_Raw_Value_At gives the received octets")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Get_Raw_Value_At_Default'Access, AUnit.Format ("Get_Raw_Value_At gives the rendered default")));
       AUnit.Test_Cases.Add_Routine
@@ -743,8 +742,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert (Port_Args.Get_Value (Environment_Arg) = Port_Number'(8080), "The environment must store 8080");
       Assert
-        (Port_Args.Get_Raw_Value (Environment_Arg) = "08080",
-         "The environment raw value must keep the received text");
+        (Port_Args.Get_Raw_Value (Environment_Arg) = "08080", "The environment raw value must keep the received text");
    end Test_Raw_Value_Of_Environment_Keeps_Octets;
 
    --  A default has no received octets: its raw value is the text its default renders (llr_8_parse.60).
@@ -755,8 +753,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
         Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
    begin
       Assert
-        (Port_Args.Get_Raw_Value (Default_Option) = "8080",
-         "The raw value of a default must be its rendered text");
+        (Port_Args.Get_Raw_Value (Default_Option) = "8080", "The raw value of a default must be its rendered text");
    end Test_Raw_Value_Of_Default_Is_Rendered_Text;
 
    --  A stored raw value that is empty is a received value: the default does not replace it (llr_8_parse.58).
@@ -771,17 +768,12 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
       Assert (Port_Args.Get_Value (Option_Arg) = 9000, "the option must store 9000");
       Assert
-        (Port_Args.Get_Raw_Value (Option_Arg) = "",
-         "An empty received raw value must not become the default text");
+        (Port_Args.Get_Raw_Value (Option_Arg) = "", "An empty received raw value must not become the default text");
       declare
          Raw_Values : constant Aclida.CLI.Native_Vectors.Vector := Port_Args.Get_Raw_Values (Option_Arg);
       begin
-         Assert
-           (Natural (Aclida.CLI.Native_Vectors.Length (Raw_Values)) = 1,
-            "Get_Raw_Values must hold one raw value");
-         Assert
-           (Aclida.CLI.Native_Vectors.Element (Raw_Values, 1) = "",
-            "Get_Raw_Values must hold an empty raw value");
+         Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raw_Values)) = 1, "Get_Raw_Values must hold one raw value");
+         Assert (Aclida.CLI.Native_Vectors.Element (Raw_Values, 1) = "", "Get_Raw_Values must hold an empty raw value");
       end;
    end Test_Empty_Raw_Is_Not_Absence;
 

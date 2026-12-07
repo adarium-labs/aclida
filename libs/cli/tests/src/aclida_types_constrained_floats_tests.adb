@@ -500,10 +500,10 @@ package body Aclida_Types_Constrained_Floats_Tests is
           AUnit.Format ("Raw value without received octets is the text or the rendered default")));
       AUnit.Test_Cases.Add_Routine
         (T,
-          (Test_Empty_Raw_Is_Not_Absence'Access,
-           AUnit.Format ("An empty received raw value is kept, not replaced by the default text")));
+         (Test_Empty_Raw_Is_Not_Absence'Access,
+          AUnit.Format ("An empty received raw value is kept, not replaced by the default text")));
       AUnit.Test_Cases.Add_Routine
-         (T, (Test_Reset_Clears_Raw_Values'Access, AUnit.Format ("Reset clears the raw values")));
+        (T, (Test_Reset_Clears_Raw_Values'Access, AUnit.Format ("Reset clears the raw values")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Raw_Values_Of_Foreign_Handle_Is_Empty'Access,
@@ -552,8 +552,8 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option text must be accepted");
       Assert (Pct_Args.Get_Raw_Value (Option_Value) = "33.25", "The option raw value must be the text of the value");
       Assert
-        (Pct_Args.Get_Raw_Value (Default_Option) =
-           As_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value_As_String (Default_Option)),
+        (Pct_Args.Get_Raw_Value (Default_Option)
+         = As_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value_As_String (Default_Option)),
          "The raw value of a default must be its rendered text");
    end Test_Empty_Received_Octets_Use_Text;
 
@@ -571,8 +571,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
       Assert (Pct_Args.Value_Count (Argument_Value) = 1, "The argument must hold one value before the reset");
       Assert
-        (Pct_Args.Get_Raw_Value (Argument_Value) = "12.5",
-         "The argument must hold its raw value before the reset");
+        (Pct_Args.Get_Raw_Value (Argument_Value) = "12.5", "The argument must hold its raw value before the reset");
       Aclida.CLI.Arguments.Reset (Argument_Value.all);
       Assert (Pct_Args.Value_Count (Argument_Value) = 0, "A reset argument must hold no value");
       Assert
@@ -583,8 +582,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert (Prob_Args.Value_Count (Environment_Value) = 1, "The environment must hold one value before the reset");
       Assert
-        (Prob_Args.Get_Raw_Value (Environment_Value) = "0.5",
-         "The environment must hold its raw value before reset");
+        (Prob_Args.Get_Raw_Value (Environment_Value) = "0.5", "The environment must hold its raw value before reset");
       Aclida.CLI.Arguments.Reset (Environment_Value.all);
       Assert (Prob_Args.Value_Count (Environment_Value) = 0, "A reset environment variable must hold no value");
       Assert
@@ -603,18 +601,12 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, To_String_Type ("12.5"), "", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
       Assert (Pct_Args.Get_Value (Option_Arg) = Percentage'(12.5), "The option must store 12.5");
-      Assert
-        (Pct_Args.Get_Raw_Value (Option_Arg) = "",
-         "An empty received raw value must not become the default text");
+      Assert (Pct_Args.Get_Raw_Value (Option_Arg) = "", "An empty received raw value must not become the default text");
       declare
          Raw_Values : constant Aclida.CLI.Native_Vectors.Vector := Pct_Args.Get_Raw_Values (Option_Arg);
       begin
-         Assert
-           (Natural (Aclida.CLI.Native_Vectors.Length (Raw_Values)) = 1,
-            "Get_Raw_Values must hold one raw value");
-         Assert
-           (Aclida.CLI.Native_Vectors.Element (Raw_Values, 1) = "",
-            "Get_Raw_Values must hold an empty raw value");
+         Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raw_Values)) = 1, "Get_Raw_Values must hold one raw value");
+         Assert (Aclida.CLI.Native_Vectors.Element (Raw_Values, 1) = "", "Get_Raw_Values must hold an empty raw value");
       end;
    end Test_Empty_Raw_Is_Not_Absence;
 

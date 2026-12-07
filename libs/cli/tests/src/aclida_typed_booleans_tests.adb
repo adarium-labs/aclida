@@ -685,8 +685,7 @@ package body Aclida_Typed_Booleans_Tests is
       pragma Unreferenced (T);
 
       procedure Check_Env (Token : String; Expected : Boolean; Label : String) is
-         Env     : constant Args.Argument_Access :=
-           Bools.Create_Environment_Variable (Name => To_String_Type ("FLAG"));
+         Env     : constant Args.Argument_Access := Bools.Create_Environment_Variable (Name => To_String_Type ("FLAG"));
          Outcome : Aclida.CLI.Types.Validation_Result;
       begin
          Args.Add_Value_From_Ingress (Env.all, To_String_Type (Token), Token, Outcome);
@@ -710,11 +709,7 @@ package body Aclida_Typed_Booleans_Tests is
       pragma Unreferenced (T);
 
       procedure Check_Env_Rejected
-        (Token   : String;
-         Numeric : Boolean;
-         Yes_No  : Boolean;
-         On_Off  : Boolean;
-         Label   : String)
+        (Token : String; Numeric : Boolean; Yes_No : Boolean; On_Off : Boolean; Label : String)
       is
          Env     : constant Args.Argument_Access :=
            Bools.Create_Environment_Variable
@@ -726,9 +721,7 @@ package body Aclida_Typed_Booleans_Tests is
       begin
          Args.Add_Value_From_Ingress (Env.all, To_String_Type (Token), Token, Outcome);
          Assert (Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome), Label & ": must be a failure");
-         Assert
-           (Aclida.CLI.Native_Vectors.Length (Args.Get_Raw_Values (Env)) = 0,
-            Label & ": no value must be stored");
+         Assert (Aclida.CLI.Native_Vectors.Length (Args.Get_Raw_Values (Env)) = 0, Label & ": no value must be stored");
       end Check_Env_Rejected;
    begin
       Check_Env_Rejected ("maybe", True, True, True, "maybe");

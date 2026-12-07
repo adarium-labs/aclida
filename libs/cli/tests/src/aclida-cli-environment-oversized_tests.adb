@@ -71,9 +71,9 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    function Set_Of (Name : String) return Boolean
    is (Aclida.OS_Ingress_Value.Is_Present (Snap (Name)));
 
-   Bound_Name  : constant String := "ACLIDA_ENV_OVERSIZED_TEST_BOUND";
+   Bound_Name      : constant String := "ACLIDA_ENV_OVERSIZED_TEST_BOUND";
    Standalone_Name : constant String := "ACLIDA_ENV_OVERSIZED_TEST_STANDALONE";
-   Replacement : constant String := Octets ([16#EF#, 16#BF#, 16#BD#]);
+   Replacement     : constant String := Octets ([16#EF#, 16#BF#, 16#BD#]);
 
    Len5_Name   : constant String := "ACLIDA_ENV_OVERSIZED_TEST_LEN5";
    Ill_Name    : constant String := "ACLIDA_ENV_OVERSIZED_TEST_ILL";

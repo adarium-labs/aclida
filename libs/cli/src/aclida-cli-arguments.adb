@@ -352,8 +352,7 @@ package body Aclida.CLI.Arguments is
      (Values  : in out Stored_String_Vectors.Vector;
       Value   : String_Type;
       Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Store_Ingress (Values, Value, Raw, Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, Outcome);
    end Store_Ingress;
@@ -402,8 +401,7 @@ package body Aclida.CLI.Arguments is
      (Argument_Instance : in out Environment_Variable'Class;
       Value             : String_Type;
       Raw               : String;
-      Outcome           : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome           : out Aclida.CLI.Types.Validation_Result) is
    begin
       Store_Ingress (Argument_Instance.Values, Value, Raw, Outcome);
    end Store_Environment_Ingress;

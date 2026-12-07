@@ -85,12 +85,12 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       Register_Routine (T, Test_Modular_Oversized_Rejected'Access, "Modular: oversized value at the ingress limit");
       Register_Routine
         (T,
-          Test_Store_Ingress_Boundary'Access,
-          "Store_Ingress: a text at the limit is kept, one octet above is refused");
+         Test_Store_Ingress_Boundary'Access,
+         "Store_Ingress: a text at the limit is kept, one octet above is refused");
       Register_Routine
         (T,
-          Test_Boolean_Form_Store_Boundary'Access,
-          "Boolean form: a form at the limit is stored, one octet above is refused, the first value kept");
+         Test_Boolean_Form_Store_Boundary'Access,
+         "Boolean form: a form at the limit is stored, one octet above is refused, the first value kept");
       Register_Routine
         (T,
          Test_String_Env_Store_Boundary'Access,
@@ -253,8 +253,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Aclida.CLI.Arguments.Ingress_Access.Accepted ("abcd", 4),
-         "a text of 4 octets is accepted at the limit 4");
+        (Aclida.CLI.Arguments.Ingress_Access.Accepted ("abcd", 4), "a text of 4 octets is accepted at the limit 4");
       Assert
         (not Aclida.CLI.Arguments.Ingress_Access.Accepted ("abcde", 4),
          "a text of 5 octets is refused above the limit 4");
@@ -288,8 +287,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "a form of 4 octets is accepted at the limit 4");
       Bool_Store.Store (Boolean_Form_Argument, To_String_Type ("abcde"), "ABCDE", 4, Outcome);
       Assert
-        (not Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome),
-         "a form of 5 octets is refused above the limit 4");
+        (not Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "a form of 5 octets is refused above the limit 4");
       Assert
         (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome))
          = "argument value exceeds the length limit",
@@ -316,8 +314,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "a text of 4 octets is accepted at the limit 4");
       Str_Store.Store (Env.all, To_String_Type ("abcde"), "abcde", 4, Outcome);
       Assert
-        (not Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome),
-         "a text of 5 octets is refused above the limit 4");
+        (not Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "a text of 5 octets is refused above the limit 4");
       Assert
         (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome))
          = "argument value exceeds the length limit",

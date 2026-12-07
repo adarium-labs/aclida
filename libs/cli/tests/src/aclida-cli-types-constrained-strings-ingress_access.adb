@@ -12,8 +12,7 @@ package body Aclida.CLI.Types.Constrained.Strings.Ingress_Access is
       Value   : String_Type;
       Raw     : String;
       Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Add_Env_Ingress_Bounded (String_Environment_Variable (Arg), Value, Raw, Limit, Outcome);
    end Store;

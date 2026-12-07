@@ -453,8 +453,7 @@ package body Aclida_Arguments_Tests is
    procedure Test_Environment_Unset_Without_Default_Raw (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.4
       pragma Unreferenced (T);
-      Env : constant Args.Argument_Access :=
-        String_Args.Create_Environment_Variable (Name => To_String_Type ("MODE"));
+      Env : constant Args.Argument_Access := String_Args.Create_Environment_Variable (Name => To_String_Type ("MODE"));
    begin
       Assert (not Args.Is_Set (Env), "An unset environment without default is not set");
       Assert

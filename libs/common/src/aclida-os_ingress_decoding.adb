@@ -59,11 +59,7 @@ is
    --  A count of scalars at most the previous offset is below the offset after
    --  one step: the increment of the count cannot overflow.
    procedure Lemma_Count_Below (Count, Previous, Offset : Natural)
-   with
-     Ghost,
-     Global => null,
-     Pre    => Count <= Previous and then Previous < Offset,
-     Post   => Count < Offset;
+   with Ghost, Global => null, Pre => Count <= Previous and then Previous < Offset, Post => Count < Offset;
 
    procedure Lemma_Count_Below (Count, Previous, Offset : Natural) is
       pragma Unreferenced (Count, Previous, Offset);
@@ -88,7 +84,8 @@ is
          pragma Loop_Variant (Increases => Offset);
 
          declare
-            Previous : constant Natural := Offset with Ghost;
+            Previous : constant Natural := Offset
+            with Ghost;
          begin
             Lemma_Scalar_Next (Raw, Offset);
             Advance (Raw, Offset);
@@ -117,7 +114,8 @@ is
          pragma Loop_Variant (Increases => Offset);
 
          declare
-            Previous : constant Natural := Offset with Ghost;
+            Previous : constant Natural := Offset
+            with Ghost;
          begin
             Lemma_Scalar_Next (Raw, Offset);
             Advance (Raw, Offset);

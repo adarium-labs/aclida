@@ -542,7 +542,8 @@ package body Aclida_Root_Command_Branch_Tests is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Refusing_Presence; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Arg : in out Refusing_Presence; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       pragma Unreferenced (Arg, Value);
    begin
       Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("refused by the test derivation"));
@@ -553,9 +554,9 @@ package body Aclida_Root_Command_Branch_Tests is
    procedure Test_Presence_Environment_Refusal_Binds_Nothing (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.14
       pragma Unreferenced (T);
-      Env_Name : constant String := "ACLIDA_P7D_PRESENCE_REFUSED";
-      App      : constant Root.Root_Command_Access := New_Plain_App;
-      Base     : constant Args.Argument_Access :=
+      Env_Name     : constant String := "ACLIDA_P7D_PRESENCE_REFUSED";
+      App          : constant Root.Root_Command_Access := New_Plain_App;
+      Base         : constant Args.Argument_Access :=
         Booleans.Create_Presence_Environment_Variable (Name => +Env_Name, Presence_Means => True);
       Refusing_Ptr : constant Refusing_Access :=
         new Refusing_Presence'(Booleans.Boolean_Presence_Environment_Variable (Base.all) with null record);
