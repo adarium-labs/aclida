@@ -800,7 +800,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    --  A handle of another kind has no raw values of this type: Get_Raw_Values is empty (llr_8_parse.60).
    procedure Test_Raw_Values_Of_Foreign_Handle_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.60
+      --@covers none: a flag is not a value-bearing handle; no LLR states this boundary, it is not a clause
       pragma Unreferenced (T);
       Flag : constant Aclida.CLI.Arguments.Argument_Access :=
         Aclida.CLI.Arguments.To_Argument_Access
