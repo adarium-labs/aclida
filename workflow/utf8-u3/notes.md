@@ -905,3 +905,9 @@
 - **O-U3-32** (**divergence** Astra/codeur sur la faisabilité du corps seul) : 1) nouvel essai CORPS SEUL selon la
   recette Astra (≤ 3 tentatives) ; 2) à défaut, Pre privées 1+2 + corps (paquets privés du lot, appelants de production
   déjà bornés), contrats des wrappers POSIX inchangés, signalé au rapport final. Aucune Assume, aucune baseline.
+- Codeur preuve 21ecc240 : étape 2 d'O-U3-32 (corps seul : 3 essais, Steps_To <= Offset non prouvé). 04ba0e60 : corps
+  (invariant Count <= Offset, Increases => Offset, lemmes ghost Lemma_Scalar_Start/Next/Count_Below) + Pre privées
+  `Raw'Length <= MAX_LENGTH` (os_ingress_decoding Scalar_Count, Octets_Before) + Pre `Length (Item) <= MAX_INPUT_LENGTH`
+  (os_ingress_value, mêmes fonctions) ; wrappers POSIX inchangés. Gate 04ba0e60 vérifié (.rc/.meta) : prove 0,
+  prove-diff common/style/cli/terminal 0, test-cli 0 (3133). Incident : 2 OOM gnat1 (gprbuild -j0, ~2 GiB libres) →
+  précompilation -j2. → revue Terra aveugle.
