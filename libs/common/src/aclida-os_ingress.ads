@@ -98,7 +98,7 @@ is
    function Argument_Scalar_Count (Index : Positive) return Natural
    with
      Global => (Input => Argument_State),
-     Pre    => Index <= Argument_Count,
+     Pre    => Index <= Argument_Count and then Argument_Length (Index) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
      Post   => Argument_Scalar_Count'Result <= Argument_Length (Index);
 
    --  B (Scalars): the raw octets consumed by the first Scalars scalars of the text
@@ -106,7 +106,10 @@ is
    function Argument_Octets_Before (Index : Positive; Scalars : Natural) return Natural
    with
      Global => (Input => Argument_State),
-     Pre    => Index <= Argument_Count and then Scalars <= Argument_Scalar_Count (Index),
+     Pre    =>
+       Index <= Argument_Count
+       and then Argument_Length (Index) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+       and then Scalars <= Argument_Scalar_Count (Index),
      Post   =>
        Argument_Octets_Before'Result <= Argument_Length (Index)
        and then (if Scalars = 0 then Argument_Octets_Before'Result = 0)
