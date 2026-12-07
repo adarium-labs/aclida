@@ -395,8 +395,18 @@ package body Aclida.CLI.Arguments is
       Raw               : String;
       Outcome           : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Store_Ingress (Argument_Instance.Values, Value, Raw, Outcome);
+      Store_Environment_Ingress (Argument_Instance, Value, Raw, Outcome);
    end Add_Value_From_Ingress;
+
+   procedure Store_Environment_Ingress
+     (Argument_Instance : in out Environment_Variable'Class;
+      Value             : String_Type;
+      Raw               : String;
+      Outcome           : out Aclida.CLI.Types.Validation_Result)
+   is
+   begin
+      Store_Ingress (Argument_Instance.Values, Value, Raw, Outcome);
+   end Store_Environment_Ingress;
 
    overriding
    procedure Reset (Argument_Instance : in out Environment_Variable) is

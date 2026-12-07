@@ -1521,6 +1521,24 @@ package Aclida.CLI.Arguments is
        (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
         then Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome));
 
+   --  Stores a value read from the environment with Raw, the raw octets it was read as, for any
+   --  Environment_Variable'Class (decision A27 of the U3 lot). Not primitive: the typed families
+   --  call it statically on their environment variable, where the dispatching
+   --  Add_Value_From_Ingress would fall under the non-static Pre'Class of Abstract_Argument.
+   --  The Pre and the Post are those of the override, which forwards here.
+   procedure Store_Environment_Ingress
+     (Argument_Instance : in out Environment_Variable'Class;
+      Value             : String_Type;
+      Raw               : String;
+      Outcome           : out Aclida.CLI.Types.Validation_Result)
+   with
+     Pre =>
+       (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+        then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH),
+     Post =>
+       (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+        then Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome));
+
 private
 
    --  The octet limit of an ingress text: the seam bound, as the limit parameter of the Store_Ingress overload below.

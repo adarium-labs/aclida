@@ -1190,7 +1190,7 @@ is
         then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Environment_Variable (Arg), Text, Raw, Outcome);
+      Aclida.CLI.Arguments.Store_Environment_Ingress (Arg, Text, Raw, Outcome);
       if Validation_Results.Is_Ok (Outcome) then
          Value_Vectors.Append (Arg.Typed_Values, Parsed);
          Raw_Strings.Append (Arg.Raws, Raw);

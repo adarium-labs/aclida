@@ -763,7 +763,7 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Environment_Variable (Arg), Text, Raw, Outcome);
+      Aclida.CLI.Arguments.Store_Environment_Ingress (Arg, Text, Raw, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed);
       Raw_Strings.Append (Arg.Raws, Raw);
    end Store_Typed;

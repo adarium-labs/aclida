@@ -2730,8 +2730,7 @@ is
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
          return;
       end if;
-      Aclida.CLI.Arguments.Add_Value_From_Ingress
-        (Aclida.CLI.Arguments.Environment_Variable (Arg), Value, Raw, Outcome);
+      Aclida.CLI.Arguments.Store_Environment_Ingress (Arg, Value, Raw, Outcome);
       --  Store typed value (for strings, typed = raw): the substituted text, and the native octets.
       Aclida.CLI.Stored_String_Vectors.Append_Ingress
         (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values),
