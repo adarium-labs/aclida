@@ -871,3 +871,16 @@
   SPARK_Mode Off, ex. integers.adb:25), prove-diff-docgen 0, nondispatching 0 ; prove 1 = FAIL docgen « error during flow
   analysis and proof » avec seulement des `spark_report: error when processing file ./vss-*.spark` (artefacts vss
   périmés ?) → diagnostic en lecture seule.
+- Revue Terra aveugle A27 18bb024e = **SHIPS**, 0 finding (non primitive, contrats exacts, 6 sites, booleans.adb:202 légal).
+  Compteur refus A27 : 0.
+- Diagnostic docgen 4420fea1 : seule erreur gnatprove.out = vss-strings-internals « error during checking of SPARK_Mode » ;
+  artefacts partagés /home/heziode/workspaces/vss_text/.objs/release/static/gnatprove (SPARK 15, 2026-11-09, connu du
+  parent « backlog tooling ») ; lignes spark_report vss = bruit (aussi sur crates ok). Plan parent : trash cache docgen du
+  worktree puis relance ; sinon accord parent/humain pour vss_text. Préexistence sur main non prouvée (gnat16-toolchain :
+  docgen prouvé RC 0).
+- Codeur Sonnet G2-ter eec7a8c3 : aucun changement net (d4b84ee6 test puis revert d4e64714). Constats :
+  (1) context : `--no-color` via Root.Run se lit « true » dans le contexte (Make_Occurrence, command-options.adb:425-446,
+  construit un Flag_Standard Is_Present True, ignore Raw/négation) → DÉFAUT RÉEL de comportement ; branche False de
+  context.adb:107-119 inatteignable tant que non corrigé (divergence avec Terra 2873e073, tranchée par le test rouge).
+  (2) P1 Raws_Of : CONFIRMÉ formellement (aucun contrat), inatteignable à l'exécution (Pre publique Index <= Value_Count,
+  Value_Count = 0 hors genres) ; corps SPARK_Mode Off → ni lemme ni Post privée prouvable. → revue aveugle Astra (2 points).
