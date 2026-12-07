@@ -15,6 +15,7 @@ with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arguments.Handle;
 with Aclida.CLI.Value_Source;
+with Aclida.CLI.Value_State;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Types;
@@ -63,6 +64,7 @@ package body Aclida_Arguments_Tests is
    procedure Test_Environment_Received_Raw (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Environment_Unset_Without_Default_Raw (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Environment_Default_Raw (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raw_Value_Absent_Rule (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    ---------------------------------------------------------------------------
    --  Name and Registration
@@ -116,6 +118,10 @@ package body Aclida_Arguments_Tests is
         (T,
          (Test_Environment_Default_Raw'Access,
           AUnit.Format ("An unset environment variable with default has the rendered default as raw value")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Raw_Value_Absent_Rule'Access,
+          AUnit.Format ("An absent argument gives its default as raw value only when it has one")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -474,6 +480,23 @@ package body Aclida_Arguments_Tests is
         (Natural (Aclida.CLI.Native_Vectors.Length (Args.Get_Raw_Values (Env))) = 1,
          "A declared default must give one raw value");
    end Test_Environment_Default_Raw;
+
+   --  The raw value of an argument without occurrence: its rendered default when it has one, else empty; an argument
+   --  with an occurrence but no stored value has no default raw value (llr_8_parse.60).
+   procedure Test_Raw_Value_Absent_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.60
+      pragma Unreferenced (T);
+      With_Default : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => To_String_Type ("mode"), Default => To_String_Type ("fallback"));
+      Without      : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("name"));
+      Bare         : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => To_String_Type ("tag"), Default => To_String_Type ("fallback"));
+   begin
+      Assert (Args.Get_Raw_Value (With_Default) = "fallback", "absent with a default: the rendered default");
+      Assert (Args.Get_Raw_Value (Without) = "", "absent without a default: the empty raw value");
+      Args.Set_Value_State (Bare.all, Aclida.CLI.Value_State.Bare);
+      Assert (Args.Get_Raw_Value (Bare) = "", "an occurrence without a stored value: the empty raw value");
+   end Test_Raw_Value_Absent_Rule;
 
    ---------------------------------------------------------------------------
    --  Suite Function

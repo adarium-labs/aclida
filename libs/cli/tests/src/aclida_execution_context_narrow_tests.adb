@@ -202,6 +202,22 @@ package body Aclida_Execution_Context_Narrow_Tests is
          "FUNC-ECN-011: Get_Option value SHALL equal the value inserted via Add_Option");
    end Test_Level_Aware_Get_Option_Local_Priority;
 
+   --  A negatable flag that is not given: its value is the declared default, false, as text and as raw octets
+   --  (the flag branches of To_Option_Result).
+   procedure Test_Negatable_Flag_Off_Result is
+      Context  : Ctx.Execution_Context := Make_Context;
+      Test_Opt : constant Opt.Extended_Option :=
+        Opt.Make_Negatable_Flag ('c', To_String_Type ("color"), To_String_Type ("Colors"), Default => False);
+      Result   : Ctx.Option_Result;
+   begin
+      Record_Option (Context, Test_Opt);
+      Result := Ctx.Get_Option (Context, To_String_Type ("color"), Opt.Local_Priority);
+      Assert
+        (Ctx.Get_Value (Result) = To_String_Type ("false"),
+         "a flag that is not given reads as its default false, as text");
+      Assert (Ctx.Get_Raw_Value (Result) = "false", "a flag that is not given has the raw octets false");
+   end Test_Negatable_Flag_Off_Result;
+
    --  @relation(FUNC-ECN-004)
    --  @relation(FUNC-ECN-011)
    procedure Test_Level_Aware_Get_Option_Root_Priority is
@@ -560,6 +576,12 @@ package body Aclida_Execution_Context_Narrow_Tests is
    begin
       Test_Level_Aware_Get_Option_Local_Priority;
    end Wrap_Level_Aware_Get_Option_Local_Priority;
+
+   procedure Wrap_Negatable_Flag_Off_Result (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Test_Negatable_Flag_Off_Result;
+   end Wrap_Negatable_Flag_Off_Result;
 
    procedure Wrap_Level_Aware_Get_Option_Root_Priority (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -993,6 +1015,10 @@ package body Aclida_Execution_Context_Narrow_Tests is
         (T,
          (Wrap_Level_Aware_Get_Option_Local_Priority'Access,
           AUnit.Format ("Get_Option with Local_Priority finds added option (FUNC-ECN-004/011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Wrap_Negatable_Flag_Off_Result'Access,
+          AUnit.Format ("A negatable flag not given reads as false, as text and raw (FUNC-ECN-011)")));
 
       AUnit.Test_Cases.Add_Routine
         (T,

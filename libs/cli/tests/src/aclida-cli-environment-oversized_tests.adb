@@ -72,6 +72,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    is (Aclida.OS_Ingress_Value.Is_Present (Snap (Name)));
 
    Bound_Name  : constant String := "ACLIDA_ENV_OVERSIZED_TEST_BOUND";
+   Standalone_Name : constant String := "ACLIDA_ENV_OVERSIZED_TEST_STANDALONE";
    Replacement : constant String := Octets ([16#EF#, 16#BF#, 16#BD#]);
 
    Len5_Name   : constant String := "ACLIDA_ENV_OVERSIZED_TEST_LEN5";
@@ -126,6 +127,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    procedure Test_Oversized_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Reader_At_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Oversized_Binding_Stops_The_Run (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Oversized_Standalone_Env_Stops_The_Run (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Oversized_With_Help_One_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Oversized_With_Version_One_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -157,6 +159,10 @@ package body Aclida.CLI.Environment.Oversized_Tests is
         (T,
          Test_Oversized_Binding_Stops_The_Run'Access,
          "Oversized bound value: usage rejection, no default, no handler");
+      Register_Routine
+        (T,
+         Test_Oversized_Standalone_Env_Stops_The_Run'Access,
+         "Oversized standalone environment value: usage rejection, one line");
       Register_Routine
         (T,
          Test_Oversized_With_Help_One_Diagnostic'Access,
@@ -417,6 +423,33 @@ package body Aclida.CLI.Environment.Oversized_Tests is
          = "error: argument value exceeds the length limit" & ASCII.LF,
          "the rejection line is written once, exactly");
    end Test_Oversized_Binding_Stops_The_Run;
+
+   --  A standalone environment variable above the limit: the run ends with the usage code and one rejection line.
+   procedure Test_Oversized_Standalone_Env_Stops_The_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.36
+      pragma Unreferenced (T);
+      use type Aclida.CLI.Commands.Root_Command.Exit_Code;
+      package Occ renames Aclida_Occurrence_Test_Support;
+      App      : constant Aclida.CLI.Commands.Root_Command.Root_Command_Access := Occ.New_App;
+      Var      : constant Aclida.CLI.Arguments.Argument_Access :=
+        Occ.String_Args.Create_Environment_Variable (Name => String_Types.To_String_Type (Standalone_Name));
+      Argv     : Aclida.CLI.Native_Vectors.Vector;
+      Out_Sink : aliased Aclida.Terminal.Terminal :=
+        Aclida.Terminal.Open (Aclida.Terminal.Capture, Aclida.Terminal.Never);
+      Err_Sink : aliased Aclida.Terminal.Terminal :=
+        Aclida.Terminal.Open (Aclida.Terminal.Capture, Aclida.Terminal.Never);
+      Code     : Aclida.CLI.Commands.Root_Command.Exit_Code;
+   begin
+      Aclida.CLI.Commands.Root_Command.Add_Environment_Variable (App, Var);
+      Occ.Set_Env (Standalone_Name, "abcdefghi");
+      Code := Aclida.CLI.Commands.Root_Command.Internal.Run_With_Limit (App, Argv, 4, Out_Sink, Err_Sink);
+      Occ.Clear_Env (Standalone_Name);
+      Assert (Code = Aclida.CLI.Commands.Root_Command.Exit_Usage_Error, "the run ends with the usage exit code");
+      Assert
+        (String_Types.To_UTF_8 (Aclida.Terminal.Captured (Err_Sink))
+         = "error: argument value exceeds the length limit" & ASCII.LF,
+         "the rejection line is written once, exactly");
+   end Test_Oversized_Standalone_Env_Stops_The_Run;
 
    --  A help or version request that misses the fast path (a subcommand's -h, a bundled -V) is still
    --  handled, and the usage rejection follows its output: once, with the usage exit code, and no

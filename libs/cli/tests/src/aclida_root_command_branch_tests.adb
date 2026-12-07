@@ -22,6 +22,7 @@ with Aclida.CLI.Validation.Concrete_Effects;
 with Ada.Strings.Fixed;
 
 with Aclida.CLI.Arity;
+with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Validation.Typed_Rules;
@@ -37,6 +38,7 @@ package body Aclida_Root_Command_Branch_Tests is
    package Conds renames Aclida.CLI.Validation.Concrete_Conditions;
    package Effects renames Aclida.CLI.Validation.Concrete_Effects;
    package Rules renames Aclida.CLI.Validation.Typed_Rules;
+   package Booleans renames Aclida.CLI.Types.Constrained.Booleans;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
    package SC renames Aclida.CLI.Shortcuts;
    package Integ renames Aclida_Integration_Support;
@@ -533,6 +535,47 @@ package body Aclida_Root_Command_Branch_Tests is
    ---------------------------------------------------------------------------
    --  llr_15_diagnostics.17: a delimited field of an environment value.
    ---------------------------------------------------------------------------
+   --  A test-only presence entity whose Add_Value_From_String refuses the synthesized "true" / "false": the
+   --  binding of a presence variable reports the refusal and binds nothing (root_command, presence branch).
+   type Refusing_Presence is new Booleans.Boolean_Presence_Environment_Variable with null record;
+   type Refusing_Access is access all Refusing_Presence;
+
+   overriding
+   procedure Add_Value_From_String
+     (Arg : in out Refusing_Presence; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
+      pragma Unreferenced (Arg, Value);
+   begin
+      Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("refused by the test derivation"));
+   end Add_Value_From_String;
+
+   --  llr_17_env.14: a failed binding of a standalone environment variable is reported with the variable name, and
+   --  nothing is bound.
+   procedure Test_Presence_Environment_Refusal_Binds_Nothing (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.14
+      pragma Unreferenced (T);
+      Env_Name : constant String := "ACLIDA_P7D_PRESENCE_REFUSED";
+      App      : constant Root.Root_Command_Access := New_Plain_App;
+      Base     : constant Args.Argument_Access :=
+        Booleans.Create_Presence_Environment_Variable (Name => +Env_Name, Presence_Means => True);
+      Refusing_Ptr : constant Refusing_Access :=
+        new Refusing_Presence'(Booleans.Boolean_Presence_Environment_Variable (Base.all) with null record);
+      Refusing     : constant Args.Argument_Access := Args.Argument_Access (Refusing_Ptr);
+   begin
+      Integ.Clear_Env (Env_Name);
+      Root.Add_Environment_Variable (App, Refusing);
+      Integ.Set_Env (Env_Name, "x");
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Integ.Clear_Env (Env_Name);
+         Assert (Run.Code /= Root.Exit_Success, "a refused presence value fails the run");
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, Env_Name) > 0,
+            "the diagnostic names the environment variable, got: [" & Run.Stderr & "]");
+         Assert (not Args.Is_Set (Refusing), "a refused presence value binds nothing");
+      end;
+   end Test_Presence_Environment_Refusal_Binds_Nothing;
+
    type Port_Value is range 1 .. 65_535;
    package Port_Args is new Aclida.CLI.Types.Constrained.Integers (T => Port_Value);
 
@@ -590,6 +633,10 @@ package body Aclida_Root_Command_Branch_Tests is
       Register_Routine (T, Test_Rule_Names_Environment_Option'Access, "rule names an environment option (DIAG-007)");
       Register_Routine
         (T, Test_Delimited_Environment_Field_Has_No_Span'Access, "delimited environment field has no span (PARSE-015)");
+      Register_Routine
+        (T,
+         Test_Presence_Environment_Refusal_Binds_Nothing'Access,
+         "a presence variable refused by Add_Value_From_String is reported and not bound");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

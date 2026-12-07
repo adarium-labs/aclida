@@ -15,6 +15,7 @@ with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Types.Constrained.Floats.Internal;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Integers.Internal;
+with Aclida.CLI.Types.Constrained.Integers.Ingress_Access;
 with Aclida.CLI.Types.Constrained.Modular;
 with Aclida.CLI.Types.Constrained.Modular.Internal;
 with Aclida.CLI.Arguments.Ingress_Access;
@@ -63,6 +64,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    procedure Test_Store_Ingress_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Boolean_Form_Store_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_String_Env_Store_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Integer_Store_Length_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    use AUnit.Test_Cases.Registration;
 
@@ -93,6 +95,10 @@ package body Aclida_Typed_Ingress_Limit_Tests is
         (T,
          Test_String_Env_Store_Boundary'Access,
          "String environment: a text at the limit is stored, one octet above is refused, the first value kept");
+      Register_Routine
+        (T,
+         Test_Integer_Store_Length_Boundary'Access,
+         "Integer ingress: a text above the injected limit is refused for each kind, the others are stored");
    end Register_Tests;
 
    --  The rejection is the ingress message, and the value is not stored.
@@ -323,6 +329,42 @@ package body Aclida_Typed_Ingress_Limit_Tests is
          Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "abcd", "the first raw value is kept");
       end;
    end Test_String_Env_Store_Boundary;
+
+   package Port_Ingress is new Port_Args.Ingress_Access;
+
+   --  The length refusal of the private Add_Raw of each integer kind: "12345" above the limit 4 is refused and stored
+   --  nowhere, "8080" at the limit is stored.
+   procedure Test_Integer_Store_Length_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.61
+      pragma Unreferenced (T);
+      Arg_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => To_String_Type ("count"));
+      Opt_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("count"));
+      Env_Ref : constant Port_Args.Argument_Access :=
+        Port_Args.Create_Environment_Variable (Name => To_String_Type ("COUNT"));
+      Arg     : constant Port_Args.Integer_Argument_Access := Port_Args.Integer_Argument_Access (Arg_Ref);
+      Opt     : constant Port_Args.Integer_Option_Access := Port_Args.Integer_Option_Access (Opt_Ref);
+      Env     : constant Port_Env_Access := Port_Env_Access (Env_Ref);
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Port_Ingress.Store (Port_Args.Integer_Argument (Arg.all), To_String_Type ("12345"), "12345", 4, Outcome);
+      Assert_Rejected (Outcome, "integer argument");
+      Assert (Port_Args.Value_Count (Arg_Ref) = 0, "integer argument: a refused text is not stored");
+      Port_Ingress.Store (Port_Args.Integer_Argument (Arg.all), To_String_Type ("8080"), "8080", 4, Outcome);
+      Assert_Accepted (Outcome, "integer argument");
+
+      Port_Ingress.Store (Port_Args.Integer_Option (Opt.all), To_String_Type ("12345"), "12345", 4, Outcome);
+      Assert_Rejected (Outcome, "integer option");
+      Assert (Port_Args.Value_Count (Opt_Ref) = 0, "integer option: a refused text is not stored");
+      Port_Ingress.Store (Port_Args.Integer_Option (Opt.all), To_String_Type ("8080"), "8080", 4, Outcome);
+      Assert_Accepted (Outcome, "integer option");
+
+      Port_Ingress.Store
+        (Port_Args.Integer_Environment_Variable (Env.all), To_String_Type ("12345"), "12345", 4, Outcome);
+      Assert_Rejected (Outcome, "integer environment variable");
+      Port_Ingress.Store
+        (Port_Args.Integer_Environment_Variable (Env.all), To_String_Type ("8080"), "8080", 4, Outcome);
+      Assert_Accepted (Outcome, "integer environment variable");
+   end Test_Integer_Store_Length_Boundary;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

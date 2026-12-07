@@ -415,6 +415,9 @@ package body Aclida_Command_Options_Tests is
         (not Opt.Option_Values.Equal (Received_A, Received_B),
          "The same text received as other octets is not an equal stored value");
       Assert (Opt.Option_Values.Equal (Received_A, Same_A), "The same text and the same octets are equal");
+      Assert
+        (not Opt.Option_Values.Equal (Received_A, Opt.Option_Values.Make (To_String_Type ("y"), "a")),
+         "The same octets with another text are not an equal stored value");
    end Test_Stored_Value_Equal_Needs_Same_Raw;
 
    --  The raw value of a stored value is the octets it was received as, not the UTF-8 of its text
