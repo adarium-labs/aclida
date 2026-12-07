@@ -435,9 +435,7 @@ is
    is
       Negated : constant Boolean := Is_Flag_Node and then Is_Negated;
       Result  : Extended_Option :=
-        (if Is_Flag_Node
-         then Make_Flag (Short => Short, Long => Long)
-         else Make_Option (Short => Short, Long => Long));
+        (if Is_Flag_Node then Make_Flag (Short => Short, Long => Long) else Make_Option (Short => Short, Long => Long));
    begin
       if Negated then
          --  The negatable flag of Make_Negatable_Flag, built from Make_Flag so that the empty value vector
