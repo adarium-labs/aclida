@@ -590,8 +590,9 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 0, "A handle of another kind has no raw values");
    end Test_Raw_Values_Of_Foreign_Handle_Is_Empty;
 
-   --  llr_17_env.4 clauses 1 and 2: an unset environment variable takes its declared default (Default source,
-   --  set), else it is absent (Unset source, not set). The out-of-range refusal is the ingress check of the type.
+   --  llr_17_env.4 clause 2: an unset environment variable without declared default is absent (Unset source, not
+   --  set); its declared default is its value (the Default source is recorded at binding, see Root_Command tests).
+   --  The out-of-range refusal is the ingress check of the type.
    procedure Test_Unset_Environment_Uses_Default_Or_Absence (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.4
       pragma Unreferenced (T);
@@ -607,10 +608,6 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Assert
         (Aclida.CLI.Arguments.Get_Value_Source (Absent_Env) = Aclida.CLI.Value_Source.Unset,
          "An unset variable without default has the Unset source");
-      Assert
-        (Aclida.CLI.Arguments.Get_Value_Source (Default_Env) = Aclida.CLI.Value_Source.Default,
-         "An unset variable with default has the Default source");
-      Assert (Aclida.CLI.Arguments.Is_Set (Default_Env), "An unset variable with default is set");
 
       Assert (Byte_Args.Value_Count (Default_Env) = 1, "An unset variable with default holds the default");
       Assert (Byte_Args.Has_Typed_Value (Default_Env), "An unset variable with default is typed");
