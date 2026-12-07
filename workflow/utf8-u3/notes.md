@@ -980,3 +980,14 @@
   PRE_REVIEW_ALLOW) ; COMMITS/TESTS/TRACE/FORMAT PASS. Heartbeat supprimé.
 - Suite : tour — sortir les dossiers *.pre-gr3-20261207 du worktree, relancer pot + dco + pre-review:BASE=main sur le
   nouveau HEAD ; local pre-review BASE=main PRE_REVIEW_ALLOW=MASKING ; puis ci-local-fast VPS.
+- Complément tour (runner 12d0a342, 82058c69) vérifié : pot 0, dco 0, reqs 0, pre-review 2 (seule MASKING, admise A21/A22 ;
+  TREE PASS après déplacement des caches renommés vers ~/cache-pre-gr3-20261207/ sur la tour) ; pre-review local
+  PRE_REVIEW_ALLOW=MASKING 0.
+- Parent : CHANGELOG à compléter dans U3 ; waiver:3.5 → point humain avec diff ; Pre longueur env + Read volatile →
+  section « contrat public à valider ». waiver:3.5 : supprimé en entier par 8d5e0b5f (2026-12-05, motif
+  W-TRACE-WAIVER-REDUNDANT : feuille réalisée par hlr_2_cli_parsing.11 / hlr_6_cli_env_config.6) alors que plan.md:57
+  disait « réduit à U3w » ; signoffs.yaml:17-19 orphelin ; pas de décision humaine → à valider.
+- Codeur Haiku 0dc9215a : CHANGELOG (docs seul) ; pre-review local 0, validate-reqs 0. Revue Terra aveugle d3f97cc3 =
+  **SHIPS** (P3 « returns » → procédure : corrigé par moi, amend) → 5cd25b51. Pas de G r3 complet pour ce commit docs.
+- Brouillon du rapport « prêt à merger » : /tmp/u3-ready-to-merge.md (Sonnet 9f05d119). En vol : runner VPS 546390e1
+  ci-local-fast sur 82058c69.
