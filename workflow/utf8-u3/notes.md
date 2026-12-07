@@ -14,6 +14,12 @@
 - 2026-12-06 — (parent) Tout packet codeur exige, AVANT chaque commit et chaque gate : `awk 'length > 120'` sur les
   fichiers modifiés (sortie vide) et compilation des tests (build côté tests). Un gate complet ne sert jamais à trouver
   une ligne trop longue (3 gates perdus ainsi dans A20-bis).
+- 2026-12-07 — (parent) Le démon Paseo collecte l'exécution d'un agent resté IDLE (« Collected idle agent runtime ») :
+  un agent qui rend la main pendant qu'un gate détaché tourne n'est jamais réveillé, son parent jamais notifié. Tout
+  packet codeur/runner : ne JAMAIS rendre la main pendant un gate ; attendre au premier plan en boucle courte bornée
+  (`for i in $(seq 1 N); do test -f <étape>.rc && break; sleep 300; done`, chaque appel < 10 min, répété jusqu'au .rc),
+  puis rapporter. Orchestrateur : agent sans notification dans le délai attendu → vérifier .rc/git log et relancer par
+  send_agent_prompt (le ressuscite).
 
 ## 2026-12-04 — session 1 (orchestrateur Opus 5.5, rapporte au parent)
 - Exploration déléguée (2 agents lecture seule) → constats dans plan.md.
