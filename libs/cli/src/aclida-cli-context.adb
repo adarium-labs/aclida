@@ -348,6 +348,7 @@ is
       Value            : String_Type;
       Raw              : String;
       Is_Continuation  : Boolean;
+      Is_Negated       : Boolean;
       Added            : out Boolean)
    is
       Entry_Option : constant Opt.Recorded_Option :=
@@ -360,7 +361,8 @@ is
            Value           => Value,
            Raw             => Raw,
            Origin_Id       => Origin_Id,
-           Is_Continuation => Is_Continuation);
+           Is_Continuation => Is_Continuation,
+           Is_Negated      => Is_Negated);
    begin
       Added := Option_Count (Ctx) < Max_Options;
       if Added then

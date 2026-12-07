@@ -82,6 +82,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Value            => (if Opt.Is_Flag (Option) then Empty_String else Opt.Get_Value_At (Option, 1)),
          Raw              => (if Opt.Is_Flag (Option) then "" else Opt.Get_Raw_Value_At (Option, 1)),
          Is_Continuation  => False,
+         Is_Negated       => False,
          Added            => Added);
       Assert (Added, "the recorded occurrence fits the context");
    end Record_Option;
@@ -515,6 +516,60 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Assert (Equivalence_Flag_Seen, "FUNC-ECN-011: the handler SHALL see the same flag state");
    end Test_Migrated_Handler_Reads_The_Same_Values;
 
+   Flag_Probe_Handle : Args.Flag_Access := null;
+   Flag_Probe_Text   : String_Type := Empty_String;
+   Flag_Probe_Raw    : String (1 .. 16) := (others => ' ');
+   Flag_Probe_Last   : Natural := 0;
+   Flag_Probe_State  : Aclida.CLI.Value_State.Value_State := Aclida.CLI.Value_State.Absent;
+   Flag_Probe_Value  : Boolean := False;
+
+   procedure Flag_Probe_Handler (Context : in out Ctx.Execution_Context) is
+      Result : constant Ctx.Option_Result := Ctx.Get_Local_Option (Context, To_String_Type ("x"));
+      Raw    : constant String := Ctx.Get_Raw_Value (Result);
+   begin
+      Flag_Probe_Text := Ctx.Get_Value (Result);
+      Flag_Probe_Last := Raw'Length;
+      Flag_Probe_Raw (1 .. Raw'Length) := Raw;
+      Flag_Probe_State := Ctx.State (Result);
+      Flag_Probe_Value := Args.Get_Flag (Flag_Probe_Handle);
+   end Flag_Probe_Handler;
+
+   --  Run a one-flag application on one argument and leave what its handler read in the Flag_Probe_* variables.
+   procedure Run_Flag_Probe (Argument : String) is
+      App  : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name        => To_String_Type ("app"),
+           Description => To_String_Type ("flag probe"),
+           Handler     => Flag_Probe_Handler'Access);
+      Argv : Aclida.CLI.Native_Vectors.Vector;
+   begin
+      Flag_Probe_Handle :=
+        Args.New_Flag (Long_Name => To_String_Type ("x"), Short_Name => 'x', Description => To_String_Type ("A flag"));
+      Flag_Probe_Text := Empty_String;
+      Flag_Probe_Last := 0;
+      Root.Add_Flag (App, Flag_Probe_Handle);
+      Aclida.CLI.Native_Vectors.Append (Argv, Argument);
+      Assert (Root.Run (App, Argv) = Root.Exit_Success, Argument & " SHALL succeed");
+   end Run_Flag_Probe;
+
+   --  The value read for a flag is the boolean value of its occurrence, as text and as raw octets (A28).
+   procedure Test_Flag_Occurrence_Reads_Its_Boolean_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.66
+      pragma Unreferenced (T);
+   begin
+      Run_Flag_Probe ("--x");
+      Assert (Flag_Probe_Text = To_String_Type ("true"), "--x reads true as text");
+      Assert (Flag_Probe_Raw (1 .. Flag_Probe_Last) = "true", "--x has the raw octets true");
+      Assert (Flag_Probe_State = Aclida.CLI.Value_State.Given, "--x is a given occurrence");
+      Assert (Flag_Probe_Value, "Get_Flag is true for --x");
+
+      Run_Flag_Probe ("--no-x");
+      Assert (Flag_Probe_Text = To_String_Type ("false"), "--no-x reads false as text");
+      Assert (Flag_Probe_Raw (1 .. Flag_Probe_Last) = "false", "--no-x has the raw octets false");
+      Assert (Flag_Probe_State = Aclida.CLI.Value_State.Given, "--no-x is a given occurrence");
+      Assert (not Flag_Probe_Value, "Get_Flag is false for --no-x");
+   end Test_Flag_Occurrence_Reads_Its_Boolean_Value;
+
    ---------------------------------------------------------------------------
    --  AUnit Test Case registration
    ---------------------------------------------------------------------------
@@ -619,6 +674,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Value            => To_String_Type ("old"),
          Raw              => "old",
          Is_Continuation  => False,
+         Is_Negated       => False,
          Added            => Added);
       Assert (Added, "the first occurrence fits the context");
       Ctx.Remove_Option_Entries (Context, Opt.No_Short, To_String_Type ("output"), Origin);
@@ -633,6 +689,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Value            => To_String_Type ("new"),
          Raw              => "new",
          Is_Continuation  => False,
+         Is_Negated       => False,
          Added            => Added);
       Assert (Added, "the second occurrence fits the context");
 
@@ -678,6 +735,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          To_String_Type ("v"),
          "v",
          False,
+         False,
          Added);
       Ctx.Record_Occurrence
         (Context,
@@ -689,6 +747,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          True,
          Empty_String,
          "",
+         False,
          False,
          Added);
       Ctx.Record_Occurrence
@@ -702,6 +761,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Empty_String,
          "",
          False,
+         False,
          Added);
       Ctx.Record_Occurrence
         (Context,
@@ -713,6 +773,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          False,
          Empty_String,
          "",
+         False,
          False,
          Added);
       Assert (Ctx.Option_Count (Context) = 4, "four entries recorded");
@@ -777,6 +838,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          To_String_Type ("a"),
          "a",
          False,
+         False,
          Added);
       Ctx.Record_Occurrence
         (Context,
@@ -788,6 +850,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          True,
          To_String_Type ("b"),
          "b",
+         False,
          False,
          Added);
       Ctx.Record_Occurrence
@@ -801,6 +864,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          To_String_Type ("c"),
          "c",
          False,
+         False,
          Added);
       Ctx.Record_Occurrence
         (Context,
@@ -812,6 +876,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          True,
          To_String_Type ("d"),
          "d",
+         False,
          False,
          Added);
       Assert (Ctx.Option_Count (Context) = 4, "four entries recorded");
@@ -854,6 +919,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
             To_String_Type ("v"),
             "v",
             False,
+            False,
             Added);
          Assert (Added, "the context accepts entries up to its capacity");
       end loop;
@@ -868,6 +934,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          True,
          To_String_Type ("v"),
          "v",
+         False,
          False,
          Added);
       Assert (not Added, "a full context reports the refused entry through Added");
@@ -900,6 +967,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          To_String_Type ("a"),
          "a",
          False,
+         False,
          Added);
       Ctx.Record_Occurrence
         (Context,
@@ -912,6 +980,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          To_String_Type ("b"),
          "b",
          True,
+         False,
          Added);
 
       Assert
@@ -1052,6 +1121,11 @@ package body Aclida_Execution_Context_Narrow_Tests is
         (T,
          (Wrap_Migrated_Handler_Reads_The_Same_Values'Access,
           AUnit.Format ("Migrated handler reads the same values (FUNC-ECN-011)")));
+
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Flag_Occurrence_Reads_Its_Boolean_Value'Access,
+          AUnit.Format ("A flag occurrence reads its boolean value, text and raw (llr_8_parse.66)")));
 
       --  ADR-0043 D2, D13: Last_Wins context, Option_Result states, entry removal, capacity, continuation
       AUnit.Test_Cases.Add_Routine

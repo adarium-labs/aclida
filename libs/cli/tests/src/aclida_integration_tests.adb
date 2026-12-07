@@ -92,6 +92,7 @@ package body Aclida_Integration_Tests is
          Value            => (if Opt.Is_Flag (Option) then Empty_String else Opt.Get_Value_At (Option, 1)),
          Raw              => (if Opt.Is_Flag (Option) then "" else Opt.Get_Raw_Value_At (Option, 1)),
          Is_Continuation  => False,
+         Is_Negated       => False,
          Added            => Added);
       Assert (Added, "the recorded occurrence fits the context");
    end Record_Option;

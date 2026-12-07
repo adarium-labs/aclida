@@ -427,6 +427,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   public API is unchanged; each bound stays a precondition of its `Add_*` operation.
 
 ### Fixed
+- Flag given as `--no-x` (a defect already on `main`, 4f6f6f2c): `Context.Get_Local_Option` read `true`, as text and as raw
+  octets, while `Args.Get_Flag` gave `False`. The context entry now keeps the polarity of the occurrence and reads
+  `false`. `Context.Record_Occurrence` and `Command.Options.Make_Occurrence` take the new parameter `Is_Negated`.
 - Typed values of `Fixed_Point` and `Modular` types (a defect already on `main`): a value supplied only by an
   environment variable had `Value_Count = 0`, so `Get_Value` raised `Constraint_Error` while `Has_Value` was true. The
   environment value is now stored and read like the other typed families.

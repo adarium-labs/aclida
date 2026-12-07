@@ -5546,7 +5546,8 @@ package body Aclida.CLI.Commands.Root_Command is
             Value            : String_Type;
             Raw              : String;
             Is_Continuation  : Boolean;
-            Label            : String_Type)
+            Label            : String_Type;
+            Is_Negated       : Boolean := False)
          is
             Added : Boolean;
          begin
@@ -5561,6 +5562,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Value            => Value,
                Raw              => Raw,
                Is_Continuation  => Is_Continuation,
+               Is_Negated       => Is_Negated,
                Added            => Added);
             if not Added then
                --  The first and only overflow: every binder stops at it.
@@ -5754,7 +5756,8 @@ package body Aclida.CLI.Commands.Root_Command is
                Value            => Empty_String,
                Raw              => (if Present then "true" else "false"),
                Is_Continuation  => False,
-               Label            => Display_Name (Reg_Arg));
+               Label            => Display_Name (Reg_Arg),
+               Is_Negated       => not Present);
          end Bind_Flag;
 
          --  State of a counted occurrence, read from its first node

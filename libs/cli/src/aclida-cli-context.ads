@@ -585,6 +585,7 @@ is
    --  @param Raw             The octets the value token was received as (ADR-0045 section 4); the
    --                         UTF-8 of Value when nothing was received (ignored for a flag)
    --  @param Is_Continuation True when the entry is not the first of its occurrence
+   --  @param Is_Negated      True for a flag occurrence spelled --no-X: its value reads False (ignored for an option)
    --  @param Added           False when the vector is full; the entry is then not recorded
    --  @relation(FUNC-PARSE-005)
    procedure Record_Occurrence
@@ -598,6 +599,7 @@ is
       Value            : String_Type;
       Raw              : String;
       Is_Continuation  : Boolean;
+      Is_Negated       : Boolean;
       Added            : out Boolean)
    with
      Pre  =>

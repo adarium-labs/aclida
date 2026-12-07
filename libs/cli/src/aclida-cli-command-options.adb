@@ -430,12 +430,19 @@ is
       Value           : String_Type;
       Raw             : String;
       Origin_Id       : Command_Id_Extended;
-      Is_Continuation : Boolean) return Recorded_Option
+      Is_Continuation : Boolean;
+      Is_Negated      : Boolean) return Recorded_Option
    is
-      Result : Extended_Option :=
-        (if Is_Flag_Node then Make_Flag (Short => Short, Long => Long) else Make_Option (Short => Short, Long => Long));
+      Negated : constant Boolean := Is_Flag_Node and then Is_Negated;
+      Result  : Extended_Option :=
+        (if Negated
+         then Make_Negatable_Flag (Short => Short, Long => Long)
+         elsif Is_Flag_Node
+         then Make_Flag (Short => Short, Long => Long)
+         else Make_Option (Short => Short, Long => Long));
    begin
       Result.Is_Present := True;
+      Result.Is_Negated := Negated;
       if not Is_Flag_Node and then Has_Value then
          Stored_Value_Vectors.Append (Result.Values, Option_Values.Make (Value, Raw));
       end if;

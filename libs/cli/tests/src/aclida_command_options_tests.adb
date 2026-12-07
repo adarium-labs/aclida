@@ -387,13 +387,21 @@ package body Aclida_Command_Options_Tests is
       declare
          Flag_Entry   : constant Opt.Recorded_Option :=
            Opt.Make_Occurrence
-             ('v', To_String_Type ("verbose"), True, Vs.Given, False, Empty, "", Cmd.No_Command, False);
+             ('v', To_String_Type ("verbose"), True, Vs.Given, False, Empty, "", Cmd.No_Command, False, False);
          Option_Entry : constant Opt.Recorded_Option :=
-           Opt.Make_Occurrence ('o', To_String_Type ("out"), False, Vs.Given, True, Token, "x", Cmd.No_Command, False);
+           Opt.Make_Occurrence
+             ('o', To_String_Type ("out"), False, Vs.Given, True, Token, "x", Cmd.No_Command, False, False);
          Bare_Entry   : constant Opt.Recorded_Option :=
-           Opt.Make_Occurrence ('o', To_String_Type ("out"), False, Vs.Bare, False, Empty, "", Cmd.No_Command, False);
+           Opt.Make_Occurrence
+             ('o', To_String_Type ("out"), False, Vs.Bare, False, Empty, "", Cmd.No_Command, False, False);
       begin
          Assert (Opt.Is_Recorded (Flag_Entry), "A flag entry should be recorded");
+         Assert (Opt.Get_Flag_Value (Flag_Entry), "A flag entry reads true");
+         Assert
+           (not Opt.Get_Flag_Value
+                  (Opt.Make_Occurrence
+                     ('v', To_String_Type ("verbose"), True, Vs.Given, False, Empty, "", Cmd.No_Command, False, True)),
+            "A negated flag entry reads false");
          Assert (Opt.Value_Count (Flag_Entry) = 0, "A flag entry stores no value");
          Assert (Opt.Value_Count (Option_Entry) = 1, "An option entry stores its value");
          Assert (To_Latin_1 (Opt.First_Text (Option_Entry)) = "x", "First_Text should be the value");
@@ -429,7 +437,16 @@ package body Aclida_Command_Options_Tests is
       Received : constant String := Character'Val (16#C3#) & Character'Val (16#28#);
       Recorded : constant Opt.Recorded_Option :=
         Opt.Make_Occurrence
-          ('n', To_String_Type ("name"), False, Vs.Given, True, To_String_Type (Text), Received, Cmd.No_Command, False);
+          ('n',
+           To_String_Type ("name"),
+           False,
+           Vs.Given,
+           True,
+           To_String_Type (Text),
+           Received,
+           Cmd.No_Command,
+           False,
+           False);
    begin
       Assert (Opt.Get_Value_At (Recorded, 1) = To_String_Type (Text), "The text is the replacement of the octets");
       Assert (Opt.Get_Raw_Value_At (Recorded, 1) = Received, "The raw value is the octets received, C3 28");

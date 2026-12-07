@@ -106,6 +106,7 @@ package body Aclida_Conflict_Resolution_Tests is
          Value            => To_String_Type (Value),
          Raw              => Value,
          Is_Continuation  => False,
+         Is_Negated       => False,
          Added            => Added);
       Assert (Added, "the recorded occurrence fits the context");
    end Record_Option;
@@ -301,6 +302,7 @@ package body Aclida_Conflict_Resolution_Tests is
          Value            => To_String_Type (Text),
          Raw              => Received,
          Is_Continuation  => False,
+         Is_Negated       => False,
          Added            => Added);
       Assert (Added, "the recorded occurrence fits the context");
 
@@ -329,6 +331,7 @@ package body Aclida_Conflict_Resolution_Tests is
          Value            => Empty_String,
          Raw              => "",
          Is_Continuation  => False,
+         Is_Negated       => False,
          Added            => Added);
       Assert (Added, "the recorded flag fits the context");
 

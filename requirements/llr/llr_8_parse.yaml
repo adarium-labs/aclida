@@ -1305,7 +1305,7 @@ description:
       decision: "utf8-u3 C2b (sub-lot E, 2026-12-06): mirror Option_Result.Get_Raw_Value of the execution context, decided by utf8-u3 A1 2026-12-04 option B and A6 (the raw parameter of Record_Occurrence keeps the occurrence exact, not the last one); the fallback to the text is llr_8_parse.60"
   66:
     text: |-
-      When an option result has no received octets, because it comes from a flag, the framework shall give its raw value the UTF-8 octets of its text, true.
+      When an option result comes from a flag occurrence, the framework shall give its text value and its raw value the UTF-8 octets of the boolean value of that occurrence, true or false.
     parent_req:
       - hlr_2_cli_parsing.11
     verification:
@@ -1317,7 +1317,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "utf8-u3 C2b (sub-lot E, 2026-12-06): flag case of ADR-0045 § 4 (no received octets; the raw value is the UTF-8 of the text), as llr_8_parse.60 for non-received values"
+      decision: "utf8-u3 C2b (sub-lot E, 2026-12-06): flag case of ADR-0045 § 4 (no received octets; the raw value is the UTF-8 of the text), as llr_8_parse.60 for non-received values. utf8-u3 A28 (human decision, 2026-12-07): the value read is the boolean value of the occurrence, so a flag given as --no-x reads false as text and as raw octets (defect of 4f6f6f2c: the polarity was lost in the context entry, which read true)"
   67:
     text: |-
       When the lexer locates the value token of an argument element, it shall give the token the boundaries of its value within the decoded text of that element, so that the octets between these boundaries decode to the text of the value, including after a short prefix `-=` followed by a lone octet or by a multi-scalar value.

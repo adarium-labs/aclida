@@ -564,7 +564,8 @@ is
    function Classify_Occurrence (Is_Flag_Node, Has_Token : Boolean; Token : String_Type) return Vs.Value_State
    with Post => Consistent_Occurrence (Is_Flag_Node, Classify_Occurrence'Result, Has_Token, Token, False);
 
-   --  The one constructor of recorded entries
+   --  The one constructor of recorded entries.  A negated flag occurrence (--no-X) is a Flag_Negatable entry with
+   --  Is_Negated True, so that its boolean value reads False (A28); Is_Negated is ignored for an option.
    function Make_Occurrence
      (Short           : Character_Type;
       Long            : String_Type;
@@ -574,7 +575,8 @@ is
       Value           : String_Type;
       Raw             : String;
       Origin_Id       : Command_Id_Extended;
-      Is_Continuation : Boolean) return Recorded_Option
+      Is_Continuation : Boolean;
+      Is_Negated      : Boolean) return Recorded_Option
    with
      Pre =>
        (Length (Long) > 0 or else Short /= No_Short)
