@@ -917,3 +917,13 @@
   d4b84ee6+d4e64714, effet net nul, par rebase avant G r3), TESTS (4 Test_Raw_Values_Of_Foreign_Handle_Is_Empty sans
   --@covers), FORMAT (~20 fichiers dont os_ingress_decoding.adb ; make format puis revert hors périmètre). boundaries.md :
   112 lignes > 120 préexistantes (hors périmètre, non touchées).
+- Revue Terra aveugle 8201c9a3 (04ba0e60) = **DO NOT SHIP** (refus tâche « preuve os_ingress » = 1) : P1 wrappers POSIX
+  Argument_Scalar_Count / Argument_Octets_Before n'établissent pas la nouvelle Pre de longueur. → **O-U3-33** (correction
+  attendue par la revue, modèle Argument_Text, paquet privé) : Pre `Argument_Length (Index) <= MAX_INPUT_LENGTH`.
+- A28 (humain) = A ; O-U3-31 approuvé (questions.md).
+- Codeur cff56722 : REBASE `--onto 437b02a6 d4e64714` (paire d4b84ee6+d4e64714 retirée, arbre identique vérifié ;
+  anciens → nouveaux hashes : tous les commits après d4e64714 réécrits, dont 04ba0e60 (relu) et A21/A22). c5d3f781
+  (O-U3-33), 832b0ea6 (4 tests --@covers none), 3b6f68ee (format). Gate 3b6f68ee vérifié : prove 0 (all proved 7
+  crates), prove-diff common/style/cli 0, test-cli 0 (3133), pre-review BASE=main 0 (MASKING = 2 sites admis).
+  Reste : integers_tests.adb:810 cite llr_8_parse.60 à tort (→ lot A28).
+- Suite : Sonnet neuf A28 + O-U3-31 + integers .60 ; revue Terra aveugle (437b02a6..HEAD, range-diff).

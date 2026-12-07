@@ -1012,4 +1012,8 @@ Options : A corriger dans U3 (Is_Negated de Bind_Flag → Mirror → Record_Occu
 15→16 acceptée ; C polarité déduite de Raw (aucune déclaration publique, contrat « Raw ignored for a flag » changé en
 silence). Avis aveugle Astra 850f593d : recommande A ; préexistence confirmée par blame. Codeur Sonnet eec7a8c3 : test
 rouge d4b84ee6 (reproduction).
-A28 : (en attente)
+A28 (humain, 2026-12-07) : **A**. Paramètre `Is_Negated : Boolean` de Bind_Flag → Mirror → Record_Occurrence →
+Make_Occurrence (occurrence niée en Flag_Negatable existant) ; les 2 déclarations publiques gagnent ce seul paramètre (aucune
+autre) ; texte et brut « false » pour `--no-x` ; llr_8_parse.66 réécrite (« la valeur booléenne de cette occurrence »,
+meta.decision A28) ; test Root.Run dans les deux polarités ; CHANGELOG « fix » (défaut préexistant 4f6f6f2c) ; diff exact au
+rapport final. O-U3-31 (Raws_Of) approuvé par l'humain. Sonnet neuf puis revue Terra aveugle.
