@@ -26,6 +26,51 @@ is
       Offset := Offset + Aclida.UTF_8_Steps.Step_Width (Raw, Offset);
    end Advance;
 
+   --  The walk of the scalars, without the octet count of Aclida.UTF_8_Walk: its
+   --  postconditions split on S'Length <= MAX_LENGTH, and the loops need only the
+   --  boundaries and the scalar count. Isolated here, the split stays out of the
+   --  loop VCs.
+
+   procedure Lemma_Scalar_Start (Raw : String)
+   with
+     Ghost,
+     Global => null,
+     Post   => Is_Boundary (Raw, 0) and then Is_Boundary (Raw, Raw'Length) and then Steps_To (Raw, 0) = 0;
+
+   procedure Lemma_Scalar_Start (Raw : String) is
+   begin
+      Lemma_Walk_Start (Raw);
+   end Lemma_Scalar_Start;
+
+   procedure Lemma_Scalar_Next (Raw : String; Offset : Natural)
+   with
+     Ghost,
+     Global => null,
+     Pre    => Offset < Raw'Length and then Is_Boundary (Raw, Offset),
+     Post   =>
+       Is_Boundary (Raw, Offset + Aclida.UTF_8_Steps.Step_Width (Raw, Offset))
+       and then Steps_To (Raw, Offset + Aclida.UTF_8_Steps.Step_Width (Raw, Offset)) = Steps_To (Raw, Offset) + 1;
+
+   procedure Lemma_Scalar_Next (Raw : String; Offset : Natural) is
+   begin
+      Lemma_Walk_Next (Raw, Offset);
+   end Lemma_Scalar_Next;
+
+   --  A count of scalars at most the previous offset is below the offset after
+   --  one step: the increment of the count cannot overflow.
+   procedure Lemma_Count_Below (Count, Previous, Offset : Natural)
+   with
+     Ghost,
+     Global => null,
+     Pre    => Count <= Previous and then Previous < Offset,
+     Post   => Count < Offset;
+
+   procedure Lemma_Count_Below (Count, Previous, Offset : Natural) is
+      pragma Unreferenced (Count, Previous, Offset);
+   begin
+      null;
+   end Lemma_Count_Below;
+
    ------------------
    -- Scalar_Count --
    ------------------
@@ -34,16 +79,22 @@ is
       Offset : Natural := 0;
       Count  : Natural := 0;
    begin
-      Lemma_Walk_Start (Raw);
+      Lemma_Scalar_Start (Raw);
       while Offset < Raw'Length loop
          pragma Loop_Invariant (Offset <= Raw'Length);
          pragma Loop_Invariant (Is_Boundary (Raw, Offset));
          pragma Loop_Invariant (Count = Steps_To (Raw, Offset));
-         pragma Loop_Variant (Decreases => Raw'Length - Offset);
+         pragma Loop_Invariant (Count <= Offset);
+         pragma Loop_Variant (Increases => Offset);
 
-         Lemma_Walk_Next (Raw, Offset);
-         Advance (Raw, Offset);
-         Count := Count + 1;
+         declare
+            Previous : constant Natural := Offset with Ghost;
+         begin
+            Lemma_Scalar_Next (Raw, Offset);
+            Advance (Raw, Offset);
+            Lemma_Count_Below (Count, Previous, Offset);
+            Count := Count + 1;
+         end;
       end loop;
       return Count;
    end Scalar_Count;
@@ -56,17 +107,23 @@ is
       Offset : Natural := 0;
       Count  : Natural := 0;
    begin
-      Lemma_Walk_Start (Raw);
+      Lemma_Scalar_Start (Raw);
       while Count < Scalars and then Offset < Raw'Length loop
          pragma Loop_Invariant (Offset <= Raw'Length);
          pragma Loop_Invariant (Is_Boundary (Raw, Offset));
          pragma Loop_Invariant (Count = Steps_To (Raw, Offset));
          pragma Loop_Invariant (Count <= Scalars);
-         pragma Loop_Variant (Decreases => Raw'Length - Offset);
+         pragma Loop_Invariant (Count <= Offset);
+         pragma Loop_Variant (Increases => Offset);
 
-         Lemma_Walk_Next (Raw, Offset);
-         Advance (Raw, Offset);
-         Count := Count + 1;
+         declare
+            Previous : constant Natural := Offset with Ghost;
+         begin
+            Lemma_Scalar_Next (Raw, Offset);
+            Advance (Raw, Offset);
+            Lemma_Count_Below (Count, Previous, Offset);
+            Count := Count + 1;
+         end;
       end loop;
       return Offset;
    end Octets_Before;

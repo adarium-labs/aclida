@@ -47,7 +47,10 @@ is
 
    --  The number of scalars of the well-formed text of the snapshot.
    function Scalar_Count (Item : Environment_Value) return Natural
-   with Global => null, Post => Scalar_Count'Result <= Length (Item);
+   with
+     Global => null,
+     Pre    => Length (Item) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
+     Post   => Scalar_Count'Result <= Length (Item);
 
    --  The well-formed text of the snapshot (Algorithm R). The caller has bounded the length.
    function Text (Item : Environment_Value) return Aclida.UTF_8.UTF_8_String
@@ -60,7 +63,8 @@ is
    function Octets_Before (Item : Environment_Value; Scalars : Natural) return Natural
    with
      Global => null,
-     Post   => Octets_Before'Result <= Length (Item) and then (if Scalars = 0 then Octets_Before'Result = 0);
+     Pre    => Length (Item) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
+      Post   => Octets_Before'Result <= Length (Item) and then (if Scalars = 0 then Octets_Before'Result = 0);
 
 private
 

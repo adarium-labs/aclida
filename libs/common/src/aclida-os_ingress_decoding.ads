@@ -64,6 +64,7 @@ is
    function Scalar_Count (Raw : String) return Natural
    with
      Global => null,
+     Pre    => Raw'Length <= MAX_LENGTH,
      Post   =>
        Scalar_Count'Result <= Raw'Length
        and then Is_Boundary (Raw, Raw'Length)
@@ -75,6 +76,7 @@ is
    function Octets_Before (Raw : String; Scalars : Natural) return Natural
    with
      Global => null,
+     Pre    => Raw'Length <= MAX_LENGTH,
      Post   =>
        Octets_Before'Result <= Raw'Length
        and then (if Scalars = 0 then Octets_Before'Result = 0)
