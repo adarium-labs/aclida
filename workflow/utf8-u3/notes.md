@@ -972,3 +972,11 @@
   (même arbre). → revue Terra aveugle neuve 3b6f68ee..HEAD (A28 + O-U3-31 + correctif).
 - Revue Terra aveugle 029327bd (3b6f68ee..8f3fb24f) = **SHIPS**, 0 finding. Tâche A28 close (G2 : Haiku 2/2, Sonnet 1/2).
   main = 43c95630 = base → pas de rebase. → G r3 tour (runner Haiku neuf, preuve sans cache) sur 07c43d80+.
+- G r3 tour (runner e42ee919, 86bc7b57, caches de preuve renommés, aucun seed) : 20 .rc vérifiés par moi (ssh) : 18 à 0
+  (prove 0 sans cache 523 s, 7 prove-diff 0, coverage 0, e2e 0, test-cli 0, flow 0, reqs 0, dco 0) ; **pot 1** (.pot non
+  régénéré : seules les références `#:` src:ligne décalées) → régénéré par moi (regen_pot.sh, --check 0, aucun msgid
+  changé) ; **pre-review 2** : TREE = dossier `.proof-cache.pre-gr3-20261207` non ignoré (artefact du renommage) ;
+  MASKING = les 2 sites A22 + tools/coverage_baseline.json (A21) = état admis (le preset ne passe pas
+  PRE_REVIEW_ALLOW) ; COMMITS/TESTS/TRACE/FORMAT PASS. Heartbeat supprimé.
+- Suite : tour — sortir les dossiers *.pre-gr3-20261207 du worktree, relancer pot + dco + pre-review:BASE=main sur le
+  nouveau HEAD ; local pre-review BASE=main PRE_REVIEW_ALLOW=MASKING ; puis ci-local-fast VPS.
