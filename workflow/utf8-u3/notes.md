@@ -911,3 +911,9 @@
   (os_ingress_value, mêmes fonctions) ; wrappers POSIX inchangés. Gate 04ba0e60 vérifié (.rc/.meta) : prove 0,
   prove-diff common/style/cli/terminal 0, test-cli 0 (3133). Incident : 2 OOM gnat1 (gprbuild -j0, ~2 GiB libres) →
   précompilation -j2. → revue Terra aveugle.
+- Codeur 7c4205b4 : A21 48288c4d (diff exact vérifié : booleans 20→22, boolean_forms 10), A22 d0522b6b (boundaries.md
+  B-OS-1 os_state.adb:13, B-OS-2 posix/os_ingress.adb:30). Pre-review BASE=main + MASKING : sites MASKING = exactement
+  les 2. Autres FAIL à corriger avant G r3 : COMMITS (d4e64714 « Revert … » non conventionnel → retirer la paire
+  d4b84ee6+d4e64714, effet net nul, par rebase avant G r3), TESTS (4 Test_Raw_Values_Of_Foreign_Handle_Is_Empty sans
+  --@covers), FORMAT (~20 fichiers dont os_ingress_decoding.adb ; make format puis revert hors périmètre). boundaries.md :
+  112 lignes > 120 préexistantes (hors périmètre, non touchées).
