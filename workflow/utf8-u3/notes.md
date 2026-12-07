@@ -927,3 +927,16 @@
   crates), prove-diff common/style/cli 0, test-cli 0 (3133), pre-review BASE=main 0 (MASKING = 2 sites admis).
   Reste : integers_tests.adb:810 cite llr_8_parse.60 à tort (→ lot A28).
 - Suite : Sonnet neuf A28 + O-U3-31 + integers .60 ; revue Terra aveugle (437b02a6..HEAD, range-diff).
+
+## Session 12 (2026-12-07, orchestrateur Opus 5.5) — reprise après fermeture de la session 11 (~14:30, démon Paseo)
+- État non écrit par la session 11 (transmis par le parent) :
+  - Revue Terra aveugle dc6d9b6e (437b02a6..3b6f68ee, range-diff du rebase, A21, A22, preuve os_ingress + O-U3-33,
+    --@covers, format) = **SHIPS, 0 finding**. Tâche « preuve os_ingress » close (refus = 1).
+  - Codeur Sonnet A28 a35ef0b3 (refus G2 = 2) : 10ca5e4f (integers --@covers), 0a2aaea8 (O-U3-31 Raws_Of évalué une
+    fois), 4f1475ce (A28 flag nié : Is_Negated, llr_8_parse.66, test Root.Run deux polarités, CHANGELOG). Non relu.
+  - Gate local 4f1475ce (vérifié par le parent, ~/.cache/aclida-local-gate/feat-utf8-u3-ingress-raw/) : test-cli 0,
+    prove 0, pre-review 0 ; **prove-diff-cli 1 : 2 NEW** aclida-cli-command-options.adb (« in inlined expression function
+    body at command-options.ads:N » + « predicate check might fail, cannot prove Value_Count (Opt) = 0 »), introduits par
+    A28 ; **coverage 2 : seule régression aclida-cli-arguments.adb 13 → 14** (reste ≤ baseline, A21 appliqué).
+- Prochaines actions : diagnostic Terra aveugle (2 NEW + arguments 14) → correctif Sonnet → revue Terra aveugle A28 +
+  O-U3-31 → G r3 tour (sans cache de preuve) → ci-local-fast VPS → rapport « prêt à merger ».
