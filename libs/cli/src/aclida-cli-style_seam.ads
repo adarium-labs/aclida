@@ -22,21 +22,23 @@
 --  Hyperlink_Capabilities) are called on Aclida.Style directly: their results
 --  are UTF-8 values, which the CLI reads as String_Type unchanged.
 --
---  SPARK status: SPARK_Mode => Off, as the CLI bodies that call it.
+--  SPARK status: SPARK_Mode => On (decision O-U4-11). Capabilities has no
+--  default: Termicap.Capabilities.Get has side effects, and a default is
+--  evaluated at the call site, so each caller passes its snapshot.
 with Aclida.Style;
 with String_Types;
 with Termicap.Capabilities;
 with Umwi;
 
 private package Aclida.CLI.Style_Seam
-  with SPARK_Mode => Off
+  with SPARK_Mode => On
 is
 
    --  Aclida.Style.Render with the text converted by To_Text.
    function Render
      (Style_Value  : Aclida.Style.Style_Type;
       Text         : String_Types.String_Type;
-      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities)
       return String_Types.String_Type;
 
    --  Aclida.Style.Strip_Ansi with the text converted by To_Text.
