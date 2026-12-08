@@ -1191,7 +1191,7 @@ package body Aclida_Help_Facade_Tests is
    --  option row is rendered.  The description octets themselves are written
    --  unchanged by the help renderer; that output path is outside U4-S (U5).
    procedure Test_Help_Malformed_Description_Renders (T : in out Help_Facade_Test) is
-      --@covers llr_12_help.15
+      --@covers none: TAG-GAP, llr_12_help.15 width and alignment are not asserted by this test
       pragma Unreferenced (T);
       Bad_Description : constant String := [Character'Val (16#C3#), '(', 'x'];
       R    : constant Root.Root_Command_Access :=
