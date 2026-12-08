@@ -146,3 +146,11 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   archivé). U4-T CLOS : 4bcc200d..68c4a1b9 ; refus Haiku 2/2 + Sonnet 1/2 (3 au total). Gate complet 4eec76f1 tout 0 ;
   72a3041e (tests seuls) build-dev/test-cli/coverage/reqs 0.
 - Suivant : U4-S, codeur Haiku neuf.
+- U4-S (Haiku 102b718c, gardé) : 0da4271f (commit unique). Gate local 0da4271f : 11 .rc = 0 vérifiés (build-dev,
+  build-style-dev/release, build-release, test-cli, e2e, prove-diff-style/terminal/cli, coverage, reqs) ; style 183/0,
+  terminal 43/0, cli 3137/0. anystrings absent des 4 manifestes. NB prove-diff = comparaison de capture (pas de preuve
+  relancée) → la preuve fraîche est au gate tour.
+- Question codeur : --help avec description C3 28 : plus d'exception, mais octets émis bruts hors seam (pas de
+  U+FFFD) → classement régression/préexistant confié à la revue r1 aveugle (Terra e1d52051, 0e4766fc..0da4271f).
+  Points ouverts signalés par le codeur : Env_Or_Empty → To_Well_Formed Pre longueur non garantie (cf. U4T-101) ;
+  rattachement --@covers llr_12_help.15 partiel. Refus U4-S : 0.
