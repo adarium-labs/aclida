@@ -80,3 +80,7 @@
   P2 : `alr-version` ignoré par setup-alire@v4 (`Unexpected input(s)`) → retiré de windows.yml par
   l'orchestrateur (1 ligne, actionlint 0). Même entrée ×36 dans ci.yml : hors périmètre, signalé au parent.
 - Prochaine action : demande d'accord de push correctif n° 1 (W2 : max 2).
+- T4 (Haiku 790dc727, archivé) : `gmake remote-gate REMOTE_ARGS="heziode@paseo-agents 31bcd864 ci-local-fast"`
+  RC 0, 1641 s (reprise `--resume` après plafond ctx_shell 120 s). Vérifié par l'orchestrateur sur l'hôte :
+  `.rc` = 0, `.meta` head=31bcd864, log « PASS workflow-push 1639s ». Les commits suivants ne touchent que
+  windows.yml et workflow/ : aucun effet sur act/ci.yml.

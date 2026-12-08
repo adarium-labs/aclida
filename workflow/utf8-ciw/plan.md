@@ -42,7 +42,7 @@ Confirmée par la décision humaine W1 = A (2026-12-08) ; la ligne CI-W du plan 
 | T1 | `windows.yml` + harnais (`tools/ci/windows_ingress_harness/`) + résumé « en attente » | codeur Haiku neuf | YAML valide (actionlint si dispo, sinon `python -c yaml`) ; `act -l` liste les jobs de `ci.yml` inchangés ; `git diff main -- .github/workflows/ci.yml tools/ci/ci_plan.sh` vide ; `awk 'length > 120'` vide ; harnais compilé en syntaxe/sémantique (`gcc -c -gnatc` sur les unités sans dépendance Win32 si possible) | oracle-passed (commit `cd7e0227`: actionlint 0, `ci.yml`/`ci_plan.sh`/`run-local.sh`/`Makefile` diff vide, `act -l` identique à main + `windows-ingress`, six unités `-gnatc -gnatwa -gnatwe` RC 0, aucune ligne > 120) |
 | T2 | Revue aveugle | Terra neuf | SHIPS | oracle-passed (r3 328743a9, code 45654dd6) |
 | T3 | Run de reconnaissance Windows | runner Haiku, après **accord du parent pour le push** | run GitHub terminé ; durées par étape, versions, cache relevés ; vert ou correctifs (≤ 2 pushes de plus, chacun avec accord) | todo |
-| T4 | Non-régression Linux | runner Haiku, VPS paseo-agents | `gmake remote-gate REMOTE_ARGS="heziode@paseo-agents ci/windows-job ci-local-fast"` (ou étape équivalente de `tools/gate_steps.txt`) RC 0 | todo |
+| T4 | Non-régression Linux | runner Haiku, VPS paseo-agents | `gmake remote-gate REMOTE_ARGS="heziode@paseo-agents ci/windows-job ci-local-fast"` (ou étape équivalente de `tools/gate_steps.txt`) RC 0 | oracle-passed (31bcd864, RC 0, 1641 s) |
 | T5 | Rapport prêt-à-merger | orchestrateur | RC et statut du run vérifiés soi-même | todo |
 
 ## Signalé au parent / à l'humain
