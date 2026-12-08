@@ -7,13 +7,13 @@
 
 with Aclida.CLI.Help.Renderer;
 
-with Aclida_Test_Terminal;
+with Aclida.UTF_8;
 
 package body Help_Surface_Renderers is
 
    function Facade_Renderer
      (Document : Aclida.CLI.Help.Help_Document; Section : Aclida.CLI.Help.Section_Index)
-      return Aclida_Test_Terminal.Terminal_Buffer
+      return Aclida.Terminal.Terminal_Buffer
    is
       Acc : String_Type := Aclida.CLI.Help.Title_Of (Document, Section);
    begin
@@ -26,7 +26,7 @@ package body Help_Surface_Renderers is
               & To_String_Type (String'(1 => ASCII.LF));
          end loop;
       end loop;
-      return Aclida_Test_Terminal.Plain (Acc);
+      return Aclida.Terminal.Plain (Aclida.UTF_8.UTF_8_String (String_Types.To_UTF_8 (Acc)));
    end Facade_Renderer;
 
 end Help_Surface_Renderers;
