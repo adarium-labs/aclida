@@ -38,3 +38,7 @@ soumise telle quelle. Consensus avec l'orchestrateur sur A.
 A (W1, humain, 2026-12-08, relayé par le parent) : **option A**. Toolchain + harnais `CreateProcessW` autonome ;
 build `libs/common` / `libs/cli` et tests d'ingress affichés « en attente — U3w » ; corriger la ligne CI-W du plan de
 migration dans ce lot, avec la trace de W1.
+
+## W2 — accord de push (humain, 2026-12-08, relayé par le parent)
+Oui : push de `ci/windows-job` à 31bcd864 vers origin (adarium-labs/aclida), aucune PR, aucun tag, rien sur main.
+Chaque push correctif en cas de rouge = nouvelle demande d'accord (max 2).

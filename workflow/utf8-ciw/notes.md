@@ -63,3 +63,14 @@
 - Prochaine action : demande d'accord de push au parent (branche ci/windows-job → origin, nouvelle). Déclenche :
   windows.yml (push `ci/windows-*`) + ci.yml sous-ensemble push (text-io-gates, requirements, build-crates,
   unit-tests, prove-flow). Pas de PR, pas de dispatch.
+- W2 = oui (push 31bcd864). T3 runner Haiku d67c8e11 (archivé) : poussé 31bcd864 → origin/ci/windows-job (vérifié
+  `git ls-remote`). Runs vérifiés par l'orchestrateur (`gh run list`) : CI 48020378046 success ; Windows ingress
+  48020378232 failure. Install Alire ~3 min 10 s, toolchain 2 s, gnatprove install+check ~38 s (OK : FSF 16.1.0,
+  Why3 1.8.2), versions x86_64 / alr 2.1.1 / GNAT 16.1.0 / GPRBUILD 26.0.0. Échec étape « Show … versions » :
+  `alr -n exec -- gnatprove --version | head -1` → `ADA.IO_EXCEPTIONS.DEVICE_ERROR : Invalid argument`.
+  Diagnostic (O-CIW-4) : `head -1` ferme le pipe, Windows n'a pas de SIGPIPE, l'écriture suivante de gnatprove
+  échoue en EINVAL ; `pipefail` propage. Même appel avec `tee` OK à l'étape précédente. Siblings, termicap,
+  harnais : jamais exécutés.
+- T4 runner Haiku 790dc727 en vol (ci-local-fast VPS sur 31bcd864).
+- Prochaine action : T3-fix1 (codeur Haiku neuf) : plus aucun pipe fermé tôt dans windows.yml, puis revue Terra,
+  puis demande d'accord de push correctif n° 1.
