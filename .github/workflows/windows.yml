@@ -1,0 +1,185 @@
+# Aclida CI — Windows ingress job (lot CI-W, decision A-W1 and human decision W1 = option A, 2026-12-08).
+#
+# Role: the first Windows job of the project, on a GitHub-hosted windows-latest x86-64 runner. It checks what can
+# be checked before the Windows code of Aclida exists:
+#   * the toolchain: GNAT 16.1.0 and gprbuild through Alire 2.1.1, gnatprove 16.1.0 installed and its version
+#     checked (no proof runs here: proofs stay on Linux);
+#   * the sibling checkouts at their pins (tools/ci/siblings.txt) and the build of termicap at its pin;
+#   * the standalone UTF-16 transport harness (tools/ci/windows_ingress_harness): this executable launches a child
+#     of itself through CreateProcessW with a UTF-16 command line and environment block, and the code units the
+#     child reports must equal the code units sent (empty argument, quotes, backslashes, non-BMP, lone surrogates,
+#     environment value).
+#
+# Not checked yet: the native build of libs/common and libs/cli, the ingress unit tests, the exact WTF-8 octets
+# through Aclida.OS_Ingress, and the differential test of the argument splitter against Ada.Command_Line. None of
+# them can run before lot U3w adds src/windows (libs/common/aclida_common.gpr). The run summary lists them as
+# "en attente — U3w"; they never fail this job. U3w adds them to this same job.
+#
+# Why a separate file: tools/ci/ci_plan.sh, ci.yml, tools/ci/run-local.sh and the Makefile are unchanged, so no
+# Linux job, trigger or gate changes. Triggers: pull requests to main; pushes to main (no path filter: a shared
+# string, pin or build change can break Windows ingress indirectly); pushes to ci/windows-* (recognition of a
+# branch before it reaches main; workflow_dispatch only sees a workflow that is on the default branch); a weekly
+# schedule (runner image drift); workflow_dispatch.
+#
+# Required check: after U3w merges, the human sets this job as a required status check on main (branch
+# protection). This workflow does not change branch protection.
+#
+# Shell: bash on every step (Git Bash on Windows), so the scripts of tools/ci run unchanged.
+
+name: Windows ingress
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - main
+      - 'ci/windows-*'
+  schedule:
+    # Weekly, Monday 05:00 UTC: detects drift of the hosted Windows image.
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+
+# Minimal by default: checkout and read.
+permissions:
+  contents: read
+
+# A new push supersedes the previous run of the same ref. A scheduled run has its own group and is not cancelled.
+concurrency:
+  group: ${{ github.event_name == 'schedule' && 'windows-nightly' || format('windows-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
+env:
+  # Same Alire version and same toolchain selection as ci.yml (library closure). Alire 2.1.1 ships the index
+  # stable-1.4.0, which carries sparklib 16.1.0 and gnatprove 16.1.0 (see ci.yml, env.ALIRE_VERSION).
+  ALIRE_VERSION: '2.1.1'
+  ALIRE_TOOLCHAIN: 'gnat_native=16.1.0 gprbuild'
+  GNATPROVE_VERSION: '16.1.0'
+  HARNESS_DIR: tools/ci/windows_ingress_harness
+
+jobs:
+  windows-ingress:
+    name: windows-ingress (windows-latest, x86-64)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Record the job start
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+
+      - name: Install Alire
+        uses: alire-project/setup-alire@v4
+        with:
+          version: ${{ env.ALIRE_VERSION }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+
+      - name: Cache Alire releases
+        id: alire-cache
+        uses: actions/cache@v4
+        with:
+          # Alire's cache directory: %LOCALAPPDATA%\alire on Windows (seen from Git Bash as ~/AppData/Local),
+          # and the XDG location used on Linux. A path that does not exist is ignored by actions/cache.
+          path: |
+            ~/AppData/Local/alire
+            ~/.local/share/alire
+          # One string: a double-quoted scalar continued by an escaped line break.
+          key: "alire-${{ runner.os }}-${{ runner.arch }}-gnat16.1.0-alr${{ env.ALIRE_VERSION }}-\
+            ${{ hashFiles('tools/ci/siblings.txt', 'tools/ci/windows_ingress_harness/alire.toml') }}"
+          restore-keys: |
+            alire-${{ runner.os }}-${{ runner.arch }}-gnat16.1.0-alr${{ env.ALIRE_VERSION }}-
+
+      - name: Select the toolchain (GNAT and gprbuild)
+        run: |
+          # Split the selection into one argument per release (gnat_native=16.1.0, gprbuild).
+          read -r -a selection <<< "$ALIRE_TOOLCHAIN"
+          alr -n toolchain --select "${selection[@]}"
+
+      - name: Install and check gnatprove (version only, no proof)
+        id: gnatprove
+        run: |
+          cd "$HARNESS_DIR"
+          alr -n exec -- gnatprove --version | tee gnatprove-version.txt
+          grep -q "$GNATPROVE_VERSION" gnatprove-version.txt || {
+            echo "gnatprove version is not $GNATPROVE_VERSION" >&2
+            exit 1
+          }
+
+      - name: Show the runner, architecture and tool versions
+        id: versions
+        run: |
+          echo "arch: $(uname -m) (RUNNER_ARCH=${RUNNER_ARCH:-unknown})"
+          alr --version | head -1
+          cd "$HARNESS_DIR"
+          alr -n exec -- gnat --version | head -1
+          alr -n exec -- gprbuild --version | head -1
+          alr -n exec -- gnatprove --version | head -1
+          rm -f gnatprove-version.txt
+
+      - name: Materialise the sibling checkouts
+        id: siblings
+        # No SIBLINGS_DIR: the checkouts go next to the checkout (the parent of $GITHUB_WORKSPACE, where the
+        # Alire ../../../<name> path pins resolve). With SIBLINGS_DIR equal to that parent, the script creates no
+        # link, so no ln -sfn runs here.
+        run: tools/ci/checkout-siblings.sh
+
+      - name: Build termicap at its pin
+        id: termicap
+        # The sibling checkout of termicap is ../termicap from the workspace (the path pin of libs/cli/alire.toml).
+        run: |
+          cd ../termicap
+          alr -n build
+
+      - name: Build the transport harness
+        id: harness-build
+        run: |
+          cd "$HARNESS_DIR"
+          alr -n build
+
+      - name: Run the transport harness (CreateProcessW, UTF-16 round trip)
+        id: harness
+        run: |
+          cd "$HARNESS_DIR"
+          alr -n run
+
+      - name: Run summary (always; nothing here can fail the job)
+        if: always()
+        env:
+          OUTCOME_GNATPROVE: ${{ steps.gnatprove.outcome }}
+          OUTCOME_SIBLINGS: ${{ steps.siblings.outcome }}
+          OUTCOME_TERMICAP: ${{ steps.termicap.outcome }}
+          OUTCOME_HARNESS_BUILD: ${{ steps.harness-build.outcome }}
+          OUTCOME_HARNESS: ${{ steps.harness.outcome }}
+          CACHE_HIT: ${{ steps.alire-cache.outputs.cache-hit }}
+        run: |
+          elapsed=$(( $(date +%s) - ${JOB_START:-$(date +%s)} ))
+          {
+            echo "## Windows ingress (windows-latest, x86-64) — CI-W"
+            echo
+            echo "Job elapsed when this step ran: ${elapsed} s. Per-step durations: the step timings of this run."
+            echo
+            echo "| item | value |"
+            echo "|---|---|"
+            echo "| architecture | $(uname -m) (RUNNER_ARCH=${RUNNER_ARCH:-unknown}) |"
+            echo "| Alire | ${ALIRE_VERSION} |"
+            echo "| toolchain selection | ${ALIRE_TOOLCHAIN} |"
+            echo "| gnatprove (pinned) | ${GNATPROVE_VERSION}; step outcome: ${OUTCOME_GNATPROVE:-not run} |"
+            echo "| Alire cache hit | ${CACHE_HIT:-not run} |"
+            echo "| sibling checkouts | ${OUTCOME_SIBLINGS:-not run} |"
+            echo "| termicap build at its pin | ${OUTCOME_TERMICAP:-not run} |"
+            echo "| transport harness build | ${OUTCOME_HARNESS_BUILD:-not run} |"
+            echo "| transport harness run (CreateProcessW) | ${OUTCOME_HARNESS:-not run} |"
+            echo
+            echo "### En attente — U3w (not checked yet, not blocking)"
+            echo
+            echo "- Native build of libs/common and libs/cli on Windows (src/windows does not exist before U3w)."
+            echo "- Ingress unit tests (Aclida.OS_Ingress)."
+            echo "- Exact WTF-8 octets through Aclida.OS_Ingress: D800 → ED A0 80 → D800 via To_UTF_16."
+            echo "- One U+FFFD per lone surrogate on the text side."
+            echo "- Differential test of the argument splitter against Ada.Command_Line."
+            echo
+            echo "U3w adds these checks to this job and removes this list. The required-check setting is human."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,14 @@
+name = "windows_ingress_harness"
+version = "0.1.0-dev"
+description = "UTF-16 transport harness for Windows ingress (CreateProcessW)"
+authors = ["Heziode"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+website = "https://github.com/adarium/aclida"
+tags = ["windows", "utf-16", "test", "ingress"]
+
+# No Aclida crate here: the harness must stay buildable on its own, so the
+# Windows job can test the transport before any product code exists (U3w).
+# gnatprove is listed only so that the workflow can check the pinned 16.1.0
+# binary through Alire, as the libs/* crates do; no proof is run on this crate.
+[[depends-on]]
+gnatprove = "=16.1.0"

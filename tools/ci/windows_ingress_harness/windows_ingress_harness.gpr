@@ -1,0 +1,25 @@
+--  Standalone UTF-16 transport harness for the Windows ingress job (lot CI-W).
+--  Not part of any Aclida crate: it depends on no Aclida library.
+
+project Windows_Ingress_Harness is
+
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj";
+   for Exec_Dir use "bin";
+   for Main use ("windows_ingress_harness.adb");
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022",      --  Ada 2022 standard
+         "-gnatwa",        --  all warnings
+         "-gnatwe",        --  warnings are errors
+         "-gnatyM120",     --  line length limit (120 characters)
+         "-gnatQ");        --  keep going after an error, so all diagnostics appear
+   end Compiler;
+
+   package Binder is
+      for Default_Switches ("Ada") use ("-Es");   --  symbolic traceback
+   end Binder;
+
+end Windows_Ingress_Harness;
