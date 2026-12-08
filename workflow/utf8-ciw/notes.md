@@ -1,0 +1,40 @@
+# CI-W — notes d'orchestration
+
+## Règles permanentes (humain, reprises de workflow/utf8-u3/notes.md + mandat parent)
+
+- Revue AVEUGLE Codex Astra (conception, high) ou Terra (classification) avant tout arbitrage ou question ;
+  mentionner consensus / divergence.
+- Aucune modification de baseline de preuve/couverture ni d'exemption sans accord humain explicite, diff exact.
+- Un agent ne rend JAMAIS la main pendant qu'un job tourne (le démon Paseo ferme les agents inactifs) ; attente
+  au premier plan par appels < 10 min (`tail --pid`, `gh run watch` borné, boucle `test -f` + `timeout`).
+- Un seul agent qui écrit par worktree. Codeur Haiku 5.5 neuf par tâche ; relecteur Terra neuf à l'aveugle ;
+  escalade 2 refus → Sonnet → 2 → Opus → parent. Serena dans chaque prompt.
+- `Ada.Strings.Unbounded` interdit dans libs/cli et libs/common.
+- `awk 'length > 120'` sur les fichiers modifiés avant chaque commit.
+- Jobs lourds locaux sous `flock /tmp/aclida-heavy.lock` (U4 tourne en parallèle dans un autre worktree).
+- **Push vers origin = action externe : accord du parent avant tout push**, avec la liste exacte de ce qui est
+  poussé et déclenché (workflow_dispatch sur la branche de préférence). Ni merge ni push de main.
+- Required check de protection de branche : réglage humain, à signaler seulement.
+- Le job ne doit rien régresser côté ci-local-fast / act Linux.
+- Avant « prêt à merger » : ci-local-fast sur le VPS paseo-agents (runner, premier plan) + run Windows GitHub
+  vert ; vérifier soi-même les RC / statuts.
+- Commits Conventional, `git commit -s`, pas de Co-Authored-By, pas de marqueur breaking.
+- Questions humaines : questions.md + section `QUESTION:`, français, autoportantes, avis aveugle, aucun
+  identifiant nu.
+- Handoff à ~120k tokens. Rapport au parent à chaque jalon, ≤ 400 mots.
+
+## Journal
+
+- 2026-12-08 — session 1 (Opus 5.5). Base main 752ef03f. Exploration déléguée (Haiku 12a86ea2, archivé).
+  Fait bloquant : `libs/common/aclida_common.gpr:7-18` choisit `src/windows` si ALIRE_HOST_OS=windows, absent
+  (U3w) → tout build Windows échoue aujourd'hui. Corps POSIX n'importe que `__gnat_getenv` et `memcpy`.
+  Aucun précédent CI Windows ; `checkout-siblings.sh` fait `ln -sfn` (Git Bash ?).
+- Avis aveugle de conception lancé : Astra high, agent 99606957-754f-4291-ada6-5ced83bf974e (Q1 périmètre
+  avant U3w, Q2 tests CreateProcessW, Q3 intégration, Q4 reconnaissance).
+- Avis Astra reçu (99606957) : option « harnais autonome + termicap, build common/cli reporté à U3w »,
+  `windows.yml` séparé hors ci_plan.sh, SIBLINGS_DIR par défaut, gnatprove installé + version vérifiée,
+  résumé « en attente — U3w » dans `$GITHUB_STEP_SUMMARY`, une reconnaissance à froid groupée. Retenu → O-CIW-1
+  (plan.md). Écart au plan de migration → Q-CIW-1 (questions.md), non bloquante (on continue sur A).
+- O-CIW-2 : reconnaissance par push sur `ci/windows-*` (trigger push de branche) car `gh workflow run` est réservé à
+  l'humain et un workflow absent de main n'est pas dispatchable. Accord du parent requis avant le push.
+- Prochaine action : T1 codeur Haiku neuf (windows.yml + harnais).
