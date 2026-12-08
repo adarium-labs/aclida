@@ -8,7 +8,7 @@
 --  @description
 --  Aclida.Terminal must tell a lost reader (EPIPE: `prog | head -1` closed
 --  the pipe) apart from a real I/O failure (ENOSPC on `prog > out.json`, EIO,
---  EBADF). Standard Ada cannot: String_Types.Text_IO raises Device_Error for
+--  EBADF). Standard Ada cannot: Ada.Text_IO raises Device_Error for
 --  all of them. This child isolates the OS-specific part, so the rest of the
 --  crate stays portable Ada.
 --
@@ -23,10 +23,9 @@
 --  would be portable; the helper also keeps GNAT.* and System.OS_* out of the
 --  Ada sources (llr_39_nfr.1).
 --
---  Encoding: the caller passes bytes it has already encoded (the anystrings
---  facade's To_UTF_8, byte-identical to what String_Types.Text_IO writes on
---  every backend), and the helper writes exactly those bytes, so switching the
---  standard sinks to this path cannot change the output.
+--  Encoding: the caller passes the UTF-8 octets of the text (UTF_8_String), and
+--  the helper writes exactly those octets, so the standard sinks write the text
+--  as it is stored.
 
 with Interfaces.C;
 with System;
@@ -52,9 +51,7 @@ is
    --  stream would keep a buffered stderr line behind a later stdout write,
    --  so both standard streams of all three Text_IO flavours are flushed,
    --  each one on its own: a failure on one never skips or marks another:
-   --  Ada.Text_IO, Ada.Wide_Text_IO and Ada.Wide_Wide_Text_IO (anystrings'
-   --  String_Types.Text_IO has no buffers of its own -- it forwards to
-   --  Ada.Text_IO, which this flushes).
+   --  Ada.Text_IO, Ada.Wide_Text_IO and Ada.Wide_Wide_Text_IO.
    --
    --  A flush of a stream whose reader has gone raises Device_Error. That is
    --  not an error of the program either, so it is swallowed here; the

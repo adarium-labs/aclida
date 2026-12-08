@@ -5,7 +5,7 @@
 --  Body implementation per ADR-0019 ("Terminal Output Abstraction with
 --  Deferred-Style Buffer"). The standard streams are written by
 --  Aclida.Terminal.Platform (a C helper), the Capture sink to memory; this
---  body never uses Ada.Text_IO nor String_Types.Text_IO, so no output sits in
+--  body never uses Ada.Text_IO nor any other text-IO facade, so no output sits in
 --  an Ada buffer where a failed write could not report itself. ANSI escape
 --  bytes are produced via Aclida.Style.Prefix_For / Suffix_For and reach the
 --  sink as ordinary content; they never enter a user-composed
