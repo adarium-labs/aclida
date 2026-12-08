@@ -137,3 +137,8 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   prove-diff-cli, coverage, reqs). Rendu --help réel d'une description mal formée → Encoding_Error dans
   Style.Visible_Width (amont du seam) → à traiter/vérifier en U4-S (Visible_Width sans To_UTF_8) ; sinon U5.
 - En vol : revue r3 Terra 4fea2c4d (aveugle, 01d1e067..4eec76f1). Refus U4-T : 2 (Haiku) + 0/2 (Sonnet).
+- Revue r3 U4-T (Terra 4fea2c4d, archivé) : DO NOT SHIP — U4T-201 P1 Repeat_Plain de la façade test sans Pre ;
+  U4T-202 P2 To_Text façade sans 3e cas. Refus Sonnet 1/2. Corrigé 72a3041e (Sonnet 3b62411e) : Repeat_Plain mort
+  retiré ; paquet de test Aclida.CLI.Terminal_Text_Test_Seam (libs/cli/tests) délègue au seam. Gate 72a3041e :
+  build-dev, test-cli (OOM parasite 1er passage, relance 0), coverage, reqs .rc = 0 vérifiés.
+- En vol : revue r4 Terra 021f8aaa (aveugle, 01d1e067..72a3041e).
