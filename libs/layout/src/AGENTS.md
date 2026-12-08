@@ -9,7 +9,8 @@ Layout composition primitives for the terminal stack (`libs/layout`).
 
 ## CONVENTIONS
 - Public subprograms carry doc comments per CODING_STYLE.md.
-- Use `String_Type` from `anystrings`; never plain `String` in public APIs.
+- Text is `Aclida.UTF_8.UTF_8_String` from `aclida_common` (ADR-0045), stored via
+  the private `Aclida.UTF_8_Storage`; never plain `String` in public APIs.
 - Return `Aclida.Results` values instead of raising for expected failures.
 - Mark SPARK units with `with SPARK_Mode`; the crate builds with `-gnatwe`.
 
