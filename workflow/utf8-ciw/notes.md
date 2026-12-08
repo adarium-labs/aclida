@@ -58,3 +58,8 @@
   compteur refus T1 = 1.
 - T2 r3 revue aveugle Terra neuve (preuve mécanique exigée pour toute affirmation de compilation) :
   agent 328743a9-3d59-4118-b430-ba78317a43f6.
+- T2 r3 (Terra 328743a9, archivé) : **SHIPS**, aucun finding ; actionlint 0, diff protégé vide, -gnatc 0 sur 5
+  corps. T2 oracle-passed (code 45654dd6). Compteur refus T1 final = 1.
+- Prochaine action : demande d'accord de push au parent (branche ci/windows-job → origin, nouvelle). Déclenche :
+  windows.yml (push `ci/windows-*`) + ci.yml sous-ensemble push (text-io-gates, requirements, build-crates,
+  unit-tests, prove-flow). Pas de PR, pas de dispatch.
