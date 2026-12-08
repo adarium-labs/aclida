@@ -40,3 +40,9 @@
 - Prochaine action : T1 codeur Haiku neuf (windows.yml + harnais).
 - W1 = A (humain, 2026-12-08) : consignée dans questions.md. La correction de la ligne CI-W de
   `workflow/utf8-string-type/migration-plan.md` (+ trace W1) entre dans T1.
+- T1 rendu (Haiku 0d177f3c, archivé) : cd7e0227 (ci: windows.yml + harnais) + bb00883b (docs: CI-W/U3w/W1).
+  Vérifié : tree propre, DCO sur 4 commits, diff vide sur ci.yml/ci_plan.sh/run-local.sh/Makefile. Gate rapporté :
+  actionlint 0, act -l inchangé + windows-ingress, -gnatc 0 ×6, lignes ≤ 120. Points T3 : CreateProcessW réel,
+  layouts x64, cache ~/AppData/Local/alire, syntaxe alr Windows, termicap obligatoire, harnais non lié ;
+  commentaire ci.yml l.34-36 (pin termicap « non publié ») périmé, hors périmètre.
+- T2 revue aveugle Terra lancée : agent 4c4b59d0-2326-4fca-955c-36a09b5ccf2e. Refus T1 : 0.
