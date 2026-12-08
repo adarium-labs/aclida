@@ -81,3 +81,18 @@ B2 (Q-U4-2) = A : `type Hyperlink_Result is private` ; `Is_Ok` ; `Get_Value retu
 B3 (Q-U4-3) = A : `Repeat_Plain (C : UTF_8_String; N : Natural)` avec Pre « exactement un scalaire » ;
 `Render_To_String_Type` renommé `Render_To_Text`.
 Signatures exactes à donner au rapport final (diffs). O-U4-1..4 approuvées.
+
+### Q-U4-4 (2026-12-08) — accesseurs publics de Wrap_Options
+Contexte : projet Aclida (framework CLI Ada/SPARK, pré-version), lot U4 (pile terminal sans anystrings). B1 a décidé :
+`Wrap_Options` privé, `Make_Wrap_Options` (tous les défauts actuels) et `Default_Wrap_Options`. Un record privé ne se
+lit plus par `Options.Width` : le codeur a ajouté 8 accesseurs publics nommés comme les anciens composants
+(`Width`, `Initial_Indent`, `Subsequent_Indent`, `Tab_Width`, `Break_On_Hyphens`, `Preserve_Ansi`, `Ambiguous_Wide`,
+`Long_Word_Policy`), non couverts par B1. Classification aveugle (Terra a88201ce) : `Width` est NÉCESSAIRE (Pre de
+`Wrap`/`Fill`, aclida-reflow.ads:212, :248) ; les 7 autres ne servent qu'aux tests de valeurs par défaut
+(aclida_reflow_options_tests.adb:196-274, exigences llr_31_reflow_options.1-.5) ; la plupart des exigences sont
+vérifiables par le comportement de `Wrap` (sortie), pas toutes exactement (.3 = type de l'indentation, .1 = énumération).
+ A (recommandée) : garder les 8 accesseurs (lecture seule, symétriques du constructeur, pratique courante pour un
+   type d'options privé ; tests et exigences inchangés). Coût nul (déjà fait, gate vert). Réversible.
+ B : garder seulement `Width` ; réécrire 7 tests par le comportement de `Wrap` et ajuster le texte de vérification
+   de llr_31_reflow_options.1/.3. Coût ~½ j codeur + revue. Réversible.
+ Sans réponse : rien n'est bloqué ; terminal et style avancent ; la réponse s'applique avant la clôture.
