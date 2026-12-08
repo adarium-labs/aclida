@@ -60,3 +60,8 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   (réponse Q-U4-1, A ou B : texte typé UTF-8). Le Pre temporaire proposé par le relecteur serait un changement de
   contrat public non décidé → non appliqué. U4-R bloqué sur Q-U4-1 ; après réponse : codeur ca99dc00 (dernier pas
   Wrap_Options + U4R-001), puis revue r2 Terra neuve.
+- B1/B2/B3 = A (humain, 2026-12-08, via parent) consignées 8c2d2517 ; O-U4-1..4 approuvées. Signatures exactes au
+  rapport final (diffs).
+- U4-R dernier pas (Wrap_Options privé + Make_Wrap_Options, retrait anystrings, U4R-001) relancé : Haiku ca99dc00.
+  Ensuite : revue r2 Terra neuve (U4-L+R), puis U4-T (codeur Haiku neuf : terminal + B1/B3 + O-U4-1 adaptateur cli +
+  O-U4-2 offsets scalaires), puis U4-S (B2).
