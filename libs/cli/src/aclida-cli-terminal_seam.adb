@@ -29,11 +29,9 @@ is
       return Aclida.Terminal.Styled (Style, To_Text (Item));
    end Styled;
 
-   --  Side-effect call as an extended-return object initialisation (SPARK
-   --  allows it there, not in a plain return expression).
    function Open (Kind : Sink_Kind; Color : Color_Mode := Auto) return Terminal is
    begin
-      return Handle : Terminal := Aclida.Terminal.Open (Kind, Color);
+      return Aclida.Terminal.Open (Kind, Color);
    end Open;
 
    function Render_To_String_Type
