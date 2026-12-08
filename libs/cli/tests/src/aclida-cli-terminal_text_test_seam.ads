@@ -18,7 +18,7 @@ with Aclida.UTF_8;
 with String_Types;
 
 package Aclida.CLI.Terminal_Text_Test_Seam
-  with SPARK_Mode => Off
+  with SPARK_Mode => On
 is
 
    --  Aclida.CLI.Terminal_Seam.To_Text.
