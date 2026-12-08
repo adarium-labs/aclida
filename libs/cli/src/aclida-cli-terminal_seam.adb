@@ -29,10 +29,9 @@ is
       return Aclida.Terminal.Styled (Style, To_Text (Item));
    end Styled;
 
-   function Open (Kind : Sink_Kind; Color : Color_Mode := Auto) return Terminal is
-   begin
-      return Aclida.Terminal.Open (Kind, Color);
-   end Open;
+   --  Renaming as body: the Side_Effects of the specification is kept, and
+   --  SPARK callers keep the side-effect call in an object declaration.
+   function Open (Kind : Sink_Kind; Color : Color_Mode := Auto) return Terminal renames Aclida.Terminal.Open;
 
    function Render_To_String_Type
      (B          : Terminal_Buffer;
