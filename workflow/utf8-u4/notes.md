@@ -168,3 +168,10 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   (test --help C3 28). Refus Haiku 2/2 → escalade Sonnet neuf ; Haiku 102b718c archivé.
 - U4S-101 = choix de contrat public possiblement transverse → avis aveugle Astra high fd9fbc2a en vol ; Sonnet traite
   d'abord U4S-102/103.
+- Avis Astra fd9fbc2a (archivé) sur U4S-101 → O-U4-10 (consensus) : rebase à 1 (régression U4, tranches à indices
+  élevés) dans U4 ; plafond de capacité préexistant → Q-U4-5 → B5 = A (lot transverse après U4, obligation ouverte
+  au rapport final).
+- U4-S corrections r2 (Sonnet 811b7b85, gardé) : 0bee852a, 01d9ea18 (rattachements → TAG-GAP), 60f0fdb1 (style
+  Rebased), 924cb128 (tests terminal), 092b9721 (reflow). 3/3 CONFIRMED ; tests rouges avant fix (style, reflow).
+  Gate élargi 092b9721 : 12 .rc = 0 vérifiés ; style 197/0, terminal 47/0, reflow 97/0.
+- En vol : revue r3 Terra (aveugle, 0e4766fc..092b9721). Refus U4-S : Haiku 2/2 + Sonnet 0/2.

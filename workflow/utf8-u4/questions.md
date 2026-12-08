@@ -101,3 +101,12 @@ vérifiables par le comportement de `Wrap` (sortie), pas toutes exactement (.3 =
 B4 (Q-U4-4) = A : garder les 8 accesseurs publics en lecture seule de `Wrap_Options` (`Width`, `Initial_Indent`,
 `Subsequent_Indent`, `Tab_Width`, `Break_On_Hyphens`, `Preserve_Ansi`, `Ambiguous_Wide`, `Long_Word_Policy`) ;
 à lister au rapport final.
+
+### Q-U4-5 (2026-12-08) — plafond de capacité des concaténations (Style.Hyperlink/Render, Terminal.Concat/Indent,
+Reflow.Wrap/Fill au-delà de Natural'Last) ; préexistant sur main (Unbounded d'anystrings). Options : A lot transverse
+après U4 (Pre de longueur en octets par opération, LLR alignées dont llr_27_style_hyperlink) ; B dans U4 ; C stratégie
+totale (Result / flux). Avis aveugle Astra fd9fbc2a : A.
+## Réponse humaine 2026-12-08 (relayée par le parent)
+B5 (Q-U4-5) = A : lot transverse APRÈS U4 (préconditions de longueur en octets par opération, alignement des LLR dont
+llr_27_style_hyperlink, propagation aux appelants, tests de seuil sans grosse allocation). Rien dans U4 ; le rapport
+final le signale comme obligation ouverte et décrit le lot. Le rebase à 1 (O-U4-10) reste dans U4.
