@@ -47,3 +47,8 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
 - En vol : codeur U4-R Haiku ca99dc00 (reflow sauf forme Wrap_Options). Refus revue U4-R : 0.
 - Prochaine action : à son retour, vérifier .rc/git log, puis relecteur Terra neuf à l'aveugle (diff b92a6a86..HEAD
   limité à libs/layout + libs/reflow). Attendre réponses Q-U4-1..3 pour U4-T/U4-S.
+- U4-R (Haiku ca99dc00, gardé pour corrections) : 612a1960, e7ee0e3a, b95f4a54, 187f5bb9 (doc). Vérifié : arbre propre,
+  local-gate e2e / prove-diff-reflow / coverage (« none grown ») / reqs RC 0 sur b95f4a54. Écarts acceptés : helpers
+  test + demo en String_Type pour les 2 indents (attente Q-U4-1) ; pins functional/radix_literals ; pas d'étape test
+  reflow dans gate_steps (tests passés via coverage, 91/0).
+- Revue r1 U4-L+R : Terra 5b612296, aveugle, diff b92a6a86..187f5bb9 (libs/layout, libs/reflow). Refus : 0.
