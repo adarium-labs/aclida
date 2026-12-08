@@ -54,7 +54,7 @@ package body Aclida_Style_Environment_Key_Tests is
    end Register_Tests;
 
    procedure Test_Well_Formed_Within_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_30_style_adaptive.4
+      --@covers none: TAG-GAP, no LLR states the environment key limit and U+FFFD substitution
       pragma Unreferenced (T);
       Accented : constant Aclida.UTF_8.UTF_8_String := [Character'Val (16#C3#), Character'Val (16#A9#)];
    begin
@@ -64,7 +64,7 @@ package body Aclida_Style_Environment_Key_Tests is
    end Test_Well_Formed_Within_Limit;
 
    procedure Test_Ill_Formed_Within_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_30_style_adaptive.4
+      --@covers none: TAG-GAP, no LLR states the environment key limit and U+FFFD substitution
       pragma Unreferenced (T);
       Bad : constant String := [Character'Val (16#C3#), '('];
    begin
@@ -72,7 +72,7 @@ package body Aclida_Style_Environment_Key_Tests is
    end Test_Ill_Formed_Within_Limit;
 
    procedure Test_Length_Equal_To_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_30_style_adaptive.4
+      --@covers none: TAG-GAP, no LLR states the environment key limit and U+FFFD substitution
       pragma Unreferenced (T);
       Bad : constant String := [Character'Val (16#C3#), '(', 'x', 'y'];
    begin
@@ -81,7 +81,7 @@ package body Aclida_Style_Environment_Key_Tests is
    end Test_Length_Equal_To_Limit;
 
    procedure Test_Above_Limit_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_30_style_adaptive.4
+      --@covers none: TAG-GAP, no LLR states the environment key limit and U+FFFD substitution
       pragma Unreferenced (T);
       Bad : constant String := [Character'Val (16#C3#), '(', 'x', 'y', 'z'];
    begin
