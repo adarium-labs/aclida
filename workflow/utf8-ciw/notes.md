@@ -46,3 +46,8 @@
   layouts x64, cache ~/AppData/Local/alire, syntaxe alr Windows, termicap obligatoire, harnais non lié ;
   commentaire ci.yml l.34-36 (pin termicap « non publié ») périmé, hors périmètre.
 - T2 revue aveugle Terra lancée : agent 4c4b59d0-2326-4fca-955c-36a09b5ccf2e. Refus T1 : 0.
+- T2 r1 (Terra 4c4b59d0, archivé) : DO NOT SHIP, 2 P1 (bloc d'environnement non trié harness_launch.adb:65 ;
+  STARTF_USESTDHANDLES avec stdin NULL :112). Compteur refus T1 = 1.
+- T1-fix1 (Haiku c4f513e0, archivé) : 45654dd6, F1/F2 CONFIRMED et corrigés (ordre ACLIDA_… < PATH < SystemRoot ;
+  stdin = CreateFileW("NUL") héritable, fermé côté parent). -gnatc 0 ×9, lignes ≤ 120, diff protégé vide. Vérifié.
+- T2 r2 revue aveugle Terra neuve : agent 11097586-9c84-4c99-89a4-435c10c0a647.
