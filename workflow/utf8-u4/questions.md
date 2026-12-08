@@ -33,3 +33,41 @@ Ordre ensuite : U4-T (+ adaptateur cli) puis U4-S. Consensus avec l'ordre propos
 (rapport au parent du 2026-12-08, section QUESTION 2)
 ### Q-U4-3 — Repeat_Plain et nom de Render_To_String_Type
 (rapport au parent du 2026-12-08, section QUESTION 3)
+
+### Texte complet des questions Q-U4-1 à Q-U4-3 (2026-12-08)
+Contexte commun : projet Aclida (framework CLI Ada/SPARK, pré-version, ruptures d'API permises), chantier « une seule
+chaîne UTF-8 » (ADR-0045), lot U4 = retirer la bibliothèque anystrings de la pile terminal (aclida_terminal, style,
+reflow, layout). Déjà décidé, non rouvert : tout texte public devient `UTF_8_String` (un `String` Ada contenant de
+l'UTF-8 valide, de taille variable) ; le texte stocké passe par un type privé `Stored_String` que seul le code
+Aclida peut nommer ; décision A9 de l'ADR : un record public qui expose du texte devient privé ou passe par des
+accesseurs. Ces questions portent sur la FORME exacte, nouvelle API publique. Avis indépendant (Astra, à l'aveugle) :
+recommande les options A ci-dessous.
+
+Q-U4-1. `Terminal_Buffer` (texte + liste de spans de style, record visible) et `Reflow.Wrap_Options` (largeur,
+indentations `Initial_Indent`/`Subsequent_Indent`, etc., record visible construit par agrégat). Un `UTF_8_String`
+ne peut pas être composant d'un record visible (taille variable). Ex. aujourd'hui :
+`(Width => 40, Initial_Indent => To_String_Type ("  "), others => <>)`.
+ A (recommandée) : les deux deviennent privés. Terminal_Buffer : `Text (B) return UTF_8_String`, `Span_Count (B)`,
+   `Span_At (B, I)` + `Empty_Buffer`. Wrap_Options : `Make_Wrap_Options (Width => 80, Initial_Indent => "",
+   Subsequent_Indent => "", Tab_Width => 8, …)` avec tous les défauts actuels + `Default_Wrap_Options`. Appelant :
+   `Make_Wrap_Options (Width => 40, Initial_Indent => "  ")`. Coût : réécriture des agrégats (tests reflow,
+   paragraph_demo) et des lectures directes de `.Text`/`.Spans` (cli, quelques sites). Réversible.
+ B : rendre public un porteur de texte `Aclida.UTF_8.Holders` (repli prévu par l'ADR §3) et le garder comme type de
+   composant visible. Coût moindre aux sites d'appel ; ajoute un 2e type texte public (contraire à l'esprit « un seul
+   type » de l'ADR).
+ Sans réponse : reflow avance sur tout le reste (indents provisoirement en ancien type) ; terminal bloqué.
+
+Q-U4-2. `Style.Try_Hyperlink` rend aujourd'hui `Hyperlink_Results.Result`, instance publique du générique
+`Aclida.Results` sur `String_Type` ; ce générique exige un type de taille fixe, ce que `UTF_8_String` n'est pas.
+ A (recommandée) : `type Hyperlink_Result is private` avec `Is_Ok`, `Get_Value return UTF_8_String`
+   (Pre Is_Ok), `Get_Error return Hyperlink_Error_Record` (Pre not Is_Ok) ; l'instance du générique devient privée
+   (modèle déjà présent : `Color_Profile_Result`). Coût : ~13 sites de tests (cli) sur les accesseurs. Réversible.
+ B : garder le générique public, instancié sur le porteur public de Q-U4-1 B.
+ Sans réponse : style bloqué (dernier sous-lot, pas avant ~1 j).
+
+Q-U4-3. (a) `Terminal.Repeat_Plain (C : Character_Type; N)` : `Character_Type` (anystrings) disparaît.
+ A (recommandée) : `Repeat_Plain (C : UTF_8_String; N)` avec `Pre` « C est exactement un scalaire » ; les appels
+   `'-'` deviennent `"-"`. Permet `"─"`. B : `C : Character` (ASCII seul ; perd les traits de boîte Unicode).
+ (b) `Render_To_String_Type` rend désormais `UTF_8_String`. A (recommandée) : renommer `Render_To_Text`
+   (~11 sites cli). B : garder le nom (trompeur après U7).
+ Sans réponse : terminal bloqué.
