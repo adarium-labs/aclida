@@ -14,10 +14,6 @@ signoffs:
     digest: sha256:fd3842f823cc321cda415fe918a537acb44107011dc519ca51c785572c4bf5e1
     by: Quentin DAUPRAT
     date: 2026-11-29
-  - item: waiver:3.5
-    digest: sha256:478db0bec98df671fee6d1a4c9b5bc8b6e1d504e1b919935c3978400593b405d
-    by: Quentin DAUPRAT
-    date: 2026-12-02
   - item: waiver:7.3
     digest: sha256:2972a2bf1775e030f0fe625a7c0d97c6326643ccbb4bef467aa7024d39c3b25b
     by: Quentin DAUPRAT
