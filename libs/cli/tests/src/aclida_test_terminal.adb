@@ -36,11 +36,6 @@ is
       return String_Types.To_String_Type (Aclida.Terminal.Text (Buffer));
    end Text;
 
-   function Open (Kind : Sink_Kind; Color : Color_Mode := Auto) return Terminal is
-   begin
-      return Aclida.Terminal.Open (Kind, Color);
-   end Open;
-
    function Captured (T : Terminal) return String_Types.String_Type is
    begin
       return String_Types.To_String_Type (Aclida.Terminal.Captured (T));
@@ -50,6 +45,9 @@ is
    begin
       Aclida.Terminal.New_Line (T, Count);
    end New_Line;
+
+   --  Renaming as body (see Aclida.CLI.Terminal_Seam.Open).
+   function Open (Kind : Sink_Kind; Color : Color_Mode := Auto) return Terminal renames Aclida.Terminal.Open;
 
    function Render_To_String_Type
      (B          : Terminal_Buffer;
