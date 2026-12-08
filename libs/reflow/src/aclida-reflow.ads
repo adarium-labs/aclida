@@ -208,8 +208,8 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-015)
    --  @relation(FUNC-REFLOW-016)
    --  @relation(FUNC-REFLOW-017)
-   function Wrap (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options)
-                  return Aclida.UTF_8.UTF_8_String
+   function Wrap
+     (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options) return Aclida.UTF_8.UTF_8_String
    with Pre => Width (Options) >= 1;
 
    ---------------------------------------------------------------------------
@@ -244,8 +244,8 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-022)
    --  @relation(FUNC-REFLOW-023)
    --  @relation(FUNC-REFLOW-024)
-   function Fill (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options)
-                  return Aclida.UTF_8.UTF_8_String
+   function Fill
+     (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options) return Aclida.UTF_8.UTF_8_String
    with Pre => Width (Options) >= 1;
 
    ---------------------------------------------------------------------------
@@ -266,8 +266,8 @@ package Aclida.Reflow is
    --  @param Prefix  UTF_8_String to prepend to each non-empty line.
    --  @return Indented UTF_8_String.
    --  @relation(FUNC-REFLOW-025)
-   function Indent (Text : Aclida.UTF_8.UTF_8_String; Prefix : Aclida.UTF_8.UTF_8_String)
-                    return Aclida.UTF_8.UTF_8_String;
+   function Indent
+     (Text : Aclida.UTF_8.UTF_8_String; Prefix : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Dedent — Strip Common Leading Whitespace (FUNC-REFLOW-026..029)
@@ -343,9 +343,8 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-033)
    --  @relation(FUNC-REFLOW-034)
    function Truncate
-     (Text     : Aclida.UTF_8.UTF_8_String;
-      Width    : Positive;
-      Ellipsis : Aclida.UTF_8.UTF_8_String := Default_Ellipsis) return Aclida.UTF_8.UTF_8_String
+     (Text : Aclida.UTF_8.UTF_8_String; Width : Positive; Ellipsis : Aclida.UTF_8.UTF_8_String := Default_Ellipsis)
+      return Aclida.UTF_8.UTF_8_String
    with Pre => Width >= 1;
 
 private

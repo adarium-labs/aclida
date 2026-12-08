@@ -10,7 +10,7 @@
 --    @relation(FUNC-REFLOW-008) @relation(FUNC-REFLOW-009)
 
 with AUnit.Test_Cases;
-with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Assertions;           use AUnit.Assertions;
 with Aclida_Reflow_Test_Support; use Aclida_Reflow_Test_Support;
 
 with Aclida.Reflow;
@@ -152,11 +152,10 @@ package body Aclida_Reflow_Options_Tests is
         & "until the evening falls over the quiet hills.";
    begin
       Assert_Equal
-        (Reflow.Wrap (Input, Reflow.Make_Wrap_Options), Reflow.Wrap (Input, Reflow.Default_Wrap_Options),
+        (Reflow.Wrap (Input, Reflow.Make_Wrap_Options),
+         Reflow.Wrap (Input, Reflow.Default_Wrap_Options),
          "Make_Wrap_Options with no argument must equal Default_Wrap_Options");
-      Assert
-        (Reflow.Wrap (Input, Reflow.Make_Wrap_Options) /= Input,
-         "the default Width must wrap this input");
+      Assert (Reflow.Wrap (Input, Reflow.Make_Wrap_Options) /= Input, "the default Width must wrap this input");
    end Test_Make_Wrap_Options_Defaults_Match_Constant;
 
    ---------------------------------------------------------------------------
@@ -220,8 +219,8 @@ package body Aclida_Reflow_Options_Tests is
       --@covers llr_31_reflow_options.5
       pragma Unreferenced (T);
    begin
-      Assert (Reflow.Break_On_Hyphens (Reflow.Default_Wrap_Options),
-          "Default_Wrap_Options.Break_On_Hyphens must be True");
+      Assert
+        (Reflow.Break_On_Hyphens (Reflow.Default_Wrap_Options), "Default_Wrap_Options.Break_On_Hyphens must be True");
    end Test_Default_Break_On_Hyphens_Is_True;
 
    --  @relation(FUNC-REFLOW-009)
@@ -237,8 +236,8 @@ package body Aclida_Reflow_Options_Tests is
       --@covers llr_31_reflow_options.5
       pragma Unreferenced (T);
    begin
-      Assert (not Reflow.Ambiguous_Wide (Reflow.Default_Wrap_Options),
-          "Default_Wrap_Options.Ambiguous_Wide must be False");
+      Assert
+        (not Reflow.Ambiguous_Wide (Reflow.Default_Wrap_Options), "Default_Wrap_Options.Ambiguous_Wide must be False");
    end Test_Default_Ambiguous_Wide_Is_False;
 
    --  @relation(FUNC-REFLOW-005)
@@ -260,7 +259,7 @@ package body Aclida_Reflow_Options_Tests is
    begin
       Assert
         (Reflow.Width (Reflow.Default_Wrap_Options) = Reflow.Width (Opts),
-            "Default_Wrap_Options.Width must match aggregate default");
+         "Default_Wrap_Options.Width must match aggregate default");
       Assert
         (Reflow.Tab_Width (Reflow.Default_Wrap_Options) = Reflow.Tab_Width (Opts),
          "Default_Wrap_Options.Tab_Width must match aggregate default");

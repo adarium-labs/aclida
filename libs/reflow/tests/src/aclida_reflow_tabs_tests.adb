@@ -9,7 +9,7 @@
 --    @relation(FUNC-REFLOW-060) @relation(FUNC-REFLOW-061) @relation(FUNC-REFLOW-062)
 
 with AUnit.Test_Cases;
-with AUnit.Assertions;           use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 
 with Aclida.Reflow;
 with Aclida_Reflow_Test_Support; use Aclida_Reflow_Test_Support;

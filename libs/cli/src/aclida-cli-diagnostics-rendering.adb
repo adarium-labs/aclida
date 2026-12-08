@@ -501,7 +501,8 @@ package body Aclida.CLI.Diagnostics.Rendering is
 
    --  Text styled by its highlights; Bold for the message line.
    function Highlighted
-     (D : Diagnostic; Argv_Wide : Wide_Tokens; Text : String_Type; Bold : Boolean) return Term.Terminal_Buffer is
+     (D : Diagnostic; Argv_Wide : Wide_Tokens; Text : String_Type; Bold : Boolean) return Term.Terminal_Buffer
+   is
       W      : constant WWS := Aclida.CLI.Conversion_Boundary.To_Wide (Text);
       Marks  : array (W'Range) of Mark_Kind := [others => No_Mark];
       Quote  : constant Wide_Wide_Character := ''';
@@ -554,8 +555,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
               and then S.Token < Natural (Argv_Wide.Length)
             then
                declare
-                  Tok : constant WWS :=
-                    Argv_Wide (S.Token);
+                  Tok : constant WWS := Argv_Wide (S.Token);
                begin
                   if S.First = 0 then
                      Mark (Tok, Invalid_Mark);
@@ -634,11 +634,11 @@ package body Aclida.CLI.Diagnostics.Rendering is
      (D : Diagnostic; Argv_Wide : Wide_Tokens; Width : Positive; Dropped : in out Text_Vectors.Vector)
       return Term.Terminal_Buffer
    is
-      N      : constant Natural := Natural (Argv_Wide.Length);
-      Avail  : constant Positive := Positive'Max (MIN_LINE_WIDTH, Width - GUTTER_WIDTH);
-      Q      : Wide_Tokens;   --  each token as shown, quoted
-      Raw    : Wide_Tokens;   --  each token as shown, unquoted (the marker when redacted)
-      Spans  : Placed_Array (1 .. Span_Count (D));
+      N     : constant Natural := Natural (Argv_Wide.Length);
+      Avail : constant Positive := Positive'Max (MIN_LINE_WIDTH, Width - GUTTER_WIDTH);
+      Q     : Wide_Tokens;   --  each token as shown, quoted
+      Raw   : Wide_Tokens;   --  each token as shown, unquoted (the marker when redacted)
+      Spans : Placed_Array (1 .. Span_Count (D));
    begin
       for I in 0 .. N - 1 loop
          if Is_Redacted (D, I) then
@@ -661,11 +661,11 @@ package body Aclida.CLI.Diagnostics.Rendering is
       --  Geometry of every span, relative to its token
       for K in Spans'Range loop
          declare
-            Sp  : constant Span := Span_At (D, K);
-            T   : constant Natural := Natural'Min (Sp.Token, N - 1);
+            Sp    : constant Span := Span_At (D, K);
+            T     : constant Natural := Natural'Min (Sp.Token, N - 1);
             Shown : constant WWS := Q (T);
-            QL  : constant Natural := Shown'Length;
-            Txt : constant WWS := Raw (T);
+            QL    : constant Natural := Shown'Length;
+            Txt   : constant WWS := Raw (T);
          begin
             Spans (K).Token := T;
             Spans (K).Kind := Sp.Kind;
@@ -823,8 +823,8 @@ package body Aclida.CLI.Diagnostics.Rendering is
                                 (Msgid   => "{0}: {1}",
                                  Ctxt    => "note",
                                  Params  => [1 => Lbl, 2 => From_Wide_Wide_String (Q (S.Token))],
-                                 Default => Cat (Lbl, Cat (To_String_Type (": "),
-                                                   From_Wide_Wide_String (Q (S.Token))))));
+                                 Default =>
+                                   Cat (Lbl, Cat (To_String_Type (": "), From_Wide_Wide_String (Q (S.Token))))));
                         end;
                      end if;
                   end loop;

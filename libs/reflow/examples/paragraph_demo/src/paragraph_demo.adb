@@ -94,11 +94,9 @@ begin
    declare
       Input  : constant String :=
         ("Ada is a structured, statically typed, imperative, and object-oriented "
-           & "high-level programming language, extended from Pascal and other languages.");
+         & "high-level programming language, extended from Pascal and other languages.");
       Opts   : constant Reflow.Wrap_Options :=
-        Reflow.Make_Wrap_Options (Width            => 50,
-         Initial_Indent    => "* ",
-         Subsequent_Indent => "  ");
+        Reflow.Make_Wrap_Options (Width => 50, Initial_Indent => "* ", Subsequent_Indent => "  ");
       Output : constant String := Reflow.Wrap (Input, Opts);
    begin
       Ada.Text_IO.Put_Line ("Input : " & (Input));
@@ -121,8 +119,8 @@ begin
    declare
       --  "Pneumonoultramicroscopicsilicovolcanoconiosis" is 45 chars > Width=20.
       Input  : constant String := ("Word: Pneumonoultramicroscopicsilicovolcanoconiosis is long.");
-      Opts   : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 20,
-          Long_Word_Policy => Reflow.Overflow);
+      Opts   : constant Reflow.Wrap_Options :=
+        Reflow.Make_Wrap_Options (Width => 20, Long_Word_Policy => Reflow.Overflow);
       Output : constant String := Reflow.Wrap (Input, Opts);
    begin
       Ada.Text_IO.Put_Line ("Input : " & (Input));
@@ -145,15 +143,15 @@ begin
    declare
       Input  : constant String :=
         ("First paragraph with some text that needs to be wrapped nicely."
-           & ASCII.LF
-           & ASCII.LF
-           & "Second paragraph follows after one blank line "
-           & "and also has more words that must be reflowed."
-           & ASCII.LF
-           & ASCII.LF
-           & ASCII.LF
-           & "Third paragraph comes after two blank lines "
-           & "so the double gap must be preserved in the output.");
+         & ASCII.LF
+         & ASCII.LF
+         & "Second paragraph follows after one blank line "
+         & "and also has more words that must be reflowed."
+         & ASCII.LF
+         & ASCII.LF
+         & ASCII.LF
+         & "Third paragraph comes after two blank lines "
+         & "so the double gap must be preserved in the output.");
       Output : constant String := Reflow.Fill (Input, Reflow.Make_Wrap_Options (Width => 50));
    begin
       Ada.Text_IO.Put_Line ("Input (shown with visible LF markers):");
@@ -241,8 +239,7 @@ begin
 
       --  Styled sentence: "Hello " + ESC[31m + "red styled word and more" + ESC[0m
       --  Total visible chars well over 30 so at least one break is forced.
-      Input : constant String :=
-        ("Hello world this is ") & Red_On & ("red styled word and more text here") & Reset;
+      Input : constant String := ("Hello world this is ") & Red_On & ("red styled word and more text here") & Reset;
 
       Opts : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 30, Preserve_Ansi => True);
 

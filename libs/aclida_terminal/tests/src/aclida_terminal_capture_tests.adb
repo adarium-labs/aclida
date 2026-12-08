@@ -122,9 +122,7 @@ package body Aclida_Terminal_Capture_Tests is
       B     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Styled (Style, "ERROR");
    begin
       Aclida.Terminal.Emit (Term, B);
-      Assert
-        (Aclida.Terminal.Captured (Term) = "ERROR",
-         "Captured should be the plain content when Color=Never");
+      Assert (Aclida.Terminal.Captured (Term) = "ERROR", "Captured should be the plain content when Color=Never");
    end Test_Emit_Styled_With_Never_Is_Plain;
 
    procedure Test_New_Line_Multi (T : in out AUnit.Test_Cases.Test_Case'Class) is

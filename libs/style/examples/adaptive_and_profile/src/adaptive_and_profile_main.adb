@@ -111,8 +111,7 @@ procedure Adaptive_And_Profile_Main is
    --  Light-terminal profile: dark amber — parsed from a hex string.
    --  With_True_Color (hex) returns Color_Profile_Result; check Is_Ok first.
    --  @relation(FUNC-STYLE-073)
-   Amber_Hex_Result : constant Color_Profile_Result :=
-     With_True_Color (Empty_Color_Profile, "#B8860B");
+   Amber_Hex_Result : constant Color_Profile_Result := With_True_Color (Empty_Color_Profile, "#B8860B");
 
    --  "#B8860B" is a well-formed 6-digit hex literal so Is_Ok is always True.
    --  The else branch uses Empty_Color_Profile as a safe no-op default.
@@ -168,14 +167,12 @@ begin
 
    Ada.Text_IO.Put_Line ("=== Render — True_Color capabilities ===");
    Ada.Text_IO.Put_Line (Render (Warning_Style, "! Warning (adaptive)", True_Color_Caps));
-   Ada.Text_IO.Put_Line
-     (Render (Gold_Profile_Style, "! Warning (profile direct)", True_Color_Caps));
+   Ada.Text_IO.Put_Line (Render (Gold_Profile_Style, "! Warning (profile direct)", True_Color_Caps));
    Ada.Text_IO.New_Line;
 
    Ada.Text_IO.Put_Line ("=== Render — Extended_256 capabilities ===");
    Ada.Text_IO.Put_Line (Render (Warning_Style, "! Warning (adaptive)", Color_256_Caps));
-   Ada.Text_IO.Put_Line
-     (Render (Gold_Profile_Style, "! Warning (profile direct)", Color_256_Caps));
+   Ada.Text_IO.Put_Line (Render (Gold_Profile_Style, "! Warning (profile direct)", Color_256_Caps));
    Ada.Text_IO.New_Line;
 
    Ada.Text_IO.Put_Line ("=== Render — host terminal capabilities ===");

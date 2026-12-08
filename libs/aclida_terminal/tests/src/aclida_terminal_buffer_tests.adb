@@ -122,8 +122,7 @@ package body Aclida_Terminal_Buffer_Tests is
           AUnit.Format ("Indent cuts a span crossing two LFs into three styled pieces")));
       AUnit.Test_Cases.Add_Routine
         (Self,
-         (Test_Indent_Span_After_LF'Access,
-          AUnit.Format ("Indent keeps a span starting just after an LF whole")));
+         (Test_Indent_Span_After_LF'Access, AUnit.Format ("Indent keeps a span starting just after an LF whole")));
       AUnit.Test_Cases.Add_Routine
         (Self, (Test_Repeat_Plain_Zero'Access, AUnit.Format ("Repeat_Plain (C, 0) = Empty_Buffer")));
       AUnit.Test_Cases.Add_Routine
@@ -133,8 +132,7 @@ package body Aclida_Terminal_Buffer_Tests is
          (Test_Display_Width_String'Access,
           AUnit.Format ("Display_Width (S) = code-point count of S (v1 code-point approximation)")));
       AUnit.Test_Cases.Add_Routine
-        (Self,
-         (Test_Display_Width_Code_Points'Access, AUnit.Format ("KI-046 H: Display_Width counts code points")));
+        (Self, (Test_Display_Width_Code_Points'Access, AUnit.Format ("KI-046 H: Display_Width counts code points")));
       AUnit.Test_Cases.Add_Routine
         (Self,
          (Test_Display_Width_Buffer'Access,
@@ -219,14 +217,12 @@ package body Aclida_Terminal_Buffer_Tests is
       --@covers none: TAG-GAP, code-point offsets of Concat are stated by ADR-0019 (O-U4-2), not by an LLR
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Cyan);
-      L     : constant Aclida.Terminal.Terminal_Buffer :=
-        Aclida.Terminal.Plain (E_ACUTE & LF);
+      L     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain (E_ACUTE & LF);
       R     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Styled (Style, ARROW & " ok");
       C     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Concat (L, R);
    begin
       Assert
-        (Aclida.Terminal.Text (C) = E_ACUTE & LF & ARROW & " ok",
-         "Concatenated text should keep the UTF-8 octets");
+        (Aclida.Terminal.Text (C) = E_ACUTE & LF & ARROW & " ok", "Concatenated text should keep the UTF-8 octets");
       Assert (Aclida.Terminal.Display_Width (C) = 6, "e-acute, LF, arrow, space, o, k are 6 code points");
       declare
          Span : constant Aclida.Terminal.Style_Span := Aclida.Terminal.Span_At (C, 1);
@@ -239,8 +235,8 @@ package body Aclida_Terminal_Buffer_Tests is
    procedure Test_Append_Newline (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, Append_Newline adds one LF octet as stated by ADR-0019, not by an LLR
       pragma Unreferenced (T);
-      B0 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain ("hi");
-      B1 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Append_Newline (B0);
+      B0     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain ("hi");
+      B1     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Append_Newline (B0);
       Text_1 : constant Aclida.UTF_8.UTF_8_String := Aclida.Terminal.Text (B1);
    begin
       Assert (Text_1'Length = 3, "Length should grow by 1 (LF)");
@@ -268,15 +264,12 @@ package body Aclida_Terminal_Buffer_Tests is
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Bold;
       --  Two-line buffer with a styled span on the second line.
       B0    : constant Aclida.Terminal.Terminal_Buffer :=
-        Aclida.Terminal.Concat
-          (Aclida.Terminal.Plain ("one" & LF),
-           Aclida.Terminal.Styled (Style, "two"));
+        Aclida.Terminal.Concat (Aclida.Terminal.Plain ("one" & LF), Aclida.Terminal.Styled (Style, "two"));
       B1    : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (B0, 2);
    begin
       --  Expected text: "  one\n  two"
       Assert
-        (Aclida.Terminal.Text (B1) = "  one" & LF & "  two",
-         "Indent should insert 2 spaces at start of each line");
+        (Aclida.Terminal.Text (B1) = "  one" & LF & "  two", "Indent should insert 2 spaces at start of each line");
       Assert (Aclida.Terminal.Span_Count (B1) = 1, "Span count preserved");
       declare
          Span : constant Aclida.Terminal.Style_Span := Aclida.Terminal.Span_At (B1, 1);
@@ -321,8 +314,8 @@ package body Aclida_Terminal_Buffer_Tests is
       return Aclida.Terminal.Render_To_Text (B, Caps, Aclida.Style.Unknown);
    end Colored;
 
-   function Bold_Of (S : Aclida.UTF_8.UTF_8_String) return Aclida.Terminal.Terminal_Buffer is
-     (Aclida.Terminal.Styled (Aclida.Style.New_Style.With_Bold, S));
+   function Bold_Of (S : Aclida.UTF_8.UTF_8_String) return Aclida.Terminal.Terminal_Buffer
+   is (Aclida.Terminal.Styled (Aclida.Style.New_Style.With_Bold, S));
 
    procedure Test_Indent_Cuts_Span_At_LF (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, a span cut at its LF by Indent is stated by ADR-0019, not by an LLR
@@ -361,8 +354,8 @@ package body Aclida_Terminal_Buffer_Tests is
       Assert (Aclida.Terminal.Text (B) = " a" & LF & " b" & LF & " c", "indent text");
       Assert (Aclida.Terminal.Span_Count (B) = 3, "three pieces, one per line");
       Assert
-        (Colored (B) = " " & Colored (Bold_Of ("a" & LF)) & " " & Colored (Bold_Of ("b" & LF)) & " "
-                       & Colored (Bold_Of ("c")),
+        (Colored (B)
+         = " " & Colored (Bold_Of ("a" & LF)) & " " & Colored (Bold_Of ("b" & LF)) & " " & Colored (Bold_Of ("c")),
          "colored render: each line indent is unstyled");
    end Test_Indent_Span_Over_Two_LFs;
 
@@ -407,8 +400,13 @@ package body Aclida_Terminal_Buffer_Tests is
    procedure Test_Display_Width_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       S : constant Aclida.UTF_8.UTF_8_String :=
-        "a" & Character'Val (16#C3#) & Character'Val (16#A9#)
-        & Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
+        "a"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & Character'Val (16#F0#)
+        & Character'Val (16#9F#)
+        & Character'Val (16#98#)
+        & Character'Val (16#80#);
       B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain (S);
    begin
       Assert (S'Length = 7, "fixture: 1 + 2 + 4 octets");

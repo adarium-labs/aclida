@@ -18,6 +18,7 @@ with Aclida.Style;
 with String_Types;
 with Termicap.Capabilities;
 with Umwi;
+
 package Aclida_Test_Style
   with SPARK_Mode => Off
 is

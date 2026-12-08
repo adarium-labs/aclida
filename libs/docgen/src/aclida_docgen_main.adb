@@ -92,8 +92,7 @@ begin
             declare
                Sink : Aclida.Terminal.Terminal := Aclida.Terminal.Open (Aclida.Terminal.Stdout);
             begin
-               Aclida.Terminal.Emit
-                 (Sink, Aclida.Terminal.Plain (Aclida_Docgen.Options.Usage_Text));
+               Aclida.Terminal.Emit (Sink, Aclida.Terminal.Plain (Aclida_Docgen.Options.Usage_Text));
             end;
             Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status'(0));
             return;

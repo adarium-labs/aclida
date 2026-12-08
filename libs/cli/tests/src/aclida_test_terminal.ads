@@ -106,10 +106,10 @@ is
 
    function Needs_Background_Mode
      (B : Terminal_Buffer; Caps : Termicap.Capabilities.Terminal_Capabilities) return Boolean
-     renames Aclida.Terminal.Needs_Background_Mode;
+   renames Aclida.Terminal.Needs_Background_Mode;
 
    function Resolve_Background_Mode
      (B : Terminal_Buffer; Caps : Termicap.Capabilities.Terminal_Capabilities) return Aclida.Style.Background_Mode
-     renames Aclida.Terminal.Resolve_Background_Mode;
+   renames Aclida.Terminal.Resolve_Background_Mode;
 
 end Aclida_Test_Terminal;

@@ -112,8 +112,7 @@ package body Aclida.Style is
 
       return
         To_Stored
-          (Environment_Key.Key
-             (Ada.Environment_Variables.Value (Name), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
+          (Environment_Key.Key (Ada.Environment_Variables.Value (Name), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
    end Env_Or_Empty;
 
    protected Detection_Cache is
@@ -471,7 +470,8 @@ package body Aclida.Style is
    end With_True_Color;
 
    function With_True_Color
-     (Profile : Color_Profile; Hex_String : Aclida.UTF_8.UTF_8_String) return Color_Profile_Result is
+     (Profile : Color_Profile; Hex_String : Aclida.UTF_8.UTF_8_String) return Color_Profile_Result
+   is
       Parsed : constant Hex_Result := Hex (Hex_String);
    begin
       if Hex_Results.Is_Ok (Parsed) then
@@ -978,8 +978,8 @@ package body Aclida.Style is
    ---------------------------------------------------------------------------
 
    function Build_OSC8
-     (Url_Text : Aclida.UTF_8.UTF_8_String; Label_Text : Aclida.UTF_8.UTF_8_String)
-     return Aclida.UTF_8.UTF_8_String is
+     (Url_Text : Aclida.UTF_8.UTF_8_String; Label_Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is
       BEL       : constant Character := Ada.Characters.Latin_1.BEL;
       ST        : constant String := [ESC, '\'];
       Osc_Open  : constant String := [ESC, ']'] & "8;;" & Url_Text & ST;

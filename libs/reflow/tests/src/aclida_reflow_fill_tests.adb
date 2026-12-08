@@ -115,13 +115,12 @@ package body Aclida_Reflow_Fill_Tests is
       --@covers llr_33_reflow_fill.1
       pragma Unreferenced (T);
       --  The same three U+00E9 words as the Wrap case: Fill must agree with Wrap.
-      E_Acute : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];
+      E_Acute  : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];
       Input    : constant String := E_Acute & " " & E_Acute & " " & E_Acute;
       Expected : constant String := E_Acute & " " & E_Acute & LF & E_Acute;
    begin
       Assert_Equal
-        (Reflow.Fill (Input, Reflow.Make_Wrap_Options (Width => 3)), Expected,
-         "Fill: U+00E9 must count one column");
+        (Reflow.Fill (Input, Reflow.Make_Wrap_Options (Width => 3)), Expected, "Fill: U+00E9 must count one column");
    end Test_Fill_Non_ASCII_Counts_One_Column;
 
    ---------------------------------------------------------------------------
@@ -172,11 +171,9 @@ package body Aclida_Reflow_Fill_Tests is
       --  Three paragraphs: P1 and P2 separated by 1 blank line, P2 and P3 by 2.
       --  Input:  "P1" LF LF "P2" LF LF LF "P3"
       --  Expected output preserves 1-blank and 2-blank runs exactly.
-      Input    : constant String :=
-        ("P1") & LF & LF & ("P2") & LF & LF & LF & ("P3");
+      Input    : constant String := ("P1") & LF & LF & ("P2") & LF & LF & LF & ("P3");
       Result   : constant String := Reflow.Fill (Input, Reflow.Make_Wrap_Options (Width => 80));
-      Expected : constant String :=
-        ("P1") & LF & LF & ("P2") & LF & LF & LF & ("P3");
+      Expected : constant String := ("P1") & LF & LF & ("P2") & LF & LF & LF & ("P3");
    begin
       Assert_Equal (Result, Expected, "Fill: blank-line run counts between paragraphs must be preserved exactly");
    end Test_Fill_Three_Paragraphs_Varying_Blank_Runs;

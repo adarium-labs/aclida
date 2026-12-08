@@ -16,8 +16,7 @@ is
    function To_Text (Item : String_Types.String_Type) return Aclida.UTF_8.UTF_8_String is
    begin
       return
-        Aclida.CLI.Text_Seam.Message_Text
-          (String_Types.To_UTF_8 (Item), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
+        Aclida.CLI.Text_Seam.Message_Text (String_Types.To_UTF_8 (Item), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
    end To_Text;
 
    function Plain (Item : String_Types.String_Type) return Terminal_Buffer is
@@ -38,8 +37,7 @@ is
    function Render_To_String_Type
      (B          : Terminal_Buffer;
       Caps       : Termicap.Capabilities.Terminal_Capabilities;
-      Background : Aclida.Style.Background_Mode) return String_Types.String_Type
-   is
+      Background : Aclida.Style.Background_Mode) return String_Types.String_Type is
    begin
       return String_Types.To_String_Type (Aclida.Terminal.Render_To_Text (B, Caps, Background));
    end Render_To_String_Type;

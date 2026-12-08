@@ -54,8 +54,7 @@ is
    function Render_To_String_Type
      (B          : Terminal_Buffer;
       Caps       : Termicap.Capabilities.Terminal_Capabilities;
-      Background : Aclida.Style.Background_Mode) return String_Types.String_Type
-   is
+      Background : Aclida.Style.Background_Mode) return String_Types.String_Type is
    begin
       return String_Types.To_String_Type (Aclida.Terminal.Render_To_Text (B, Caps, Background));
    end Render_To_String_Type;

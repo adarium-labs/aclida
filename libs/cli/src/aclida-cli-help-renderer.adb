@@ -1233,7 +1233,7 @@ is
                for GI in 1 .. G_Count loop
                   declare
                      Grp          : constant not null access constant Section_Group :=
-                        Group_Vectors.Constant_Reference (Sec.Content.Groups, GI); --  a reference: no group copy
+                       Group_Vectors.Constant_Reference (Sec.Content.Groups, GI); --  a reference: no group copy
                      E_Count      : constant Natural := Natural (Definition_Vectors.Length (Grp.Entries));
                      Has_Title    : constant Boolean := Length (Grp.Title) > 0;
                      Has_Desc     : constant Boolean := Length (Grp.Description) > 0;

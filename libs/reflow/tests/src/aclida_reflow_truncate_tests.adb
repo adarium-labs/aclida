@@ -10,7 +10,7 @@
 --    @relation(FUNC-REFLOW-033) @relation(FUNC-REFLOW-034)
 
 with AUnit.Test_Cases;
-with AUnit.Assertions;           use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 
 with Aclida.Reflow;
 with Aclida_Reflow_Test_Support; use Aclida_Reflow_Test_Support;
@@ -29,8 +29,7 @@ package body Aclida_Reflow_Truncate_Tests is
    --  UTF-8 bytes: 0xF0 0x9F 0x8C 0x8D.
    function Earth_Globe return String is
    begin
-      return
-         ([Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#8C#), Character'Val (16#8D#)]);
+      return ([Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#8C#), Character'Val (16#8D#)]);
    end Earth_Globe;
 
    ---------------------------------------------------------------------------
@@ -326,8 +325,7 @@ package body Aclida_Reflow_Truncate_Tests is
       --  ellipsis and restore the default state after it.
       Sgr_Red  : constant String := ESC & ("[31m");
       Input    : constant String := Sgr_Red & ("ab") & Earth_Globe & ("cd") & RESET_SEQ;
-      Expected : constant String :=
-        Sgr_Red & ("ab") & Earth_Globe & Reflow.Default_Ellipsis & RESET_SEQ;
+      Expected : constant String := Sgr_Red & ("ab") & Earth_Globe & Reflow.Default_Ellipsis & RESET_SEQ;
       Result   : constant String := Reflow.Truncate (Input, 5);
    begin
       Assert_Equal

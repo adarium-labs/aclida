@@ -397,8 +397,7 @@ package body Aclida_Style_Color_Profile_Tests is
    procedure Test_Hex_Builder_Ok_For_Valid_RRGGBB (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_24_style_color.7
       pragma Unreferenced (T);
-      Result : constant Style.Color_Profile_Result :=
-        Style.With_True_Color (Style.Empty_Color_Profile, "#FF0000");
+      Result : constant Style.Color_Profile_Result := Style.With_True_Color (Style.Empty_Color_Profile, "#FF0000");
    begin
       Assert (Style.Is_Ok (Result), "With_True_Color hex '#FF0000' must return an Ok Color_Profile_Result");
    end Test_Hex_Builder_Ok_For_Valid_RRGGBB;
@@ -407,8 +406,7 @@ package body Aclida_Style_Color_Profile_Tests is
    procedure Test_Hex_Builder_Ok_For_Valid_Short_RGB (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_24_style_color.7
       pragma Unreferenced (T);
-      Result : constant Style.Color_Profile_Result :=
-        Style.With_True_Color (Style.Empty_Color_Profile, "#F00");
+      Result : constant Style.Color_Profile_Result := Style.With_True_Color (Style.Empty_Color_Profile, "#F00");
    begin
       Assert (Style.Is_Ok (Result), "With_True_Color hex '#F00' short form must return an Ok Color_Profile_Result");
    end Test_Hex_Builder_Ok_For_Valid_Short_RGB;
@@ -427,8 +425,7 @@ package body Aclida_Style_Color_Profile_Tests is
    procedure Test_Hex_Builder_Err_For_Empty_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_24_style_color.7
       pragma Unreferenced (T);
-      Result : constant Style.Color_Profile_Result :=
-        Style.With_True_Color (Style.Empty_Color_Profile, "");
+      Result : constant Style.Color_Profile_Result := Style.With_True_Color (Style.Empty_Color_Profile, "");
    begin
       Assert (not Style.Is_Ok (Result), "With_True_Color empty string must return an Err Color_Profile_Result");
    end Test_Hex_Builder_Err_For_Empty_String;
@@ -438,8 +435,7 @@ package body Aclida_Style_Color_Profile_Tests is
       --@covers llr_24_style_color.7
       pragma Unreferenced (T);
       --  "#FF0000" parses to RGB (255, 0, 0).
-      Hex_Result  : constant Style.Color_Profile_Result :=
-        Style.With_True_Color (Style.Empty_Color_Profile, "#FF0000");
+      Hex_Result  : constant Style.Color_Profile_Result := Style.With_True_Color (Style.Empty_Color_Profile, "#FF0000");
       Rgb_Profile : constant Style.Color_Profile :=
         Style.With_True_Color (Style.Empty_Color_Profile, Make_RGB (255, 0, 0));
    begin

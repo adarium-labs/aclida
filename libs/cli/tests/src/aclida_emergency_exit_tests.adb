@@ -201,8 +201,7 @@ package body Aclida_Emergency_Exit_Tests is
       Assert (Probe_Raises = 1, "the probe fires once, on the primary write; raises:" & Probe_Raises'Image);
       Assert (Finalize_Calls = 1, "On_Finalize runs once; calls:" & Finalize_Calls'Image);
       Assert
-        (Observed_Exit = Integer (Root.Exit_Internal),
-         "On_Finalize sees Exit_Internal; got" & Observed_Exit'Image);
+        (Observed_Exit = Integer (Root.Exit_Internal), "On_Finalize sees Exit_Internal; got" & Observed_Exit'Image);
       Assert
         (To_UTF_8 (Term.Captured (Err_Sink)) = "",
          "the failed primary write leaves stderr empty; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
@@ -241,9 +240,14 @@ package body Aclida_Emergency_Exit_Tests is
       Assert (Finalize_Calls = 1, "On_Finalize runs once; calls:" & Finalize_Calls'Image);
       Assert_Text
         (To_UTF_8 (Term.Captured (Err_Sink)),
-         "error: " & Ada.Exceptions.Exception_Name (Primary_Failure'Identity) & ": primary" & LF
-         & "error: On_Finalize hook failed: " & Ada.Exceptions.Exception_Name (Probe_Failure'Identity)
-         & ": probe" & LF,
+         "error: "
+         & Ada.Exceptions.Exception_Name (Primary_Failure'Identity)
+         & ": primary"
+         & LF
+         & "error: On_Finalize hook failed: "
+         & Ada.Exceptions.Exception_Name (Probe_Failure'Identity)
+         & ": probe"
+         & LF,
          "the primary, then the secondary report naming the finalization failure");
    end Test_Finalize_Failure_Reports_Secondary;
 
@@ -344,8 +348,12 @@ package body Aclida_Emergency_Exit_Tests is
       Assert (Probe_Raises = 0, "the probe is not armed");
       Assert_Text
         (To_UTF_8 (Term.Captured (Err_Sink)),
-         "error: " & Ada.Exceptions.Exception_Name (Primary_Failure'Identity) & ": primary" & LF
-         & "error: CONSTRAINT_ERROR: translation boom" & LF,
+         "error: "
+         & Ada.Exceptions.Exception_Name (Primary_Failure'Identity)
+         & ": primary"
+         & LF
+         & "error: CONSTRAINT_ERROR: translation boom"
+         & LF,
          "the record is written after the primary");
    end Test_Drain_Without_Failure_Writes_Record;
 
@@ -378,8 +386,8 @@ package body Aclida_Emergency_Exit_Tests is
       Assert (Probe_Raises = 1, "the probe fires once, on the drain; raises:" & Probe_Raises'Image);
    end Test_Normal_Return_Drain_Failure_Propagates;
 
-   function Suite_Name return String is
-     ("Emergency exit: a defect's report, finalization and drain (llr_7_exit_codes.17, .20)");
+   function Suite_Name return String
+   is ("Emergency exit: a defect's report, finalization and drain (llr_7_exit_codes.17, .20)");
 
    type Emergency_Test is new AUnit.Test_Cases.Test_Case with null record;
 

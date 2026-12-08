@@ -83,8 +83,7 @@ is
       Offset  : in out Natural;
       Scalars : in out Natural;
       Lines   : in out Natural;
-      Target  : Natural)
-   is
+      Target  : Natural) is
    begin
       while Scalars < Target loop
          if S (S'First + Offset) = LF_Char then
@@ -100,12 +99,14 @@ is
    function Style_Prefix
      (Style      : Aclida.Style.Style_Type;
       Caps_Snap  : Termicap.Capabilities.Terminal_Capabilities;
-      Background : Aclida.Style.Background_Mode) return Aclida.UTF_8.UTF_8_String renames Aclida.Style.Prefix_For;
+      Background : Aclida.Style.Background_Mode) return Aclida.UTF_8.UTF_8_String
+   renames Aclida.Style.Prefix_For;
 
    function Style_Suffix
      (Style      : Aclida.Style.Style_Type;
       Caps_Snap  : Termicap.Capabilities.Terminal_Capabilities;
-      Background : Aclida.Style.Background_Mode) return Aclida.UTF_8.UTF_8_String renames Aclida.Style.Suffix_For;
+      Background : Aclida.Style.Background_Mode) return Aclida.UTF_8.UTF_8_String
+   renames Aclida.Style.Suffix_For;
 
    --  Read NO_COLOR per the spec at https://no-color.org/ (presence with
    --  a non-empty value disables color). ADR-0019 adopts the "non-empty"
@@ -355,9 +356,7 @@ is
                Style_Span_Vectors.Append
                  (Result.Spans,
                   Style_Span'
-                    (Start_Offset => First + By * (1 + Lines_Before),
-                     Length       => Last - First + 1,
-                     Style        => Span.Style));
+                    (Start_Offset => First + By * (1 + Lines_Before), Length => Last - First + 1, Style => Span.Style));
             end Append_Piece;
          begin
             Advance (Text_Value, Offset, Scalars, Lines, Span.Start_Offset - 1);

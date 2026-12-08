@@ -11,7 +11,7 @@
 --    @relation(FUNC-REFLOW-046)
 
 with AUnit.Test_Cases;
-with AUnit.Assertions;           use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 
 with Aclida.Reflow;
 with Aclida_Reflow_Test_Support; use Aclida_Reflow_Test_Support;
@@ -279,8 +279,7 @@ package body Aclida_Reflow_Ansi_Tests is
       pragma Unreferenced (T);
       --  "ABCDE" with SGR red around it -- should fit in Width=5 because
       --  the SGR bytes do not count towards visible width.
-      Input    : constant String :=
-        "&" ("&" (Sgr_Red, ("ABCDE")), RESET_SEQ);
+      Input    : constant String := "&" ("&" (Sgr_Red, ("ABCDE")), RESET_SEQ);
       Result   : constant String := Reflow.Wrap (Input, Reflow.Make_Wrap_Options (Width => 5));
       Raw      : constant String := (Result);
       Lf_Count : Natural := 0;
@@ -299,8 +298,7 @@ package body Aclida_Reflow_Ansi_Tests is
       pragma Unreferenced (T);
       --  With Preserve_Ansi=True (default) and a wrap at a line break, the reset
       --  ESC[0m must be injected at the break point.
-      Input  : constant String :=
-        "&" ("&" (Sgr_Red, ("Hello World")), RESET_SEQ);
+      Input  : constant String := "&" ("&" (Sgr_Red, ("Hello World")), RESET_SEQ);
       Opts   : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 7, Preserve_Ansi => True);
       Result : constant String := Reflow.Wrap (Input, Opts);
       Raw    : constant String := (Result);
@@ -333,8 +331,7 @@ package body Aclida_Reflow_Ansi_Tests is
       --  Preserve_Ansi=False: bytes pass through opaquely; NO additional ESC[0m
       --  or style-replay bytes are injected.
       --  Count occurrences of ESC[0m -- should be exactly 1 (from the original input).
-      Input       : constant String :=
-        "&" ("&" (Sgr_Red, ("Hello World")), RESET_SEQ);
+      Input       : constant String := "&" ("&" (Sgr_Red, ("Hello World")), RESET_SEQ);
       Opts        : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 7, Preserve_Ansi => False);
       Result      : constant String := Reflow.Wrap (Input, Opts);
       Raw         : constant String := (Result);
@@ -359,8 +356,7 @@ package body Aclida_Reflow_Ansi_Tests is
       --  "AB CD" with SGR red active, Width=3.
       --  Line 1: "AB" (2 cols); line 2: "CD" (2 cols).
       --  ESC[0m must appear at end of line 1 before the LF.
-      Input     : constant String :=
-        "&" ("&" (Sgr_Red, ("AB CD")), RESET_SEQ);
+      Input     : constant String := "&" ("&" (Sgr_Red, ("AB CD")), RESET_SEQ);
       Opts      : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 3, Preserve_Ansi => True);
       Result    : constant String := Reflow.Wrap (Input, Opts);
       Raw       : constant String := (Result);
@@ -385,8 +381,7 @@ package body Aclida_Reflow_Ansi_Tests is
       pragma Unreferenced (T);
       --  SGR red active across a line break.
       --  On the second line, after the (empty) Subsequent_Indent, ESC[31m must be re-emitted.
-      Input              : constant String :=
-        "&" ("&" (Sgr_Red, ("AB CD")), RESET_SEQ);
+      Input              : constant String := "&" ("&" (Sgr_Red, ("AB CD")), RESET_SEQ);
       Opts               : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 3, Preserve_Ansi => True);
       Result             : constant String := Reflow.Wrap (Input, Opts);
       Raw                : constant String := (Result);
@@ -417,8 +412,7 @@ package body Aclida_Reflow_Ansi_Tests is
       --  A bare ESC followed by a non-sequence byte should be dropped silently.
       --  Use ESC followed by 0x60 (backtick) -- not a recognised sequence introducer.
       Bare_Esc : constant String := "&" (ESC, ([1 => Character'Val (16#60#)]));
-      Input    : constant String :=
-        "&" ("&" (("Hello"), Bare_Esc), ("World"));
+      Input    : constant String := "&" ("&" (("Hello"), Bare_Esc), ("World"));
       Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 80, Preserve_Ansi => True);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       pragma Unreferenced (Result);
@@ -432,8 +426,7 @@ package body Aclida_Reflow_Ansi_Tests is
       pragma Unreferenced (T);
       --  Two SGR sequences applied before a wrap point.
       --  After the line break both ESC[31m and ESC[1m must be replayed.
-      Input      : constant String :=
-        "&" ("&" ("&" (Sgr_Red, Sgr_Bold), ("AB CD")), RESET_SEQ);
+      Input      : constant String := "&" ("&" ("&" (Sgr_Red, Sgr_Bold), ("AB CD")), RESET_SEQ);
       Opts       : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 3, Preserve_Ansi => True);
       Result     : constant String := Reflow.Wrap (Input, Opts);
       Raw        : constant String := (Result);
@@ -470,9 +463,7 @@ package body Aclida_Reflow_Ansi_Tests is
       pragma Unreferenced (T);
       --  ESC[31m text ESC[1;0m text2 -- after the reset, style stack is empty.
       --  When text2 wraps there must be no ESC[31m style replay (stack is empty).
-      Input             : constant String :=
-        "&"
-          ("&" ("&" (Sgr_Red, ("A ")), Sgr_Combo_Reset), ("B C"));
+      Input             : constant String := "&" ("&" ("&" (Sgr_Red, ("A ")), Sgr_Combo_Reset), ("B C"));
       Opts              : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 3, Preserve_Ansi => True);
       Result            : constant String := Reflow.Wrap (Input, Opts);
       Raw               : constant String := (Result);
@@ -513,20 +504,11 @@ package body Aclida_Reflow_Ansi_Tests is
       --
       --  Expected: "Hello" LF ESC[31;1m "World" ESC[0m LF "of Reflow"
       Input    : constant String :=
-        "&"
-          ("&"
-             ("&" ("&" (("Hello "), Sgr_Red_Bold), ("World")),
-              RESET_SEQ),
-           (" of Reflow"));
+        "&" ("&" ("&" ("&" (("Hello "), Sgr_Red_Bold), ("World")), RESET_SEQ), (" of Reflow"));
       Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 10, Preserve_Ansi => True);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Expected : constant String :=
-        "&"
-          ("&"
-             ("&"
-                ("&" ("&" (("Hello"), LF), Sgr_Red_Bold), ("World")),
-              RESET_SEQ),
-           "&" (LF, ("of Reflow")));
+        "&" ("&" ("&" ("&" ("&" (("Hello"), LF), Sgr_Red_Bold), ("World")), RESET_SEQ), "&" (LF, ("of Reflow")));
    begin
       Assert_Equal (Result, Expected, "Ansi golden s6.4 fixture must match byte-for-byte");
    end Test_Ansi_Golden_Round_Trip;

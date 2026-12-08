@@ -94,8 +94,7 @@ procedure Colors_And_Downsampling is
          declare
             Err : constant Aclida.Errors.String_Error := Hex_Results.Unwrap_Err (Result);
          begin
-            Ada.Text_IO.Put_Line
-              ("Hex " & Hex_Str & " rejected: " & Aclida.Errors.Get_Message (Err));
+            Ada.Text_IO.Put_Line ("Hex " & Hex_Str & " rejected: " & Aclida.Errors.Get_Message (Err));
          end;
       end if;
    end Demo_Hex;
@@ -130,7 +129,6 @@ begin
       --  At Basic_16 level the 16-color index is passed directly (FUNC-STYLE-022)
       Ada.Text_IO.Put_Line (Render (Named_Style, "Bright Yellow on Blue", Caps_16));
       --  At True_Color the same index is also kept as Basic_16 (FUNC-STYLE-022)
-      Ada.Text_IO.Put_Line
-        (Render (Named_Style, "Same style at True_Color caps", Caps_True));
+      Ada.Text_IO.Put_Line (Render (Named_Style, "Same style at True_Color caps", Caps_True));
    end;
 end Colors_And_Downsampling;

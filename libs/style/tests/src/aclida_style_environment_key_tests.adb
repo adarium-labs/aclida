@@ -15,8 +15,7 @@ package body Aclida_Style_Environment_Key_Tests is
    package Seam renames Aclida.Style.Environment_Key_Test_Seam;
 
    --  U+FFFD REPLACEMENT CHARACTER: EF BF BD.
-   REPLACEMENT : constant String :=
-     [Character'Val (16#EF#), Character'Val (16#BF#), Character'Val (16#BD#)];
+   REPLACEMENT : constant String := [Character'Val (16#EF#), Character'Val (16#BF#), Character'Val (16#BD#)];
 
    type Key_Test is new AUnit.Test_Cases.Test_Case with null record;
    type Key_Test_Access is access all Key_Test;
@@ -43,8 +42,8 @@ package body Aclida_Style_Environment_Key_Tests is
    procedure Register_Tests (T : in out Key_Test) is
    begin
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Well_Formed_Within_Limit'Access,
-             AUnit.Format ("Environment key: well-formed value within the limit")));
+        (T,
+         (Test_Well_Formed_Within_Limit'Access, AUnit.Format ("Environment key: well-formed value within the limit")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Ill_Formed_Within_Limit'Access, AUnit.Format ("Environment key: ill-formed octet within the limit")));
       AUnit.Test_Cases.Add_Routine

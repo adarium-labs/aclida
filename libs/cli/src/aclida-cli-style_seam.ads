@@ -27,6 +27,7 @@ with Aclida.Style;
 with String_Types;
 with Termicap.Capabilities;
 with Umwi;
+
 private package Aclida.CLI.Style_Seam
   with SPARK_Mode => Off
 is

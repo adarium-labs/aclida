@@ -11,7 +11,7 @@
 --    @relation(FUNC-REFLOW-016) @relation(FUNC-REFLOW-017)
 
 with AUnit.Test_Cases;
-with AUnit.Assertions;           use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 
 with Aclida.Reflow;
 with Aclida_Reflow_Test_Support; use Aclida_Reflow_Test_Support;
@@ -189,8 +189,7 @@ package body Aclida_Reflow_Wrap_Tests is
       --  columns: "one" fits the 4-column budget (Width 6) of the first line and
       --  "two" moves to the next one.
       Arrow  : constant String := [Character'Val (16#E2#), Character'Val (16#86#), Character'Val (16#92#)];
-      Opts   : constant Reflow.Wrap_Options :=
-        Reflow.Make_Wrap_Options (Width => 6, Initial_Indent => Arrow & " ");
+      Opts   : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 6, Initial_Indent => Arrow & " ");
       Result : constant String := Reflow.Wrap ("one two", Opts);
    begin
       Assert_Equal
@@ -202,13 +201,12 @@ package body Aclida_Reflow_Wrap_Tests is
       --@covers llr_32_reflow_wrap.5
       pragma Unreferenced (T);
       --  Three words of one U+00E9 each, Width=3: "e e" fills the first line.
-      E_Acute : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];
+      E_Acute  : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];
       Input    : constant String := E_Acute & " " & E_Acute & " " & E_Acute;
       Expected : constant String := E_Acute & " " & E_Acute & LF & E_Acute;
    begin
       Assert_Equal
-        (Reflow.Wrap (Input, Reflow.Make_Wrap_Options (Width => 3)), Expected,
-         "Wrap: U+00E9 must count one column");
+        (Reflow.Wrap (Input, Reflow.Make_Wrap_Options (Width => 3)), Expected, "Wrap: U+00E9 must count one column");
    end Test_Wrap_Non_ASCII_Counts_One_Column;
 
    ---------------------------------------------------------------------------
@@ -224,8 +222,7 @@ package body Aclida_Reflow_Wrap_Tests is
    --  UTF-8 bytes: 0xF0 0x9F 0x8C 0x8D.
    function Earth_Globe return String is
    begin
-      return
-         ([Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#8C#), Character'Val (16#8D#)]);
+      return ([Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#8C#), Character'Val (16#8D#)]);
    end Earth_Globe;
 
    --  Regional Indicator Sequence US (U+1F1FA + U+1F1F8): single grapheme
@@ -234,14 +231,14 @@ package body Aclida_Reflow_Wrap_Tests is
    function Flag_Us return String is
    begin
       return
-         ([Character'Val (16#F0#),
-            Character'Val (16#9F#),
-            Character'Val (16#87#),
-            Character'Val (16#BA#),
-            Character'Val (16#F0#),
-            Character'Val (16#9F#),
-            Character'Val (16#87#),
-            Character'Val (16#B8#)]);
+        ([Character'Val (16#F0#),
+          Character'Val (16#9F#),
+          Character'Val (16#87#),
+          Character'Val (16#BA#),
+          Character'Val (16#F0#),
+          Character'Val (16#9F#),
+          Character'Val (16#87#),
+          Character'Val (16#B8#)]);
    end Flag_Us;
 
    ---------------------------------------------------------------------------
@@ -340,10 +337,7 @@ package body Aclida_Reflow_Wrap_Tests is
       --@covers llr_32_reflow_wrap.1
       pragma Unreferenced (T);
       --  "Hello\r\nWorld" with Width=80 — CRLF is collapsed to space.
-      Input    : constant String :=
-        ("Hello")
-        & ([Character'Val (16#0D#), Character'Val (16#0A#)])
-        & ("World");
+      Input    : constant String := ("Hello") & ([Character'Val (16#0D#), Character'Val (16#0A#)]) & ("World");
       Result   : constant String := Reflow.Wrap (Input, Make_Opts_Width (80));
       Expected : constant String := ("Hello World");
    begin
@@ -357,13 +351,12 @@ package body Aclida_Reflow_Wrap_Tests is
       --  "short VeryLongWordThatExceedsWidth end" with Width=10.
       --  "short" fits line 1; "VeryLongWordThatExceedsWidth" overflows onto line 2
       --  by itself; "end" on line 3.
-      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 10,
-          Long_Word_Policy => Reflow.Overflow);
+      Opts     : constant Reflow.Wrap_Options :=
+        Reflow.Make_Wrap_Options (Width => 10, Long_Word_Policy => Reflow.Overflow);
       Input    : constant String := ("short VeryLongWordThatExceedsWidth end");
       Result   : constant String := Reflow.Wrap (Input, Opts);
       --  Expected: "short" LF "VeryLongWordThatExceedsWidth" LF "end"
-      Expected : constant String :=
-        ("short") & LF & ("VeryLongWordThatExceedsWidth") & LF & ("end");
+      Expected : constant String := ("short") & LF & ("VeryLongWordThatExceedsWidth") & LF & ("end");
    begin
       Assert_Equal (Result, Expected, "Wrap Overflow policy: long word placed alone on its own line");
    end Test_Wrap_Long_Word_Overflow_Policy;
@@ -376,21 +369,14 @@ package body Aclida_Reflow_Wrap_Tests is
       --  boundaries (umwi fork added Clusters/Next_Cluster).  Output must
       --  therefore DIFFER from Overflow when a word exceeds Width, and the
       --  long word must be split into chunks whose width <= Width.
-      Base_Opts    : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 10,
-          Long_Word_Policy => Reflow.Overflow);
+      Base_Opts    : constant Reflow.Wrap_Options :=
+        Reflow.Make_Wrap_Options (Width => 10, Long_Word_Policy => Reflow.Overflow);
       Break_Opts   : constant Reflow.Wrap_Options :=
         Reflow.Make_Wrap_Options (Width => 10, Long_Word_Policy => Reflow.Break_Anywhere);
       Input        : constant String := ("short VeryLongWordThatExceedsWidth end");
       Overflow_Out : constant String := Reflow.Wrap (Input, Base_Opts);
       Break_Out    : constant String := Reflow.Wrap (Input, Break_Opts);
-      Expected     : constant String :=
-        ("short Very")
-        & LF
-        & ("LongWordTh")
-        & LF
-        & ("atExceedsW")
-        & LF
-        & ("idth end");
+      Expected     : constant String := ("short Very") & LF & ("LongWordTh") & LF & ("atExceedsW") & LF & ("idth end");
    begin
       Assert (Break_Out /= Overflow_Out, "Break_Anywhere must now differ from Overflow on long words (Phase B).");
       Assert_Equal
@@ -451,8 +437,8 @@ package body Aclida_Reflow_Wrap_Tests is
       --      fits in budget 0), the force-take path emits the whole 4-byte
       --      cluster on a fresh line via Umwi.Next_Cluster.
       Input    : constant String := ("x") & Earth_Globe;
-      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 1,
-          Long_Word_Policy => Reflow.Break_Anywhere);
+      Opts     : constant Reflow.Wrap_Options :=
+        Reflow.Make_Wrap_Options (Width => 1, Long_Word_Policy => Reflow.Break_Anywhere);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Expected : constant String := ("x") & LF & Earth_Globe;
    begin
@@ -474,8 +460,8 @@ package body Aclida_Reflow_Wrap_Tests is
       --  Same force-take path as the wide-emoji case, but the cluster is
       --  multi-codepoint — proves cluster atomicity regardless of byte length.
       Input    : constant String := ("x") & Flag_Us;
-      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 1,
-          Long_Word_Policy => Reflow.Break_Anywhere);
+      Opts     : constant Reflow.Wrap_Options :=
+        Reflow.Make_Wrap_Options (Width => 1, Long_Word_Policy => Reflow.Break_Anywhere);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Expected : constant String := ("x") & LF & Flag_Us;
    begin

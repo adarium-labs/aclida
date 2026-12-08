@@ -137,8 +137,7 @@ package body Aclida_Terminal_Render_Tests is
       Assert
         (Ada.Strings.Fixed.Index (Rendered, String'(1 => ESC)) > 0,
          "Render with True_Color should emit at least one ESC byte");
-      Assert
-        (Ada.Strings.Fixed.Index (Rendered, "bold") > 0, "Rendered output should contain the content text");
+      Assert (Ada.Strings.Fixed.Index (Rendered, "bold") > 0, "Rendered output should contain the content text");
    end Test_Render_Styled_With_Color_Wraps_ANSI;
 
    procedure Test_Render_Mixed_Plain_And_Styled (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -149,8 +148,7 @@ package body Aclida_Terminal_Render_Tests is
       B        : constant Aclida.Terminal.Terminal_Buffer :=
         Aclida.Terminal.Concat
           (Aclida.Terminal.Plain ("<"),
-           Aclida.Terminal.Concat
-             (Aclida.Terminal.Styled (Style, "center"), Aclida.Terminal.Plain (">")));
+           Aclida.Terminal.Concat (Aclida.Terminal.Styled (Style, "center"), Aclida.Terminal.Plain (">")));
       Rendered : constant Aclida.UTF_8.UTF_8_String := Aclida.Terminal.Render_To_Text (B, Caps, Aclida.Style.Unknown);
    begin
       --  Color=None -> output equals plain concatenation.

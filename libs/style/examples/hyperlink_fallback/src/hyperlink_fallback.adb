@@ -171,7 +171,6 @@ begin
       Bad_URL  : constant Aclida.UTF_8.UTF_8_String := "https://example.com/" & ASCII.NUL & "bad";
       Fallback : constant Aclida.UTF_8.UTF_8_String := Hyperlink (Bad_URL, Label, Caps_Supported, Text_Then_URL);
    begin
-      Ada.Text_IO.Put_Line
-        ("Control-char URL via Hyperlink (total), Text_Then_URL: " & Escaped (Fallback));
+      Ada.Text_IO.Put_Line ("Control-char URL via Hyperlink (total), Text_Then_URL: " & Escaped (Fallback));
    end;
 end Hyperlink_Fallback;

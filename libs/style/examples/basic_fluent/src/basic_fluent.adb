@@ -141,7 +141,6 @@ begin
    declare
       Strikethrough_Style : constant Style_Type := New_Style.With_Attribute (Strikethrough).With_Foreground (Yellow);
    begin
-      Ada.Text_IO.Put_Line
-        (Render (Strikethrough_Style, "Deprecated API", True_Color_Caps));
+      Ada.Text_IO.Put_Line (Render (Strikethrough_Style, "Deprecated API", True_Color_Caps));
    end;
 end Basic_Fluent;

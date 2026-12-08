@@ -176,12 +176,14 @@ package body Aclida_Style_Width_Tests is
       --  U+4E2D (中) and U+6587 (文) are CJK wide characters — 2 columns each.
       --  UTF-8: 中 = E4 B8 AD, 文 = E6 96 87
       CJK : constant Aclida.UTF_8.UTF_8_String :=
-        [Character'Val (16#E4#), Character'Val (16#B8#), Character'Val (16#AD#),
-         Character'Val (16#E6#), Character'Val (16#96#), Character'Val (16#87#)];
+        [Character'Val (16#E4#),
+         Character'Val (16#B8#),
+         Character'Val (16#AD#),
+         Character'Val (16#E6#),
+         Character'Val (16#96#),
+         Character'Val (16#87#)];
    begin
-      Assert
-        (Style.Visible_Width (CJK) = 4,
-         "Visible_Width of two CJK wide chars must be 4 (2 columns each)");
+      Assert (Style.Visible_Width (CJK) = 4, "Visible_Width of two CJK wide chars must be 4 (2 columns each)");
    end Test_Width_Wide_Chars;
 
    --  @relation(FUNC-STYLE-050)

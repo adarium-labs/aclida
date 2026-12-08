@@ -418,9 +418,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
       Assert
         (Style.Prefix_For (Adaptive_Style, Caps, Style.Dark) = Dark_Open,
          "Prefix_For with Background => Dark must open with the Dark profile");
-      Assert
-        (Style.Suffix_For (Adaptive_Style, Caps, Style.Dark) = Reset,
-         "Suffix_For must close with the SGR reset");
+      Assert (Style.Suffix_For (Adaptive_Style, Caps, Style.Dark) = Reset, "Suffix_For must close with the SGR reset");
    end Test_Pure_Render_Picks_Profile_From_Background;
 
    --  @relation(FUNC-STYLE-086)

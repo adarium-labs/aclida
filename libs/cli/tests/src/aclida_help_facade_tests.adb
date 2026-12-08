@@ -1194,14 +1194,12 @@ package body Aclida_Help_Facade_Tests is
       --@covers none: TAG-GAP, llr_12_help.15 width and alignment are not asserted by this test
       pragma Unreferenced (T);
       Bad_Description : constant String := [Character'Val (16#C3#), '(', 'x'];
-      R    : constant Root.Root_Command_Access :=
+      R               : constant Root.Root_Command_Access :=
         Root.New_Root_Command
           (Name => To_String_Type ("badapp"), Description => To_String_Type ("Malformed description fixture"));
-      Mode : constant Args.Argument_Access :=
+      Mode            : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name   => To_String_Type ("mode"),
-           Short_Name  => 'm',
-           Description => To_String_Type (Bad_Description));
+          (Long_Name => To_String_Type ("mode"), Short_Name => 'm', Description => To_String_Type (Bad_Description));
    begin
       Root.Add_Option (R, Mode);
       declare
@@ -1220,9 +1218,7 @@ package body Aclida_Help_Facade_Tests is
          Assert
            (Ada.Strings.Fixed.Index (Output, Replacement & "(") > 0,
             "--help must emit U+FFFD (EF BF BD) in place of the ill-formed octet C3");
-         Assert
-           (Ada.Strings.Fixed.Index (Output, Bad_Octets) = 0,
-            "--help must not emit the ill-formed octets C3 28");
+         Assert (Ada.Strings.Fixed.Index (Output, Bad_Octets) = 0, "--help must not emit the ill-formed octets C3 28");
       end;
    end Test_Help_Malformed_Description_Renders;
 

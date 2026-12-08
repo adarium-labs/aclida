@@ -164,8 +164,8 @@ package body Aclida.CLI.Errors is
    --  spans use Help_Styles for semantic colour. The same buffer is used
    --  by both Format_Error (rendered with Color=None) and
    --  Format_Error_Color (rendered with the live capabilities).
-   function Build_Error_Buffer (Error : CLI_Error; Styles : Error_Styles)
-     return Aclida.CLI.Terminal_Seam.Terminal_Buffer
+   function Build_Error_Buffer
+     (Error : CLI_Error; Styles : Error_Styles) return Aclida.CLI.Terminal_Seam.Terminal_Buffer
    is
       use type Aclida.CLI.Terminal_Seam.Terminal_Buffer;
       Header_Style : constant Aclida.Style.Style_Type := Styles.Error_Message;

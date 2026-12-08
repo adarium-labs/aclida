@@ -356,8 +356,7 @@ package body Aclida_Lost_Reader_Tests is
          Assert (Aclida_Test_Terminal.Write_Failed (Term), "an EBADF write is a real failure");
          Assert (not Aclida_Test_Terminal.Broken_Pipe (Term), "a closed descriptor is not a lost reader");
          Assert
-           (Aclida_Test_Terminal.Write_Failure_Number (Term) /= 0,
-            "the errno must be captured at the failure point");
+           (Aclida_Test_Terminal.Write_Failure_Number (Term) /= 0, "the errno must be captured at the failure point");
          Assert (Aclida_Test_Terminal.Write_Failure_Message (Term)'Length > 0, "the OS must describe the failure");
       end;
    end Test_Closed_Descriptor_Is_Reported;
@@ -449,8 +448,7 @@ package body Aclida_Lost_Reader_Tests is
       begin
          Aclida_Test_Terminal.Emit_Line (Term, Aclida_Test_Terminal.Plain (To_String_Type ("x")));
          Assert
-           (Aclida_Test_Terminal.Broken_Pipe (Term),
-            "a stale EBADF must not turn the EPIPE into a reported failure");
+           (Aclida_Test_Terminal.Broken_Pipe (Term), "a stale EBADF must not turn the EPIPE into a reported failure");
          Assert (not Aclida_Test_Terminal.Write_Failed (Term), "a stale EBADF must not be reported as a write failure");
       end;
    end Test_Stale_Other_Error_Does_Not_Hide_A_Lost_Reader;

@@ -15,8 +15,7 @@ package body Aclida.CLI.Ingress_Rejection is
    procedure Reject_Oversized
      (Stderr : in out Aclida.CLI.Terminal_Seam.Terminal;
       Usage  : Aclida.Defaults.Exit_Code;
-      Code   : out Aclida.Defaults.Exit_Code)
-   is
+      Code   : out Aclida.Defaults.Exit_Code) is
    begin
       Aclida.CLI.Terminal_Seam.Emit
         (Stderr,

@@ -72,7 +72,7 @@ package body Aclida_Style_Background_Mode_Tests is
    ---------------------------------------------------------------------------
 
    type COLORFGBG_Guard is new Ada.Finalization.Limited_Controlled with record
-      Was_Set : Boolean := False;
+      Was_Set    : Boolean := False;
       Saved_Last : Natural := 0;
       Saved      : String (1 .. 256);
    end record;
@@ -386,8 +386,7 @@ package body Aclida_Style_Background_Mode_Tests is
          Assert (not Env_Exists (COLORFGBG_Name), "COLORFGBG guard must clear COLORFGBG inside its scope");
       end;
       Assert
-        (Get_Env (COLORFGBG_Name) = "15;0",
-         "COLORFGBG guard must restore the previous COLORFGBG value on scope exit");
+        (Get_Env (COLORFGBG_Name) = "15;0", "COLORFGBG guard must restore the previous COLORFGBG value on scope exit");
    end Test_Environment_Guard_Restores_COLORFGBG;
 
    --  @relation(FUNC-STYLE-061)

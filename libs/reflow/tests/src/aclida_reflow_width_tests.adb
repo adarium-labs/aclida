@@ -10,7 +10,7 @@
 --    @relation(FUNC-REFLOW-053) @relation(FUNC-REFLOW-054)
 
 with AUnit.Test_Cases;
-with AUnit.Assertions;           use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 
 with Aclida.Reflow;
 with Aclida_Reflow_Test_Support; use Aclida_Reflow_Test_Support;
@@ -316,8 +316,8 @@ package body Aclida_Reflow_Width_Tests is
       --  "Supercalifragilistic" (20 chars) at Width=10, Long_Word_Policy=Overflow.
       --  A single long word must overflow its line rather than split mid-word.
       Input    : constant String := ("Supercalifragilistic");
-      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 10,
-          Long_Word_Policy => Reflow.Overflow);
+      Opts     : constant Reflow.Wrap_Options :=
+        Reflow.Make_Wrap_Options (Width => 10, Long_Word_Policy => Reflow.Overflow);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Raw      : constant String := (Result);
       Lf_Count : Natural := 0;
