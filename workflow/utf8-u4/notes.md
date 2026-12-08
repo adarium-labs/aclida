@@ -124,3 +124,11 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
 - Gate local 37ff94ae : .rc 0 build-dev, build-release, prove-diff-aclida-terminal, prove-diff-cli, reqs ; logs sans
   .rc : test-cli 3135/0, e2e 36 ok, coverage none grown 89.60 %. Branche locale backup/u4t-pre-rewrite à supprimer
   en U4-Z.
+- Revue r2 U4-T (Terra 38af4974, archivé) : DO NOT SHIP — U4T-101 P1 To_Text pas totale (Pre longueur de
+  To_Well_Formed, Natural'Last/3) ; U4T-102 P2 façade de test ≠ seam (pas de substitution) ; U4T-103 P3 doc
+  contradictoire + commentaires String_Type résiduels du spec terminal. Refus U4-T = 2/2 → escalade Sonnet 5.5 neuf ;
+  Haiku 7835a236 archivé.
+- Avis aveugle Astra high 507b18df (archivable) : atteignable (texte applicatif long, concaténations) ; recommande
+  To_Text = Text_Seam.Message_Text (To_UTF_8 (Item), Substitution.MAX_INPUT_LENGTH) : valide → préservé, mal formé
+  ≤ seuil → U+FFFD, mal formé > seuil → diagnostic fixe existant ; rejette Pre de longueur / type borné / Result.
+- O-U4-7 (consensus Astra ; précise O-U4-6) : appliquer cette forme ; interne au paquet privé, aucune API publique.
