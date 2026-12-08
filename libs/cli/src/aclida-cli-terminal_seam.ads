@@ -14,13 +14,15 @@
 --  The CLI still holds its text as String_Type until sub-lot U5. This private
 --  package re-exports the terminal names with the String_Type profiles the CLI
 --  uses, so the call sites change only in their prefix. Text crosses with
---  To_Text, which keeps the octets unchanged: no substitution and no copy
---  through Aclida.CLI.Text_Seam.To_UTF_8_Text, so a large output stays cheap.
+--  To_Text.
 --
---  To_Text is total (decision O-U4-6): well-formed octets are copied, and
---  ill-formed octets (a custom message, a command description, a translation)
---  are replaced by U+FFFD as Aclida.CLI.Text_Seam does. The package goes away
---  when U5 moves the CLI to UTF_8_String.
+--  To_Text is total, with no precondition on Item (decision O-U4-7): it is
+--  Aclida.CLI.Text_Seam.Message_Text at the limit
+--  Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH. A well-formed text of any
+--  length is kept unchanged; an ill-formed text within the limit has each
+--  ill-formed subpart replaced by U+FFFD; an ill-formed text above the limit
+--  becomes the fixed diagnostic Aclida.CLI.Text_Seam.OVERSIZED_MALFORMED_MESSAGE.
+--  The package goes away when U5 moves the CLI to UTF_8_String.
 --
 --  The terminal type names are subtypes of the Aclida.Terminal types, so a
 --  Terminal or Terminal_Buffer of this package is the same type in the public
@@ -54,8 +56,9 @@ is
 
    Empty_Buffer : constant Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
 
-   --  The UTF-8 text of Item: well-formed octets unchanged, ill-formed ones
-   --  replaced by U+FFFD (total, O-U4-6).
+   --  The UTF-8 text of Item (total, O-U4-7): well formed, kept unchanged;
+   --  ill formed within the limit, U+FFFD per ill-formed subpart; ill formed
+   --  above the limit, the fixed diagnostic of Message_Text.
    function To_Text (Item : String_Types.String_Type) return Aclida.UTF_8.UTF_8_String;
 
    function Plain (Item : String_Types.String_Type) return Terminal_Buffer;

@@ -10,10 +10,13 @@ with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with Aclida.CLI.Ingress;
 with Aclida.CLI.Ingress_Rejection;
+with Aclida.CLI.Terminal_Seam;
 with Aclida.CLI.Text_Seam;
 with Aclida.Conversion;
 with Aclida.Defaults;
 with Aclida.Errors;
+with Aclida.Style;
+with Aclida.Terminal;
 with String_Types;     use String_Types;
 
 with Aclida_Test_Terminal;
@@ -49,6 +52,7 @@ package body Aclida.CLI.Ingress_Tests is
    procedure Test_Cursor_Small_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Message_Text_Three_Cases (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Make_Error_Production_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Terminal_Seam_To_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Ingress_Test_Case) return AUnit.Message_String is
@@ -68,6 +72,8 @@ package body Aclida.CLI.Ingress_Tests is
         (T, Test_Message_Text_Three_Cases'Access, "Test Message_Text: replaced, kept, fixed text (limit 4)");
       Register_Routine
         (T, Test_Make_Error_Production_Limit'Access, "Test Make_Error at the production limit (exact messages)");
+      Register_Routine
+        (T, Test_Terminal_Seam_To_Text'Access, "Test Terminal_Seam.To_Text and its test facade (O-U4-7)");
    end Register_Tests;
 
    --  The bound of the ingress: a value of Argv_Limit octets is accepted, one octet
@@ -170,6 +176,27 @@ package body Aclida.CLI.Ingress_Tests is
          = Same_Text ("Original diagnostic omitted: malformed UTF-8 in a message above the conversion limit."),
          "the fixed text, exactly");
    end Test_Message_Text_Three_Cases;
+
+   --  The terminal seam and its test facade give the same text: an ill-formed
+   --  sequence (C3 28) becomes U+FFFD then "(", a valid multi-octet text is kept.
+   procedure Test_Terminal_Seam_To_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, the terminal seam of the CLI text is not stated by an LLR (O-U4-7)
+      pragma Unreferenced (T);
+      package Seam renames Aclida.CLI.Terminal_Seam;
+      Ill_Formed  : constant String := Character'Val (16#C3#) & "(";
+      Replacement : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#);
+      Cafe        : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Bad         : constant String_Type := To_String_Type (Ill_Formed);
+      Good        : constant String_Type := To_String_Type (Cafe);
+   begin
+      Assert (Seam.To_Text (Bad) = Replacement & "(", "seam: C3 28 becomes U+FFFD then (");
+      Assert (Term.To_Text (Bad) = Replacement & "(", "facade: C3 28 becomes U+FFFD then (");
+      Assert (Aclida.Terminal.Text (Seam.Plain (Bad)) = Replacement & "(", "seam Plain: the text is substituted");
+      Assert
+        (Aclida.Terminal.Text (Seam.Styled (Aclida.Style.Default_Style, Good)) = Cafe,
+         "seam Styled keeps a valid text");
+      Assert (Seam.To_Text (Good) = Cafe and then Term.To_Text (Good) = Cafe, "a valid multi-octet text is kept");
+   end Test_Terminal_Seam_To_Text;
 
    --  Make_Error (String_Type) with the production limit: a short message, well formed or not.
    procedure Test_Make_Error_Production_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is

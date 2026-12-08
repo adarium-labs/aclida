@@ -5,17 +5,19 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.CLI.Text_Seam;
 with Aclida.UTF_8.Substitution;
 
 package body Aclida.CLI.Terminal_Seam
   with SPARK_Mode => Off
 is
 
-   --  To_Well_Formed returns a well-formed text unchanged, so no branch is
-   --  needed on the well-formedness of Item (as Text_Seam.To_UTF_8_Text).
+   --  Total: Message_Text has no precondition on the length of Item (O-U4-7).
    function To_Text (Item : String_Types.String_Type) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Aclida.UTF_8.Substitution.To_Well_Formed (String_Types.To_UTF_8 (Item));
+      return
+        Aclida.CLI.Text_Seam.Message_Text
+          (String_Types.To_UTF_8 (Item), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
    end To_Text;
 
    function Plain (Item : String_Types.String_Type) return Terminal_Buffer is

@@ -13,7 +13,7 @@
 --  The CLI test suites hold their expected text as String_Type. The CLI's own
 --  transitional seam (Aclida.CLI.Terminal_Seam) is a private child, so the
 --  test crate cannot name it; this public copy gives the same profiles. Text
---  crosses with To_Text, which keeps the octets unchanged. The package goes
+--  crosses with To_Text, which has the contract of the seam's To_Text. The package goes
 --  away with the seam when U5 moves the CLI to UTF_8_String.
 
 with Aclida.Style;
@@ -47,9 +47,10 @@ is
 
    function Span_Count (Buffer : Terminal_Buffer) return Natural renames Aclida.Terminal.Span_Count;
 
-   --  The UTF-8 text of Item, octet for octet.
-   function To_Text (Item : String_Types.String_Type) return Aclida.UTF_8.UTF_8_String
-   with Pre => Aclida.UTF_8.Is_Well_Formed (String_Types.To_UTF_8 (Item));
+   --  The UTF-8 text of Item, as Aclida.CLI.Terminal_Seam.To_Text: well formed,
+   --  kept unchanged; ill formed within the limit, U+FFFD per ill-formed
+   --  subpart. (Ill formed above the limit: see the body.)
+   function To_Text (Item : String_Types.String_Type) return Aclida.UTF_8.UTF_8_String;
 
    function Plain (Item : String_Types.String_Type) return Terminal_Buffer;
 
