@@ -23,7 +23,6 @@ with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Style;
-with Aclida.Terminal;
 
 with Aclida_Integration_Support;
 with Termicap.Capabilities;
@@ -34,6 +33,8 @@ with Termicap.Downsampling;
 with Termicap.Hyperlinks;
 with Termicap.Terminal_Id;
 with Termicap.Unicode;
+
+with Aclida_Test_Terminal;
 
 package body Aclida_Help_Configuration_Tests is
 
@@ -48,7 +49,7 @@ package body Aclida_Help_Configuration_Tests is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Sty renames Aclida.Style;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida_Test_Terminal;
 
    package Caller is new AUnit.Test_Caller (Help_Configuration_Test);
 

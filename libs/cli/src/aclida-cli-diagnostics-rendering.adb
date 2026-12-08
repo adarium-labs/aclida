@@ -17,9 +17,11 @@ with Aclida.Defaults;
 with Aclida.Style;
 with Umwi;
 
+with Aclida.CLI.Terminal_Seam;
+
 package body Aclida.CLI.Diagnostics.Rendering is
 
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida.CLI.Terminal_Seam;
    package Calls renames Aclida.CLI.I18n.Call_Sites;
    package Sty renames Aclida.Style;
 
@@ -878,9 +880,9 @@ package body Aclida.CLI.Diagnostics.Rendering is
    end Render_All;
 
    procedure Emit_On_Stderr (D : Diagnostic) is
-      Sink : Aclida.Terminal.Terminal := Aclida.Terminal.Open (Aclida.Terminal.Stderr);
+      Sink : Aclida.CLI.Terminal_Seam.Terminal := Aclida.CLI.Terminal_Seam.Open (Aclida.CLI.Terminal_Seam.Stderr);
    begin
-      Aclida.Terminal.Emit (Sink, Render (D, Aclida.Defaults.Resolved_Terminal_Width));
+      Aclida.CLI.Terminal_Seam.Emit (Sink, Render (D, Aclida.Defaults.Resolved_Terminal_Width));
    end Emit_On_Stderr;
 
 end Aclida.CLI.Diagnostics.Rendering;

@@ -43,10 +43,11 @@ with Aclida.Terminal.Platform.Test_Seam;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.Tokens;
-with Aclida.Terminal;
 
 with Aclida_Integration_Support; use Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support;
+
+with Aclida_Test_Terminal;
 
 package body Aclida_Captured_Run_Tests is
 
@@ -61,7 +62,7 @@ package body Aclida_Captured_Run_Tests is
    package Occ renames Aclida_Occurrence_Test_Support;
    package Par renames Aclida.CLI.Parsing.Parser;
    package SC renames Aclida.CLI.Shortcuts;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida_Test_Terminal;
    package Tok renames Aclida.CLI.Parsing.Tokens;
 
    use type Args.Nullable_Argument_Access;

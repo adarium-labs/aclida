@@ -23,7 +23,6 @@ with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Value_Providers;
-with Aclida.Terminal;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
@@ -34,6 +33,8 @@ with Aclida.CLI.Validation.Typed_Rules;
 
 with Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
+
+with Aclida_Test_Terminal;
 
 package body Aclida_Constraint_Diagnostics_Tests is
 
@@ -2718,7 +2719,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       D    : Diag.Diagnostic := Diag.Error ("excerpt", +"long line");
       Argv : Diag.String_List := Diag.String_Lists.Empty_Vector;
-      Buf  : Aclida.Terminal.Terminal_Buffer;
+      Buf  : Aclida_Test_Terminal.Terminal_Buffer;
    begin
       Diag.String_Lists.Append (Argv, +"app");
       for K in 1 .. 12 loop
@@ -2735,7 +2736,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Diag.Set_Argv (D, Argv);
       Diag.Add_Span (D, Diag.Token_Span (5));
       Buf := Aclida.CLI.Diagnostics.Rendering.Render (D, 24);
-      Assert (Length (Buf.Text) > 0, "the clipped excerpt is non-empty");
+      Assert (Aclida_Test_Terminal.Display_Width (Buf) > 0, "the clipped excerpt is non-empty");
    end Test_A91_Stage2_No_Raise;
 
    --  llr_15_diagnostics.14 / A92: a clustered short option with a SEPARATE
@@ -2842,7 +2843,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       D    : Diag.Diagnostic := Diag.Error ("excerpt", +"windowed line");
       Argv : Diag.String_List := Diag.String_Lists.Empty_Vector;
-      Buf  : Aclida.Terminal.Terminal_Buffer;
+      Buf  : Aclida_Test_Terminal.Terminal_Buffer;
    begin
       Diag.String_Lists.Append (Argv, +"app");
       for K in 1 .. 40 loop
@@ -2852,7 +2853,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Diag.Add_Span (D, Diag.Token_Span (2, Diag.Primary));
       Diag.Add_Span (D, Diag.Token_Span (38, Diag.Secondary));
       Buf := Aclida.CLI.Diagnostics.Rendering.Render (D, 20);
-      Assert (Length (Buf.Text) > 0, "the windowed excerpt is non-empty");
+      Assert (Aclida_Test_Terminal.Display_Width (Buf) > 0, "the windowed excerpt is non-empty");
    end Test_Stage2_Window_No_Raise;
 
    --  llr_15_diagnostics.14 / A92: the resolved-scope scan walks the command

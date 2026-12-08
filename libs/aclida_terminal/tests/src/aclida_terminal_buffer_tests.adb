@@ -8,20 +8,30 @@
 --
 --  Exercises the pure constructors and combinators of Aclida.Terminal:
 --  Plain, Styled, Concat, Append_Newline, Indent, Repeat_Plain, and
---  Display_Width. The invariant that user-composed String_Type values
---  never carry ANSI escape bytes is preserved by construction here -- we
---  only check structural properties (text content, span counts, span
---  offsets, code-point width).
+--  Display_Width. The invariant that user-composed text never carries ANSI
+--  escape bytes is preserved by construction here -- we only check
+--  structural properties (text content, span counts, span offsets in code
+--  points, code-point width).
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+
+with Ada.Characters.Latin_1;
 
 with Aclida.Style;
 with Aclida.Terminal;
+with Aclida.UTF_8;
 
 package body Aclida_Terminal_Buffer_Tests is
+
+   LF : constant Character := Ada.Characters.Latin_1.LF;
+
+   --  U+00E9 (two octets) and U+2192 (three octets), spelled as octets so
+   --  that the test sources stay ASCII.
+   E_ACUTE : constant Aclida.UTF_8.UTF_8_String := Character'Val (16#C3#) & Character'Val (16#A9#);
+   ARROW   : constant Aclida.UTF_8.UTF_8_String :=
+     Character'Val (16#E2#) & Character'Val (16#86#) & Character'Val (16#92#);
 
    type Buffer_Test is new AUnit.Test_Cases.Test_Case with null record;
    type Buffer_Test_Access is access all Buffer_Test;
@@ -39,10 +49,12 @@ package body Aclida_Terminal_Buffer_Tests is
    procedure Test_Styled_NonEmpty_Has_One_Span (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Concat_Empty_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Concat_Shifts_Right_Spans (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Concat_Multi_Octet_Shifts_In_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Append_Newline (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Indent_Zero_Is_Identity (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Indent_Single_Line (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Indent_Multi_Line_Shifts_Spans (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Indent_Multi_Octet_Shifts_In_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Repeat_Plain_Zero (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Repeat_Plain_N (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Display_Width_String (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -59,7 +71,7 @@ package body Aclida_Terminal_Buffer_Tests is
    overriding
    procedure Register_Tests (Self : in out Buffer_Test) is
    begin
-      AUnit.Test_Cases.Add_Routine (Self, (Test_Plain_Empty'Access, AUnit.Format ("Plain (Empty_String)")));
+      AUnit.Test_Cases.Add_Routine (Self, (Test_Plain_Empty'Access, AUnit.Format ("Plain ("""")")));
       AUnit.Test_Cases.Add_Routine (Self, (Test_Plain_NonEmpty'Access, AUnit.Format ("Plain non-empty")));
       AUnit.Test_Cases.Add_Routine
         (Self, (Test_Styled_Empty_Drops_Span'Access, AUnit.Format ("Styled with empty Text yields no span")));
@@ -72,6 +84,10 @@ package body Aclida_Terminal_Buffer_Tests is
         (Self,
          (Test_Concat_Shifts_Right_Spans'Access, AUnit.Format ("Concat shifts right operand spans by Length (L)")));
       AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Concat_Multi_Octet_Shifts_In_Code_Points'Access,
+          AUnit.Format ("Concat shifts spans in code points across a multi-octet left operand")));
+      AUnit.Test_Cases.Add_Routine
         (Self, (Test_Append_Newline'Access, AUnit.Format ("Append_Newline appends one LF, spans unchanged")));
       AUnit.Test_Cases.Add_Routine (Self, (Test_Indent_Zero_Is_Identity'Access, AUnit.Format ("Indent (B, 0) = B")));
       AUnit.Test_Cases.Add_Routine
@@ -81,20 +97,24 @@ package body Aclida_Terminal_Buffer_Tests is
          (Test_Indent_Multi_Line_Shifts_Spans'Access,
           AUnit.Format ("Indent inserts N spaces after every internal LF and shifts spans")));
       AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Indent_Multi_Octet_Shifts_In_Code_Points'Access,
+          AUnit.Format ("Indent shifts spans in code points around a multi-octet text and an LF")));
+      AUnit.Test_Cases.Add_Routine
         (Self, (Test_Repeat_Plain_Zero'Access, AUnit.Format ("Repeat_Plain (C, 0) = Empty_Buffer")));
       AUnit.Test_Cases.Add_Routine
         (Self, (Test_Repeat_Plain_N'Access, AUnit.Format ("Repeat_Plain (C, N) produces N copies, no spans")));
       AUnit.Test_Cases.Add_Routine
         (Self,
          (Test_Display_Width_String'Access,
-          AUnit.Format ("Display_Width (S) = Code_Point_Length (S) (v1 code-point approximation)")));
+          AUnit.Format ("Display_Width (S) = code-point count of S (v1 code-point approximation)")));
       AUnit.Test_Cases.Add_Routine
         (Self,
          (Test_Display_Width_Code_Points'Access, AUnit.Format ("KI-046 H: Display_Width counts code points")));
       AUnit.Test_Cases.Add_Routine
         (Self,
          (Test_Display_Width_Buffer'Access,
-          AUnit.Format ("Display_Width (B) = Code_Point_Length (B.Text) (v1 code-point approximation)")));
+          AUnit.Format ("Display_Width (B) = code-point count of Text (B) (v1 code-point approximation)")));
    end Register_Tests;
 
    ----------------------------------------------------------------------------
@@ -103,47 +123,43 @@ package body Aclida_Terminal_Buffer_Tests is
 
    procedure Test_Plain_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain (Empty_String);
+      B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain ("");
    begin
-      Assert (Length (B.Text) = 0, "Plain (Empty_String).Text should be empty");
-      Assert
-        (Natural (Aclida.Terminal.Style_Span_Vectors.Length (B.Spans)) = 0,
-         "Plain (Empty_String).Spans should be empty");
+      Assert (Aclida.Terminal.Text (B)'Length = 0, "Plain ("""").Text should be empty");
+      Assert (Aclida.Terminal.Span_Count (B) = 0, "Plain ("""").Spans should be empty");
    end Test_Plain_Empty;
 
    procedure Test_Plain_NonEmpty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Input : constant String_Type := To_String_Type ("hello");
+      Input : constant Aclida.UTF_8.UTF_8_String := "hello";
       B     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain (Input);
    begin
-      Assert (B.Text = Input, "Plain.Text should equal the input");
-      Assert (Natural (Aclida.Terminal.Style_Span_Vectors.Length (B.Spans)) = 0, "Plain.Spans should be empty");
+      Assert (Aclida.Terminal.Text (B) = Input, "Plain.Text should equal the input");
+      Assert (Aclida.Terminal.Span_Count (B) = 0, "Plain.Spans should be empty");
    end Test_Plain_NonEmpty;
 
    procedure Test_Styled_Empty_Drops_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Red);
-      B     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Styled (Style, Empty_String);
+      B     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Styled (Style, "");
    begin
-      Assert (Length (B.Text) = 0, "Styled empty Text should remain empty");
-      Assert (Natural (Aclida.Terminal.Style_Span_Vectors.Length (B.Spans)) = 0, "Styled (empty) should drop the span");
+      Assert (Aclida.Terminal.Text (B)'Length = 0, "Styled empty Text should remain empty");
+      Assert (Aclida.Terminal.Span_Count (B) = 0, "Styled (empty) should drop the span");
    end Test_Styled_Empty_Drops_Span;
 
    procedure Test_Styled_NonEmpty_Has_One_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Red);
-      Input : constant String_Type := To_String_Type ("ERROR");
+      Input : constant Aclida.UTF_8.UTF_8_String := "ERROR";
       B     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Styled (Style, Input);
    begin
-      Assert (B.Text = Input, "Styled.Text should equal the input");
-      Assert
-        (Natural (Aclida.Terminal.Style_Span_Vectors.Length (B.Spans)) = 1,
-         "Styled non-empty should produce exactly one span");
+      Assert (Aclida.Terminal.Text (B) = Input, "Styled.Text should equal the input");
+      Assert (Aclida.Terminal.Span_Count (B) = 1, "Styled non-empty should produce exactly one span");
       declare
-         Span : constant Aclida.Terminal.Style_Span := Aclida.Terminal.Style_Span_Vectors.Element (B.Spans, 1);
+         Span : constant Aclida.Terminal.Style_Span := Aclida.Terminal.Span_At (B, 1);
       begin
          Assert (Span.Start_Offset = 1, "Span Start_Offset should be 1");
-         Assert (Span.Length = Length (Input), "Span Length should cover the full text");
+         Assert (Span.Length = Input'Length, "Span Length should cover the full text");
       end;
    end Test_Styled_NonEmpty_Has_One_Span;
 
@@ -152,56 +168,73 @@ package body Aclida_Terminal_Buffer_Tests is
       C : constant Aclida.Terminal.Terminal_Buffer :=
         Aclida.Terminal.Concat (Aclida.Terminal.Empty_Buffer, Aclida.Terminal.Empty_Buffer);
    begin
-      Assert (Length (C.Text) = 0, "Empty & Empty stays empty");
-      Assert (Natural (Aclida.Terminal.Style_Span_Vectors.Length (C.Spans)) = 0, "Empty & Empty has no spans");
+      Assert (Aclida.Terminal.Text (C)'Length = 0, "Empty & Empty stays empty");
+      Assert (Aclida.Terminal.Span_Count (C) = 0, "Empty & Empty has no spans");
    end Test_Concat_Empty_Empty;
 
    procedure Test_Concat_Shifts_Right_Spans (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Cyan);
-      L     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain (To_String_Type ("hello "));
-      R     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Styled (Style, To_String_Type ("world"));
+      L     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain ("hello ");
+      R     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Styled (Style, "world");
       C     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Concat (L, R);
    begin
-      Assert (C.Text = To_String_Type ("hello world"), "Concatenated text should be 'hello world'");
-      Assert
-        (Natural (Aclida.Terminal.Style_Span_Vectors.Length (C.Spans)) = 1,
-         "L has no spans + R has one span -> one span in result");
+      Assert (Aclida.Terminal.Text (C) = "hello world", "Concatenated text should be 'hello world'");
+      Assert (Aclida.Terminal.Span_Count (C) = 1, "L has no spans + R has one span -> one span in result");
       declare
-         Span : constant Aclida.Terminal.Style_Span := Aclida.Terminal.Style_Span_Vectors.Element (C.Spans, 1);
+         Span : constant Aclida.Terminal.Style_Span := Aclida.Terminal.Span_At (C, 1);
       begin
          Assert (Span.Start_Offset = 7, "Span should be shifted by Length (L.Text) = 6 -> Start_Offset 7");
          Assert (Span.Length = 5, "Span length should be 'world' = 5");
       end;
    end Test_Concat_Shifts_Right_Spans;
 
+   --  Regression (O-U4-2): the offsets are code points, not octets. E_ACUTE is
+   --  two octets and one code point; ARROW is three octets and one code point.
+   procedure Test_Concat_Multi_Octet_Shifts_In_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Cyan);
+      L     : constant Aclida.Terminal.Terminal_Buffer :=
+        Aclida.Terminal.Plain (E_ACUTE & LF);
+      R     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Styled (Style, ARROW & " ok");
+      C     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Concat (L, R);
+   begin
+      Assert
+        (Aclida.Terminal.Text (C) = E_ACUTE & LF & ARROW & " ok",
+         "Concatenated text should keep the UTF-8 octets");
+      Assert (Aclida.Terminal.Display_Width (C) = 6, "e-acute, LF, arrow, space, o, k are 6 code points");
+      declare
+         Span : constant Aclida.Terminal.Style_Span := Aclida.Terminal.Span_At (C, 1);
+      begin
+         Assert (Span.Start_Offset = 3, "Span starts after e-acute and LF: code point 3, not octet 4");
+         Assert (Span.Length = 4, "Span covers arrow and ok = 4 code points, not 6 octets");
+      end;
+   end Test_Concat_Multi_Octet_Shifts_In_Code_Points;
+
    procedure Test_Append_Newline (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      B0 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain (To_String_Type ("hi"));
+      B0 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain ("hi");
       B1 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Append_Newline (B0);
+      Text_1 : constant Aclida.UTF_8.UTF_8_String := Aclida.Terminal.Text (B1);
    begin
-      Assert (Length (B1.Text) = 3, "Length should grow by 1 (LF)");
-      declare
-         Last : constant Character_Type := Element (B1.Text, Length (B1.Text));
-      begin
-         Assert (Last = Character_Type'Val (Character'Pos (ASCII.LF)), "Last code point should be LF");
-      end;
+      Assert (Text_1'Length = 3, "Length should grow by 1 (LF)");
+      Assert (Text_1 (Text_1'Last) = LF, "Last octet should be LF");
    end Test_Append_Newline;
 
    procedure Test_Indent_Zero_Is_Identity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      B0 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain (To_String_Type ("abc"));
+      B0 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain ("abc");
       B1 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (B0, 0);
    begin
-      Assert (B1.Text = B0.Text, "Indent (B, 0).Text should equal B.Text");
+      Assert (Aclida.Terminal.Text (B1) = Aclida.Terminal.Text (B0), "Indent (B, 0).Text should equal B.Text");
    end Test_Indent_Zero_Is_Identity;
 
    procedure Test_Indent_Single_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      B0 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain (To_String_Type ("abc"));
+      B0 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain ("abc");
       B1 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (B0, 4);
    begin
-      Assert (B1.Text = To_String_Type ("    abc"), "Indent prepends 4 spaces");
+      Assert (Aclida.Terminal.Text (B1) = "    abc", "Indent prepends 4 spaces");
    end Test_Indent_Single_Line;
 
    procedure Test_Indent_Multi_Line_Shifts_Spans (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -210,21 +243,17 @@ package body Aclida_Terminal_Buffer_Tests is
       --  Two-line buffer with a styled span on the second line.
       B0    : constant Aclida.Terminal.Terminal_Buffer :=
         Aclida.Terminal.Concat
-          (Aclida.Terminal.Plain
-             (To_String_Type ("one") & From_Character (Character_Type'Val (Character'Pos (ASCII.LF)))),
-           Aclida.Terminal.Styled (Style, To_String_Type ("two")));
+          (Aclida.Terminal.Plain ("one" & LF),
+           Aclida.Terminal.Styled (Style, "two"));
       B1    : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (B0, 2);
    begin
       --  Expected text: "  one\n  two"
       Assert
-        (B1.Text
-         = (To_String_Type ("  one")
-            & From_Character (Character_Type'Val (Character'Pos (ASCII.LF)))
-            & To_String_Type ("  two")),
+        (Aclida.Terminal.Text (B1) = "  one" & LF & "  two",
          "Indent should insert 2 spaces at start of each line");
-      Assert (Natural (Aclida.Terminal.Style_Span_Vectors.Length (B1.Spans)) = 1, "Span count preserved");
+      Assert (Aclida.Terminal.Span_Count (B1) = 1, "Span count preserved");
       declare
-         Span : constant Aclida.Terminal.Style_Span := Aclida.Terminal.Style_Span_Vectors.Element (B1.Spans, 1);
+         Span : constant Aclida.Terminal.Style_Span := Aclida.Terminal.Span_At (B1, 1);
       begin
          --  Original span on "two" was at Start_Offset 5 in B0
          --  ("one\ntwo" -> "two" begins at offset 5).
@@ -235,65 +264,72 @@ package body Aclida_Terminal_Buffer_Tests is
       end;
    end Test_Indent_Multi_Line_Shifts_Spans;
 
+   --  Regression (O-U4-2): the LF follows a two-octet code point, so the
+   --  shift is counted in code points.
+   procedure Test_Indent_Multi_Octet_Shifts_In_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Bold;
+      B0    : constant Aclida.Terminal.Terminal_Buffer :=
+        Aclida.Terminal.Concat (Aclida.Terminal.Plain (E_ACUTE & LF), Aclida.Terminal.Styled (Style, ARROW & " ok"));
+      B1    : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (B0, 2);
+   begin
+      Assert
+        (Aclida.Terminal.Text (B1) = "  " & E_ACUTE & LF & "  " & ARROW & " ok",
+         "Indent should insert 2 spaces at start and after the LF");
+      declare
+         Span : constant Aclida.Terminal.Style_Span := Aclida.Terminal.Span_At (B1, 1);
+      begin
+         --  Code point 3 in B0 (e-acute, LF, then arrow). Shift = 2 (leading) +
+         --  2 (after the one LF before it) = 4 -> code point 7 in B1.
+         Assert (Span.Start_Offset = 7, "Span should start at code point 7 after indenting");
+         Assert (Span.Length = 4, "Span length should remain 4 code points");
+      end;
+   end Test_Indent_Multi_Octet_Shifts_In_Code_Points;
+
    procedure Test_Repeat_Plain_Zero (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Repeat_Plain ('-', 0);
+      B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Repeat_Plain ("-", 0);
    begin
-      Assert (Length (B.Text) = 0, "Repeat_Plain (_, 0) should be empty");
+      Assert (Aclida.Terminal.Text (B)'Length = 0, "Repeat_Plain (_, 0) should be empty");
    end Test_Repeat_Plain_Zero;
 
    procedure Test_Repeat_Plain_N (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Repeat_Plain ('-', 5);
+      B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Repeat_Plain ("-", 5);
    begin
-      Assert (B.Text = To_String_Type ("-----"), "Repeat_Plain ('-', 5) should produce '-----'");
-      Assert (Natural (Aclida.Terminal.Style_Span_Vectors.Length (B.Spans)) = 0, "Repeat_Plain has no spans");
+      Assert (Aclida.Terminal.Text (B) = "-----", "Repeat_Plain ('-', 5) should produce '-----'");
+      Assert (Aclida.Terminal.Span_Count (B) = 0, "Repeat_Plain has no spans");
    end Test_Repeat_Plain_N;
 
    procedure Test_Display_Width_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      S : constant String_Type := To_String_Type ("hello");
    begin
-      Assert
-        (Aclida.Terminal.Display_Width (S) = Code_Point_Length (S),
-         "Display_Width (S) should match Code_Point_Length (S)");
+      Assert (Aclida.Terminal.Display_Width ("hello") = 5, "Display_Width (""hello"") should be 5");
    end Test_Display_Width_String;
 
-   --  v1 width is the code-point count on every back end (KI-046 H,
-   --  2026-11-18): U+00E9 is 2 bytes on standard, U+1F600 is 4 bytes on
-   --  standard and 2 UTF-16 units on wide_string.
+   --  v1 width is the code-point count (KI-046 H, 2026-11-18): U+00E9 is 2
+   --  octets, U+1F600 is 4 octets, each one code point.
    procedure Test_Display_Width_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Raw     : constant String :=
-        "a"
-        & Character'Val (16#C3#)
-        & Character'Val (16#A9#)
-        & Character'Val (16#F0#)
-        & Character'Val (16#9F#)
-        & Character'Val (16#98#)
-        & Character'Val (16#80#);
-      Decoded : constant String_Types.UTF_8_Decode_Result := String_Types.From_UTF_8 (Raw);
+      S : constant Aclida.UTF_8.UTF_8_String :=
+        "a" & Character'Val (16#C3#) & Character'Val (16#A9#)
+        & Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
+      B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain (S);
    begin
-      Assert (String_Types.Is_Ok (Decoded), "fixture: the bytes must decode on every back end");
-      declare
-         S : constant String_Type := String_Types.Get_Value (Decoded);
-         B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain (S);
-      begin
-         Assert (Aclida.Terminal.Display_Width (S) = 3, "'a', U+00E9, U+1F600 are 3 code points");
-         Assert (Aclida.Terminal.Display_Width (B) = 3, "the buffer holding them is 3 code points wide");
-      end;
+      Assert (S'Length = 7, "fixture: 1 + 2 + 4 octets");
+      Assert (Aclida.Terminal.Display_Width (S) = 3, "'a', U+00E9, U+1F600 are 3 code points");
+      Assert (Aclida.Terminal.Display_Width (B) = 3, "the buffer holding them is 3 code points wide");
    end Test_Display_Width_Code_Points;
 
    procedure Test_Display_Width_Buffer (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Green);
       B     : constant Aclida.Terminal.Terminal_Buffer :=
-        Aclida.Terminal.Concat
-          (Aclida.Terminal.Plain (To_String_Type ("hello ")), Aclida.Terminal.Styled (Style, To_String_Type ("world")));
+        Aclida.Terminal.Concat (Aclida.Terminal.Plain ("hello "), Aclida.Terminal.Styled (Style, "world"));
    begin
       Assert
-        (Aclida.Terminal.Display_Width (B) = Code_Point_Length (B.Text),
-         "Display_Width (B) should equal Code_Point_Length (B.Text) under v1");
+        (Aclida.Terminal.Display_Width (B) = Aclida.Terminal.Display_Width (Aclida.Terminal.Text (B)),
+         "Display_Width (B) should equal the code-point count of Text (B) under v1");
       Assert (Aclida.Terminal.Display_Width (B) = 11, "Display_Width should be 11 for 'hello world'");
    end Test_Display_Width_Buffer;
 

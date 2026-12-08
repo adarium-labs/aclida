@@ -8,16 +8,20 @@
 with Aclida.CLI.Ingress;
 with String_Types; use String_Types;
 
+with Aclida.CLI.Terminal_Seam;
+
 package body Aclida.CLI.Ingress_Rejection is
 
    procedure Reject_Oversized
-     (Stderr : in out Aclida.Terminal.Terminal; Usage : Aclida.Defaults.Exit_Code; Code : out Aclida.Defaults.Exit_Code)
+     (Stderr : in out Aclida.CLI.Terminal_Seam.Terminal;
+      Usage  : Aclida.Defaults.Exit_Code;
+      Code   : out Aclida.Defaults.Exit_Code)
    is
    begin
-      Aclida.Terminal.Emit
+      Aclida.CLI.Terminal_Seam.Emit
         (Stderr,
-         Aclida.Terminal.Append_Newline
-           (Aclida.Terminal.Plain (To_String_Type (Aclida.CLI.Ingress.Oversized_Message))));
+         Aclida.CLI.Terminal_Seam.Append_Newline
+           (Aclida.CLI.Terminal_Seam.Plain (To_String_Type (Aclida.CLI.Ingress.Oversized_Message))));
       Code := Usage;
    end Reject_Oversized;
 

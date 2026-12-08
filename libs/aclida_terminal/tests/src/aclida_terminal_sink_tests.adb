@@ -23,8 +23,6 @@ with Interfaces.C;
 with System;
 with System.Storage_Elements;
 
-with String_Types; use String_Types;
-
 with Aclida.Terminal;
 with Aclida.Terminal.Platform;
 with Aclida.Terminal.Platform.Test_Seam;
@@ -149,7 +147,7 @@ package body Aclida_Terminal_Sink_Tests is
    end Read_Bytes;
 
    function Text (S : String) return T.Terminal_Buffer
-   is (T.Plain (To_String_Type (S)));
+   is (T.Plain (S));
 
    type Sink_Test is new AUnit.Test_Cases.Test_Case with null record;
    type Sink_Test_Access is access all Sink_Test;
@@ -242,7 +240,7 @@ package body Aclida_Terminal_Sink_Tests is
       declare
          Sink : T.Terminal := T.Open (T.Stdout, T.Never);
       begin
-         T.Emit (Sink, T.Repeat_Plain (String_Types.Character_Type'Val (Character'Pos ('z')), Count));
+         T.Emit (Sink, T.Repeat_Plain ("z", Count));
          Assert (not T.Write_Failed (Sink) and then not T.Broken_Pipe (Sink), "no failure on a big write");
       end;
       declare

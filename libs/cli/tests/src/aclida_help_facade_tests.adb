@@ -30,9 +30,10 @@ with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Help.Test_Seam;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Style;
-with Aclida.Terminal;
 with Termicap.Capabilities;
 with Termicap.Color;
+
+with Aclida_Test_Terminal;
 
 package body Aclida_Help_Facade_Tests is
 
@@ -44,7 +45,7 @@ package body Aclida_Help_Facade_Tests is
    package Doc_Seam renames Aclida.CLI.Help.Test_Seam;
    package Lay renames Aclida.CLI.Help.Layout;
    package Renderer renames Aclida.CLI.Help.Renderer;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida_Test_Terminal;
    package Args renames Aclida.CLI.Arguments;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
@@ -918,7 +919,7 @@ package body Aclida_Help_Facade_Tests is
    begin
       Build_Sub_Doc (R, Last_Sub_Id, Doc);
       for I in 1 .. Help.Section_Count (Doc) loop
-         Concat := Concat & Renderer.Render_Section (Doc, I).Text;
+         Concat := Concat & Aclida_Test_Terminal.Text (Renderer.Render_Section (Doc, I));
       end loop;
       Assert
         (To_UTF_8 (Concat) = To_UTF_8 (Aclida.Style.Strip_Ansi (Renderer.Render (Doc))),
@@ -937,9 +938,9 @@ package body Aclida_Help_Facade_Tests is
          declare
             B : constant Term.Terminal_Buffer := Renderer.Render_Section (Doc, I);
          begin
-            Assert (Natural (Term.Style_Span_Vectors.Length (B.Spans)) = 0, "Render_Section adds no style span");
+            Assert (Aclida_Test_Terminal.Span_Count (B) = 0, "Render_Section adds no style span");
             Assert
-              (Ada.Strings.Fixed.Index (To_UTF_8 (B.Text), String'(1 => Character'Val (27))) = 0,
+              (Ada.Strings.Fixed.Index (To_UTF_8 (Aclida_Test_Terminal.Text (B)), String'(1 => Character'Val (27))) = 0,
                "Render_Section text carries no ESC");
          end;
       end loop;
@@ -958,7 +959,7 @@ package body Aclida_Help_Facade_Tests is
       Build_Doc (R, Doc);
       Pos := Help.Find_Section (Doc, Help.Section_Description);
       Assert (Pos > 0, "the fixture has a description section");
-      Text := Renderer.Render_Section (Doc, Pos).Text;
+      Text := Aclida_Test_Terminal.Text (Renderer.Render_Section (Doc, Pos));
       Assert
         (Contains (To_UTF_8 (Text), "Extended description for the facade fixture."),
          "Render_Section renders the default");
@@ -1008,7 +1009,7 @@ package body Aclida_Help_Facade_Tests is
       Pos := Help.Find_Section (Doc, Help.Section_Options);
       Assert (Pos > 0, "the fixture has options");
 
-      Section_Text := Renderer.Render_Section (Doc, Pos).Text;
+      Section_Text := Aclida_Test_Terminal.Text (Renderer.Render_Section (Doc, Pos));
 
       --  (a) Render_Section renders the DEFAULT options format: its text is
       --  exactly the Options slice of the default (no-root) rendering, which

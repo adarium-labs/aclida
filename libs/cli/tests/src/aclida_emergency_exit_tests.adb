@@ -31,7 +31,8 @@ with Aclida.CLI.Help;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.Terminal;
+
+with Aclida_Test_Terminal;
 
 package body Aclida_Emergency_Exit_Tests is
 
@@ -40,7 +41,7 @@ package body Aclida_Emergency_Exit_Tests is
    package Help renames Aclida.CLI.Help;
    package Hks renames Aclida.CLI.Hooks;
    package Occ renames Aclida_Occurrence_Test_Support;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida_Test_Terminal;
 
    use AUnit.Test_Cases;
 

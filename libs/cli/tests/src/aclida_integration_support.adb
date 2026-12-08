@@ -14,11 +14,11 @@ with GNAT.OS_Lib;
 
 with String_Types; use String_Types;
 
-with Aclida.Terminal;
+with Aclida_Test_Terminal;
 
 package body Aclida_Integration_Support is
 
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida_Test_Terminal;
    package Env renames Ada.Environment_Variables;
 
    ---------------------------------------------------------------------------

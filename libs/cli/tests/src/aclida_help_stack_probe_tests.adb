@@ -21,9 +21,10 @@ with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Help.Test_Seam;
 with Aclida.CLI.Types.Constrained.Strings;
-with Aclida.Terminal;
 with Aclida_Integration_Support; use Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support;
+
+with Aclida_Test_Terminal;
 
 package body Aclida_Help_Stack_Probe_Tests is
 
@@ -31,7 +32,7 @@ package body Aclida_Help_Stack_Probe_Tests is
    package Cmd renames Aclida_Occurrence_Test_Support.Cmd;
    package Help renames Aclida.CLI.Help;
    package Doc_Seam renames Aclida.CLI.Help.Test_Seam;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida_Test_Terminal;
    package Strings is new Aclida.CLI.Types.Constrained.Strings;
 
    function "+" (S : String) return String_Type renames To_String_Type;

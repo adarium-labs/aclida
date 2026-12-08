@@ -57,7 +57,7 @@
 --  External Effects:
 --    * Pure (no external effects): Plain, Styled, Concat, "&",
 --      Append_Newline, Indent, Repeat_Plain, Display_Width, Kind_Of,
---      Caps, Width, Captured, Render_To_String_Type.
+--      Caps, Width, Captured, Render_To_Text.
 --    * Reads environment + queries Termicap: Open (reads NO_COLOR,
 --      calls Termicap.Capabilities.Get with the stream that matches
 --      the Sink_Kind, takes a single snapshot).
@@ -87,9 +87,11 @@
 --    body raises Program_Error.
 
 with SPARK.Containers.Formal.Unbounded_Vectors;
-with String_Types;
 with Aclida.Style;
+with Aclida.UTF_8;
 with Termicap.Capabilities;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.Terminal
   with SPARK_Mode => On
@@ -115,7 +117,7 @@ is
    --  Invariants enforced by the constructors (proved in T8):
    --    * Spans are sorted by Start_Offset (ascending).
    --    * Spans do not overlap.
-   --    * Start_Offset + Length - 1 <= String_Types.Length (Text).
+   --    * Start_Offset + Length - 1 <= the code-point count of the text.
    --    * Zero-length spans are dropped at construction time.
    type Style_Span is record
       Start_Offset : Positive := 1;
@@ -134,13 +136,32 @@ is
    --
    --  Structural invariant: Text NEVER contains ANSI escape bytes.
    --  ANSI escapes are materialized only inside Emit (or
-   --  Render_To_String_Type for tests), pulled from
+   --  Render_To_Text for tests), pulled from
    --  Aclida.Style.Prefix_For / Suffix_For at write time and pushed
    --  straight to the platform writer.
-   type Terminal_Buffer is record
-      Text  : String_Types.String_Type;
-      Spans : Style_Span_Vectors.Vector;
-   end record;
+   --  Terminal_Buffer is private (ADR-0045 section 3, decision B1): its text
+   --  is held in Aclida.UTF_8_Storage.Stored_String and its spans are not
+   --  reachable except through Span_Count and Span_At.
+   type Terminal_Buffer is private;
+
+   --  The text of B, as well-formed UTF-8 with lower bound 1. It never
+   --  contains ANSI escape bytes.
+   --
+   --  @param B The buffer.
+   --  @return The text of B.
+   function Text (B : Terminal_Buffer) return Aclida.UTF_8.UTF_8_String;
+
+   --  @param B The buffer.
+   --  @return The number of styled spans of B.
+   function Span_Count (B : Terminal_Buffer) return Natural;
+
+   --  The I-th span of B, in ascending Start_Offset order.
+   --
+   --  @param B The buffer.
+   --  @param I The span index, 1 .. Span_Count (B).
+   --  @return The span.
+   function Span_At (B : Terminal_Buffer; I : Positive) return Style_Span
+   with Pre => I <= Span_Count (B);
 
    --  The empty Terminal_Buffer constant. Used as the seed for fold and
    --  build patterns.
@@ -157,7 +178,7 @@ is
    --
    --  @param S The text to lift.
    --  @return A Terminal_Buffer whose Text = S and Spans = empty.
-   function Plain (S : String_Types.String_Type) return Terminal_Buffer;
+   function Plain (S : Aclida.UTF_8.UTF_8_String) return Terminal_Buffer;
 
    --  Build a single-span Terminal_Buffer carrying Text under Style.
    --
@@ -166,10 +187,10 @@ is
    --  @param Style The semantic style (Aclida.Style.Style_Type).
    --  @param Text  The content to style.
    --  @return A Terminal_Buffer with one span covering the full text.
-   function Styled (Style : Aclida.Style.Style_Type; Text : String_Types.String_Type) return Terminal_Buffer;
+   function Styled (Style : Aclida.Style.Style_Type; Content : Aclida.UTF_8.UTF_8_String) return Terminal_Buffer;
 
    --  Compose two buffers in left-to-right order. R's span offsets are
-   --  shifted by String_Types.Length (L.Text) to remain valid in the
+   --  shifted by the code-point count of L's text to remain valid in the
    --  combined buffer.
    --
    --  Time complexity: O (Length (L.Text) + Length (R.Text) + |R.Spans|).
@@ -212,7 +233,11 @@ is
    --  @param C The character to repeat.
    --  @param N The number of repetitions (0 yields Empty_Buffer).
    --  @return A buffer with Text = C repeated N times.
-   function Repeat_Plain (C : String_Types.Character_Type; N : Natural) return Terminal_Buffer;
+   --  @param C The scalar to repeat: exactly one code point, as UTF-8.
+   --  @param N  The number of repetitions (0 yields Empty_Buffer).
+   --  @return A buffer with Text = C repeated N times.
+   function Repeat_Plain (C : Aclida.UTF_8.UTF_8_String; N : Natural) return Terminal_Buffer
+   with Pre => C'Length > 0 and then Aclida.UTF_8.Sequence_Width_At (C, 0) = C'Length;
 
    --  ================================================================
    --  3. Width measurement (consumed by T7 help-layout)
@@ -220,9 +245,8 @@ is
 
    --  v1 display width of B: a code-point approximation, not a column count.
    --
-   --  v1 definition: equal to String_Types.Code_Point_Length (B.Text), the
-   --  number of Unicode code points (Length counts storage units on the
-   --  standard and wide_string back ends).  It is an approximation of the
+   --  v1 definition: the number of Unicode code points of B.Text (Length
+   --  counts octets, so it is not used here).  It is an approximation of the
    --  column count: a wide or combining character still counts as 1.  The
    --  real terminal-column measurement, which counts wide characters as 2
    --  and ignores ANSI escapes, is Aclida.Style.Visible_Width.  ANSI escape
@@ -247,7 +271,7 @@ is
    --
    --  @param S The string to measure.
    --  @return The code-point count of S (v1 approximation of columns).
-   function Display_Width (S : String_Types.String_Type) return Natural;
+   function Display_Width (S : Aclida.UTF_8.UTF_8_String) return Natural;
 
    --  ================================================================
    --  4. Sink kind, color mode, terminal handle
@@ -366,7 +390,7 @@ is
    --  @param T A Terminal opened with Kind = Capture.
    --  @return The captured String_Type (content interleaved with ANSI
    --          escapes when Color_Enabled was true at Open time).
-   function Captured (T : Terminal) return String_Types.String_Type
+   function Captured (T : Terminal) return Aclida.UTF_8.UTF_8_String
    with Pre => Kind_Of (T) = Capture;
 
    --  ================================================================
@@ -535,10 +559,10 @@ is
    --  @param Caps       The terminal capabilities to render against.
    --  @param Background The resolved terminal background mode.
    --  @return The rendered String_Type (interleaved content + ANSI).
-   function Render_To_String_Type
+   function Render_To_Text
      (B          : Terminal_Buffer;
       Caps       : Termicap.Capabilities.Terminal_Capabilities;
-      Background : Aclida.Style.Background_Mode) return String_Types.String_Type;
+      Background : Aclida.Style.Background_Mode) return Aclida.UTF_8.UTF_8_String;
 
    --  True iff rendering B under Caps consults the background mode: some
    --  non-empty span has a style for which
@@ -546,25 +570,30 @@ is
    --
    --  @param B    The buffer to render.
    --  @param Caps The terminal capabilities to render against.
-   --  @return Whether Render_To_String_Type depends on its Background.
+   --  @return Whether Render_To_Text depends on its Background.
    function Needs_Background_Mode
      (B : Terminal_Buffer; Caps : Termicap.Capabilities.Terminal_Capabilities) return Boolean;
 
    --  Aclida.Style.Current_Background_Mode when Needs_Background_Mode (B,
    --  Caps), else Unknown without touching the detection cache. The one
    --  detecting call of the render path: resolve once, then render with
-   --  Render_To_String_Type. A function with side effects (detection
+   --  Render_To_Text. A function with side effects (detection
    --  cache, possible OSC 11 probe): SPARK callers write
    --  Mode := Resolve_Background_Mode (B, Caps);
    --
    --  @param B    The buffer to render.
    --  @param Caps The terminal capabilities to render against.
-   --  @return The background mode to pass to Render_To_String_Type.
+   --  @return The background mode to pass to Render_To_Text.
    function Resolve_Background_Mode
      (B : Terminal_Buffer; Caps : Termicap.Capabilities.Terminal_Capabilities) return Aclida.Style.Background_Mode
    with Side_Effects;
 
 private
+
+   type Terminal_Buffer is record
+      Content : Aclida.UTF_8_Storage.Stored_String;
+      Spans   : Style_Span_Vectors.Vector;
+   end record;
 
    type Terminal (Kind : Sink_Kind) is limited record
       Caps_Snapshot  : Termicap.Capabilities.Terminal_Capabilities;
@@ -589,11 +618,11 @@ private
             null;
 
          when Capture =>
-            Buffer : String_Types.String_Type;
+            Buffer : Aclida.UTF_8_Storage.Stored_String;
       end case;
    end record;
 
    Empty_Buffer : constant Terminal_Buffer :=
-     (Text => String_Types.Empty_String, Spans => Style_Span_Vectors.Empty_Vector);
+     (Content => Aclida.UTF_8_Storage.To_Stored (""), Spans => Style_Span_Vectors.Empty_Vector);
 
 end Aclida.Terminal;

@@ -11,18 +11,19 @@ with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Commands.Root_Command;
-with Aclida.Terminal;
 with Aclida.UTF_8.Substitution;
 with String_Types;     use String_Types;
 
 with Aclida_Occurrence_Test_Support;
+
+with Aclida_Test_Terminal;
 
 package body Aclida_Env_Raw_Tests is
 
    package Args renames Aclida.CLI.Arguments;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Occ renames Aclida_Occurrence_Test_Support;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida_Test_Terminal;
    package Native renames Aclida.CLI.Native_Vectors;
 
    use type Root.Exit_Code;

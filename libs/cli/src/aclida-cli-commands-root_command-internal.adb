@@ -8,6 +8,8 @@
 
 with Aclida.CLI.Ingress;
 
+with Aclida.CLI.Terminal_Seam;
+
 package body Aclida.CLI.Commands.Root_Command.Internal
   with SPARK_Mode => Off
 is
@@ -24,8 +26,8 @@ is
      (Root_Cmd : Root_Command_Access;
       Argv     : Aclida.CLI.Native_Vectors.Vector;
       Limit    : Natural;
-      Stdout   : aliased in out Aclida.Terminal.Terminal;
-      Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code
+      Stdout   : aliased in out Aclida.CLI.Terminal_Seam.Terminal;
+      Stderr   : aliased in out Aclida.CLI.Terminal_Seam.Terminal) return Exit_Code
    is (Aclida.CLI.Commands.Root_Command.Run_With_Limit (Root_Cmd, Argv, Limit, Stdout, Stderr));
 
    function Oversized_Env_Diagnostic return Aclida.CLI.Diagnostics.Diagnostic is

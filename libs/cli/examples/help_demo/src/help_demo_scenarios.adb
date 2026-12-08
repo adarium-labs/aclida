@@ -253,13 +253,13 @@ package body Help_Demo_Scenarios is
       if Hlp.Content_Kind_Of (Document, Section) = Hlp.Content_Free_Text then
          return
            Term.Plain
-             (To_String_Type
-                (Top_Line
+             (
+                Top_Line
                  & ASCII.LF
                  & Wrapped (To_Latin_1 (Hlp.Text_Of (Document, Section)))
                  & Bot_Line
                  & ASCII.LF
-                 & ASCII.LF));
+                 & ASCII.LF);
       else
          return Hlp.Renderer.Render_Section (Document, Section);
       end if;

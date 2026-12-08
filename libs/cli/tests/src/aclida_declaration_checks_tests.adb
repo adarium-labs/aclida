@@ -19,15 +19,16 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arity;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Shortcuts;
-with Aclida.Terminal;
 
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
+
+with Aclida_Test_Terminal;
 
 package body Aclida_Declaration_Checks_Tests is
 
    package Ari renames Aclida.CLI.Arity;
    package SC renames Aclida.CLI.Shortcuts;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida_Test_Terminal;
 
    use type Root.Exit_Code;
 

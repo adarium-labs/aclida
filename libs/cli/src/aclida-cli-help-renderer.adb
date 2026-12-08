@@ -30,6 +30,8 @@ with Aclida.CLI.I18n.Call_Sites;
 with Aclida.Style;
 with Termicap.Capabilities;
 
+with Aclida.CLI.Terminal_Seam;
+
 package body Aclida.CLI.Help.Renderer
   with SPARK_Mode => Off
 is
@@ -38,7 +40,7 @@ is
    package Lay renames Aclida.CLI.Help.Layout;
    package List_Lay renames Aclida.CLI.Help.List_Layout;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida.CLI.Terminal_Seam;
 
    use type Root_RC.Root_Command_Access;
    use type Root_RC.Options_Format_Config;

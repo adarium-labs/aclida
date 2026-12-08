@@ -33,7 +33,6 @@ with Aclida_Docgen.Model;
 with Aclida_Docgen.Options;
 with Aclida_Docgen.Renderer;
 with Aclida_Docgen.Writer;
-with String_Types;
 
 procedure Aclida_Docgen_Main is
 
@@ -94,7 +93,7 @@ begin
                Sink : Aclida.Terminal.Terminal := Aclida.Terminal.Open (Aclida.Terminal.Stdout);
             begin
                Aclida.Terminal.Emit
-                 (Sink, Aclida.Terminal.Plain (String_Types.To_String_Type (Aclida_Docgen.Options.Usage_Text)));
+                 (Sink, Aclida.Terminal.Plain (Aclida_Docgen.Options.Usage_Text));
             end;
             Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status'(0));
             return;

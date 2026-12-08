@@ -25,7 +25,8 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Validation;
 with Aclida.Containers.String_Vectors;
-with Aclida.Terminal;
+
+with Aclida_Test_Terminal;
 
 package body Aclida_Shortcuts_Tests is
 
@@ -38,7 +39,7 @@ package body Aclida_Shortcuts_Tests is
    package Val renames Aclida.CLI.Validation;
    package Vec renames Aclida.Containers.String_Vectors;
    package CO renames Aclida.CLI.Callback_Outcome;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida_Test_Terminal;
 
    use type Root.Exit_Code;
 

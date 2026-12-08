@@ -18,13 +18,14 @@
 --  SPARK Status: Not applicable (probe code)
 
 with String_Types; use String_Types;
-with Aclida.Terminal;
 with Aclida.CLI.Help;
+
+with Aclida_Test_Terminal;
 
 package Help_Surface_Renderers is
 
    function Facade_Renderer
      (Document : Aclida.CLI.Help.Help_Document; Section : Aclida.CLI.Help.Section_Index)
-      return Aclida.Terminal.Terminal_Buffer;
+      return Aclida_Test_Terminal.Terminal_Buffer;
 
 end Help_Surface_Renderers;

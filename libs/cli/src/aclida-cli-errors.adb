@@ -8,7 +8,7 @@
 --  longer splices ANSI escape sequences directly into String / String_Type
 --  buffers. The styled error path builds a Terminal_Buffer with semantic
 --  spans (the Error_Styles palette) and renders it via
---  Aclida.Terminal.Render_To_String_Type, so the resolved capabilities
+--  Aclida.CLI.Terminal_Seam.Render_To_String_Type, so the resolved capabilities
 --  decide whether ANSI is emitted. The Latin-1 "ANSI" inline package
 --  that bypassed capability detection (Bucket F bug) is gone.
 --
@@ -16,11 +16,12 @@
 
 with Aclida.Errors;
 with Aclida.CLI.Text_Seam;
-with Aclida.Terminal;
 with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Call_Sites;
 with Termicap.Capabilities;
 with Termicap.Color;
+
+with Aclida.CLI.Terminal_Seam;
 
 package body Aclida.CLI.Errors is
 
@@ -86,11 +87,12 @@ package body Aclida.CLI.Errors is
    --  Build a Terminal_Buffer carrying "a similar name exists: ..." with
    --  each suggestion styled via Help_Styles.Suggestion_Valid.
    function Build_Suggestions_Buffer
-     (Suggestions : Suggestion_Storage; Count : Natural; Styles : Error_Styles) return Aclida.Terminal.Terminal_Buffer
+     (Suggestions : Suggestion_Storage; Count : Natural; Styles : Error_Styles)
+      return Aclida.CLI.Terminal_Seam.Terminal_Buffer
    is
-      use type Aclida.Terminal.Terminal_Buffer;
+      use type Aclida.CLI.Terminal_Seam.Terminal_Buffer;
       Sug_Style : constant Aclida.Style.Style_Type := Styles.Suggestion;
-      Result    : Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
+      Result    : Aclida.CLI.Terminal_Seam.Terminal_Buffer := Aclida.CLI.Terminal_Seam.Empty_Buffer;
    begin
       if Count = 0 then
          return Result;
@@ -106,7 +108,7 @@ package body Aclida.CLI.Errors is
       if Aclida.CLI.I18n.Active_Translation_Installed then
          if Count = 1 then
             Result :=
-              Aclida.Terminal.Plain
+              Aclida.CLI.Terminal_Seam.Plain
                 (I18n_Calls.Tr_Template
                    (Msgid   => "a similar name exists: '{0}'",
                     Ctxt    => "suggestion",
@@ -123,7 +125,7 @@ package body Aclida.CLI.Errors is
                   Joined := Joined & To_String_Type ("'") & Suggestions (I).Name & To_String_Type ("'");
                end loop;
                Result :=
-                 Aclida.Terminal.Plain
+                 Aclida.CLI.Terminal_Seam.Plain
                    (I18n_Calls.Tr_Template
                       (Msgid   => "similar names exist: {0}",
                        Ctxt    => "suggestion",
@@ -138,21 +140,21 @@ package body Aclida.CLI.Errors is
       --  (per-name Suggestion_Valid styling preserved).
       if Count = 1 then
          Result :=
-           Aclida.Terminal.Plain (To_String_Type ("a similar name exists: '"))
-           & Aclida.Terminal.Styled (Sug_Style, Suggestions (1).Name)
-           & Aclida.Terminal.Plain (To_String_Type ("'"));
+           Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("a similar name exists: '"))
+           & Aclida.CLI.Terminal_Seam.Styled (Sug_Style, Suggestions (1).Name)
+           & Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("'"));
          return Result;
       else
-         Result := Aclida.Terminal.Plain (To_String_Type ("similar names exist: "));
+         Result := Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("similar names exist: "));
          for I in 1 .. Count loop
             if I > 1 then
-               Result := Result & Aclida.Terminal.Plain (To_String_Type (", "));
+               Result := Result & Aclida.CLI.Terminal_Seam.Plain (To_String_Type (", "));
             end if;
             Result :=
               Result
-              & Aclida.Terminal.Plain (To_String_Type ("'"))
-              & Aclida.Terminal.Styled (Sug_Style, Suggestions (I).Name)
-              & Aclida.Terminal.Plain (To_String_Type ("'"));
+              & Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("'"))
+              & Aclida.CLI.Terminal_Seam.Styled (Sug_Style, Suggestions (I).Name)
+              & Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("'"));
          end loop;
          return Result;
       end if;
@@ -162,23 +164,25 @@ package body Aclida.CLI.Errors is
    --  spans use Help_Styles for semantic colour. The same buffer is used
    --  by both Format_Error (rendered with Color=None) and
    --  Format_Error_Color (rendered with the live capabilities).
-   function Build_Error_Buffer (Error : CLI_Error; Styles : Error_Styles) return Aclida.Terminal.Terminal_Buffer is
-      use type Aclida.Terminal.Terminal_Buffer;
+   function Build_Error_Buffer (Error : CLI_Error; Styles : Error_Styles)
+     return Aclida.CLI.Terminal_Seam.Terminal_Buffer
+   is
+      use type Aclida.CLI.Terminal_Seam.Terminal_Buffer;
       Header_Style : constant Aclida.Style.Style_Type := Styles.Error_Message;
       Cmd_Style    : constant Aclida.Style.Style_Type := Styles.Command_Name;
       Arg_Style    : constant Aclida.Style.Style_Type := Styles.Argument_Name;
-      Result       : Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
+      Result       : Aclida.CLI.Terminal_Seam.Terminal_Buffer := Aclida.CLI.Terminal_Seam.Empty_Buffer;
    begin
       --  Custom message: return as-is, no styling.
       if Error.Has_Custom then
-         return Aclida.Terminal.Plain (Error.Custom_Message);
+         return Aclida.CLI.Terminal_Seam.Plain (Error.Custom_Message);
       end if;
 
       --  Header: the lowercase severity word "error: " (same msgid as the
       --  diagnostic renderer, ctxt "severity").
       Result :=
-        Aclida.Terminal.Styled (Header_Style, I18n_Calls.Tr (To_String_Type ("error"), "severity"))
-        & Aclida.Terminal.Plain (To_String_Type (": "));
+        Aclida.CLI.Terminal_Seam.Styled (Header_Style, I18n_Calls.Tr (To_String_Type ("error"), "severity"))
+        & Aclida.CLI.Terminal_Seam.Plain (To_String_Type (": "));
 
       --  Command path context (styled like a command name).
       if not Is_Empty (Error.Command_Path) then
@@ -187,7 +191,7 @@ package body Aclida.CLI.Errors is
             --  template is translated and rendered verbatim (plain).
             Result :=
               Result
-              & Aclida.Terminal.Plain
+              & Aclida.CLI.Terminal_Seam.Plain
                   (I18n_Calls.Tr_Template
                      (Msgid   => "in command '{0}': ",
                       Ctxt    => "error",
@@ -196,9 +200,9 @@ package body Aclida.CLI.Errors is
          else
             Result :=
               Result
-              & Aclida.Terminal.Plain (To_String_Type ("in command '"))
-              & Aclida.Terminal.Styled (Cmd_Style, Error.Command_Path)
-              & Aclida.Terminal.Plain (To_String_Type ("': "));
+              & Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("in command '"))
+              & Aclida.CLI.Terminal_Seam.Styled (Cmd_Style, Error.Command_Path)
+              & Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("': "));
          end if;
       end if;
 
@@ -210,7 +214,7 @@ package body Aclida.CLI.Errors is
                   --  §4.6.F (D4): "argument '{0}': " as a whole.
                   Result :=
                     Result
-                    & Aclida.Terminal.Plain
+                    & Aclida.CLI.Terminal_Seam.Plain
                         (I18n_Calls.Tr_Template
                            (Msgid   => "argument '{0}': ",
                             Ctxt    => "error",
@@ -219,9 +223,9 @@ package body Aclida.CLI.Errors is
                else
                   Result :=
                     Result
-                    & Aclida.Terminal.Plain (To_String_Type ("argument '"))
-                    & Aclida.Terminal.Styled (Arg_Style, Error.Argument_Name)
-                    & Aclida.Terminal.Plain (To_String_Type ("': "));
+                    & Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("argument '"))
+                    & Aclida.CLI.Terminal_Seam.Styled (Arg_Style, Error.Argument_Name)
+                    & Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("': "));
                end if;
 
             when others                                                               =>
@@ -230,15 +234,15 @@ package body Aclida.CLI.Errors is
       end if;
 
       --  Main message body.
-      Result := Result & Aclida.Terminal.Plain (Error.Message);
+      Result := Result & Aclida.CLI.Terminal_Seam.Plain (Error.Message);
 
       --  Suggestions, in parentheses after the message (one line).
       if Error.Suggestion_Count > 0 then
          Result :=
            Result
-           & Aclida.Terminal.Plain (To_String_Type (" ("))
+           & Aclida.CLI.Terminal_Seam.Plain (To_String_Type (" ("))
            & Build_Suggestions_Buffer (Error.Suggestions, Error.Suggestion_Count, Styles)
-           & Aclida.Terminal.Plain (To_String_Type (")"));
+           & Aclida.CLI.Terminal_Seam.Plain (To_String_Type (")"));
       end if;
 
       --  No "Use --help" hint: the message states the failure only.
@@ -267,17 +271,19 @@ package body Aclida.CLI.Errors is
    end Forced_Color_Caps;
 
    --  Render with Color forced to True_Color.
-   function To_Output_String_Colored (B : Aclida.Terminal.Terminal_Buffer) return String_Type is
+   function To_Output_String_Colored (B : Aclida.CLI.Terminal_Seam.Terminal_Buffer) return String_Type is
       Caps : constant Termicap.Capabilities.Terminal_Capabilities := Forced_Color_Caps;
    begin
-      return Aclida.Terminal.Render_To_String_Type (B, Caps, Aclida.Terminal.Resolve_Background_Mode (B, Caps));
+      return
+        Aclida.CLI.Terminal_Seam.Render_To_String_Type
+          (B, Caps, Aclida.CLI.Terminal_Seam.Resolve_Background_Mode (B, Caps));
    end To_Output_String_Colored;
 
    --  Render with Color forced to None (no SGR, so the background mode is
    --  never consulted).
-   function To_Output_String_Plain (B : Aclida.Terminal.Terminal_Buffer) return String_Type is
+   function To_Output_String_Plain (B : Aclida.CLI.Terminal_Seam.Terminal_Buffer) return String_Type is
    begin
-      return Aclida.Terminal.Render_To_String_Type (B, Plain_Caps, Aclida.Style.Unknown);
+      return Aclida.CLI.Terminal_Seam.Render_To_String_Type (B, Plain_Caps, Aclida.Style.Unknown);
    end To_Output_String_Plain;
 
    --  -------------------------------------------------------------------
@@ -562,10 +568,12 @@ package body Aclida.CLI.Errors is
          return Empty_String;
       end if;
       declare
-         Buffer : constant Aclida.Terminal.Terminal_Buffer := Build_Suggestions_Buffer (Suggestions, Count, Styles);
+         Buffer : constant Aclida.CLI.Terminal_Seam.Terminal_Buffer :=
+           Build_Suggestions_Buffer (Suggestions, Count, Styles);
       begin
          return
-           Aclida.Terminal.Render_To_String_Type (Buffer, Live, Aclida.Terminal.Resolve_Background_Mode (Buffer, Live));
+           Aclida.CLI.Terminal_Seam.Render_To_String_Type
+             (Buffer, Live, Aclida.CLI.Terminal_Seam.Resolve_Background_Mode (Buffer, Live));
       end;
    end Format_Suggestions;
 

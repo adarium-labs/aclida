@@ -71,6 +71,8 @@ with Aclida.CLI.Shortcuts.Handle.Callbacks;
 with Aclida.CLI.Value_Providers.Handle.Callbacks;
 with Aclida.CLI.Types.Constrained.Strings;
 
+with Aclida.CLI.Terminal_Seam;
+
 package body Aclida.CLI.Commands.Root_Command is
 
    package Cmd renames Aclida.CLI.Command;
@@ -207,7 +209,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package SPH renames Aclida.CLI.Shortcuts.Handle;
    package SPC renames Aclida.CLI.Shortcuts.Handle.Callbacks;
    package APH renames Aclida.CLI.Arguments.Handle;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida.CLI.Terminal_Seam;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
    package Parse_Messages renames Aclida.CLI.I18n.Parse_Messages;
    package Diag renames Aclida.CLI.Diagnostics;
@@ -416,8 +418,10 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  The width a diagnostic is fitted to (FUNC-DIAG-004): the terminal
    --  width, or the Termicap default for a Capture sink.
+   use type Term.Sink_Kind;
+
    function Diagnostic_Width return Positive
-   is (if Term."=" (Term.Kind_Of (Active_Stderr.all), Term.Capture)
+   is (if Term.Kind_Of (Active_Stderr.all) = Term.Capture
        then Termicap.Dimensions.DEFAULT_COLUMNS
        else Aclida.Defaults.Resolved_Terminal_Width);
 
@@ -9539,8 +9543,8 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root_Cmd : Root_Command_Access;
       Argv     : Aclida.CLI.Native_Vectors.Vector;
       Limit    : Natural;
-      Stdout   : aliased in out Aclida.Terminal.Terminal;
-      Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code is
+      Stdout   : aliased in out Aclida.CLI.Terminal_Seam.Terminal;
+      Stderr   : aliased in out Aclida.CLI.Terminal_Seam.Terminal) return Exit_Code is
    begin
       if Nested_Run_Rejected then
          return Exit_Internal;
@@ -9569,8 +9573,8 @@ package body Aclida.CLI.Commands.Root_Command is
    function Run
      (Root_Cmd : Root_Command_Access;
       Argv     : Aclida.CLI.Native_Vectors.Vector;
-      Stdout   : aliased in out Aclida.Terminal.Terminal;
-      Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code
+      Stdout   : aliased in out Aclida.CLI.Terminal_Seam.Terminal;
+      Stderr   : aliased in out Aclida.CLI.Terminal_Seam.Terminal) return Exit_Code
    is (Run_With_Limit (Root_Cmd, Argv, Aclida.CLI.Ingress.Argv_Limit, Stdout, Stderr));
 
    ---------------------------------------------------------------------------

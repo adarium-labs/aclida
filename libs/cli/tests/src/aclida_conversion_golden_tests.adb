@@ -26,10 +26,11 @@ with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Types.Constrained.Strings;
-with Aclida.Terminal;
 with String_Types; use String_Types;
 with Termicap.Capabilities;
 with Termicap.Color;
+
+with Aclida_Test_Terminal;
 
 package body Aclida_Conversion_Golden_Tests is
 
@@ -39,7 +40,7 @@ package body Aclida_Conversion_Golden_Tests is
    package Diag renames Aclida.CLI.Diagnostics;
    package Render renames Aclida.CLI.Diagnostics.Rendering;
    package Calls renames Aclida.CLI.I18n.Call_Sites;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida_Test_Terminal;
    package UB renames Ada.Strings.Unbounded;
    package Enc renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
    package Args renames Aclida.CLI.Arguments;

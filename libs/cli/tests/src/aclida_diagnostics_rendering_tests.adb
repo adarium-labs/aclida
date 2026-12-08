@@ -19,16 +19,17 @@ with String_Types; use String_Types;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.Terminal;
 with Termicap.Capabilities;
 with Termicap.Color;
+
+with Aclida_Test_Terminal;
 
 package body Aclida_Diagnostics_Rendering_Tests is
 
    package Diag renames Aclida.CLI.Diagnostics;
    package Render renames Aclida.CLI.Diagnostics.Rendering;
    package Calls renames Aclida.CLI.I18n.Call_Sites;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida_Test_Terminal;
 
    LF  : constant Character := Ada.Characters.Latin_1.LF;
    ESC : constant Character := Ada.Characters.Latin_1.ESC;

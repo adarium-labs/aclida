@@ -26,7 +26,6 @@ with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Help.Test_Seam;
-with Aclida.Terminal;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types;
@@ -37,6 +36,8 @@ with Aclida.CLI.Arity;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
 
+with Aclida_Test_Terminal;
+
 package body Aclida_Help_Pipeline_Tests is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
@@ -45,7 +46,7 @@ package body Aclida_Help_Pipeline_Tests is
    package Layout renames Aclida.CLI.Help.Layout;
    package Renderer renames Aclida.CLI.Help.Renderer;
    package Doc_Seam renames Aclida.CLI.Help.Test_Seam;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida_Test_Terminal;
    package Help renames Aclida.CLI.Help;
    package Ari renames Aclida.CLI.Arity;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
@@ -136,7 +137,7 @@ package body Aclida_Help_Pipeline_Tests is
    Cleared_Desc_Sentinel : constant String := "CLEARED_SENTINEL_ZZZ";
 
    function Custom_Usage_Renderer
-     (Document : Help.Help_Document; Section : Help.Section_Index) return Aclida.Terminal.Terminal_Buffer
+     (Document : Help.Help_Document; Section : Help.Section_Index) return Aclida_Test_Terminal.Terminal_Buffer
    is
       pragma Unreferenced (Document, Section);
    begin
@@ -144,7 +145,7 @@ package body Aclida_Help_Pipeline_Tests is
    end Custom_Usage_Renderer;
 
    function Custom_Description_Renderer
-     (Document : Help.Help_Document; Section : Help.Section_Index) return Aclida.Terminal.Terminal_Buffer
+     (Document : Help.Help_Document; Section : Help.Section_Index) return Aclida_Test_Terminal.Terminal_Buffer
    is
       pragma Unreferenced (Document, Section);
    begin
@@ -152,7 +153,7 @@ package body Aclida_Help_Pipeline_Tests is
    end Custom_Description_Renderer;
 
    function Cleared_Desc_Renderer
-     (Document : Help.Help_Document; Section : Help.Section_Index) return Aclida.Terminal.Terminal_Buffer
+     (Document : Help.Help_Document; Section : Help.Section_Index) return Aclida_Test_Terminal.Terminal_Buffer
    is
       pragma Unreferenced (Document, Section);
    begin
@@ -164,7 +165,7 @@ package body Aclida_Help_Pipeline_Tests is
    Failure_Renderer_Error : exception;
 
    function Raising_Renderer
-     (Document : Help.Help_Document; Section : Help.Section_Index) return Aclida.Terminal.Terminal_Buffer
+     (Document : Help.Help_Document; Section : Help.Section_Index) return Aclida_Test_Terminal.Terminal_Buffer
    is
       pragma Unreferenced (Document, Section);
    begin

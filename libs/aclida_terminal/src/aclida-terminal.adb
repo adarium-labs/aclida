@@ -9,10 +9,16 @@
 --  an Ada buffer where a failed write could not report itself. ANSI escape
 --  bytes are produced via Aclida.Style.Prefix_For / Suffix_For and reach the
 --  sink as ordinary content; they never enter a user-composed
---  Terminal_Buffer.Text.
+--  Terminal_Buffer.Content.
+--
+--  Text is UTF-8 (Aclida.UTF_8.UTF_8_String) at every public boundary and is
+--  stored as Aclida.UTF_8_Storage.Stored_String. Span offsets and lengths are
+--  code-point counts (ADR-0019, decision O-U4-2): the helpers below move
+--  between code points and octets with a monotone cursor.
 
 with Ada.Characters.Latin_1;
 with Ada.Environment_Variables;
+with String_Types;
 with Termicap.Color;
 
 with Aclida.Terminal.Platform;
@@ -21,10 +27,9 @@ package body Aclida.Terminal
   with SPARK_Mode => Off
 is
 
-   --  Local aliases for readability.
-
-   use String_Types;
    use type Termicap.Color.Color_Level;
+
+   package Storage renames Aclida.UTF_8_Storage;
 
    --  The sinks this package owns are the process's standard streams (plus
    --  the in-memory Capture buffer). A failed write to a standard stream has
@@ -46,16 +51,60 @@ is
    --  Internal helpers
    ---------------------------------------------------------------------------
 
-   LF_CT : constant String_Types.Character_Type :=
-     String_Types.Character_Type'Val (Character'Pos (Ada.Characters.Latin_1.LF));
+   LF_Char : constant Character := Ada.Characters.Latin_1.LF;
 
-   LF_S : constant String_Types.String_Type := String_Types.From_Character (LF_CT);
+   LF_Text : constant Aclida.UTF_8.UTF_8_String := [1 => LF_Char];
 
-   Space_CT : constant String_Types.Character_Type := String_Types.Character_Type'Val (Character'Pos (' '));
+   --  Number of code points of a well-formed text.
+   function Scalar_Count (S : Aclida.UTF_8.UTF_8_String) return Natural is
+      Offset : Natural := 0;
+      Count  : Natural := 0;
+   begin
+      while Offset < S'Length loop
+         Offset := Offset + Aclida.UTF_8.Sequence_Width_At (S, Offset);
+         Count := Count + 1;
+      end loop;
+      return Count;
+   end Scalar_Count;
 
-   --  Build a String_Type containing N ASCII space code points.
-   function Spaces (N : Natural) return String_Types.String_Type
-   is (String_Types.Head (String_Types.Empty_String, N, Space_CT));
+   --  Moves Offset (a zero-based octet offset into S) forward over Count code
+   --  points of S.
+   procedure Skip_Scalars (S : Aclida.UTF_8.UTF_8_String; Offset : in out Natural; Count : Natural) is
+   begin
+      for I in 1 .. Count loop
+         Offset := Offset + Aclida.UTF_8.Sequence_Width_At (S, Offset);
+      end loop;
+   end Skip_Scalars;
+
+   --  Number of LF octets of S at the zero-based offsets First .. Last - 1.
+   --  An LF octet is never part of a multi-octet sequence.
+   function LF_Count (S : Aclida.UTF_8.UTF_8_String; First, Last : Natural) return Natural is
+      Offset : Natural := First;
+      Count  : Natural := 0;
+   begin
+      while Offset < Last loop
+         if S (S'First + Offset) = LF_Char then
+            Count := Count + 1;
+         end if;
+         Offset := Offset + 1;
+      end loop;
+      return Count;
+   end LF_Count;
+
+   --  The SGR prefix and suffix of a style, as UTF-8. Aclida.Style still
+   --  returns String_Type (its migration is sub-lot U4-S); the octets are
+   --  ASCII and pass through unchanged.
+   function Style_Prefix
+     (Style      : Aclida.Style.Style_Type;
+      Caps_Snap  : Termicap.Capabilities.Terminal_Capabilities;
+      Background : Aclida.Style.Background_Mode) return Aclida.UTF_8.UTF_8_String
+   is (String_Types.To_UTF_8 (Aclida.Style.Prefix_For (Style, Caps_Snap, Background)));
+
+   function Style_Suffix
+     (Style      : Aclida.Style.Style_Type;
+      Caps_Snap  : Termicap.Capabilities.Terminal_Capabilities;
+      Background : Aclida.Style.Background_Mode) return Aclida.UTF_8.UTF_8_String
+   is (String_Types.To_UTF_8 (Aclida.Style.Suffix_For (Style, Caps_Snap, Background)));
 
    --  Read NO_COLOR per the spec at https://no-color.org/ (presence with
    --  a non-empty value disables color). ADR-0019 adopts the "non-empty"
@@ -150,19 +199,17 @@ is
    --  Single-point sink write. Routes Item to stdout, stderr, or the
    --  Capture buffer based on T.Kind.
    --
-   --  The standard streams go through the platform writer: the bytes are
-   --  encoded first (String_Types.To_UTF_8, byte-identical to what
-   --  String_Types.Text_IO emits on every backend -- verified for ASCII,
-   --  2-, 3- and 4-byte sequences on all five), then written by one C call
-   --  that captures the errno of a failure before returning. Nothing else
-   --  holds buffered standard-stream output, so the ordering between stdout
-   --  and stderr and between the framework and the application is preserved.
-   --  There is no Ada.Text_IO buffering on this path at all.
+   --  The standard streams go through the platform writer: the octets of
+   --  Item are already the exact byte sequence to emit (UTF-8, embedded LFs
+   --  included), written by one C call per chunk that captures the errno of
+   --  a failure before returning. Nothing else holds buffered
+   --  standard-stream output, so the ordering between stdout and stderr and
+   --  between the framework and the application is preserved.
    --
    --  EPIPE stops the stream quietly (llr_39_nfr.8); any other errno records
    --  a real write failure (llr_39_nfr.9). Both stop this call, and later
    --  writes on a failed handle return at once.
-   procedure Put_To_Sink (T : in out Terminal; Item : String_Types.String_Type) is
+   procedure Put_To_Sink (T : in out Terminal; Item : Aclida.UTF_8.UTF_8_String) is
    begin
       --  No test for an empty Item: the standard-stream loop below writes
       --  nothing for it and a Capture append is a no-op.
@@ -171,24 +218,20 @@ is
       end if;
       case T.Kind is
          when Stdout | Stderr =>
-            --  The buffer is already the exact byte sequence to emit
-            --  (embedded LFs included), so it is written as one sequence, in
-            --  bounded chunks: a dump larger than the pipe buffer must reach
-            --  the OS in several writes so a reader that stops early is
-            --  noticed (and so memory is not copied twice for a huge value).
-            --  Chunking keeps the byte order, which is what the goldens and
-            --  the interleaving with other streams depend on.
+            --  Written in bounded chunks: a dump larger than the pipe buffer
+            --  must reach the OS in several writes so a reader that stops
+            --  early is noticed. Chunking keeps the byte order, which is what
+            --  the goldens and the interleaving with other streams depend on.
+            --  The writes read the result of the flush Emit / New_Line ran
+            --  before this call; chunking does not flush again.
             declare
-               Bytes : constant String := String_Types.To_UTF_8 (Item);
-               First : Natural := Bytes'First;
+               First : Natural := Item'First;
                Done  : Boolean := False;
             begin
-               --  The writes read the result of the flush Emit / New_Line ran
-               --  before this call; chunking does not flush again.
-               while not Done and then First <= Bytes'Last loop
+               while not Done and then First <= Item'Last loop
                   declare
-                     Last  : constant Natural := Natural'Min (First + Write_Chunk_Size - 1, Bytes'Last);
-                     Alive : constant Boolean := Write_Bytes (T, Bytes (First .. Last));
+                     Last  : constant Natural := Natural'Min (First + Write_Chunk_Size - 1, Item'Last);
+                     Alive : constant Boolean := Write_Bytes (T, Item (First .. Last));
                   begin
                      Done := not Alive;
                      First := Last + 1;
@@ -197,7 +240,7 @@ is
             end;
 
          when Capture         =>
-            T.Buffer := T.Buffer & Item;
+            Storage.Append (T.Buffer, Item);
       end case;
    end Put_To_Sink;
 
@@ -205,14 +248,29 @@ is
    --  Pure constructors and combinators
    ---------------------------------------------------------------------------
 
-   function Plain (S : String_Types.String_Type) return Terminal_Buffer is
+   function Text (B : Terminal_Buffer) return Aclida.UTF_8.UTF_8_String is
    begin
-      return (Text => S, Spans => Style_Span_Vectors.Empty_Vector);
+      return Storage.Value (B.Content);
+   end Text;
+
+   function Span_Count (B : Terminal_Buffer) return Natural is
+   begin
+      return Natural (Style_Span_Vectors.Length (B.Spans));
+   end Span_Count;
+
+   function Span_At (B : Terminal_Buffer; I : Positive) return Style_Span is
+   begin
+      return Style_Span_Vectors.Element (B.Spans, I);
+   end Span_At;
+
+   function Plain (S : Aclida.UTF_8.UTF_8_String) return Terminal_Buffer is
+   begin
+      return (Content => Storage.To_Stored (S), Spans => Style_Span_Vectors.Empty_Vector);
    end Plain;
 
-   function Styled (Style : Aclida.Style.Style_Type; Text : String_Types.String_Type) return Terminal_Buffer is
-      Result   : Terminal_Buffer := (Text => Text, Spans => Style_Span_Vectors.Empty_Vector);
-      Text_Len : constant Natural := String_Types.Length (Text);
+   function Styled (Style : Aclida.Style.Style_Type; Content : Aclida.UTF_8.UTF_8_String) return Terminal_Buffer is
+      Result   : Terminal_Buffer := (Content => Storage.To_Stored (Content), Spans => Style_Span_Vectors.Empty_Vector);
+      Text_Len : constant Natural := Scalar_Count (Content);
    begin
       if Text_Len > 0 then
          Style_Span_Vectors.Append (Result.Spans, Style_Span'(Start_Offset => 1, Length => Text_Len, Style => Style));
@@ -221,10 +279,11 @@ is
    end Styled;
 
    function Concat (L, R : Terminal_Buffer) return Terminal_Buffer is
-      L_Len   : constant Natural := String_Types.Length (L.Text);
+      L_Len   : constant Natural := Scalar_Count (Storage.Value (L.Content));
       R_Count : constant Natural := Natural (Style_Span_Vectors.Length (R.Spans));
-      Result  : Terminal_Buffer := (Text => L.Text & R.Text, Spans => L.Spans);
+      Result  : Terminal_Buffer := (Content => L.Content, Spans => L.Spans);
    begin
+      Storage.Append (Result.Content, Storage.Value (R.Content));
       for I in 1 .. R_Count loop
          declare
             Span : Style_Span := Style_Span_Vectors.Element (R.Spans, I);
@@ -237,88 +296,85 @@ is
    end Concat;
 
    function Append_Newline (B : Terminal_Buffer) return Terminal_Buffer is
+      Result : Terminal_Buffer := B;
    begin
-      return (Text => B.Text & LF_S, Spans => B.Spans);
+      Storage.Append (Result.Content, LF_Text);
+      return Result;
    end Append_Newline;
 
    --  Indent: prepend By spaces, insert By spaces after every internal LF.
    --  Spans are shifted to compensate for the inserted spaces. Inserted
    --  spaces carry no style.
+   --
+   --  A span start moves by By for the leading indent and by By for each LF
+   --  before it: the LF octets before the span, counted while the cursor
+   --  walks the spans in order.
    function Indent (B : Terminal_Buffer; By : Natural) return Terminal_Buffer is
-      Text_Len : constant Natural := String_Types.Length (B.Text);
-      Indent_S : constant String_Types.String_Type := Spaces (By);
+      Text_Value : constant Aclida.UTF_8.UTF_8_String := Storage.Value (B.Content);
+      Pad        : constant Aclida.UTF_8.UTF_8_String := [1 .. By => ' '];
+      Result     : Terminal_Buffer := (Content => Storage.To_Stored (Pad), Spans => Style_Span_Vectors.Empty_Vector);
+      Run        : Natural := 0;
+      Offset     : Natural := 0;
+      Scalars    : Natural := 0;
+      Lines      : Natural := 0;
    begin
       if By = 0 then
          return B;
       end if;
-      if Text_Len = 0 then
+      if Text_Value'Length = 0 then
          --  Empty buffer becomes a single indent.
-         return (Text => Indent_S, Spans => Style_Span_Vectors.Empty_Vector);
+         return Result;
       end if;
 
-      --  Two-pass: first compute the per-position offset map (how many
-      --  spaces of indent precede the original code point at index i in
-      --  the new text). Second, build the new text and shift spans.
-      declare
-         Inserted_Before : array (1 .. Text_Len) of Natural := [others => 0];
-         Cumulative      : Natural := By;
-      begin
-         for I in 1 .. Text_Len loop
-            Inserted_Before (I) := Cumulative;
-            if String_Types.Element (B.Text, I) = LF_CT and then I < Text_Len then
-               Cumulative := Cumulative + By;
-            end if;
-         end loop;
+      --  Text: the pending run is appended whole, up to and including each
+      --  LF that is not the last octet, then the indent. Slices end on LF
+      --  octets, so every piece is well-formed UTF-8.
+      for Octet in 0 .. Text_Value'Length - 1 loop
+         if Text_Value (Text_Value'First + Octet) = LF_Char and then Octet < Text_Value'Length - 1 then
+            Storage.Append (Result.Content, Text_Value (Text_Value'First + Run .. Text_Value'First + Octet));
+            Storage.Append (Result.Content, Pad);
+            Run := Octet + 1;
+         end if;
+      end loop;
+      Storage.Append (Result.Content, Text_Value (Text_Value'First + Run .. Text_Value'Last));
 
+      --  Spans: sorted, so the cursor only moves forward.
+      for I in 1 .. Natural (Style_Span_Vectors.Length (B.Spans)) loop
          declare
-            New_Text   : String_Types.String_Type := Indent_S;
-            New_Spans  : Style_Span_Vectors.Vector := Style_Span_Vectors.Empty_Vector;
-            Span_Count : constant Natural := Natural (Style_Span_Vectors.Length (B.Spans));
+            Span   : Style_Span := Style_Span_Vectors.Element (B.Spans, I);
+            Before : constant Natural := Offset;
          begin
-            for I in 1 .. Text_Len loop
-               New_Text := New_Text & String_Types.From_Character (String_Types.Element (B.Text, I));
-               if String_Types.Element (B.Text, I) = LF_CT and then I < Text_Len then
-                  New_Text := New_Text & Indent_S;
-               end if;
-            end loop;
-
-            for I in 1 .. Span_Count loop
-               declare
-                  Span  : Style_Span := Style_Span_Vectors.Element (B.Spans, I);
-                  Shift : constant Natural := Inserted_Before (Span.Start_Offset);
-               begin
-                  Span.Start_Offset := Span.Start_Offset + Shift;
-                  Style_Span_Vectors.Append (New_Spans, Span);
-               end;
-            end loop;
-
-            return (Text => New_Text, Spans => New_Spans);
+            Skip_Scalars (Text_Value, Offset, Span.Start_Offset - 1 - Scalars);
+            Lines := Lines + LF_Count (Text_Value, Before, Offset);
+            Scalars := Span.Start_Offset - 1;
+            Span.Start_Offset := Span.Start_Offset + By * (1 + Lines);
+            Style_Span_Vectors.Append (Result.Spans, Span);
          end;
-      end;
+      end loop;
+      return Result;
    end Indent;
 
-   function Repeat_Plain (C : String_Types.Character_Type; N : Natural) return Terminal_Buffer is
+   function Repeat_Plain (C : Aclida.UTF_8.UTF_8_String; N : Natural) return Terminal_Buffer is
+      Result : Terminal_Buffer := Empty_Buffer;
    begin
-      if N = 0 then
-         return Empty_Buffer;
-      end if;
-      return (Text => String_Types.Head (String_Types.Empty_String, N, C), Spans => Style_Span_Vectors.Empty_Vector);
+      for I in 1 .. N loop
+         Storage.Append (Result.Content, C);
+      end loop;
+      return Result;
    end Repeat_Plain;
 
    ---------------------------------------------------------------------------
-   --  Width measurement (v1: code-point count via String_Types.Code_Point_Length;
-   --  Length counts storage units on the standard and wide_string back ends,
-   --  KI-046 H, 2026-11-18)
+   --  Width measurement (v1: code-point count)
    ---------------------------------------------------------------------------
 
    function Display_Width (B : Terminal_Buffer) return Natural is
    begin
-      return String_Types.Code_Point_Length (B.Text);
+      return Scalar_Count (Storage.Value (B.Content));
    end Display_Width;
 
-   function Display_Width (S : String_Types.String_Type) return Natural is
+   function Display_Width (S : Aclida.UTF_8.UTF_8_String) return Natural is
    begin
-      return String_Types.Code_Point_Length (S);
+      return Scalar_Count (S);
    end Display_Width;
 
    ---------------------------------------------------------------------------
@@ -371,7 +427,7 @@ is
                  Error_Number   => 0,
                  Error_Length   => 0,
                  Error_Text     => [others => ' '],
-                 Buffer         => String_Types.Empty_String);
+                 Buffer         => Storage.To_Stored (""));
       end case;
    end Open;
 
@@ -390,21 +446,23 @@ is
       return T.Width_Snapshot;
    end Width;
 
-   function Captured (T : Terminal) return String_Types.String_Type is
+   function Captured (T : Terminal) return Aclida.UTF_8.UTF_8_String is
    begin
-      return T.Buffer;
+      return Storage.Value (T.Buffer);
    end Captured;
 
    ---------------------------------------------------------------------------
    --  Emit -- the encoding boundary
    ---------------------------------------------------------------------------
 
-   --  Shared walker for Emit and Render_To_String_Type. Iterates B.Text +
-   --  B.Spans in order, invoking Write_Run for each plain run, then the
+   --  Shared walker for Emit and Render_To_Text. Iterates the text and the
+   --  spans of B in order, invoking Write_Run for each plain run, then the
    --  span's prefix (when colored), span content, and the span's suffix.
    --  The callback shape lets both the I/O sink path (Emit) and the pure
-   --  concatenation path (Render_To_String_Type) share the walking logic
-   --  without duplication.
+   --  rendering path (Render_To_Text) share the walking logic.
+   --
+   --  The cursor moves forward over the octets of the text, one code point
+   --  at a time, so a span is located from the end of the previous one.
    --  Background is the resolved background mode (Resolve_Background_Mode):
    --  the walk itself never consults the detection cache.
    procedure Walk_Buffer
@@ -412,40 +470,45 @@ is
       Caps_Snap     : Termicap.Capabilities.Terminal_Capabilities;
       Color_Enabled : Boolean;
       Background    : Aclida.Style.Background_Mode;
-      Write_Run     : not null access procedure (Content : String_Types.String_Type))
+      Write_Run     : not null access procedure (Content : Aclida.UTF_8.UTF_8_String))
    is
-      Text_Len   : constant Natural := String_Types.Length (B.Text);
-      Span_Count : constant Natural := Natural (Style_Span_Vectors.Length (B.Spans));
-      Cursor     : Positive := 1;
+      Text_Value : constant Aclida.UTF_8.UTF_8_String := Storage.Value (B.Content);
+      Span_Total : constant Natural := Natural (Style_Span_Vectors.Length (B.Spans));
+      Offset     : Natural := 0;
+      Scalars    : Natural := 0;
    begin
-      for I in 1 .. Span_Count loop
+      for I in 1 .. Span_Total loop
          declare
-            Span     : constant Style_Span := Style_Span_Vectors.Element (B.Spans, I);
-            Span_End : constant Natural := Span.Start_Offset + Span.Length - 1;
+            Span       : constant Style_Span := Style_Span_Vectors.Element (B.Spans, I);
+            Run_Start  : constant Natural := Offset;
+            Span_Start : Natural;
          begin
-            if Cursor < Span.Start_Offset then
-               Write_Run (String_Types.Slice (B.Text, Cursor, Span.Start_Offset - 1));
+            Skip_Scalars (Text_Value, Offset, Span.Start_Offset - 1 - Scalars);
+            if Run_Start < Offset then
+               Write_Run (Text_Value (Text_Value'First + Run_Start .. Text_Value'First + Offset - 1));
             end if;
+            Span_Start := Offset;
+            Skip_Scalars (Text_Value, Offset, Span.Length);
+            Scalars := Span.Start_Offset - 1 + Span.Length;
             if Span.Length > 0 then
                if Color_Enabled then
-                  Write_Run (Aclida.Style.Prefix_For (Span.Style, Caps_Snap, Background));
+                  Write_Run (Style_Prefix (Span.Style, Caps_Snap, Background));
                end if;
-               Write_Run (String_Types.Slice (B.Text, Span.Start_Offset, Span_End));
+               Write_Run (Text_Value (Text_Value'First + Span_Start .. Text_Value'First + Offset - 1));
                if Color_Enabled then
-                  Write_Run (Aclida.Style.Suffix_For (Span.Style, Caps_Snap, Background));
+                  Write_Run (Style_Suffix (Span.Style, Caps_Snap, Background));
                end if;
-               Cursor := Span_End + 1;
             end if;
          end;
       end loop;
-      if Cursor <= Text_Len then
-         Write_Run (String_Types.Slice (B.Text, Cursor, Text_Len));
+      if Offset < Text_Value'Length then
+         Write_Run (Text_Value (Text_Value'First + Offset .. Text_Value'Last));
       end if;
    end Walk_Buffer;
 
    procedure Emit (T : in out Terminal; B : Terminal_Buffer) is
 
-      procedure Write_To_Sink (Content : String_Types.String_Type) is
+      procedure Write_To_Sink (Content : Aclida.UTF_8.UTF_8_String) is
       begin
          Put_To_Sink (T, Content);
       end Write_To_Sink;
@@ -496,7 +559,7 @@ is
                end;
 
             when Capture         =>
-               T.Buffer := T.Buffer & LF_S;
+               Storage.Append (T.Buffer, LF_Text);
          end case;
       end loop;
    end New_Line;
@@ -559,19 +622,18 @@ is
    --  Test-only pure render
    ---------------------------------------------------------------------------
 
-   function Render_To_String_Type
+   function Render_To_Text
      (B          : Terminal_Buffer;
       Caps       : Termicap.Capabilities.Terminal_Capabilities;
-      Background : Aclida.Style.Background_Mode) return String_Types.String_Type
+      Background : Aclida.Style.Background_Mode) return Aclida.UTF_8.UTF_8_String
    is
       Color_Enabled : constant Boolean := Caps.Color /= Termicap.Color.None;
-      Result        : String_Types.String_Type := String_Types.Empty_String;
+      Result        : Storage.Stored_String := Storage.To_Stored ("");
 
-      procedure Append_To_Result (Content : String_Types.String_Type) is
+      procedure Append_To_Result (Content : Aclida.UTF_8.UTF_8_String) is
       begin
-         Result := Result & Content;
+         Storage.Append (Result, Content);
       end Append_To_Result;
-
    begin
       Walk_Buffer
         (B             => B,
@@ -579,8 +641,8 @@ is
          Color_Enabled => Color_Enabled,
          Background    => Background,
          Write_Run     => Append_To_Result'Access);
-      return Result;
-   end Render_To_String_Type;
+      return Storage.Value (Result);
+   end Render_To_Text;
 
    function Needs_Background_Mode
      (B : Terminal_Buffer; Caps : Termicap.Capabilities.Terminal_Capabilities) return Boolean is

@@ -27,14 +27,15 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Renderer;
-with Aclida.Terminal;
 with Help_Surface_Renderers;
+
+with Aclida_Test_Terminal;
 
 procedure Help_Surface_Probe is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Cmd renames Aclida.CLI.Command;
    package Help renames Aclida.CLI.Help;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida_Test_Terminal;
 
    --  Maximum configuration of the help bounds (libs/cli/alire.toml:
    --  Max_Annotations_Per_Entry last = 32).

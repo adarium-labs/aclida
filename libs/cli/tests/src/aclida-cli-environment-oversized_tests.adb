@@ -25,9 +25,10 @@ with Aclida_Occurrence_Test_Support;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Value_Source;
-with Aclida.Terminal;
 with Aclida.UTF_8;
 with String_Types;
+
+with Aclida_Test_Terminal;
 
 package body Aclida.CLI.Environment.Oversized_Tests is
 
@@ -402,10 +403,10 @@ package body Aclida.CLI.Environment.Oversized_Tests is
            Env_Is_Explicit => True,
            Default         => String_Types.To_String_Type ("dflt"));
       Argv     : Aclida.CLI.Native_Vectors.Vector;
-      Out_Sink : aliased Aclida.Terminal.Terminal :=
-        Aclida.Terminal.Open (Aclida.Terminal.Capture, Aclida.Terminal.Never);
-      Err_Sink : aliased Aclida.Terminal.Terminal :=
-        Aclida.Terminal.Open (Aclida.Terminal.Capture, Aclida.Terminal.Never);
+      Out_Sink : aliased Aclida_Test_Terminal.Terminal :=
+        Aclida_Test_Terminal.Open (Aclida_Test_Terminal.Capture, Aclida_Test_Terminal.Never);
+      Err_Sink : aliased Aclida_Test_Terminal.Terminal :=
+        Aclida_Test_Terminal.Open (Aclida_Test_Terminal.Capture, Aclida_Test_Terminal.Never);
       Code     : Aclida.CLI.Commands.Root_Command.Exit_Code;
    begin
       Aclida.CLI.Commands.Root_Command.Add_Option (App, Name_Opt);
@@ -419,7 +420,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
         (Aclida.CLI.Arguments.Get_Value_Source (Name_Opt) = Aclida.CLI.Value_Source.Unset,
          "the declared default is not applied to the rejected binding");
       Assert
-        (String_Types.To_UTF_8 (Aclida.Terminal.Captured (Err_Sink))
+        (String_Types.To_UTF_8 (Aclida_Test_Terminal.Captured (Err_Sink))
          = "error: argument value exceeds the length limit" & ASCII.LF,
          "the rejection line is written once, exactly");
    end Test_Oversized_Binding_Stops_The_Run;
@@ -434,10 +435,10 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       Var      : constant Aclida.CLI.Arguments.Argument_Access :=
         Occ.String_Args.Create_Environment_Variable (Name => String_Types.To_String_Type (Standalone_Name));
       Argv     : Aclida.CLI.Native_Vectors.Vector;
-      Out_Sink : aliased Aclida.Terminal.Terminal :=
-        Aclida.Terminal.Open (Aclida.Terminal.Capture, Aclida.Terminal.Never);
-      Err_Sink : aliased Aclida.Terminal.Terminal :=
-        Aclida.Terminal.Open (Aclida.Terminal.Capture, Aclida.Terminal.Never);
+      Out_Sink : aliased Aclida_Test_Terminal.Terminal :=
+        Aclida_Test_Terminal.Open (Aclida_Test_Terminal.Capture, Aclida_Test_Terminal.Never);
+      Err_Sink : aliased Aclida_Test_Terminal.Terminal :=
+        Aclida_Test_Terminal.Open (Aclida_Test_Terminal.Capture, Aclida_Test_Terminal.Never);
       Code     : Aclida.CLI.Commands.Root_Command.Exit_Code;
    begin
       Aclida.CLI.Commands.Root_Command.Add_Environment_Variable (App, Var);
@@ -446,7 +447,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       Occ.Clear_Env (Standalone_Name);
       Assert (Code = Aclida.CLI.Commands.Root_Command.Exit_Usage_Error, "the run ends with the usage exit code");
       Assert
-        (String_Types.To_UTF_8 (Aclida.Terminal.Captured (Err_Sink))
+        (String_Types.To_UTF_8 (Aclida_Test_Terminal.Captured (Err_Sink))
          = "error: argument value exceeds the length limit" & ASCII.LF,
          "the rejection line is written once, exactly");
    end Test_Oversized_Standalone_Env_Stops_The_Run;
@@ -469,10 +470,10 @@ package body Aclida.CLI.Environment.Oversized_Tests is
            Env_Is_Explicit => True);
       Sub_Id   : constant Occ.Cmd.Command_Id := Occ.Add_Sub (App, "sub");
       pragma Unreferenced (Sub_Id);
-      Out_Sink : aliased Aclida.Terminal.Terminal :=
-        Aclida.Terminal.Open (Aclida.Terminal.Capture, Aclida.Terminal.Never);
-      Err_Sink : aliased Aclida.Terminal.Terminal :=
-        Aclida.Terminal.Open (Aclida.Terminal.Capture, Aclida.Terminal.Never);
+      Out_Sink : aliased Aclida_Test_Terminal.Terminal :=
+        Aclida_Test_Terminal.Open (Aclida_Test_Terminal.Capture, Aclida_Test_Terminal.Never);
+      Err_Sink : aliased Aclida_Test_Terminal.Terminal :=
+        Aclida_Test_Terminal.Open (Aclida_Test_Terminal.Capture, Aclida_Test_Terminal.Never);
    begin
       Aclida.CLI.Commands.Root_Command.Add_Option (App, Name_Opt);
       --  A second short flag, so that "-Vq" is a bundle that misses the fast path.
@@ -482,8 +483,8 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       Occ.Set_Env (Bound_Name, "abcdefghi");
       Code := Aclida.CLI.Commands.Root_Command.Internal.Run_With_Limit (App, Occ.Argv (Line), 4, Out_Sink, Err_Sink);
       Occ.Clear_Env (Bound_Name);
-      Out_Text := Aclida.Terminal.Captured (Out_Sink);
-      Err_Text := Aclida.Terminal.Captured (Err_Sink);
+      Out_Text := Aclida_Test_Terminal.Captured (Out_Sink);
+      Err_Text := Aclida_Test_Terminal.Captured (Err_Sink);
    end Run_Request;
 
    --  Precedent: a help request does not hide a binding error; the output is written, then the

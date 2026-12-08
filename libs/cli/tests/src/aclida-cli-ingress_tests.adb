@@ -14,14 +14,15 @@ with Aclida.CLI.Text_Seam;
 with Aclida.Conversion;
 with Aclida.Defaults;
 with Aclida.Errors;
-with Aclida.Terminal;
 with String_Types;     use String_Types;
+
+with Aclida_Test_Terminal;
 
 package body Aclida.CLI.Ingress_Tests is
 
    package Ingress renames Aclida.CLI.Ingress;
    package Rejection renames Aclida.CLI.Ingress_Rejection;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida_Test_Terminal;
 
    use AUnit.Test_Cases.Registration;
    use type Ada.Command_Line.Exit_Status;

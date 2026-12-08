@@ -43,9 +43,10 @@ with Aclida.CLI.Conversion_Probe;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Native_Vectors;
-with Aclida.Terminal;
 with Conversion_Seam_Support;
 with String_Types; use String_Types;
+
+with Aclida_Test_Terminal;
 
 procedure Conversion_Seam_Gates is
 
@@ -54,7 +55,7 @@ procedure Conversion_Seam_Gates is
    package Probe renames Aclida.CLI.Conversion_Probe;
    package Diag renames Aclida.CLI.Diagnostics;
    package Render renames Aclida.CLI.Diagnostics.Rendering;
-   package Term renames Aclida.Terminal;
+   package Term renames Aclida_Test_Terminal;
    package Str renames Conversion_Seam_Support.String_Args;
    use Ada.Strings.Unbounded;
    use type Root.Exit_Code;
@@ -96,7 +97,7 @@ procedure Conversion_Seam_Gates is
       end loop;
       Probe.Reset;
       declare
-         Rendered : constant Aclida.Terminal.Terminal_Buffer := Render.Render (D);
+         Rendered : constant Aclida_Test_Terminal.Terminal_Buffer := Render.Render (D);
       begin
          pragma Unreferenced (Rendered);
       end;
