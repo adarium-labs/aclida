@@ -104,3 +104,5 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
 ## Session 2 (2026-12-08, orchestrateur Opus 5.5, remplace d687e182)
 - B4 (Q-U4-4) = A (humain, via parent) : 8 accesseurs Wrap_Options gardés ; à lister au rapport final. Q-U4-4 close.
 - Vérifié : HEAD 39c1236b, arbre propre, P3 doc b3abc69f présent.
+- En vol : codeur U4-T Haiku 7835a236 (packet = handoff + B1/B3/O-U4-1/O-U4-2 ; gate local-gate build-dev build-release
+  test-cli e2e prove-diff-aclida-terminal prove-diff-cli coverage reqs). Refus U4-T : 0. Ensuite revue Terra aveugle.
