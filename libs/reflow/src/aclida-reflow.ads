@@ -62,7 +62,8 @@
 --  SPARK Status: Spec On; body Off (Phase 3).  Spec declarations are compatible
 --                with SPARK; body promotion deferred per tech-spec §5.
 
-with String_Types; use String_Types;
+with Aclida.UTF_8;
+with String_Types;
 
 package Aclida.Reflow is
 
@@ -99,6 +100,10 @@ package Aclida.Reflow is
    --  Field order is fixed by FUNC-REFLOW-006 and Phase 1 lock-in; do not
    --  reorder without a breaking-change ADR.
    --
+   --  Initial_Indent and Subsequent_Indent keep the String_Types.String_Type
+   --  shape until question Q-U4-1 is decided; every other text parameter and
+   --  result of this package is Aclida.UTF_8.UTF_8_String.
+   --
    --  Width             Terminal column budget per line (>= 1 enforced by Positive).
    --  Initial_Indent    String prepended to the first output line of Wrap, and to
    --                    the first output line of the first paragraph of Fill.
@@ -130,8 +135,8 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-051)
    type Wrap_Options is record
       Width             : Positive := 80;
-      Initial_Indent    : String_Type := Empty_String;
-      Subsequent_Indent : String_Type := Empty_String;
+      Initial_Indent    : String_Types.String_Type := String_Types.Empty_String;  --  U4: shape pending question Q-U4-1
+      Subsequent_Indent : String_Types.String_Type := String_Types.Empty_String;  --  U4: shape pending question Q-U4-1
       Tab_Width         : Positive := 8;
       Break_On_Hyphens  : Boolean := True;
       Preserve_Ansi     : Boolean := True;
@@ -190,7 +195,8 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-015)
    --  @relation(FUNC-REFLOW-016)
    --  @relation(FUNC-REFLOW-017)
-   function Wrap (Text : String_Type; Options : Wrap_Options := Default_Wrap_Options) return String_Type
+   function Wrap (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Default_Wrap_Options)
+                  return Aclida.UTF_8.UTF_8_String
    with Pre => Options.Width >= 1;
 
    ---------------------------------------------------------------------------
@@ -225,7 +231,8 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-022)
    --  @relation(FUNC-REFLOW-023)
    --  @relation(FUNC-REFLOW-024)
-   function Fill (Text : String_Type; Options : Wrap_Options := Default_Wrap_Options) return String_Type
+   function Fill (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Default_Wrap_Options)
+                  return Aclida.UTF_8.UTF_8_String
    with Pre => Options.Width >= 1;
 
    ---------------------------------------------------------------------------
@@ -242,11 +249,12 @@ package Aclida.Reflow is
    --
    --  Compositional: Indent (Indent (T, P), P) = Indent (T, P & P).
    --
-   --  @param Text    Input String_Type to indent.
-   --  @param Prefix  String_Type to prepend to each non-empty line.
-   --  @return Indented String_Type.
+   --  @param Text    Input UTF_8_String to indent.
+   --  @param Prefix  UTF_8_String to prepend to each non-empty line.
+   --  @return Indented UTF_8_String.
    --  @relation(FUNC-REFLOW-025)
-   function Indent (Text : String_Type; Prefix : String_Type) return String_Type;
+   function Indent (Text : Aclida.UTF_8.UTF_8_String; Prefix : Aclida.UTF_8.UTF_8_String)
+                    return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Dedent — Strip Common Leading Whitespace (FUNC-REFLOW-026..029)
@@ -261,12 +269,12 @@ package Aclida.Reflow is
    --  ANSI sequences in line content are pass-through bytes (FUNC-REFLOW-029).
    --  Idempotent: Dedent (Dedent (T)) = Dedent (T).
    --
-   --  @param Text  Input String_Type to dedent.
-   --  @return Dedented String_Type.
+   --  @param Text  Input UTF_8_String to dedent.
+   --  @return Dedented UTF_8_String.
    --  @relation(FUNC-REFLOW-027)
    --  @relation(FUNC-REFLOW-028)
    --  @relation(FUNC-REFLOW-029)
-   function Dedent (Text : String_Type) return String_Type;
+   function Dedent (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Default_Ellipsis Constant (FUNC-REFLOW-033)
@@ -274,14 +282,12 @@ package Aclida.Reflow is
 
    --  U+2026 HORIZONTAL ELLIPSIS encoded as UTF-8 (three bytes: 0xE2 0x80 0xA6).
    --  Used as the default Ellipsis parameter of Truncate.
-   --  Declared as a constant so that a String_Type default expression can
-   --  reference it without embedding a non-Latin-1 literal directly.
-   --  Fallback to three dot `...` if horizontal ellipsis character is not supported by the chosen backend.
+   --  Declared as a constant so that a UTF_8_String default expression can
+   --  reference it without embedding a non-ASCII literal directly.
+   --  No fallback: the octets are always well-formed UTF-8.
    --  @relation(FUNC-REFLOW-033)
-   Default_Ellipsis : constant String_Types.String_Type :=
-     String_Types.Get_Value_Or
-       (String_Types.Decode_UTF_8 (Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#)),
-        String_Types.To_String_Type ("..."));
+   Default_Ellipsis : constant Aclida.UTF_8.UTF_8_String :=
+     Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
 
    ---------------------------------------------------------------------------
    --  Truncate — Cluster-Walk Truncation with Styled Ellipsis
@@ -324,7 +330,9 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-033)
    --  @relation(FUNC-REFLOW-034)
    function Truncate
-     (Text : String_Type; Width : Positive; Ellipsis : String_Type := Default_Ellipsis) return String_Type
+     (Text     : Aclida.UTF_8.UTF_8_String;
+      Width    : Positive;
+      Ellipsis : Aclida.UTF_8.UTF_8_String := Default_Ellipsis) return Aclida.UTF_8.UTF_8_String
    with Pre => Width >= 1;
 
 end Aclida.Reflow;
