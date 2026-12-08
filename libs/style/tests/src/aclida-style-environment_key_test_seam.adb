@@ -8,7 +8,7 @@
 with Aclida.Style.Environment_Key;
 
 package body Aclida.Style.Environment_Key_Test_Seam
-  with SPARK_Mode => Off
+  with SPARK_Mode => On
 is
 
    function Key (Value : String; Limit : Natural) return Aclida.UTF_8.UTF_8_String is

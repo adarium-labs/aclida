@@ -13,7 +13,7 @@ with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
 
 package Aclida.Style.Environment_Key_Test_Seam
-  with SPARK_Mode => Off
+  with SPARK_Mode => On
 is
 
    --  Environment_Key.Key with the same contract.
