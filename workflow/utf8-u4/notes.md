@@ -70,3 +70,33 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   Écart : 8 accesseurs publics NON décidés par B1 (Width requis par le Pre ; 7 pour des tests de défauts).
 - En vol : revue r2 Terra 028b967a (aveugle, b92a6a86..2e9a4858) ; classification aveugle Terra a88201ce des 8
   accesseurs (préalable à question/arbitrage). Refus U4-R : 1/2.
+- Revue r2 U4-L+R (Terra 028b967a, archivé) : SHIPS ; U4R-001 CLOSED ; 2 P3 doc (U4R-101 `\n` littéral
+  aclida-reflow.ads:110 ; U4R-102 commentaire test wrap_tests.adb:188) envoyés au codeur ca99dc00 (dernier travail,
+  commentaires seuls, sans local-gate) ; à archiver après. Refus U4-R final : 1/2. U4-L et U4-R = SHIPS.
+- Q-U4-4 (accesseurs Wrap_Options, 8 publics hors B1) posée au parent (bdb0fa6e) ; recommandation A (garder) ;
+  non bloquante ; réponse à appliquer avant clôture.
+
+## HANDOFF 2026-12-08 (session 1 → session 2) — lire d'abord
+- Lire « Règles permanentes » en tête, puis plan.md et questions.md (B1-B3 = A ; O-U4-1..5 ; Q-U4-4 ouverte).
+- Fait : U4-L (2d79cfc2) et U4-R (612a1960..2e9a4858 + correctif doc P3 ca99dc00) — SHIPS r2 ; gates locaux verts
+  sur 2e9a4858 (e2e, prove-diff-reflow, coverage, reqs ; prove-diff-layout sur 2d79cfc2). Vérifier que le commit doc
+  P3 du codeur ca99dc00 est arrivé (git log), arbre propre, puis archiver ca99dc00.
+- Prochaine action : U4-T, codeur Haiku NEUF (profil codeur, Serena), packet :
+  * terminal sans anystrings (alire.toml :11/:22) ; B1 : Terminal_Buffer privé (`Text (B) return UTF_8_String`,
+    `Span_Count`, `Span_At` Pre I <= Span_Count, `Empty_Buffer`), texte en Stored_String ; partie privée Terminal
+    (Capture `Buffer`) en Stored_String + Append ; `Put_To_Sink` écrit `Value` sans To_UTF_8 (adb:182) ;
+  * B3 : `Repeat_Plain (C : UTF_8_String; N : Natural)` Pre « exactement un scalaire » (ex. `Sequence_Width_At (C, 0)
+    = C'Length`, Aclida.UTF_8) ; `Render_To_String_Type` → `Render_To_Text` return UTF_8_String ;
+  * Plain, Styled, Display_Width (×2, scalaires), Captured → UTF_8_String (décidé ADR) ;
+  * O-U4-2 : offsets de spans en scalaires base 1 (ADR-0019:80) ; corriger Styled/Concat/Indent (aujourd'hui unités
+    de stockage) ; Walk_Buffer curseur UTF-8 monotone ; test Styled multi-octets autour d'un LF ;
+  * O-U4-1 : adaptateur transitoire côté cli = enfant PRIVÉ de Aclida.CLI reprenant les profils String_Type actuels
+    (renames locaux redirigés), conversions préservant les octets (pas Text_Seam.To_UTF_8_Text sur grosses sorties) ;
+    façade test-support pour les tests cli (Captured ~631 sites) ; docgen (aclida_docgen_main.adb:97) et exemples
+    adaptés au minimum ; aucune API publique cli ajoutée ;
+  * gates : local-gate avec build-dev, build-release, test-cli, e2e, prove-diff-aclida-terminal, prove-diff-cli,
+    coverage, reqs (vérifier noms dans tools/gate_steps.txt) ; spec terminal SPARK On (DIC/invariant Stored_String).
+  Puis revue Terra neuve aveugle ; puis U4-S (style, B2 : Hyperlink_Result privé ; Visible_Width sans To_UTF_8 ;
+  cache de détection ; tests ; appelants cli via l'adaptateur) ; puis U4-Z (CHANGELOG, docs, rapport final avec
+  diffs exacts des signatures B1-B3 demandés par l'humain, gate tour closing + ci-local-fast VPS).
+- O-U4-3 : Write_Failure_Message hors périmètre, signalé au parent pour U5e.
