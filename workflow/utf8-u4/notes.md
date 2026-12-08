@@ -132,3 +132,8 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   To_Text = Text_Seam.Message_Text (To_UTF_8 (Item), Substitution.MAX_INPUT_LENGTH) : valide → préservé, mal formé
   ≤ seuil → U+FFFD, mal formé > seuil → diagnostic fixe existant ; rejette Pre de longueur / type borné / Result.
 - O-U4-7 (consensus Astra ; précise O-U4-6) : appliquer cette forme ; interne au paquet privé, aucune API publique.
+- U4-T corrections r2 (Sonnet 3b62411e, gardé) : ab3367b6 (To_Text via Message_Text, O-U4-7), 4eec76f1 (doc). 3/3
+  CONFIRMED. Gate local 4eec76f1 : 8 .rc = 0 vérifiés (build-dev, build-release, test-cli, e2e, prove-diff-terminal,
+  prove-diff-cli, coverage, reqs). Rendu --help réel d'une description mal formée → Encoding_Error dans
+  Style.Visible_Width (amont du seam) → à traiter/vérifier en U4-S (Visible_Width sans To_UTF_8) ; sinon U5.
+- En vol : revue r3 Terra 4fea2c4d (aveugle, 01d1e067..4eec76f1). Refus U4-T : 2 (Haiku) + 0/2 (Sonnet).
