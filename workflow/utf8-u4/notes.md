@@ -210,3 +210,16 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   version String_Type 0xFF → Encoding_Error dans Render_Section ; Generate_Help garde C3 28 brut (émission
   substituée) ; pins levés (A-U1-1) ; couverture 89.60 % ≥ 87.34 %, none grown ; compteurs de refus ; écart
   d'estimation (plan migration ~3 j, frontière cli ignorée) ; anomalie outil local-gate (.rc manquants, session 1-2).
+
+## Session 3 (2026-12-08, orchestrateur Opus 5.5, remplace 964a7780)
+- main = origin/main = 752ef03f (pas de rebase). U4-Z codeur Haiku 4b1a3a92 : 83fd0b29 (test U4S-201), 5c2d9e85
+  (CHANGELOG), c4519f0d (commentaires terminal), 02a4afde (plan.md). Gate local 02a4afde : 8 .rc = 0 vérifiés
+  (build-dev, build-style-dev/release, build-release, test-cli 3137/0, e2e, coverage 89.61 % none grown, reqs) ;
+  1er lancement : test-cli sans .rc (anomalie local-gate récurrente), relance verte.
+- backup/u4t-pre-rewrite supprimée par l'orchestrateur (tip e6c7d44d ; aucune réf distante, aucun push du lot).
+- Revue r1 U4-Z (Terra 1c1ec1d5, archivé) : SHIPS ; U4Z-001 P2 rattachement --@covers du test haute borne → corrigé
+  par le codeur (consensus fix_hint aveugle). Refus U4-Z : 0.
+- Vérification U4Z-001 (codeur, 2026-12-08) : CONFIRMED. llr_28_style_ansi.2 = suppression d'une séquence CSI (ESC [,
+  paramètres 0x30–0x3F, intermédiaires, final 0x40–0x7E, du ESC au final) ; llr_29_style_width.1 = largeur visible
+  ignorant les séquences ANSI. Le test asserte Strip_Ansi (SGR) et Visible_Width = 3 sur ce cas. Correctif e931fb5c
+  (une ligne : `--@covers llr_28_style_ansi.2 llr_29_style_width.1`) ; style 198/0.
