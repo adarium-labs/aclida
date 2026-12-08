@@ -80,11 +80,10 @@
 --    Spec: SPARK_Mode => On. Spans are stored in
 --    SPARK.Containers.Formal.Unbounded_Vectors (the formal-vector
 --    family is SPARK-compatible; Ada.Containers.Vectors is not).
---    Body (T8): SPARK_Mode => On at the package level, with explicit
---    SPARK_Mode => Off on Emit, Emit_Line, New_Line, Flush (I/O) and on
---    Open (depends on Termicap, which lacks a SPARK profile in v1).
---    This track's body stub is uniformly SPARK_Mode => Off because every
---    body raises Program_Error.
+--    Body: implemented, with SPARK_Mode => Off for the whole package body
+--    (it is not proved): the I/O subprograms (Emit, Emit_Line, New_Line,
+--    Flush), Open (it depends on Termicap, which lacks a SPARK profile in
+--    v1) and the buffer operations share that mode.
 
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.Style;
