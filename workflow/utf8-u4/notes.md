@@ -142,3 +142,7 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   retiré ; paquet de test Aclida.CLI.Terminal_Text_Test_Seam (libs/cli/tests) délègue au seam. Gate 72a3041e :
   build-dev, test-cli (OOM parasite 1er passage, relance 0), coverage, reqs .rc = 0 vérifiés.
 - En vol : revue r4 Terra 021f8aaa (aveugle, 01d1e067..72a3041e).
+- Revue r4 U4-T (Terra 021f8aaa, archivé) : SHIPS ; U4T-301 P3 commentaire corrigé 68c4a1b9 (Sonnet 3b62411e,
+  archivé). U4-T CLOS : 4bcc200d..68c4a1b9 ; refus Haiku 2/2 + Sonnet 1/2 (3 au total). Gate complet 4eec76f1 tout 0 ;
+  72a3041e (tests seuls) build-dev/test-cli/coverage/reqs 0.
+- Suivant : U4-S, codeur Haiku neuf.
