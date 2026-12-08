@@ -16,7 +16,10 @@
 --    Greedy_Wrap  — Per-line accumulator, indent application, line assembly.
 
 with Ada.Characters.Latin_1;
+with Aclida.UTF_8_Storage;
 with Umwi;
+
+use Aclida.UTF_8_Storage;
 
 package body Aclida.Reflow is
 
@@ -31,6 +34,9 @@ package body Aclida.Reflow is
    function Concat (Left, Right : String) return String is (Left & Right);
 
    function Is_Empty (Item : String) return Boolean is (Item'Length = 0);
+
+   --  The octets of an accumulator (Aclida.UTF_8_Storage: UTF-8 text with a type invariant).
+   function Octets (Item : Stored_String) return String is (Value (Item));
 
    --  ESC [ 0 m  (4 bytes)
    SGR_RESET : constant String := [ESC_CHAR, '[', '0', 'm'];
@@ -173,16 +179,16 @@ package body Aclida.Reflow is
    end Is_Sgr_Reset;
 
    function Replay_Stack (Stack : Ansi_Stack) return String is
-      Result : String := "";
+      Result : Stored_String;
    begin
       for K in 1 .. Stack.Top loop
          declare
             E : constant Ansi_Stack_Entry := Stack.Data (K);
          begin
-            Result := Concat (Result, (E.Bytes (1 .. E.Len)));
+            Append (Result, (E.Bytes (1 .. E.Len)));
          end;
       end loop;
-      return Result;
+      return Octets (Result);
    end Replay_Stack;
 
    ---------------------------------------------------------------------------
@@ -508,23 +514,23 @@ package body Aclida.Reflow is
       Init_Width : Natural;
       Subs_Width : Natural;
 
-      Result        : String := "";
+      Result        : Stored_String;
       Is_First_Line : Boolean;
 
       --  Accumulated visible word content for the current line (excluding indent).
-      Line_Buf   : String := "";
+      Line_Buf   : Stored_String;
       Line_Width : Natural;
 
       --  Pending whitespace between the last word and the next word.
       --  Not yet appended to Line_Buf; will be appended with the next word or
       --  flushed at EOI if no following word arrives.
-      Pend_Ws_Str : String := "";
+      Pend_Ws_Str : Stored_String;
       Pend_Ws_W   : Natural;
 
       --  Pending ANSI sequences that arrived after the last whitespace token
       --  (between the whitespace and the next word). These travel with the next
       --  word — either staying on the current line or moving to the next.
-      Pend_Ansi_Str : String := "";
+      Pend_Ansi_Str : Stored_String;
 
       --  True if we have at least one word already on the current line
       --  (so Pend_Ws_Str is a separator, not leading whitespace).
@@ -575,12 +581,12 @@ package body Aclida.Reflow is
          end if;
          Indent_Emitted := True;
          if Is_First_Line then
-            Result := Concat (Result, (Init_Raw (1 .. Init_Last)));
+            Append (Result, (Init_Raw (1 .. Init_Last)));
          else
-            Result := Concat (Result, (Subs_Raw (1 .. Subs_Last)));
+            Append (Result, (Subs_Raw (1 .. Subs_Last)));
          end if;
          if Need_Replay and then Options.Preserve_Ansi and then Style.Top > 0 then
-            Result := Concat (Result, Replay_Stack (Style));
+            Append (Result, Replay_Stack (Style));
             Need_Replay := False;
          end if;
       end Emit_Indent_And_Replay;
@@ -590,9 +596,9 @@ package body Aclida.Reflow is
       procedure Flush_Line (Trailing_Ws : String := "") is
       begin
          Emit_Indent_And_Replay;
-         Result := Concat (Result, Line_Buf);
+         Append (Result, Octets (Line_Buf));
          if not Is_Empty (Trailing_Ws) then
-            Result := Concat (Result, Trailing_Ws);
+            Append (Result, Trailing_Ws);
          end if;
       end Flush_Line;
 
@@ -600,18 +606,18 @@ package body Aclida.Reflow is
       procedure Break_Line is
       begin
          Emit_Indent_And_Replay;
-         Result := Concat (Result, Line_Buf);
+         Append (Result, Octets (Line_Buf));
          if Options.Preserve_Ansi and then Style_In_Line then
-            Result := Concat (Result, (SGR_RESET));
+            Append (Result, (SGR_RESET));
          end if;
-         Result := Concat (Result, ([1 => LF_CHAR]));
+         Append (Result, ([1 => LF_CHAR]));
          Is_First_Line := False;
-         Line_Buf := "";
+         Line_Buf := To_Stored ("");
          Line_Width := 0;
          Has_Word := False;
-         Pend_Ws_Str := "";
+         Pend_Ws_Str := To_Stored ("");
          Pend_Ws_W := 0;
-         Pend_Ansi_Str := "";
+         Pend_Ansi_Str := To_Stored ("");
          Need_Replay := True;
          Style_In_Line := False;
          Indent_Emitted := False;
@@ -627,14 +633,14 @@ package body Aclida.Reflow is
 
       Tokenise (Raw, Options.Tab_Width, Options.Ambiguous_Wide, Toks, N_Tok, Exp, Exp_Last);
 
-      Result := "";
+      Result := To_Stored ("");
       Is_First_Line := True;
-      Line_Buf := "";
+      Line_Buf := To_Stored ("");
       Line_Width := 0;
       Has_Word := False;
-      Pend_Ws_Str := "";
+      Pend_Ws_Str := To_Stored ("");
       Pend_Ws_W := 0;
-      Pend_Ansi_Str := "";
+      Pend_Ansi_Str := To_Stored ("");
       Need_Replay := False;
       Style_In_Line := False;
       Indent_Emitted := False;
@@ -660,10 +666,10 @@ package body Aclida.Reflow is
                   --  If we already have a pending whitespace, this ANSI token
                   --  goes into the pending-ANSI buffer (it travels with the next
                   --  word).  Otherwise, append directly to Line_Buf.
-                  if Has_Word and then not Is_Empty (Pend_Ws_Str) then
-                     Pend_Ansi_Str := Concat (Pend_Ansi_Str, (Tok_Str));
+                  if Has_Word and then not Is_Empty (Octets (Pend_Ws_Str)) then
+                     Append (Pend_Ansi_Str, (Tok_Str));
                   else
-                     Line_Buf := Concat (Line_Buf, (Tok_Str));
+                     Append (Line_Buf, (Tok_Str));
                      --  Mark that a style is now rendered into this line.
                      if Options.Preserve_Ansi
                        and then not Is_Sgr_Reset (Tok_Str)
@@ -692,7 +698,7 @@ package body Aclida.Reflow is
                   if Has_Word then
                      --  There is a previous word; this whitespace is a separator.
                      --  Accumulate into Pend_Ws (may be multiple tokens).
-                     Pend_Ws_Str := Concat (Pend_Ws_Str, (Tok_Str));
+                     Append (Pend_Ws_Str, (Tok_Str));
                      Pend_Ws_W := Pend_Ws_W + Visible_Width (Tok_Str, Options.Ambiguous_Wide);
                   elsif Pending_Reset_Break then
                      --  Leading whitespace right after a deferred reset-break:
@@ -702,7 +708,7 @@ package body Aclida.Reflow is
                   else
                      --  No word yet on this line and no deferred break: leading
                      --  whitespace (e.g. expanded tab).  Emit into line buffer.
-                     Line_Buf := Concat (Line_Buf, (Tok_Str));
+                     Append (Line_Buf, (Tok_Str));
                      Line_Width := Line_Width + Visible_Width (Tok_Str, Options.Ambiguous_Wide);
                   end if;
 
@@ -721,18 +727,17 @@ package body Aclida.Reflow is
                      if not Has_Word then
                         --  First word on this line.
                         --  Prepend any pending ANSI (can't be set yet).
-                        Line_Buf := Concat (Line_Buf, Concat (Pend_Ansi_Str, (Tok_Str)));
-                        Pend_Ansi_Str := "";
+                        Append (Line_Buf, Concat (Octets (Pend_Ansi_Str), (Tok_Str)));
+                        Pend_Ansi_Str := To_Stored ("");
                         Line_Width := Line_Width + W;
                         Has_Word := True;
                      elsif Line_Width + Pend_Ws_W + W <= Avail then
                         --  Word fits on current line.
-                        Line_Buf :=
-                          Concat (Line_Buf, Concat (Pend_Ws_Str, Concat (Pend_Ansi_Str, (Tok_Str))));
+                        Append (Line_Buf, Concat (Octets (Pend_Ws_Str), Concat (Octets (Pend_Ansi_Str), (Tok_Str))));
                         Line_Width := Line_Width + Pend_Ws_W + W;
-                        Pend_Ws_Str := "";
+                        Pend_Ws_Str := To_Stored ("");
                         Pend_Ws_W := 0;
-                        Pend_Ansi_Str := "";
+                        Pend_Ansi_Str := To_Stored ("");
                      else
                         --  Does not fit: dispatch on Long_Word_Policy (FUNC-REFLOW-015).
                         if Options.Long_Word_Policy = Break_Anywhere and then W > Avail then
@@ -748,20 +753,17 @@ package body Aclida.Reflow is
                               First_Split    : constant Natural := Cluster_Split (Tok_Str, On_Line_Budget, Word_Cfg);
                            begin
                               if Has_Word and then First_Split >= Tok_Str'First then
-                                 Line_Buf :=
-                                   Concat
-                                     (Line_Buf,
-                                      Concat
-                                        (Pend_Ws_Str,
+                                 Append (Line_Buf, Concat
+                                        (Octets (Pend_Ws_Str),
                                          Concat
-                                           (Pend_Ansi_Str, (Tok_Str (Tok_Str'First .. First_Split)))));
+                                           (Octets (Pend_Ansi_Str), (Tok_Str (Tok_Str'First .. First_Split)))));
                                  Line_Width :=
                                    Line_Width
                                    + Pend_Ws_W
                                    + Visible_Width (Tok_Str (Tok_Str'First .. First_Split), Options.Ambiguous_Wide);
-                                 Pend_Ws_Str := "";
+                                 Pend_Ws_Str := To_Stored ("");
                                  Pend_Ws_W := 0;
-                                 Pend_Ansi_Str := "";
+                                 Pend_Ansi_Str := To_Stored ("");
                                  Pos := First_Split + 1;
                               end if;
                               while Pos <= Tok_Str'Last loop
@@ -779,7 +781,7 @@ package body Aclida.Reflow is
                                        end;
                                     end if;
                                     Emit_Indent_And_Replay;
-                                    Line_Buf := (Tok_Str (Pos .. Sub_Split));
+                                    Line_Buf := To_Stored (Tok_Str (Pos .. Sub_Split));
                                     Line_Width := Visible_Width (Tok_Str (Pos .. Sub_Split), Options.Ambiguous_Wide);
                                     Has_Word := True;
                                     Pos := Sub_Split + 1;
@@ -788,26 +790,26 @@ package body Aclida.Reflow is
                            end;
                         else
                            declare
-                              Saved_Ansi : constant String := Pend_Ansi_Str;
+                              Saved_Ansi : constant String := Octets (Pend_Ansi_Str);
                            begin
                               Break_Line;
                               if not Indent_Emitted then
                                  Indent_Emitted := True;
                                  if Is_First_Line then
-                                    Result := Concat (Result, (Init_Raw (1 .. Init_Last)));
+                                    Append (Result, (Init_Raw (1 .. Init_Last)));
                                  else
-                                    Result := Concat (Result, (Subs_Raw (1 .. Subs_Last)));
+                                    Append (Result, (Subs_Raw (1 .. Subs_Last)));
                                  end if;
                               end if;
                               if Options.Preserve_Ansi and then not Is_Empty (Saved_Ansi) then
-                                 Result := Concat (Result, Saved_Ansi);
+                                 Append (Result, Saved_Ansi);
                                  Need_Replay := False;
                                  Style_In_Line := True;
                               elsif Options.Preserve_Ansi and then Need_Replay and then Style.Top > 0 then
-                                 Result := Concat (Result, Replay_Stack (Style));
+                                 Append (Result, Replay_Stack (Style));
                                  Need_Replay := False;
                               end if;
-                              Line_Buf := (Tok_Str);
+                              Line_Buf := To_Stored (Tok_Str);
                            end;
                            Line_Width := W;
                            Has_Word := True;
@@ -820,12 +822,12 @@ package body Aclida.Reflow is
       end loop;
 
       --  Flush the last (or only) line.
-      if Has_Word or else not Is_Empty (Line_Buf) then
+      if Has_Word or else not Is_Empty (Octets (Line_Buf)) then
          --  Trailing whitespace (Pend_Ws_Str) gets emitted verbatim.
-         Flush_Line (Concat (Pend_Ws_Str, Pend_Ansi_Str));
+         Flush_Line (Concat (Octets (Pend_Ws_Str), Octets (Pend_Ansi_Str)));
       end if;
 
-      return Result;
+      return Octets (Result);
    end Wrap_Core;
 
    ---------------------------------------------------------------------------
@@ -881,7 +883,7 @@ package body Aclida.Reflow is
             return True;
          end Is_Blank_Line;
 
-         Result        : String := "";
+         Result        : Stored_String;
          Is_First_Para : Boolean := True;
          LN            : Positive := 1;
 
@@ -922,7 +924,7 @@ package body Aclida.Reflow is
                   --  Blank_Count additional LFs.  When at the very start (no
                   --  preceding paragraph) we still emit them verbatim.
                   for K in 1 .. Blank_Count loop
-                     Result := Concat (Result, (LF_STR));
+                     Append (Result, (LF_STR));
                   end loop;
                end;
             else
@@ -938,43 +940,43 @@ package body Aclida.Reflow is
                   end loop;
 
                   declare
-                     Para_Str : String := "";
+                     Para_Str : Stored_String;
                   begin
                      for PL in Para_Start .. Para_End loop
                         if PL > Para_Start then
-                           Para_Str := Concat (Para_Str, (LF_STR));
+                           Append (Para_Str, (LF_STR));
                         end if;
                         declare
                            S : constant Positive := Line_Starts (PL);
                            E : constant Natural := Line_Ends (PL);
                         begin
                            if E >= S then
-                              Para_Str := Concat (Para_Str, (Raw (S .. E)));
+                              Append (Para_Str, (Raw (S .. E)));
                            end if;
                         end;
                      end loop;
 
                      declare
-                        Wrapped : constant String := Wrap_Core (Para_Str, Options, Is_First_Para);
+                        Wrapped : constant String := Wrap_Core (Octets (Para_Str), Options, Is_First_Para);
                      begin
-                        if not Is_Empty (Result) and then not Is_Empty (Wrapped) then
+                        if not Is_Empty (Octets (Result)) and then not Is_Empty (Wrapped) then
                            --  If Result does not already end with a LF, add one
                            --  as the paragraph-ending newline.
                            declare
-                              Res_Raw : constant String := (Result);
+                              Res_Raw : constant String := (Octets (Result));
                            begin
                               if Res_Raw'Length = 0 or else Res_Raw (Res_Raw'Last) /= LF_CHAR then
-                                 Result := Concat (Result, (LF_STR));
+                                 Append (Result, (LF_STR));
                               end if;
                            end;
                         end if;
-                        Result := Concat (Result, Wrapped);
+                        Append (Result, Wrapped);
                         --  Emit a trailing LF after this paragraph so that any
                         --  following blank-run (or next paragraph) is properly
                         --  separated.  We strip this if it turns out to be the
                         --  very last thing emitted (handled after the loop).
                         if not Is_Empty (Wrapped) and then LN <= N_Lines then
-                           Result := Concat (Result, (LF_STR));
+                           Append (Result, (LF_STR));
                         end if;
                      end;
                      Is_First_Para := False;
@@ -983,7 +985,7 @@ package body Aclida.Reflow is
             end if;
          end loop;
 
-         return Result;
+         return Octets (Result);
       end;
    end Fill;
 
@@ -996,7 +998,7 @@ package body Aclida.Reflow is
                     return Aclida.UTF_8.UTF_8_String is
       Raw     : constant String := (Text);
       Pfx_Raw : constant String := (Prefix);
-      Result  : String := "";
+      Result  : Stored_String;
       I       : Positive := Raw'First;
    begin
       if Raw'Length = 0 then
@@ -1027,16 +1029,16 @@ package body Aclida.Reflow is
                end loop;
 
                if Is_Non_Empty and then Pfx_Raw'Length > 0 then
-                  Result := Concat (Result, (Pfx_Raw));
+                  Append (Result, (Pfx_Raw));
                end if;
             end;
 
             if L_End >= L_Start then
-               Result := Concat (Result, (Raw (L_Start .. L_End)));
+               Append (Result, (Raw (L_Start .. L_End)));
             end if;
 
             if I <= Raw'Last and then Raw (I) = LF_CHAR then
-               Result := Concat (Result, ([1 => LF_CHAR]));
+               Append (Result, ([1 => LF_CHAR]));
                I := I + 1;
             end if;
          end;
@@ -1044,7 +1046,7 @@ package body Aclida.Reflow is
          exit when I > Raw'Last;
       end loop;
 
-      return Result;
+      return Octets (Result);
    end Indent;
 
    ---------------------------------------------------------------------------
@@ -1121,7 +1123,7 @@ package body Aclida.Reflow is
 
       --  Pass 2: strip Common_Len bytes from each non-empty line.
       declare
-         Result : String := "";
+         Result : Stored_String;
          J      : Positive := Raw'First;
       begin
          loop
@@ -1150,21 +1152,21 @@ package body Aclida.Reflow is
                   if Is_Blank then
                      --  Blank line: emit as-is (FUNC-REFLOW-027).
                      if L_End >= L_Start then
-                        Result := Concat (Result, (Raw (L_Start .. L_End)));
+                        Append (Result, (Raw (L_Start .. L_End)));
                      end if;
                   else
                      declare
                         Strip_End : constant Natural := L_Start + Common_Len - 1;
                      begin
                         if Strip_End < L_End then
-                           Result := Concat (Result, (Raw (Strip_End + 1 .. L_End)));
+                           Append (Result, (Raw (Strip_End + 1 .. L_End)));
                         end if;
                      end;
                   end if;
                end;
 
                if J <= Raw'Last and then Raw (J) = LF_CHAR then
-                  Result := Concat (Result, ([1 => LF_CHAR]));
+                  Append (Result, ([1 => LF_CHAR]));
                   J := J + 1;
                end if;
             end;
@@ -1172,7 +1174,7 @@ package body Aclida.Reflow is
             exit when J > Raw'Last;
          end loop;
 
-         return Result;
+         return Octets (Result);
       end;
    end Dedent;
 
@@ -1346,12 +1348,12 @@ package body Aclida.Reflow is
                     (if Prefix_End >= Raw_Text'First
                      then (Raw_Text (Raw_Text'First .. Prefix_End))
                      else "");
-                  Result : String := Concat (Kept, Ellipsis);
+                  Result : Stored_String := To_Stored (Concat (Kept, Ellipsis));
                begin
                   if Style.Top > 0 then
-                     Result := Concat (Result, (SGR_RESET));
+                     Append (Result, (SGR_RESET));
                   end if;
-                  return Result;
+                  return Octets (Result);
                end;
             end;
          end;
