@@ -175,3 +175,38 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   Rebased), 924cb128 (tests terminal), 092b9721 (reflow). 3/3 CONFIRMED ; tests rouges avant fix (style, reflow).
   Gate élargi 092b9721 : 12 .rc = 0 vérifiés ; style 197/0, terminal 47/0, reflow 97/0.
 - En vol : revue r3 Terra (aveugle, 0e4766fc..092b9721). Refus U4-S : Haiku 2/2 + Sonnet 0/2.
+- Revue r3 U4-S (Terra 99a725d4, archivé) : SHIPS ; U4S-201 P3 (tests haute borne ASCII seulement : ajouter un cas
+  multi-octets + ANSI à Positive'Last sur Strip_Ansi / Visible_Width / borne 1) → à faire en U4-Z. U4-S CLOS :
+  0da4271f..092b9721 ; refus Haiku 2/2 + Sonnet 0/2. Sonnet 811b7b85 archivé. Aucun agent en vol.
+
+## HANDOFF 2026-12-08 (session 2 → session 3) — lire d'abord
+- Lire « Règles permanentes », puis questions.md (B1–B5 = A ; Q-U4-1..5 closes) et cette section.
+- Fait : U4-L (2d79cfc2), U4-R (612a1960..2e9a4858, b3abc69f), U4-T (4bcc200d..68c4a1b9), U4-S (0da4271f..092b9721),
+  tous SHIPS. Dernier gate local complet vert : 092b9721 (12 .rc = 0). HEAD = ce commit de notes, arbre propre.
+- Décisions orchestrateur session 2 (toutes avec avis aveugle, consensus) : O-U4-6/7 To_Text du seam cli totale =
+  Text_Seam.Message_Text (valide préservé, mal formé ≤ seuil → U+FFFD, > seuil → diagnostic fixe) ; O-U4-8/9 clé env
+  style > seuil → "" dans enfant privé Aclida.Style.Environment_Key + paquet de test dans libs/style/tests ; O-U4-10
+  rebase à 1 des entrées UTF_8_String (style/terminal/reflow).
+- Compteurs de refus : U4-L 0 ; U4-R 1 (Haiku) ; U4-T Haiku 2 + Sonnet 1 ; U4-S Haiku 2 + Sonnet 0.
+- Prochaine action U4-Z (codeur Haiku NEUF, Serena) :
+  * U4S-201 P3 : test haute borne multi-octets + ANSI (Strip_Ansi, Visible_Width, 'First = 1) ;
+  * CHANGELOG (sans marqueur breaking) ; docs : AGENTS.md (anystrings encore cité ?), docs/guide et src/AGENTS.md des
+    crates terminal/style/reflow/layout, commentaires String_Type résiduels (aclida-terminal*.ads/adb) ;
+  * supprimer la branche locale backup/u4t-pre-rewrite (git branch -D, après vérif qu'elle n'est pas sur un remote) ;
+  * plan.md : statuts U4-L/R/T/S oracle-passed + suivi.
+  Puis revue Terra neuve aveugle du diff U4-Z ; puis rebase sur main si main a bougé ; puis runner neuf (Haiku) :
+  `gmake remote-gate REMOTE_ARGS="pc-amd@pc-amd-wsl feat/utf8-u4-terminal-stack closing"` (preuve sans cache ; NB
+  prove-diff local ne relance pas la preuve : la tour fait foi) puis `ci-local-fast` sur le VPS
+  (`gmake remote-gate REMOTE_ARGS="heziode@paseo-agents feat/utf8-u4-terminal-stack ci-local-fast"`) ; vérifier
+  chaque .rc soi-même.
+- RAPPORT FINAL « PRÊT À MERGER » au parent : diffs exacts des signatures B1 (Terminal_Buffer privé ; Wrap_Options
+  privé + Make_Wrap_Options + Default_Wrap_Options), B2 (Hyperlink_Result privé), B3 (Repeat_Plain, Render_To_Text),
+  B4 (8 accesseurs Wrap_Options : Width, Initial_Indent, Subsequent_Indent, Tab_Width, Break_On_Hyphens,
+  Preserve_Ansi, Ambiguous_Wide, Long_Word_Policy) ; adaptateurs transitoires cli (Aclida.CLI.Terminal_Seam privé,
+  façade tests aclida_test_terminal + Aclida.CLI.Terminal_Text_Test_Seam) O-U4-1 ; offsets en points de code O-U4-2 ;
+  O-U4-3 Write_Failure_Message → U5e ; B5 : obligation ouverte de capacité (Natural'Last) → lot transverse à créer
+  (Pre de longueur en octets par opération : Style.Hyperlink/Render, Terminal.Concat/Indent, Reflow.Wrap/Fill ;
+  LLR dont llr_27_style_hyperlink ; propagation appelants ; tests de seuil sans grosse allocation) ; défauts U5 :
+  version String_Type 0xFF → Encoding_Error dans Render_Section ; Generate_Help garde C3 28 brut (émission
+  substituée) ; pins levés (A-U1-1) ; couverture 89.60 % ≥ 87.34 %, none grown ; compteurs de refus ; écart
+  d'estimation (plan migration ~3 j, frontière cli ignorée) ; anomalie outil local-gate (.rc manquants, session 1-2).
