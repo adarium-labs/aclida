@@ -76,20 +76,25 @@ is
       end loop;
    end Skip_Scalars;
 
-   --  Number of LF octets of S at the zero-based offsets First .. Last - 1.
-   --  An LF octet is never part of a multi-octet sequence.
-   function LF_Count (S : Aclida.UTF_8.UTF_8_String; First, Last : Natural) return Natural is
-      Offset : Natural := First;
-      Count  : Natural := 0;
+   --  Moves the cursor (Offset zero-based octets, Scalars code points) forward
+   --  to Target code points, counting in Lines the LF code points passed. An
+   --  LF octet is never part of a multi-octet sequence.
+   procedure Advance
+     (S       : Aclida.UTF_8.UTF_8_String;
+      Offset  : in out Natural;
+      Scalars : in out Natural;
+      Lines   : in out Natural;
+      Target  : Natural)
+   is
    begin
-      while Offset < Last loop
+      while Scalars < Target loop
          if S (S'First + Offset) = LF_Char then
-            Count := Count + 1;
+            Lines := Lines + 1;
          end if;
-         Offset := Offset + 1;
+         Offset := Offset + Aclida.UTF_8.Sequence_Width_At (S, Offset);
+         Scalars := Scalars + 1;
       end loop;
-      return Count;
-   end LF_Count;
+   end Advance;
 
    --  The SGR prefix and suffix of a style, as UTF-8. Aclida.Style still
    --  returns String_Type (its migration is sub-lot U4-S); the octets are
@@ -338,17 +343,44 @@ is
       end loop;
       Storage.Append (Result.Content, Text_Value (Text_Value'First + Run .. Text_Value'Last));
 
-      --  Spans: sorted, so the cursor only moves forward.
+      --  Spans: sorted, so the cursor only moves forward. A span is cut after
+      --  each LF it contains, so the indent inserted there stays unstyled and
+      --  the text after it is styled again. A piece starting at code point P
+      --  moves by By for the leading indent and by By for each LF before P.
       for I in 1 .. Natural (Style_Span_Vectors.Length (B.Spans)) loop
          declare
-            Span   : Style_Span := Style_Span_Vectors.Element (B.Spans, I);
-            Before : constant Natural := Offset;
+            Span        : constant Style_Span := Style_Span_Vectors.Element (B.Spans, I);
+            Span_End    : constant Natural := Span.Start_Offset + Span.Length - 1;
+            Piece_Start : Natural := Span.Start_Offset;
+            Piece_Lines : Natural;
+
+            procedure Append_Piece (First, Last, Lines_Before : Natural) is
+            begin
+               Style_Span_Vectors.Append
+                 (Result.Spans,
+                  Style_Span'
+                    (Start_Offset => First + By * (1 + Lines_Before),
+                     Length       => Last - First + 1,
+                     Style        => Span.Style));
+            end Append_Piece;
          begin
-            Skip_Scalars (Text_Value, Offset, Span.Start_Offset - 1 - Scalars);
-            Lines := Lines + LF_Count (Text_Value, Before, Offset);
-            Scalars := Span.Start_Offset - 1;
-            Span.Start_Offset := Span.Start_Offset + By * (1 + Lines);
-            Style_Span_Vectors.Append (Result.Spans, Span);
+            Advance (Text_Value, Offset, Scalars, Lines, Span.Start_Offset - 1);
+            Piece_Lines := Lines;
+            for K in Span.Start_Offset .. Span_End loop
+               declare
+                  Is_LF : constant Boolean := Text_Value (Text_Value'First + Offset) = LF_Char;
+               begin
+                  Advance (Text_Value, Offset, Scalars, Lines, K);
+                  if Is_LF then
+                     Append_Piece (Piece_Start, K, Piece_Lines);
+                     Piece_Start := K + 1;
+                     Piece_Lines := Lines;
+                  end if;
+               end;
+            end loop;
+            if Piece_Start <= Span_End then
+               Append_Piece (Piece_Start, Span_End, Piece_Lines);
+            end if;
          end;
       end loop;
       return Result;

@@ -19,9 +19,13 @@ with AUnit.Assertions; use AUnit.Assertions;
 
 with Ada.Characters.Latin_1;
 
+with Termicap.Capabilities;
+with Termicap.Color;
+
 with Aclida.Style;
 with Aclida.Terminal;
 with Aclida.UTF_8;
+with Aclida_Terminal_Test_Support;
 
 package body Aclida_Terminal_Buffer_Tests is
 
@@ -55,6 +59,10 @@ package body Aclida_Terminal_Buffer_Tests is
    procedure Test_Indent_Single_Line (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Indent_Multi_Line_Shifts_Spans (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Indent_Multi_Octet_Shifts_In_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Indent_Cuts_Span_At_LF (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Indent_Cuts_Span_At_LF_Multi_Octet (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Indent_Span_Over_Two_LFs (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Indent_Span_After_LF (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Repeat_Plain_Zero (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Repeat_Plain_N (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Display_Width_String (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -100,6 +108,22 @@ package body Aclida_Terminal_Buffer_Tests is
         (Self,
          (Test_Indent_Multi_Octet_Shifts_In_Code_Points'Access,
           AUnit.Format ("Indent shifts spans in code points around a multi-octet text and an LF")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Indent_Cuts_Span_At_LF'Access,
+          AUnit.Format ("Indent cuts a span at its LF: the inserted indent is not styled (ASCII)")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Indent_Cuts_Span_At_LF_Multi_Octet'Access,
+          AUnit.Format ("Indent cuts a span at its LF, multi-octet text, colored render exact")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Indent_Span_Over_Two_LFs'Access,
+          AUnit.Format ("Indent cuts a span crossing two LFs into three styled pieces")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Indent_Span_After_LF'Access,
+          AUnit.Format ("Indent keeps a span starting just after an LF whole")));
       AUnit.Test_Cases.Add_Routine
         (Self, (Test_Repeat_Plain_Zero'Access, AUnit.Format ("Repeat_Plain (C, 0) = Empty_Buffer")));
       AUnit.Test_Cases.Add_Routine
@@ -285,6 +309,70 @@ package body Aclida_Terminal_Buffer_Tests is
          Assert (Span.Length = 4, "Span length should remain 4 code points");
       end;
    end Test_Indent_Multi_Octet_Shifts_In_Code_Points;
+
+   --  Colored render of a buffer, with no background-dependent style.
+   function Colored (B : Aclida.Terminal.Terminal_Buffer) return Aclida.UTF_8.UTF_8_String is
+      Caps : constant Termicap.Capabilities.Terminal_Capabilities :=
+        Aclida_Terminal_Test_Support.Make_Caps (Color_Level => Termicap.Color.True_Color);
+   begin
+      return Aclida.Terminal.Render_To_Text (B, Caps, Aclida.Style.Unknown);
+   end Colored;
+
+   function Bold_Of (S : Aclida.UTF_8.UTF_8_String) return Aclida.Terminal.Terminal_Buffer is
+     (Aclida.Terminal.Styled (Aclida.Style.New_Style.With_Bold, S));
+
+   procedure Test_Indent_Cuts_Span_At_LF (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (Bold_Of ("a" & LF & "b"), 2);
+   begin
+      Assert (Aclida.Terminal.Text (B) = "  a" & LF & "  b", "indent text");
+      Assert (Aclida.Terminal.Span_Count (B) = 2, "the span is cut at its LF into two pieces");
+      Assert (Aclida.Terminal.Span_At (B, 1).Start_Offset = 3, "first piece starts at 'a'");
+      Assert (Aclida.Terminal.Span_At (B, 1).Length = 2, "first piece is 'a' and LF only");
+      Assert (Aclida.Terminal.Span_At (B, 2).Start_Offset = 7, "second piece starts at 'b' (code point 7)");
+      Assert (Aclida.Terminal.Span_At (B, 2).Length = 1, "second piece is 'b'");
+      Assert
+        (Colored (B) = "  " & Colored (Bold_Of ("a" & LF)) & "  " & Colored (Bold_Of ("b")),
+         "colored render: the indents are not styled");
+   end Test_Indent_Cuts_Span_At_LF;
+
+   procedure Test_Indent_Cuts_Span_At_LF_Multi_Octet (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (Bold_Of (E_ACUTE & LF & ARROW), 2);
+   begin
+      Assert (Aclida.Terminal.Text (B) = "  " & E_ACUTE & LF & "  " & ARROW, "indent text, octets preserved");
+      Assert (Aclida.Terminal.Span_Count (B) = 2, "two pieces");
+      Assert (Aclida.Terminal.Span_At (B, 2).Start_Offset = 7, "arrow starts at code point 7");
+      Assert
+        (Colored (B) = "  " & Colored (Bold_Of (E_ACUTE & LF)) & "  " & Colored (Bold_Of (ARROW)),
+         "colored render, multi-octet: the indents are not styled");
+   end Test_Indent_Cuts_Span_At_LF_Multi_Octet;
+
+   procedure Test_Indent_Span_Over_Two_LFs (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (Bold_Of ("a" & LF & "b" & LF & "c"), 1);
+   begin
+      Assert (Aclida.Terminal.Text (B) = " a" & LF & " b" & LF & " c", "indent text");
+      Assert (Aclida.Terminal.Span_Count (B) = 3, "three pieces, one per line");
+      Assert
+        (Colored (B) = " " & Colored (Bold_Of ("a" & LF)) & " " & Colored (Bold_Of ("b" & LF)) & " "
+                       & Colored (Bold_Of ("c")),
+         "colored render: each line indent is unstyled");
+   end Test_Indent_Span_Over_Two_LFs;
+
+   procedure Test_Indent_Span_After_LF (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Bold;
+      B     : constant Aclida.Terminal.Terminal_Buffer :=
+        Aclida.Terminal.Indent
+          (Aclida.Terminal.Concat (Aclida.Terminal.Plain ("x" & LF), Aclida.Terminal.Styled (Style, "yz")), 2);
+   begin
+      Assert (Aclida.Terminal.Span_Count (B) = 1, "the span after the LF is not cut");
+      Assert (Aclida.Terminal.Span_At (B, 1).Start_Offset = 7, "span starts at 'y' after the indent");
+      Assert
+        (Colored (B) = "  x" & LF & "  " & Colored (Bold_Of ("yz")),
+         "colored render: the indent before the styled span is unstyled");
+   end Test_Indent_Span_After_LF;
 
    procedure Test_Repeat_Plain_Zero (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
