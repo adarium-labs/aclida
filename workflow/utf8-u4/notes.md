@@ -1,0 +1,40 @@
+# utf8-u4 — notes (passation)
+
+Lot U4 du chantier utf8-string-type : pile terminal (`aclida_terminal`, `style`, `reflow`, `layout`) sans anystrings
+(migration-plan.md ligne U4 ; ADR-0045 §1-3, §5). Branche `feat/utf8-u4-terminal-stack`, base main 752ef03f.
+Worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u4 ; Paseo workspace wks_bccdecf5aa22bb3d (srv_tKppX7rQUaTw).
+Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapport au parent, jamais à l'humain.
+
+## Règles permanentes (humain) — s'appliquent à toutes les sessions
+- 2026-12-06 — Revue aveugle préalable de TOUT questionnement : question humaine ET arbitrage O-U4 tranché par
+  l'orchestrateur (refus/acceptation d'écart, réfutation de finding, choix de représentation ; aucune exception pour les
+  petits arbitrages). D'abord, revue indépendante de la problématique : Codex Astra high (choix de conception) ou Terra
+  (classification, atteignabilité). Le problème lui est donné À L'AVEUGLE (code + faits, sans options ni
+  recommandation). Puis comparer ; la décision ou la question indique « consensus » ou « divergence » et cite toute
+  option nouvelle proposée par le relecteur.
+- 2026-12-06 — Jamais `Ada.Strings.Unbounded` (ni appel ni nom) dans le code Aclida pour stocker des données (seule
+  exception : la vue complète privée de `Aclida.UTF_8_Storage`, ADR-0045 §3). Si une preuve l'exige → le codeur
+  s'arrête, question humaine.
+- 2026-12-06 — (parent) Tout packet codeur exige, AVANT chaque commit et chaque gate : `awk 'length > 120'` sur les
+  fichiers modifiés (sortie vide) et compilation des tests (build côté tests). Un gate complet ne sert jamais à trouver
+  une ligne trop longue.
+- 2026-12-07 — (parent) Le démon Paseo collecte l'exécution d'un agent resté IDLE : un agent qui rend la main pendant
+  qu'un gate détaché tourne n'est jamais réveillé. Tout packet codeur/runner : ne JAMAIS rendre la main pendant un
+  gate ; attendre au premier plan en boucle courte bornée (`tail --pid` ou `for i in $(seq 1 N); do test -f <étape>.rc
+  && break; …; done`, chaque appel < 10 min, répété jusqu'au .rc), puis rapporter. Orchestrateur : agent sans
+  notification dans le délai attendu → vérifier .rc/git log et relancer par send_agent_prompt.
+- 2026-12-08 (parent, lancement U4) — Toute modif d'API Ada publique NON déjà décidée (plan, ADR-0045) → question
+  avant de coder. Aucune modification de baseline preuve/couverture ni d'exemption sans accord humain explicite (diff
+  exact). Ni code défensif, ni Assume, ni Annotate ; code inatteignable → humain. Codeurs : gates via
+  `gmake local-gate LOCAL_ARGS="…"` uniquement. Clôture : `gmake remote-gate REMOTE_ARGS="pc-amd@pc-amd-wsl
+  feat/utf8-u4-terminal-stack closing"` (preuve sans cache) puis `ci-local-fast` sur le VPS ; vérifier chaque .rc
+  soi-même. Un seul agent écrivain par worktree ; codeur Haiku 5.5 neuf par tâche ; relecteur Terra neuf par round,
+  à l'aveugle ; escalade 2 refus → Sonnet 5.5 → 2 refus → Opus 5.5 → parent. Serena dans chaque prompt.
+  Commits Conventional `git commit -s`, sans Co-Authored-By, sans marqueur breaking, ajout fichier par fichier.
+  Ni merge ni push. Handoff à ~120k tokens. Coordination jobs lourds : `flock /tmp/aclida-heavy.lock` (lot CI-W
+  en parallèle).
+
+## Session 1 (2026-12-08, orchestrateur Opus 5.5)
+- Contexte lu (plan migration U4, ADR-0045 §3/§5, règles U3, handoff parent). A-U1-1 : U4 lève les pins anystrings
+  larges de libs/reflow/tests et libs/reflow/examples/paragraph_demo et fait passer les 7 assertions.
+- Exploration déléguée : 2 agents lecture seule (terminal+style ; reflow+layout+pins). En attente.

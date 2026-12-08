@@ -1,0 +1,52 @@
+# utf8-u4 — plan (pile terminal sans anystrings)
+
+Source : migration-plan.md ligne U4 ; ADR-0045 §1-3 (UTF_8_String public, Stored_String privé, A9), §5 (largeur) ;
+A-U1-1 (questions.md utf8-string-type:240-257 : lever les pins larges de reflow, 7 assertions vertes).
+Base main 752ef03f. Exploration 2026-12-08 (2 agents lecture seule) ; avis aveugle Astra a46268a8 en vol.
+
+## Constats d'exploration (résumé)
+- aclida_terminal : spec SPARK On, corps Off ; `Terminal_Buffer` record VISIBLE avec `Text : String_Type`
+  (aclida-terminal.ads:141) et spans en indices de points de code (:118) ; `Put_To_Sink` `To_UTF_8` (adb:182).
+- style : pas de SPARK ; aucun record public ne stocke de texte ; `Hyperlink_Results is new Aclida.Results
+  (Success_Type => String_Type)` (ads:257) ; `Visible_Width` via `To_UTF_8` (adb:1344-1349) ; cache de détection
+  `String_Type` dans le corps (adb:109-128).
+- reflow : spec On / corps Off ; `Wrap_Options` record VISIBLE avec `Initial_Indent`/`Subsequent_Indent : String_Type`
+  (ads:117-118) ; défaut §2.7 : `To_Latin_1` (adb:487, 542, 847, 955, 987, 1048, 1186) envoyé à umwi comme UTF-8 ;
+  aucun appelant hors du crate. Pins larges : `libs/reflow/tests/alire.toml:19-22`,
+  `libs/reflow/examples/paragraph_demo/alire.toml:34-38`.
+- layout : package vide ; dépendance anystrings `alire.toml:11,17`, doc `src/AGENTS.md:12`.
+- **Écart au plan de migration** : la ligne U4 (~165 refs, 3 j) ignore les appelants libs/cli encore en `String_Type`
+  jusqu'à U5 : ~200 sites src (help renderer, errors, layouts, root_command, diagnostics) et ~680 sites tests
+  (`Captured` ≈ 631) + docgen 1 + exemples. Stratégie de frontière à décider (avis Astra en vol).
+- Baselines preuve : terminal/reflow/layout vides (0 check) ; style 8 checks hérités de `aclida-conversion.adb`
+  (common). Couverture : reflow.adb 121, style.adb 144, terminal.adb 16 violations.
+
+## Changements d'API publique
+| # | Changement | Statut |
+|---|---|---|
+| 1 | Paramètres/résultats texte `String_Type` → `Aclida.UTF_8.UTF_8_String` : terminal `Plain`, `Styled`, `Display_Width`, `Captured`, `Render_To_String_Type` ; style `Render`(×2), `Prefix_For`/`Suffix_For`(×2), `Hyperlink`, `Try_Hyperlink`, `Strip_Ansi`, `Visible_Width`, `Hex`, `With_True_Color` ; reflow `Wrap`, `Fill`, `Indent`, `Dedent`, `Truncate` | décidé (ADR-0045 §1-2, plan U4) |
+| 2 | Crates terminal/style/reflow/layout sans dépendance anystrings ; pins larges reflow levés | décidé (plan U4, A-U1-1) |
+| 3 | `Default_Ellipsis` = « … » (U+2026) sans repli « ... » (repli propre aux backends étroits) | décidé (conséquence de la représentation unique, ADR §1 ; golden paragraph_demo.md:98 déjà « … ») |
+| 4 | `Terminal_Buffer` : composant texte visible → privé/getters (A9) ; forme exacte | à valider |
+| 5 | Unité des offsets de spans (`Start_Offset`/`Length`) : points de code → octets ? | à valider |
+| 6 | `Wrap_Options` : `Initial_Indent`/`Subsequent_Indent` visibles → privé/getters/setters (A9) ; forme exacte | à valider |
+| 7 | `Hyperlink_Results`/`Try_Hyperlink` : formel défini de `Aclida.Results` vs `UTF_8_String` indéfini | à valider |
+| 8 | `Repeat_Plain (C : Character_Type)` → type du caractère | à valider |
+| 9 | Nom `Render_To_String_Type` (garder / renommer) | à valider |
+| 10 | Frontière libs/cli (String_Type) ↔ pile terminal (UTF_8_String) jusqu'à U5 : conversions aux sites d'appel / adaptateur transitoire / autre | à valider (écart au plan) |
+
+## Sous-lots
+| Sous-lot | Contenu | Dépend de | Statut |
+|---|---|---|---|
+| U4-L | layout : retirer anystrings (`alire.toml`), doc `src/AGENTS.md:12` ; vérifier build layout | — | todo |
+| U4-R | reflow : API #1, #3, #6 ; corps sans `To_Latin_1` (UTF-8 direct vers umwi, défaut §2.7) ; tests (support, constructeurs) + régression « é » / « → » ; pins A-U1-1 levés ; paragraph_demo ; manifest | #6 | bloqué (#6) |
+| U4-T | aclida_terminal : API #1, #4, #5, #8, #9 ; `Stored_String` en partie privée ; `Put_To_Sink` direct ; tests ; appelants cli/docgen selon #10 | #4 #5 #8 #9 #10 | bloqué |
+| U4-S | style : API #1, #7 ; `Visible_Width` sans `To_UTF_8` ; cache de détection ; tests ; appelants cli/exemples selon #10 | #7 #10, après U4-T | bloqué |
+| U4-Z | clôture : CHANGELOG, docs (AGENTS.md, guide), baselines (accord humain si diff), revue finale, gate tour `closing` + `ci-local-fast` VPS | tous | todo |
+
+Ordre : U4-L tout de suite ; U4-R dès #6 ; U4-T puis U4-S (style dépend de terminal ? à confirmer) dès #10.
+
+## Suivi
+| Sous-lot | Agent | Commits | Refus revue | Statut |
+|---|---|---|---|---|
+| U4-L | — | — | 0 | todo |
