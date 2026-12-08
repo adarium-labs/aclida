@@ -65,3 +65,8 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
 - U4-R dernier pas (Wrap_Options privé + Make_Wrap_Options, retrait anystrings, U4R-001) relancé : Haiku ca99dc00.
   Ensuite : revue r2 Terra neuve (U4-L+R), puis U4-T (codeur Haiku neuf : terminal + B1/B3 + O-U4-1 adaptateur cli +
   O-U4-2 offsets scalaires), puis U4-S (B2).
+- U4-R dernier pas 2e9a4858 (ca99dc00) : Wrap_Options privé + Make_Wrap_Options + Default_Wrap_Options ; plus aucun
+  anystrings dans reflow ; local-gate e2e/prove-diff-reflow/coverage/reqs RC 0 sur 2e9a4858 (vérifié .rc + head).
+  Écart : 8 accesseurs publics NON décidés par B1 (Width requis par le Pre ; 7 pour des tests de défauts).
+- En vol : revue r2 Terra 028b967a (aveugle, b92a6a86..2e9a4858) ; classification aveugle Terra a88201ce des 8
+  accesseurs (préalable à question/arbitrage). Refus U4-R : 1/2.
