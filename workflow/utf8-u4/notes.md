@@ -154,3 +154,11 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   U+FFFD) → classement régression/préexistant confié à la revue r1 aveugle (Terra e1d52051, 0e4766fc..0da4271f).
   Points ouverts signalés par le codeur : Env_Or_Empty → To_Well_Formed Pre longueur non garantie (cf. U4T-101) ;
   rattachement --@covers llr_12_help.15 partiel. Refus U4-S : 0.
+- Revue r1 U4-S (Terra e1d52051, archivé) : DO NOT SHIP — U4S-001 P1 Env_Or_Empty → To_Well_Formed Pre longueur
+  (régression branche) ; U4S-002 P2 test --help C3 28 faible. --help émet bien EF BF BD 28 (amélioration vs main) →
+  question codeur close. Refus U4-S 1/2. O-U4-8 (consensus fix_hint aveugle) : valeur env > seuil → clé vide.
+- Gate coverage RC 2 (aclida-style.adb 144→146, branches du garde) → O-U4-9 (patron U4-T validé r4) : paquet enfant
+  privé Aclida.Style.Environment_Key (limite en paramètre) + paquet de test enfant dans libs/style/tests ; pas de
+  baseline. Commits fe1ee7df, 370d2c14, 039b1e47, 43436407. Gate 43436407 : 9 .rc = 0 vérifiés, none grown ;
+  style 187/0.
+- En vol : revue r2 Terra 8d85bd7a (aveugle, 0e4766fc..43436407).
