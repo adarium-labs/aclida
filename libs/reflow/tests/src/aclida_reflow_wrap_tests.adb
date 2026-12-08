@@ -185,8 +185,9 @@ package body Aclida_Reflow_Wrap_Tests is
    procedure Test_Wrap_Non_ASCII_Initial_Indent_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_32_reflow_wrap.3
       pragma Unreferenced (T);
-      --  U+2192 is E2 86 92 and one column: "-> " is 2 columns, so "one" fits
-      --  the 4-column budget of the first line and "two" moves to the next one.
+      --  U+2192 is E2 86 92 and one column, so the indent U+2192 & " " is 2
+      --  columns: "one" fits the 4-column budget (Width 6) of the first line and
+      --  "two" moves to the next one.
       Arrow  : constant String := [Character'Val (16#E2#), Character'Val (16#86#), Character'Val (16#92#)];
       Opts   : constant Reflow.Wrap_Options :=
         Reflow.Make_Wrap_Options (Width => 6, Initial_Indent => Arrow & " ");

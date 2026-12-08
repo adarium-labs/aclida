@@ -100,7 +100,8 @@ package Aclida.Reflow is
    --  Field order is fixed by FUNC-REFLOW-006 and Phase 1 lock-in; do not
    --  reorder without a breaking-change ADR.
    --
-   --  Initial_Indent and Subsequent_Indent are UTF_8_String (set via Make_Wrap_Options).\n   --
+   --  Initial_Indent and Subsequent_Indent are UTF_8_String (set via Make_Wrap_Options).
+   --
    --  Width             Terminal column budget per line (>= 1 enforced by Positive).
    --  Initial_Indent    String prepended to the first output line of Wrap, and to
    --                    the first output line of the first paragraph of Fill.
