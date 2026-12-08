@@ -49,15 +49,12 @@ is
 
    --  The UTF-8 text of Item, as Aclida.CLI.Terminal_Seam.To_Text: well formed,
    --  kept unchanged; ill formed within the limit, U+FFFD per ill-formed
-   --  subpart. (Ill formed above the limit: see the body.)
+   --  subpart; ill formed above the limit, the fixed diagnostic.
    function To_Text (Item : String_Types.String_Type) return Aclida.UTF_8.UTF_8_String;
 
    function Plain (Item : String_Types.String_Type) return Terminal_Buffer;
 
    function Styled (Style : Aclida.Style.Style_Type; Item : String_Types.String_Type) return Terminal_Buffer;
-
-   --  Item is one UTF-8 scalar.
-   function Repeat_Plain (Item : String_Types.String_Type; Count : Natural) return Terminal_Buffer;
 
    function Display_Width (Item : String_Types.String_Type) return Natural;
 
