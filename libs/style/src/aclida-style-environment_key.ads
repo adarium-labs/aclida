@@ -18,13 +18,14 @@
 --     Limit is an absurd environment setting and is keyed as the empty text.
 --
 --  Private: no public API of Aclida.Style refers to this package.
---  SPARK Status: Off (the body of Aclida.Style is Off).
+--  SPARK Status: On (decision O-U4-11). Key needs only the substitution
+--  contract: the length branch makes its Pre hold.
 
 with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
 
 private package Aclida.Style.Environment_Key
-  with SPARK_Mode => Off
+  with SPARK_Mode => On
 is
 
    --  The UTF-8 key of Value: Value unchanged when well formed, each ill-formed

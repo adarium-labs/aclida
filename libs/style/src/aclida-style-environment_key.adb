@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 package body Aclida.Style.Environment_Key
-  with SPARK_Mode => Off
+  with SPARK_Mode => On
 is
 
    function Key (Value : String; Limit : Natural) return Aclida.UTF_8.UTF_8_String is
