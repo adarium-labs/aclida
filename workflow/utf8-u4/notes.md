@@ -78,7 +78,7 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
 
 ## HANDOFF 2026-12-08 (session 1 → session 2) — lire d'abord
 - Lire « Règles permanentes » en tête, puis plan.md et questions.md (B1-B3 = A ; O-U4-1..5 ; Q-U4-4 ouverte).
-- Fait : U4-L (2d79cfc2) et U4-R (612a1960..2e9a4858 + correctif doc P3 ca99dc00) — SHIPS r2 ; gates locaux verts
+- Fait : U4-L (2d79cfc2) et U4-R (612a1960..2e9a4858 + doc P3 b3abc69f, vérifié, ca99dc00 archivé) — SHIPS r2 ; gates locaux verts
   sur 2e9a4858 (e2e, prove-diff-reflow, coverage, reqs ; prove-diff-layout sur 2d79cfc2). Vérifier que le commit doc
   P3 du codeur ca99dc00 est arrivé (git log), arbre propre, puis archiver ca99dc00.
 - Prochaine action : U4-T, codeur Haiku NEUF (profil codeur, Serena), packet :
