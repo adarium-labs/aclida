@@ -7,19 +7,19 @@
 --  Purpose:
 --    Workspace-wide terminal-output abstraction. Lets help, error, and
 --    shell-completion producers (and future prompts / progress
---    consumers) stay in String_Type end-to-end and materialize ANSI
+--    consumers) stay in UTF_8_String end-to-end and materialize ANSI
 --    escape bytes only at the final Emit boundary. The standard streams
---    are written by Aclida.Terminal.Platform: the buffer is encoded once
---    (String_Types.To_UTF_8) and written with the OS write primitive, in
+--    are written by Aclida.Terminal.Platform: the buffer text is UTF-8
+--    already and written with the OS write primitive, in
 --    bounded chunks, so a failed write can report its own errno.
 --    Structural fix for the Bucket F bug class (ANSI bytes spliced into
---    String_Type buffers, silently corrupting non-Latin-1 content under
---    the wide_string / wide_wide_string / uxstring backends).
+--    text buffers, silently corrupting non-Latin-1 content): the text of a
+--    buffer never holds an escape byte.
 --
 --  Responsibilities:
 --    * Provide Terminal_Buffer as the canonical styled-content value:
---      a String_Type text plus a non-nesting, sorted Style_Span vector.
---      USER-COMPOSED String_Type values (Terminal_Buffer.Text and
+--      a UTF_8_String text plus a non-nesting, sorted Style_Span vector.
+--      USER-COMPOSED UTF_8_String values (Terminal_Buffer.Text and
 --      anything passed to Plain / Styled / Concat / Indent /
 --      Repeat_Plain) NEVER contain ANSI escape bytes. This is the
 --      structural invariant that closes the Bucket F bug class.
@@ -37,8 +37,8 @@
 --      Aclida.Terminal.Platform, which flushes the application's Text_IO
 --      buffers, encodes, and writes; the Capture sink stays in memory.
 --      ANSI escape sequences produced by Aclida.Style.Prefix_For /
---      Suffix_For are themselves pure-ASCII String_Type values
---      (representable in every anystrings backend) and take the same
+--      Suffix_For are themselves pure-ASCII UTF_8_String values
+--      and take the same
 --      path as plain content.
 --
 --  Design Notes:
@@ -171,7 +171,7 @@ is
    --  2. Pure constructors and combinators
    --  ================================================================
 
-   --  Lift a String_Type to a Terminal_Buffer with no styled spans.
+   --  Lift a UTF_8_String to a Terminal_Buffer with no styled spans.
    --
    --  Used for plain text (shell-completion script bodies, error
    --  message body text, separators, etc.).
@@ -206,11 +206,8 @@ is
 
    --  Append a single LF code point with no style.
    --
-   --  Implementations should build the LF as Character_Type'Val
-   --  (Character'Pos (ASCII.LF)) -- never assume ASCII.LF is the right
-   --  type under wide / uxstring backends (see ADR-0019
-   --  "Anti-Patterns for T8 Implementers"). The spans vector is
-   --  unchanged.
+   --  The LF is the single octet ASCII.LF (UTF-8, ADR-0045). The spans
+   --  vector is unchanged.
    --
    --  @param B The buffer to extend.
    --  @return B with one trailing LF code point appended.
@@ -264,7 +261,7 @@ is
    --  @return The code-point count of B.Text (v1 approximation of columns).
    function Display_Width (B : Terminal_Buffer) return Natural;
 
-   --  Display width of a bare String_Type (no styled spans).
+   --  Display width of a bare UTF_8_String (no styled spans).
    --
    --  Same v1 definition as Display_Width (Terminal_Buffer): code-point
    --  count.
@@ -293,8 +290,8 @@ is
    --
    --    Stdout  - standard output, written via Aclida.Terminal.Platform.
    --    Stderr  - standard error, written via Aclida.Terminal.Platform.
-   --    Capture - in-memory accumulator on top of String_Types (for
-   --              tests; no real I/O). Read the captured String_Type
+   --    Capture - in-memory accumulator on top of UTF_8_String (for
+   --              tests; no real I/O). Read the captured UTF_8_String
    --              via Captured. The captured value contains exactly
    --              what would have been written to a Stdout/Stderr sink
    --              with the same Color_Enabled setting, including ANSI
@@ -369,16 +366,16 @@ is
    --          ADR-0016's per-render resolution.
    function Width (T : Terminal) return Positive;
 
-   --  Read the accumulated String_Type from a Capture sink.
+   --  Read the accumulated UTF_8_String from a Capture sink.
    --
-   --  The returned value is exactly the sequence of String_Type chunks
+   --  The returned value is exactly the sequence of UTF_8_String chunks
    --  that Emit pushed to the sink during the lifetime
    --  of T. If T was opened with Color_Enabled = True (e.g. Color =>
    --  Always), the returned value contains the pure-ASCII ANSI escape
    --  subsequences produced by Aclida.Style.Prefix_For / Suffix_For,
    --  interleaved with the plain content.
    --
-   --  IMPORTANT: do not pass the returned String_Type to Display_Width,
+   --  IMPORTANT: do not pass the returned UTF_8_String to Display_Width,
    --  to T7 wrapping primitives, or to any code path that assumes
    --  plain content -- it is the *output* byte stream, not user-
    --  composable text. For tests that want plain text only, open the
@@ -388,7 +385,7 @@ is
    --    * Kind_Of (T) = Capture.
    --
    --  @param T A Terminal opened with Kind = Capture.
-   --  @return The captured String_Type (content interleaved with ANSI
+   --  @return The captured UTF_8_String (content interleaved with ANSI
    --          escapes when Color_Enabled was true at Open time).
    function Captured (T : Terminal) return Aclida.UTF_8.UTF_8_String
    with Pre => Kind_Of (T) = Capture;
@@ -419,7 +416,7 @@ is
    --    single Put of Span_Content (Prefix_For / Suffix_For are not
    --    called).
    --
-   --  Invariant: user-composed String_Type values (B.Text, anything
+   --  Invariant: user-composed UTF_8_String values (B.Text, anything
    --  passed to Plain / Styled / Concat / etc.) never contain ANSI
    --  escape bytes. The pure-ASCII ANSI subsequences returned by
    --  Aclida.Style.Prefix_For / Suffix_For are produced and consumed
@@ -427,7 +424,7 @@ is
    --  stored in a Terminal_Buffer.
    --
    --  For Capture sinks the same writes target an in-memory
-   --  String_Type accumulator (see the Captured / Capture documentation
+   --  UTF_8_String accumulator (see the Captured / Capture documentation
    --  above) instead of a real stream. No call to Ada.Text_IO is
    --  made anywhere in this package.
    --
@@ -531,7 +528,7 @@ is
    --  ================================================================
 
    --  Render B against a caller-supplied Caps snapshot, returning the
-   --  String_Type that Emit would have pushed through
+   --  UTF_8_String that Emit would have pushed through
    --  the platform writer to a Stdout / Stderr sink configured under
    --  the same Caps (ANSI escapes interleaved when Caps allows color,
    --  plain content otherwise).
@@ -542,7 +539,7 @@ is
    --  background-mode detection) and no Terminal handle. A pure function:
    --  everything it reads is a parameter. Intended for AUnit tests that
    --  want deterministic, environment-independent comparisons, and for
-   --  callers that render a buffer to a String_Type.
+   --  callers that render a buffer to a UTF_8_String.
    --
    --  Background is the terminal background mode used to resolve the
    --  Adaptive_Color channels of the span styles (see
@@ -551,14 +548,14 @@ is
    --  for reproducible output. It is ignored when no span style is
    --  adaptive (Needs_Background_Mode (B, Caps) = False).
    --
-   --  Like Captured, the returned String_Type is OUTPUT bytes, not
+   --  Like Captured, the returned UTF_8_String is OUTPUT bytes, not
    --  user-composable text -- do not measure it with Display_Width or
    --  feed it to wrapping primitives.
    --
    --  @param B          The buffer to render.
    --  @param Caps       The terminal capabilities to render against.
    --  @param Background The resolved terminal background mode.
-   --  @return The rendered String_Type (interleaved content + ANSI).
+   --  @return The rendered UTF_8_String (interleaved content + ANSI).
    function Render_To_Text
      (B          : Terminal_Buffer;
       Caps       : Termicap.Capabilities.Terminal_Capabilities;
