@@ -51,3 +51,10 @@
 - T1-fix1 (Haiku c4f513e0, archivé) : 45654dd6, F1/F2 CONFIRMED et corrigés (ordre ACLIDA_… < PATH < SystemRoot ;
   stdin = CreateFileW("NUL") héritable, fermé côté parent). -gnatc 0 ×9, lignes ≤ 120, diff protégé vide. Vérifié.
 - T2 r2 revue aveugle Terra neuve : agent 11097586-9c84-4c99-89a4-435c10c0a647.
+- T2 r2 (Terra 11097586, archivé) : DO NOT SHIP, 1 P1 « `with Interfaces` absent du corps harness_launch.adb ».
+  **REFUTED** (O-CIW-3) : le `with Interfaces` du spec (harness_launch.ads:4) couvre le corps (RM 10.1.2/10.1.6) ;
+  preuve orchestrateur : `alr -n exec -- gcc -c -gnat2022 -gnatc -gnatwa -gnatwe -gnatyM120 -Isrc
+  src/harness_launch.adb` → RC 0 (worktree resté propre). Refus non compté (finding réfuté mécaniquement) ;
+  compteur refus T1 = 1.
+- T2 r3 revue aveugle Terra neuve (preuve mécanique exigée pour toute affirmation de compilation) :
+  agent 328743a9-3d59-4118-b430-ba78317a43f6.
