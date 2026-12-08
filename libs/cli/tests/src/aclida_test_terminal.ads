@@ -23,7 +23,7 @@ with String_Types;
 with Termicap.Capabilities;
 
 package Aclida_Test_Terminal
-  with SPARK_Mode => Off
+  with SPARK_Mode => On
 is
 
    subtype Terminal is Aclida.Terminal.Terminal;

@@ -8,7 +8,7 @@
 with Aclida.CLI.Terminal_Text_Test_Seam;
 
 package body Aclida_Test_Terminal
-  with SPARK_Mode => Off
+  with SPARK_Mode => On
 is
 
    function To_Text (Item : String_Types.String_Type) return Aclida.UTF_8.UTF_8_String is
@@ -36,9 +36,11 @@ is
       return String_Types.To_String_Type (Aclida.Terminal.Text (Buffer));
    end Text;
 
+   --  Side-effect call as an extended-return object initialisation (SPARK
+   --  allows it there, not in a plain return expression).
    function Open (Kind : Sink_Kind; Color : Color_Mode := Auto) return Terminal is
    begin
-      return Aclida.Terminal.Open (Kind, Color);
+      return Handle : Terminal := Aclida.Terminal.Open (Kind, Color);
    end Open;
 
    function Captured (T : Terminal) return String_Types.String_Type is
