@@ -137,6 +137,21 @@ package body Aclida_Style_High_Bounds_Tests is
       Assert (Style.Visible_Width (High) = 1, "the width of one octet is one column");
    end Test_Strip_Ansi_And_Width;
 
+   procedure Test_Strip_Ansi_Width_Multibyte_High (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, the lower bound of a result is stated by ADR-0045, not by an LLR
+      pragma Unreferenced (T);
+      --  Two-octet and three-octet scalars (e-acute, kanji) between an SGR open and reset, at the top of Positive.
+      Accented : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];
+      Kanji    : constant String := [Character'Val (16#E6#), Character'Val (16#BC#), Character'Val (16#A2#)];
+      Raw      : constant String := [ESC, '[', '3', '1', 'm'] & Accented & Kanji & [ESC, '[', '0', 'm'];
+      Multi    : constant UTF8 (Positive'Last - 13 .. Positive'Last) := Raw;
+      Stripped : constant UTF8 := Style.Strip_Ansi (Multi);
+   begin
+      Assert (Stripped'First = 1, "the stripped text has a lower bound of 1");
+      Assert (Stripped = Accented & Kanji, "the SGR sequences are removed and the multi-octet text is kept");
+      Assert (Style.Visible_Width (Multi) = 3, "the two-octet scalar is one column, the kanji is two");
+   end Test_Strip_Ansi_Width_Multibyte_High;
+
    procedure Test_Try_Hyperlink_High_Url (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, the lower bound of a result is stated by ADR-0045, not by an LLR
       pragma Unreferenced (T);
@@ -176,6 +191,10 @@ package body Aclida_Style_High_Bounds_Tests is
         (T, (Test_Try_Hyperlink_High_Url'Access, AUnit.Format ("High bounds: Try_Hyperlink with a high-bounds URL")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Strip_Ansi_And_Width'Access, AUnit.Format ("High bounds: Strip_Ansi and Visible_Width")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Strip_Ansi_Width_Multibyte_High'Access,
+          AUnit.Format ("High bounds: Strip_Ansi and Visible_Width with multi-octet text")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
