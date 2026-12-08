@@ -17,6 +17,7 @@ with Aclida_Style_Render_Tests;
 with Aclida_Style_Hyperlink_Tests;
 with Aclida_Style_Ansi_Tests;
 with Aclida_Style_Width_Tests;
+with Aclida_Style_Environment_Key_Tests;
 with Aclida_Style_Color_Profile_Tests;
 with Aclida_Style_Adaptive_Color_Tests;
 with Aclida_Style_Background_Mode_Tests;
@@ -37,6 +38,7 @@ procedure Aclida_Style_Tests is
       Result.Add_Test (Aclida_Style_Hyperlink_Tests.Suite);
       Result.Add_Test (Aclida_Style_Ansi_Tests.Suite);
       Result.Add_Test (Aclida_Style_Width_Tests.Suite);
+      Result.Add_Test (Aclida_Style_Environment_Key_Tests.Suite);
       Result.Add_Test (Aclida_Style_Color_Profile_Tests.Suite);
       Result.Add_Test (Aclida_Style_Adaptive_Color_Tests.Suite);
       Result.Add_Test (Aclida_Style_Background_Mode_Tests.Suite);
