@@ -38,3 +38,7 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
 - Contexte lu (plan migration U4, ADR-0045 §3/§5, règles U3, handoff parent). A-U1-1 : U4 lève les pins anystrings
   larges de libs/reflow/tests et libs/reflow/examples/paragraph_demo et fait passer les 7 assertions.
 - Exploration déléguée : 2 agents lecture seule (terminal+style ; reflow+layout+pins). En attente.
+- Exploration rendue → plan.md (b92a6a86) : 5 sous-lots, 10 changements d'API (3 décidés, 7 à valider). Écart au
+  plan de migration : ~200 sites src + ~680 sites tests libs/cli appellent terminal/style en String_Type (frontière #10).
+- En vol : avis aveugle Astra high a46268a8 (points #4-#10) ; codeur U4-L Haiku 66fbabf9 (layout). Après Astra :
+  comparer, décisions O-U4 (planification) ou questions Q-U4 (API), rapport parent.
