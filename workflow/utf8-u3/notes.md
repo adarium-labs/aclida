@@ -1002,3 +1002,6 @@
   push par le parent ; HLR/LLR §4 validées). Consignés dans questions.md et ready-to-merge.md (statut VALIDÉ).
 - Suite : commit signoffs dédié, puis validate-reqs, trace-check, pre-review local (MASKING) au premier plan ; HEAD final
   au parent. Ni merge ni push par l'orchestrateur.
+- a2d70d67 (A29–A31 consignés), d3728f7a (signoffs.yaml : entrée waiver:3.5 retirée, 4 lignes, rien d'autre). Gates au
+  premier plan sur d3728f7a, RC lus par moi : validate-reqs 0, trace-check 0 (53 fichiers, 0 erreur), pre-review
+  BASE=main PRE_REVIEW_ALLOW=MASKING 0 (6 PASS, 245 commits). **Lot U3 clos côté orchestrateur** ; merge ff + push = parent.
