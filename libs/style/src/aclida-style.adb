@@ -16,6 +16,7 @@
 
 with Ada.Characters.Latin_1;
 with Ada.Environment_Variables;
+with Aclida.Style.Environment_Key;
 with Aclida.UTF_8.Substitution;
 with Termicap.Color;      use Termicap.Color;
 with Termicap.Color.Dark_Light;
@@ -101,23 +102,18 @@ package body Aclida.Style is
    --  Detect_Theme handles non-TTY internally via Theme_Result.Success=False.
    ---------------------------------------------------------------------------
 
-   --  O-U4-8: To_Well_Formed requires a value no longer than MAX_INPUT_LENGTH.
-   --  A longer value is an absurd environment setting and is keyed as an absent
-   --  one, so no precondition of the substitution reaches the caller.
+   --  The key of an environment value (O-U4-8, O-U4-9): Environment_Key.Key
+   --  keeps the precondition of To_Well_Formed out of this body.
    function Env_Or_Empty (Name : String) return Stored_String is
    begin
       if not Ada.Environment_Variables.Exists (Name) then
          return To_Stored ("");
       end if;
 
-      declare
-         Raw : constant String := Ada.Environment_Variables.Value (Name);
-      begin
-         if Raw'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
-            return To_Stored ("");
-         end if;
-         return To_Stored (Aclida.UTF_8.Substitution.To_Well_Formed (Raw));
-      end;
+      return
+        To_Stored
+          (Environment_Key.Key
+             (Ada.Environment_Variables.Value (Name), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
    end Env_Or_Empty;
 
    protected Detection_Cache is
