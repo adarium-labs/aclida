@@ -138,7 +138,7 @@ package body Aclida_Style_High_Bounds_Tests is
    end Test_Strip_Ansi_And_Width;
 
    procedure Test_Strip_Ansi_Width_Multibyte_High (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, the lower bound of a result is stated by ADR-0045, not by an LLR
+      --@covers llr_28_style_ansi.2 llr_29_style_width.1
       pragma Unreferenced (T);
       --  Two-octet and three-octet scalars (e-acute, kanji) between an SGR open and reset, at the top of Positive.
       Accented : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];
