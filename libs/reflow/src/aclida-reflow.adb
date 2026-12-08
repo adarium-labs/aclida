@@ -531,7 +531,7 @@ package body Aclida.Reflow is
    function Wrap_Core (Text : String; Options : Wrap_Options; Is_First_Paragraph : Boolean) return String is
       Init_Indent : constant String := Octets (Options.Initial_Indent);
       Subs_Indent : constant String := Octets (Options.Subsequent_Indent);
-      Raw     : constant String := (Text);
+      Raw     : constant String (1 .. Text'Length) := Text;
       Max_Exp : constant Natural := Raw'Length * (Options.Tab_Width + 1) + 2;
 
       Toks     : Token_Array;
@@ -888,7 +888,7 @@ package body Aclida.Reflow is
 
    function Fill (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options)
                   return Aclida.UTF_8.UTF_8_String is
-      Raw : constant String := (Text);
+      Raw : constant String (1 .. Text'Length) := Text;
    begin
       if Raw'Length = 0 then
          return "";
@@ -1029,8 +1029,8 @@ package body Aclida.Reflow is
 
    function Indent (Text : Aclida.UTF_8.UTF_8_String; Prefix : Aclida.UTF_8.UTF_8_String)
                     return Aclida.UTF_8.UTF_8_String is
-      Raw     : constant String := (Text);
-      Pfx_Raw : constant String := (Prefix);
+      Raw     : constant String (1 .. Text'Length) := Text;
+      Pfx_Raw : constant String (1 .. Prefix'Length) := Prefix;
       Result  : Stored_String;
       I       : Positive := Raw'First;
    begin
@@ -1090,7 +1090,7 @@ package body Aclida.Reflow is
    ---------------------------------------------------------------------------
 
    function Dedent (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
-      Raw        : constant String := (Text);
+      Raw        : constant String (1 .. Text'Length) := Text;
       Common_Len : Natural := Natural'Last;
       Found_Any  : Boolean := False;
       I          : Positive := Raw'First;
@@ -1151,7 +1151,7 @@ package body Aclida.Reflow is
       end loop;
 
       if not Found_Any or else Common_Len = 0 then
-         return Text;
+         return Raw;
       end if;
 
       --  Pass 2: strip Common_Len bytes from each non-empty line.
@@ -1230,8 +1230,8 @@ package body Aclida.Reflow is
       Width    : Positive;
       Ellipsis : Aclida.UTF_8.UTF_8_String := Default_Ellipsis) return Aclida.UTF_8.UTF_8_String
    is
-      Raw_Text : constant String := (Text);
-      Raw_Ell  : constant String := (Ellipsis);
+      Raw_Text : constant String (1 .. Text'Length) := Text;
+      Raw_Ell  : constant String (1 .. Ellipsis'Length) := Ellipsis;
       Conf     : constant Umwi.Configuration :=
         (Context => Umwi.Narrow, Honor_Emoji_Selectors => True, Honor_Emoji_Modifiers => True, Reject_Illegal => False);
    begin
@@ -1243,7 +1243,7 @@ package body Aclida.Reflow is
          W_Text : constant Natural := Visible_Width_Narrow (Raw_Text);
       begin
          if W_Text <= Width then
-            return Text;
+            return Raw_Text;
          end if;
 
          declare

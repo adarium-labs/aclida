@@ -19,6 +19,7 @@ with Aclida_Reflow_Truncate_Tests;
 with Aclida_Reflow_Ansi_Tests;
 with Aclida_Reflow_Width_Tests;
 with Aclida_Reflow_Tabs_Tests;
+with Aclida_Reflow_High_Bounds_Tests;
 
 use type AUnit.Status;
 
@@ -37,6 +38,7 @@ procedure Aclida_Reflow_Tests is
       Result.Add_Test (Aclida_Reflow_Ansi_Tests.Suite);
       Result.Add_Test (Aclida_Reflow_Width_Tests.Suite);
       Result.Add_Test (Aclida_Reflow_Tabs_Tests.Suite);
+      Result.Add_Test (Aclida_Reflow_High_Bounds_Tests.Suite);
       return Result;
    end All_Tests;
 
