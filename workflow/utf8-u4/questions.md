@@ -96,3 +96,8 @@ vérifiables par le comportement de `Wrap` (sortie), pas toutes exactement (.3 =
  B : garder seulement `Width` ; réécrire 7 tests par le comportement de `Wrap` et ajuster le texte de vérification
    de llr_31_reflow_options.1/.3. Coût ~½ j codeur + revue. Réversible.
  Sans réponse : rien n'est bloqué ; terminal et style avancent ; la réponse s'applique avant la clôture.
+
+## Réponse humaine 2026-12-08 (relayée par le parent)
+B4 (Q-U4-4) = A : garder les 8 accesseurs publics en lecture seule de `Wrap_Options` (`Width`, `Initial_Indent`,
+`Subsequent_Indent`, `Tab_Width`, `Break_On_Hyphens`, `Preserve_Ansi`, `Ambiguous_Wide`, `Long_Word_Policy`) ;
+à lister au rapport final.

@@ -100,3 +100,7 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   cache de détection ; tests ; appelants cli via l'adaptateur) ; puis U4-Z (CHANGELOG, docs, rapport final avec
   diffs exacts des signatures B1-B3 demandés par l'humain, gate tour closing + ci-local-fast VPS).
 - O-U4-3 : Write_Failure_Message hors périmètre, signalé au parent pour U5e.
+
+## Session 2 (2026-12-08, orchestrateur Opus 5.5, remplace d687e182)
+- B4 (Q-U4-4) = A (humain, via parent) : 8 accesseurs Wrap_Options gardés ; à lister au rapport final. Q-U4-4 close.
+- Vérifié : HEAD 39c1236b, arbre propre, P3 doc b3abc69f présent.
