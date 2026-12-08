@@ -49,4 +49,4 @@ Ordre : U4-L tout de suite ; U4-R dès #6 ; U4-T puis U4-S (style dépend de ter
 ## Suivi
 | Sous-lot | Agent | Commits | Refus revue | Statut |
 |---|---|---|---|---|
-| U4-L | — | — | 0 | todo |
+| U4-L | Haiku 66fbabf9 (archivable) | 2d79cfc2 | 0 | oracle-passed (prove-diff-layout RC 0 vérifié) ; revue groupée avec U4-R ; anystrings reste transitif via style jusqu’à U4-S |
