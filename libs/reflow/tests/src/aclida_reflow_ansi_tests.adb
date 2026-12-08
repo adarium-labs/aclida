@@ -12,7 +12,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions;           use AUnit.Assertions;
-with String_Types;               use String_Types;
+
 with Aclida.Reflow;
 with Aclida_Reflow_Test_Support; use Aclida_Reflow_Test_Support;
 
@@ -38,27 +38,27 @@ package body Aclida_Reflow_Ansi_Tests is
    ---------------------------------------------------------------------------
 
    --  ESC [ 3 1 m  -- SGR red foreground
-   function Sgr_Red return String_Type is
+   function Sgr_Red return String is
    begin
-      return String_Types."&" (ESC, To_String_Type (['[', '3', '1', 'm']));
+      return "&" (ESC, (['[', '3', '1', 'm']));
    end Sgr_Red;
 
    --  ESC [ 1 m  -- SGR bold
-   function Sgr_Bold return String_Type is
+   function Sgr_Bold return String is
    begin
-      return String_Types."&" (ESC, To_String_Type (['[', '1', 'm']));
+      return "&" (ESC, (['[', '1', 'm']));
    end Sgr_Bold;
 
    --  ESC [ 3 1 ; 1 m  -- SGR red+bold combined
-   function Sgr_Red_Bold return String_Type is
+   function Sgr_Red_Bold return String is
    begin
-      return String_Types."&" (ESC, To_String_Type (['[', '3', '1', ';', '1', 'm']));
+      return "&" (ESC, (['[', '3', '1', ';', '1', 'm']));
    end Sgr_Red_Bold;
 
    --  ESC [ 1 ; 0 m  -- SGR combo with reset param
-   function Sgr_Combo_Reset return String_Type is
+   function Sgr_Combo_Reset return String is
    begin
-      return String_Types."&" (ESC, To_String_Type (['[', '1', ';', '0', 'm']));
+      return "&" (ESC, (['[', '1', ';', '0', 'm']));
    end Sgr_Combo_Reset;
 
    ---------------------------------------------------------------------------
@@ -100,11 +100,11 @@ package body Aclida_Reflow_Ansi_Tests is
    --  the smallest column budget at which Wrap emits a single line (no LF).
    --  This deliberately exercises the reflow scanners, unlike a standalone
    --  width helper, so an unrecognised OSC/DCS would inflate the result.
-   function Measured_Width (Input : String_Type) return Natural is
+   function Measured_Width (Input : String) return Natural is
    begin
       for Candidate in 1 .. 256 loop
          declare
-            Raw    : constant String := To_Latin_1 (Reflow.Wrap (Input, (Width => Candidate, others => <>)));
+            Raw    : constant String := (Reflow.Wrap (Input, (Width => Candidate, others => <>)));
             Has_Lf : Boolean := False;
          begin
             for Ch of Raw loop
@@ -279,10 +279,10 @@ package body Aclida_Reflow_Ansi_Tests is
       pragma Unreferenced (T);
       --  "ABCDE" with SGR red around it -- should fit in Width=5 because
       --  the SGR bytes do not count towards visible width.
-      Input    : constant String_Type :=
-        String_Types."&" (String_Types."&" (Sgr_Red, Make_String ("ABCDE")), RESET_SEQ);
-      Result   : constant String_Type := Reflow.Wrap (Input, (Width => 5, others => <>));
-      Raw      : constant String := To_Latin_1 (Result);
+      Input    : constant String :=
+        "&" ("&" (Sgr_Red, ("ABCDE")), RESET_SEQ);
+      Result   : constant String := Reflow.Wrap (Input, (Width => 5, others => <>));
+      Raw      : constant String := (Result);
       Lf_Count : Natural := 0;
    begin
       for Ch of Raw loop
@@ -299,17 +299,17 @@ package body Aclida_Reflow_Ansi_Tests is
       pragma Unreferenced (T);
       --  With Preserve_Ansi=True (default) and a wrap at a line break, the reset
       --  ESC[0m must be injected at the break point.
-      Input  : constant String_Type :=
-        String_Types."&" (String_Types."&" (Sgr_Red, Make_String ("Hello World")), RESET_SEQ);
+      Input  : constant String :=
+        "&" ("&" (Sgr_Red, ("Hello World")), RESET_SEQ);
       Opts   : constant Reflow.Wrap_Options := (Width => 7, Preserve_Ansi => True, others => <>);
-      Result : constant String_Type := Reflow.Wrap (Input, Opts);
-      Raw    : constant String := To_Latin_1 (Result);
+      Result : constant String := Reflow.Wrap (Input, Opts);
+      Raw    : constant String := (Result);
    begin
       Assert (Raw'Length > 0, "Preserve_Ansi=True: output must be non-empty");
       declare
          Reset_Found : Boolean := False;
          Lf_Pos      : Natural := 0;
-         Reset_Raw   : constant String := To_Latin_1 (RESET_SEQ);
+         Reset_Raw   : constant String := (RESET_SEQ);
       begin
          for I in Raw'Range loop
             if I + Reset_Raw'Length - 1 <= Raw'Last then
@@ -333,12 +333,12 @@ package body Aclida_Reflow_Ansi_Tests is
       --  Preserve_Ansi=False: bytes pass through opaquely; NO additional ESC[0m
       --  or style-replay bytes are injected.
       --  Count occurrences of ESC[0m -- should be exactly 1 (from the original input).
-      Input       : constant String_Type :=
-        String_Types."&" (String_Types."&" (Sgr_Red, Make_String ("Hello World")), RESET_SEQ);
+      Input       : constant String :=
+        "&" ("&" (Sgr_Red, ("Hello World")), RESET_SEQ);
       Opts        : constant Reflow.Wrap_Options := (Width => 7, Preserve_Ansi => False, others => <>);
-      Result      : constant String_Type := Reflow.Wrap (Input, Opts);
-      Raw         : constant String := To_Latin_1 (Result);
-      Reset_Raw   : constant String := To_Latin_1 (RESET_SEQ);
+      Result      : constant String := Reflow.Wrap (Input, Opts);
+      Raw         : constant String := (Result);
+      Reset_Raw   : constant String := (RESET_SEQ);
       Reset_Count : Natural := 0;
    begin
       for I in Raw'Range loop
@@ -359,12 +359,12 @@ package body Aclida_Reflow_Ansi_Tests is
       --  "AB CD" with SGR red active, Width=3.
       --  Line 1: "AB" (2 cols); line 2: "CD" (2 cols).
       --  ESC[0m must appear at end of line 1 before the LF.
-      Input     : constant String_Type :=
-        String_Types."&" (String_Types."&" (Sgr_Red, Make_String ("AB CD")), RESET_SEQ);
+      Input     : constant String :=
+        "&" ("&" (Sgr_Red, ("AB CD")), RESET_SEQ);
       Opts      : constant Reflow.Wrap_Options := (Width => 3, Preserve_Ansi => True, others => <>);
-      Result    : constant String_Type := Reflow.Wrap (Input, Opts);
-      Raw       : constant String := To_Latin_1 (Result);
-      Reset_Raw : constant String := To_Latin_1 (RESET_SEQ);
+      Result    : constant String := Reflow.Wrap (Input, Opts);
+      Raw       : constant String := (Result);
+      Reset_Raw : constant String := (RESET_SEQ);
       Lf_Pos    : Natural := 0;
    begin
       for I in Raw'Range loop
@@ -385,12 +385,12 @@ package body Aclida_Reflow_Ansi_Tests is
       pragma Unreferenced (T);
       --  SGR red active across a line break.
       --  On the second line, after the (empty) Subsequent_Indent, ESC[31m must be re-emitted.
-      Input              : constant String_Type :=
-        String_Types."&" (String_Types."&" (Sgr_Red, Make_String ("AB CD")), RESET_SEQ);
+      Input              : constant String :=
+        "&" ("&" (Sgr_Red, ("AB CD")), RESET_SEQ);
       Opts               : constant Reflow.Wrap_Options := (Width => 3, Preserve_Ansi => True, others => <>);
-      Result             : constant String_Type := Reflow.Wrap (Input, Opts);
-      Raw                : constant String := To_Latin_1 (Result);
-      Red_Raw            : constant String := To_Latin_1 (Sgr_Red);
+      Result             : constant String := Reflow.Wrap (Input, Opts);
+      Raw                : constant String := (Result);
+      Red_Raw            : constant String := (Sgr_Red);
       Lf_Pos             : Natural := 0;
       Red_Count_After_Lf : Natural := 0;
    begin
@@ -416,11 +416,11 @@ package body Aclida_Reflow_Ansi_Tests is
       pragma Unreferenced (T);
       --  A bare ESC followed by a non-sequence byte should be dropped silently.
       --  Use ESC followed by 0x60 (backtick) -- not a recognised sequence introducer.
-      Bare_Esc : constant String_Type := String_Types."&" (ESC, To_String_Type ([1 => Character'Val (16#60#)]));
-      Input    : constant String_Type :=
-        String_Types."&" (String_Types."&" (Make_String ("Hello"), Bare_Esc), Make_String ("World"));
+      Bare_Esc : constant String := "&" (ESC, ([1 => Character'Val (16#60#)]));
+      Input    : constant String :=
+        "&" ("&" (("Hello"), Bare_Esc), ("World"));
       Opts     : constant Reflow.Wrap_Options := (Width => 80, Preserve_Ansi => True, others => <>);
-      Result   : constant String_Type := Reflow.Wrap (Input, Opts);
+      Result   : constant String := Reflow.Wrap (Input, Opts);
       pragma Unreferenced (Result);
    begin
       Assert (True, "Ansi-044: malformed ESC sequence must be dropped silently without exception");
@@ -432,13 +432,13 @@ package body Aclida_Reflow_Ansi_Tests is
       pragma Unreferenced (T);
       --  Two SGR sequences applied before a wrap point.
       --  After the line break both ESC[31m and ESC[1m must be replayed.
-      Input      : constant String_Type :=
-        String_Types."&" (String_Types."&" (String_Types."&" (Sgr_Red, Sgr_Bold), Make_String ("AB CD")), RESET_SEQ);
+      Input      : constant String :=
+        "&" ("&" ("&" (Sgr_Red, Sgr_Bold), ("AB CD")), RESET_SEQ);
       Opts       : constant Reflow.Wrap_Options := (Width => 3, Preserve_Ansi => True, others => <>);
-      Result     : constant String_Type := Reflow.Wrap (Input, Opts);
-      Raw        : constant String := To_Latin_1 (Result);
-      Red_Raw    : constant String := To_Latin_1 (Sgr_Red);
-      Bold_Raw   : constant String := To_Latin_1 (Sgr_Bold);
+      Result     : constant String := Reflow.Wrap (Input, Opts);
+      Raw        : constant String := (Result);
+      Red_Raw    : constant String := (Sgr_Red);
+      Bold_Raw   : constant String := (Sgr_Bold);
       Lf_Pos     : Natural := 0;
       Red_After  : Boolean := False;
       Bold_After : Boolean := False;
@@ -470,13 +470,13 @@ package body Aclida_Reflow_Ansi_Tests is
       pragma Unreferenced (T);
       --  ESC[31m text ESC[1;0m text2 -- after the reset, style stack is empty.
       --  When text2 wraps there must be no ESC[31m style replay (stack is empty).
-      Input             : constant String_Type :=
-        String_Types."&"
-          (String_Types."&" (String_Types."&" (Sgr_Red, Make_String ("A ")), Sgr_Combo_Reset), Make_String ("B C"));
+      Input             : constant String :=
+        "&"
+          ("&" ("&" (Sgr_Red, ("A ")), Sgr_Combo_Reset), ("B C"));
       Opts              : constant Reflow.Wrap_Options := (Width => 3, Preserve_Ansi => True, others => <>);
-      Result            : constant String_Type := Reflow.Wrap (Input, Opts);
-      Raw               : constant String := To_Latin_1 (Result);
-      Red_Raw           : constant String := To_Latin_1 (Sgr_Red);
+      Result            : constant String := Reflow.Wrap (Input, Opts);
+      Raw               : constant String := (Result);
+      Red_Raw           : constant String := (Sgr_Red);
       Last_Lf           : Natural := 0;
       Red_After_Last_Lf : Boolean := False;
    begin
@@ -512,21 +512,21 @@ package body Aclida_Reflow_Ansi_Tests is
       --  Line 3: "of Reflow" (9).
       --
       --  Expected: "Hello" LF ESC[31;1m "World" ESC[0m LF "of Reflow"
-      Input    : constant String_Type :=
-        String_Types."&"
-          (String_Types."&"
-             (String_Types."&" (String_Types."&" (Make_String ("Hello "), Sgr_Red_Bold), Make_String ("World")),
+      Input    : constant String :=
+        "&"
+          ("&"
+             ("&" ("&" (("Hello "), Sgr_Red_Bold), ("World")),
               RESET_SEQ),
-           Make_String (" of Reflow"));
+           (" of Reflow"));
       Opts     : constant Reflow.Wrap_Options := (Width => 10, Preserve_Ansi => True, others => <>);
-      Result   : constant String_Type := Reflow.Wrap (Input, Opts);
-      Expected : constant String_Type :=
-        String_Types."&"
-          (String_Types."&"
-             (String_Types."&"
-                (String_Types."&" (String_Types."&" (Make_String ("Hello"), LF), Sgr_Red_Bold), Make_String ("World")),
+      Result   : constant String := Reflow.Wrap (Input, Opts);
+      Expected : constant String :=
+        "&"
+          ("&"
+             ("&"
+                ("&" ("&" (("Hello"), LF), Sgr_Red_Bold), ("World")),
               RESET_SEQ),
-           String_Types."&" (LF, Make_String ("of Reflow")));
+           "&" (LF, ("of Reflow")));
    begin
       Assert_Equal (Result, Expected, "Ansi golden s6.4 fixture must match byte-for-byte");
    end Test_Ansi_Golden_Round_Trip;
@@ -537,7 +537,7 @@ package body Aclida_Reflow_Ansi_Tests is
    procedure Test_Ansi_Osc_St_Zero_Width (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_36_reflow_ansi.8
       pragma Unreferenced (T);
-      Input : constant String_Type := Make_String ("see " & Osc_Open_St & "link" & Osc_Close_St & " now");
+      Input : constant String := ("see " & Osc_Open_St & "link" & Osc_Close_St & " now");
       Width : constant Natural := Measured_Width (Input);
    begin
       Assert (Width = 12, "Ansi-osc-st: ST-terminated OSC 8 hyperlink must measure as ""see link now"" = 12 columns");
@@ -546,7 +546,7 @@ package body Aclida_Reflow_Ansi_Tests is
    procedure Test_Ansi_Osc_Bel_Zero_Width (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_36_reflow_ansi.8
       pragma Unreferenced (T);
-      Input : constant String_Type := Make_String ("see " & Osc_Open_Bel & "link" & Osc_Close_Bel & " now");
+      Input : constant String := ("see " & Osc_Open_Bel & "link" & Osc_Close_Bel & " now");
       Width : constant Natural := Measured_Width (Input);
    begin
       Assert (Width = 12, "Ansi-osc-bel: BEL-terminated OSC 8 hyperlink must measure as ""see link now"" = 12 columns");
@@ -555,8 +555,8 @@ package body Aclida_Reflow_Ansi_Tests is
    procedure Test_Ansi_Osc_Wrap_Not_Split (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_36_reflow_ansi.8
       pragma Unreferenced (T);
-      Input      : constant String_Type := Make_String ("see " & Osc_Open_St & "link" & Osc_Close_St & " now");
-      Raw        : constant String := To_Latin_1 (Reflow.Wrap (Input, (Width => 6, others => <>)));
+      Input      : constant String := ("see " & Osc_Open_St & "link" & Osc_Close_St & " now");
+      Raw        : constant String := (Reflow.Wrap (Input, (Width => 6, others => <>)));
       Line_Start : Positive := Raw'First;
       Has_Lf     : Boolean := False;
    begin
@@ -581,7 +581,7 @@ package body Aclida_Reflow_Ansi_Tests is
    procedure Test_Ansi_Dcs_Zero_Width (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_36_reflow_ansi.8
       pragma Unreferenced (T);
-      Input : constant String_Type := Make_String ("ab" & Dcs_Seq & "cd");
+      Input : constant String := ("ab" & Dcs_Seq & "cd");
       Width : constant Natural := Measured_Width (Input);
    begin
       Assert (Width = 4, "Ansi-dcs: DCS sequence ESC P q ESC backslash must be zero-width, visible ""abcd"" = 4");
@@ -593,8 +593,8 @@ package body Aclida_Reflow_Ansi_Tests is
       --  An unterminated OSC at end of text is handled exactly like an
       --  unterminated CSI: roll back the partial sequence, drop the ESC and
       --  rescan the following bytes as ordinary text.
-      Input : constant String_Type := Make_String ("ab" & Esc_Byte & "]8;;url");
-      Raw   : constant String := To_Latin_1 (Reflow.Wrap (Input, (Width => 80, others => <>)));
+      Input : constant String := ("ab" & Esc_Byte & "]8;;url");
+      Raw   : constant String := (Reflow.Wrap (Input, (Width => 80, others => <>)));
    begin
       Assert
         (Raw = "ab]8;;url",

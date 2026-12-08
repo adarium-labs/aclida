@@ -10,19 +10,18 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions;           use AUnit.Assertions;
-with String_Types;               use String_Types;
+
 with Aclida.Reflow;
 with Aclida_Reflow_Test_Support; use Aclida_Reflow_Test_Support;
 
 package body Aclida_Reflow_Tabs_Tests is
 
    --  Disambiguate "&" from Ada.Strings.Unbounded."&" which is also visible.
-   function "&" (L, R : String_Types.String_Type) return String_Types.String_Type renames String_Types."&";
 
    package Reflow renames Aclida.Reflow;
 
    --  TAB byte constant (U+0009)
-   TAB : constant String_Type := To_String_Type ([1 => Character'Val (16#09#)]);
+   TAB : constant String := ([1 => Character'Val (16#09#)]);
 
    ---------------------------------------------------------------------------
    --  Test Case Type
@@ -162,10 +161,10 @@ package body Aclida_Reflow_Tabs_Tests is
       pragma Unreferenced (T);
       --  Input: TAB only (col 0, Tab_Width=8 default) => 8 spaces.
       --  Width=80 so wrapping never triggers.
-      Input    : constant String_Type := TAB;
+      Input    : constant String := TAB;
       Opts     : constant Reflow.Wrap_Options := (Width => 80, others => <>);
-      Result   : constant String_Type := Reflow.Wrap (Input, Opts);
-      Expected : constant String_Type := Make_String ("        ");  --  8 spaces
+      Result   : constant String := Reflow.Wrap (Input, Opts);
+      Expected : constant String := ("        ");  --  8 spaces
    begin
       Assert_Equal (Result, Expected, "Tabs-060: TAB at col 0, Tab_Width=8 must produce exactly 8 spaces");
    end Test_Tab_At_Column_Zero_Expands_To_Tab_Width_Spaces;
@@ -176,11 +175,11 @@ package body Aclida_Reflow_Tabs_Tests is
       pragma Unreferenced (T);
       --  "ABC" (3 chars = col 3) then TAB with Tab_Width=8.
       --  Next tab stop = 8 => 8 - (3 mod 8) = 5 spaces.
-      Input    : constant String_Type := Make_String ("ABC") & TAB;
+      Input    : constant String := ("ABC") & TAB;
       Opts     : constant Reflow.Wrap_Options := (Width => 80, others => <>);
-      Result   : constant String_Type := Reflow.Wrap (Input, Opts);
+      Result   : constant String := Reflow.Wrap (Input, Opts);
       --  Expected: "ABC" + 5 spaces = "ABC     "
-      Expected : constant String_Type := Make_String ("ABC     ");  --  3 + 5 spaces
+      Expected : constant String := ("ABC     ");  --  3 + 5 spaces
    begin
       Assert_Equal (Result, Expected, "Tabs-060: TAB at col 3, Tab_Width=8 must produce 5 spaces (col 3 -> col 8)");
    end Test_Tab_At_Mid_Column_Expands_To_Correct_Padding;
@@ -190,10 +189,10 @@ package body Aclida_Reflow_Tabs_Tests is
       --@covers llr_38_reflow_tabs.1
       pragma Unreferenced (T);
       --  TAB at col 0 with Tab_Width=4 => 4 spaces.
-      Input    : constant String_Type := TAB;
+      Input    : constant String := TAB;
       Opts     : constant Reflow.Wrap_Options := (Width => 80, Tab_Width => 4, others => <>);
-      Result   : constant String_Type := Reflow.Wrap (Input, Opts);
-      Expected : constant String_Type := Make_String ("    ");  --  4 spaces
+      Result   : constant String := Reflow.Wrap (Input, Opts);
+      Expected : constant String := ("    ");  --  4 spaces
    begin
       Assert_Equal (Result, Expected, "Tabs-060: TAB at col 0, Tab_Width=4 must produce exactly 4 spaces");
    end Test_Tab_Width_Four_At_Column_Zero;
@@ -204,10 +203,10 @@ package body Aclida_Reflow_Tabs_Tests is
       pragma Unreferenced (T);
       --  "ABC" (col 3) + TAB with Tab_Width=4.
       --  Next stop at 4 => 4 - (3 mod 4) = 1 space.
-      Input    : constant String_Type := Make_String ("ABC") & TAB;
+      Input    : constant String := ("ABC") & TAB;
       Opts     : constant Reflow.Wrap_Options := (Width => 80, Tab_Width => 4, others => <>);
-      Result   : constant String_Type := Reflow.Wrap (Input, Opts);
-      Expected : constant String_Type := Make_String ("ABC ");  --  3 chars + 1 space
+      Result   : constant String := Reflow.Wrap (Input, Opts);
+      Expected : constant String := ("ABC ");  --  3 chars + 1 space
    begin
       Assert_Equal (Result, Expected, "Tabs-060: TAB at col 3, Tab_Width=4 must produce 1 space (col 3 -> col 4)");
    end Test_Tab_Width_Four_At_Column_Three;
@@ -217,10 +216,10 @@ package body Aclida_Reflow_Tabs_Tests is
       --@covers llr_38_reflow_tabs.2
       pragma Unreferenced (T);
       --  Any input with a TAB must produce output with zero TAB bytes.
-      Input  : constant String_Type := Make_String ("A") & TAB & Make_String ("B");
+      Input  : constant String := ("A") & TAB & ("B");
       Opts   : constant Reflow.Wrap_Options := (Width => 80, others => <>);
-      Result : constant String_Type := Reflow.Wrap (Input, Opts);
-      Raw    : constant String := To_Latin_1 (Result);
+      Result : constant String := Reflow.Wrap (Input, Opts);
+      Raw    : constant String := (Result);
    begin
       Assert (Count_Tabs (Raw) = 0, "Tabs-061: output of Wrap must contain no U+0009 tab bytes");
    end Test_No_Tab_Byte_In_Output;
@@ -230,10 +229,10 @@ package body Aclida_Reflow_Tabs_Tests is
       --@covers llr_38_reflow_tabs.2
       pragma Unreferenced (T);
       --  Input with three TABs must produce output with zero TABs.
-      Input  : constant String_Type := TAB & Make_String ("A") & TAB & Make_String ("B") & TAB;
+      Input  : constant String := TAB & ("A") & TAB & ("B") & TAB;
       Opts   : constant Reflow.Wrap_Options := (Width => 80, others => <>);
-      Result : constant String_Type := Reflow.Wrap (Input, Opts);
-      Raw    : constant String := To_Latin_1 (Result);
+      Result : constant String := Reflow.Wrap (Input, Opts);
+      Raw    : constant String := (Result);
    begin
       Assert (Count_Tabs (Raw) = 0, "Tabs-061: all tab bytes must be removed from output (expanded to spaces)");
    end Test_Multiple_Tabs_All_Removed_From_Output;
@@ -244,11 +243,11 @@ package body Aclida_Reflow_Tabs_Tests is
       pragma Unreferenced (T);
       --  Wrap with Default_Wrap_Options (Tab_Width=8 default).
       --  TAB at col 0 should produce 8 spaces — same as explicit Tab_Width=8.
-      Input      : constant String_Type := TAB;
-      Result_Def : constant String_Type := Reflow.Wrap (Input, Reflow.Default_Wrap_Options);
+      Input      : constant String := TAB;
+      Result_Def : constant String := Reflow.Wrap (Input, Reflow.Default_Wrap_Options);
       Opts_8     : constant Reflow.Wrap_Options := (Width => 80, Tab_Width => 8, others => <>);
-      Result_8   : constant String_Type := Reflow.Wrap (Input, Opts_8);
-      Raw_Def    : constant String := To_Latin_1 (Result_Def);
+      Result_8   : constant String := Reflow.Wrap (Input, Opts_8);
+      Raw_Def    : constant String := (Result_Def);
    begin
       --  Both must have exactly 8 spaces and no tabs.
       Assert (Count_Tabs (Raw_Def) = 0, "Tabs-062: default Tab_Width=8 must not emit any tab bytes");
@@ -262,10 +261,10 @@ package body Aclida_Reflow_Tabs_Tests is
       --@covers llr_38_reflow_tabs.3
       pragma Unreferenced (T);
       --  Tab_Width=1 is the minimum Positive; TAB at col 0 => 1 space.
-      Input    : constant String_Type := TAB;
+      Input    : constant String := TAB;
       Opts     : constant Reflow.Wrap_Options := (Width => 80, Tab_Width => 1, others => <>);
-      Result   : constant String_Type := Reflow.Wrap (Input, Opts);
-      Expected : constant String_Type := Make_String (" ");  --  1 space
+      Result   : constant String := Reflow.Wrap (Input, Opts);
+      Expected : constant String := (" ");  --  1 space
    begin
       Assert_Equal (Result, Expected, "Tabs-062: Tab_Width=1 (minimum Positive) must be accepted; TAB -> 1 space");
    end Test_Tab_Width_One_Accepted;
@@ -276,10 +275,10 @@ package body Aclida_Reflow_Tabs_Tests is
       pragma Unreferenced (T);
       --  Tab_Width=100 is a valid Positive value; must not raise.
       --  TAB at col 0 => 100 spaces.
-      Input  : constant String_Type := TAB;
+      Input  : constant String := TAB;
       Opts   : constant Reflow.Wrap_Options := (Width => 200, Tab_Width => 100, others => <>);
-      Result : constant String_Type := Reflow.Wrap (Input, Opts);
-      Raw    : constant String := To_Latin_1 (Result);
+      Result : constant String := Reflow.Wrap (Input, Opts);
+      Raw    : constant String := (Result);
    begin
       Assert (Count_Tabs (Raw) = 0, "Tabs-062: Tab_Width=100 must produce no tab bytes in output");
       Assert (Count_Spaces (Raw) = 100, "Tabs-062: Tab_Width=100 must produce exactly 100 spaces for TAB at col 0");

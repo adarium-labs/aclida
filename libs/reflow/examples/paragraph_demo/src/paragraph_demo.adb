@@ -37,15 +37,15 @@
 --    ./bin/paragraph_demo
 
 with Ada.Text_IO;
-with String_Types; use String_Types;
+
 with Aclida.Reflow;
+with String_Types;
 
 procedure Paragraph_Demo is
 
    package Reflow renames Aclida.Reflow;
 
-   --  Concise helper: convert a String literal to String_Type.
-   function S (X : String) return String_Type renames To_String_Type;
+   --  Concise helper: convert a String literal to String.
 
    --  Print a section header banner.
    procedure Print_Header (Title : String) is
@@ -77,13 +77,13 @@ begin
    --------------------------------------------------------------------------
    Print_Header ("1. Wrap basic (Width=40)");
    declare
-      Input  : constant String_Type := S ("The quick brown fox jumps over the lazy dog and keeps on running.");
-      Output : constant String_Type := Reflow.Wrap (Input, (Width => 40, others => <>));
+      Input  : constant String := ("The quick brown fox jumps over the lazy dog and keeps on running.");
+      Output : constant String := Reflow.Wrap (Input, (Width => 40, others => <>));
    begin
-      Ada.Text_IO.Put_Line ("Input : " & To_Latin_1 (Input));
+      Ada.Text_IO.Put_Line ("Input : " & (Input));
       Ada.Text_IO.New_Line;
       Ada.Text_IO.Put_Line ("Output:");
-      Ada.Text_IO.Put_Line (To_Latin_1 (Output));
+      Ada.Text_IO.Put_Line ((Output));
    end;
 
    --------------------------------------------------------------------------
@@ -93,18 +93,20 @@ begin
    --------------------------------------------------------------------------
    Print_Header ("2. Wrap with Initial_Indent=""* "" and Subsequent_Indent=""  """);
    declare
-      Input  : constant String_Type :=
-        S
-          ("Ada is a structured, statically typed, imperative, and object-oriented "
+      Input  : constant String :=
+        ("Ada is a structured, statically typed, imperative, and object-oriented "
            & "high-level programming language, extended from Pascal and other languages.");
       Opts   : constant Reflow.Wrap_Options :=
-        (Width => 50, Initial_Indent => S ("* "), Subsequent_Indent => S ("  "), others => <>);
-      Output : constant String_Type := Reflow.Wrap (Input, Opts);
+        (Width            => 50,
+         Initial_Indent    => String_Types.To_String_Type ("* "),
+         Subsequent_Indent => String_Types.To_String_Type ("  "),
+         others            => <>);
+      Output : constant String := Reflow.Wrap (Input, Opts);
    begin
-      Ada.Text_IO.Put_Line ("Input : " & To_Latin_1 (Input));
+      Ada.Text_IO.Put_Line ("Input : " & (Input));
       Ada.Text_IO.New_Line;
       Ada.Text_IO.Put_Line ("Output:");
-      Ada.Text_IO.Put_Line (To_Latin_1 (Output));
+      Ada.Text_IO.Put_Line ((Output));
    end;
 
    --------------------------------------------------------------------------
@@ -120,14 +122,14 @@ begin
    Print_Header ("3. Wrap — long word with Long_Word_Policy=Overflow (Width=20)");
    declare
       --  "Pneumonoultramicroscopicsilicovolcanoconiosis" is 45 chars > Width=20.
-      Input  : constant String_Type := S ("Word: Pneumonoultramicroscopicsilicovolcanoconiosis is long.");
+      Input  : constant String := ("Word: Pneumonoultramicroscopicsilicovolcanoconiosis is long.");
       Opts   : constant Reflow.Wrap_Options := (Width => 20, Long_Word_Policy => Reflow.Overflow, others => <>);
-      Output : constant String_Type := Reflow.Wrap (Input, Opts);
+      Output : constant String := Reflow.Wrap (Input, Opts);
    begin
-      Ada.Text_IO.Put_Line ("Input : " & To_Latin_1 (Input));
+      Ada.Text_IO.Put_Line ("Input : " & (Input));
       Ada.Text_IO.New_Line;
       Ada.Text_IO.Put_Line ("Output (long word overflows its line):");
-      Ada.Text_IO.Put_Line (To_Latin_1 (Output));
+      Ada.Text_IO.Put_Line ((Output));
    end;
 
    --------------------------------------------------------------------------
@@ -142,9 +144,8 @@ begin
    --------------------------------------------------------------------------
    Print_Header ("4. Fill — 3 paragraphs, one double blank line (Width=50)");
    declare
-      Input  : constant String_Type :=
-        S
-          ("First paragraph with some text that needs to be wrapped nicely."
+      Input  : constant String :=
+        ("First paragraph with some text that needs to be wrapped nicely."
            & ASCII.LF
            & ASCII.LF
            & "Second paragraph follows after one blank line "
@@ -154,13 +155,13 @@ begin
            & ASCII.LF
            & "Third paragraph comes after two blank lines "
            & "so the double gap must be preserved in the output.");
-      Output : constant String_Type := Reflow.Fill (Input, (Width => 50, others => <>));
+      Output : constant String := Reflow.Fill (Input, (Width => 50, others => <>));
    begin
       Ada.Text_IO.Put_Line ("Input (shown with visible LF markers):");
-      Ada.Text_IO.Put_Line (With_LF_Markers (To_Latin_1 (Input)));
+      Ada.Text_IO.Put_Line (With_LF_Markers ((Input)));
       Ada.Text_IO.New_Line;
       Ada.Text_IO.Put_Line ("Output:");
-      Ada.Text_IO.Put_Line (To_Latin_1 (Output));
+      Ada.Text_IO.Put_Line ((Output));
    end;
 
    --------------------------------------------------------------------------
@@ -174,18 +175,18 @@ begin
    --------------------------------------------------------------------------
    Print_Header ("5. Indent + Dedent round-trip");
    declare
-      Original : constant String_Type := S ("Line one" & ASCII.LF & "Line two" & ASCII.LF & "Line three");
-      Indented : constant String_Type := Reflow.Indent (Original, S ("    "));
-      Dedented : constant String_Type := Reflow.Dedent (Indented);
+      Original : constant String := ("Line one" & ASCII.LF & "Line two" & ASCII.LF & "Line three");
+      Indented : constant String := Reflow.Indent (Original, ("    "));
+      Dedented : constant String := Reflow.Dedent (Indented);
    begin
       Ada.Text_IO.Put_Line ("Original:");
-      Ada.Text_IO.Put_Line (To_Latin_1 (Original));
+      Ada.Text_IO.Put_Line ((Original));
       Ada.Text_IO.New_Line;
       Ada.Text_IO.Put_Line ("After Indent (prefix=""    ""):");
-      Ada.Text_IO.Put_Line (To_Latin_1 (Indented));
+      Ada.Text_IO.Put_Line ((Indented));
       Ada.Text_IO.New_Line;
       Ada.Text_IO.Put_Line ("After Dedent (round-trip — should equal Original):");
-      Ada.Text_IO.Put_Line (To_Latin_1 (Dedented));
+      Ada.Text_IO.Put_Line ((Dedented));
    end;
 
    --------------------------------------------------------------------------
@@ -200,26 +201,26 @@ begin
    --------------------------------------------------------------------------
    Print_Header ("6. Truncate (Width=20)");
    declare
-      Long_Input  : constant String_Type := S ("This sentence is far too wide for a narrow terminal.");
-      Short_Input : constant String_Type := S ("Short text");
+      Long_Input  : constant String := ("This sentence is far too wide for a narrow terminal.");
+      Short_Input : constant String := ("Short text");
 
-      Truncated_Default : constant String_Type := Reflow.Truncate (Long_Input, Width => 20);
-      Truncated_Custom  : constant String_Type := Reflow.Truncate (Long_Input, Width => 20, Ellipsis => S ("..."));
+      Truncated_Default : constant String := Reflow.Truncate (Long_Input, Width => 20);
+      Truncated_Custom  : constant String := Reflow.Truncate (Long_Input, Width => 20, Ellipsis => ("..."));
       --  Short text already fits; Truncate must return it unchanged.
-      Truncated_Fits    : constant String_Type := Reflow.Truncate (Short_Input, Width => 20);
+      Truncated_Fits    : constant String := Reflow.Truncate (Short_Input, Width => 20);
    begin
-      Ada.Text_IO.Put_Line ("Input : " & To_Latin_1 (Long_Input));
+      Ada.Text_IO.Put_Line ("Input : " & (Long_Input));
       Ada.Text_IO.New_Line;
-      Ada.Text_IO.Put_Line ("Truncate (Default_Ellipsis U+2026): " & To_UTF_8 (Truncated_Default));
-      Ada.Text_IO.Put_Line ("Truncate (custom ""..."")         : " & To_Latin_1 (Truncated_Custom));
+      Ada.Text_IO.Put_Line ("Truncate (Default_Ellipsis U+2026): " & (Truncated_Default));
+      Ada.Text_IO.Put_Line ("Truncate (custom ""..."")         : " & (Truncated_Custom));
       Ada.Text_IO.New_Line;
-      Ada.Text_IO.Put_Line ("Short input (fits, no truncation): " & To_Latin_1 (Truncated_Fits));
+      Ada.Text_IO.Put_Line ("Short input (fits, no truncation): " & (Truncated_Fits));
    end;
 
    --------------------------------------------------------------------------
    --  Section 7 — ANSI preservation across a wrap point
    --
-   --  We build a String_Type that contains an SGR "red foreground" sequence
+   --  We build a String that contains an SGR "red foreground" sequence
    --  (ESC[31m) around a word, with enough surrounding text to force Wrap to
    --  break inside the styled span.  With Preserve_Ansi=True (default) the
    --  active style is reset at the line break and replayed on the next line.
@@ -236,24 +237,24 @@ begin
       ESC : constant Character := Character'Val (16#1B#);
 
       --  SGR sequences built from byte arrays so no literal ESC in source.
-      Red_On : constant String_Type := To_String_Type ([ESC, '[', '3', '1', 'm']);
-      Reset  : constant String_Type := To_String_Type ([ESC, '[', '0', 'm']);
+      Red_On : constant String := ([ESC, '[', '3', '1', 'm']);
+      Reset  : constant String := ([ESC, '[', '0', 'm']);
 
       --  Styled sentence: "Hello " + ESC[31m + "red styled word and more" + ESC[0m
       --  Total visible chars well over 30 so at least one break is forced.
-      Input : constant String_Type :=
-        S ("Hello world this is ") & Red_On & S ("red styled word and more text here") & Reset;
+      Input : constant String :=
+        ("Hello world this is ") & Red_On & ("red styled word and more text here") & Reset;
 
       Opts : constant Reflow.Wrap_Options := (Width => 30, Preserve_Ansi => True, others => <>);
 
-      Output : constant String_Type := Reflow.Wrap (Input, Opts);
+      Output : constant String := Reflow.Wrap (Input, Opts);
    begin
       Ada.Text_IO.Put_Line ("Input (raw bytes — pipe to a terminal to see colour):");
       --  Use Ada.Text_IO.Put_Line; a real terminal will render the SGR codes.
-      Ada.Text_IO.Put_Line (To_Latin_1 (Input));
+      Ada.Text_IO.Put_Line ((Input));
       Ada.Text_IO.New_Line;
       Ada.Text_IO.Put_Line ("Output (active style reset+replayed at each break):");
-      Ada.Text_IO.Put_Line (To_Latin_1 (Output));
+      Ada.Text_IO.Put_Line ((Output));
    end;
 
 end Paragraph_Demo;

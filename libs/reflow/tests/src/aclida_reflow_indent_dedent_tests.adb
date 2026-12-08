@@ -10,14 +10,13 @@
 --    @relation(FUNC-REFLOW-028) @relation(FUNC-REFLOW-029)
 
 with AUnit.Test_Cases;
-with String_Types;               use String_Types;
+
 with Aclida.Reflow;
 with Aclida_Reflow_Test_Support; use Aclida_Reflow_Test_Support;
 
 package body Aclida_Reflow_Indent_Dedent_Tests is
 
    --  Disambiguate "&" from Ada.Strings.Unbounded."&" which is also visible.
-   function "&" (L, R : String_Types.String_Type) return String_Types.String_Type renames String_Types."&";
 
    package Reflow renames Aclida.Reflow;
 
@@ -67,6 +66,9 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
 
    --  @relation(FUNC-REFLOW-029)
    procedure Test_Dedent_Ansi_Pass_Through (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-REFLOW-025)
+   procedure Test_Indent_Non_ASCII_Octets_Pass_Through (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    ---------------------------------------------------------------------------
    --  Name and Registration
@@ -126,7 +128,25 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
         (T,
          (Test_Dedent_Ansi_Pass_Through'Access,
           AUnit.Format ("Dedent: ANSI bytes in line content pass through unchanged")));
+      --  U4 regression: the octets of U+00E9 and U+2192 are fed to umwi unchanged.
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Indent_Non_ASCII_Octets_Pass_Through'Access,
+          AUnit.Format ("Indent: U+00E9 and U+2192 octets pass through unchanged")));
    end Register_Tests;
+
+   --  @relation(FUNC-REFLOW-025)
+   procedure Test_Indent_Non_ASCII_Octets_Pass_Through (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_34_reflow_indent_dedent.1
+      pragma Unreferenced (T);
+      E_Acute : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];
+      Arrow   : constant String := [Character'Val (16#E2#), Character'Val (16#86#), Character'Val (16#92#)];
+   begin
+      Assert_Equal
+        (Reflow.Indent (E_Acute & LF & Arrow, "> "),
+         "> " & E_Acute & LF & "> " & Arrow,
+         "Indent: non-ASCII octets must pass through unchanged");
+   end Test_Indent_Non_ASCII_Octets_Pass_Through;
 
    ---------------------------------------------------------------------------
    --  Test Implementations
@@ -138,10 +158,10 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
       pragma Unreferenced (T);
       --  A line with content, followed by an empty line, followed by a line with content.
       --  The empty line must pass through without the prefix applied.
-      Input    : constant String_Type := Make_String ("Hello") & LF & Empty_String & LF & Make_String ("World");
-      Prefix   : constant String_Type := Make_String ("  ");
-      Result   : constant String_Type := Reflow.Indent (Input, Prefix);
-      Expected : constant String_Type := Make_String ("  Hello") & LF & Empty_String & LF & Make_String ("  World");
+      Input    : constant String := ("Hello") & LF & "" & LF & ("World");
+      Prefix   : constant String := ("  ");
+      Result   : constant String := Reflow.Indent (Input, Prefix);
+      Expected : constant String := ("  Hello") & LF & "" & LF & ("  World");
    begin
       Assert_Equal (Result, Expected, "Indent: empty lines must pass through without prefix");
    end Test_Indent_Empty_Lines_Pass_Through;
@@ -150,10 +170,10 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
    procedure Test_Indent_Prefix_Applied_To_Non_Empty_Lines (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_34_reflow_indent_dedent.1
       pragma Unreferenced (T);
-      Input    : constant String_Type := Make_String ("line1") & LF & Make_String ("line2");
-      Prefix   : constant String_Type := Make_String ("> ");
-      Result   : constant String_Type := Reflow.Indent (Input, Prefix);
-      Expected : constant String_Type := Make_String ("> line1") & LF & Make_String ("> line2");
+      Input    : constant String := ("line1") & LF & ("line2");
+      Prefix   : constant String := ("> ");
+      Result   : constant String := Reflow.Indent (Input, Prefix);
+      Expected : constant String := ("> line1") & LF & ("> line2");
    begin
       Assert_Equal (Result, Expected, "Indent: '> ' must be prepended to every non-empty line");
    end Test_Indent_Prefix_Applied_To_Non_Empty_Lines;
@@ -163,12 +183,12 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
       --@covers llr_34_reflow_indent_dedent.1
       pragma Unreferenced (T);
       --  Indent(Indent(T, P), P) must equal Indent(T, P & P)
-      Input    : constant String_Type := Make_String ("line");
-      Prefix   : constant String_Type := Make_String ("  ");
-      Double_P : constant String_Type := Prefix & Prefix;
-      Once     : constant String_Type := Reflow.Indent (Input, Prefix);
-      Twice    : constant String_Type := Reflow.Indent (Once, Prefix);
-      Direct   : constant String_Type := Reflow.Indent (Input, Double_P);
+      Input    : constant String := ("line");
+      Prefix   : constant String := ("  ");
+      Double_P : constant String := Prefix & Prefix;
+      Once     : constant String := Reflow.Indent (Input, Prefix);
+      Twice    : constant String := Reflow.Indent (Once, Prefix);
+      Direct   : constant String := Reflow.Indent (Input, Double_P);
    begin
       Assert_Equal (Twice, Direct, "Indent(Indent(T,P),P) must equal Indent(T, P&P)");
    end Test_Indent_Composition_Idempotent;
@@ -177,8 +197,8 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
    procedure Test_Indent_Empty_Prefix_Returns_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_34_reflow_indent_dedent.1
       pragma Unreferenced (T);
-      Input  : constant String_Type := Make_String ("Hello") & LF & Make_String ("World");
-      Result : constant String_Type := Reflow.Indent (Input, Empty_String);
+      Input  : constant String := ("Hello") & LF & ("World");
+      Result : constant String := Reflow.Indent (Input, "");
    begin
       Assert_Equal (Result, Input, "Indent with empty prefix must return input unchanged");
    end Test_Indent_Empty_Prefix_Returns_Input;
@@ -188,9 +208,9 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
       --@covers llr_34_reflow_indent_dedent.2
       pragma Unreferenced (T);
       --  Both lines share two leading spaces.
-      Input    : constant String_Type := Make_String ("  line1") & LF & Make_String ("  line2");
-      Result   : constant String_Type := Reflow.Dedent (Input);
-      Expected : constant String_Type := Make_String ("line1") & LF & Make_String ("line2");
+      Input    : constant String := ("  line1") & LF & ("  line2");
+      Result   : constant String := Reflow.Dedent (Input);
+      Expected : constant String := ("line1") & LF & ("line2");
    begin
       Assert_Equal (Result, Expected, "Dedent: common two-space prefix must be stripped from all lines");
    end Test_Dedent_Common_Prefix_Stripped;
@@ -201,9 +221,9 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
       pragma Unreferenced (T);
       --  Non-empty lines share "  " prefix; the blank line in between is ignored
       --  for prefix computation and passes through unchanged.
-      Input    : constant String_Type := Make_String ("  line1") & LF & Empty_String & LF & Make_String ("  line2");
-      Result   : constant String_Type := Reflow.Dedent (Input);
-      Expected : constant String_Type := Make_String ("line1") & LF & Empty_String & LF & Make_String ("line2");
+      Input    : constant String := ("  line1") & LF & "" & LF & ("  line2");
+      Result   : constant String := Reflow.Dedent (Input);
+      Expected : constant String := ("line1") & LF & "" & LF & ("line2");
    begin
       Assert_Equal
         (Result, Expected, "Dedent: blank lines must be ignored for prefix computation and pass through unchanged");
@@ -214,8 +234,8 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
       --@covers llr_34_reflow_indent_dedent.3
       pragma Unreferenced (T);
       --  Lines have no shared whitespace prefix.
-      Input  : constant String_Type := Make_String ("line1") & LF & Make_String ("  line2");
-      Result : constant String_Type := Reflow.Dedent (Input);
+      Input  : constant String := ("line1") & LF & ("  line2");
+      Result : constant String := Reflow.Dedent (Input);
    begin
       Assert_Equal (Result, Input, "Dedent: when no common prefix exists, input must be returned unchanged");
    end Test_Dedent_No_Common_Prefix_Returns_Unchanged;
@@ -224,9 +244,9 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
    procedure Test_Dedent_Idempotent (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_34_reflow_indent_dedent.3
       pragma Unreferenced (T);
-      Input : constant String_Type := Make_String ("  line1") & LF & Make_String ("  line2");
-      Once  : constant String_Type := Reflow.Dedent (Input);
-      Twice : constant String_Type := Reflow.Dedent (Once);
+      Input : constant String := ("  line1") & LF & ("  line2");
+      Once  : constant String := Reflow.Dedent (Input);
+      Twice : constant String := Reflow.Dedent (Once);
    begin
       Assert_Equal (Twice, Once, "Dedent(Dedent(T)) must equal Dedent(T)");
    end Test_Dedent_Idempotent;
@@ -236,11 +256,11 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
       --@covers llr_34_reflow_indent_dedent.4
       pragma Unreferenced (T);
       --  Line content contains ESC [ 3 1 m ... ESC [ 0 m — pass through as-is.
-      Sgr_Red  : constant String_Type := ESC & Make_String ("[31m") & Make_String ("red") & RESET_SEQ;
-      Input    : constant String_Type := Sgr_Red;
-      Prefix   : constant String_Type := Make_String ("  ");
-      Result   : constant String_Type := Reflow.Indent (Input, Prefix);
-      Expected : constant String_Type := Prefix & Sgr_Red;
+      Sgr_Red  : constant String := ESC & ("[31m") & ("red") & RESET_SEQ;
+      Input    : constant String := Sgr_Red;
+      Prefix   : constant String := ("  ");
+      Result   : constant String := Reflow.Indent (Input, Prefix);
+      Expected : constant String := Prefix & Sgr_Red;
    begin
       Assert_Equal (Result, Expected, "Indent: ANSI bytes must pass through unchanged in line content");
    end Test_Indent_Ansi_Pass_Through;
@@ -250,10 +270,10 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
       --@covers llr_34_reflow_indent_dedent.4
       pragma Unreferenced (T);
       --  Lines with leading spaces AND ANSI content: Dedent strips only spaces.
-      Sgr_Red  : constant String_Type := ESC & Make_String ("[31m") & Make_String ("text") & RESET_SEQ;
-      Input    : constant String_Type := Make_String ("  ") & Sgr_Red & LF & Make_String ("  ") & Sgr_Red;
-      Result   : constant String_Type := Reflow.Dedent (Input);
-      Expected : constant String_Type := Sgr_Red & LF & Sgr_Red;
+      Sgr_Red  : constant String := ESC & ("[31m") & ("text") & RESET_SEQ;
+      Input    : constant String := ("  ") & Sgr_Red & LF & ("  ") & Sgr_Red;
+      Result   : constant String := Reflow.Dedent (Input);
+      Expected : constant String := Sgr_Red & LF & Sgr_Red;
    begin
       Assert_Equal (Result, Expected, "Dedent: ANSI bytes must pass through unchanged after prefix stripping");
    end Test_Dedent_Ansi_Pass_Through;

@@ -11,15 +11,15 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+with Aclida_Reflow_Test_Support; use Aclida_Reflow_Test_Support;
+
 with Aclida.Reflow;
 
 package body Aclida_Reflow_Options_Tests is
 
    use type Aclida.Reflow.Long_Word_Mode;
 
-   --  Disambiguate "=" for String_Type from Ada.Strings.Unbounded."=".
-   function "=" (L, R : String_Types.String_Type) return Boolean renames String_Types."=";
+   --  Disambiguate "=" for String from Ada.Strings.Unbounded."=".
 
    package Reflow renames Aclida.Reflow;
 
@@ -111,13 +111,13 @@ package body Aclida_Reflow_Options_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Default_Initial_Indent_Is_Empty'Access,
-          AUnit.Format ("Default_Wrap_Options.Initial_Indent = empty String_Type")));
+          AUnit.Format ("Default_Wrap_Options.Initial_Indent = empty String")));
 
       --  FUNC-REFLOW-007
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Default_Subsequent_Indent_Is_Empty'Access,
-          AUnit.Format ("Default_Wrap_Options.Subsequent_Indent = empty String_Type")));
+          AUnit.Format ("Default_Wrap_Options.Subsequent_Indent = empty String")));
 
       --  FUNC-REFLOW-008
       AUnit.Test_Cases.Add_Routine
@@ -168,8 +168,8 @@ package body Aclida_Reflow_Options_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Reflow.Default_Wrap_Options.Initial_Indent = Empty_String,
-         "Default_Wrap_Options.Initial_Indent must be empty String_Type");
+        (Indent_Octets (Reflow.Default_Wrap_Options.Initial_Indent) = "",
+         "Default_Wrap_Options.Initial_Indent must be empty String");
    end Test_Default_Initial_Indent_Is_Empty;
 
    --  @relation(FUNC-REFLOW-007)
@@ -178,8 +178,8 @@ package body Aclida_Reflow_Options_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Reflow.Default_Wrap_Options.Subsequent_Indent = Empty_String,
-         "Default_Wrap_Options.Subsequent_Indent must be empty String_Type");
+        (Indent_Octets (Reflow.Default_Wrap_Options.Subsequent_Indent) = "",
+         "Default_Wrap_Options.Subsequent_Indent must be empty String");
    end Test_Default_Subsequent_Indent_Is_Empty;
 
    --  @relation(FUNC-REFLOW-008)

@@ -11,14 +11,13 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions;           use AUnit.Assertions;
-with String_Types;               use String_Types;
+
 with Aclida.Reflow;
 with Aclida_Reflow_Test_Support; use Aclida_Reflow_Test_Support;
 
 package body Aclida_Reflow_Truncate_Tests is
 
    --  Disambiguate "&" from Ada.Strings.Unbounded."&" which is also visible.
-   function "&" (L, R : String_Types.String_Type) return String_Types.String_Type renames String_Types."&";
 
    package Reflow renames Aclida.Reflow;
 
@@ -28,11 +27,10 @@ package body Aclida_Reflow_Truncate_Tests is
 
    --  U+1F30D EARTH GLOBE EUROPE-AFRICA (single grapheme cluster, width 2).
    --  UTF-8 bytes: 0xF0 0x9F 0x8C 0x8D.
-   function Earth_Globe return String_Type is
+   function Earth_Globe return String is
    begin
       return
-        To_String_Type
-          ([Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#8C#), Character'Val (16#8D#)]);
+         ([Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#8C#), Character'Val (16#8D#)]);
    end Earth_Globe;
 
    ---------------------------------------------------------------------------
@@ -84,6 +82,9 @@ package body Aclida_Reflow_Truncate_Tests is
 
    --  @relation(FUNC-REFLOW-031)
    procedure Test_Truncate_Styled_Emoji_Roundtrip (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-REFLOW-030)
+   procedure Test_Truncate_Non_ASCII_Counts_One_Column (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    ---------------------------------------------------------------------------
    --  Name and Registration
@@ -152,7 +153,31 @@ package body Aclida_Reflow_Truncate_Tests is
         (T,
          (Test_Truncate_Styled_Emoji_Roundtrip'Access,
           AUnit.Format ("Truncate: styled emoji + ellipsis preserves ANSI and cluster atomicity")));
+      --  U4 regression: the octets of U+00E9 and U+2192 are fed to umwi unchanged.
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Truncate_Non_ASCII_Counts_One_Column'Access,
+          AUnit.Format ("Truncate: U+00E9 and U+2192 count one column each")));
    end Register_Tests;
+
+   --  @relation(FUNC-REFLOW-030)
+   procedure Test_Truncate_Non_ASCII_Counts_One_Column (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_35_reflow_truncate.1
+      pragma Unreferenced (T);
+      --  U+00E9 is C3 A9 and U+2192 is E2 86 92: one column each.  Five U+00E9
+      --  cut to Width=3 keep two and the one-column default ellipsis.
+      E_Acute : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];
+      Arrow   : constant String := [Character'Val (16#E2#), Character'Val (16#86#), Character'Val (16#92#)];
+   begin
+      Assert_Equal
+        (Reflow.Truncate (E_Acute & E_Acute & E_Acute & E_Acute & E_Acute, 3),
+         E_Acute & E_Acute & Reflow.Default_Ellipsis,
+         "Truncate: U+00E9 must count one column");
+      Assert_Equal
+        (Reflow.Truncate ("a" & Arrow & "b" & Arrow & "c", 4),
+         "a" & Arrow & "b" & Reflow.Default_Ellipsis,
+         "Truncate: U+2192 must count one column");
+   end Test_Truncate_Non_ASCII_Counts_One_Column;
 
    ---------------------------------------------------------------------------
    --  Test Implementations
@@ -162,8 +187,8 @@ package body Aclida_Reflow_Truncate_Tests is
    procedure Test_Truncate_Text_Fits_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_35_reflow_truncate.1
       pragma Unreferenced (T);
-      Input  : constant String_Type := Make_String ("Hello");
-      Result : constant String_Type := Reflow.Truncate (Input, 80);
+      Input  : constant String := ("Hello");
+      Result : constant String := Reflow.Truncate (Input, 80);
    begin
       Assert_Equal (Result, Input, "Truncate: text with visible width < Width must be returned unchanged");
    end Test_Truncate_Text_Fits_Unchanged;
@@ -173,8 +198,8 @@ package body Aclida_Reflow_Truncate_Tests is
       --@covers llr_35_reflow_truncate.1
       pragma Unreferenced (T);
       --  "Hello" is 5 visible columns; Width => 5 => returned unchanged.
-      Input  : constant String_Type := Make_String ("Hello");
-      Result : constant String_Type := Reflow.Truncate (Input, 5);
+      Input  : constant String := ("Hello");
+      Result : constant String := Reflow.Truncate (Input, 5);
    begin
       Assert_Equal (Result, Input, "Truncate: text with visible width = Width must be returned unchanged");
    end Test_Truncate_Exact_Width_Unchanged;
@@ -185,9 +210,9 @@ package body Aclida_Reflow_Truncate_Tests is
       pragma Unreferenced (T);
       --  "Hello" (5 cols) truncated to Width => 4: keep "Hel" + U+2026 (1 col) = 4.
       --  U+2026 encoded as UTF-8: 0xE2 0x80 0xA6.
-      Input    : constant String_Type := Make_String ("Hello");
-      Result   : constant String_Type := Reflow.Truncate (Input, 4);
-      Expected : constant String_Type := Make_String ("Hel") & Reflow.Default_Ellipsis;
+      Input    : constant String := ("Hello");
+      Result   : constant String := Reflow.Truncate (Input, 4);
+      Expected : constant String := ("Hel") & Reflow.Default_Ellipsis;
    begin
       Assert_Equal (Result, Expected, "Truncate: truncated text must end with default ellipsis U+2026");
    end Test_Truncate_Default_Ellipsis;
@@ -197,10 +222,10 @@ package body Aclida_Reflow_Truncate_Tests is
       --@covers llr_35_reflow_truncate.4
       pragma Unreferenced (T);
       --  "Hello" (5 cols) truncated to Width => 4 with "..." (3 cols) => "H..."
-      Input    : constant String_Type := Make_String ("Hello");
-      Ellipsis : constant String_Type := Make_String ("...");
-      Result   : constant String_Type := Reflow.Truncate (Input, 4, Ellipsis);
-      Expected : constant String_Type := Make_String ("H") & Ellipsis;
+      Input    : constant String := ("Hello");
+      Ellipsis : constant String := ("...");
+      Result   : constant String := Reflow.Truncate (Input, 4, Ellipsis);
+      Expected : constant String := ("H") & Ellipsis;
    begin
       Assert_Equal (Result, Expected, "Truncate: truncated text must end with the custom ellipsis");
    end Test_Truncate_Custom_Ellipsis;
@@ -211,10 +236,10 @@ package body Aclida_Reflow_Truncate_Tests is
       pragma Unreferenced (T);
       --  Width => 2, Ellipsis = "..." (3 cols) — ellipsis does not fit.
       --  Per spec: return longest visible-width prefix of ellipsis that fits = ".."
-      Input    : constant String_Type := Make_String ("Hello");
-      Ellipsis : constant String_Type := Make_String ("...");
-      Result   : constant String_Type := Reflow.Truncate (Input, 2, Ellipsis);
-      Expected : constant String_Type := Make_String ("..");
+      Input    : constant String := ("Hello");
+      Ellipsis : constant String := ("...");
+      Result   : constant String := Reflow.Truncate (Input, 2, Ellipsis);
+      Expected : constant String := ("..");
    begin
       Assert_Equal
         (Result, Expected, "Truncate: when ellipsis exceeds Width, return longest fitting prefix of ellipsis");
@@ -224,17 +249,17 @@ package body Aclida_Reflow_Truncate_Tests is
    procedure Test_Truncate_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_35_reflow_truncate.5
       pragma Unreferenced (T);
-      Result : constant String_Type := Reflow.Truncate (Empty_String, 80);
+      Result : constant String := Reflow.Truncate ("", 80);
    begin
-      Assert_Equal (Result, Empty_String, "Truncate: empty input must return empty output regardless of Width");
+      Assert_Equal (Result, "", "Truncate: empty input must return empty output regardless of Width");
    end Test_Truncate_Empty_Input;
 
    --  @relation(FUNC-REFLOW-030)
    procedure Test_Truncate_Width_One_Does_Not_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_35_reflow_truncate.1
       pragma Unreferenced (T);
-      Input  : constant String_Type := Make_String ("Hi");
-      Result : constant String_Type := Reflow.Truncate (Input, 1);
+      Input  : constant String := ("Hi");
+      Result : constant String := Reflow.Truncate (Input, 1);
    begin
       Assert (True, "Truncate with Width=1 must not raise");
       pragma Unreferenced (Result);
@@ -248,11 +273,11 @@ package body Aclida_Reflow_Truncate_Tests is
       --  with default ellipsis produces "\x1b[31mABCD…\x1b[0m".
       --  ESC [ 3 1 m = SGR red; the cut falls inside the styled region.
       --  After the ellipsis the active-style stack is non-empty → emit ESC[0m.
-      Sgr_Red  : constant String_Type := ESC & Make_String ("[31m");
-      Input    : constant String_Type := Sgr_Red & Make_String ("ABCDEFGHIJ") & RESET_SEQ;
+      Sgr_Red  : constant String := ESC & ("[31m");
+      Input    : constant String := Sgr_Red & ("ABCDEFGHIJ") & RESET_SEQ;
       --  "ABCD" (4 cols) + ellipsis (1 col) = 5 cols.
-      Expected : constant String_Type := Sgr_Red & Make_String ("ABCD") & Reflow.Default_Ellipsis & RESET_SEQ;
-      Result   : constant String_Type := Reflow.Truncate (Input, 5);
+      Expected : constant String := Sgr_Red & ("ABCD") & Reflow.Default_Ellipsis & RESET_SEQ;
+      Result   : constant String := Reflow.Truncate (Input, 5);
    begin
       Assert_Equal (Result, Expected, "Truncate: cut inside active style must append ellipsis then ESC[0m");
    end Test_Truncate_Cut_Inside_Styled_Text;
@@ -266,9 +291,9 @@ package body Aclida_Reflow_Truncate_Tests is
       --  Content budget = Width - Ellipsis_Width = 3.
       --  Cluster walk: a(1), b(2), 🌍(2+2=4 > 3, stop).  Keep "ab".
       --  The emoji is dropped entirely — never partially kept.
-      Input    : constant String_Type := Make_String ("ab") & Earth_Globe & Make_String ("c");
-      Result   : constant String_Type := Reflow.Truncate (Input, 4);
-      Expected : constant String_Type := Make_String ("ab") & Reflow.Default_Ellipsis;
+      Input    : constant String := ("ab") & Earth_Globe & ("c");
+      Result   : constant String := Reflow.Truncate (Input, 4);
+      Expected : constant String := ("ab") & Reflow.Default_Ellipsis;
    begin
       Assert_Equal
         (Result, Expected, "Truncate: an emoji at the cut point must be dropped entirely, not partially kept");
@@ -282,9 +307,9 @@ package body Aclida_Reflow_Truncate_Tests is
       --  "ab🌍cd" = width 1+1+2+1+1 = 6; Width=5, default ellipsis (1 col).
       --  Content budget = 4.  Cluster walk: a(1), b(2), 🌍(4), c(4+1=5 > 4, stop).
       --  Keep "ab🌍" (6 UTF-8 bytes); the emoji fits exactly and is kept whole.
-      Input    : constant String_Type := Make_String ("ab") & Earth_Globe & Make_String ("cd");
-      Result   : constant String_Type := Reflow.Truncate (Input, 5);
-      Expected : constant String_Type := Make_String ("ab") & Earth_Globe & Reflow.Default_Ellipsis;
+      Input    : constant String := ("ab") & Earth_Globe & ("cd");
+      Result   : constant String := Reflow.Truncate (Input, 5);
+      Expected : constant String := ("ab") & Earth_Globe & Reflow.Default_Ellipsis;
    begin
       Assert_Equal (Result, Expected, "Truncate: an emoji fitting exactly the remaining budget must be kept whole");
    end Test_Truncate_Emoji_Kept_Whole_When_Fits;
@@ -299,11 +324,11 @@ package body Aclida_Reflow_Truncate_Tests is
       --  Active style stack at the cut point = [red], so the implementation
       --  must emit Red + "ab🌍" + ellipsis + ESC[0m to preserve style on the
       --  ellipsis and restore the default state after it.
-      Sgr_Red  : constant String_Type := ESC & Make_String ("[31m");
-      Input    : constant String_Type := Sgr_Red & Make_String ("ab") & Earth_Globe & Make_String ("cd") & RESET_SEQ;
-      Expected : constant String_Type :=
-        Sgr_Red & Make_String ("ab") & Earth_Globe & Reflow.Default_Ellipsis & RESET_SEQ;
-      Result   : constant String_Type := Reflow.Truncate (Input, 5);
+      Sgr_Red  : constant String := ESC & ("[31m");
+      Input    : constant String := Sgr_Red & ("ab") & Earth_Globe & ("cd") & RESET_SEQ;
+      Expected : constant String :=
+        Sgr_Red & ("ab") & Earth_Globe & Reflow.Default_Ellipsis & RESET_SEQ;
+      Result   : constant String := Reflow.Truncate (Input, 5);
    begin
       Assert_Equal
         (Result,

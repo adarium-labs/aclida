@@ -23,15 +23,20 @@ package body Aclida_Reflow_Test_Support is
 
    ---------------------------------------------------------------------------
 
-   function Make_String (Raw : String) return String_Type is
+   function To_Indent (Text : String) return String_Types.String_Type is
    begin
-      return To_String_Type (Raw);
-   end Make_String;
+      return String_Types.To_String_Type (Text);
+   end To_Indent;
+
+   function Indent_Octets (Value : String_Types.String_Type) return String is
+   begin
+      return String_Types.To_UTF_8 (Value);
+   end Indent_Octets;
 
    ---------------------------------------------------------------------------
 
-   function Hex_Dump (Value : String_Type) return String is
-      Raw    : constant String := To_Latin_1 (Value);
+   function Hex_Dump (Value : String) return String is
+      Raw    : constant String := Value;
       Result : String (1 .. Raw'Length * 3);
       Pos    : Positive := 1;
    begin
@@ -54,7 +59,7 @@ package body Aclida_Reflow_Test_Support is
 
    ---------------------------------------------------------------------------
 
-   procedure Assert_Equal (Actual : String_Type; Expected : String_Type; Message : String) is
+   procedure Assert_Equal (Actual : String; Expected : String; Message : String) is
       use AUnit.Assertions;
    begin
       Assert
