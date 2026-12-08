@@ -39,7 +39,6 @@
 with Ada.Text_IO;
 
 with Aclida.Reflow;
-with String_Types;
 
 procedure Paragraph_Demo is
 
@@ -78,7 +77,7 @@ begin
    Print_Header ("1. Wrap basic (Width=40)");
    declare
       Input  : constant String := ("The quick brown fox jumps over the lazy dog and keeps on running.");
-      Output : constant String := Reflow.Wrap (Input, (Width => 40, others => <>));
+      Output : constant String := Reflow.Wrap (Input, Reflow.Make_Wrap_Options (Width => 40));
    begin
       Ada.Text_IO.Put_Line ("Input : " & (Input));
       Ada.Text_IO.New_Line;
@@ -97,10 +96,9 @@ begin
         ("Ada is a structured, statically typed, imperative, and object-oriented "
            & "high-level programming language, extended from Pascal and other languages.");
       Opts   : constant Reflow.Wrap_Options :=
-        (Width            => 50,
-         Initial_Indent    => String_Types.To_String_Type ("* "),
-         Subsequent_Indent => String_Types.To_String_Type ("  "),
-         others            => <>);
+        Reflow.Make_Wrap_Options (Width            => 50,
+         Initial_Indent    => "* ",
+         Subsequent_Indent => "  ");
       Output : constant String := Reflow.Wrap (Input, Opts);
    begin
       Ada.Text_IO.Put_Line ("Input : " & (Input));
@@ -123,7 +121,8 @@ begin
    declare
       --  "Pneumonoultramicroscopicsilicovolcanoconiosis" is 45 chars > Width=20.
       Input  : constant String := ("Word: Pneumonoultramicroscopicsilicovolcanoconiosis is long.");
-      Opts   : constant Reflow.Wrap_Options := (Width => 20, Long_Word_Policy => Reflow.Overflow, others => <>);
+      Opts   : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 20,
+          Long_Word_Policy => Reflow.Overflow);
       Output : constant String := Reflow.Wrap (Input, Opts);
    begin
       Ada.Text_IO.Put_Line ("Input : " & (Input));
@@ -155,7 +154,7 @@ begin
            & ASCII.LF
            & "Third paragraph comes after two blank lines "
            & "so the double gap must be preserved in the output.");
-      Output : constant String := Reflow.Fill (Input, (Width => 50, others => <>));
+      Output : constant String := Reflow.Fill (Input, Reflow.Make_Wrap_Options (Width => 50));
    begin
       Ada.Text_IO.Put_Line ("Input (shown with visible LF markers):");
       Ada.Text_IO.Put_Line (With_LF_Markers ((Input)));
@@ -245,7 +244,7 @@ begin
       Input : constant String :=
         ("Hello world this is ") & Red_On & ("red styled word and more text here") & Reset;
 
-      Opts : constant Reflow.Wrap_Options := (Width => 30, Preserve_Ansi => True, others => <>);
+      Opts : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 30, Preserve_Ansi => True);
 
       Output : constant String := Reflow.Wrap (Input, Opts);
    begin

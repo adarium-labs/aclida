@@ -162,7 +162,7 @@ package body Aclida_Reflow_Tabs_Tests is
       --  Input: TAB only (col 0, Tab_Width=8 default) => 8 spaces.
       --  Width=80 so wrapping never triggers.
       Input    : constant String := TAB;
-      Opts     : constant Reflow.Wrap_Options := (Width => 80, others => <>);
+      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 80);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Expected : constant String := ("        ");  --  8 spaces
    begin
@@ -176,7 +176,7 @@ package body Aclida_Reflow_Tabs_Tests is
       --  "ABC" (3 chars = col 3) then TAB with Tab_Width=8.
       --  Next tab stop = 8 => 8 - (3 mod 8) = 5 spaces.
       Input    : constant String := ("ABC") & TAB;
-      Opts     : constant Reflow.Wrap_Options := (Width => 80, others => <>);
+      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 80);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       --  Expected: "ABC" + 5 spaces = "ABC     "
       Expected : constant String := ("ABC     ");  --  3 + 5 spaces
@@ -190,7 +190,7 @@ package body Aclida_Reflow_Tabs_Tests is
       pragma Unreferenced (T);
       --  TAB at col 0 with Tab_Width=4 => 4 spaces.
       Input    : constant String := TAB;
-      Opts     : constant Reflow.Wrap_Options := (Width => 80, Tab_Width => 4, others => <>);
+      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 80, Tab_Width => 4);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Expected : constant String := ("    ");  --  4 spaces
    begin
@@ -204,7 +204,7 @@ package body Aclida_Reflow_Tabs_Tests is
       --  "ABC" (col 3) + TAB with Tab_Width=4.
       --  Next stop at 4 => 4 - (3 mod 4) = 1 space.
       Input    : constant String := ("ABC") & TAB;
-      Opts     : constant Reflow.Wrap_Options := (Width => 80, Tab_Width => 4, others => <>);
+      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 80, Tab_Width => 4);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Expected : constant String := ("ABC ");  --  3 chars + 1 space
    begin
@@ -217,7 +217,7 @@ package body Aclida_Reflow_Tabs_Tests is
       pragma Unreferenced (T);
       --  Any input with a TAB must produce output with zero TAB bytes.
       Input  : constant String := ("A") & TAB & ("B");
-      Opts   : constant Reflow.Wrap_Options := (Width => 80, others => <>);
+      Opts   : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 80);
       Result : constant String := Reflow.Wrap (Input, Opts);
       Raw    : constant String := (Result);
    begin
@@ -230,7 +230,7 @@ package body Aclida_Reflow_Tabs_Tests is
       pragma Unreferenced (T);
       --  Input with three TABs must produce output with zero TABs.
       Input  : constant String := TAB & ("A") & TAB & ("B") & TAB;
-      Opts   : constant Reflow.Wrap_Options := (Width => 80, others => <>);
+      Opts   : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 80);
       Result : constant String := Reflow.Wrap (Input, Opts);
       Raw    : constant String := (Result);
    begin
@@ -245,7 +245,7 @@ package body Aclida_Reflow_Tabs_Tests is
       --  TAB at col 0 should produce 8 spaces — same as explicit Tab_Width=8.
       Input      : constant String := TAB;
       Result_Def : constant String := Reflow.Wrap (Input, Reflow.Default_Wrap_Options);
-      Opts_8     : constant Reflow.Wrap_Options := (Width => 80, Tab_Width => 8, others => <>);
+      Opts_8     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 80, Tab_Width => 8);
       Result_8   : constant String := Reflow.Wrap (Input, Opts_8);
       Raw_Def    : constant String := (Result_Def);
    begin
@@ -262,7 +262,7 @@ package body Aclida_Reflow_Tabs_Tests is
       pragma Unreferenced (T);
       --  Tab_Width=1 is the minimum Positive; TAB at col 0 => 1 space.
       Input    : constant String := TAB;
-      Opts     : constant Reflow.Wrap_Options := (Width => 80, Tab_Width => 1, others => <>);
+      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 80, Tab_Width => 1);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Expected : constant String := (" ");  --  1 space
    begin
@@ -276,7 +276,7 @@ package body Aclida_Reflow_Tabs_Tests is
       --  Tab_Width=100 is a valid Positive value; must not raise.
       --  TAB at col 0 => 100 spaces.
       Input  : constant String := TAB;
-      Opts   : constant Reflow.Wrap_Options := (Width => 200, Tab_Width => 100, others => <>);
+      Opts   : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 200, Tab_Width => 100);
       Result : constant String := Reflow.Wrap (Input, Opts);
       Raw    : constant String := (Result);
    begin

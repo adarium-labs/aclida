@@ -8,14 +8,12 @@ website = "https://github.com/adarium/aclida"
 tags = ["cli", "command-line", "spark", "framework"]
 
 [[depends-on]]
-anystrings = "~0.1.0"
 gnatprove = "=16.1.0"
 umwi = "~0.1.0"
 aclida_style = "*"
 
 [[pins]]
 
-anystrings = { path = "../../../anystring" }  # Wrap_Options indent fields only (U4, Q-U4-1)
 aclida_style = { path = "../style" }
 umwi = { path = "../../../umwi" }
 functional = { path = "../../../functional" }  # clone of abitofhelp/functional at 9795914

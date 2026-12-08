@@ -73,6 +73,9 @@ package body Aclida_Reflow_Options_Tests is
    --  @relation(FUNC-REFLOW-005)
    procedure Test_Default_Wrap_Options_Constant_Matches_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(FUNC-REFLOW-005)
+   procedure Test_Make_Wrap_Options_Defaults_Match_Constant (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    ---------------------------------------------------------------------------
    --  Name and Registration
    ---------------------------------------------------------------------------
@@ -103,7 +106,7 @@ package body Aclida_Reflow_Options_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Default_Wrap_Options_Constant_Matches_Default'Access,
-          AUnit.Format ("Default_Wrap_Options equals aggregate (others => <>)")));
+          AUnit.Format ("Default_Wrap_Options equals aggregate Reflow.Default_Wrap_Options")));
 
       --  FUNC-REFLOW-006
       AUnit.Test_Cases.Add_Routine
@@ -132,7 +135,29 @@ package body Aclida_Reflow_Options_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Default_Ambiguous_Wide_Is_False'Access, AUnit.Format ("Default_Wrap_Options.Ambiguous_Wide = False")));
+      --  U4 (B1): Make_Wrap_Options with no arguments behaves as Default_Wrap_Options.
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Make_Wrap_Options_Defaults_Match_Constant'Access,
+          AUnit.Format ("Make_Wrap_Options defaults wrap exactly as Default_Wrap_Options")));
    end Register_Tests;
+
+   --  @relation(FUNC-REFLOW-005)
+   procedure Test_Make_Wrap_Options_Defaults_Match_Constant (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_31_reflow_options.3
+      pragma Unreferenced (T);
+      --  Longer than the default Width of 80, so the default wrap really breaks lines.
+      Input : constant String :=
+        "The quick brown fox jumps over the lazy dog and keeps on running through the forest "
+        & "until the evening falls over the quiet hills.";
+   begin
+      Assert_Equal
+        (Reflow.Wrap (Input, Reflow.Make_Wrap_Options), Reflow.Wrap (Input, Reflow.Default_Wrap_Options),
+         "Make_Wrap_Options with no argument must equal Default_Wrap_Options");
+      Assert
+        (Reflow.Wrap (Input, Reflow.Make_Wrap_Options) /= Input,
+         "the default Width must wrap this input");
+   end Test_Make_Wrap_Options_Defaults_Match_Constant;
 
    ---------------------------------------------------------------------------
    --  Test Implementations
@@ -159,7 +184,7 @@ package body Aclida_Reflow_Options_Tests is
       --@covers llr_31_reflow_options.2
       pragma Unreferenced (T);
    begin
-      Assert (Reflow.Default_Wrap_Options.Width = 80, "Default_Wrap_Options.Width must be 80");
+      Assert (Reflow.Width (Reflow.Default_Wrap_Options) = 80, "Default_Wrap_Options.Width must be 80");
    end Test_Default_Width_Is_80;
 
    --  @relation(FUNC-REFLOW-006)
@@ -168,7 +193,7 @@ package body Aclida_Reflow_Options_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Indent_Octets (Reflow.Default_Wrap_Options.Initial_Indent) = "",
+        (Reflow.Initial_Indent (Reflow.Default_Wrap_Options) = "",
          "Default_Wrap_Options.Initial_Indent must be empty String");
    end Test_Default_Initial_Indent_Is_Empty;
 
@@ -178,7 +203,7 @@ package body Aclida_Reflow_Options_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Indent_Octets (Reflow.Default_Wrap_Options.Subsequent_Indent) = "",
+        (Reflow.Subsequent_Indent (Reflow.Default_Wrap_Options) = "",
          "Default_Wrap_Options.Subsequent_Indent must be empty String");
    end Test_Default_Subsequent_Indent_Is_Empty;
 
@@ -187,7 +212,7 @@ package body Aclida_Reflow_Options_Tests is
       --@covers llr_31_reflow_options.4
       pragma Unreferenced (T);
    begin
-      Assert (Reflow.Default_Wrap_Options.Tab_Width = 8, "Default_Wrap_Options.Tab_Width must be 8");
+      Assert (Reflow.Tab_Width (Reflow.Default_Wrap_Options) = 8, "Default_Wrap_Options.Tab_Width must be 8");
    end Test_Default_Tab_Width_Is_8;
 
    --  @relation(FUNC-REFLOW-009)
@@ -195,7 +220,8 @@ package body Aclida_Reflow_Options_Tests is
       --@covers llr_31_reflow_options.5
       pragma Unreferenced (T);
    begin
-      Assert (Reflow.Default_Wrap_Options.Break_On_Hyphens, "Default_Wrap_Options.Break_On_Hyphens must be True");
+      Assert (Reflow.Break_On_Hyphens (Reflow.Default_Wrap_Options),
+          "Default_Wrap_Options.Break_On_Hyphens must be True");
    end Test_Default_Break_On_Hyphens_Is_True;
 
    --  @relation(FUNC-REFLOW-009)
@@ -203,7 +229,7 @@ package body Aclida_Reflow_Options_Tests is
       --@covers llr_31_reflow_options.5
       pragma Unreferenced (T);
    begin
-      Assert (Reflow.Default_Wrap_Options.Preserve_Ansi, "Default_Wrap_Options.Preserve_Ansi must be True");
+      Assert (Reflow.Preserve_Ansi (Reflow.Default_Wrap_Options), "Default_Wrap_Options.Preserve_Ansi must be True");
    end Test_Default_Preserve_Ansi_Is_True;
 
    --  @relation(FUNC-REFLOW-009)
@@ -211,7 +237,8 @@ package body Aclida_Reflow_Options_Tests is
       --@covers llr_31_reflow_options.5
       pragma Unreferenced (T);
    begin
-      Assert (not Reflow.Default_Wrap_Options.Ambiguous_Wide, "Default_Wrap_Options.Ambiguous_Wide must be False");
+      Assert (not Reflow.Ambiguous_Wide (Reflow.Default_Wrap_Options),
+          "Default_Wrap_Options.Ambiguous_Wide must be False");
    end Test_Default_Ambiguous_Wide_Is_False;
 
    --  @relation(FUNC-REFLOW-005)
@@ -220,7 +247,7 @@ package body Aclida_Reflow_Options_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Reflow.Default_Wrap_Options.Long_Word_Policy = Reflow.Overflow,
+        (Reflow.Long_Word_Policy (Reflow.Default_Wrap_Options) = Reflow.Overflow,
          "Default_Wrap_Options.Long_Word_Policy must be Overflow");
    end Test_Default_Long_Word_Policy_Is_Overflow;
 
@@ -229,21 +256,22 @@ package body Aclida_Reflow_Options_Tests is
       --@covers llr_31_reflow_options.1
       pragma Unreferenced (T);
       --  Construct an options record with explicit defaults; compare field-by-field.
-      Opts : constant Reflow.Wrap_Options := (others => <>);
+      Opts : constant Reflow.Wrap_Options := Reflow.Default_Wrap_Options;
    begin
       Assert
-        (Reflow.Default_Wrap_Options.Width = Opts.Width, "Default_Wrap_Options.Width must match aggregate default");
+        (Reflow.Width (Reflow.Default_Wrap_Options) = Reflow.Width (Opts),
+            "Default_Wrap_Options.Width must match aggregate default");
       Assert
-        (Reflow.Default_Wrap_Options.Tab_Width = Opts.Tab_Width,
+        (Reflow.Tab_Width (Reflow.Default_Wrap_Options) = Reflow.Tab_Width (Opts),
          "Default_Wrap_Options.Tab_Width must match aggregate default");
       Assert
-        (Reflow.Default_Wrap_Options.Preserve_Ansi = Opts.Preserve_Ansi,
+        (Reflow.Preserve_Ansi (Reflow.Default_Wrap_Options) = Reflow.Preserve_Ansi (Opts),
          "Default_Wrap_Options.Preserve_Ansi must match aggregate default");
       Assert
-        (Reflow.Default_Wrap_Options.Ambiguous_Wide = Opts.Ambiguous_Wide,
+        (Reflow.Ambiguous_Wide (Reflow.Default_Wrap_Options) = Reflow.Ambiguous_Wide (Opts),
          "Default_Wrap_Options.Ambiguous_Wide must match aggregate default");
       Assert
-        (Reflow.Default_Wrap_Options.Long_Word_Policy = Opts.Long_Word_Policy,
+        (Reflow.Long_Word_Policy (Reflow.Default_Wrap_Options) = Reflow.Long_Word_Policy (Opts),
          "Default_Wrap_Options.Long_Word_Policy must match aggregate default");
    end Test_Default_Wrap_Options_Constant_Matches_Default;
 

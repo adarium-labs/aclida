@@ -63,7 +63,7 @@
 --                with SPARK; body promotion deferred per tech-spec §5.
 
 with Aclida.UTF_8;
-with String_Types;
+private with Aclida.UTF_8_Storage;
 
 package Aclida.Reflow is
 
@@ -100,10 +100,7 @@ package Aclida.Reflow is
    --  Field order is fixed by FUNC-REFLOW-006 and Phase 1 lock-in; do not
    --  reorder without a breaking-change ADR.
    --
-   --  Initial_Indent and Subsequent_Indent keep the String_Types.String_Type
-   --  shape until question Q-U4-1 is decided; every other text parameter and
-   --  result of this package is UTF_8_String.
-   --
+   --  Initial_Indent and Subsequent_Indent are UTF_8_String (set via Make_Wrap_Options).\n   --
    --  Width             Terminal column budget per line (>= 1 enforced by Positive).
    --  Initial_Indent    String prepended to the first output line of Wrap, and to
    --                    the first output line of the first paragraph of Fill.
@@ -133,31 +130,46 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-009)
    --  @relation(FUNC-REFLOW-041)
    --  @relation(FUNC-REFLOW-051)
-   type Wrap_Options is record
-      Width             : Positive := 80;
-      Initial_Indent    : String_Types.String_Type := String_Types.Empty_String;  --  U4: shape pending question Q-U4-1
-      Subsequent_Indent : String_Types.String_Type := String_Types.Empty_String;  --  U4: shape pending question Q-U4-1
-      Tab_Width         : Positive := 8;
-      Break_On_Hyphens  : Boolean := True;
-      Preserve_Ansi     : Boolean := True;
-      Ambiguous_Wide    : Boolean := False;
-      Long_Word_Policy  : Long_Word_Mode := Overflow;
-   end record;
+   --  Wrap_Options is private: its indents are UTF-8 text held in the private
+   --  Stored_String, so every value is built by Make_Wrap_Options, whose
+   --  Initial_Indent and Subsequent_Indent are UTF_8_String (ADR-0045).
+   --  The components are read through the accessors below.
+   type Wrap_Options is private;
 
-   ---------------------------------------------------------------------------
-   --  Default_Wrap_Options Constant (FUNC-REFLOW-005..009, FUNC-REFLOW-041, FUNC-REFLOW-051)
-   ---------------------------------------------------------------------------
+   --  Baseline options (see Make_Wrap_Options for each default).
+   Default_Wrap_Options : constant Wrap_Options;
 
-   --  Baseline options: Width=80, indents=empty, Tab_Width=8,
-   --  Break_On_Hyphens=True (v1 no-op), Preserve_Ansi=True,
-   --  Ambiguous_Wide=False (Narrow), Long_Word_Policy=Overflow.
-   --  Mirrors Default_Style precedent in aclida_style.
+   --  Builds a Wrap_Options value. Every parameter has the default of the
+   --  matching component: Width 80, indents empty, Tab_Width 8,
+   --  Break_On_Hyphens True, Preserve_Ansi True, Ambiguous_Wide False,
+   --  Long_Word_Policy Overflow.  Width is Positive (>= 1 by type).
+   --  Initial_Indent and Subsequent_Indent are UTF-8 (UTF_8_String predicate).
    --  @relation(FUNC-REFLOW-005)
    --  @relation(FUNC-REFLOW-006)
    --  @relation(FUNC-REFLOW-007)
    --  @relation(FUNC-REFLOW-008)
    --  @relation(FUNC-REFLOW-009)
-   Default_Wrap_Options : constant Wrap_Options := (others => <>);
+   --  @relation(FUNC-REFLOW-041)
+   --  @relation(FUNC-REFLOW-051)
+   function Make_Wrap_Options
+     (Width             : Positive := 80;
+      Initial_Indent    : Aclida.UTF_8.UTF_8_String := "";
+      Subsequent_Indent : Aclida.UTF_8.UTF_8_String := "";
+      Tab_Width         : Positive := 8;
+      Break_On_Hyphens  : Boolean := True;
+      Preserve_Ansi     : Boolean := True;
+      Ambiguous_Wide    : Boolean := False;
+      Long_Word_Policy  : Long_Word_Mode := Overflow) return Wrap_Options;
+
+   --  Read accessors: one per component, named after it.
+   function Width (Options : Wrap_Options) return Positive;
+   function Initial_Indent (Options : Wrap_Options) return Aclida.UTF_8.UTF_8_String;
+   function Subsequent_Indent (Options : Wrap_Options) return Aclida.UTF_8.UTF_8_String;
+   function Tab_Width (Options : Wrap_Options) return Positive;
+   function Break_On_Hyphens (Options : Wrap_Options) return Boolean;
+   function Preserve_Ansi (Options : Wrap_Options) return Boolean;
+   function Ambiguous_Wide (Options : Wrap_Options) return Boolean;
+   function Long_Word_Policy (Options : Wrap_Options) return Long_Word_Mode;
 
    ---------------------------------------------------------------------------
    --  Wrap — Single-Paragraph Word Wrap (FUNC-REFLOW-010..017)
@@ -195,9 +207,9 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-015)
    --  @relation(FUNC-REFLOW-016)
    --  @relation(FUNC-REFLOW-017)
-   function Wrap (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Default_Wrap_Options)
+   function Wrap (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options)
                   return Aclida.UTF_8.UTF_8_String
-   with Pre => Options.Width >= 1;
+   with Pre => Width (Options) >= 1;
 
    ---------------------------------------------------------------------------
    --  Fill — Multi-Paragraph Wrap (FUNC-REFLOW-020..024)
@@ -231,9 +243,9 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-022)
    --  @relation(FUNC-REFLOW-023)
    --  @relation(FUNC-REFLOW-024)
-   function Fill (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Default_Wrap_Options)
+   function Fill (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options)
                   return Aclida.UTF_8.UTF_8_String
-   with Pre => Options.Width >= 1;
+   with Pre => Width (Options) >= 1;
 
    ---------------------------------------------------------------------------
    --  Indent — Prepend Prefix to Every Non-Empty Line (FUNC-REFLOW-025)
@@ -334,5 +346,21 @@ package Aclida.Reflow is
       Width    : Positive;
       Ellipsis : Aclida.UTF_8.UTF_8_String := Default_Ellipsis) return Aclida.UTF_8.UTF_8_String
    with Pre => Width >= 1;
+
+private
+
+   --  Full view of Wrap_Options: the indents are octets held in Stored_String.
+   type Wrap_Options is record
+      Width             : Positive := 80;
+      Initial_Indent    : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored ("");
+      Subsequent_Indent : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored ("");
+      Tab_Width         : Positive := 8;
+      Break_On_Hyphens  : Boolean := True;
+      Preserve_Ansi     : Boolean := True;
+      Ambiguous_Wide    : Boolean := False;
+      Long_Word_Policy  : Long_Word_Mode := Overflow;
+   end record;
+
+   Default_Wrap_Options : constant Wrap_Options := (others => <>);
 
 end Aclida.Reflow;

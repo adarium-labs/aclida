@@ -104,7 +104,7 @@ package body Aclida_Reflow_Ansi_Tests is
    begin
       for Candidate in 1 .. 256 loop
          declare
-            Raw    : constant String := (Reflow.Wrap (Input, (Width => Candidate, others => <>)));
+            Raw    : constant String := (Reflow.Wrap (Input, Reflow.Make_Wrap_Options (Width => Candidate)));
             Has_Lf : Boolean := False;
          begin
             for Ch of Raw loop
@@ -281,7 +281,7 @@ package body Aclida_Reflow_Ansi_Tests is
       --  the SGR bytes do not count towards visible width.
       Input    : constant String :=
         "&" ("&" (Sgr_Red, ("ABCDE")), RESET_SEQ);
-      Result   : constant String := Reflow.Wrap (Input, (Width => 5, others => <>));
+      Result   : constant String := Reflow.Wrap (Input, Reflow.Make_Wrap_Options (Width => 5));
       Raw      : constant String := (Result);
       Lf_Count : Natural := 0;
    begin
@@ -301,7 +301,7 @@ package body Aclida_Reflow_Ansi_Tests is
       --  ESC[0m must be injected at the break point.
       Input  : constant String :=
         "&" ("&" (Sgr_Red, ("Hello World")), RESET_SEQ);
-      Opts   : constant Reflow.Wrap_Options := (Width => 7, Preserve_Ansi => True, others => <>);
+      Opts   : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 7, Preserve_Ansi => True);
       Result : constant String := Reflow.Wrap (Input, Opts);
       Raw    : constant String := (Result);
    begin
@@ -335,7 +335,7 @@ package body Aclida_Reflow_Ansi_Tests is
       --  Count occurrences of ESC[0m -- should be exactly 1 (from the original input).
       Input       : constant String :=
         "&" ("&" (Sgr_Red, ("Hello World")), RESET_SEQ);
-      Opts        : constant Reflow.Wrap_Options := (Width => 7, Preserve_Ansi => False, others => <>);
+      Opts        : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 7, Preserve_Ansi => False);
       Result      : constant String := Reflow.Wrap (Input, Opts);
       Raw         : constant String := (Result);
       Reset_Raw   : constant String := (RESET_SEQ);
@@ -361,7 +361,7 @@ package body Aclida_Reflow_Ansi_Tests is
       --  ESC[0m must appear at end of line 1 before the LF.
       Input     : constant String :=
         "&" ("&" (Sgr_Red, ("AB CD")), RESET_SEQ);
-      Opts      : constant Reflow.Wrap_Options := (Width => 3, Preserve_Ansi => True, others => <>);
+      Opts      : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 3, Preserve_Ansi => True);
       Result    : constant String := Reflow.Wrap (Input, Opts);
       Raw       : constant String := (Result);
       Reset_Raw : constant String := (RESET_SEQ);
@@ -387,7 +387,7 @@ package body Aclida_Reflow_Ansi_Tests is
       --  On the second line, after the (empty) Subsequent_Indent, ESC[31m must be re-emitted.
       Input              : constant String :=
         "&" ("&" (Sgr_Red, ("AB CD")), RESET_SEQ);
-      Opts               : constant Reflow.Wrap_Options := (Width => 3, Preserve_Ansi => True, others => <>);
+      Opts               : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 3, Preserve_Ansi => True);
       Result             : constant String := Reflow.Wrap (Input, Opts);
       Raw                : constant String := (Result);
       Red_Raw            : constant String := (Sgr_Red);
@@ -419,7 +419,7 @@ package body Aclida_Reflow_Ansi_Tests is
       Bare_Esc : constant String := "&" (ESC, ([1 => Character'Val (16#60#)]));
       Input    : constant String :=
         "&" ("&" (("Hello"), Bare_Esc), ("World"));
-      Opts     : constant Reflow.Wrap_Options := (Width => 80, Preserve_Ansi => True, others => <>);
+      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 80, Preserve_Ansi => True);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       pragma Unreferenced (Result);
    begin
@@ -434,7 +434,7 @@ package body Aclida_Reflow_Ansi_Tests is
       --  After the line break both ESC[31m and ESC[1m must be replayed.
       Input      : constant String :=
         "&" ("&" ("&" (Sgr_Red, Sgr_Bold), ("AB CD")), RESET_SEQ);
-      Opts       : constant Reflow.Wrap_Options := (Width => 3, Preserve_Ansi => True, others => <>);
+      Opts       : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 3, Preserve_Ansi => True);
       Result     : constant String := Reflow.Wrap (Input, Opts);
       Raw        : constant String := (Result);
       Red_Raw    : constant String := (Sgr_Red);
@@ -473,7 +473,7 @@ package body Aclida_Reflow_Ansi_Tests is
       Input             : constant String :=
         "&"
           ("&" ("&" (Sgr_Red, ("A ")), Sgr_Combo_Reset), ("B C"));
-      Opts              : constant Reflow.Wrap_Options := (Width => 3, Preserve_Ansi => True, others => <>);
+      Opts              : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 3, Preserve_Ansi => True);
       Result            : constant String := Reflow.Wrap (Input, Opts);
       Raw               : constant String := (Result);
       Red_Raw           : constant String := (Sgr_Red);
@@ -518,7 +518,7 @@ package body Aclida_Reflow_Ansi_Tests is
              ("&" ("&" (("Hello "), Sgr_Red_Bold), ("World")),
               RESET_SEQ),
            (" of Reflow"));
-      Opts     : constant Reflow.Wrap_Options := (Width => 10, Preserve_Ansi => True, others => <>);
+      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 10, Preserve_Ansi => True);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Expected : constant String :=
         "&"
@@ -556,7 +556,7 @@ package body Aclida_Reflow_Ansi_Tests is
       --@covers llr_36_reflow_ansi.8
       pragma Unreferenced (T);
       Input      : constant String := ("see " & Osc_Open_St & "link" & Osc_Close_St & " now");
-      Raw        : constant String := (Reflow.Wrap (Input, (Width => 6, others => <>)));
+      Raw        : constant String := (Reflow.Wrap (Input, Reflow.Make_Wrap_Options (Width => 6)));
       Line_Start : Positive := Raw'First;
       Has_Lf     : Boolean := False;
    begin
@@ -594,7 +594,7 @@ package body Aclida_Reflow_Ansi_Tests is
       --  unterminated CSI: roll back the partial sequence, drop the ESC and
       --  rescan the following bytes as ordinary text.
       Input : constant String := ("ab" & Esc_Byte & "]8;;url");
-      Raw   : constant String := (Reflow.Wrap (Input, (Width => 80, others => <>)));
+      Raw   : constant String := (Reflow.Wrap (Input, Reflow.Make_Wrap_Options (Width => 80)));
    begin
       Assert
         (Raw = "ab]8;;url",

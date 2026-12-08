@@ -29,21 +29,7 @@
 --  Thread Safety: N/A — pure test support code
 --  SPARK Status: Not Applicable
 
-with String_Types;
-
 package Aclida_Reflow_Test_Support is
-
-   ---------------------------------------------------------------------------
-   --  Wrap_Options.Initial_Indent and Subsequent_Indent keep the
-   --  String_Types.String_Type shape until question Q-U4-1 is decided. These
-   --  two helpers are the only test code that names that type.
-   ---------------------------------------------------------------------------
-
-   --  The indent value for Text (UTF-8 octets).
-   function To_Indent (Text : String) return String_Types.String_Type;
-
-   --  The UTF-8 octets of an indent value.
-   function Indent_Octets (Value : String_Types.String_Type) return String;
 
    ---------------------------------------------------------------------------
    --  Assert that two String values are equal, producing a human-readable

@@ -184,7 +184,7 @@ package body Aclida_Reflow_Width_Tests is
       pragma Unreferenced (T);
       --  5 ASCII chars = 5 columns; Width=5 => fits on one line (no LF).
       Input    : constant String := ("Hello");
-      Opts     : constant Reflow.Wrap_Options := (Width => 5, others => <>);
+      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 5);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Raw      : constant String := (Result);
       Lf_Count : Natural := 0;
@@ -205,7 +205,7 @@ package body Aclida_Reflow_Width_Tests is
       --  U+00A1 (Ambiguous) + 4 ASCII = 5 cols when Ambiguous_Wide=False (narrow=1).
       --  Width=5 => fits on one line.
       Input    : constant String := Ambiguous_Char & ("ABCD");
-      Opts     : constant Reflow.Wrap_Options := (Width => 5, Ambiguous_Wide => False, others => <>);
+      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 5, Ambiguous_Wide => False);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Raw      : constant String := (Result);
       Lf_Count : Natural := 0;
@@ -225,7 +225,7 @@ package body Aclida_Reflow_Width_Tests is
       --  U+00A1 (Ambiguous) + 4 ASCII = 6 cols when Ambiguous_Wide=True (wide=2).
       --  Width=5 => does NOT fit; a line break must appear.
       Input    : constant String := Ambiguous_Char & ("ABCD");
-      Opts     : constant Reflow.Wrap_Options := (Width => 5, Ambiguous_Wide => True, others => <>);
+      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 5, Ambiguous_Wide => True);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Raw      : constant String := (Result);
       Lf_Count : Natural := 0;
@@ -244,8 +244,8 @@ package body Aclida_Reflow_Width_Tests is
       pragma Unreferenced (T);
       --  Same input; different Ambiguous_Wide flag must produce DIFFERENT output.
       Input         : constant String := Ambiguous_Char & ("ABCD");
-      Opts_Narrow   : constant Reflow.Wrap_Options := (Width => 5, Ambiguous_Wide => False, others => <>);
-      Opts_Wide     : constant Reflow.Wrap_Options := (Width => 5, Ambiguous_Wide => True, others => <>);
+      Opts_Narrow   : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 5, Ambiguous_Wide => False);
+      Opts_Wide     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 5, Ambiguous_Wide => True);
       Result_Narrow : constant String := Reflow.Wrap (Input, Opts_Narrow);
       Result_Wide   : constant String := Reflow.Wrap (Input, Opts_Wide);
    begin
@@ -262,7 +262,7 @@ package body Aclida_Reflow_Width_Tests is
       --  v1 CJK break rule: break between adjacent wide clusters when needed.
       --  Line 1: 2 CJK chars (4 cols), Line 2: 1 CJK char (2 cols).
       Input    : constant String := Cjk_Char & Cjk_Char_2 & Cjk_Char_3;
-      Opts     : constant Reflow.Wrap_Options := (Width => 4, others => <>);
+      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 4);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Raw      : constant String := (Result);
       Lf_Count : Natural := 0;
@@ -281,7 +281,7 @@ package body Aclida_Reflow_Width_Tests is
       pragma Unreferenced (T);
       --  Two CJK chars = 4 display cols, Width=4 => fits exactly on one line.
       Input    : constant String := Cjk_Char & Cjk_Char_2;
-      Opts     : constant Reflow.Wrap_Options := (Width => 4, others => <>);
+      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 4);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Raw      : constant String := (Result);
       Lf_Count : Natural := 0;
@@ -302,7 +302,7 @@ package body Aclida_Reflow_Width_Tests is
       --  "Hello" (5) fits line 1; "World" (5) goes to line 2.
       --  Break MUST occur at the whitespace, not mid-word.
       Input    : constant String := ("Hello World");
-      Opts     : constant Reflow.Wrap_Options := (Width => 7, others => <>);
+      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 7);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Expected : constant String := ("Hello") & LF & ("World");
    begin
@@ -316,7 +316,8 @@ package body Aclida_Reflow_Width_Tests is
       --  "Supercalifragilistic" (20 chars) at Width=10, Long_Word_Policy=Overflow.
       --  A single long word must overflow its line rather than split mid-word.
       Input    : constant String := ("Supercalifragilistic");
-      Opts     : constant Reflow.Wrap_Options := (Width => 10, Long_Word_Policy => Reflow.Overflow, others => <>);
+      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 10,
+          Long_Word_Policy => Reflow.Overflow);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Raw      : constant String := (Result);
       Lf_Count : Natural := 0;
@@ -336,7 +337,7 @@ package body Aclida_Reflow_Width_Tests is
       pragma Unreferenced (T);
       --  "Hello " + CJK_Char + " World" — Latin adjacent to CJK.
       Input  : constant String := ("Hello ") & Cjk_Char & (" World");
-      Opts   : constant Reflow.Wrap_Options := (Width => 8, others => <>);
+      Opts   : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 8);
       Result : constant String := Reflow.Wrap (Input, Opts);
       pragma Unreferenced (Result);
    begin
@@ -350,7 +351,7 @@ package body Aclida_Reflow_Width_Tests is
       pragma Unreferenced (T);
       --  Mixed input must produce non-empty output (no loss of all content).
       Input  : constant String := ("Hello ") & Cjk_Char & (" World");
-      Opts   : constant Reflow.Wrap_Options := (Width => 8, others => <>);
+      Opts   : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 8);
       Result : constant String := Reflow.Wrap (Input, Opts);
    begin
       Assert (Result /= "", "Width-054: mixed Latin+CJK input must produce non-empty output");
@@ -375,7 +376,7 @@ package body Aclida_Reflow_Width_Tests is
       --  Verifies that Visible_Width correctly sums wide-cluster widths via
       --  Umwi.Clusters across the entire greedy-fit accumulator.
       Input    : constant String := Cjk_Char & Cjk_Char_2 & Cjk_Char_3 & Cjk_Char & Cjk_Char_2;
-      Opts     : constant Reflow.Wrap_Options := (Width => 4, others => <>);
+      Opts     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 4);
       Result   : constant String := Reflow.Wrap (Input, Opts);
       Expected : constant String := Cjk_Char & Cjk_Char_2 & LF & Cjk_Char_3 & Cjk_Char & LF & Cjk_Char_2;
    begin

@@ -35,6 +35,40 @@ package body Aclida.Reflow is
 
    function Is_Empty (Item : String) return Boolean is (Item'Length = 0);
 
+   --  Builds the record of Make_Wrap_Options; the indents are stored as octets.
+   function Make_Wrap_Options
+     (Width             : Positive := 80;
+      Initial_Indent    : Aclida.UTF_8.UTF_8_String := "";
+      Subsequent_Indent : Aclida.UTF_8.UTF_8_String := "";
+      Tab_Width         : Positive := 8;
+      Break_On_Hyphens  : Boolean := True;
+      Preserve_Ansi     : Boolean := True;
+      Ambiguous_Wide    : Boolean := False;
+      Long_Word_Policy  : Long_Word_Mode := Overflow) return Wrap_Options
+   is
+   begin
+      return
+        (Width             => Width,
+         Initial_Indent    => To_Stored (Initial_Indent),
+         Subsequent_Indent => To_Stored (Subsequent_Indent),
+         Tab_Width         => Tab_Width,
+         Break_On_Hyphens  => Break_On_Hyphens,
+         Preserve_Ansi     => Preserve_Ansi,
+         Ambiguous_Wide    => Ambiguous_Wide,
+         Long_Word_Policy  => Long_Word_Policy);
+   end Make_Wrap_Options;
+
+   function Width (Options : Wrap_Options) return Positive is (Options.Width);
+   function Initial_Indent (Options : Wrap_Options) return Aclida.UTF_8.UTF_8_String is
+     (Value (Options.Initial_Indent));
+   function Subsequent_Indent (Options : Wrap_Options) return Aclida.UTF_8.UTF_8_String is
+     (Value (Options.Subsequent_Indent));
+   function Tab_Width (Options : Wrap_Options) return Positive is (Options.Tab_Width);
+   function Break_On_Hyphens (Options : Wrap_Options) return Boolean is (Options.Break_On_Hyphens);
+   function Preserve_Ansi (Options : Wrap_Options) return Boolean is (Options.Preserve_Ansi);
+   function Ambiguous_Wide (Options : Wrap_Options) return Boolean is (Options.Ambiguous_Wide);
+   function Long_Word_Policy (Options : Wrap_Options) return Long_Word_Mode is (Options.Long_Word_Policy);
+
    --  The octets of an accumulator (Aclida.UTF_8_Storage: UTF-8 text with a type invariant).
    function Octets (Item : Stored_String) return String is (Value (Item));
 
@@ -495,9 +529,8 @@ package body Aclida.Reflow is
    ---------------------------------------------------------------------------
 
    function Wrap_Core (Text : String; Options : Wrap_Options; Is_First_Paragraph : Boolean) return String is
-      --  U4: the indents stay String_Types values in Wrap_Options (Q-U4-1); converted once here.
-      Init_Indent : constant String := String_Types.To_UTF_8 (Options.Initial_Indent);
-      Subs_Indent : constant String := String_Types.To_UTF_8 (Options.Subsequent_Indent);
+      Init_Indent : constant String := Octets (Options.Initial_Indent);
+      Subs_Indent : constant String := Octets (Options.Subsequent_Indent);
       Raw     : constant String := (Text);
       Max_Exp : constant Natural := Raw'Length * (Options.Tab_Width + 1) + 2;
 
@@ -836,7 +869,7 @@ package body Aclida.Reflow is
    --  @relation(FUNC-REFLOW-017)
    ---------------------------------------------------------------------------
 
-   function Wrap (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Default_Wrap_Options)
+   function Wrap (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options)
                   return Aclida.UTF_8.UTF_8_String is
    begin
       if Is_Empty (Text) then
@@ -853,7 +886,7 @@ package body Aclida.Reflow is
    --  @relation(FUNC-REFLOW-024)
    ---------------------------------------------------------------------------
 
-   function Fill (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Default_Wrap_Options)
+   function Fill (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options)
                   return Aclida.UTF_8.UTF_8_String is
       Raw : constant String := (Text);
    begin

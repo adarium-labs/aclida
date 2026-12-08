@@ -23,18 +23,6 @@ package body Aclida_Reflow_Test_Support is
 
    ---------------------------------------------------------------------------
 
-   function To_Indent (Text : String) return String_Types.String_Type is
-   begin
-      return String_Types.To_String_Type (Text);
-   end To_Indent;
-
-   function Indent_Octets (Value : String_Types.String_Type) return String is
-   begin
-      return String_Types.To_UTF_8 (Value);
-   end Indent_Octets;
-
-   ---------------------------------------------------------------------------
-
    function Hex_Dump (Value : String) return String is
       Raw    : constant String := Value;
       Result : String (1 .. Raw'Length * 3);
