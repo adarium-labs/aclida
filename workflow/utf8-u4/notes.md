@@ -52,3 +52,11 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   test + demo en String_Type pour les 2 indents (attente Q-U4-1) ; pins functional/radix_literals ; pas d'étape test
   reflow dans gate_steps (tests passés via coverage, 91/0).
 - Revue r1 U4-L+R : Terra 5b612296, aveugle, diff b92a6a86..187f5bb9 (libs/layout, libs/reflow). Refus : 0.
+- Revue r1 U4-L+R (Terra 5b612296, archivé) : DO NOT SHIP, U4R-001 P1 — indents `Wrap_Options` en String_Type
+  (standard = octets sans validation, anystring standard_string_operations.adb:139-147) copiés dans Stored_String
+  (aclida-reflow.adb:559, 584-586, 799-801) sans précondition ; mal formé → échec de prédicat/invariant sous -gnata,
+  octets invalides en sortie sinon (reflow sans -gnata). CONFIRMED par le codeur ca99dc00. Refus U4-R = 1/2.
+- Pas d'arbitrage (O-U4-5, planification) : U4R-001 reste OUVERT ; il est résolu par la forme finale des indents
+  (réponse Q-U4-1, A ou B : texte typé UTF-8). Le Pre temporaire proposé par le relecteur serait un changement de
+  contrat public non décidé → non appliqué. U4-R bloqué sur Q-U4-1 ; après réponse : codeur ca99dc00 (dernier pas
+  Wrap_Options + U4R-001), puis revue r2 Terra neuve.

@@ -39,7 +39,7 @@ Base main 752ef03f. Exploration 2026-12-08 (2 agents lecture seule) ; avis aveug
 | Sous-lot | Contenu | Dépend de | Statut |
 |---|---|---|---|
 | U4-L | layout : retirer anystrings (`alire.toml`), doc `src/AGENTS.md:12` ; vérifier build layout | — | todo |
-| U4-R | reflow : API #1, #3, #6 ; corps sans `To_Latin_1` (UTF-8 direct vers umwi, défaut §2.7) ; tests (support, constructeurs) + régression « é » / « → » ; pins A-U1-1 levés ; paragraph_demo ; manifest | #6 | bloqué (#6) |
+| U4-R | reflow : API #1, #3, #6 ; corps sans `To_Latin_1` (UTF-8 direct vers umwi, défaut §2.7) ; tests (support, constructeurs) + régression « é » / « → » ; pins A-U1-1 levés ; paragraph_demo ; manifest | #6 | en cours : 612a1960..187f5bb9 ; r1 DO NOT SHIP (U4R-001, résolu par #6) ; bloqué Q-U4-1 |
 | U4-T | aclida_terminal : API #1, #4, #5, #8, #9 ; `Stored_String` en partie privée ; `Put_To_Sink` direct ; tests ; appelants cli/docgen selon #10 | #4 #5 #8 #9 #10 | bloqué |
 | U4-S | style : API #1, #7 ; `Visible_Width` sans `To_UTF_8` ; cache de détection ; tests ; appelants cli/exemples selon #10 | #7 #10, après U4-T | bloqué |
 | U4-Z | clôture : CHANGELOG, docs (AGENTS.md, guide), baselines (accord humain si diff), revue finale, gate tour `closing` + `ci-local-fast` VPS | tous | todo |
