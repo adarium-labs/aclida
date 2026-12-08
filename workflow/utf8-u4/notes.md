@@ -162,3 +162,9 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   baseline. Commits fe1ee7df, 370d2c14, 039b1e47, 43436407. Gate 43436407 : 9 .rc = 0 vérifiés, none grown ;
   style 187/0.
 - En vol : revue r2 Terra 8d85bd7a (aveugle, 0e4766fc..43436407).
+- Revue r2 U4-S (Terra 8d85bd7a, archivé) : DO NOT SHIP — U4S-101 P1 concaténations des API publiques UTF_8_String
+  sans contrat de capacité (style.adb:904/976/1227/1287 ; Text'Length proche de Natural'Last → Constraint_Error) ;
+  U4S-102 P2 --@covers llr_30_style_adaptive.4 erroné (env key) ; U4S-103 P2 --@covers llr_12_help.15 non démontré
+  (test --help C3 28). Refus Haiku 2/2 → escalade Sonnet neuf ; Haiku 102b718c archivé.
+- U4S-101 = choix de contrat public possiblement transverse → avis aveugle Astra high fd9fbc2a en vol ; Sonnet traite
+  d'abord U4S-102/103.
