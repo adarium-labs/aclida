@@ -71,3 +71,13 @@ Q-U4-3. (a) `Terminal.Repeat_Plain (C : Character_Type; N)` : `Character_Type` (
  (b) `Render_To_String_Type` rend désormais `UTF_8_String`. A (recommandée) : renommer `Render_To_Text`
    (~11 sites cli). B : garder le nom (trompeur après U7).
  Sans réponse : terminal bloqué.
+
+## Réponses humaines 2026-12-08 (relayées par le parent)
+B1 (Q-U4-1) = A : Terminal_Buffer et Wrap_Options privés. Terminal_Buffer : `Text (B) return UTF_8_String`,
+`Span_Count (B)`, `Span_At (B, I)` (Pre I <= Span_Count) + `Empty_Buffer`. Wrap_Options : `Make_Wrap_Options` avec
+tous les défauts actuels + `Default_Wrap_Options`.
+B2 (Q-U4-2) = A : `type Hyperlink_Result is private` ; `Is_Ok` ; `Get_Value return UTF_8_String` (Pre Is_Ok) ;
+`Get_Error return Hyperlink_Error_Record` (Pre not Is_Ok) ; instance du générique en partie privée.
+B3 (Q-U4-3) = A : `Repeat_Plain (C : UTF_8_String; N : Natural)` avec Pre « exactement un scalaire » ;
+`Render_To_String_Type` renommé `Render_To_Text`.
+Signatures exactes à donner au rapport final (diffs). O-U4-1..4 approuvées.
