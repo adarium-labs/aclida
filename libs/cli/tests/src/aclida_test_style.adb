@@ -17,7 +17,11 @@ is
    begin
       return
         String_Types.To_String_Type
-          (Aclida.Style.Render (Style_Value, Aclida_Test_Terminal.To_Text (Text), Capabilities));
+          (Aclida.Style.Render
+             (Style_Value,
+              Aclida_Test_Terminal.To_Text (Text),
+              Capabilities,
+              Aclida.Style.Resolve_Background_Mode (Style_Value, Capabilities)));
    end Render;
 
    function Strip_Ansi (Input_Text : String_Types.String_Type) return String_Types.String_Type is

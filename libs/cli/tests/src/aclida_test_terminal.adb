@@ -36,11 +36,9 @@ is
       return String_Types.To_String_Type (Aclida.Terminal.Text (Buffer));
    end Text;
 
-   --  Side-effect call as an extended-return object initialisation (SPARK
-   --  allows it there, not in a plain return expression).
    function Open (Kind : Sink_Kind; Color : Color_Mode := Auto) return Terminal is
    begin
-      return Handle : Terminal := Aclida.Terminal.Open (Kind, Color);
+      return Aclida.Terminal.Open (Kind, Color);
    end Open;
 
    function Captured (T : Terminal) return String_Types.String_Type is
