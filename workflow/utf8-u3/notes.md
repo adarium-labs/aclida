@@ -995,3 +995,10 @@
 - **LOT PRÊT À MERGER** : rapport workflow/utf8-u3/ready-to-merge.md (Sonnet 9f05d119, relu). Décision de merge = humain.
   Aucun agent en vol. Points humains : contrats publics §1 (1.1 Pre longueur env et 1.2 Read volatile sans réponse
   tracée), waiver:3.5 + signoffs.yaml:17-19 (§4 bis), HLR/LLR §4, annexes §6.
+
+## Session 12 — 2026-12-08 : réponses humaines
+- A29 (Pre longueur env + Read volatile validés tels quels), A30 (suppression waiver:3.5 acceptée ; retrait de l'entrée
+  orpheline signoffs.yaml:17-19 dans un commit dédié, décision humaine explicite relayée par le parent), A31 (merge +
+  push par le parent ; HLR/LLR §4 validées). Consignés dans questions.md et ready-to-merge.md (statut VALIDÉ).
+- Suite : commit signoffs dédié, puis validate-reqs, trace-check, pre-review local (MASKING) au premier plan ; HEAD final
+  au parent. Ni merge ni push par l'orchestrateur.

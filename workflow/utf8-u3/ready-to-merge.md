@@ -7,6 +7,10 @@ Les commits portent tous `Signed-off-by`. Rapport établi en lecture seule : `gi
 `libs/cli/src/aclida-cli-arguments.ads:1528-1539`). Numéros de ligne = HEAD. Les codes retour des gates
 viennent de `notes.md` et de l'orchestrateur, rien n'a été rejoué ici.
 
+**Statut 2026-12-08 : VALIDÉ par l'humain** — A29 (§1.1, §1.2 validés tels quels), A30 (suppression de
+waiver:3.5 acceptée, entrée orpheline de signoffs.yaml à retirer), A31 (merge + push ; HLR/LLR du §4 validées).
+Voir questions.md « Q-U3-A29/A30/A31 ».
+
 Légende : `A<n>` = décision humaine, `O-U3-<n>` = décision de l'orchestrateur, tous deux dans
 `workflow/utf8-u3/questions.md` ou `notes.md`. « À VÉRIFIER » = non établi par ce rapport.
 
@@ -382,6 +386,8 @@ supprimées, backlog renumérotée. **LLR `llr_8_parse` (13 nouvelles)** :
 ---
 
 ## 4 bis. Points à valider par l'humain
+
+**Validé** : A30 (2026-12-08) accepte la suppression ; A29 couvre §1.1/§1.2 ; A31 couvre §4.
 
 ### `waiver:3.5` supprimé en entier
 

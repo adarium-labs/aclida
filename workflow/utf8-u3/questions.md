@@ -1017,3 +1017,12 @@ Make_Occurrence (occurrence niée en Flag_Negatable existant) ; les 2 déclarati
 autre) ; texte et brut « false » pour `--no-x` ; llr_8_parse.66 réécrite (« la valeur booléenne de cette occurrence »,
 meta.decision A28) ; test Root.Run dans les deux polarités ; CHANGELOG « fix » (défaut préexistant 4f6f6f2c) ; diff exact au
 rapport final. O-U3-31 (Raws_Of) approuvé par l'humain. Sonnet neuf puis revue Terra aveugle.
+
+## Q-U3-A29/A30/A31 (2026-12-08, rapport « prêt à merger ») — points de validation humaine
+A29 (humain, 2026-12-08) : **valider tels quels** la Pre de longueur env (Derive_Env_Name, Resolve_Effective_Name,
+Decode_Multi_Value) et `Read` volatile (issus d'O-U3-2 ; ready-to-merge.md §1.1, §1.2).
+A30 (humain, 2026-12-08) : **accepter** la suppression complète de waiver:3.5 (8d5e0b5f) et retirer l'entrée
+orpheline requirements/signoffs.yaml:17-19 dans un commit dédié `docs(reqs): drop the orphan waiver 3.5 signoff`
+(rien d'autre dans signoffs.yaml).
+A31 (humain, 2026-12-08) : **merger + pousser** ; HLR/LLR de ready-to-merge.md §4 validées telles quelles. Merge
+fast-forward et push faits par le parent, pas par l'orchestrateur du lot.
