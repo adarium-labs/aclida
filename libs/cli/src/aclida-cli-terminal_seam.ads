@@ -17,10 +17,10 @@
 --  To_Text, which keeps the octets unchanged: no substitution and no copy
 --  through Aclida.CLI.Text_Seam.To_UTF_8_Text, so a large output stays cheap.
 --
---  To_Text has one precondition: the octets are well-formed UTF-8. Argv and
---  the other user input are normalized at ingress (sub-lot U0); the CLI's own
---  literals are well-formed by construction. The package goes away when U5
---  moves the CLI to UTF_8_String.
+--  To_Text is total (decision O-U4-6): well-formed octets are copied, and
+--  ill-formed octets (a custom message, a command description, a translation)
+--  are replaced by U+FFFD as Aclida.CLI.Text_Seam does. The package goes away
+--  when U5 moves the CLI to UTF_8_String.
 --
 --  The terminal type names are subtypes of the Aclida.Terminal types, so a
 --  Terminal or Terminal_Buffer of this package is the same type in the public
@@ -54,9 +54,9 @@ is
 
    Empty_Buffer : constant Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
 
-   --  The UTF-8 text of Item, octet for octet.
-   function To_Text (Item : String_Types.String_Type) return Aclida.UTF_8.UTF_8_String
-   with Pre => Aclida.UTF_8.Is_Well_Formed (String_Types.To_UTF_8 (Item));
+   --  The UTF-8 text of Item: well-formed octets unchanged, ill-formed ones
+   --  replaced by U+FFFD (total, O-U4-6).
+   function To_Text (Item : String_Types.String_Type) return Aclida.UTF_8.UTF_8_String;
 
    function Plain (Item : String_Types.String_Type) return Terminal_Buffer;
 
