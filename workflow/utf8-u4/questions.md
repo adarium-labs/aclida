@@ -110,3 +110,15 @@ totale (Result / flux). Avis aveugle Astra fd9fbc2a : A.
 B5 (Q-U4-5) = A : lot transverse APRÈS U4 (préconditions de longueur en octets par opération, alignement des LLR dont
 llr_27_style_hyperlink, propagation aux appelants, tests de seuil sans grosse allocation). Rien dans U4 ; le rapport
 final le signale comme obligation ouverte et décrit le lot. Le rebase à 1 (O-U4-10) reste dans U4.
+
+### O-U4-11 (2026-12-09, orchestrateur) — frontière SPARK des adaptateurs U4
+Gate de clôture 8210754a (preuve fraîche) : 8 erreurs SPARK cli (Style_Seam.Visible_Width appelée depuis
+aclida-cli-help-list_layout.adb:390 ; Terminal_Ptr sur Terminal_Seam.Terminal, root_command.adb:261) et MASKING 14
+emplacements `SPARK_Mode => Off` (spec + corps de Aclida.CLI.Style_Seam, Aclida.CLI.Terminal_Seam,
+Aclida.CLI.Terminal_Text_Test_Seam, Aclida_Test_Style, Aclida_Test_Terminal, Aclida.Style.Environment_Key,
+Aclida.Style.Environment_Key_Test_Seam). Classement aveugle Terra e897773b : régressions U4. Avis aveugle Astra high
+cf31f9ff : aucun Off imposé par une construction non SPARK (choix d'implémentation) ; options : spec cli en SPARK
+(12 Off), 7 unités en SPARK (0 visé), appels directs (14 Off) ; recommande 7 unités en SPARK.
+Décision (consensus) : passer les 7 unités en SPARK_Mode On (spec et corps), en commençant par les deux specs cli ;
+aucune API publique, baseline ni exemption. Toute unité non prouvable sans Off → arrêt et question humaine (aucun Off
+ne reste sans décision humaine).

@@ -232,3 +232,11 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   Référence U3 sur la tour : tout 0 sauf pre-review 2. Leçon : prove-diff local = comparaison de capture, n'a pas vu
   les findings cli.
 - En vol : classement aveugle Terra e897773b (régression/préexistant par étape). Puis sous-lot de corrections.
+- Classement Terra e897773b (archivé) : toutes les étapes rouges = régressions U4 (U3 : prove/flow/pot/ci-local-fast
+  verts ; pre-review U3 rouge sur 2 Off common seulement).
+- U4-Z2 (Haiku 5d15e146, archivé) : d97cee22 (tags TAG-GAP buffer tests), 5b9070cf (probe sur Aclida.Terminal),
+  771cacc9 (pot), 2a88db86 (gnatformat 42 fichiers). Gate local 2a88db86 vérifié : build-dev, test-cli, build-release,
+  e2e, coverage, reqs, pot = 0 ; pre-review 2 (MASKING seul ; FORMAT/TESTS/TRACE/COMMITS/TREE PASS). Anomalie .rc
+  manquants encore (build-release, coverage relancés).
+- O-U4-11 (questions.md ; avis Astra cf31f9ff archivé, consensus) : 7 adaptateurs en SPARK On. Suivant : U4-Z3 codeur
+  Haiku neuf, preuve cli fraîche sur la tour ; puis revue Terra aveugle U4-Z2+Z3 ; puis gate de clôture complet.
