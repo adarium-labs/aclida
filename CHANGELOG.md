@@ -8,6 +8,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- API: the terminal stack (`aclida_terminal`, `style`, `reflow`, `layout`) carries text as `Aclida.UTF_8.UTF_8_String`
+  and no longer depends on anystrings (ADR-0045). The `layout` crate drops its anystrings dependency.
+- API: `Aclida.Terminal.Terminal_Buffer` is private (ADR-0045 section 3): read its text with `Text`, its spans with
+  `Span_Count` and `Span_At`, and use `Empty_Buffer` for the empty buffer.
+- API: `Aclida.Terminal.Style_Span` offsets (`Start_Offset`, `Length`) count code points, 1-based (ADR-0019), in
+  every operation that builds a buffer (`Styled`, `Concat`, `Indent`).
+- API: `Aclida.Terminal.Repeat_Plain` takes `C : UTF_8_String` that holds exactly one code point
+  (`Repeat_Plain ("-", 3)`), instead of a `Character_Type`.
+- API: `Aclida.Terminal.Render_To_String_Type` is renamed `Render_To_Text` and returns `UTF_8_String`.
+- API: `Aclida.Style.Hyperlink_Result` is private: use `Is_Ok`, `Get_Value` (precondition `Is_Ok`) and `Get_Error`
+  (precondition `not Is_Ok`), not the former `Aclida.Results` instance over `String_Type`.
+- API: `Aclida.Reflow.Wrap_Options` is private: build it with `Make_Wrap_Options` (defaults as in
+  `Default_Wrap_Options`) and read it with the accessors `Width`, `Initial_Indent`, `Subsequent_Indent`, `Tab_Width`,
+  `Break_On_Hyphens`, `Preserve_Ansi`, `Ambiguous_Wide` and `Long_Word_Policy`.
+- API: `Aclida.Reflow.Default_Ellipsis` is the single character U+2026 (`…`), with no `...` fallback.
+- API: a text argument of the `UTF_8_String` API that has high bounds is rebased to a lower bound of 1 before it is
+  returned or concatenated (`Aclida.Style`, `Aclida.Terminal`, `Aclida.Reflow`): results always start at index 1.
 - API: the stored values of `Aclida.CLI.Command.Options.Extended_Option` (component `Values`) have the type
   `Stored_Value_Vector`, a bounded vector of `Option_Values.Stored_Value`, a type of the package
   `Aclida.CLI.Command.Options.Option_Values` nested in `Aclida.CLI.Command.Options`. A stored value keeps its text and
@@ -449,6 +466,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   public API is unchanged; each bound stays a precondition of its `Add_*` operation.
 
 ### Fixed
+- `Aclida.Reflow` no longer converts text to Latin-1 before it wraps, fills, indents or truncates it: non-Latin-1
+  code points keep their UTF-8 octets, and their width is measured on the UTF-8 text.
 - Flag given as `--no-x` (a defect already on `main`, 4f6f6f2c): `Context.Get_Local_Option` read `true`, as text and as raw
   octets, while `Args.Get_Flag` gave `False`. The context entry now keeps the polarity of the occurrence and reads
   `false`. `Context.Record_Occurrence` and `Command.Options.Make_Occurrence` take the new parameter `Is_Negated`.
