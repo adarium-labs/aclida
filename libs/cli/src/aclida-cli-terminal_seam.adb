@@ -9,7 +9,7 @@ with Aclida.CLI.Text_Seam;
 with Aclida.UTF_8.Substitution;
 
 package body Aclida.CLI.Terminal_Seam
-  with SPARK_Mode => Off
+  with SPARK_Mode => On
 is
 
    --  Total: Message_Text has no precondition on the length of Item (O-U4-7).
@@ -29,9 +29,11 @@ is
       return Aclida.Terminal.Styled (Style, To_Text (Item));
    end Styled;
 
+   --  Side-effect call as an extended-return object initialisation (SPARK
+   --  allows it there, not in a plain return expression).
    function Open (Kind : Sink_Kind; Color : Color_Mode := Auto) return Terminal is
    begin
-      return Aclida.Terminal.Open (Kind, Color);
+      return Handle : Terminal := Aclida.Terminal.Open (Kind, Color);
    end Open;
 
    function Render_To_String_Type

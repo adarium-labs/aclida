@@ -28,7 +28,8 @@
 --  Terminal or Terminal_Buffer of this package is the same type in the public
 --  interface of Aclida.Terminal.
 --
---  SPARK status: SPARK_Mode => Off, as the CLI bodies that call it.
+--  SPARK status: SPARK_Mode => On (decision O-U4-11). Open is the only
+--  side-effect entry: its callers hold the handle in an object declaration.
 
 with Aclida.Style;
 with Aclida.Terminal;
@@ -37,7 +38,7 @@ with String_Types;
 with Termicap.Capabilities;
 
 private package Aclida.CLI.Terminal_Seam
-  with SPARK_Mode => Off
+  with SPARK_Mode => On
 is
 
    subtype Terminal is Aclida.Terminal.Terminal;
