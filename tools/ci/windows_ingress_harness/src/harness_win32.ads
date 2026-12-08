@@ -25,6 +25,11 @@ is
    Handle_Flag_Inherit        : constant DWORD := 16#0000_0001#;
    Infinite_Wait              : constant DWORD := 16#FFFF_FFFF#;
    Error_Broken_Pipe          : constant DWORD := 109;
+   Generic_Read               : constant DWORD := 16#8000_0000#;  --  GENERIC_READ
+   File_Share_Read            : constant DWORD := 16#0000_0001#;  --  FILE_SHARE_READ
+   File_Share_Write           : constant DWORD := 16#0000_0002#;  --  FILE_SHARE_WRITE
+   Open_Existing              : constant DWORD := 3;              --  OPEN_EXISTING
+   File_Attribute_Normal      : constant DWORD := 16#0000_0080#;  --  FILE_ATTRIBUTE_NORMAL
 
    --  SECURITY_ATTRIBUTES: 24 bytes on x64.
    type Security_Attributes is record
@@ -83,6 +88,17 @@ is
 
    function Get_Std_Handle (Kind : DWORD) return Handle;
    pragma Import (Stdcall, Get_Std_Handle, "GetStdHandle");
+
+   --  Returns INVALID_HANDLE_VALUE on failure; the caller tests it.
+   function Create_File_W
+     (File_Name           : System.Address;
+      Desired_Access      : DWORD;
+      Share_Mode          : DWORD;
+      Security_Attributes : System.Address;
+      Creation_Disposition : DWORD;
+      Flags_And_Attributes : DWORD;
+      Template_File       : System.Address) return Handle;
+   pragma Import (Stdcall, Create_File_W, "CreateFileW");
 
    function Create_Pipe
      (Read_End   : System.Address;

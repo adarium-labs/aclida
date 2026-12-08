@@ -1,17 +1,25 @@
 with Harness_Utf16;
 with Harness_Win32;
 with System;
+with System.Storage_Elements;
 
 package body Harness_Launch is
 
+   use type System.Address;
    use type Interfaces.Integer_32;
    use type Interfaces.Unsigned_32;
+   use type Interfaces.Unsigned_64;
 
    Quote      : constant Wide_Character := '"';
    Nul        : constant Wide_Character := Wide_Character'Val (0);
    Chunk_Size : constant := 4_096;
 
    function To_Text (Text : String) return Wide_String renames Harness_Utf16.To_Text;
+
+   --  CreateFileW reports failure with INVALID_HANDLE_VALUE (all bits set), not NULL.
+   function Is_Open (Object : Harness_Win32.Handle) return Boolean is
+     (Object /= System.Null_Address
+      and then Interfaces.Unsigned_64 (System.Storage_Elements.To_Integer (Object)) /= 16#FFFF_FFFF_FFFF_FFFF#);
 
    function Module_Path return Wide_String is
       Buffer : Harness_Utf16.Unit_Buffer;
@@ -62,15 +70,22 @@ package body Harness_Launch is
       Line : Harness_Utf16.Unit_Array := Harness_Utf16.From_Wide (Command_Line);
 
       --  Each entry ends with Nul; From_Wide adds the last NUL, so the block ends with two.
+      --  Win32 requires the block sorted alphabetically by name, case-insensitively, in Unicode order,
+      --  without regard to locale (Changing Environment Variables). Sorted by upper-cased name:
+      --  ACLIDA_WIN_INGRESS_PROBE < PATH < SYSTEMROOT. Keep this order if a name changes.
       Environment_Text : constant Wide_String :=
-        To_Text ("SystemRoot=") & Read_Variable ("SystemRoot") & Nul
+        To_Text (Probe_Variable & "=") & Environment_Value & Nul
         & To_Text ("PATH=") & Read_Variable ("PATH") & Nul
-        & To_Text (Probe_Variable & "=") & Environment_Value & Nul;
+        & To_Text ("SystemRoot=") & Read_Variable ("SystemRoot") & Nul;
       Environment      : constant Harness_Utf16.Unit_Array :=
         Harness_Utf16.From_Wide (Environment_Text);
 
+      --  The NUL device as the child's standard input (inheritable, opened for reading).
+      Device_Name : constant Harness_Utf16.Unit_Array := Harness_Utf16.From_Wide (To_Text ("NUL"));
+
       Read_End    : aliased Harness_Win32.Handle := System.Null_Address;
       Write_End   : aliased Harness_Win32.Handle := System.Null_Address;
+      Input_End   : Harness_Win32.Handle := System.Null_Address;
       Attributes  : aliased Harness_Win32.Security_Attributes;
       Startup     : aliased Harness_Win32.Startup_Information;
       Process     : aliased Harness_Win32.Process_Information;
@@ -109,8 +124,26 @@ package body Harness_Launch is
          return False;
       end if;
 
+      --  STARTF_USESTDHANDLES makes every standard handle the child gets come from Startup, so standard
+      --  input must be a valid inheritable handle too: a NULL handle is not one. Attributes is inheritable.
+      Input_End := Harness_Win32.Create_File_W
+        (Device_Name'Address,
+         Harness_Win32.Generic_Read,
+         Harness_Win32.File_Share_Read or Harness_Win32.File_Share_Write,
+         Attributes'Address,
+         Harness_Win32.Open_Existing,
+         Harness_Win32.File_Attribute_Normal,
+         System.Null_Address);
+
+      if not Is_Open (Input_End) then
+         Close (Read_End);
+         Close (Write_End);
+         return False;
+      end if;
+
       Startup.Structure_Size := Harness_Win32.DWORD (Harness_Win32.Startup_Information'Size / 8);
       Startup.Flags := Harness_Win32.Startf_Use_Std_Handles;
+      Startup.Std_Input := Input_End;
       Startup.Std_Output := Write_End;
       Startup.Std_Error := Write_End;
 
@@ -126,12 +159,14 @@ package body Harness_Launch is
             Startup_Info       => Startup'Address,
             Process_Info       => Process'Address) = 0
       then
+         Close (Input_End);
          Close (Read_End);
          Close (Write_End);
          return False;
       end if;
 
-      --  Drop the parent's copy of the write end, so the read end sees end-of-file when the child exits.
+      --  Drop the parent's copies of the child's ends, so the read end sees end-of-file when the child exits.
+      Close (Input_End);
       Close (Write_End);
 
       Reading :
