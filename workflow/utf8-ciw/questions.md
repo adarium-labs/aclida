@@ -34,3 +34,7 @@ termicap, vert trompeur) et un job en déclenchement manuel seul (régressions n
 soumise telle quelle. Consensus avec l'orchestrateur sur A.
 
 **Sans réponse** : le lot continue sur A ; B s'ajoute ensuite sans rien défaire, C reste possible jusqu'au merge.
+
+A (W1, humain, 2026-12-08, relayé par le parent) : **option A**. Toolchain + harnais `CreateProcessW` autonome ;
+build `libs/common` / `libs/cli` et tests d'ingress affichés « en attente — U3w » ; corriger la ligne CI-W du plan de
+migration dans ce lot, avec la trace de W1.

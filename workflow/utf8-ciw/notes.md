@@ -38,3 +38,5 @@
 - O-CIW-2 : reconnaissance par push sur `ci/windows-*` (trigger push de branche) car `gh workflow run` est réservé à
   l'humain et un workflow absent de main n'est pas dispatchable. Accord du parent requis avant le push.
 - Prochaine action : T1 codeur Haiku neuf (windows.yml + harnais).
+- W1 = A (humain, 2026-12-08) : consignée dans questions.md. La correction de la ligne CI-W de
+  `workflow/utf8-string-type/migration-plan.md` (+ trace W1) entre dans T1.

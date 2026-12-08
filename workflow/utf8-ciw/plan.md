@@ -11,8 +11,7 @@ POSIX de termicap, et les tests d'ingress existants injectent des octets POSIX i
 (`aclida-os_ingress_tests.adb:403`) : résultat sans valeur ou rouge.
 
 ## Conception retenue (O-CIW-1, consensus avis aveugle Astra high, agent 99606957)
-Hypothèse de travail en attendant la réponse humaine Q-CIW-1 (non bloquante : tout ce qui suit est requis quelle
-que soit la réponse).
+Confirmée par la décision humaine W1 = A (2026-12-08) ; la ligne CI-W du plan de migration est corrigée en T1.
 - **Workflow séparé** `.github/workflows/windows.yml` : un job `windows-latest` x64 ; triggers PR → main, push → main
   sans filtre de chemin, cron hebdo, `workflow_dispatch` ; push sur `ci/windows-*` pour la reconnaissance
   (`gh workflow run` est réservé à l'humain, et un workflow absent de main n'est pas dispatchable). Hors
