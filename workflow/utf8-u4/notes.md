@@ -223,3 +223,12 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   paramètres 0x30–0x3F, intermédiaires, final 0x40–0x7E, du ESC au final) ; llr_29_style_width.1 = largeur visible
   ignorant les séquences ANSI. Le test asserte Strip_Ansi (SGR) et Visible_Width = 3 sur ce cas. Correctif e931fb5c
   (une ligne : `--@covers llr_28_style_ansi.2 llr_29_style_width.1`) ; style 198/0.
+- Gate de clôture 8210754a (runner Haiku 0764893c, archivé ; a rendu la main pendant le gate, relancé) : aucun cache de
+  preuve à renommer (worktree du slug absent sur la tour, clone partagé sans .proof-cache) → preuve fraîche.
+  Tour : RC 0 partout SAUF prove 1, prove-diff-cli 1 (8 nouveaux findings : root_command.adb « Terminal » non SPARK,
+  help-list_layout.adb Len/Visible_Width), flow 1, pot 1 (références source .pot), pre-review 2 (MASKING 14 Off,
+  TESTS 7 sans --@covers aclida_terminal_buffer_tests.adb, FORMAT ~45 fichiers). VPS ci-local-fast 2 (probe
+  help_surface_probe.adb:30 dépendance circulaire Help_Surface_Renderers → Aclida_Test_Terminal). .rc vérifiés.
+  Référence U3 sur la tour : tout 0 sauf pre-review 2. Leçon : prove-diff local = comparaison de capture, n'a pas vu
+  les findings cli.
+- En vol : classement aveugle Terra e897773b (régression/préexistant par étape). Puis sous-lot de corrections.
