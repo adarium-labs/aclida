@@ -102,7 +102,8 @@ jobs:
         id: gnatprove
         run: |
           cd "$HARNESS_DIR"
-          alr -n exec -- gnatprove --version | tee gnatprove-version.txt
+          alr -n exec -- gnatprove --version > gnatprove-version.txt
+          cat gnatprove-version.txt
           grep -q "$GNATPROVE_VERSION" gnatprove-version.txt || {
             echo "gnatprove version is not $GNATPROVE_VERSION" >&2
             exit 1
@@ -112,11 +113,16 @@ jobs:
         id: versions
         run: |
           echo "arch: $(uname -m) (RUNNER_ARCH=${RUNNER_ARCH:-unknown})"
-          alr --version | head -1
+          # Capture each full output first: a reader that exits early closes the pipe while the producer still
+          # writes (Windows has no SIGPIPE; the next write fails with EINVAL). printf is a builtin: safe.
+          alr_version=$(alr --version)
+          printf '%s\n' "$alr_version" | head -1
           cd "$HARNESS_DIR"
-          alr -n exec -- gnat --version | head -1
-          alr -n exec -- gprbuild --version | head -1
-          alr -n exec -- gnatprove --version | head -1
+          gnat_version=$(alr -n exec -- gnat --version)
+          printf '%s\n' "$gnat_version" | head -1
+          gprbuild_version=$(alr -n exec -- gprbuild --version)
+          printf '%s\n' "$gprbuild_version" | head -1
+          head -1 gnatprove-version.txt
           rm -f gnatprove-version.txt
 
       - name: Materialise the sibling checkouts
