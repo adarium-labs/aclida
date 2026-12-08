@@ -889,6 +889,15 @@ package body Aclida.Style is
       return Unknown;
    end Resolve_Background_Mode;
 
+   --  The same octets with a lower bound of 1.  A UTF_8_String argument may have any bounds, even
+   --  Positive'Last .. Positive'Last; a result returned or concatenated as given would keep them (ADR-0045,
+   --  "String bounds").
+   function Rebased (Item : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
+      Result : constant String (1 .. Item'Length) := Item;
+   begin
+      return Result;
+   end Rebased;
+
    function Render
      (Style_Value  : Style_Type;
       Text         : Aclida.UTF_8.UTF_8_String;
@@ -899,7 +908,7 @@ package body Aclida.Style is
       Sgr_Reset : constant String := [ESC, '[', '0', 'm'];
    begin
       if Open'Length = 0 then
-         return Text;
+         return Rebased (Text);
       end if;
       return Open & Text & Sgr_Reset;
    end Render;
@@ -934,7 +943,7 @@ package body Aclida.Style is
    function Validate_URL
      (Url_Text : Aclida.UTF_8.UTF_8_String; Kind : out Hyperlink_Error_Kind; Bad_Index : out Natural) return Boolean
    is
-      Raw : constant String := Url_Text;
+      Raw : constant String (1 .. Url_Text'Length) := Url_Text;
    begin
       Kind := Url_Contains_Control_Char;
       Bad_Index := 0;
@@ -1221,10 +1230,10 @@ package body Aclida.Style is
 
       case Fallback_Policy is
          when Plain_Text    =>
-            return Label_Text;
+            return Rebased (Label_Text);
 
          when Text_Then_URL =>
-            return Label_Text & " (" & Url_Text & ")";
+            return Rebased (Label_Text) & " (" & Url_Text & ")";
       end case;
    end Hyperlink;
 
@@ -1281,10 +1290,10 @@ package body Aclida.Style is
 
       case Fallback_Policy is
          when Plain_Text    =>
-            return Hyperlink_Ok (Label_Text);
+            return Hyperlink_Ok (Rebased (Label_Text));
 
          when Text_Then_URL =>
-            return Hyperlink_Ok (Label_Text & " (" & Url_Text & ")");
+            return Hyperlink_Ok (Rebased (Label_Text) & " (" & Url_Text & ")");
       end case;
    end Try_Hyperlink;
 
@@ -1294,7 +1303,7 @@ package body Aclida.Style is
    ---------------------------------------------------------------------------
 
    function Strip_Ansi (Input_Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
-      Raw    : constant String := Input_Text;
+      Raw    : constant String (1 .. Input_Text'Length) := Input_Text;
       Buf    : String (1 .. Raw'Length);
       B_Last : Natural := 0;
       I      : Positive := Raw'First;
