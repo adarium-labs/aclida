@@ -33,6 +33,7 @@ with Aclida_Test_Style;
 with Termicap.Capabilities;
 with Termicap.Color;
 
+with Aclida_Occurrence_Test_Support;
 with Aclida_Test_Terminal;
 
 package body Aclida_Help_Facade_Tests is
@@ -1203,9 +1204,26 @@ package body Aclida_Help_Facade_Tests is
            Description => To_String_Type (Bad_Description));
    begin
       Root.Add_Option (R, Mode);
-      Assert
-        (Ada.Strings.Fixed.Index (To_UTF_8 (Root.Generate_Help (R, Width => 80)), "-m, --mode") > 0,
-         "--help must render the option row of a malformed description without raising");
+      declare
+         --  U+FFFD replaces the ill-formed octet C3 (Message_Text of the terminal
+         --  seam, applied when the help text is emitted); the ASCII '(' follows.
+         Replacement : constant String := [Character'Val (16#EF#), Character'Val (16#BF#), Character'Val (16#BD#)];
+         Bad_Octets  : constant String := [Character'Val (16#C3#), '('];
+         Out_Sink    : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+         Err_Sink    : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+         Code        : constant Root.Exit_Code :=
+           Root.Run (R, Aclida_Occurrence_Test_Support.Argv ("--help"), Out_Sink, Err_Sink);
+         Output      : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+      begin
+         Assert (Integer (Code) = 0, "--help must exit with status 0");
+         Assert (Ada.Strings.Fixed.Index (Output, "-m, --mode") > 0, "--help must render the malformed option row");
+         Assert
+           (Ada.Strings.Fixed.Index (Output, Replacement & "(") > 0,
+            "--help must emit U+FFFD (EF BF BD) in place of the ill-formed octet C3");
+         Assert
+           (Ada.Strings.Fixed.Index (Output, Bad_Octets) = 0,
+            "--help must not emit the ill-formed octets C3 28");
+      end;
    end Test_Help_Malformed_Description_Renders;
 
    package Caller is new AUnit.Test_Caller (Help_Facade_Test);
