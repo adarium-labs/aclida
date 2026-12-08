@@ -113,3 +113,14 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   signalé au parent ; logs acceptés comme preuve intermédiaire, gate tour de clôture fait foi.
 - Question codeur : Pre Is_Well_Formed de To_Text (seam cli) vs texte utilisateur mal formé → atteignabilité confiée
   à la revue aveugle r1 (Terra 8a7ac1d2, diff 01d1e067..b68ac22b). Refus U4-T : 0.
+- Revue r1 U4-T (Terra 8a7ac1d2, archivé) : DO NOT SHIP, 3 P1 : U4T-001 Indent ne coupe pas les spans aux LF
+  (CONFIRMED, fix d4e63c08) ; U4T-002 Pre To_Text atteignable (codeur : REFUTED sur le chemin cité, Format_Error rend
+  Custom_Message brut ; Pre retirée quand même) ; U4T-003 commits non compilables (CONFIRMED, historique réécrit :
+  4bcc200d unique). Refus U4-T = 1/2.
+- O-U4-6 (consensus avec le fix_hint du relecteur aveugle) : To_Text du seam cli totale, substitution U+FFFD comme
+  Text_Seam (37ff94ae). Chemin U+FFFD sans test (aucune entrée cli atteignable trouvée).
+- Défaut hors U4 trouvé par le codeur : version (String_Type) contenant 0xFF rendue par Render_Section →
+  Ada.Strings.UTF_Encoding.Encoding_Error avant le seam → signalé au parent (U5).
+- Gate local 37ff94ae : .rc 0 build-dev, build-release, prove-diff-aclida-terminal, prove-diff-cli, reqs ; logs sans
+  .rc : test-cli 3135/0, e2e 36 ok, coverage none grown 89.60 %. Branche locale backup/u4t-pre-rewrite à supprimer
+  en U4-Z.
