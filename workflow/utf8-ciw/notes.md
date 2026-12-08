@@ -74,3 +74,9 @@
 - T4 runner Haiku 790dc727 en vol (ci-local-fast VPS sur 31bcd864).
 - Prochaine action : T3-fix1 (codeur Haiku neuf) : plus aucun pipe fermé tôt dans windows.yml, puis revue Terra,
   puis demande d'accord de push correctif n° 1.
+- T3-fix1 (Haiku ec738df5, archivé) : 01a95809, sorties capturées avant `head`, gnatprove non relancé ;
+  checkout-siblings.sh sans pipe. Vérifié (tree propre, diff limité à windows.yml).
+- Revue aveugle Terra 15b9a1f6 (archivé) : **SHIPS** ; a aussi revu les étapes jamais exécutées contre le log réel.
+  P2 : `alr-version` ignoré par setup-alire@v4 (`Unexpected input(s)`) → retiré de windows.yml par
+  l'orchestrateur (1 ligne, actionlint 0). Même entrée ×36 dans ci.yml : hors périmètre, signalé au parent.
+- Prochaine action : demande d'accord de push correctif n° 1 (W2 : max 2).
