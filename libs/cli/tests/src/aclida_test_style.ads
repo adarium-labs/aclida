@@ -20,13 +20,13 @@ with Termicap.Capabilities;
 with Umwi;
 
 package Aclida_Test_Style
-  with SPARK_Mode => Off
+  with SPARK_Mode => On
 is
 
    function Render
      (Style_Value  : Aclida.Style.Style_Type;
       Text         : String_Types.String_Type;
-      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities)
       return String_Types.String_Type;
 
    function Strip_Ansi (Input_Text : String_Types.String_Type) return String_Types.String_Type;
