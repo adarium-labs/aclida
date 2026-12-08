@@ -75,7 +75,6 @@ jobs:
         uses: alire-project/setup-alire@v4
         with:
           version: ${{ env.ALIRE_VERSION }}
-          alr-version: ${{ env.ALIRE_VERSION }}
 
       - name: Cache Alire releases
         id: alire-cache
