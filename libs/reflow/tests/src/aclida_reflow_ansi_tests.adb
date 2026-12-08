@@ -64,7 +64,7 @@ package body Aclida_Reflow_Ansi_Tests is
    ---------------------------------------------------------------------------
    --  ANSI string-sequence fixtures — OSC 8 hyperlinks, DCS, and helpers
    --  used by the string-sequence regression tests.  All control bytes are
-   --  built from Character'Val so the fixtures are backend-agnostic.
+   --  built from Character'Val so the fixtures carry no encoding assumption beyond UTF-8 octets.
    ---------------------------------------------------------------------------
 
    Esc_Byte : constant Character := Character'Val (27);

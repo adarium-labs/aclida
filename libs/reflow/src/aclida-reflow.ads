@@ -9,8 +9,8 @@
 --
 --  Purpose:
 --     Single public package of the aclida_reflow crate.  Transforms a UTF-8
---     String_Type containing optional ANSI escape sequences into a wrapped,
---     indented, filled, or truncated String_Type suitable for terminal emission.
+--     UTF_8_String containing optional ANSI escape sequences into a wrapped,
+--     indented, filled, or truncated UTF_8_String suitable for terminal emission.
 --     Width is measured in display columns via umwi; ANSI sequences are
 --     tokenised and preserved across line breaks but never participate in
 --     visible-width accounting.
@@ -33,15 +33,15 @@
 --     * Tab expansion at tokenisation time (FUNC-REFLOW-060..062).
 --
 --  Design Notes:
---     All five public functions return String_Type directly (no Result wrapper)
+--     All five public functions return UTF_8_String directly (no Result wrapper)
 --     because every code path produces a well-defined output for all inputs:
---     degenerate cases return empty String_Type, malformed UTF-8 is forwarded
+--     degenerate cases return empty UTF_8_String, malformed UTF-8 is forwarded
 --     verbatim, and malformed ANSI sequences are dropped.  The only exception
 --     that may cross the package boundary is Constraint_Error raised by Ada's
 --     own subtype check when Width = 0 is passed (Positive forbids 0).
 --
---     Width measurement uses exclusively the expression shape:
---        Umwi.Count (Umwi.UTF8_String (As_UTF_8 (Raw)), Config).Width
+--     Width is measured by umwi on the original UTF-8 octets (never on a Latin-1
+--     re-encoding): the sum of the Umwi.Clusters (Umwi.UTF8_String (Text), Config) widths.
 --     where Config.Context is (if Ambiguous_Wide then Umwi.Wide else Umwi.Narrow).
 --     No hand-rolled column tallies; no String'Length.
 --
@@ -102,7 +102,7 @@ package Aclida.Reflow is
    --
    --  Initial_Indent and Subsequent_Indent keep the String_Types.String_Type
    --  shape until question Q-U4-1 is decided; every other text parameter and
-   --  result of this package is Aclida.UTF_8.UTF_8_String.
+   --  result of this package is UTF_8_String.
    --
    --  Width             Terminal column budget per line (>= 1 enforced by Positive).
    --  Initial_Indent    String prepended to the first output line of Wrap, and to
@@ -184,9 +184,9 @@ package Aclida.Reflow is
    --
    --  Referentially transparent with respect to (Text, Options).
    --
-   --  @param Text     Input UTF-8 String_Type to wrap.
+   --  @param Text     Input UTF_8_String to wrap.
    --  @param Options  Wrap configuration; defaults to Default_Wrap_Options.
-   --  @return Wrapped String_Type with lines separated by U+000A.
+   --  @return Wrapped UTF_8_String with lines separated by U+000A.
    --  @relation(FUNC-REFLOW-010)
    --  @relation(FUNC-REFLOW-011)
    --  @relation(FUNC-REFLOW-012)
@@ -222,10 +222,10 @@ package Aclida.Reflow is
    --  Embedded newlines within a paragraph are normalised per Wrap step 1
    --  (FUNC-REFLOW-023).
    --
-   --  @param Text     Input UTF-8 String_Type with paragraphs separated by
+   --  @param Text     Input UTF_8_String with paragraphs separated by
    --                  blank lines.
    --  @param Options  Wrap configuration; defaults to Default_Wrap_Options.
-   --  @return Wrapped String_Type with paragraphs joined by U+000A runs.
+   --  @return Wrapped UTF_8_String with paragraphs joined by U+000A runs.
    --  @relation(FUNC-REFLOW-020)
    --  @relation(FUNC-REFLOW-021)
    --  @relation(FUNC-REFLOW-022)
@@ -318,12 +318,12 @@ package Aclida.Reflow is
    --  OQ-3.  Callers needing wide-ambiguous truncation should pre-measure via
    --  Aclida.Style.Visible_Width with a custom Umwi.Configuration.
    --
-   --  @param Text      Input String_Type to truncate.
+   --  @param Text      Input UTF_8_String to truncate.
    --  @param Width     Maximum visible-column budget (>= 1 enforced by Positive).
    --  @param Ellipsis  Marker appended when truncation occurs; default is the
    --                   single code point U+2026 HORIZONTAL ELLIPSIS (one display
    --                   column) (FUNC-REFLOW-033).
-   --  @return Truncated String_Type, or Text unchanged if it already fits.
+   --  @return Truncated UTF_8_String, or Text unchanged if it already fits.
    --  @relation(FUNC-REFLOW-030)
    --  @relation(FUNC-REFLOW-031)
    --  @relation(FUNC-REFLOW-032)
