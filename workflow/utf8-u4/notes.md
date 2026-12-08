@@ -42,3 +42,8 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   plan de migration : ~200 sites src + ~680 sites tests libs/cli appellent terminal/style en String_Type (frontière #10).
 - En vol : avis aveugle Astra high a46268a8 (points #4-#10) ; codeur U4-L Haiku 66fbabf9 (layout). Après Astra :
   comparer, décisions O-U4 (planification) ou questions Q-U4 (API), rapport parent.
+- U4-L oracle-passed 2d79cfc2 (prove-diff-layout RC 0 vérifié), Haiku 66fbabf9 archivé ; revue groupée avec U4-R.
+- Astra a46268a8 rendu (archivable) → O-U4-1..4 + Q-U4-1..3 (questions.md, e8b3e167). Questions relayées au parent.
+- En vol : codeur U4-R Haiku ca99dc00 (reflow sauf forme Wrap_Options). Refus revue U4-R : 0.
+- Prochaine action : à son retour, vérifier .rc/git log, puis relecteur Terra neuf à l'aveugle (diff b92a6a86..HEAD
+  limité à libs/layout + libs/reflow). Attendre réponses Q-U4-1..3 pour U4-T/U4-S.
