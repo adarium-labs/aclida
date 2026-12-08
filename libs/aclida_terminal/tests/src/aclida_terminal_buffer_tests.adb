@@ -216,6 +216,7 @@ package body Aclida_Terminal_Buffer_Tests is
    --  Regression (O-U4-2): the offsets are code points, not octets. E_ACUTE is
    --  two octets and one code point; ARROW is three octets and one code point.
    procedure Test_Concat_Multi_Octet_Shifts_In_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, code-point offsets of Concat are stated by ADR-0019 (O-U4-2), not by an LLR
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Cyan);
       L     : constant Aclida.Terminal.Terminal_Buffer :=
@@ -236,6 +237,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Concat_Multi_Octet_Shifts_In_Code_Points;
 
    procedure Test_Append_Newline (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, Append_Newline adds one LF octet as stated by ADR-0019, not by an LLR
       pragma Unreferenced (T);
       B0 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain ("hi");
       B1 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Append_Newline (B0);
@@ -291,6 +293,7 @@ package body Aclida_Terminal_Buffer_Tests is
    --  Regression (O-U4-2): the LF follows a two-octet code point, so the
    --  shift is counted in code points.
    procedure Test_Indent_Multi_Octet_Shifts_In_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, code-point span shift of Indent is stated by ADR-0019 (O-U4-2), not by an LLR
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Bold;
       B0    : constant Aclida.Terminal.Terminal_Buffer :=
@@ -322,6 +325,7 @@ package body Aclida_Terminal_Buffer_Tests is
      (Aclida.Terminal.Styled (Aclida.Style.New_Style.With_Bold, S));
 
    procedure Test_Indent_Cuts_Span_At_LF (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, a span cut at its LF by Indent is stated by ADR-0019, not by an LLR
       pragma Unreferenced (T);
       B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (Bold_Of ("a" & LF & "b"), 2);
    begin
@@ -337,6 +341,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Indent_Cuts_Span_At_LF;
 
    procedure Test_Indent_Cuts_Span_At_LF_Multi_Octet (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, a multi-octet span cut at its LF by Indent is stated by ADR-0019, not by an LLR
       pragma Unreferenced (T);
       B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (Bold_Of (E_ACUTE & LF & ARROW), 2);
    begin
@@ -349,6 +354,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Indent_Cuts_Span_At_LF_Multi_Octet;
 
    procedure Test_Indent_Span_Over_Two_LFs (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, a span cut at two LFs by Indent is stated by ADR-0019, not by an LLR
       pragma Unreferenced (T);
       B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (Bold_Of ("a" & LF & "b" & LF & "c"), 1);
    begin
@@ -361,6 +367,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Indent_Span_Over_Two_LFs;
 
    procedure Test_Indent_Span_After_LF (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, a span placed after an LF by Indent is stated by ADR-0019, not by an LLR
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Bold;
       B     : constant Aclida.Terminal.Terminal_Buffer :=
