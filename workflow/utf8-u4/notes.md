@@ -106,3 +106,10 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
 - Vérifié : HEAD 39c1236b, arbre propre, P3 doc b3abc69f présent.
 - En vol : codeur U4-T Haiku 7835a236 (packet = handoff + B1/B3/O-U4-1/O-U4-2 ; gate local-gate build-dev build-release
   test-cli e2e prove-diff-aclida-terminal prove-diff-cli coverage reqs). Refus U4-T : 0. Ensuite revue Terra aveugle.
+- U4-T (Haiku 7835a236, gardé pour corrections ; relancé 1× après collecte Paseo pendant un build) : 8b74b64a..b68ac22b
+  (7 commits ; 8b74b64a seul casse le build cli). Vérifié : arbre propre ; build-release .rc 0 ; logs sans .rc :
+  test-cli 3135/0, e2e tout ok, coverage « none grown » 89.59 %, reqs 0 erreur (8905b6c0), prove-diff-cli/terminal ok
+  (8905b6c0). ANOMALIE outil : local-gate n'écrit ni .rc ni fin de .meta pour la plupart des étapes (runner tué ?) →
+  signalé au parent ; logs acceptés comme preuve intermédiaire, gate tour de clôture fait foi.
+- Question codeur : Pre Is_Well_Formed de To_Text (seam cli) vs texte utilisateur mal formé → atteignabilité confiée
+  à la revue aveugle r1 (Terra 8a7ac1d2, diff 01d1e067..b68ac22b). Refus U4-T : 0.
