@@ -23,7 +23,7 @@
 with Ada.Text_IO;
 with Ada.Strings.Unbounded;
 
-with String_Types; use String_Types;
+with Aclida.UTF_8;
 with Termicap.Capabilities;
 with Termicap.Color;
 with Termicap.DA1;
@@ -68,13 +68,13 @@ procedure Colors_And_Downsampling is
    ---------------------------------------------------------------------------
 
    procedure Demo_Hex (Hex_Str : String) is
-      Result : constant Hex_Result := Hex (To_String_Type (Hex_Str));
+      Result : constant Hex_Result := Hex (Hex_Str);
    begin
       if Hex_Results.Is_Ok (Result) then
          declare
             Color_Value : constant Termicap.Downsampling.RGB := Hex_Results.Unwrap (Result);
             Style_Value : constant Style_Type := New_Style.With_Foreground (Color_Value).With_Bold;
-            Sample_Text : constant String_Type := To_String_Type ("Hello from " & Hex_Str);
+            Sample_Text : constant Aclida.UTF_8.UTF_8_String := "Hello from " & Hex_Str;
          begin
             Ada.Text_IO.Put_Line
               ("Hex "
@@ -86,16 +86,16 @@ procedure Colors_And_Downsampling is
                & " B="
                & Color_Value.Blue'Image);
             --  Render at each color level to show downsampling (FUNC-STYLE-028)
-            Ada.Text_IO.Put_Line ("  TrueColor : " & To_Latin_1 (Render (Style_Value, Sample_Text, Caps_True)));
-            Ada.Text_IO.Put_Line ("  256-color : " & To_Latin_1 (Render (Style_Value, Sample_Text, Caps_256)));
-            Ada.Text_IO.Put_Line ("  16-color  : " & To_Latin_1 (Render (Style_Value, Sample_Text, Caps_16)));
+            Ada.Text_IO.Put_Line ("  TrueColor : " & Render (Style_Value, Sample_Text, Caps_True));
+            Ada.Text_IO.Put_Line ("  256-color : " & Render (Style_Value, Sample_Text, Caps_256));
+            Ada.Text_IO.Put_Line ("  16-color  : " & Render (Style_Value, Sample_Text, Caps_16));
          end;
       else
          declare
             Err : constant Aclida.Errors.String_Error := Hex_Results.Unwrap_Err (Result);
          begin
             Ada.Text_IO.Put_Line
-              ("Hex " & Hex_Str & " rejected: " & To_Latin_1 (To_String_Type (Aclida.Errors.Get_Message (Err))));
+              ("Hex " & Hex_Str & " rejected: " & Aclida.Errors.Get_Message (Err));
          end;
       end if;
    end Demo_Hex;
@@ -128,9 +128,9 @@ begin
           .With_Bold;
    begin
       --  At Basic_16 level the 16-color index is passed directly (FUNC-STYLE-022)
-      Ada.Text_IO.Put_Line (To_Latin_1 (Render (Named_Style, To_String_Type ("Bright Yellow on Blue"), Caps_16)));
+      Ada.Text_IO.Put_Line (Render (Named_Style, "Bright Yellow on Blue", Caps_16));
       --  At True_Color the same index is also kept as Basic_16 (FUNC-STYLE-022)
       Ada.Text_IO.Put_Line
-        (To_Latin_1 (Render (Named_Style, To_String_Type ("Same style at True_Color caps"), Caps_True)));
+        (Render (Named_Style, "Same style at True_Color caps", Caps_True));
    end;
 end Colors_And_Downsampling;

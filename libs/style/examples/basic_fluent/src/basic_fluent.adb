@@ -23,7 +23,6 @@
 with Ada.Text_IO;
 with Ada.Strings.Unbounded;
 
-with String_Types; use String_Types;
 with Termicap.Capabilities;
 with Termicap.Color;
 with Termicap.DA1;
@@ -103,39 +102,39 @@ procedure Basic_Fluent is
 
 begin
    Ada.Text_IO.Put_Line ("=== True-color output ===");
-   Ada.Text_IO.Put_Line (To_Latin_1 (Render (Header_Style, To_String_Type ("Section Header"), True_Color_Caps)));
-   Ada.Text_IO.Put_Line (To_Latin_1 (Render (Body_Style, To_String_Type ("Body paragraph text."), True_Color_Caps)));
+   Ada.Text_IO.Put_Line (Render (Header_Style, "Section Header", True_Color_Caps));
+   Ada.Text_IO.Put_Line (Render (Body_Style, "Body paragraph text.", True_Color_Caps));
    Ada.Text_IO.Put_Line
      ("Merging "
-      & To_Latin_1 (Parent_Style.Render (To_String_Type ("bold"), True_Color_Caps))
+      & Parent_Style.Render ("bold", True_Color_Caps)
       & " and "
-      & To_Latin_1 (Child_Style.Render (To_String_Type ("Italic+Green"), True_Color_Caps))
+      & Child_Style.Render ("Italic+Green", True_Color_Caps)
       & " = "
-      & To_Latin_1 (Render (Merged_Style, To_String_Type ("Bold+Italic+Green"), True_Color_Caps)));
+      & Render (Merged_Style, "Bold+Italic+Green", True_Color_Caps));
 
    Ada.Text_IO.New_Line;
    Ada.Text_IO.Put_Line ("=== No-color output (plain text fallback) ===");
-   Ada.Text_IO.Put_Line (To_Latin_1 (Render (Header_Style, To_String_Type ("Section Header"), No_Color_Caps)));
-   Ada.Text_IO.Put_Line (To_Latin_1 (Render (Body_Style, To_String_Type ("Body paragraph text."), No_Color_Caps)));
+   Ada.Text_IO.Put_Line (Render (Header_Style, "Section Header", No_Color_Caps));
+   Ada.Text_IO.Put_Line (Render (Body_Style, "Body paragraph text.", No_Color_Caps));
    Ada.Text_IO.Put_Line
      ("Merging "
-      & To_Latin_1 (Parent_Style.Render (To_String_Type ("bold"), No_Color_Caps))
+      & Parent_Style.Render ("bold", No_Color_Caps)
       & " and "
-      & To_Latin_1 (Child_Style.Render (To_String_Type ("Italic+Green"), No_Color_Caps))
+      & Child_Style.Render ("Italic+Green", No_Color_Caps)
       & " = "
-      & To_Latin_1 (Render (Merged_Style, To_String_Type ("Bold+Italic+Green"), No_Color_Caps)));
+      & Render (Merged_Style, "Bold+Italic+Green", No_Color_Caps));
 
    Ada.Text_IO.New_Line;
    Ada.Text_IO.Put_Line ("=== Default (this terminal capability) output ===");
-   Ada.Text_IO.Put_Line (To_Latin_1 (Render (Header_Style, To_String_Type ("Section Header"))));
-   Ada.Text_IO.Put_Line (To_Latin_1 (Render (Body_Style, To_String_Type ("Body paragraph text."))));
+   Ada.Text_IO.Put_Line (Render (Header_Style, "Section Header"));
+   Ada.Text_IO.Put_Line (Render (Body_Style, "Body paragraph text."));
    Ada.Text_IO.Put_Line
      ("Merging "
-      & To_Latin_1 (Parent_Style.Render (To_String_Type ("bold")))
+      & Parent_Style.Render ("bold")
       & " and "
-      & To_Latin_1 (Child_Style.Render (To_String_Type ("Italic+Green")))
+      & Child_Style.Render ("Italic+Green")
       & " = "
-      & To_Latin_1 (Render (Merged_Style, To_String_Type ("Bold+Italic+Green"))));
+      & Render (Merged_Style, "Bold+Italic+Green"));
 
    Ada.Text_IO.New_Line;
    Ada.Text_IO.Put_Line ("=== With_Attribute generic form ===");
@@ -143,6 +142,6 @@ begin
       Strikethrough_Style : constant Style_Type := New_Style.With_Attribute (Strikethrough).With_Foreground (Yellow);
    begin
       Ada.Text_IO.Put_Line
-        (To_Latin_1 (Render (Strikethrough_Style, To_String_Type ("Deprecated API"), True_Color_Caps)));
+        (Render (Strikethrough_Style, "Deprecated API", True_Color_Caps));
    end;
 end Basic_Fluent;

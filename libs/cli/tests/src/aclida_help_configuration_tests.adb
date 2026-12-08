@@ -23,6 +23,7 @@ with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Style;
+with Aclida_Test_Style;
 
 with Aclida_Integration_Support;
 with Termicap.Capabilities;
@@ -218,7 +219,7 @@ package body Aclida_Help_Configuration_Tests is
    is (Builder_Seam.Generate_Help_With_Capabilities (R, Width, Caps));
 
    function Has_Prefix (Output : String_Type; Style : Sty.Style_Type) return Boolean
-   is (Index (Output, Sty.Prefix_For (Style, Colour_Caps)) > 0);
+   is (Index (Output, String_Types.To_String_Type (Sty.Prefix_For (Style, Colour_Caps))) > 0);
 
    --  Section-renderer probes recording the document's snapshot.
    function Record_Layout_Renderer
@@ -569,11 +570,11 @@ package body Aclida_Help_Configuration_Tests is
       declare
          Output   : constant String_Type := Render_Caps (R, 80, Colour_Caps);
          Expected : constant String_Type :=
-           Sty.Render (Name_Marker, +"APP_SECRET", Colour_Caps)
+           Aclida_Test_Style.Render (Name_Marker, +"APP_SECRET", Colour_Caps)
            & To_String_Type (" ")
-           & Sty.Render (Br_Marker, +"[", Colour_Caps)
-           & Sty.Render (Type_Marker, +"STRING", Colour_Caps)
-           & Sty.Render (Br_Marker, +"]", Colour_Caps);
+           & Aclida_Test_Style.Render (Br_Marker, +"[", Colour_Caps)
+           & Aclida_Test_Style.Render (Type_Marker, +"STRING", Colour_Caps)
+           & Aclida_Test_Style.Render (Br_Marker, +"]", Colour_Caps);
       begin
          Assert
            (Index (Output, Expected) > 0,
@@ -609,11 +610,11 @@ package body Aclida_Help_Configuration_Tests is
       declare
          Output   : constant String_Type := Render_Caps (R, 80, Colour_Caps);
          Expected : constant String_Type :=
-           Sty.Render (Name_Marker, +"APP_TOKEN", Colour_Caps)
+           Aclida_Test_Style.Render (Name_Marker, +"APP_TOKEN", Colour_Caps)
            & To_String_Type (" ")
-           & Sty.Render (Br_Marker, +"<", Colour_Caps)
-           & Sty.Render (Type_Marker, +"APP_TOKEN", Colour_Caps)
-           & Sty.Render (Br_Marker, +">", Colour_Caps);
+           & Aclida_Test_Style.Render (Br_Marker, +"<", Colour_Caps)
+           & Aclida_Test_Style.Render (Type_Marker, +"APP_TOKEN", Colour_Caps)
+           & Aclida_Test_Style.Render (Br_Marker, +">", Colour_Caps);
       begin
          Assert
            (Index (Output, Expected) > 0,
@@ -777,7 +778,7 @@ package body Aclida_Help_Configuration_Tests is
         Help.Get_Arity_Description (Ari.Exactly (1), Required_Marker => Sty.Default_Style);
       With_Default : constant String_Type := Help.Get_Arity_Description (Ari.Exactly (1));
    begin
-      Assert (Sty.Strip_Ansi (Plain) = Plain, "the default style renders the marker unstyled");
+      Assert (Aclida_Test_Style.Strip_Ansi (Plain) = Plain, "the default style renders the marker unstyled");
       Assert
         (With_Default = Help.Get_Arity_Description (Ari.Exactly (1), Help.Default_Help_Styles.Required_Marker),
          "the default Required_Marker parameter is the default palette's role");

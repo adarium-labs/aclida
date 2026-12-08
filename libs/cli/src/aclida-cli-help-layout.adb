@@ -20,7 +20,7 @@
 --  the private child Aclida.CLI.Help.List_Layout (ADR-0036, answer A2,
 --  llr_12_help.28).
 
-with Aclida.Style;
+with Aclida.CLI.Style_Seam;
 
 package body Aclida.CLI.Help.Layout
   with SPARK_Mode => Off
@@ -101,7 +101,7 @@ is
                if In_Word then
                   declare
                      Word     : constant String_Type := Slice (Text, Word_Start, I - 1);
-                     Word_Len : constant Natural := Aclida.Style.Visible_Width (Word);
+                     Word_Len : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Word);
                   begin
                      if Line_Length = 0 then
                         Result := Result & Indent_S & Word;
@@ -134,7 +134,7 @@ is
       if In_Word then
          declare
             Word     : constant String_Type := Slice (Text, Word_Start, Text_Len);
-            Word_Len : constant Natural := Aclida.Style.Visible_Width (Word);
+            Word_Len : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Word);
          begin
             if Line_Length = 0 then
                Result := Result & Indent_S & Word;
@@ -191,7 +191,7 @@ is
          Line_Len : constant Natural := Length (Line);
          Lead     : Natural := 0;
       begin
-         if Aclida.Style.Visible_Width (Line) <= Width then
+         if Aclida.CLI.Style_Seam.Visible_Width (Line) <= Width then
             return Line;
          end if;
          while Lead < Line_Len and then Element (Line, Lead + 1) = Space_CT loop

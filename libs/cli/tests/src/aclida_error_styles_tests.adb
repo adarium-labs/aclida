@@ -20,6 +20,7 @@ with Aclida.CLI.I18n;
 with Aclida.CLI.Suggestions;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Style;
+with Aclida_Test_Style;
 
 with Aclida_Integration_Support;
 with Termicap.Capabilities;
@@ -160,7 +161,7 @@ package body Aclida_Error_Styles_Tests is
         (Errs.Format_Error_Color (E) = Errs.Format_Error_Color (E, Errs.Default_Error_Styles),
          "the default parameter and the explicit default palette agree byte for byte");
       Assert
-        (Sty.Strip_Ansi (Errs.Format_Error_Color (E)) = Errs.Format_Error (E),
+        (Aclida_Test_Style.Strip_Ansi (Errs.Format_Error_Color (E)) = Errs.Format_Error (E),
          "stripping the colour yields the plain error text");
    end Test_Error_Styles_Default_Byte_Identical;
 
@@ -169,7 +170,7 @@ package body Aclida_Error_Styles_Tests is
       pragma Unreferenced (T);
       E            : constant Errs.CLI_Error := Sample_Error;
       D            : constant Errs.Error_Styles := Errs.Default_Error_Styles;
-      Prefix       : constant String_Type := Sty.Prefix_For (Sentinel, Colour_Caps);
+      Prefix       : constant String_Type := String_Types.To_String_Type (Sty.Prefix_For (Sentinel, Colour_Caps));
       Prefix_Image : constant String := To_Latin_1 (Prefix);
       Plain        : constant String := To_Latin_1 (Errs.Format_Error_Color (E));
    begin

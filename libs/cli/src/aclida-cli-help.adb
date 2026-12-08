@@ -15,6 +15,7 @@
 --  @relation(FUNC-HELP-002)
 --  @relation(FUNC-HELP-005)
 
+with Aclida.CLI.Style_Seam;
 with Aclida.CLI.I18n.Call_Sites;
 with Ada.Unchecked_Deallocation;
 
@@ -494,7 +495,7 @@ is
          when Ari.Exactly_N    =>
             if Arity.Exact_Count = 1 then
                return
-                 Aclida.Style.Render
+                 Aclida.CLI.Style_Seam.Render
                    (Required_Marker, I18n_Calls.Tr (To_String_Type ("(required)"), "annotation"), Caps);
             else
                return
@@ -545,7 +546,7 @@ is
                return I18n_Calls.Tr (To_String_Type ("(optional)"), "annotation");
             elsif Arity.Range_Min = 1 and then Arity.Range_Max = 1 then
                return
-                 Aclida.Style.Render
+                 Aclida.CLI.Style_Seam.Render
                    (Required_Marker, I18n_Calls.Tr (To_String_Type ("(required)"), "annotation"), Caps);
             else
                return

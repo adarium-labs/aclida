@@ -10,7 +10,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+with Aclida.UTF_8;
 with Termicap.Downsampling;
 with Aclida.Style;
 
@@ -141,7 +141,7 @@ package body Aclida_Style_Color_Tests is
       --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       --  Arrange: a valid lowercase 6-digit hex string "#ff8000"
-      Input  : constant String_Type := To_String_Type ("#ff8000");
+      Input  : constant Aclida.UTF_8.UTF_8_String := "#ff8000";
       --  Act
       Result : constant Style.Hex_Result := Style.Hex (Input);
    begin
@@ -161,7 +161,7 @@ package body Aclida_Style_Color_Tests is
       --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       --  Arrange: a valid uppercase 6-digit hex string "#FF8000"
-      Input  : constant String_Type := To_String_Type ("#FF8000");
+      Input  : constant Aclida.UTF_8.UTF_8_String := "#FF8000";
       --  Act
       Result : constant Style.Hex_Result := Style.Hex (Input);
    begin
@@ -181,7 +181,7 @@ package body Aclida_Style_Color_Tests is
       --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       --  Arrange: 3-digit "#abc" should expand to "#aabbcc"
-      Input  : constant String_Type := To_String_Type ("#abc");
+      Input  : constant Aclida.UTF_8.UTF_8_String := "#abc";
       --  Act
       Result : constant Style.Hex_Result := Style.Hex (Input);
    begin
@@ -201,7 +201,7 @@ package body Aclida_Style_Color_Tests is
       --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       --  Arrange: spec example "#f80" => "#ff8800"
-      Input  : constant String_Type := To_String_Type ("#f80");
+      Input  : constant Aclida.UTF_8.UTF_8_String := "#f80";
       --  Act
       Result : constant Style.Hex_Result := Style.Hex (Input);
    begin
@@ -221,7 +221,7 @@ package body Aclida_Style_Color_Tests is
       --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       --  Arrange: missing '#' prefix
-      Input  : constant String_Type := To_String_Type ("ff8000");
+      Input  : constant Aclida.UTF_8.UTF_8_String := "ff8000";
       --  Act
       Result : constant Style.Hex_Result := Style.Hex (Input);
    begin
@@ -234,7 +234,7 @@ package body Aclida_Style_Color_Tests is
       --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       --  Arrange: wrong length (5 chars)
-      Input  : constant String_Type := To_String_Type ("#ff800");
+      Input  : constant Aclida.UTF_8.UTF_8_String := "#ff800";
       --  Act
       Result : constant Style.Hex_Result := Style.Hex (Input);
    begin
@@ -247,7 +247,7 @@ package body Aclida_Style_Color_Tests is
       --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       --  Arrange: invalid hex digit 'G'
-      Input  : constant String_Type := To_String_Type ("#ffG000");
+      Input  : constant Aclida.UTF_8.UTF_8_String := "#ffG000";
       --  Act
       Result : constant Style.Hex_Result := Style.Hex (Input);
    begin
@@ -259,7 +259,7 @@ package body Aclida_Style_Color_Tests is
    procedure Test_Hex_Black (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_24_style_color.1
       pragma Unreferenced (T);
-      Input  : constant String_Type := To_String_Type ("#000000");
+      Input  : constant Aclida.UTF_8.UTF_8_String := "#000000";
       Result : constant Style.Hex_Result := Style.Hex (Input);
    begin
       Assert (Style.Hex_Results.Is_Ok (Result), "Hex #000000 should succeed");
@@ -274,7 +274,7 @@ package body Aclida_Style_Color_Tests is
    procedure Test_Hex_White (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_24_style_color.1
       pragma Unreferenced (T);
-      Input  : constant String_Type := To_String_Type ("#ffffff");
+      Input  : constant Aclida.UTF_8.UTF_8_String := "#ffffff";
       Result : constant Style.Hex_Result := Style.Hex (Input);
    begin
       Assert (Style.Hex_Results.Is_Ok (Result), "Hex #ffffff should succeed");

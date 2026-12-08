@@ -29,6 +29,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Style_Seam;
 with Aclida.Style;
 with Termicap.Capabilities;
 
@@ -123,11 +124,11 @@ is
                  (Buf,
                   Ann_Indent,
                   To_String_Type ("Allowed: ")
-                  & Aclida.Style.Render (Dim, To_String_Type ("["), Caps)
-                  & Aclida.Style.Render (Num, Slice (Inner, 1, DD_Pos - 1), Caps)
-                  & Aclida.Style.Render (Dim, To_String_Type (" .. "), Caps)
-                  & Aclida.Style.Render (Num, Slice (Inner, DD_Pos + 4, Inner_Len), Caps)
-                  & Aclida.Style.Render (Dim, To_String_Type ("]"), Caps));
+                  & Aclida.CLI.Style_Seam.Render (Dim, To_String_Type ("["), Caps)
+                  & Aclida.CLI.Style_Seam.Render (Num, Slice (Inner, 1, DD_Pos - 1), Caps)
+                  & Aclida.CLI.Style_Seam.Render (Dim, To_String_Type (" .. "), Caps)
+                  & Aclida.CLI.Style_Seam.Render (Num, Slice (Inner, DD_Pos + 4, Inner_Len), Caps)
+                  & Aclida.CLI.Style_Seam.Render (Dim, To_String_Type ("]"), Caps));
                return;
             end if;
          end;
@@ -157,7 +158,7 @@ is
                   declare
                      Frag : constant String_Type := Slice (Text, Pos, Text_Len);
                   begin
-                     Styled := Styled & Aclida.Style.Render (Style_For (Frag), Frag, Caps);
+                     Styled := Styled & Aclida.CLI.Style_Seam.Render (Style_For (Frag), Frag, Caps);
                   end;
                   Pos := Text_Len + 1;
                else
@@ -165,13 +166,13 @@ is
                      declare
                         Frag : constant String_Type := Slice (Text, Pos, Next - 1);
                      begin
-                        Styled := Styled & Aclida.Style.Render (Style_For (Frag), Frag, Caps);
+                        Styled := Styled & Aclida.CLI.Style_Seam.Render (Style_For (Frag), Frag, Caps);
                      end;
                   end if;
                   declare
                      Sep : constant String_Type := Slice (Text, Next, Next + Sep_Len - 1);
                   begin
-                     Styled := Styled & Aclida.Style.Render (Dim, Sep, Caps);
+                     Styled := Styled & Aclida.CLI.Style_Seam.Render (Dim, Sep, Caps);
                   end;
                   Pos := Next + Sep_Len;
                end if;
@@ -211,7 +212,7 @@ is
       Append_Annotation_Line
         (Buf,
          Ann_Indent,
-         Aclida.Style.Render
+         Aclida.CLI.Style_Seam.Render
            (Context.Styles.Allowed_Annotation, I18n_Calls.Tr (To_String_Type ("Allowed:"), "annotation"), Caps));
 
       --  §4.6.J: labels/descriptions are application-owned text (ctxt
@@ -220,7 +221,8 @@ is
       for I in 1 .. Count loop
          declare
             Detail  : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
-            Lbl_Len : constant Natural := Aclida.Style.Visible_Width (I18n_Calls.Tr (Detail.Label, "app-text"));
+            Lbl_Len : constant Natural :=
+              Aclida.CLI.Style_Seam.Visible_Width (I18n_Calls.Tr (Detail.Label, "app-text"));
          begin
             if Lbl_Len > Label_Col then
                Label_Col := Lbl_Len;
@@ -233,14 +235,14 @@ is
             Detail  : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
             Label   : constant String_Type := I18n_Calls.Tr (Detail.Label, "app-text");
             Desc    : constant String_Type := I18n_Calls.Tr (Detail.Description, "app-text");
-            Lbl_Len : constant Natural := Aclida.Style.Visible_Width (Label);
-            Line    : String_Type := Aclida.Style.Render (Context.Styles.Placeholder, Label, Caps);
+            Lbl_Len : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Label);
+            Line    : String_Type := Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder, Label, Caps);
          begin
             if Length (Desc) > 0 then
                Line :=
                  Line
                  & Spaces (Label_Col - Lbl_Len + 3)
-                 & Aclida.Style.Render (Context.Styles.Allowed_Annotation, Desc, Caps);
+                 & Aclida.CLI.Style_Seam.Render (Context.Styles.Allowed_Annotation, Desc, Caps);
             end if;
             Append_Annotation_Line (Buf, Ann_Indent + 2, Line);
          end;
@@ -344,7 +346,7 @@ is
                     (Buf,
                      Ann_Indent,
                      To_String_Type ("[env: ")
-                     & Aclida.Style.Render (Context.Styles.Literal, Ann.Env_Name, Caps)
+                     & Aclida.CLI.Style_Seam.Render (Context.Styles.Literal, Ann.Env_Name, Caps)
                      & Attrs
                      & To_String_Type ("]"));
                end;
@@ -361,7 +363,7 @@ is
                  (Buf,
                   Ann_Indent,
                   To_String_Type ("(")
-                  & Aclida.Style.Render (Context.Styles.Deprecated_Annotation, Inner, Caps)
+                  & Aclida.CLI.Style_Seam.Render (Context.Styles.Deprecated_Annotation, Inner, Caps)
                   & To_String_Type (")"));
             end;
 
@@ -385,7 +387,7 @@ is
       for I in 1 .. Count loop
          declare
             E   : constant Aclida.CLI.Help.Definition_Entry := Aclida.CLI.Help.Definition_Vectors.Element (Entries, I);
-            Len : constant Natural := Aclida.Style.Visible_Width (E.Left_Column);
+            Len : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (E.Left_Column);
          begin
             if not E.Is_Hidden and then Len > Max_Left then
                Max_Left := Len;
@@ -431,7 +433,7 @@ is
               Aclida.CLI.Help.Definition_Vectors.Element (Entries, I);
             Left   : constant String_Type := E.Left_Column;
             Right  : constant String_Type := E.Right_Column;
-            Left_W : constant Natural := Aclida.Style.Visible_Width (Left);
+            Left_W : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Left);
             Desc_S : constant String_Type := Lay.Hanging_Wrap (Right, Total_Width, Right_Start);
          begin
             if not E.Is_Hidden then

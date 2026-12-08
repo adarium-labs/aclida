@@ -12,13 +12,12 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;
+with Aclida.UTF_8;
 with Aclida.Style;
 
 package body Aclida_Style_Ansi_Tests is
 
    package Style renames Aclida.Style;
-   use type String_Types.String_Type;
 
    ---------------------------------------------------------------------------
    --  Test Case Type
@@ -40,10 +39,10 @@ package body Aclida_Style_Ansi_Tests is
    ESC : constant Character := Character'Val (16#1B#);
    BEL : constant Character := Character'Val (16#07#);
 
-   --  Build a String_Type from a raw Ada String (may contain control chars).
-   function S (Raw : String) return String_Types.String_Type is
+   --  Build a Aclida.UTF_8.UTF_8_String from a raw Ada String (may contain control chars).
+   function S (Raw : String) return Aclida.UTF_8.UTF_8_String is
    begin
-      return String_Types.To_String_Type (Raw);
+      return Raw;
    end S;
 
    ---------------------------------------------------------------------------
@@ -103,7 +102,7 @@ package body Aclida_Style_Ansi_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Plain_Text_Unchanged'Access, AUnit.Format ("Strip_Ansi: plain text is unchanged")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Returns_String_Type'Access, AUnit.Format ("Strip_Ansi: return type is String_Type")));
+        (T, (Test_Returns_String_Type'Access, AUnit.Format ("Strip_Ansi: return type is Aclida.UTF_8.UTF_8_String")));
 
       --  FUNC-STYLE-041
       AUnit.Test_Cases.Add_Routine
@@ -174,8 +173,8 @@ package body Aclida_Style_Ansi_Tests is
    procedure Test_Plain_Text_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_28_style_ansi.1
       pragma Unreferenced (T);
-      Input  : constant String_Types.String_Type := S ("Hello, World!");
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S ("Hello, World!");
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = Input, "Strip_Ansi on plain text must return identical value");
    end Test_Plain_Text_Unchanged;
@@ -184,10 +183,10 @@ package body Aclida_Style_Ansi_Tests is
    procedure Test_Returns_String_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_28_style_ansi.1
       pragma Unreferenced (T);
-      Input  : constant String_Types.String_Type := S ("abc");
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S ("abc");
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
-      Assert (Output = Input, "Strip_Ansi return type is String_Type (compile-time check)");
+      Assert (Output = Input, "Strip_Ansi return type is Aclida.UTF_8.UTF_8_String (compile-time check)");
    end Test_Returns_String_Type;
 
    --  @relation(FUNC-STYLE-041)
@@ -195,8 +194,8 @@ package body Aclida_Style_Ansi_Tests is
       --@covers llr_28_style_ansi.2
       pragma Unreferenced (T);
       --  ESC [ 1 m  (SGR Bold)
-      Input  : constant String_Types.String_Type := S (ESC & "[1mHello" & ESC & "[0m");
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S (ESC & "[1mHello" & ESC & "[0m");
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = S ("Hello"), "Strip_Ansi must remove SGR Bold sequence ESC[1m and reset ESC[0m");
    end Test_Strip_SGR_Bold;
@@ -205,8 +204,8 @@ package body Aclida_Style_Ansi_Tests is
    procedure Test_Strip_SGR_Reset (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_28_style_ansi.2
       pragma Unreferenced (T);
-      Input  : constant String_Types.String_Type := S (ESC & "[0m");
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S (ESC & "[0m");
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = S (""), "Strip_Ansi must remove standalone SGR Reset ESC[0m");
    end Test_Strip_SGR_Reset;
@@ -216,8 +215,8 @@ package body Aclida_Style_Ansi_Tests is
       --@covers llr_28_style_ansi.2
       pragma Unreferenced (T);
       --  ESC [ 2 A  (cursor up 2)
-      Input  : constant String_Types.String_Type := S ("x" & ESC & "[2Ay");
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S ("x" & ESC & "[2Ay");
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = S ("xy"), "Strip_Ansi must remove cursor-up CSI sequence ESC[2A");
    end Test_Strip_CSI_Cursor_Up;
@@ -228,8 +227,8 @@ package body Aclida_Style_Ansi_Tests is
       pragma Unreferenced (T);
       --  ESC [ 0x20 0x72 -- intermediate byte 0x20 (space), final byte 0x72 ('r')
       Inter  : constant Character := Character'Val (16#20#);
-      Input  : constant String_Types.String_Type := S ("a" & ESC & "[" & Inter & "rb");
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S ("a" & ESC & "[" & Inter & "rb");
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = S ("ab"), "Strip_Ansi CSI must consume intermediate bytes before final byte");
    end Test_Strip_CSI_With_Intermediates;
@@ -238,8 +237,8 @@ package body Aclida_Style_Ansi_Tests is
    procedure Test_Strip_CSI_Preserves_Surrounding_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_28_style_ansi.2
       pragma Unreferenced (T);
-      Input  : constant String_Types.String_Type := S ("before" & ESC & "[1;32mgreen" & ESC & "[0mafter");
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S ("before" & ESC & "[1;32mgreen" & ESC & "[0mafter");
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = S ("beforegreenafter"), "Strip_Ansi must preserve text surrounding CSI sequences");
    end Test_Strip_CSI_Preserves_Surrounding_Text;
@@ -249,8 +248,8 @@ package body Aclida_Style_Ansi_Tests is
       --@covers llr_28_style_ansi.3
       pragma Unreferenced (T);
       --  ESC ] 2 ; title BEL
-      Input  : constant String_Types.String_Type := S (ESC & "]2;My Title" & BEL);
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S (ESC & "]2;My Title" & BEL);
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = S (""), "Strip_Ansi must remove BEL-terminated OSC sequence");
    end Test_Strip_OSC_BEL_Terminated;
@@ -261,8 +260,8 @@ package body Aclida_Style_Ansi_Tests is
       pragma Unreferenced (T);
       --  ESC ] 2 ; title ESC \
       ST     : constant String := [ESC, '\'];
-      Input  : constant String_Types.String_Type := S (ESC & "]2;Title" & ST);
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S (ESC & "]2;Title" & ST);
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = S (""), "Strip_Ansi must remove ST-terminated OSC sequence");
    end Test_Strip_OSC_ST_Terminated;
@@ -275,8 +274,8 @@ package body Aclida_Style_Ansi_Tests is
       ST     : constant String := [ESC, '\'];
       Open   : constant String := ESC & "]8;;https://example.com" & ST;
       Close  : constant String := ESC & "]8;;" & ST;
-      Input  : constant String_Types.String_Type := S (Open & "click here" & Close);
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S (Open & "click here" & Close);
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = S ("click here"), "Strip_Ansi must strip OSC 8 sequences and preserve visible label");
    end Test_Strip_OSC_Hyperlink;
@@ -287,8 +286,8 @@ package body Aclida_Style_Ansi_Tests is
       pragma Unreferenced (T);
       --  ESC P data ESC \
       ST     : constant String := [ESC, '\'];
-      Input  : constant String_Types.String_Type := S ("a" & ESC & "Psome data" & ST & "b");
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S ("a" & ESC & "Psome data" & ST & "b");
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = S ("ab"), "Strip_Ansi must remove DCS (ESC P ... ESC \) sequence");
    end Test_Strip_DCS;
@@ -298,8 +297,8 @@ package body Aclida_Style_Ansi_Tests is
       --@covers llr_28_style_ansi.4
       pragma Unreferenced (T);
       ST     : constant String := [ESC, '\'];
-      Input  : constant String_Types.String_Type := S ("a" & ESC & "Xsome" & ST & "b");
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S ("a" & ESC & "Xsome" & ST & "b");
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = S ("ab"), "Strip_Ansi must remove SOS (ESC X ... ESC \) sequence");
    end Test_Strip_SOS;
@@ -309,8 +308,8 @@ package body Aclida_Style_Ansi_Tests is
       --@covers llr_28_style_ansi.4
       pragma Unreferenced (T);
       ST     : constant String := [ESC, '\'];
-      Input  : constant String_Types.String_Type := S ("a" & ESC & "^pm" & ST & "b");
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S ("a" & ESC & "^pm" & ST & "b");
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = S ("ab"), "Strip_Ansi must remove PM (ESC ^ ... ESC \) sequence");
    end Test_Strip_PM;
@@ -320,8 +319,8 @@ package body Aclida_Style_Ansi_Tests is
       --@covers llr_28_style_ansi.4
       pragma Unreferenced (T);
       ST     : constant String := [ESC, '\'];
-      Input  : constant String_Types.String_Type := S ("a" & ESC & "_apc" & ST & "b");
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S ("a" & ESC & "_apc" & ST & "b");
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = S ("ab"), "Strip_Ansi must remove APC (ESC _ ... ESC \) sequence");
    end Test_Strip_APC;
@@ -331,8 +330,8 @@ package body Aclida_Style_Ansi_Tests is
       --@covers llr_28_style_ansi.5
       pragma Unreferenced (T);
       --  ESC A  (0x41, in range 0x40-0x5F, not a string-introducer)
-      Input  : constant String_Types.String_Type := S ("x" & ESC & "Ay");
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S ("x" & ESC & "Ay");
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = S ("xy"), "Strip_Ansi must remove single-char ESC sequence ESC A");
    end Test_Strip_ESC_A;
@@ -342,8 +341,8 @@ package body Aclida_Style_Ansi_Tests is
       --@covers llr_28_style_ansi.5
       pragma Unreferenced (T);
       --  ESC M  (0x4D, Reverse Index -- in range, not a string-introducer)
-      Input  : constant String_Types.String_Type := S ("x" & ESC & "My");
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S ("x" & ESC & "My");
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = S ("xy"), "Strip_Ansi must remove single-char ESC sequence ESC M");
    end Test_Strip_ESC_M;
@@ -354,8 +353,8 @@ package body Aclida_Style_Ansi_Tests is
       pragma Unreferenced (T);
       --  ESC [ is the CSI introducer. The full CSI sequence ESC [ 1 m must be
       --  removed, not just ESC [.
-      Input  : constant String_Types.String_Type := S ("a" & ESC & "[1mb");
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S ("a" & ESC & "[1mb");
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       Assert (Output = S ("ab"), "ESC [ must be consumed as CSI introducer, full sequence ESC[1m removed");
    end Test_Strip_ESC_Does_Not_Consume_CSI;
@@ -367,8 +366,8 @@ package body Aclida_Style_Ansi_Tests is
       --  ESC followed by a byte not recognized as a valid sequence introducer.
       --  Use 0x60 (backtick) -- above 0x5F so not in the single-char range either.
       Tick   : constant Character := '`';  --  0x60, not a recognized ESC follower
-      Input  : constant String_Types.String_Type := S ("a" & ESC & Tick & "b");
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S ("a" & ESC & Tick & "b");
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       --  Only the ESC byte is dropped; the tick and surrounding text remain.
       Assert (Output = S ("a" & Tick & "b"), "Malformed ESC: only the ESC byte itself must be dropped");
@@ -379,8 +378,8 @@ package body Aclida_Style_Ansi_Tests is
       --@covers llr_28_style_ansi.6
       pragma Unreferenced (T);
       --  A lone ESC at the very end of the string.
-      Input  : constant String_Types.String_Type := S ("text" & ESC);
-      Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
+      Input  : constant Aclida.UTF_8.UTF_8_String := S ("text" & ESC);
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
    begin
       --  Must not raise -- result must be "text" (ESC dropped).
       Assert (Output = S ("text"), "Strip_Ansi must not raise on lone trailing ESC");
@@ -390,9 +389,9 @@ package body Aclida_Style_Ansi_Tests is
    procedure Test_Idempotent_Plain_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_28_style_ansi.7
       pragma Unreferenced (T);
-      Input : constant String_Types.String_Type := S ("Hello");
-      Once  : constant String_Types.String_Type := Style.Strip_Ansi (Input);
-      Twice : constant String_Types.String_Type := Style.Strip_Ansi (Once);
+      Input : constant Aclida.UTF_8.UTF_8_String := S ("Hello");
+      Once  : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
+      Twice : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Once);
    begin
       Assert (Twice = Once, "Strip_Ansi idempotent: plain text double-strip must equal single-strip");
    end Test_Idempotent_Plain_Text;
@@ -402,9 +401,9 @@ package body Aclida_Style_Ansi_Tests is
       --@covers llr_28_style_ansi.7
       pragma Unreferenced (T);
       --  Start with styled input; verify strip(strip(S)) = strip(S).
-      Input : constant String_Types.String_Type := S (ESC & "[1;32mgreen" & ESC & "[0m");
-      Once  : constant String_Types.String_Type := Style.Strip_Ansi (Input);
-      Twice : constant String_Types.String_Type := Style.Strip_Ansi (Once);
+      Input : constant Aclida.UTF_8.UTF_8_String := S (ESC & "[1;32mgreen" & ESC & "[0m");
+      Once  : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Input);
+      Twice : constant Aclida.UTF_8.UTF_8_String := Style.Strip_Ansi (Once);
    begin
       Assert (Twice = Once, "Strip_Ansi idempotent: strip(strip(styled)) = strip(styled)");
    end Test_Idempotent_After_Strip;

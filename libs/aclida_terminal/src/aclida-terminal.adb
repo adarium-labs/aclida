@@ -18,7 +18,6 @@
 
 with Ada.Characters.Latin_1;
 with Ada.Environment_Variables;
-with String_Types;
 with Termicap.Color;
 
 with Aclida.Terminal.Platform;
@@ -96,20 +95,17 @@ is
       end loop;
    end Advance;
 
-   --  The SGR prefix and suffix of a style, as UTF-8. Aclida.Style still
-   --  returns String_Type (its migration is sub-lot U4-S); the octets are
-   --  ASCII and pass through unchanged.
+   --  The SGR prefix and suffix of a style: Aclida.Style returns them as
+   --  UTF-8 (sub-lot U4-S), so they are renamings with no conversion.
    function Style_Prefix
      (Style      : Aclida.Style.Style_Type;
       Caps_Snap  : Termicap.Capabilities.Terminal_Capabilities;
-      Background : Aclida.Style.Background_Mode) return Aclida.UTF_8.UTF_8_String
-   is (String_Types.To_UTF_8 (Aclida.Style.Prefix_For (Style, Caps_Snap, Background)));
+      Background : Aclida.Style.Background_Mode) return Aclida.UTF_8.UTF_8_String renames Aclida.Style.Prefix_For;
 
    function Style_Suffix
      (Style      : Aclida.Style.Style_Type;
       Caps_Snap  : Termicap.Capabilities.Terminal_Capabilities;
-      Background : Aclida.Style.Background_Mode) return Aclida.UTF_8.UTF_8_String
-   is (String_Types.To_UTF_8 (Aclida.Style.Suffix_For (Style, Caps_Snap, Background)));
+      Background : Aclida.Style.Background_Mode) return Aclida.UTF_8.UTF_8_String renames Aclida.Style.Suffix_For;
 
    --  Read NO_COLOR per the spec at https://no-color.org/ (presence with
    --  a non-empty value disables color). ADR-0019 adopts the "non-empty"

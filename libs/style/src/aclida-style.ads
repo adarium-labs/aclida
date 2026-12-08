@@ -122,7 +122,8 @@
 
 with Aclida.Errors;
 with Aclida.Results;
-with String_Types; use String_Types;
+with Aclida.UTF_8;
+private with Aclida.UTF_8_Storage;
 with Termicap.Capabilities;
 with Termicap.Downsampling;
 with Termicap.Hyperlinks;
@@ -252,11 +253,25 @@ package Aclida.Style is
       Offending_Index : Natural;
    end record;
 
-   --  Result instantiation for Try_Hyperlink.
+   --  Result of Try_Hyperlink: the UTF-8 output on success, or the structured
+   --  URL-validation error.  The representation is private (B2, ADR-0045);
+   --  read it with Is_Ok, Get_Value (Pre Is_Ok) and Get_Error (Pre not Is_Ok).
    --  @relation(FUNC-STYLE-037)
-   package Hyperlink_Results is new Aclida.Results (Success_Type => String_Type, Error_Type => Hyperlink_Error_Record);
+   type Hyperlink_Result is private;
 
-   subtype Hyperlink_Result is Hyperlink_Results.Result;
+   --  True if R carries the output of Try_Hyperlink.
+   --  @relation(FUNC-STYLE-037)
+   function Is_Ok (R : Hyperlink_Result) return Boolean;
+
+   --  The output carried by an Ok result.
+   --  @relation(FUNC-STYLE-037)
+   function Get_Value (R : Hyperlink_Result) return Aclida.UTF_8.UTF_8_String
+   with Pre => Is_Ok (R);
+
+   --  The validation error carried by an Err result.
+   --  @relation(FUNC-STYLE-037)
+   function Get_Error (R : Hyperlink_Result) return Hyperlink_Error_Record
+   with Pre => not Is_Ok (R);
 
    ---------------------------------------------------------------------------
    --  Hyperlink_Fallback Enumeration (FUNC-STYLE-030)
@@ -401,7 +416,8 @@ package Aclida.Style is
    --  with the same String_Error payload that Hex would return.
    --  No exception is raised.
    --  @relation(FUNC-STYLE-073)
-   function With_True_Color (Profile : Color_Profile; Hex_String : String_Type) return Color_Profile_Result;
+   function With_True_Color
+     (Profile : Color_Profile; Hex_String : Aclida.UTF_8.UTF_8_String) return Color_Profile_Result;
 
    --  Sets the 256-color slot of Profile to Color_Value.  If Color_Value is
    --  in 0..15 (a Color_Index_16-shaped value), the slot lands in the
@@ -552,17 +568,17 @@ package Aclida.Style is
    --  @relation(FUNC-STYLE-089B)
    function Render
      (Style_Value  : Style_Type;
-      Text         : String_Type;
-      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type;
+      Text         : Aclida.UTF_8.UTF_8_String;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
+      return Aclida.UTF_8.UTF_8_String;
 
    --  Prefix_For / Suffix_For — capability-aware SGR accessors used by
    --  Aclida.Terminal.Emit (ADR-0019). They split the byte production
    --  performed by Render into a prefix (combined SGR open sequence) and a
    --  suffix (full SGR reset), so that consumers can interleave styled
    --  spans with plain content without splicing ANSI escape bytes into a
-   --  user-composed String_Type buffer. Both functions return pure-ASCII
-   --  String_Type values (safely representable in every anystrings
-   --  backend) and never raise.
+   --  user-composed UTF_8_String buffer.  Both functions return pure-ASCII
+   --  UTF_8_String values and never raise.
    --
    --  Semantics:
    --    * When Capabilities.Color = Termicap.Color.None, BOTH functions
@@ -583,11 +599,11 @@ package Aclida.Style is
    --  @relation(FUNC-STYLE-026)
    function Prefix_For
      (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
-      return String_Type;
+      return Aclida.UTF_8.UTF_8_String;
 
    function Suffix_For
      (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
-      return String_Type;
+      return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Pure render path (explicit Background_Mode)
@@ -618,26 +634,26 @@ package Aclida.Style is
    --  Render with an already-resolved background mode (see above).
    function Render
      (Style_Value  : Style_Type;
-      Text         : String_Type;
+      Text         : Aclida.UTF_8.UTF_8_String;
       Capabilities : Termicap.Capabilities.Terminal_Capabilities;
-      Background   : Background_Mode) return String_Type;
+      Background   : Background_Mode) return Aclida.UTF_8.UTF_8_String;
 
    --  Prefix_For / Suffix_For with an already-resolved background mode.
    function Prefix_For
      (Style_Value  : Style_Type;
       Capabilities : Termicap.Capabilities.Terminal_Capabilities;
-      Background   : Background_Mode) return String_Type;
+      Background   : Background_Mode) return Aclida.UTF_8.UTF_8_String;
 
    function Suffix_For
      (Style_Value  : Style_Type;
       Capabilities : Termicap.Capabilities.Terminal_Capabilities;
-      Background   : Background_Mode) return String_Type;
+      Background   : Background_Mode) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Hyperlink — Total Form (FUNC-STYLE-031..036)
    ---------------------------------------------------------------------------
 
-   --  Returns a String_Type containing an OSC 8 hyperlink sequence, or a
+   --  Returns a UTF_8_String containing an OSC 8 hyperlink sequence, or a
    --  fallback string if the terminal does not support hyperlinks or the
    --  URL fails minimal validation.  See tech-spec §4 for the four-state
    --  policy and validation rules.  Never raises and never returns a Result.
@@ -648,11 +664,11 @@ package Aclida.Style is
    --  @relation(FUNC-STYLE-035)
    --  @relation(FUNC-STYLE-036)
    function Hyperlink
-     (Url_Text        : String_Type;
-      Label_Text      : String_Type;
+     (Url_Text        : Aclida.UTF_8.UTF_8_String;
+      Label_Text      : Aclida.UTF_8.UTF_8_String;
       Capabilities    : Termicap.Capabilities.Terminal_Capabilities;
       Fallback_Policy : Hyperlink_Fallback := Plain_Text;
-      Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return String_Type;
+      Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Try_Hyperlink — Diagnostic Result Form (FUNC-STYLE-037)
@@ -664,8 +680,8 @@ package Aclida.Style is
    --  hyperlink capability is NOT a URL fault (returns Ok with fallback).
    --  @relation(FUNC-STYLE-037)
    function Try_Hyperlink
-     (Url_Text        : String_Type;
-      Label_Text      : String_Type;
+     (Url_Text        : Aclida.UTF_8.UTF_8_String;
+      Label_Text      : Aclida.UTF_8.UTF_8_String;
       Capabilities    : Termicap.Capabilities.Terminal_Capabilities;
       Fallback_Policy : Hyperlink_Fallback := Plain_Text;
       Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return Hyperlink_Result;
@@ -725,7 +741,7 @@ package Aclida.Style is
    --  @relation(FUNC-STYLE-044)
    --  @relation(FUNC-STYLE-045)
    --  @relation(FUNC-STYLE-046)
-   function Strip_Ansi (Input_Text : String_Type) return String_Type;
+   function Strip_Ansi (Input_Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Visible_Width (FUNC-STYLE-050 .. 052)
@@ -737,7 +753,8 @@ package Aclida.Style is
    --  @relation(FUNC-STYLE-050)
    --  @relation(FUNC-STYLE-051)
    --  @relation(FUNC-STYLE-052)
-   function Visible_Width (Input_Text : String_Type; Width_Config : Umwi.Configuration := Umwi.Default) return Natural;
+   function Visible_Width
+     (Input_Text : Aclida.UTF_8.UTF_8_String; Width_Config : Umwi.Configuration := Umwi.Default) return Natural;
 
    ---------------------------------------------------------------------------
    --  Hex Color Constructor (FUNC-STYLE-005)
@@ -749,7 +766,7 @@ package Aclida.Style is
    --  Returns Hex_Results.Ok on success, Hex_Results.Err on failure.
    --  No exception is raised.
    --  @relation(FUNC-STYLE-005)
-   function Hex (Hex_String : String_Type) return Hex_Result;
+   function Hex (Hex_String : Aclida.UTF_8.UTF_8_String) return Hex_Result;
 
    ---------------------------------------------------------------------------
    --  v2 — Background-Mode Cache Accessors (FUNC-STYLE-063, OQ-V2-2)
@@ -918,6 +935,16 @@ private
 
    type Color_Profile_Result is record
       Inner : Color_Profile_Results.Result;
+   end record;
+
+   --  Try_Hyperlink result (B2).  The output is held as a Stored_String, the
+   --  definite storage type of the UTF-8 contract (ADR-0045 §3), because the
+   --  generic formal Success_Type needs a definite type for the record below.
+   package Hyperlink_Results is new
+     Aclida.Results (Success_Type => Aclida.UTF_8_Storage.Stored_String, Error_Type => Hyperlink_Error_Record);
+
+   type Hyperlink_Result is record
+      Inner : Hyperlink_Results.Result;
    end record;
 
    ---------------------------------------------------------------------------

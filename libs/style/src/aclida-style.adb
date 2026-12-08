@@ -16,6 +16,7 @@
 
 with Ada.Characters.Latin_1;
 with Ada.Environment_Variables;
+with Aclida.UTF_8.Substitution;
 with Termicap.Color;      use Termicap.Color;
 with Termicap.Color.Dark_Light;
 with Termicap.Color.Dark_Light.Detect;
@@ -23,6 +24,12 @@ with Termicap.Hyperlinks; use Termicap.Hyperlinks;
 with Termicap.XTVERSION.IO;
 
 package body Aclida.Style is
+
+   subtype Stored_String is Aclida.UTF_8_Storage.Stored_String;
+
+   function To_Stored (Item : Aclida.UTF_8.UTF_8_String) return Stored_String renames Aclida.UTF_8_Storage.To_Stored;
+
+   function "=" (Left, Right : Stored_String) return Boolean renames Aclida.UTF_8_Storage."=";
 
    ---------------------------------------------------------------------------
    --  Internal helpers
@@ -94,28 +101,26 @@ package body Aclida.Style is
    --  Detect_Theme handles non-TTY internally via Theme_Result.Success=False.
    ---------------------------------------------------------------------------
 
-   function Env_Or_Empty (Name : String) return String_Type is
+   function Env_Or_Empty (Name : String) return Stored_String is
    begin
       if Ada.Environment_Variables.Exists (Name) then
-         return To_String_Type (Ada.Environment_Variables.Value (Name));
+         return To_Stored (Aclida.UTF_8.Substitution.To_Well_Formed (Ada.Environment_Variables.Value (Name)));
       else
-         return To_String_Type ("");
+         return To_Stored ("");
       end if;
    end Env_Or_Empty;
-
-   function "=" (L, R : String_Type) return Boolean renames String_Types."=";
 
    protected Detection_Cache is
       procedure Snapshot
         (Out_Populated : out Boolean;
-         Out_FG_BG     : out String_Type;
-         Out_TERM      : out String_Type;
+         Out_FG_BG     : out Stored_String;
+         Out_TERM      : out Stored_String;
          Out_Mode      : out Background_Mode);
 
       procedure Install
         (Strategy  : Background_Detection_Strategy;
-         Key_FG_BG : String_Type;
-         Key_TERM  : String_Type;
+         Key_FG_BG : Stored_String;
+         Key_TERM  : Stored_String;
          Detected  : Background_Mode);
 
       procedure Reset;
@@ -124,8 +129,8 @@ package body Aclida.Style is
       function Get_Strategy return Background_Detection_Strategy;
    private
       Populated       : Boolean := False;
-      Key_FGBG        : String_Type := To_String_Type ("");
-      Key_TERM        : String_Type := To_String_Type ("");
+      Key_FGBG        : Stored_String := To_Stored ("");
+      Key_TERM        : Stored_String := To_Stored ("");
       Mode            : Background_Mode := Unknown;
       Active_Strategy : Background_Detection_Strategy := Cached_With_Auto_Invalidation;
    end Detection_Cache;
@@ -133,8 +138,8 @@ package body Aclida.Style is
    protected body Detection_Cache is
       procedure Snapshot
         (Out_Populated : out Boolean;
-         Out_FG_BG     : out String_Type;
-         Out_TERM      : out String_Type;
+         Out_FG_BG     : out Stored_String;
+         Out_TERM      : out Stored_String;
          Out_Mode      : out Background_Mode) is
       begin
          Out_Populated := Populated;
@@ -145,8 +150,8 @@ package body Aclida.Style is
 
       procedure Install
         (Strategy  : Background_Detection_Strategy;
-         Key_FG_BG : String_Type;
-         Key_TERM  : String_Type;
+         Key_FG_BG : Stored_String;
+         Key_TERM  : Stored_String;
          Detected  : Background_Mode) is
       begin
          case Strategy is
@@ -173,8 +178,8 @@ package body Aclida.Style is
       begin
          Populated := False;
          Mode := Unknown;
-         Key_FGBG := To_String_Type ("");
-         Key_TERM := To_String_Type ("");
+         Key_FGBG := To_Stored ("");
+         Key_TERM := To_Stored ("");
       end Reset;
 
       procedure Set_Strategy (Strategy : Background_Detection_Strategy) is
@@ -196,12 +201,12 @@ package body Aclida.Style is
 
    function Get_Cached_Or_Detect return Background_Mode is
       Strategy : constant Background_Detection_Strategy := Detection_Cache.Get_Strategy;
-      Cur_FGBG : constant String_Type := Env_Or_Empty ("COLORFGBG");
-      Cur_TERM : constant String_Type := Env_Or_Empty ("TERM");
+      Cur_FGBG : constant Stored_String := Env_Or_Empty ("COLORFGBG");
+      Cur_TERM : constant Stored_String := Env_Or_Empty ("TERM");
 
       Populated   : Boolean;
-      Cached_FGBG : String_Type;
-      Cached_TERM : String_Type;
+      Cached_FGBG : Stored_String;
+      Cached_TERM : Stored_String;
       Cached_Mode : Background_Mode;
 
       New_Mode : Background_Mode;
@@ -459,7 +464,8 @@ package body Aclida.Style is
       return With_True_Color (Profile, Termicap.Downsampling.RGB'(Red => R, Green => G, Blue => B));
    end With_True_Color;
 
-   function With_True_Color (Profile : Color_Profile; Hex_String : String_Type) return Color_Profile_Result is
+   function With_True_Color
+     (Profile : Color_Profile; Hex_String : Aclida.UTF_8.UTF_8_String) return Color_Profile_Result is
       Parsed : constant Hex_Result := Hex (Hex_String);
    begin
       if Hex_Results.Is_Ok (Parsed) then
@@ -646,10 +652,10 @@ package body Aclida.Style is
    --  Build_SGR_Open — Internal helper shared by Render / Prefix_For
    --
    --  Returns the combined SGR open sequence (e.g. "ESC [ 1 ; 31 m") as a
-   --  pure-ASCII String_Type, or Empty_String when no SGR bytes should be
+   --  pure-ASCII Aclida.UTF_8.UTF_8_String, or the empty string when no SGR bytes should be
    --  emitted for this style on this capability snapshot.
    --
-   --  Empty_String is returned when:
+   --  the empty string is returned when:
    --    * Capabilities.Color = Termicap.Color.None (FUNC-STYLE-026), OR
    --    * Style carries no attribute, no foreground, and no background, OR
    --    * Style had FG/BG that all resolved to Level=None AND no attributes.
@@ -658,7 +664,7 @@ package body Aclida.Style is
    function Build_SGR_Open
      (Style_Value  : Style_Type;
       Capabilities : Termicap.Capabilities.Terminal_Capabilities;
-      Background   : Background_Mode) return String_Type
+      Background   : Background_Mode) return Aclida.UTF_8.UTF_8_String
    is
       Color_Level  : constant Termicap.Color.Color_Level := Capabilities.Color;
       Has_FG       : constant Boolean := Style_Value.Foreground.Kind /= Channel_None;
@@ -666,7 +672,7 @@ package body Aclida.Style is
       Has_Any_Attr : Boolean := False;
    begin
       if Color_Level = Termicap.Color.None then
-         return Empty_String;
+         return "";
       end if;
 
       for Attr in Attribute loop
@@ -676,7 +682,7 @@ package body Aclida.Style is
       end loop;
 
       if not Has_Any_Attr and then not Has_FG and then not Has_BG then
-         return Empty_String;
+         return "";
       end if;
 
       declare
@@ -804,10 +810,10 @@ package body Aclida.Style is
 
          --  Nothing emitted (FG/BG all downsampled to None, no attrs) → empty.
          if Sgr_Last <= 3 then
-            return Empty_String;
+            return "";
          end if;
 
-         return To_String_Type (Sgr_Buf (1 .. Sgr_Last));
+         return Sgr_Buf (1 .. Sgr_Last);
       end;
    end Build_SGR_Open;
 
@@ -829,8 +835,9 @@ package body Aclida.Style is
 
    function Render
      (Style_Value  : Style_Type;
-      Text         : String_Type;
-      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type is
+      Text         : Aclida.UTF_8.UTF_8_String;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
+      return Aclida.UTF_8.UTF_8_String is
    begin
       return Render (Style_Value, Text, Capabilities, Resolve_Background_Mode (Style_Value, Capabilities));
    end Render;
@@ -841,14 +848,14 @@ package body Aclida.Style is
 
    function Prefix_For
      (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
-      return String_Type is
+      return Aclida.UTF_8.UTF_8_String is
    begin
       return Prefix_For (Style_Value, Capabilities, Resolve_Background_Mode (Style_Value, Capabilities));
    end Prefix_For;
 
    function Suffix_For
      (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
-      return String_Type is
+      return Aclida.UTF_8.UTF_8_String is
    begin
       return Suffix_For (Style_Value, Capabilities, Resolve_Background_Mode (Style_Value, Capabilities));
    end Suffix_For;
@@ -878,23 +885,23 @@ package body Aclida.Style is
 
    function Render
      (Style_Value  : Style_Type;
-      Text         : String_Type;
+      Text         : Aclida.UTF_8.UTF_8_String;
       Capabilities : Termicap.Capabilities.Terminal_Capabilities;
-      Background   : Background_Mode) return String_Type
+      Background   : Background_Mode) return Aclida.UTF_8.UTF_8_String
    is
-      Open      : constant String_Type := Build_SGR_Open (Style_Value, Capabilities, Background);
+      Open      : constant Aclida.UTF_8.UTF_8_String := Build_SGR_Open (Style_Value, Capabilities, Background);
       Sgr_Reset : constant String := [ESC, '[', '0', 'm'];
    begin
-      if Length (Open) = 0 then
+      if Open'Length = 0 then
          return Text;
       end if;
-      return Open & Text & To_String_Type (Sgr_Reset);
+      return Open & Text & Sgr_Reset;
    end Render;
 
    function Prefix_For
      (Style_Value  : Style_Type;
       Capabilities : Termicap.Capabilities.Terminal_Capabilities;
-      Background   : Background_Mode) return String_Type is
+      Background   : Background_Mode) return Aclida.UTF_8.UTF_8_String is
    begin
       return Build_SGR_Open (Style_Value, Capabilities, Background);
    end Prefix_For;
@@ -902,14 +909,15 @@ package body Aclida.Style is
    function Suffix_For
      (Style_Value  : Style_Type;
       Capabilities : Termicap.Capabilities.Terminal_Capabilities;
-      Background   : Background_Mode) return String_Type
+      Background   : Background_Mode) return Aclida.UTF_8.UTF_8_String
    is
       Sgr_Reset : constant String := [ESC, '[', '0', 'm'];
+      Open      : constant Aclida.UTF_8.UTF_8_String := Build_SGR_Open (Style_Value, Capabilities, Background);
    begin
-      if Length (Build_SGR_Open (Style_Value, Capabilities, Background)) > 0 then
-         return To_String_Type (Sgr_Reset);
+      if Open'Length > 0 then
+         return Sgr_Reset;
       else
-         return Empty_String;
+         return "";
       end if;
    end Suffix_For;
 
@@ -918,9 +926,9 @@ package body Aclida.Style is
    ---------------------------------------------------------------------------
 
    function Validate_URL
-     (Url_Text : String_Type; Kind : out Hyperlink_Error_Kind; Bad_Index : out Natural) return Boolean
+     (Url_Text : Aclida.UTF_8.UTF_8_String; Kind : out Hyperlink_Error_Kind; Bad_Index : out Natural) return Boolean
    is
-      Raw : constant String := To_Latin_1 (Url_Text);
+      Raw : constant String := Url_Text;
    begin
       Kind := Url_Contains_Control_Char;
       Bad_Index := 0;
@@ -954,14 +962,16 @@ package body Aclida.Style is
    --  Internal OSC 8 sequence builder
    ---------------------------------------------------------------------------
 
-   function Build_OSC8 (Url_Text : String_Type; Label_Text : String_Type) return String_Type is
+   function Build_OSC8
+     (Url_Text : Aclida.UTF_8.UTF_8_String; Label_Text : Aclida.UTF_8.UTF_8_String)
+     return Aclida.UTF_8.UTF_8_String is
       BEL       : constant Character := Ada.Characters.Latin_1.BEL;
       ST        : constant String := [ESC, '\'];
-      Osc_Open  : constant String := [ESC, ']'] & "8;;" & To_Latin_1 (Url_Text) & ST;
+      Osc_Open  : constant String := [ESC, ']'] & "8;;" & Url_Text & ST;
       Osc_Close : constant String := [ESC, ']'] & "8;;" & ST;
       pragma Unreferenced (BEL);
    begin
-      return To_String_Type (Osc_Open) & Label_Text & To_String_Type (Osc_Close);
+      return Osc_Open & Label_Text & Osc_Close;
    end Build_OSC8;
 
    ---------------------------------------------------------------------------
@@ -1186,11 +1196,11 @@ package body Aclida.Style is
    ---------------------------------------------------------------------------
 
    function Hyperlink
-     (Url_Text        : String_Type;
-      Label_Text      : String_Type;
+     (Url_Text        : Aclida.UTF_8.UTF_8_String;
+      Label_Text      : Aclida.UTF_8.UTF_8_String;
       Capabilities    : Termicap.Capabilities.Terminal_Capabilities;
       Fallback_Policy : Hyperlink_Fallback := Plain_Text;
-      Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return String_Type
+      Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return Aclida.UTF_8.UTF_8_String
    is
       Emit_OSC8 : constant Boolean := Has_Detected_Hyperlinks (Capabilities, Stream);
 
@@ -1208,9 +1218,34 @@ package body Aclida.Style is
             return Label_Text;
 
          when Text_Then_URL =>
-            return Label_Text & To_String_Type (" (") & Url_Text & To_String_Type (")");
+            return Label_Text & " (" & Url_Text & ")";
       end case;
    end Hyperlink;
+
+   function Hyperlink_Ok (Value : Aclida.UTF_8.UTF_8_String) return Hyperlink_Result is
+   begin
+      return (Inner => Hyperlink_Results.Ok (Aclida.UTF_8_Storage.To_Stored (Value)));
+   end Hyperlink_Ok;
+
+   function Hyperlink_Err (Err : Hyperlink_Error_Record) return Hyperlink_Result is
+   begin
+      return (Inner => Hyperlink_Results.Err (Err));
+   end Hyperlink_Err;
+
+   function Is_Ok (R : Hyperlink_Result) return Boolean is
+   begin
+      return Hyperlink_Results.Is_Ok (R.Inner);
+   end Is_Ok;
+
+   function Get_Value (R : Hyperlink_Result) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.UTF_8_Storage.Value (Hyperlink_Results.Get_Value (R.Inner));
+   end Get_Value;
+
+   function Get_Error (R : Hyperlink_Result) return Hyperlink_Error_Record is
+   begin
+      return Hyperlink_Results.Get_Error (R.Inner);
+   end Get_Error;
 
    ---------------------------------------------------------------------------
    --  Try_Hyperlink — Diagnostic Result Form
@@ -1218,8 +1253,8 @@ package body Aclida.Style is
    ---------------------------------------------------------------------------
 
    function Try_Hyperlink
-     (Url_Text        : String_Type;
-      Label_Text      : String_Type;
+     (Url_Text        : Aclida.UTF_8.UTF_8_String;
+      Label_Text      : Aclida.UTF_8.UTF_8_String;
       Capabilities    : Termicap.Capabilities.Terminal_Capabilities;
       Fallback_Policy : Hyperlink_Fallback := Plain_Text;
       Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return Hyperlink_Result
@@ -1231,19 +1266,19 @@ package body Aclida.Style is
       Url_OK    : constant Boolean := Validate_URL (Url_Text, Kind, Bad_Index);
    begin
       if not Url_OK then
-         return Hyperlink_Results.Err ((Kind => Kind, Offending_Index => Bad_Index));
+         return Hyperlink_Err ((Kind => Kind, Offending_Index => Bad_Index));
       end if;
 
       if Emit_OSC8 then
-         return Hyperlink_Results.Ok (Build_OSC8 (Url_Text, Label_Text));
+         return Hyperlink_Ok (Build_OSC8 (Url_Text, Label_Text));
       end if;
 
       case Fallback_Policy is
          when Plain_Text    =>
-            return Hyperlink_Results.Ok (Label_Text);
+            return Hyperlink_Ok (Label_Text);
 
          when Text_Then_URL =>
-            return Hyperlink_Results.Ok (Label_Text & To_String_Type (" (") & Url_Text & To_String_Type (")"));
+            return Hyperlink_Ok (Label_Text & " (" & Url_Text & ")");
       end case;
    end Try_Hyperlink;
 
@@ -1252,8 +1287,8 @@ package body Aclida.Style is
    --  @relation(FUNC-STYLE-040..046)
    ---------------------------------------------------------------------------
 
-   function Strip_Ansi (Input_Text : String_Type) return String_Type is
-      Raw    : constant String := To_UTF_8 (Input_Text);
+   function Strip_Ansi (Input_Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
+      Raw    : constant String := Input_Text;
       Buf    : String (1 .. Raw'Length);
       B_Last : Natural := 0;
       I      : Positive := Raw'First;
@@ -1324,16 +1359,7 @@ package body Aclida.Style is
          end if;
       end loop;
 
-      declare
-         Result_Str : constant String := Buf (1 .. B_Last);
-         R          : constant UTF_8_Decode_Result := From_UTF_8 (Result_Str);
-      begin
-         if Is_Ok (R) then
-            return Get_Value (R);
-         else
-            return To_String_Type (Result_Str);
-         end if;
-      end;
+      return Buf (1 .. B_Last);
    end Strip_Ansi;
 
    ---------------------------------------------------------------------------
@@ -1341,10 +1367,11 @@ package body Aclida.Style is
    --  @relation(FUNC-STYLE-050..052)
    ---------------------------------------------------------------------------
 
-   function Visible_Width (Input_Text : String_Type; Width_Config : Umwi.Configuration := Umwi.Default) return Natural
+   function Visible_Width
+     (Input_Text : Aclida.UTF_8.UTF_8_String; Width_Config : Umwi.Configuration := Umwi.Default) return Natural
    is
-      Stripped : constant String_Type := Strip_Ansi (Input_Text);
-      Raw      : constant String := To_UTF_8 (Stripped);
+      Stripped : constant Aclida.UTF_8.UTF_8_String := Strip_Ansi (Input_Text);
+      Raw      : constant String := Stripped;
       Counts   : constant Umwi.Counts := Umwi.Count (Umwi.UTF8_String (Raw), Width_Config);
    begin
       return Counts.Width;
@@ -1355,8 +1382,8 @@ package body Aclida.Style is
    --  @relation(FUNC-STYLE-005)
    ---------------------------------------------------------------------------
 
-   function Hex (Hex_String : String_Type) return Hex_Result is
-      Raw : constant String := To_Latin_1 (Hex_String);
+   function Hex (Hex_String : Aclida.UTF_8.UTF_8_String) return Hex_Result is
+      Raw : constant String := Hex_String;
 
       function Hex_Digit (C : Character; Pos : Positive) return Integer is
       begin

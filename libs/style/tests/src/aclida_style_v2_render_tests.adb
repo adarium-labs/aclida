@@ -13,7 +13,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+with Aclida.UTF_8;
 with Termicap.Capabilities;
 with Termicap.Color;
 with Termicap.Downsampling;
@@ -290,7 +290,7 @@ package body Aclida_Style_V2_Render_Tests is
       Profile : constant Style.Color_Profile := Make_Profile (255, 0, 0);
       S       : constant Style.Style_Type := Style.New_Style.With_Foreground (Profile);
       Caps    : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
-      Text    : constant String_Type := To_String_Type ("hello");
+      Text    : constant Aclida.UTF_8.UTF_8_String := "hello";
    begin
       Assert
         (Style.Render (S, Text, Caps) /= Text,
@@ -304,7 +304,7 @@ package body Aclida_Style_V2_Render_Tests is
       Profile : constant Style.Color_Profile := Make_Profile (0, 255, 128);
       S       : constant Style.Style_Type := Style.New_Style.With_Foreground (Profile);
       Caps    : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
-      Text    : constant String_Type := To_String_Type ("world");
+      Text    : constant Aclida.UTF_8.UTF_8_String := "world";
    begin
       Assert
         (Style.Strip_Ansi (Style.Render (S, Text, Caps)) = Text,
@@ -334,7 +334,7 @@ package body Aclida_Style_V2_Render_Tests is
       Profile : constant Style.Color_Profile := Make_Profile (50, 100, 200);
       S       : constant Style.Style_Type := Style.New_Style.With_Background (Profile);
       Caps    : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
-      Text    : constant String_Type := To_String_Type ("bg-test");
+      Text    : constant Aclida.UTF_8.UTF_8_String := "bg-test";
    begin
       Assert
         (Style.Strip_Ansi (Style.Render (S, Text, Caps)) = Text,
@@ -366,7 +366,7 @@ package body Aclida_Style_V2_Render_Tests is
       Adaptive : constant Style.Adaptive_Color := Make_Adaptive (255, 0, 0);
       S        : constant Style.Style_Type := Style.New_Style.With_Foreground (Adaptive);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
-      Text     : constant String_Type := To_String_Type ("hello");
+      Text     : constant Aclida.UTF_8.UTF_8_String := "hello";
    begin
       Assert
         (Style.Strip_Ansi (Style.Render (S, Text, Caps)) = Text,
@@ -380,7 +380,7 @@ package body Aclida_Style_V2_Render_Tests is
       Adaptive : constant Style.Adaptive_Color := Make_Adaptive (0, 150, 255);
       S        : constant Style.Style_Type := Style.New_Style.With_Foreground (Adaptive);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
-      Text     : constant String_Type := To_String_Type ("adaptive");
+      Text     : constant Aclida.UTF_8.UTF_8_String := "adaptive";
    begin
       Assert
         (Style.Strip_Ansi (Style.Render (S, Text, Caps)) = Text,
@@ -410,7 +410,7 @@ package body Aclida_Style_V2_Render_Tests is
       Adaptive : constant Style.Adaptive_Color := Make_Adaptive (200, 100, 50);
       S        : constant Style.Style_Type := Style.New_Style.With_Background (Adaptive);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
-      Text     : constant String_Type := To_String_Type ("bg-adaptive");
+      Text     : constant Aclida.UTF_8.UTF_8_String := "bg-adaptive";
    begin
       Assert
         (Style.Strip_Ansi (Style.Render (S, Text, Caps)) = Text,
@@ -430,7 +430,7 @@ package body Aclida_Style_V2_Render_Tests is
       S          : constant Style.Style_Type :=
         Style.New_Style.With_Foreground (FG_Profile).With_Background (BG_Profile);
       Caps       : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
-      Text       : constant String_Type := To_String_Type ("profile-round-trip");
+      Text       : constant Aclida.UTF_8.UTF_8_String := "profile-round-trip";
    begin
       Assert
         (Style.Strip_Ansi (Style.Render (S, Text, Caps)) = Text,
@@ -444,7 +444,7 @@ package body Aclida_Style_V2_Render_Tests is
       Adaptive : constant Style.Adaptive_Color := Make_Adaptive (128, 64, 192);
       S        : constant Style.Style_Type := Style.New_Style.With_Foreground (Adaptive).With_Background (Adaptive);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
-      Text     : constant String_Type := To_String_Type ("adaptive-round-trip");
+      Text     : constant Aclida.UTF_8.UTF_8_String := "adaptive-round-trip";
    begin
       Assert
         (Style.Strip_Ansi (Style.Render (S, Text, Caps)) = Text,
@@ -459,7 +459,7 @@ package body Aclida_Style_V2_Render_Tests is
       Adaptive  : constant Style.Adaptive_Color := Make_Adaptive (0, 100, 255);
       S         : constant Style.Style_Type := Style.New_Style.With_Foreground (Adaptive).With_Background (Profile);
       Caps      : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
-      Empty_Str : constant String_Type := To_String_Type ("");
+      Empty_Str : constant Aclida.UTF_8.UTF_8_String := "";
    begin
       Assert
         (Style.Strip_Ansi (Style.Render (S, Empty_Str, Caps)) = Empty_Str,
@@ -483,7 +483,7 @@ package body Aclida_Style_V2_Render_Tests is
         Style.New_Style.With_Foreground (Literal_RGB)  --  first write: Channel_Literal
           .With_Foreground (Profile);     --  last write: Channel_Profile (wins)
       Caps        : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
-      Text        : constant String_Type := To_String_Type ("lww-profile");
+      Text        : constant Aclida.UTF_8.UTF_8_String := "lww-profile";
    begin
       Assert
         (Style.Strip_Ansi (Style.Render (S, Text, Caps)) = Text,
@@ -502,7 +502,7 @@ package body Aclida_Style_V2_Render_Tests is
         Style.New_Style.With_Foreground (Profile)       --  first write: Channel_Profile
           .With_Foreground (Literal_RGB);  --  last write: Channel_Literal (wins)
       Caps        : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
-      Text        : constant String_Type := To_String_Type ("lww-literal");
+      Text        : constant Aclida.UTF_8.UTF_8_String := "lww-literal";
    begin
       Assert
         (Style.Render (S, Text, Caps) /= Text,
@@ -522,7 +522,7 @@ package body Aclida_Style_V2_Render_Tests is
         Style.New_Style.With_Foreground (Literal_RGB)  --  first write: Channel_Literal
           .With_Foreground (Adaptive);    --  last write: Channel_Adaptive (wins)
       Caps        : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
-      Text        : constant String_Type := To_String_Type ("lww-adaptive");
+      Text        : constant Aclida.UTF_8.UTF_8_String := "lww-adaptive";
    begin
       Assert
         (Style.Strip_Ansi (Style.Render (S, Text, Caps)) = Text,
@@ -542,7 +542,7 @@ package body Aclida_Style_V2_Render_Tests is
         Style.New_Style.With_Foreground (Profile)    --  first write: Channel_Profile
           .With_Foreground (Adaptive);  --  last write: Channel_Adaptive (wins)
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
-      Text     : constant String_Type := To_String_Type ("lww-adaptive-vs-profile");
+      Text     : constant Aclida.UTF_8.UTF_8_String := "lww-adaptive-vs-profile";
    begin
       Assert
         (Style.Strip_Ansi (Style.Render (S, Text, Caps)) = Text,
@@ -593,7 +593,7 @@ package body Aclida_Style_V2_Render_Tests is
       S        : constant Style.Style_Type :=
         Style.New_Style.With_Foreground (Adaptive).With_Unknown_Background_Fallback (Style.Dark);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
-      Text     : constant String_Type := To_String_Type ("fallback-round-trip");
+      Text     : constant Aclida.UTF_8.UTF_8_String := "fallback-round-trip";
    begin
       Assert
         (Style.Strip_Ansi (Style.Render (S, Text, Caps)) = Text,

@@ -21,7 +21,7 @@ with Aclida.CLI.Environment;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Commands.Root_Command.Internal;
-with Aclida.Style;
+with Aclida.CLI.Style_Seam;
 with Ada.Finalization;
 with Ada.Strings;
 with Ada.Strings.Fixed;
@@ -1000,7 +1000,7 @@ is
                Text    : String_Type := Empty_String;
             begin
                --  Line 1: <name>[: <short description>]
-               Text := Aclida.Style.Render (Context.Styles.Command_Name, Name_S, Caps);
+               Text := Aclida.CLI.Style_Seam.Render (Context.Styles.Command_Name, Name_S, Caps);
                if Length (Desc_S) > 0 then
                   Text := Text & To_String_Type (": ") & Desc_S;
                end if;
@@ -1010,12 +1010,12 @@ is
                   Text :=
                     Text
                     & LF_S
-                    & Aclida.Style.Render
+                    & Aclida.CLI.Style_Seam.Render
                         (Context.Styles.Section_Header,
                          I18n_Calls.Tr (To_String_Type ("version:"), "header-label"),
                          Caps)
                     & Space_S
-                    & Aclida.Style.Render (Context.Styles.Number_Value, Ver_S, Caps);
+                    & Aclida.CLI.Style_Seam.Render (Context.Styles.Number_Value, Ver_S, Caps);
                end if;
 
                --  Line 3: authors: <A, B, C>
@@ -1032,7 +1032,7 @@ is
                      Text :=
                        Text
                        & LF_S
-                       & Aclida.Style.Render
+                       & Aclida.CLI.Style_Seam.Render
                            (Context.Styles.Section_Header,
                             I18n_Calls.Tr (To_String_Type ("authors:"), "header-label"),
                             Caps)
@@ -1060,31 +1060,31 @@ is
                --  msgid and the result is rendered verbatim in the tag
                --  style (D4 canonical-template rule).
                Prefix           : constant String_Type :=
-                 Aclida.Style.Render
+                 Aclida.CLI.Style_Seam.Render
                    (Context.Styles.Usage_Prefix, I18n_Calls.Tr (To_String_Type ("Usage:"), "usage-prefix"), Caps)
                  & To_String_Type (" ")
-                 & Aclida.Style.Render (Context.Styles.Command_Name, Path_Or_Name, Caps);
+                 & Aclida.CLI.Style_Seam.Render (Context.Styles.Command_Name, Path_Or_Name, Caps);
                Open_Br          : constant String_Type :=
-                 Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, To_String_Type ("["), Caps);
+                 Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder_Delimiter, To_String_Type ("["), Caps);
                Close_Br         : constant String_Type :=
-                 Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, To_String_Type ("]"), Caps);
+                 Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder_Delimiter, To_String_Type ("]"), Caps);
                Opts_Tag         : constant String_Type :=
                  (if Aclida.CLI.I18n.Active_Translation_Installed
                   then
-                    Aclida.Style.Render
+                    Aclida.CLI.Style_Seam.Render
                       (Context.Styles.Literal, I18n_Calls.Tr (To_String_Type ("[OPTIONS]"), "usage-tag"), Caps)
                   else
                     Open_Br
-                    & Aclida.Style.Render (Context.Styles.Literal, To_String_Type ("OPTIONS"), Caps)
+                    & Aclida.CLI.Style_Seam.Render (Context.Styles.Literal, To_String_Type ("OPTIONS"), Caps)
                     & Close_Br);
                Cmd_Tag          : constant String_Type :=
                  (if Aclida.CLI.I18n.Active_Translation_Installed
                   then
-                    Aclida.Style.Render
+                    Aclida.CLI.Style_Seam.Render
                       (Context.Styles.Literal, I18n_Calls.Tr (To_String_Type ("[COMMAND]"), "usage-tag"), Caps)
                   else
                     Open_Br
-                    & Aclida.Style.Render (Context.Styles.Command_Name, To_String_Type ("COMMAND"), Caps)
+                    & Aclida.CLI.Style_Seam.Render (Context.Styles.Command_Name, To_String_Type ("COMMAND"), Caps)
                     & Close_Br);
                N                : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Cmd_Id);
                Usage_Text       : String_Type := Empty_String;
@@ -1115,12 +1115,12 @@ is
                         Close   : constant String_Type := Slice (S, Len, Len);
                      begin
                         return
-                          Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, Open, Caps)
-                          & Aclida.Style.Render (Context.Styles.Placeholder, Content, Caps)
-                          & Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, Close, Caps);
+                          Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder_Delimiter, Open, Caps)
+                          & Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder, Content, Caps)
+                          & Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder_Delimiter, Close, Caps);
                      end;
                   else
-                     return Aclida.Style.Render (Context.Styles.Placeholder, S, Caps);
+                     return Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder, S, Caps);
                   end if;
                end Style_Positional;
             begin

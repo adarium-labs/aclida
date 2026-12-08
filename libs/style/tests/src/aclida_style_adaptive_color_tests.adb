@@ -11,7 +11,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+with Aclida.UTF_8;
 with Termicap.Capabilities;
 with Termicap.Color;
 with Termicap.Downsampling;
@@ -400,26 +400,26 @@ package body Aclida_Style_Adaptive_Color_Tests is
       --@covers llr_30_style_adaptive.12 llr_30_style_adaptive.13
       pragma Unreferenced (T);
       Caps       : constant Termicap.Capabilities.Terminal_Capabilities := Aclida_Style_Test_Support.Make_Caps;
-      Text       : constant String_Type := To_String_Type ("x");
+      Text       : constant Aclida.UTF_8.UTF_8_String := "x";
       ESC        : constant Character := Character'Val (27);
       Dark_Open  : constant String := ESC & "[38;2;4;5;6m";
       Light_Open : constant String := ESC & "[38;2;1;2;3m";
       Reset      : constant String := ESC & "[0m";
    begin
       Assert
-        (To_Latin_1 (Style.Render (Adaptive_Style, Text, Caps, Style.Dark)) = Dark_Open & "x" & Reset,
+        (Style.Render (Adaptive_Style, Text, Caps, Style.Dark) = Dark_Open & "x" & Reset,
          "Background => Dark must select the Dark profile");
       Assert
-        (To_Latin_1 (Style.Render (Adaptive_Style, Text, Caps, Style.Light)) = Light_Open & "x" & Reset,
+        (Style.Render (Adaptive_Style, Text, Caps, Style.Light) = Light_Open & "x" & Reset,
          "Background => Light must select the Light profile");
       Assert
-        (To_Latin_1 (Style.Render (Adaptive_Style, Text, Caps, Style.Unknown)) = Light_Open & "x" & Reset,
+        (Style.Render (Adaptive_Style, Text, Caps, Style.Unknown) = Light_Open & "x" & Reset,
          "Background => Unknown must use the Unknown_Background_Fallback (Light)");
       Assert
-        (To_Latin_1 (Style.Prefix_For (Adaptive_Style, Caps, Style.Dark)) = Dark_Open,
+        (Style.Prefix_For (Adaptive_Style, Caps, Style.Dark) = Dark_Open,
          "Prefix_For with Background => Dark must open with the Dark profile");
       Assert
-        (To_Latin_1 (Style.Suffix_For (Adaptive_Style, Caps, Style.Dark)) = Reset,
+        (Style.Suffix_For (Adaptive_Style, Caps, Style.Dark) = Reset,
          "Suffix_For must close with the SGR reset");
    end Test_Pure_Render_Picks_Profile_From_Background;
 

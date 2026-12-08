@@ -53,7 +53,7 @@ procedure Help_Styles_Demo_Main is
    --  Render a style against a plain String sample and return a String for Put_Line.
    function Rendered (Style_Value : Aclida.Style.Style_Type; Sample : String) return String is
    begin
-      return To_Latin_1 (Aclida.Style.Render (Style_Value, To_String_Type (Sample), Caps));
+      return Aclida.Style.Render (Style_Value, Sample, Caps);
    end Rendered;
 
    --  Format_Error_Color always emits SGR (its documented contract).

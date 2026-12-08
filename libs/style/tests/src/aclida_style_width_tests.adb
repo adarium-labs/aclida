@@ -10,7 +10,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+with Aclida.UTF_8;
 with Umwi;
 with Termicap.Capabilities;
 with Termicap.Color;
@@ -20,7 +20,6 @@ with Aclida.Style;
 package body Aclida_Style_Width_Tests is
 
    package Style renames Aclida.Style;
-   use type String_Types.String_Type;
 
    ---------------------------------------------------------------------------
    --  Test Case Type
@@ -41,9 +40,9 @@ package body Aclida_Style_Width_Tests is
 
    ESC : constant Character := Character'Val (16#1B#);
 
-   function S (Raw : String) return String_Type is
+   function S (Raw : String) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type (Raw);
+      return Raw;
    end S;
 
    --  Terminal capabilities with True_Color (used for render-equivalence tests).
@@ -131,7 +130,7 @@ package body Aclida_Style_Width_Tests is
    procedure Test_Width_ASCII_Plain (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_29_style_width.1
       pragma Unreferenced (T);
-      Input : constant String_Type := S ("Hello");
+      Input : constant Aclida.UTF_8.UTF_8_String := S ("Hello");
       Width : constant Natural := Style.Visible_Width (Input);
    begin
       Assert (Width = 5, "Visible_Width of ""Hello"" must be 5");
@@ -141,7 +140,7 @@ package body Aclida_Style_Width_Tests is
    procedure Test_Width_Empty_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_29_style_width.1
       pragma Unreferenced (T);
-      Input : constant String_Type := S ("");
+      Input : constant Aclida.UTF_8.UTF_8_String := S ("");
       Width : constant Natural := Style.Visible_Width (Input);
    begin
       Assert (Width = 0, "Visible_Width of empty string must be 0");
@@ -152,7 +151,7 @@ package body Aclida_Style_Width_Tests is
       --@covers llr_29_style_width.1
       pragma Unreferenced (T);
       --  "Hi" wrapped in SGR Bold / Reset — visible width is still 2.
-      Input : constant String_Type := S (ESC & "[1mHi" & ESC & "[0m");
+      Input : constant Aclida.UTF_8.UTF_8_String := S (ESC & "[1mHi" & ESC & "[0m");
       Width : constant Natural := Style.Visible_Width (Input);
    begin
       Assert (Width = 2, "Visible_Width must ignore SGR sequences; ""Hi"" with SGR => 2");
@@ -164,7 +163,7 @@ package body Aclida_Style_Width_Tests is
       pragma Unreferenced (T);
       --  OSC 8 hyperlink wrapping "ok" — visible width is 2.
       BEL   : constant Character := Character'Val (16#07#);
-      Input : constant String_Type := S (ESC & "]8;;https://x.com" & BEL & "ok" & ESC & "]8;;" & BEL);
+      Input : constant Aclida.UTF_8.UTF_8_String := S (ESC & "]8;;https://x.com" & BEL & "ok" & ESC & "]8;;" & BEL);
       Width : constant Natural := Style.Visible_Width (Input);
    begin
       Assert (Width = 2, "Visible_Width must ignore OSC 8 hyperlink sequences; label ""ok"" => 2");
@@ -176,16 +175,12 @@ package body Aclida_Style_Width_Tests is
       pragma Unreferenced (T);
       --  U+4E2D (中) and U+6587 (文) are CJK wide characters — 2 columns each.
       --  UTF-8: 中 = E4 B8 AD, 文 = E6 96 87
-      --  Decoded through From_UTF_8 so that the String_Type holds the two code
-      --  points on every backend (To_String_Type reads the bytes as Latin-1 on
-      --  the wide backends).
-      CJK_1   : constant String := [Character'Val (16#E4#), Character'Val (16#B8#), Character'Val (16#AD#)];
-      CJK_2   : constant String := [Character'Val (16#E6#), Character'Val (16#96#), Character'Val (16#87#)];
-      Decoded : constant UTF_8_Decode_Result := From_UTF_8 (CJK_1 & CJK_2);
+      CJK : constant Aclida.UTF_8.UTF_8_String :=
+        [Character'Val (16#E4#), Character'Val (16#B8#), Character'Val (16#AD#),
+         Character'Val (16#E6#), Character'Val (16#96#), Character'Val (16#87#)];
    begin
-      Assert (Is_Ok (Decoded), "CJK UTF-8 input must decode on every backend");
       Assert
-        (Style.Visible_Width (Get_Value (Decoded)) = 4,
+        (Style.Visible_Width (CJK) = 4,
          "Visible_Width of two CJK wide chars must be 4 (2 columns each)");
    end Test_Width_Wide_Chars;
 
@@ -193,7 +188,7 @@ package body Aclida_Style_Width_Tests is
    procedure Test_Width_Default_Config_Param (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_29_style_width.1
       pragma Unreferenced (T);
-      Input    : constant String_Type := S ("ABC");
+      Input    : constant Aclida.UTF_8.UTF_8_String := S ("ABC");
       Default  : constant Natural := Style.Visible_Width (Input);
       Explicit : constant Natural := Style.Visible_Width (Input, Umwi.Default);
    begin
@@ -207,7 +202,7 @@ package body Aclida_Style_Width_Tests is
       --  Structural test: Umwi.Configuration is accepted as Width_Config parameter.
       --  Use the Wide context configuration from umwi.Defaults.
       Config : constant Umwi.Configuration := Umwi.Defaults.Strict;
-      Input  : constant String_Type := S ("ABC");
+      Input  : constant Aclida.UTF_8.UTF_8_String := S ("ABC");
       Width  : constant Natural := Style.Visible_Width (Input, Config);
    begin
       Assert (Width = 3, "Visible_Width with explicit Umwi.Configuration must compile and return 3 for ABC");
@@ -219,8 +214,8 @@ package body Aclida_Style_Width_Tests is
       pragma Unreferenced (T);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
       St       : constant Style.Style_Type := Style.New_Style.With_Bold;
-      Text     : constant String_Type := S ("Hello");
-      Rendered : constant String_Type := Style.Render (St, Text, Caps);
+      Text     : constant Aclida.UTF_8.UTF_8_String := S ("Hello");
+      Rendered : constant Aclida.UTF_8.UTF_8_String := Style.Render (St, Text, Caps);
    begin
       Assert
         (Style.Visible_Width (Rendered) = Style.Visible_Width (Text),
@@ -233,8 +228,8 @@ package body Aclida_Style_Width_Tests is
       pragma Unreferenced (T);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
       St       : constant Style.Style_Type := Style.New_Style.With_Foreground (Style.Red).With_Bold.With_Italic;
-      Text     : constant String_Type := S ("Ada");
-      Rendered : constant String_Type := Style.Render (St, Text, Caps);
+      Text     : constant Aclida.UTF_8.UTF_8_String := S ("Ada");
+      Rendered : constant Aclida.UTF_8.UTF_8_String := Style.Render (St, Text, Caps);
    begin
       Assert
         (Style.Visible_Width (Rendered) = Style.Visible_Width (Text),
@@ -249,8 +244,8 @@ package body Aclida_Style_Width_Tests is
       No_Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
         Aclida_Style_Test_Support.Make_Caps (Termicap.Color.None);
       St       : constant Style.Style_Type := Style.New_Style.With_Bold;
-      Text     : constant String_Type := S ("test");
-      Rendered : constant String_Type := Style.Render (St, Text, No_Caps);
+      Text     : constant Aclida.UTF_8.UTF_8_String := S ("test");
+      Rendered : constant Aclida.UTF_8.UTF_8_String := Style.Render (St, Text, No_Caps);
    begin
       Assert
         (Style.Visible_Width (Rendered) = Style.Visible_Width (Text),

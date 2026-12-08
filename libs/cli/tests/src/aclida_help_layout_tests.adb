@@ -31,7 +31,7 @@ with Aclida.CLI.Help.Test_Seam;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Types.Constrained.Enumerations;
-with Aclida.Style;
+with Aclida_Test_Style;
 
 with Aclida_Integration_Support; use Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support;
@@ -92,7 +92,7 @@ package body Aclida_Help_Layout_Tests is
       while Line_First > Text'First and then Text (Line_First - 1) /= ASCII.LF loop
          Line_First := Line_First - 1;
       end loop;
-      return Aclida.Style.Visible_Width (U8 (Text (Line_First .. Position - 1)));
+      return Aclida_Test_Style.Visible_Width (U8 (Text (Line_First .. Position - 1)));
    end Column_Of;
 
    function Has (S : String; Pattern : String) return Boolean

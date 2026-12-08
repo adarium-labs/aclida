@@ -22,7 +22,7 @@
 with Ada.Text_IO;
 with Ada.Strings.Unbounded;
 
-with String_Types;        use String_Types;
+with Aclida.UTF_8;
 with Termicap.Capabilities;
 with Termicap.Color;
 with Termicap.DA1;
@@ -69,16 +69,16 @@ procedure Hyperlink_Fallback is
    Caps_Unknown           : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Unknown);
    Caps_Unsupported       : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Unsupported);
 
-   URL   : constant String_Type := To_String_Type ("https://ada-lang.io/");
-   Label : constant String_Type := To_String_Type ("Ada Language Association");
+   URL   : constant Aclida.UTF_8.UTF_8_String := "https://ada-lang.io/";
+   Label : constant Aclida.UTF_8.UTF_8_String := "Ada Language Association";
 
    ---------------------------------------------------------------------------
    --  Helper to print one Hyperlink result.
    ---------------------------------------------------------------------------
 
-   procedure Show (Description : String; Output : String_Type) is
+   procedure Show (Description : String; Output : Aclida.UTF_8.UTF_8_String) is
    begin
-      Ada.Text_IO.Put_Line (Description & ": " & To_Latin_1 (Output));
+      Ada.Text_IO.Put_Line (Description & ": " & Output);
    end Show;
 
    ---------------------------------------------------------------------------
@@ -137,8 +137,8 @@ begin
    declare
       R : constant Hyperlink_Result := Try_Hyperlink (URL, Label, Caps_Supported, Plain_Text);
    begin
-      if Hyperlink_Results.Is_Ok (R) then
-         Ada.Text_IO.Put_Line ("Valid URL + Supported -> Ok: " & To_Latin_1 (Hyperlink_Results.Unwrap (R)));
+      if Is_Ok (R) then
+         Ada.Text_IO.Put_Line ("Valid URL + Supported -> Ok: " & Get_Value (R));
       end if;
    end;
 
@@ -146,19 +146,19 @@ begin
    declare
       R : constant Hyperlink_Result := Try_Hyperlink (URL, Label, Caps_Unknown, Text_Then_URL);
    begin
-      if Hyperlink_Results.Is_Ok (R) then
-         Ada.Text_IO.Put_Line ("Valid URL + Unknown -> Ok (fallback): " & To_Latin_1 (Hyperlink_Results.Unwrap (R)));
+      if Is_Ok (R) then
+         Ada.Text_IO.Put_Line ("Valid URL + Unknown -> Ok (fallback): " & Get_Value (R));
       end if;
    end;
 
    --  Error path: URL with embedded control character → Err (FUNC-STYLE-036)
    declare
-      Bad_URL : constant String_Type := To_String_Type ("https://example.com/" & ASCII.NUL & "bad");
+      Bad_URL : constant Aclida.UTF_8.UTF_8_String := "https://example.com/" & ASCII.NUL & "bad";
       R       : constant Hyperlink_Result := Try_Hyperlink (Bad_URL, Label, Caps_Supported, Plain_Text);
    begin
-      if Hyperlink_Results.Is_Err (R) then
+      if not Is_Ok (R) then
          declare
-            Err : constant Hyperlink_Error_Record := Hyperlink_Results.Unwrap_Err (R);
+            Err : constant Hyperlink_Error_Record := Get_Error (R);
          begin
             Ada.Text_IO.Put_Line
               ("Control-char URL -> Err, Kind = " & Err.Kind'Image & ", Index =" & Err.Offending_Index'Image);
@@ -168,10 +168,10 @@ begin
 
    --  Hyperlink (total) swallows the same error silently, applying fallback
    declare
-      Bad_URL  : constant String_Type := To_String_Type ("https://example.com/" & ASCII.NUL & "bad");
-      Fallback : constant String_Type := Hyperlink (Bad_URL, Label, Caps_Supported, Text_Then_URL);
+      Bad_URL  : constant Aclida.UTF_8.UTF_8_String := "https://example.com/" & ASCII.NUL & "bad";
+      Fallback : constant Aclida.UTF_8.UTF_8_String := Hyperlink (Bad_URL, Label, Caps_Supported, Text_Then_URL);
    begin
       Ada.Text_IO.Put_Line
-        ("Control-char URL via Hyperlink (total), Text_Then_URL: " & Escaped (To_Latin_1 (Fallback)));
+        ("Control-char URL via Hyperlink (total), Text_Then_URL: " & Escaped (Fallback));
    end;
 end Hyperlink_Fallback;

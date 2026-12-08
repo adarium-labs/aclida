@@ -13,7 +13,7 @@
 with Ada.Strings.Fixed;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+with Aclida.UTF_8;
 with Termicap.Capabilities;
 with Termicap.Color;
 with Termicap.Downsampling;
@@ -67,9 +67,9 @@ package body Aclida_Style_Render_Tests is
    end Make_RGB;
 
    --  Returns True when the UTF-8 byte representation of S contains the pattern P.
-   function Contains (S : String_Type; P : String) return Boolean is
+   function Contains (S : Aclida.UTF_8.UTF_8_String; P : String) return Boolean is
    begin
-      return Ada.Strings.Fixed.Index (To_UTF_8 (S), P) > 0;
+      return Ada.Strings.Fixed.Index (S, P) > 0;
    end Contains;
 
    ---------------------------------------------------------------------------
@@ -177,7 +177,7 @@ package body Aclida_Style_Render_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Render_Returns_String_Type'Access,
-          AUnit.Format ("Render returns String_Type"))); --  @relation(FUNC-STYLE-020)
+          AUnit.Format ("Render returns Aclida.UTF_8.UTF_8_String"))); --  @relation(FUNC-STYLE-020)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Render_Plain_Style_Passthrough'Access,
@@ -268,12 +268,12 @@ package body Aclida_Style_Render_Tests is
       pragma Unreferenced (T);
       --  Arrange
       S      : constant Style.Style_Type := Style.New_Style;
-      Text   : constant String_Type := To_String_Type ("hello");
+      Text   : constant Aclida.UTF_8.UTF_8_String := "hello";
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
       --  Act
-      Output : constant String_Type := Style.Render (S, Text, Caps);
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Caps);
    begin
-      --  Assert: the call compiles and returns a String_Type; New_Style → unchanged
+      --  Assert: the call compiles and returns a Aclida.UTF_8.UTF_8_String; New_Style → unchanged
       Assert (Output = Text, "Render with New_Style must return text unchanged");
    end Test_Render_Returns_String_Type;
 
@@ -281,8 +281,8 @@ package body Aclida_Style_Render_Tests is
    procedure Test_Render_Plain_Style_Passthrough (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_26_style_render.1
       pragma Unreferenced (T);
-      Text   : constant String_Type := To_String_Type ("plain");
-      Output : constant String_Type := Style.Render (Style.Default_Style, Text, Make_True_Color_Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "plain";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (Style.Default_Style, Text, Make_True_Color_Caps);
    begin
       Assert (Output = Text, "Render with Default_Style must return text unchanged on any terminal");
    end Test_Render_Plain_Style_Passthrough;
@@ -293,9 +293,9 @@ package body Aclida_Style_Render_Tests is
       pragma Unreferenced (T);
       --  Same style, same text; different color caps → different output
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (255, 0, 0));
-      Text   : constant String_Type := To_String_Type ("level");
-      Out_TC : constant String_Type := Style.Render (S, Text, Make_True_Color_Caps);
-      Out_No : constant String_Type := Style.Render (S, Text, Make_None_Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "level";
+      Out_TC : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_True_Color_Caps);
+      Out_No : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_None_Caps);
    begin
       --  With True_Color the output must differ from plain text
       Assert (Out_TC /= Text, "Render with True_Color must emit SGR");
@@ -308,8 +308,8 @@ package body Aclida_Style_Render_Tests is
       --@covers llr_26_style_render.9
       pragma Unreferenced (T);
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (10, 20, 30));
-      Text   : constant String_Type := To_String_Type ("tc");
-      Output : constant String_Type := Style.Render (S, Text, Make_True_Color_Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "tc";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_True_Color_Caps);
    begin
       Assert (Output /= Text, "RGB foreground on True_Color must produce ANSI output");
    end Test_Render_RGB_Produces_Output_On_True_Color;
@@ -319,8 +319,8 @@ package body Aclida_Style_Render_Tests is
       --@covers llr_26_style_render.9
       pragma Unreferenced (T);
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (10, 20, 30));
-      Text   : constant String_Type := To_String_Type ("256");
-      Output : constant String_Type := Style.Render (S, Text, Make_256_Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "256";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_256_Caps);
    begin
       Assert (Output /= Text, "RGB foreground downsampled to 256 must produce ANSI output");
    end Test_Render_RGB_Produces_Output_On_256;
@@ -330,8 +330,8 @@ package body Aclida_Style_Render_Tests is
       --@covers llr_26_style_render.9
       pragma Unreferenced (T);
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (200, 0, 0));
-      Text   : constant String_Type := To_String_Type ("16");
-      Output : constant String_Type := Style.Render (S, Text, Make_Basic16_Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "16";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_Basic16_Caps);
    begin
       Assert (Output /= Text, "RGB foreground downsampled to Basic_16 must produce ANSI output");
    end Test_Render_RGB_Produces_Output_On_Basic16;
@@ -344,9 +344,9 @@ package body Aclida_Style_Render_Tests is
       --  The rendered output on True_Color must equal the output on Basic_16,
       --  because the 16-color value MUST NOT be silently upgraded.
       S       : constant Style.Style_Type := Style.New_Style.With_Foreground (Style.Red);  --  index 1
-      Text    : constant String_Type := To_String_Type ("red16");
-      Out_TC  : constant String_Type := Style.Render (S, Text, Make_True_Color_Caps);
-      Out_B16 : constant String_Type := Style.Render (S, Text, Make_Basic16_Caps);
+      Text    : constant Aclida.UTF_8.UTF_8_String := "red16";
+      Out_TC  : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_True_Color_Caps);
+      Out_B16 : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_Basic16_Caps);
    begin
       --  Both must produce the same SGR sequence (Basic 16 form), not 38;2;...
       Assert (Out_TC = Out_B16, "Color_Index_16 foreground must not be silently upgraded on True_Color terminal");
@@ -357,9 +357,9 @@ package body Aclida_Style_Render_Tests is
       --@covers llr_26_style_render.3
       pragma Unreferenced (T);
       S       : constant Style.Style_Type := Style.New_Style.With_Foreground (Style.Blue);  --  index 4
-      Text    : constant String_Type := To_String_Type ("blue16");
-      Out_256 : constant String_Type := Style.Render (S, Text, Make_256_Caps);
-      Out_B16 : constant String_Type := Style.Render (S, Text, Make_Basic16_Caps);
+      Text    : constant Aclida.UTF_8.UTF_8_String := "blue16";
+      Out_256 : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_256_Caps);
+      Out_B16 : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_Basic16_Caps);
    begin
       Assert (Out_256 = Out_B16, "Color_Index_16 foreground must not be silently upgraded on Extended_256 terminal");
    end Test_Render_Index16_Preserved_On_256;
@@ -369,8 +369,8 @@ package body Aclida_Style_Render_Tests is
       --@covers llr_26_style_render.4
       pragma Unreferenced (T);
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (100, 150, 200));
-      Text   : constant String_Type := To_String_Type ("no-color");
-      Output : constant String_Type := Style.Render (S, Text, Make_None_Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "no-color";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_None_Caps);
    begin
       Assert (Output = Text, "Render with Color=None must return Text unchanged even when foreground is set");
    end Test_Render_None_Color_Returns_Unchanged;
@@ -379,8 +379,8 @@ package body Aclida_Style_Render_Tests is
    procedure Test_Render_No_Style_None_Color_Returns_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_26_style_render.4
       pragma Unreferenced (T);
-      Text   : constant String_Type := To_String_Type ("bare");
-      Output : constant String_Type := Style.Render (Style.New_Style, Text, Make_None_Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "bare";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (Style.New_Style, Text, Make_None_Caps);
    begin
       Assert (Output = Text, "Render with New_Style and Color=None must return Text unchanged");
    end Test_Render_No_Style_None_Color_Returns_Unchanged;
@@ -395,8 +395,8 @@ package body Aclida_Style_Render_Tests is
       --  SGR was emitted, and Strip_Ansi recovers the original, confirming the
       --  sequence is well-formed (which requires the combined-parameter form).
       S        : constant Style.Style_Type := Style.New_Style.With_Bold.With_Foreground (Make_RGB (255, 100, 0));
-      Text     : constant String_Type := To_String_Type ("combined");
-      Output   : constant String_Type := Style.Render (S, Text, Make_True_Color_Caps);
+      Text     : constant Aclida.UTF_8.UTF_8_String := "combined";
+      Output   : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_True_Color_Caps);
       ESC_Char : constant Character := Character'Val (16#1B#);
       ESC_CSI  : constant String := [ESC_Char, '['];
    begin
@@ -411,8 +411,8 @@ package body Aclida_Style_Render_Tests is
       pragma Unreferenced (T);
       --  FUNC-STYLE-025: every styled span ends with ESC[0m.
       S        : constant Style.Style_Type := Style.New_Style.With_Bold;
-      Text     : constant String_Type := To_String_Type ("reset-me");
-      Output   : constant String_Type := Style.Render (S, Text, Make_Basic16_Caps);
+      Text     : constant Aclida.UTF_8.UTF_8_String := "reset-me";
+      Output   : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_Basic16_Caps);
       ESC_Char : constant Character := Character'Val (16#1B#);
       Reset    : constant String := [ESC_Char, '[', '0', 'm'];
    begin
@@ -426,8 +426,8 @@ package body Aclida_Style_Render_Tests is
       pragma Unreferenced (T);
       --  Bold is a text attribute — but Color=None implies no SGR at all
       S      : constant Style.Style_Type := Style.New_Style.With_Bold;
-      Text   : constant String_Type := To_String_Type ("bold-none");
-      Output : constant String_Type := Style.Render (S, Text, Make_None_Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "bold-none";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_None_Caps);
    begin
       Assert (Output = Text, "Render with Bold and Color=None must return Text unchanged");
    end Test_Render_No_Color_Passthrough_With_Bold;
@@ -437,8 +437,8 @@ package body Aclida_Style_Render_Tests is
       --@covers llr_26_style_render.7
       pragma Unreferenced (T);
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (0, 128, 255));
-      Text   : constant String_Type := To_String_Type ("fg-none");
-      Output : constant String_Type := Style.Render (S, Text, Make_None_Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "fg-none";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_None_Caps);
    begin
       Assert (Output = Text, "Render with RGB foreground and Color=None must return Text unchanged");
    end Test_Render_No_Color_Passthrough_With_Foreground;
@@ -449,8 +449,8 @@ package body Aclida_Style_Render_Tests is
       pragma Unreferenced (T);
       S      : constant Style.Style_Type :=
         Style.New_Style.With_Bold.With_Foreground (Make_RGB (200, 100, 50)).With_Background (Make_RGB (10, 10, 10));
-      Text   : constant String_Type := To_String_Type ("round-trip-tc");
-      Output : constant String_Type := Style.Render (S, Text, Make_True_Color_Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "round-trip-tc";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_True_Color_Caps);
    begin
       Assert (Style.Strip_Ansi (Output) = Text, "Strip_Ansi(Render(S, T, True_Color)) must equal T");
    end Test_Render_Strip_Round_Trip_True_Color;
@@ -460,8 +460,8 @@ package body Aclida_Style_Render_Tests is
       --@covers llr_26_style_render.8
       pragma Unreferenced (T);
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (255, 0, 0));
-      Text   : constant String_Type := To_String_Type ("round-trip-none");
-      Output : constant String_Type := Style.Render (S, Text, Make_None_Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "round-trip-none";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_None_Caps);
    begin
       Assert (Style.Strip_Ansi (Output) = Text, "Strip_Ansi(Render(S, T, None)) must equal T");
    end Test_Render_Strip_Round_Trip_None_Color;
@@ -471,8 +471,8 @@ package body Aclida_Style_Render_Tests is
       --@covers llr_26_style_render.8
       pragma Unreferenced (T);
       S      : constant Style.Style_Type := Style.New_Style.With_Bold.With_Italic;
-      Text   : constant String_Type := To_String_Type ("bold-italic");
-      Output : constant String_Type := Style.Render (S, Text, Make_Basic16_Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "bold-italic";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Make_Basic16_Caps);
    begin
       Assert (Style.Strip_Ansi (Output) = Text, "Strip_Ansi(Render with Bold+Italic) must equal T");
    end Test_Render_Strip_Round_Trip_Bold;

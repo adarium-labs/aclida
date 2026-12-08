@@ -23,13 +23,27 @@ with Ada.Finalization;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.Style;
-with String_Types;     use String_Types;
-with String_Types.Environment;
+with Aclida.UTF_8;
+with Ada.Environment_Variables;
 
 package body Aclida_Style_Background_Mode_Tests is
 
    package Style renames Aclida.Style;
-   package Env renames String_Types.Environment;
+   --  Environment access of the COLORFGBG scope guard (Boolean-returning forms).
+   function Env_Exists (Name : String) return Boolean renames Ada.Environment_Variables.Exists;
+   function Get_Env (Name : String) return String renames Ada.Environment_Variables.Value;
+
+   function Set_Env (Name, Value : String) return Boolean is
+   begin
+      Ada.Environment_Variables.Set (Name, Value);
+      return True;
+   end Set_Env;
+
+   function Clear_Env (Name : String) return Boolean is
+   begin
+      Ada.Environment_Variables.Clear (Name);
+      return True;
+   end Clear_Env;
    use type Style.Background_Mode;
    use type Style.Background_Detection_Strategy;
 
@@ -59,7 +73,8 @@ package body Aclida_Style_Background_Mode_Tests is
 
    type COLORFGBG_Guard is new Ada.Finalization.Limited_Controlled with record
       Was_Set : Boolean := False;
-      Saved   : String_Type := To_String_Type ("");
+      Saved_Last : Natural := 0;
+      Saved      : String (1 .. 256);
    end record;
 
    overriding
@@ -68,16 +83,21 @@ package body Aclida_Style_Background_Mode_Tests is
    overriding
    procedure Finalize (Self : in out COLORFGBG_Guard);
 
-   COLORFGBG_Name : constant String_Type := To_String_Type ("COLORFGBG");
+   COLORFGBG_Name : constant Aclida.UTF_8.UTF_8_String := "COLORFGBG";
 
    overriding
    procedure Initialize (Self : in out COLORFGBG_Guard) is
    begin
-      Self.Was_Set := Env.Env_Exists (COLORFGBG_Name);
+      Self.Was_Set := Env_Exists (COLORFGBG_Name);
       if Self.Was_Set then
-         Self.Saved := Env.Get_Env (COLORFGBG_Name);
+         declare
+            Value : constant String := Get_Env (COLORFGBG_Name);
+         begin
+            Self.Saved_Last := Value'Length;
+            Self.Saved (1 .. Value'Length) := Value;
+         end;
       end if;
-      Assert (Env.Clear_Env (COLORFGBG_Name), "COLORFGBG must be clearable for the test scope");
+      Assert (Clear_Env (COLORFGBG_Name), "COLORFGBG must be clearable for the test scope");
    end Initialize;
 
    overriding
@@ -85,9 +105,9 @@ package body Aclida_Style_Background_Mode_Tests is
       Restored : Boolean;
    begin
       if Self.Was_Set then
-         Restored := Env.Set_Env (COLORFGBG_Name, Self.Saved);
+         Restored := Set_Env (COLORFGBG_Name, Self.Saved (1 .. Self.Saved_Last));
       else
-         Restored := Env.Clear_Env (COLORFGBG_Name);
+         Restored := Clear_Env (COLORFGBG_Name);
       end if;
       pragma Unreferenced (Restored);
    end Finalize;
@@ -358,15 +378,15 @@ package body Aclida_Style_Background_Mode_Tests is
       Outer : COLORFGBG_Guard;
       pragma Unreferenced (Outer);
    begin
-      Assert (Env.Set_Env (COLORFGBG_Name, To_String_Type ("15;0")), "COLORFGBG must be settable for the test");
+      Assert (Set_Env (COLORFGBG_Name, "15;0"), "COLORFGBG must be settable for the test");
       declare
          Inner : COLORFGBG_Guard;
          pragma Unreferenced (Inner);
       begin
-         Assert (not Env.Env_Exists (COLORFGBG_Name), "COLORFGBG guard must clear COLORFGBG inside its scope");
+         Assert (not Env_Exists (COLORFGBG_Name), "COLORFGBG guard must clear COLORFGBG inside its scope");
       end;
       Assert
-        (Env.Get_Env (COLORFGBG_Name) = To_String_Type ("15;0"),
+        (Get_Env (COLORFGBG_Name) = "15;0",
          "COLORFGBG guard must restore the previous COLORFGBG value on scope exit");
    end Test_Environment_Guard_Restores_COLORFGBG;
 

@@ -29,7 +29,7 @@ with Aclida.CLI.Help.Layout;
 with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Help.Test_Seam;
 with Aclida.CLI.Types.Constrained.Strings;
-with Aclida.Style;
+with Aclida_Test_Style;
 with Termicap.Capabilities;
 with Termicap.Color;
 
@@ -922,7 +922,7 @@ package body Aclida_Help_Facade_Tests is
          Concat := Concat & Aclida_Test_Terminal.Text (Renderer.Render_Section (Doc, I));
       end loop;
       Assert
-        (To_UTF_8 (Concat) = To_UTF_8 (Aclida.Style.Strip_Ansi (Renderer.Render (Doc))),
+        (To_UTF_8 (Concat) = To_UTF_8 (Aclida_Test_Style.Strip_Ansi (Renderer.Render (Doc))),
          "the concatenated per-section renders equal the plain render");
       Help.Free (Doc);
    end Test_Render_Section_Concatenation_Equals_Plain_Render;
@@ -1014,7 +1014,7 @@ package body Aclida_Help_Facade_Tests is
       --  (a) Render_Section renders the DEFAULT options format: its text is
       --  exactly the Options slice of the default (no-root) rendering, which
       --  keeps the short flag and the description column.
-      Default_Output := Aclida.Style.Strip_Ansi (Renderer.Render (Doc));
+      Default_Output := Aclida_Test_Style.Strip_Ansi (Renderer.Render (Doc));
       Assert
         (Contains (To_UTF_8 (Default_Output), To_UTF_8 (Section_Text)),
          "Render_Section text is the Options slice of the default rendering");
@@ -1024,7 +1024,7 @@ package body Aclida_Help_Facade_Tests is
       --  (b) the configured root renders a different Options block: only the
       --  long flags survive, so the default slice is absent and the
       --  description column is gone.
-      Configured_Output := Aclida.Style.Strip_Ansi (Root.Generate_Help (R, Width => 80));
+      Configured_Output := Aclida_Test_Style.Strip_Ansi (Root.Generate_Help (R, Width => 80));
       Assert
         (not Contains (To_UTF_8 (Configured_Output), To_UTF_8 (Section_Text)),
          "the configured root does not render the default Options block");
@@ -1184,12 +1184,39 @@ package body Aclida_Help_Facade_Tests is
    --  Registration
    ---------------------------------------------------------------------------
 
+   --  A malformed UTF-8 option description (C3 followed by an ASCII byte)
+   --  reaches the help layout, which measures it with Aclida.Style.Visible_Width
+   --  through the seam.  The measurement must not raise (ADR-0045, U4-S): the
+   --  option row is rendered.  The description octets themselves are written
+   --  unchanged by the help renderer; that output path is outside U4-S (U5).
+   procedure Test_Help_Malformed_Description_Renders (T : in out Help_Facade_Test) is
+      --@covers llr_12_help.15
+      pragma Unreferenced (T);
+      Bad_Description : constant String := [Character'Val (16#C3#), '(', 'x'];
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name => To_String_Type ("badapp"), Description => To_String_Type ("Malformed description fixture"));
+      Mode : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name   => To_String_Type ("mode"),
+           Short_Name  => 'm',
+           Description => To_String_Type (Bad_Description));
+   begin
+      Root.Add_Option (R, Mode);
+      Assert
+        (Ada.Strings.Fixed.Index (To_UTF_8 (Root.Generate_Help (R, Width => 80)), "-m, --mode") > 0,
+         "--help must render the option row of a malformed description without raising");
+   end Test_Help_Malformed_Description_Renders;
+
    package Caller is new AUnit.Test_Caller (Help_Facade_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       S : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       S.Add_Test (Caller.Create ("facade: document-level queries", Test_Document_Queries'Access));
+      S.Add_Test
+        (Caller.Create
+           ("facade: malformed option description renders U+FFFD", Test_Help_Malformed_Description_Renders'Access));
       S.Add_Test (Caller.Create ("facade: Find_Section present/absent", Test_Find_Section_Present_And_Absent'Access));
       S.Add_Test (Caller.Create ("facade: index subtype bounds", Test_Index_Subtype_Bounds'Access));
       S.Add_Test

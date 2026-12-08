@@ -27,6 +27,7 @@ with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.Help.List_Layout;
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Style_Seam;
 with Aclida.Style;
 with Termicap.Capabilities;
 
@@ -131,20 +132,20 @@ is
                   S_Len := 1;
                end if;
                if Next = 0 then
-                  Result := Result & Aclida.Style.Render (Token_Style (Rest), Rest, Caps);
+                  Result := Result & Aclida.CLI.Style_Seam.Render (Token_Style (Rest), Rest, Caps);
                   Pos := Text_Len + 1;
                else
                   if Next > Pos then
                      declare
                         Token : constant String_Type := Slice (Text, Pos, Next - 1);
                      begin
-                        Result := Result & Aclida.Style.Render (Token_Style (Token), Token, Caps);
+                        Result := Result & Aclida.CLI.Style_Seam.Render (Token_Style (Token), Token, Caps);
                      end;
                   end if;
                   declare
                      Sep : constant String_Type := Slice (Text, Next, Next + S_Len - 1);
                   begin
-                     Result := Result & Aclida.Style.Render (Dim, Sep, Caps);
+                     Result := Result & Aclida.CLI.Style_Seam.Render (Dim, Sep, Caps);
                   end;
                   Pos := Next + S_Len;
                end if;
@@ -166,16 +167,16 @@ is
          begin
             if DD_Pos > 0 then
                return
-                 Aclida.Style.Render (Dim, To_String_Type ("["), Caps)
-                 & Aclida.Style.Render (Num, Slice (Inner, 1, DD_Pos - 1), Caps)
-                 & Aclida.Style.Render (Dim, To_String_Type (" .. "), Caps)
-                 & Aclida.Style.Render (Num, Slice (Inner, DD_Pos + 4, Inner_Len), Caps)
-                 & Aclida.Style.Render (Dim, To_String_Type ("]"), Caps);
+                 Aclida.CLI.Style_Seam.Render (Dim, To_String_Type ("["), Caps)
+                 & Aclida.CLI.Style_Seam.Render (Num, Slice (Inner, 1, DD_Pos - 1), Caps)
+                 & Aclida.CLI.Style_Seam.Render (Dim, To_String_Type (" .. "), Caps)
+                 & Aclida.CLI.Style_Seam.Render (Num, Slice (Inner, DD_Pos + 4, Inner_Len), Caps)
+                 & Aclida.CLI.Style_Seam.Render (Dim, To_String_Type ("]"), Caps);
             end if;
          end;
       end if;
       if Looks_Like_Number (S) then
-         return Aclida.Style.Render (Num, S, Caps);
+         return Aclida.CLI.Style_Seam.Render (Num, S, Caps);
       end if;
       return Split_And_Style (S);
    end Style_Allowed_Text;
@@ -255,7 +256,7 @@ is
             --  envelope style (FUNC-I18N-004).
             if Aclida.CLI.I18n.Active_Translation_Installed then
                return
-                 Aclida.Style.Render
+                 Aclida.CLI.Style_Seam.Render
                    (Context.Styles.Default_Annotation,
                     I18n_Calls.Tr_Template_ST
                       (Msgid   => To_String_Type ("[default: {0}]"),
@@ -269,9 +270,9 @@ is
                  (if Looks_Like_Number (Ann.Text) then Context.Styles.Number_Value else Context.Styles.String_Value);
             begin
                return
-                 Aclida.Style.Render (Context.Styles.Default_Annotation, To_String_Type ("[default: "), Caps)
-                 & Aclida.Style.Render (Value_Style, Ann.Text, Caps)
-                 & Aclida.Style.Render (Context.Styles.Default_Annotation, To_String_Type ("]"), Caps);
+                 Aclida.CLI.Style_Seam.Render (Context.Styles.Default_Annotation, To_String_Type ("[default: "), Caps)
+                 & Aclida.CLI.Style_Seam.Render (Value_Style, Ann.Text, Caps)
+                 & Aclida.CLI.Style_Seam.Render (Context.Styles.Default_Annotation, To_String_Type ("]"), Caps);
             end;
 
          when Annot_Allowed_Values          =>
@@ -279,7 +280,7 @@ is
             --  Annotation_Allowed_Prefix Config fragment.
             if Aclida.CLI.I18n.Active_Translation_Installed then
                return
-                 Aclida.Style.Render
+                 Aclida.CLI.Style_Seam.Render
                    (Context.Styles.Allowed_Annotation,
                     I18n_Calls.Tr_Template_ST
                       (Msgid   => To_String_Type ("Allowed: {0}"),
@@ -289,7 +290,7 @@ is
                     Caps);
             end if;
             return
-              Aclida.Style.Render (Context.Styles.Allowed_Annotation, To_String_Type ("Allowed: "), Caps)
+              Aclida.CLI.Style_Seam.Render (Context.Styles.Allowed_Annotation, To_String_Type ("Allowed: "), Caps)
               & Style_Allowed_Text (Ann.Text, Context);
 
          when Annot_Allowed_Values_Detailed =>
@@ -330,7 +331,7 @@ is
 
                if Aclida.CLI.I18n.Active_Translation_Installed then
                   return
-                    Aclida.Style.Render
+                    Aclida.CLI.Style_Seam.Render
                       (Context.Styles.Env_Annotation,
                        I18n_Calls.Tr_Template_ST
                          (Msgid   => To_String_Type ("[env: {0}{1}]"),
@@ -341,9 +342,9 @@ is
                end if;
 
                return
-                 Aclida.Style.Render (Context.Styles.Env_Annotation, To_String_Type ("[env: "), Caps)
-                 & Aclida.Style.Render (Context.Styles.Literal, Ann.Env_Name, Caps)
-                 & Aclida.Style.Render (Context.Styles.Env_Annotation, Attrs & To_String_Type ("]"), Caps);
+                 Aclida.CLI.Style_Seam.Render (Context.Styles.Env_Annotation, To_String_Type ("[env: "), Caps)
+                 & Aclida.CLI.Style_Seam.Render (Context.Styles.Literal, Ann.Env_Name, Caps)
+                 & Aclida.CLI.Style_Seam.Render (Context.Styles.Env_Annotation, Attrs & To_String_Type ("]"), Caps);
             end;
 
          when Annot_Deprecated              =>
@@ -358,7 +359,7 @@ is
             begin
                if Aclida.CLI.I18n.Active_Translation_Installed then
                   return
-                    Aclida.Style.Render
+                    Aclida.CLI.Style_Seam.Render
                       (Context.Styles.Deprecated_Annotation,
                        I18n_Calls.Tr_Template
                          (Msgid => "({0})", Ctxt => "annotation", Params => [1 => Inner], Default => Empty_String),
@@ -366,7 +367,7 @@ is
                end if;
                return
                  To_String_Type ("(")
-                 & Aclida.Style.Render (Context.Styles.Deprecated_Annotation, Inner, Caps)
+                 & Aclida.CLI.Style_Seam.Render (Context.Styles.Deprecated_Annotation, Inner, Caps)
                  & To_String_Type (")");
             end;
 
@@ -435,7 +436,7 @@ is
       --  "annotation"); identity returns it unchanged.
       Result :=
         Spaces (Indent)
-        & Aclida.Style.Render
+        & Aclida.CLI.Style_Seam.Render
             (Context.Styles.Allowed_Annotation, I18n_Calls.Tr (To_String_Type ("Allowed:"), "annotation"), Caps)
         & LF_S;
 
@@ -445,7 +446,8 @@ is
       for I in 1 .. Count loop
          declare
             Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
-            Lbl_Len : constant Natural := Aclida.Style.Visible_Width (I18n_Calls.Tr (Detail.Label, "app-text"));
+            Lbl_Len : constant Natural :=
+              Aclida.CLI.Style_Seam.Visible_Width (I18n_Calls.Tr (Detail.Label, "app-text"));
          begin
             if Lbl_Len > Label_Col then
                Label_Col := Lbl_Len;
@@ -458,14 +460,15 @@ is
             Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
             Label   : constant String_Type := I18n_Calls.Tr (Detail.Label, "app-text");
             Desc    : constant String_Type := I18n_Calls.Tr (Detail.Description, "app-text");
-            Lbl_Len : constant Natural := Aclida.Style.Visible_Width (Label);
+            Lbl_Len : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Label);
          begin
-            Result := Result & Spaces (Indent + 2) & Aclida.Style.Render (Context.Styles.Placeholder, Label, Caps);
+            Result :=
+              Result & Spaces (Indent + 2) & Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder, Label, Caps);
             if Length (Desc) > 0 then
                Result :=
                  Result
                  & Spaces (Label_Col - Lbl_Len + 3)
-                 & Aclida.Style.Render (Context.Styles.Allowed_Annotation, Desc, Caps);
+                 & Aclida.CLI.Style_Seam.Render (Context.Styles.Allowed_Annotation, Desc, Caps);
             end if;
             Result := Result & LF_S;
          end;
@@ -702,7 +705,7 @@ is
          declare
             Def_Entry  : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
             Left_Width : constant Natural :=
-              Aclida.Style.Visible_Width (Format_Entry (Def_Entry, Config, Context).Left_Text);
+              Aclida.CLI.Style_Seam.Visible_Width (Format_Entry (Def_Entry, Config, Context).Left_Text);
          begin
             if not Def_Entry.Is_Hidden and then Left_Width > Max_Left then
                Max_Left := Left_Width;
@@ -754,8 +757,8 @@ is
       Gap         : constant Natural := Context.Layout.Column_Gap;
       Right_Start : constant Natural := Indent + Left_Width + Gap;
       Right_Width : constant Positive := (if Right_Start < Width then Width - Right_Start else 1);
-      Text_W      : constant Natural := Aclida.Style.Visible_Width (Right_Text);
-      Annot_W     : constant Natural := Aclida.Style.Visible_Width (Joined_Annotations);
+      Text_W      : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Right_Text);
+      Annot_W     : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Joined_Annotations);
 
       function Wrapped (Text : String_Type) return String_Type
       is (Lay.Hanging_Wrap (Text, Width, Right_Start));
@@ -797,7 +800,7 @@ is
          declare
             Def_Entry : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
             Formatted : constant Formatted_Entry := Format_Entry (Def_Entry, Config, Context);
-            Left_W    : constant Natural := Aclida.Style.Visible_Width (Formatted.Left_Text);
+            Left_W    : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Formatted.Left_Text);
          begin
             if not Def_Entry.Is_Hidden then
                if Length (Formatted.Right_Text) > 0 then
@@ -855,12 +858,12 @@ is
             Close   : constant String_Type := Slice (S, Len, Len);
          begin
             return
-              Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, Open, Caps)
-              & Aclida.Style.Render (Context.Styles.Placeholder, Content, Caps)
-              & Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, Close, Caps);
+              Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder_Delimiter, Open, Caps)
+              & Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder, Content, Caps)
+              & Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder_Delimiter, Close, Caps);
          end;
       else
-         return Aclida.Style.Render (Context.Styles.Placeholder, S, Caps);
+         return Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder, S, Caps);
       end if;
    end Style_Placeholder_Token;
 
@@ -887,7 +890,7 @@ is
       Space_Pos : constant Natural := Index (Left_Column, To_String_Type (" "));
    begin
       return
-        Aclida.Style.Render (Context.Styles.Command_Name, Slice (Left_Column, 1, Space_Pos - 1), Caps)
+        Aclida.CLI.Style_Seam.Render (Context.Styles.Command_Name, Slice (Left_Column, 1, Space_Pos - 1), Caps)
         & To_String_Type (" ")
         & Style_Placeholder_Token (Slice (Left_Column, Space_Pos + 1, Len), Context);
    end Style_Env_Left_Column;
@@ -904,7 +907,7 @@ is
       Parsed : constant Parsed_Left_Column := Parse_Left_Column (Left_Column);
 
       function Style_Flag (S : String_Type) return String_Type
-      is (Aclida.Style.Render (Context.Styles.Literal, S, Caps));
+      is (Aclida.CLI.Style_Seam.Render (Context.Styles.Literal, S, Caps));
 
       Result : String_Type := Empty_String;
    begin
@@ -950,7 +953,7 @@ is
       for I in 1 .. Count loop
          declare
             Def_Entry          : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
-            Left_W             : constant Natural := Aclida.Style.Visible_Width (Def_Entry.Left_Column);
+            Left_W             : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Def_Entry.Left_Column);
             Left_Styled        : constant String_Type := Style_Left_Column (Def_Entry.Left_Column, Context);
             Deprecated_Text    : constant String_Type := Deprecated_Annotation_Text (Def_Entry.Annotations, Context);
             Joined_Annotations : constant String_Type :=
@@ -1090,7 +1093,7 @@ is
       for I in 1 .. Count loop
          declare
             Def_Entry          : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
-            Left_W             : constant Natural := Aclida.Style.Visible_Width (Def_Entry.Left_Column);
+            Left_W             : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Def_Entry.Left_Column);
             --  Sub-command names take the whole Command_Name role; an
             --  Environment-variables entry keeps it on the name only and styles
             --  its trailing type/value placeholder with the option/argument
@@ -1098,7 +1101,7 @@ is
             Styled_Name        : constant String_Type :=
               (if Env_Section
                then Style_Env_Left_Column (Def_Entry.Left_Column, Context)
-               else Aclida.Style.Render (Context.Styles.Command_Name, Def_Entry.Left_Column, Caps));
+               else Aclida.CLI.Style_Seam.Render (Context.Styles.Command_Name, Def_Entry.Left_Column, Caps));
             Deprecated_Text    : constant String_Type := Deprecated_Annotation_Text (Def_Entry.Annotations, Context);
             Joined_Annotations : constant String_Type :=
               Join_Non_Deprecated_Annotations (Def_Entry.Annotations, Context);
@@ -1145,7 +1148,7 @@ is
       for I in 1 .. Count loop
          declare
             Def_Entry          : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
-            Left_W             : constant Natural := Aclida.Style.Visible_Width (Def_Entry.Left_Column);
+            Left_W             : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Def_Entry.Left_Column);
             Left_Styled        : constant String_Type := Style_Placeholder_Token (Def_Entry.Left_Column, Context);
             Deprecated_Text    : constant String_Type := Deprecated_Annotation_Text (Def_Entry.Annotations, Context);
             Joined_Annotations : constant String_Type :=
@@ -1196,7 +1199,7 @@ is
 
          when Content_Free_Text       =>
             if Length (Sec.Title) > 0 then
-               Acc := Acc & Aclida.Style.Render (Context.Styles.Section_Header, Sec.Title, Caps);
+               Acc := Acc & Aclida.CLI.Style_Seam.Render (Context.Styles.Section_Header, Sec.Title, Caps);
                Acc := Acc & LF_S;
             end if;
             if Sec.Content.Wrap_On_Render then
@@ -1209,7 +1212,7 @@ is
 
          when Content_Definition_List =>
             if Length (Sec.Title) > 0 then
-               Acc := Acc & Aclida.Style.Render (Context.Styles.Section_Header, Sec.Title, Caps);
+               Acc := Acc & Aclida.CLI.Style_Seam.Render (Context.Styles.Section_Header, Sec.Title, Caps);
                Acc := Acc & LF_S;
             end if;
             if Sec.Kind = Section_Positional_Arguments then
@@ -1221,7 +1224,7 @@ is
 
          when Content_Group_List      =>
             if Length (Sec.Title) > 0 then
-               Acc := Acc & Aclida.Style.Render (Context.Styles.Section_Header, Sec.Title, Caps);
+               Acc := Acc & Aclida.CLI.Style_Seam.Render (Context.Styles.Section_Header, Sec.Title, Caps);
                Acc := Acc & LF_S;
             end if;
             declare
@@ -1243,7 +1246,7 @@ is
                   begin
                      if Has_Title then
                         Acc := Acc & Spaces (Context.Layout.Indent);
-                        Acc := Acc & Aclida.Style.Render (Context.Styles.Section_Header, Grp.Title, Caps);
+                        Acc := Acc & Aclida.CLI.Style_Seam.Render (Context.Styles.Section_Header, Grp.Title, Caps);
                         Acc := Acc & LF_S;
                      end if;
 
@@ -1414,7 +1417,7 @@ is
         Section_Vectors.Constant_Reference (Doc.IR.Sections, Section);
    begin
       Append_Default_Section (Acc, Sec, Doc.IR.Width, null, Shared_Options_Left_Width (Doc, Context), Context);
-      return Term.Plain (Aclida.Style.Strip_Ansi (Acc));
+      return Term.Plain (Aclida.CLI.Style_Seam.Strip_Ansi (Acc));
    end Render_Section;
 
 end Aclida.CLI.Help.Renderer;

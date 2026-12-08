@@ -14,7 +14,7 @@ with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+with Aclida.UTF_8;
 with Termicap.Capabilities;
 with Termicap.Color;
 with Termicap.Hyperlinks;
@@ -24,6 +24,8 @@ with Aclida_Style_Test_Support;
 with Aclida.Style;
 
 package body Aclida_Style_Hyperlink_Tests is
+
+   subtype UTF8 is Aclida.UTF_8.UTF_8_String;
 
    package Style renames Aclida.Style;
    use type Style.Hyperlink_Fallback;
@@ -141,9 +143,9 @@ package body Aclida_Style_Hyperlink_Tests is
    end Parse_Error_XTV;
 
    --  Returns True when the UTF-8 byte representation of S contains the pattern P.
-   function Contains (S : String_Type; P : String) return Boolean is
+   function Contains (S : UTF8; P : String) return Boolean is
    begin
-      return Ada.Strings.Fixed.Index (To_UTF_8 (S), P) > 0;
+      return Ada.Strings.Fixed.Index (S, P) > 0;
    end Contains;
 
    --  OSC 8 introducer: ESC ] 8 ; ;
@@ -266,7 +268,7 @@ package body Aclida_Style_Hyperlink_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Hyperlink_Returns_String_Type'Access,
-          AUnit.Format ("Hyperlink returns String_Type"))); --  @relation(FUNC-STYLE-031)
+          AUnit.Format ("Hyperlink returns UTF8"))); --  @relation(FUNC-STYLE-031)
 
       --  Four-state classification
       AUnit.Test_Cases.Add_Routine
@@ -408,9 +410,9 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Hyperlink_Returns_String_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.2
       pragma Unreferenced (T);
-      URL    : constant String_Type := To_String_Type ("https://example.com");
-      Label  : constant String_Type := To_String_Type ("example");
-      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Unsupported_Caps);
+      URL    : constant UTF8 := "https://example.com";
+      Label  : constant UTF8 := "example";
+      Output : constant UTF8 := Style.Hyperlink (URL, Label, Make_Unsupported_Caps);
    begin
       --  With Unsupported + default Plain_Text fallback → returns Label
       Assert (Output = Label, "Hyperlink with Unsupported caps must return label text");
@@ -420,9 +422,9 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Hyperlink_Supported_Emits_OSC_8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
-      URL    : constant String_Type := To_String_Type ("https://example.com");
-      Label  : constant String_Type := To_String_Type ("click me");
-      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Supported_Caps);
+      URL    : constant UTF8 := "https://example.com";
+      Label  : constant UTF8 := "click me";
+      Output : constant UTF8 := Style.Hyperlink (URL, Label, Make_Supported_Caps);
    begin
       Assert (Contains (Output, OSC_8_Open), "Hyperlink with Supported caps must emit OSC 8 introducer");
    end Test_Hyperlink_Supported_Emits_OSC_8;
@@ -433,9 +435,9 @@ package body Aclida_Style_Hyperlink_Tests is
       pragma Unreferenced (T);
       --  A passive TERM heuristic is not a detected capability: only
       --  Supported (positive detection) may emit OSC 8.
-      URL    : constant String_Type := To_String_Type ("https://example.com");
-      Label  : constant String_Type := To_String_Type ("click");
-      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Likely_Caps);
+      URL    : constant UTF8 := "https://example.com";
+      Label  : constant UTF8 := "click";
+      Output : constant UTF8 := Style.Hyperlink (URL, Label, Make_Likely_Caps);
    begin
       Assert (not Contains (Output, OSC_8_Open), "Hyperlink with Likely_Supported caps must NOT emit OSC 8");
       Assert (Output = Label, "Hyperlink with Likely_Supported caps must return the plain label");
@@ -447,9 +449,9 @@ package body Aclida_Style_Hyperlink_Tests is
       pragma Unreferenced (T);
       --  Even a positively detected terminal does not receive OSC 8 when the
       --  destination is not a TTY (its bytes would be captured or redirected).
-      URL    : constant String_Type := To_String_Type ("https://example.com");
-      Label  : constant String_Type := To_String_Type ("click");
-      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Supported_Non_TTY_Caps);
+      URL    : constant UTF8 := "https://example.com";
+      Label  : constant UTF8 := "click";
+      Output : constant UTF8 := Style.Hyperlink (URL, Label, Make_Supported_Non_TTY_Caps);
    begin
       Assert (not Contains (Output, OSC_8_Open), "Hyperlink with a non-TTY destination must NOT emit OSC 8");
       Assert (Output = Label, "Hyperlink with a non-TTY destination must return the plain label");
@@ -460,9 +462,9 @@ package body Aclida_Style_Hyperlink_Tests is
       --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
       --  FUNC-STYLE-032(c): Unknown is conservative — treated as Unsupported.
-      URL    : constant String_Type := To_String_Type ("https://example.com");
-      Label  : constant String_Type := To_String_Type ("label");
-      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Unknown_Caps);
+      URL    : constant UTF8 := "https://example.com";
+      Label  : constant UTF8 := "label";
+      Output : constant UTF8 := Style.Hyperlink (URL, Label, Make_Unknown_Caps);
    begin
       Assert (not Contains (Output, OSC_8_Open), "Hyperlink with Unknown caps must NOT emit OSC 8");
    end Test_Hyperlink_Unknown_Falls_Back;
@@ -471,9 +473,9 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Hyperlink_Unsupported_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
-      URL    : constant String_Type := To_String_Type ("https://example.com");
-      Label  : constant String_Type := To_String_Type ("label");
-      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Unsupported_Caps);
+      URL    : constant UTF8 := "https://example.com";
+      Label  : constant UTF8 := "label";
+      Output : constant UTF8 := Style.Hyperlink (URL, Label, Make_Unsupported_Caps);
    begin
       Assert (not Contains (Output, OSC_8_Open), "Hyperlink with Unsupported caps must NOT emit OSC 8");
    end Test_Hyperlink_Unsupported_Falls_Back;
@@ -482,9 +484,9 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Hyperlink_OSC_8_Contains_URL (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.4
       pragma Unreferenced (T);
-      URL    : constant String_Type := To_String_Type ("https://ada-lang.io");
-      Label  : constant String_Type := To_String_Type ("Ada");
-      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Supported_Caps);
+      URL    : constant UTF8 := "https://ada-lang.io";
+      Label  : constant UTF8 := "Ada";
+      Output : constant UTF8 := Style.Hyperlink (URL, Label, Make_Supported_Caps);
    begin
       Assert (Contains (Output, String'("https://ada-lang.io")), "OSC 8 output must embed the URL text");
    end Test_Hyperlink_OSC_8_Contains_URL;
@@ -493,9 +495,9 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Hyperlink_OSC_8_Contains_Label (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.4
       pragma Unreferenced (T);
-      URL    : constant String_Type := To_String_Type ("https://ada-lang.io");
-      Label  : constant String_Type := To_String_Type ("Ada Language");
-      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Supported_Caps);
+      URL    : constant UTF8 := "https://ada-lang.io";
+      Label  : constant UTF8 := "Ada Language";
+      Output : constant UTF8 := Style.Hyperlink (URL, Label, Make_Supported_Caps);
    begin
       Assert
         (Contains (Output, String'("Ada Language")),
@@ -506,9 +508,9 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Fallback_Plain_Text_Returns_Label (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.5
       pragma Unreferenced (T);
-      URL    : constant String_Type := To_String_Type ("https://example.com");
-      Label  : constant String_Type := To_String_Type ("just the label");
-      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Unsupported_Caps, Style.Plain_Text);
+      URL    : constant UTF8 := "https://example.com";
+      Label  : constant UTF8 := "just the label";
+      Output : constant UTF8 := Style.Hyperlink (URL, Label, Make_Unsupported_Caps, Style.Plain_Text);
    begin
       Assert (Output = Label, "Plain_Text fallback must return Label unchanged");
    end Test_Fallback_Plain_Text_Returns_Label;
@@ -517,10 +519,10 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Fallback_Text_Then_URL_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.6
       pragma Unreferenced (T);
-      URL      : constant String_Type := To_String_Type ("https://example.com");
-      Label    : constant String_Type := To_String_Type ("visit here");
-      Output   : constant String_Type := Style.Hyperlink (URL, Label, Make_Unsupported_Caps, Style.Text_Then_URL);
-      Expected : constant String_Type := To_String_Type ("visit here (https://example.com)");
+      URL      : constant UTF8 := "https://example.com";
+      Label    : constant UTF8 := "visit here";
+      Output   : constant UTF8 := Style.Hyperlink (URL, Label, Make_Unsupported_Caps, Style.Text_Then_URL);
+      Expected : constant UTF8 := "visit here (https://example.com)";
    begin
       Assert (Output = Expected, "Text_Then_URL fallback must return '<Label> (<URL>)'");
    end Test_Fallback_Text_Then_URL_Format;
@@ -530,9 +532,9 @@ package body Aclida_Style_Hyperlink_Tests is
       --@covers llr_27_style_hyperlink.7
       pragma Unreferenced (T);
       --  A URL with only printable characters must succeed on Supported caps.
-      URL    : constant String_Type := To_String_Type ("https://example.com/path?q=1&r=2");
-      Label  : constant String_Type := To_String_Type ("link");
-      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Supported_Caps);
+      URL    : constant UTF8 := "https://example.com/path?q=1&r=2";
+      Label  : constant UTF8 := "link";
+      Output : constant UTF8 := Style.Hyperlink (URL, Label, Make_Supported_Caps);
    begin
       Assert (Contains (Output, OSC_8_Open), "Valid URL with no control chars must emit OSC 8");
    end Test_Hyperlink_Valid_URL_No_Controls;
@@ -543,9 +545,9 @@ package body Aclida_Style_Hyperlink_Tests is
       pragma Unreferenced (T);
       --  Inject a NUL byte (C0 control) into the URL — must trigger fallback.
       NUL     : constant Character := Character'Val (0);
-      Bad_URL : constant String_Type := To_String_Type ("https://exa" & NUL & "mple.com");
-      Label   : constant String_Type := To_String_Type ("bad link");
-      Output  : constant String_Type := Style.Hyperlink (Bad_URL, Label, Make_Supported_Caps, Style.Plain_Text);
+      Bad_URL : constant UTF8 := "https://exa" & NUL & "mple.com";
+      Label   : constant UTF8 := "bad link";
+      Output  : constant UTF8 := Style.Hyperlink (Bad_URL, Label, Make_Supported_Caps, Style.Plain_Text);
    begin
       Assert (not Contains (Output, OSC_8_Open), "URL with C0 control char must NOT emit OSC 8");
       --  Plain_Text fallback → must return label
@@ -559,9 +561,9 @@ package body Aclida_Style_Hyperlink_Tests is
       --  ESC (0x1B) is itself a C0 control character, so it also triggers the
       --  validation rule (a) and falls back.
       ESC_Char : constant Character := Character'Val (16#1B#);
-      Bad_URL  : constant String_Type := To_String_Type ("https://ex" & ESC_Char & "ample.com");
-      Label    : constant String_Type := To_String_Type ("esc link");
-      Output   : constant String_Type := Style.Hyperlink (Bad_URL, Label, Make_Supported_Caps, Style.Plain_Text);
+      Bad_URL  : constant UTF8 := "https://ex" & ESC_Char & "ample.com";
+      Label    : constant UTF8 := "esc link";
+      Output   : constant UTF8 := Style.Hyperlink (Bad_URL, Label, Make_Supported_Caps, Style.Plain_Text);
    begin
       Assert (not Contains (Output, OSC_8_Open), "URL with ESC byte must NOT emit OSC 8");
       Assert (Output = Label, "URL with ESC byte must fall back to Plain_Text (return label)");
@@ -571,13 +573,13 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Try_Hyperlink_Valid_URL_Is_Ok (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.8
       pragma Unreferenced (T);
-      URL    : constant String_Type := To_String_Type ("https://example.com");
-      Label  : constant String_Type := To_String_Type ("example");
+      URL    : constant UTF8 := "https://example.com";
+      Label  : constant UTF8 := "example";
       Result : constant Style.Hyperlink_Result := Style.Try_Hyperlink (URL, Label, Make_Supported_Caps);
    begin
-      Assert (Style.Hyperlink_Results.Is_Ok (Result), "Try_Hyperlink with valid URL on Supported caps must return Ok");
+      Assert (Style.Is_Ok (Result), "Try_Hyperlink with valid URL on Supported caps must return Ok");
       declare
-         Output : constant String_Type := Style.Hyperlink_Results.Unwrap (Result);
+         Output : constant UTF8 := Style.Get_Value (Result);
       begin
          Assert (Contains (Output, OSC_8_Open), "Try_Hyperlink Ok value must contain OSC 8 sequence");
       end;
@@ -588,11 +590,11 @@ package body Aclida_Style_Hyperlink_Tests is
       --@covers llr_27_style_hyperlink.8
       pragma Unreferenced (T);
       BEL     : constant Character := Character'Val (16#07#);
-      Bad_URL : constant String_Type := To_String_Type ("https://ex" & BEL & "ample.com");
-      Label   : constant String_Type := To_String_Type ("bad");
+      Bad_URL : constant UTF8 := "https://ex" & BEL & "ample.com";
+      Label   : constant UTF8 := "bad";
       Result  : constant Style.Hyperlink_Result := Style.Try_Hyperlink (Bad_URL, Label, Make_Supported_Caps);
    begin
-      Assert (not Style.Hyperlink_Results.Is_Ok (Result), "Try_Hyperlink with BEL in URL must return Err");
+      Assert (not Style.Is_Ok (Result), "Try_Hyperlink with BEL in URL must return Err");
    end Test_Try_Hyperlink_Control_Char_Returns_Err;
 
    --  @relation(FUNC-STYLE-037)
@@ -600,11 +602,11 @@ package body Aclida_Style_Hyperlink_Tests is
       --@covers llr_27_style_hyperlink.8
       pragma Unreferenced (T);
       --  FUNC-STYLE-037(c): Unsupported is not an error — returns Ok(fallback).
-      URL    : constant String_Type := To_String_Type ("https://example.com");
-      Label  : constant String_Type := To_String_Type ("label");
+      URL    : constant UTF8 := "https://example.com";
+      Label  : constant UTF8 := "label";
       Result : constant Style.Hyperlink_Result := Style.Try_Hyperlink (URL, Label, Make_Unsupported_Caps);
    begin
-      Assert (Style.Hyperlink_Results.Is_Ok (Result), "Try_Hyperlink with Unsupported caps must return Ok (not Err)");
+      Assert (Style.Is_Ok (Result), "Try_Hyperlink with Unsupported caps must return Ok (not Err)");
    end Test_Try_Hyperlink_Unsupported_Is_Ok_Fallback;
 
    --  @relation(FUNC-STYLE-037)
@@ -613,13 +615,13 @@ package body Aclida_Style_Hyperlink_Tests is
       pragma Unreferenced (T);
       --  A non-TTY destination is not a URL fault: the emission gate closes,
       --  the result is Ok with the fallback text (same gate as Hyperlink).
-      URL    : constant String_Type := To_String_Type ("https://example.com");
-      Label  : constant String_Type := To_String_Type ("label");
+      URL    : constant UTF8 := "https://example.com";
+      Label  : constant UTF8 := "label";
       Result : constant Style.Hyperlink_Result := Style.Try_Hyperlink (URL, Label, Make_Supported_Non_TTY_Caps);
    begin
-      Assert (Style.Hyperlink_Results.Is_Ok (Result), "Try_Hyperlink on a non-TTY must return Ok (not Err)");
+      Assert (Style.Is_Ok (Result), "Try_Hyperlink on a non-TTY must return Ok (not Err)");
       declare
-         Output : constant String_Type := Style.Hyperlink_Results.Unwrap (Result);
+         Output : constant UTF8 := Style.Get_Value (Result);
       begin
          Assert (not Contains (Output, OSC_8_Open), "Try_Hyperlink on a non-TTY must NOT emit OSC 8");
          Assert (Output = Label, "Try_Hyperlink on a non-TTY must return the plain label");
@@ -630,8 +632,8 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Refine_Known_Good_Promotes (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
-      URL   : constant String_Type := To_String_Type ("https://example.com");
-      Label : constant String_Type := To_String_Type ("click");
+      URL   : constant UTF8 := "https://example.com";
+      Label : constant UTF8 := "click";
       Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
         Style.Refine_For_Destination (Make_Likely_Caps, True, Known_Good_XTV);
    begin
@@ -647,8 +649,8 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Refine_Timeout_Stays_Likely (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
-      URL   : constant String_Type := To_String_Type ("https://example.com");
-      Label : constant String_Type := To_String_Type ("click");
+      URL   : constant UTF8 := "https://example.com";
+      Label : constant UTF8 := "click";
       Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
         Style.Refine_For_Destination (Make_Likely_Caps, True, Timeout_XTV);
    begin
@@ -661,8 +663,8 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Refine_Parse_Error_Stays_Likely (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
-      URL   : constant String_Type := To_String_Type ("https://example.com");
-      Label : constant String_Type := To_String_Type ("click");
+      URL   : constant UTF8 := "https://example.com";
+      Label : constant UTF8 := "click";
       Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
         Style.Refine_For_Destination (Make_Likely_Caps, True, Parse_Error_XTV);
    begin
@@ -676,8 +678,8 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Refine_Wrong_Terminal_Stays_Likely (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
-      URL   : constant String_Type := To_String_Type ("https://example.com");
-      Label : constant String_Type := To_String_Type ("click");
+      URL   : constant UTF8 := "https://example.com";
+      Label : constant UTF8 := "click";
       Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
         Style.Refine_For_Destination (Make_Likely_Caps, True, Wrong_Terminal_XTV);
    begin
@@ -692,8 +694,8 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Refine_Non_TTY_No_Query (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
-      URL   : constant String_Type := To_String_Type ("https://example.com");
-      Label : constant String_Type := To_String_Type ("click");
+      URL   : constant UTF8 := "https://example.com";
+      Label : constant UTF8 := "click";
       Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
         Style.Refine_For_Destination (Make_Likely_Non_TTY_Caps, False, Known_Good_XTV);
    begin
@@ -736,8 +738,8 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Refine_Stderr_Destination (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
-      URL   : constant String_Type := To_String_Type ("https://example.com");
-      Label : constant String_Type := To_String_Type ("click");
+      URL   : constant UTF8 := "https://example.com";
+      Label : constant UTF8 := "click";
       Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
         Style.Refine_For_Destination (Make_Likely_Stderr_Caps, True, Known_Good_XTV);
    begin

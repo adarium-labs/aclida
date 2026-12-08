@@ -12,7 +12,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+with Aclida.UTF_8;
 with Termicap.Capabilities;
 with Termicap.Color;
 with Termicap.Downsampling;
@@ -282,8 +282,8 @@ package body Aclida_Style_Builder_Tests is
       --  Act: render Default_Style with True_Color caps and a known text
       --  If Has_Foreground = False, the output must equal the input text (no SGR)
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
-      Text   : constant String_Type := To_String_Type ("hello");
-      Output : constant String_Type := Style.Render (Style.Default_Style, Text, Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "hello";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (Style.Default_Style, Text, Caps);
    begin
       --  Default_Style has no foreground, no background, no attributes →
       --  Render should return the text unchanged when no style is set
@@ -296,8 +296,8 @@ package body Aclida_Style_Builder_Tests is
       pragma Unreferenced (T);
       --  Same logic — Default_Style has no background
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
-      Text   : constant String_Type := To_String_Type ("world");
-      Output : constant String_Type := Style.Render (Style.Default_Style, Text, Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "world";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (Style.Default_Style, Text, Caps);
    begin
       Assert (Output = Text, "Default_Style background: Render should return text unchanged");
    end Test_Default_Style_Has_No_Background;
@@ -307,9 +307,9 @@ package body Aclida_Style_Builder_Tests is
       --@covers llr_25_style_style.2
       pragma Unreferenced (T);
       Caps           : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
-      Text           : constant String_Type := To_String_Type ("test");
-      From_Default   : constant String_Type := Style.Render (Style.Default_Style, Text, Caps);
-      From_New_Style : constant String_Type := Style.Render (Style.New_Style, Text, Caps);
+      Text           : constant Aclida.UTF_8.UTF_8_String := "test";
+      From_Default   : constant Aclida.UTF_8.UTF_8_String := Style.Render (Style.Default_Style, Text, Caps);
+      From_New_Style : constant Aclida.UTF_8.UTF_8_String := Style.Render (Style.New_Style, Text, Caps);
    begin
       --  New_Style must be semantically identical to Default_Style
       Assert (From_Default = From_New_Style, "New_Style must produce same output as Default_Style");
@@ -320,8 +320,8 @@ package body Aclida_Style_Builder_Tests is
       --@covers llr_25_style_style.2
       pragma Unreferenced (T);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
-      Text   : constant String_Type := To_String_Type ("plain");
-      Output : constant String_Type := Style.Render (Style.New_Style, Text, Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "plain";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (Style.New_Style, Text, Caps);
    begin
       Assert (Output = Text, "New_Style with no attributes: Render returns text unchanged");
    end Test_New_Style_Has_No_Attributes;
@@ -338,8 +338,8 @@ package body Aclida_Style_Builder_Tests is
       Base      : constant Style.Style_Type := Style.New_Style;
       Result    : constant Style.Style_Type := Style.With_Foreground (Base, Red_Color);
       Caps      : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
-      Text      : constant String_Type := To_String_Type ("red");
-      Output    : constant String_Type := Style.Render (Result, Text, Caps);
+      Text      : constant Aclida.UTF_8.UTF_8_String := "red";
+      Output    : constant Aclida.UTF_8.UTF_8_String := Style.Render (Result, Text, Caps);
    begin
       --  With foreground set and True_Color terminal, output must differ from plain text
       Assert (Output /= Text, "With_Foreground RGB: Render must produce ANSI output");
@@ -355,8 +355,8 @@ package body Aclida_Style_Builder_Tests is
       Base          : constant Style.Style_Type := Style.New_Style;
       Unused_Result : constant Style.Style_Type := Style.With_Foreground (Base, Red_Color);
       pragma Unreferenced (Unused_Result);
-      Text          : constant String_Type := To_String_Type ("unchanged");
-      Base_Out      : constant String_Type := Style.Render (Base, Text, Caps);
+      Text          : constant Aclida.UTF_8.UTF_8_String := "unchanged";
+      Base_Out      : constant Aclida.UTF_8.UTF_8_String := Style.Render (Base, Text, Caps);
    begin
       --  Base was New_Style → still has no foreground → renders text unchanged
       Assert (Base_Out = Text, "With_Foreground must not mutate the receiver style");
@@ -368,8 +368,8 @@ package body Aclida_Style_Builder_Tests is
       pragma Unreferenced (T);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.Extended_256);
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Style.Red);
-      Text   : constant String_Type := To_String_Type ("idx");
-      Output : constant String_Type := Style.Render (S, Text, Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "idx";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Caps);
    begin
       Assert (Output /= Text, "With_Foreground Index256 (Red=1): Render must emit color");
    end Test_With_Foreground_Index256;
@@ -385,8 +385,8 @@ package body Aclida_Style_Builder_Tests is
       Caps       : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
       Blue_Color : constant Termicap.Downsampling.RGB := Make_RGB (0, 0, 255);
       S          : constant Style.Style_Type := Style.New_Style.With_Background (Blue_Color);
-      Text       : constant String_Type := To_String_Type ("bg");
-      Output     : constant String_Type := Style.Render (S, Text, Caps);
+      Text       : constant Aclida.UTF_8.UTF_8_String := "bg";
+      Output     : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Caps);
    begin
       Assert (Output /= Text, "With_Background RGB: Render must produce ANSI output");
    end Test_With_Background_RGB_Returns_New_Style;
@@ -400,8 +400,8 @@ package body Aclida_Style_Builder_Tests is
       Base             : constant Style.Style_Type := Style.New_Style;
       Unused_Result_Bg : constant Style.Style_Type := Style.With_Background (Base, Blue_Color);
       pragma Unreferenced (Unused_Result_Bg);
-      Text             : constant String_Type := To_String_Type ("unchanged");
-      Base_Out         : constant String_Type := Style.Render (Base, Text, Caps);
+      Text             : constant Aclida.UTF_8.UTF_8_String := "unchanged";
+      Base_Out         : constant Aclida.UTF_8.UTF_8_String := Style.Render (Base, Text, Caps);
    begin
       Assert (Base_Out = Text, "With_Background must not mutate the receiver style");
    end Test_With_Background_Does_Not_Mutate_Receiver;
@@ -412,8 +412,8 @@ package body Aclida_Style_Builder_Tests is
       pragma Unreferenced (T);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.Extended_256);
       S      : constant Style.Style_Type := Style.New_Style.With_Background (Style.Blue);
-      Text   : constant String_Type := To_String_Type ("bg256");
-      Output : constant String_Type := Style.Render (S, Text, Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "bg256";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Caps);
    begin
       Assert (Output /= Text, "With_Background Index256 (Blue=4): Render must emit color");
    end Test_With_Background_Index256;
@@ -428,8 +428,8 @@ package body Aclida_Style_Builder_Tests is
       pragma Unreferenced (T);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.Basic_16);
       S      : constant Style.Style_Type := Style.New_Style.With_Bold;
-      Text   : constant String_Type := To_String_Type ("bold");
-      Output : constant String_Type := Style.Render (S, Text, Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "bold";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Caps);
    begin
       --  With Bold set the output must differ from plain text (SGR emitted)
       Assert (Output /= Text, "With_Bold: Render must emit Bold SGR");
@@ -441,8 +441,8 @@ package body Aclida_Style_Builder_Tests is
       pragma Unreferenced (T);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.Basic_16);
       S      : constant Style.Style_Type := Style.New_Style.With_Italic;
-      Text   : constant String_Type := To_String_Type ("italic");
-      Output : constant String_Type := Style.Render (S, Text, Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "italic";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Caps);
    begin
       Assert (Output /= Text, "With_Italic: Render must emit Italic SGR");
    end Test_With_Italic_Sets_Italic;
@@ -453,8 +453,8 @@ package body Aclida_Style_Builder_Tests is
       pragma Unreferenced (T);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.Basic_16);
       S      : constant Style.Style_Type := Style.New_Style.With_Underline;
-      Text   : constant String_Type := To_String_Type ("underline");
-      Output : constant String_Type := Style.Render (S, Text, Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "underline";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Caps);
    begin
       Assert (Output /= Text, "With_Underline: Render must emit Underline SGR");
    end Test_With_Underline_Sets_Underline;
@@ -465,8 +465,8 @@ package body Aclida_Style_Builder_Tests is
       pragma Unreferenced (T);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.Basic_16);
       S      : constant Style.Style_Type := Style.New_Style.With_Attribute (Style.Blink);
-      Text   : constant String_Type := To_String_Type ("blink");
-      Output : constant String_Type := Style.Render (S, Text, Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "blink";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Caps);
    begin
       Assert (Output /= Text, "With_Attribute(Blink): Render must emit Blink SGR");
    end Test_With_Attribute_Generic_Blink;
@@ -476,11 +476,11 @@ package body Aclida_Style_Builder_Tests is
       --@covers llr_25_style_style.5
       pragma Unreferenced (T);
       Caps      : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.Basic_16);
-      Text      : constant String_Type := To_String_Type ("once");
+      Text      : constant Aclida.UTF_8.UTF_8_String := "once";
       Once      : constant Style.Style_Type := Style.New_Style.With_Bold;
       Twice     : constant Style.Style_Type := Once.With_Bold;
-      Out_Once  : constant String_Type := Style.Render (Once, Text, Caps);
-      Out_Twice : constant String_Type := Style.Render (Twice, Text, Caps);
+      Out_Once  : constant Aclida.UTF_8.UTF_8_String := Style.Render (Once, Text, Caps);
+      Out_Twice : constant Aclida.UTF_8.UTF_8_String := Style.Render (Twice, Text, Caps);
    begin
       Assert (Out_Once = Out_Twice, "Applying With_Bold twice must be idempotent");
    end Test_With_Attribute_Idempotent;
@@ -493,8 +493,8 @@ package body Aclida_Style_Builder_Tests is
       Base           : constant Style.Style_Type := Style.New_Style;
       Unused_Derived : constant Style.Style_Type := Base.With_Bold;
       pragma Unreferenced (Unused_Derived);
-      Text           : constant String_Type := To_String_Type ("plain");
-      Base_Out       : constant String_Type := Style.Render (Base, Text, Caps);
+      Text           : constant Aclida.UTF_8.UTF_8_String := "plain";
+      Base_Out       : constant Aclida.UTF_8.UTF_8_String := Style.Render (Base, Text, Caps);
    begin
       Assert (Base_Out = Text, "With_Attribute must not mutate the base style receiver");
    end Test_With_Attribute_Does_Not_Mutate_Receiver;
@@ -507,8 +507,8 @@ package body Aclida_Style_Builder_Tests is
       --  Chain: bold + italic + underline + foreground
       S      : constant Style.Style_Type :=
         Style.New_Style.With_Bold.With_Italic.With_Underline.With_Foreground (Make_RGB (200, 100, 50));
-      Text   : constant String_Type := To_String_Type ("chained");
-      Output : constant String_Type := Style.Render (S, Text, Caps);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "chained";
+      Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (S, Text, Caps);
    begin
       Assert (Output /= Text, "Chained builder with multiple attributes must produce ANSI output");
    end Test_Chained_Builder_All_Attributes;
@@ -525,10 +525,10 @@ package body Aclida_Style_Builder_Tests is
       Parent        : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (255, 0, 0));
       Child         : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (0, 0, 255));
       Merged        : constant Style.Style_Type := Style.Merge (Parent, Child);
-      Text          : constant String_Type := To_String_Type ("merged");
-      Parent_Output : constant String_Type := Style.Render (Parent, Text, Caps);
-      Merged_Output : constant String_Type := Style.Render (Merged, Text, Caps);
-      Child_Output  : constant String_Type := Style.Render (Child, Text, Caps);
+      Text          : constant Aclida.UTF_8.UTF_8_String := "merged";
+      Parent_Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (Parent, Text, Caps);
+      Merged_Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (Merged, Text, Caps);
+      Child_Output  : constant Aclida.UTF_8.UTF_8_String := Style.Render (Child, Text, Caps);
    begin
       --  Child has a foreground → merged must equal child output (not parent)
       Assert (Merged_Output = Child_Output, "Merge: child foreground must override parent foreground");
@@ -543,9 +543,9 @@ package body Aclida_Style_Builder_Tests is
       Parent        : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (255, 0, 0));
       Child         : constant Style.Style_Type := Style.New_Style;
       Merged        : constant Style.Style_Type := Style.Merge (Parent, Child);
-      Text          : constant String_Type := To_String_Type ("inherit");
-      Parent_Output : constant String_Type := Style.Render (Parent, Text, Caps);
-      Merged_Output : constant String_Type := Style.Render (Merged, Text, Caps);
+      Text          : constant Aclida.UTF_8.UTF_8_String := "inherit";
+      Parent_Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (Parent, Text, Caps);
+      Merged_Output : constant Aclida.UTF_8.UTF_8_String := Style.Render (Merged, Text, Caps);
    begin
       Assert (Merged_Output = Parent_Output, "Merge: child without foreground must inherit parent foreground");
    end Test_Merge_Child_Without_Foreground_Inherits_Parent;
@@ -559,11 +559,11 @@ package body Aclida_Style_Builder_Tests is
       Parent     : constant Style.Style_Type := Style.New_Style.With_Bold;
       Child      : constant Style.Style_Type := Style.New_Style.With_Italic;
       Merged     : constant Style.Style_Type := Style.Merge (Parent, Child);
-      Text       : constant String_Type := To_String_Type ("attrs");
+      Text       : constant Aclida.UTF_8.UTF_8_String := "attrs";
       --  A reference style with both Bold + Italic
       Both       : constant Style.Style_Type := Style.New_Style.With_Bold.With_Italic;
-      Out_Merged : constant String_Type := Style.Render (Merged, Text, Caps);
-      Out_Both   : constant String_Type := Style.Render (Both, Text, Caps);
+      Out_Merged : constant Aclida.UTF_8.UTF_8_String := Style.Render (Merged, Text, Caps);
+      Out_Both   : constant Aclida.UTF_8.UTF_8_String := Style.Render (Both, Text, Caps);
    begin
       --  Color=None means only attributes fire; merged(bold|italic) = both(bold+italic)
       Assert (Out_Merged = Out_Both, "Merge: attributes must be element-wise OR of parent and child");
@@ -578,10 +578,10 @@ package body Aclida_Style_Builder_Tests is
       Child           : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (0, 255, 0));
       Unused_Merged_P : constant Style.Style_Type := Style.Merge (Parent, Child);
       pragma Unreferenced (Unused_Merged_P);
-      Text            : constant String_Type := To_String_Type ("parent");
-      Parent_Out_1    : constant String_Type := Style.Render (Parent, Text, Caps);
+      Text            : constant Aclida.UTF_8.UTF_8_String := "parent";
+      Parent_Out_1    : constant Aclida.UTF_8.UTF_8_String := Style.Render (Parent, Text, Caps);
       --  Render parent again to confirm it is unchanged
-      Parent_Out_2    : constant String_Type := Style.Render (Parent, Text, Caps);
+      Parent_Out_2    : constant Aclida.UTF_8.UTF_8_String := Style.Render (Parent, Text, Caps);
    begin
       Assert (Parent_Out_1 = Parent_Out_2, "Merge must not mutate Parent_Style");
    end Test_Merge_Does_Not_Mutate_Parent;
@@ -595,9 +595,9 @@ package body Aclida_Style_Builder_Tests is
       Child           : constant Style.Style_Type := Style.New_Style.With_Bold;
       Unused_Merged_C : constant Style.Style_Type := Style.Merge (Parent, Child);
       pragma Unreferenced (Unused_Merged_C);
-      Text            : constant String_Type := To_String_Type ("child");
-      Child_Out_1     : constant String_Type := Style.Render (Child, Text, Caps);
-      Child_Out_2     : constant String_Type := Style.Render (Child, Text, Caps);
+      Text            : constant Aclida.UTF_8.UTF_8_String := "child";
+      Child_Out_1     : constant Aclida.UTF_8.UTF_8_String := Style.Render (Child, Text, Caps);
+      Child_Out_2     : constant Aclida.UTF_8.UTF_8_String := Style.Render (Child, Text, Caps);
    begin
       Assert (Child_Out_1 = Child_Out_2, "Merge must not mutate Child_Style");
    end Test_Merge_Does_Not_Mutate_Child;

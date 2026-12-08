@@ -8,7 +8,6 @@ website = "https://github.com/adarium/aclida"
 tags = ["cli", "command-line", "spark", "framework"]
 
 [[depends-on]]
-anystrings = "~0.1.0"
 functional = "^4.0.0"
 gnatprove = "=16.1.0"
 vaton = "~0.1.0"
@@ -20,6 +19,5 @@ umwi = "~0.1.0"
 
 functional = { path = "../../../functional" }  # clone of abitofhelp/functional at 9795914
 termicap = { path = "../../../termicap" }  # clone of adarium-labs/termicap at a5401a2 (edef90f + GNAT 16 commits; push pending)
-anystrings = { path = "../../../anystring" }
 radix_literals = { path = "../../../radix_literals" }
 umwi = { path = "../../../umwi" }
