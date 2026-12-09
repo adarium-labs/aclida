@@ -144,3 +144,12 @@
 - **W4 (humain)** : reproduction locale sur la tour pc-amd-wsl côté Windows, tout dans `C:\aclida-ci\`, itération locale
   jusqu'à 9/9, puis un seul push n° 6 (détails : questions.md). Étape 1 : agent Haiku d'installation + reproduction
   (aucune écriture dans le worktree).
+- Tour, passage 1 (Haiku 74dec9ef) : Windows 11 23H2 (22631.6199) ; C:\aclida-ci 635 Mo ; Alire 2.1.1 confiné (`-s`) ;
+  « toolchain » **rouge** (282 s) : `alr toolchain` a lancé l'**installeur msys2** (interdit W4) → 5 raccourcis
+  `Start Menu\Programs\MSYS2\*.lnk` + `AppData\Local\cache\qt-installer-framework` créés hors C:\aclida-ci, **supprimés**
+  par l'agent (7 éléments datés de ce soir) ; HKCU uninstall/PATH intacts ; TEMP non vérifié. Plus curl exit 60 (TLS) :
+  HKCU de l'humain contient `CURL_CA_BUNDLE=…\.curl\cacert.pem` + `CURL_INSECURE=1` (non touchés). Écarts GitHub :
+  pas de msys2 préinstallé, cache.dir forcé sous C:\aclida-ci.
+- Décision O-CIW-7 : msys2 extrait d'une archive de base dans C:\aclida-ci\msys64 (sans installeur), Alire pointé
+  dessus (`msys2.install_dir`, `msys2.do_not_install`) ; CURL_* surchargés pour les processus des scripts seulement ;
+  contrôle de propreté AppData/TEMP/menu Démarrer. Même agent relancé (sa propre tâche).
