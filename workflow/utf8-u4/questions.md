@@ -133,3 +133,7 @@ publiques gardent `Text` (Style.Render ×2, Reflow.Wrap/Fill/Indent/Dedent/Trunc
 Options : A revenir à `Text` (recommandée : API inchangée vs main, cohérence avec style/reflow ; coût : spec+corps
 terminal, revue Terra, gate partiel build/test/prove-diff-terminal frais) ; B garder `Content` (coût nul ; écart à
 consigner au CHANGELOG). Sans réponse : lot prêt pour le reste, merge suspendu sur ce point.
+## Réponse humaine 2026-12-09 (relayée par le parent)
+B6 (Q-U4-6) = A : revenir au nom de paramètre `Text` dans `Aclida.Terminal.Styled` (spec + corps + appels internes),
+aucun autre changement. Codeur Haiku neuf, revue Terra aveugle, gate partiel (build-dev/release, test-cli,
+prove-diff-aclida-terminal + prove frais terminal et cli sur la tour, pre-review), puis report.md à jour.
