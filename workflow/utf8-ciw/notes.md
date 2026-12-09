@@ -84,3 +84,7 @@
   RC 0, 1641 s (reprise `--resume` après plafond ctx_shell 120 s). Vérifié par l'orchestrateur sur l'hôte :
   `.rc` = 0, `.meta` head=31bcd864, log « PASS workflow-push 1639s ». Les commits suivants ne touchent que
   windows.yml et workflow/ : aucun effet sur act/ci.yml.
+- 2026-12-09 — session 2 (Opus 5.5). W3 consignée (3841c803 ; questions.md). Avant push : actionlint 0 ; `act -l`
+  normalisé = main b5a5dc3f + `windows-ingress` seul ; diff ci.yml/ci_plan.sh/run-local.sh/Makefile vide.
+  **Push correctif n° 1/5** : 31bcd864..3841c803 (fast-forward, vérifié `git ls-remote`).
+- Runner Haiku 2225c73e en vol : suit les runs Windows + CI de 3841c803.
