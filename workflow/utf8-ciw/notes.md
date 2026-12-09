@@ -132,3 +132,9 @@
   non bloquant (RC 1 si clé absente, testé). Recommandation Terra « supprimer actions/cache + `--unset cache.dir` »
   **réfutée** (O-CIW-6) : `gh cache list` → seul cache Windows = setup-alire du 2026-12-08T08:34Z (avant C:/a), aucune
   entrée alire-Windows-* ; `--unset` d'une clé absente → RC 1. Revue Terra ab3ae8ea : **SHIPS**, aucun finding.
+- **Push correctif n° 5/5** : f039a4d6..9ab13571 (actionlint 0, `act -l` = main + windows-ingress, diff protégé vide).
+  Runner be87fb2e. Vérifié : Windows 48395381875 **failure**, CI 48395381838 **success**. Verts : setup-alire 68 s
+  (cache hit ~598 Mo, 42 s), toolchain 2 s, gnatprove 20 s (install ≈ 90 s), siblings 7 s, **termicap 31 s (build OK)**,
+  **build harnais 2 s OK**, `dependencies.shared = false`. Rouge : run du harnais, **9/9 vecteurs KO « launch or Win32
+  call failed »** (aucun GetLastError imprimé). actions/cache miss, non sauvé. Budget de pushes W3 **épuisé** → stop,
+  question au parent. Diagnostic aveugle Terra (high) b3dc9a2a en vol pour étayer la question.
