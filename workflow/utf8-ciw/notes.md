@@ -123,3 +123,12 @@
   25018007 était faux. T3-fix4 (Haiku ab985048) : 4dd0b62d, `dependencies.shared false` (plus de Builds.Sync),
   `cache.dir C:/a` gardé, réglage affiché, steps `alr -n -vv -d build` sur échec (termicap, harnais). Revue Terra
   3f71e043 : **SHIPS**, aucun finding (dépendances sous `<workspace>\alire\cache\dependencies`).
+- **Push correctif n° 4/5** : 1fab3730..f039a4d6 (actionlint 0, `act -l` = main + windows-ingress, diff protégé vide).
+  Runner f9342e07. Vérifié : Windows 48390092108 **failure** (« Select the toolchain », 2 min 58 s), CI 48390092097
+  **success**. Cause (Terra 45bfc69f, **CERTAIN**) : `cache.dir C:/a` posé après setup-alire masque msys2 et la
+  toolchain restaurés (cache par défaut) → réinstallation msys2 dans `C:/a\msys64`, miroir expiré. Les 85 s du run 3
+  étaient cette réinstallation. Chemins sandboxés max : sparklib 202, win32ada 102.
+- T3-fix5 (Haiku 2c51a39a) : ab0092c6, cache par défaut, `C:/a` retiré, `dependencies.shared false` gardé, `--get`
+  non bloquant (RC 1 si clé absente, testé). Recommandation Terra « supprimer actions/cache + `--unset cache.dir` »
+  **réfutée** (O-CIW-6) : `gh cache list` → seul cache Windows = setup-alire du 2026-12-08T08:34Z (avant C:/a), aucune
+  entrée alire-Windows-* ; `--unset` d'une clé absente → RC 1. Revue Terra ab3ae8ea : **SHIPS**, aucun finding.
