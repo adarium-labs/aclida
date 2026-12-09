@@ -42,7 +42,7 @@ Base main 752ef03f. Exploration 2026-12-08 (2 agents lecture seule) ; avis aveug
 | U4-R | reflow : API #1, #3, #6 ; corps sans `To_Latin_1` (UTF-8 direct vers umwi, défaut §2.7) ; tests (support, constructeurs) + régression « é » / « → » ; pins A-U1-1 levés ; paragraph_demo ; manifest | #6 | oracle-passed (SHIPS r2 ; 612a1960..2e9a4858 + b3abc69f ; U4R-001 CLOSED) |
 | U4-T | aclida_terminal : API #1, #4, #5, #8, #9 ; `Stored_String` en partie privée ; `Put_To_Sink` direct ; tests ; appelants cli/docgen selon #10 | #4 #5 #8 #9 #10 | oracle-passed (SHIPS ; 4bcc200d..68c4a1b9) |
 | U4-S | style : API #1, #7 ; `Visible_Width` sans `To_UTF_8` ; cache de détection ; tests ; appelants cli/exemples selon #10 | #7 #10, après U4-T | oracle-passed (SHIPS r3 ; 0da4271f..092b9721) |
-| U4-Z | clôture : CHANGELOG, docs (AGENTS.md, guide), baselines (accord humain si diff), revue finale, gate tour `closing` + `ci-local-fast` VPS | tous | in-progress |
+| U4-Z | clôture : CHANGELOG, docs (AGENTS.md, guide), baselines (accord humain si diff), revue finale, gate tour `closing` + `ci-local-fast` VPS | tous | oracle-passed (gate tour 7b50e194 20/20 RC 0 ; ci-local-fast VPS RC 0 ; rapport report.md) |
 
 Ordre : U4-L tout de suite ; U4-R dès #6 ; U4-T puis U4-S (style dépend de terminal ? à confirmer) dès #10.
 
@@ -53,4 +53,4 @@ Ordre : U4-L tout de suite ; U4-R dès #6 ; U4-T puis U4-S (style dépend de ter
 | U4-R | Haiku ca99dc00 (archivé) | 612a1960..2e9a4858, b3abc69f | 1 | oracle-passed (SHIPS r2) |
 | U4-T | Haiku 7835a236 (archivé), puis relais Sonnet (ID non consigné) | 4bcc200d..68c4a1b9 | 2 Haiku + 1 Sonnet | oracle-passed (SHIPS r3) |
 | U4-S | Haiku 102b718c (archivé), Sonnet 811b7b85 (archivé) | 0da4271f..092b9721 | 2 + 0 | oracle-passed (SHIPS r3) |
-| U4-Z | Haiku (codeur neuf, session 3) | 83fd0b29 (T1), 5c2d9e85 (T2), c4519f0d (T3), T4 (plan) | 0 | in-progress |
+| U4-Z | Haiku (codeur neuf, session 3) | 83fd0b29 (T1), 5c2d9e85 (T2), c4519f0d (T3), T4 (plan) | 0 | oracle-passed |

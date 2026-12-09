@@ -248,3 +248,4 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   le runner de clôture (build par commit dans un worktree jetable). Refus U4-Z : 0.
 - Suivant : runner Haiku neuf : compilation par commit, renommage .proof-cache du slug sur la tour, closing tour,
   ci-local-fast VPS ; puis rapport « prêt à merger ».
+- Gate de clôture 2 sur 7b50e194 : tour 20/20 RC 0 (pre-review relancée seule après déplacement du cache renommé hors arbre), VPS ci-local-fast 0 ; compilation par commit OK. Rapport final : report.md. Lot prêt à merger (décision au parent/humain). Aucun agent en vol.
