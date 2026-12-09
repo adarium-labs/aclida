@@ -69,6 +69,13 @@ jobs:
       - name: Record the job start
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
+      # siblings.txt is read by Bash: a CRLF checkout would keep \r in the pinned SHAs. Keep the bytes Linux sees.
+      # Applies to the workspace and to the sibling clones made by checkout-siblings.sh (same global config).
+      - name: Keep LF line endings (no CRLF conversion)
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+
       - uses: actions/checkout@v4
 
       - name: Install Alire
