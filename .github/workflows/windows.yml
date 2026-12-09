@@ -85,7 +85,7 @@ jobs:
 
       # Alire builds sparklib under cache.dir/builds. Under the default %LOCALAPPDATA%\alire\cache one proof file
       # reaches 275 characters, over the Windows MAX_PATH limit (260). cache.dir C:/a keeps those paths short.
-      # toolchain.dir stays at its default, so the toolchains restored by the cache step remain in use.
+      # toolchain.dir follows it (C:/a/toolchains): "Select the toolchain" below deploys GNAT and gprbuild there.
       - name: Use a short Alire cache path (MAX_PATH)
         run: |
           mkdir -p /c/a
