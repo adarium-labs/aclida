@@ -93,3 +93,24 @@ push sur main, ni tag, ni PR, ni `gh workflow run` ; `ci.yml`, `ci_plan.sh`, `ru
 
 **Sans réponse** : le lot est **bloqué** (aucun push possible) ; rien d'autre ne tourne. La branche reste à 9ab13571 sur
 origin (+ commits de journal locaux).
+
+A (W4, humain, 2026-12-09, relayé par le parent) : **ni A, ni B, ni C tels quels** : reproduire d'abord le job Windows
+sur la tour **pc-amd-wsl, côté Windows, dans un dossier isolé**, avant tout nouveau push.
+- Accès : `ssh pc-amd@pc-amd-wsl` (WSL2) ; interop WSL→Windows active ; `cmd.exe`/`powershell.exe` par chemin absolu
+  (`/mnt/c/Windows/System32/…`) ; Git for Windows dans `C:\Program Files\Git` (bash.exe = shell du job GitHub).
+- Autorisé : tout installer dans **`C:\aclida-ci\` seul** : Alire Windows 2.1.1 (zip), son msys2, cache/toolchains
+  (réglages Alire confinés : `-s`/`ALR_SETTINGS_DIR` dans C:\aclida-ci), clones des dépôts voisins aux pins, copie du
+  worktree. Interdits : PATH système/utilisateur, registre, variables d'environnement persistantes, dotfiles Windows ou
+  WSL, tout autre dossier Windows, installeurs. Tout doit se défaire en supprimant C:\aclida-ci\ (ne pas le supprimer
+  sans demander). Un seul job lourd à la fois (`flock /tmp/aclida-heavy.lock` côté WSL).
+- Objectif : reproduire les étapes de windows.yml (gnat_native 16.1.0 + gprbuild, gnatprove optionnel, siblings aux
+  pins, termicap avec `dependencies.shared false`, build + exécution du harnais), instrumenter le harnais (étape fautive
+  + GetLastError), itérer en local avec un codeur Haiku neuf jusqu'à 9/9 vecteurs OK. Chaque commit de correctif : revue
+  Terra neuve à l'aveugle (SHIPS) + actionlint + `act -l` inchangé. Mêmes interdits (ci.yml, ci_plan.sh, run-local.sh,
+  Makefile, code produit Windows, API, baselines).
+- Puis **un seul push de confirmation (n° 6)**, fast-forward, sans --force, quand le local est vert. Rouge sur GitHub :
+  stop + question autoportante via le parent.
+- Limite connue : Windows 11 desktop ≠ Windows Server 2025 ; signaler tout écart constaté.
+- Runner/codeur : agent lancé localement (dev) qui exécute par SSH, au premier plan, appels < 10 min, ne rend jamais la
+  main pendant un job. Rapport au parent à chaque jalon (installation + durée, premier diagnostic GetLastError, local
+  vert, push, run final), ≤ 300 mots.

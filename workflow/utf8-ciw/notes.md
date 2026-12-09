@@ -138,3 +138,9 @@
   **build harnais 2 s OK**, `dependencies.shared = false`. Rouge : run du harnais, **9/9 vecteurs KO « launch or Win32
   call failed »** (aucun GetLastError imprimé). actions/cache miss, non sauvé. Budget de pushes W3 **épuisé** → stop,
   question au parent. Diagnostic aveugle Terra (high) b3dc9a2a en vol pour étayer la question.
+- Diagnostic Terra b3dc9a2a : 8 points d'échec côté parent (tailles, CreatePipe, SetHandleInformation, CreateFileW NUL,
+  CreateProcessW, ReadFile, attente, code de sortie) ; layouts x64 corrects ; cause PROBABLE CreateProcessW
+  (lpApplicationName nul) ; non prouvée faute de GetLastError. Question Q-CIW-2 posée (49c173bf).
+- **W4 (humain)** : reproduction locale sur la tour pc-amd-wsl côté Windows, tout dans `C:\aclida-ci\`, itération locale
+  jusqu'à 9/9, puis un seul push n° 6 (détails : questions.md). Étape 1 : agent Haiku d'installation + reproduction
+  (aucune écriture dans le worktree).
