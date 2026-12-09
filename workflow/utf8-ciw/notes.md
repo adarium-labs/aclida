@@ -118,3 +118,8 @@
   setup-alire cache hit (~598 Mo), actions/cache miss, pas sauvé (job rouge). Échec termicap : `Could not sync build
   dir from C:/a\releases\win32ada_26.0.0_d9764d5f to C:/a\builds\win32ada_26.0.0_d9764d5f\d7fc4713…(64 hex)`.
   MAX_PATH ne suffit pas à l'expliquer ; reste 2 pushes. Diagnostic aveugle Terra (high) e8424738 en vol.
+- Diagnostic Terra e8424738 (high) : « Could not sync build dir » = enveloppe de `Builds.Sync` qui masque l'exception de
+  `Den.Filesystem.Copy` ; **MAX_PATH non démontré** (préfixe réel 95 → 226 ; win32ada ≈ 133) : le diagnostic
+  25018007 était faux. T3-fix4 (Haiku ab985048) : 4dd0b62d, `dependencies.shared false` (plus de Builds.Sync),
+  `cache.dir C:/a` gardé, réglage affiché, steps `alr -n -vv -d build` sur échec (termicap, harnais). Revue Terra
+  3f71e043 : **SHIPS**, aucun finding (dépendances sous `<workspace>\alire\cache\dependencies`).
