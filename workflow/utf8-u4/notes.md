@@ -240,3 +240,11 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   manquants encore (build-release, coverage relancés).
 - O-U4-11 (questions.md ; avis Astra cf31f9ff archivé, consensus) : 7 adaptateurs en SPARK On. Suivant : U4-Z3 codeur
   Haiku neuf, preuve cli fraîche sur la tour ; puis revue Terra aveugle U4-Z2+Z3 ; puis gate de clôture complet.
+- U4-Z3 (Haiku 3fcec66e, archivé) : 95579a24..c474c587 (15 commits ; 8 intermédiaires non SPARK-légaux, sommet
+  prouvé). 7 adaptateurs en SPARK On, 0 Off, aucun contrat ajouté. Vérifié : tour prove, prove-diff-cli (« no new
+  finding », 112 = baseline), prove-diff-style/terminal, flow, pre-review (MASKING PASS) = 0 ; local build-dev/release,
+  build-style-dev/release, test-cli 3137/0, e2e, coverage 89.61 %, reqs, pot = 0 ; head c474c587.
+- Revue r1 U4-Z2+Z3 (Terra 6126da91, archivé) : SHIPS ; U4Z-101 P2 compilation par commit non démontrée → vérifiée par
+  le runner de clôture (build par commit dans un worktree jetable). Refus U4-Z : 0.
+- Suivant : runner Haiku neuf : compilation par commit, renommage .proof-cache du slug sur la tour, closing tour,
+  ci-local-fast VPS ; puis rapport « prêt à merger ».
