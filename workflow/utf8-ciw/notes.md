@@ -108,3 +108,7 @@
   pin » : après déploiement win32ada (unzip installé par msys2), `ERROR: Could not sync build dir from
   …\cache\releases\sparklib_16.1.0_6d13c714 to …\cache\builds\sparklib_16.1.0_6d13c714\960321ff3517389b`.
 - Diagnostic aveugle Terra 25018007 en vol (le mode full-access a été refusé par le classifieur ; auto-review).
+- Diagnostic Terra 25018007 : **CERTAIN** MAX_PATH dans `Alire.Builds.Sync` (dest. 143 + fichier sparklib 131 = 275).
+  T3-fix3 (Haiku dc2aa947) : d6cc6beb, `cache.dir C:/a` après setup-alire + `C:/a` dans actions/cache + affichage de
+  cache.dir. Revue Terra 58972249 : **SHIPS** (233 car. ; cache versionné par path) ; P2 commentaire faux
+  (toolchain.dir suit cache.dir → C:/a/toolchains) corrigé par l'orchestrateur b4d8a781, revu Terra 23feace0 **SHIPS**.
