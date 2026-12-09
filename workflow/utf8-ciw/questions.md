@@ -42,3 +42,13 @@ migration dans ce lot, avec la trace de W1.
 ## W2 — accord de push (humain, 2026-12-08, relayé par le parent)
 Oui : push de `ci/windows-job` à 31bcd864 vers origin (adarium-labs/aclida), aucune PR, aucun tag, rien sur main.
 Chaque push correctif en cas de rouge = nouvelle demande d'accord (max 2).
+
+## W3 — accord de pushes correctifs (humain, 2026-12-09, relayé par le parent)
+Push autorisé de `ci/windows-job` vers origin (adarium-labs/aclida) : d'abord 79a68c70 (push correctif n° 1), puis
+jusqu'à 4 pushes correctifs de plus (5 au total), chacun en fast-forward, sans `--force`.
+- Chaque push correctif : relu à l'aveugle par un Codex Terra neuf (SHIPS), vérifié par actionlint, `act -l` inchangé
+  (79a68c70 : déjà SHIPS par Terra 15b9a1f6 ; actionlint + `act -l` vérifiés avant le push).
+- Interdits : tout push sur main, tout tag, toute PR, tout `gh workflow run` ; toute modification de
+  `.github/workflows/ci.yml`, `tools/ci/ci_plan.sh`, `run-local.sh` ou `Makefile` sans question préalable.
+- Stop + question autoportante (via le parent) si : plus de 5 pushes nécessaires, correction exigeant du code produit
+  Windows (prévu pour U3w), un changement d'API ou une modification de baseline.
