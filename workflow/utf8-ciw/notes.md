@@ -167,3 +167,11 @@
   inchangés). P2 accepté (O-CIW-8) : `ReadFile` en erreur hors BROKEN_PIPE puis `WaitForSingleObject(INFINITE)` peut
   bloquer → borné par `timeout-minutes: 60` ; à reprendre en U3w (attente bornée). P3 : « 20 octets » = Size vs
   Object_Size, les clauses lèvent l'ambiguïté.
+- **Push n° 6 (W4)** : 9ab13571..f1363e6e (actionlint 0, `act -l` = main + windows-ingress ; vs merge-base 752ef03f :
+  seuls windows.yml, harnais, workflow/). Runner Haiku 1ac879a3 en vol.
+- **O-CIW-9 (parent)** : ni push --force ni merge commit. Si Windows f1363e6e vert : rebase **local** sur b5a5dc3f
+  (aucun fichier commun, merge-tree propre, vérifié par le parent), puis ci-local-fast VPS sur le HEAD rebasé
+  (remote_gate pousse vers le bare du VPS, pas origin). Ce HEAD rebasé = futur fast-forward de main (accord humain) ;
+  le push de main déclenchera windows.yml (contrôle post-merge). report.md : HEAD rebasé, `git diff f1363e6e <rebasé> --
+  .github/workflows/windows.yml tools/ci/windows_ingress_harness` vide, origin/ci/windows-job reste à f1363e6e.
+  Si rouge : stop + question.
