@@ -270,9 +270,9 @@ is
       return (Content => Storage.To_Stored (S), Spans => Style_Span_Vectors.Empty_Vector);
    end Plain;
 
-   function Styled (Style : Aclida.Style.Style_Type; Content : Aclida.UTF_8.UTF_8_String) return Terminal_Buffer is
-      Result   : Terminal_Buffer := (Content => Storage.To_Stored (Content), Spans => Style_Span_Vectors.Empty_Vector);
-      Text_Len : constant Natural := Scalar_Count (Content);
+   function Styled (Style : Aclida.Style.Style_Type; Text : Aclida.UTF_8.UTF_8_String) return Terminal_Buffer is
+      Result   : Terminal_Buffer := (Content => Storage.To_Stored (Text), Spans => Style_Span_Vectors.Empty_Vector);
+      Text_Len : constant Natural := Scalar_Count (Text);
    begin
       if Text_Len > 0 then
          Style_Span_Vectors.Append (Result.Spans, Style_Span'(Start_Offset => 1, Length => Text_Len, Style => Style));

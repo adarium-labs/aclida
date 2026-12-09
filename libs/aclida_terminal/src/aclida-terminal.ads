@@ -186,7 +186,7 @@ is
    --  @param Style The semantic style (Aclida.Style.Style_Type).
    --  @param Text  The content to style.
    --  @return A Terminal_Buffer with one span covering the full text.
-   function Styled (Style : Aclida.Style.Style_Type; Content : Aclida.UTF_8.UTF_8_String) return Terminal_Buffer;
+   function Styled (Style : Aclida.Style.Style_Type; Text : Aclida.UTF_8.UTF_8_String) return Terminal_Buffer;
 
    --  Compose two buffers in left-to-right order. R's span offsets are
    --  shifted by the code-point count of L's text to remain valid in the
