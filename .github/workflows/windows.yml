@@ -84,14 +84,11 @@ jobs:
           version: ${{ env.ALIRE_VERSION }}
 
       # Shared Alire builds are disabled: Builds.Sync fails under Windows (runs 48376811354, 48383105235).
-      # With dependencies.shared false, each crate deploys its dependencies in its own workspace and Alire does
-      # not call Builds.Sync. cache.dir C:/a (short path) is kept. Its effect on MAX_PATH is not shown.
-      # toolchain.dir follows cache.dir (C:/a/toolchains): "Select the toolchain" below deploys GNAT and gprbuild.
-      - name: Alire settings (sandboxed dependencies, short cache path)
-        run: |
-          mkdir -p /c/a
-          alr -n settings --global --set dependencies.shared false
-          alr -n settings --global --set cache.dir C:/a
+      # Each crate deploys its dependencies in its own workspace, so Alire does not call Builds.Sync.
+      # cache.dir stays at its default: moving it forced a network reinstall of msys2 (run 48390092108),
+      # because setup-alire had restored msys2 and the toolchain into the default cache.
+      - name: Alire settings (sandboxed dependencies)
+        run: alr -n settings --global --set dependencies.shared false
 
       - name: Cache Alire releases
         id: alire-cache
@@ -102,7 +99,6 @@ jobs:
           path: |
             ~/AppData/Local/alire
             ~/.local/share/alire
-            C:/a
           # One string: a double-quoted scalar continued by an escaped line break.
           key: "alire-${{ runner.os }}-${{ runner.arch }}-gnat16.1.0-alr${{ env.ALIRE_VERSION }}-\
             ${{ hashFiles('tools/ci/siblings.txt', 'tools/ci/windows_ingress_harness/alire.toml') }}"
@@ -142,11 +138,11 @@ jobs:
           head -1 gnatprove-version.txt
           rm -f gnatprove-version.txt
           # The cache directory in use (a file, not a pipe: no SIGPIPE on Windows).
-          alr -n settings --global --get cache.dir > alr-cache-dir.txt 2>&1
+          alr -n settings --global --get cache.dir > alr-cache-dir.txt 2>&1 || true
           echo "alire cache.dir (effective): $(cat alr-cache-dir.txt)"
           rm -f alr-cache-dir.txt
           # The shared-builds setting in use (a file, not a pipe: no SIGPIPE on Windows).
-          alr -n settings --global --get dependencies.shared > alr-shared.txt 2>&1
+          alr -n settings --global --get dependencies.shared > alr-shared.txt 2>&1 || true
           echo "alire dependencies.shared (effective): $(cat alr-shared.txt)"
           rm -f alr-shared.txt
 
