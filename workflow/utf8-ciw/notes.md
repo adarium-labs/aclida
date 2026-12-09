@@ -112,3 +112,9 @@
   T3-fix3 (Haiku dc2aa947) : d6cc6beb, `cache.dir C:/a` après setup-alire + `C:/a` dans actions/cache + affichage de
   cache.dir. Revue Terra 58972249 : **SHIPS** (233 car. ; cache versionné par path) ; P2 commentaire faux
   (toolchain.dir suit cache.dir → C:/a/toolchains) corrigé par l'orchestrateur b4d8a781, revu Terra 23feace0 **SHIPS**.
+- **Push correctif n° 3/5** : 7317acf8..1fab3730 (actionlint 0, `act -l` = main + windows-ingress, diff protégé vide).
+  Runner Haiku f2fbc642 (archivable). Vérifié : Windows 48383105235 **failure**, CI 48383105219 **success**.
+  `cache.dir (effective): C:/a` ; installation Alire 49 s + toolchain 85 s + gnatprove 30 s ≈ 2 min 45 s ; job 3 min 13 s ;
+  setup-alire cache hit (~598 Mo), actions/cache miss, pas sauvé (job rouge). Échec termicap : `Could not sync build
+  dir from C:/a\releases\win32ada_26.0.0_d9764d5f to C:/a\builds\win32ada_26.0.0_d9764d5f\d7fc4713…(64 hex)`.
+  MAX_PATH ne suffit pas à l'expliquer ; reste 2 pushes. Diagnostic aveugle Terra (high) e8424738 en vol.
