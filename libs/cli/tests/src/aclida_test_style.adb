@@ -14,9 +14,9 @@ is
       Text         : String_Types.String_Type;
       Capabilities : Termicap.Capabilities.Terminal_Capabilities)
       return String_Types.String_Type is
-         Background : constant Aclida.Style.Background_Mode :=
-           Aclida.Style.Resolve_Background_Mode (Style_Value, Capabilities);
+         Background : Aclida.Style.Background_Mode;
    begin
+      Background := Aclida.Style.Resolve_Background_Mode (Style_Value, Capabilities);
       return
         String_Types.To_String_Type
           (Aclida.Style.Render (Style_Value, Aclida_Test_Terminal.To_Text (Text), Capabilities, Background));
