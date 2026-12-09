@@ -88,3 +88,10 @@
   normalisé = main b5a5dc3f + `windows-ingress` seul ; diff ci.yml/ci_plan.sh/run-local.sh/Makefile vide.
   **Push correctif n° 1/5** : 31bcd864..3841c803 (fast-forward, vérifié `git ls-remote`).
 - Runner Haiku 2225c73e en vol : suit les runs Windows + CI de 3841c803.
+- Runner 2225c73e (archivable) : Windows 48371435148 **failure** (vérifié `gh run view`, head 3841c803), CI 48371435728
+  **success**. Étape « Show … versions » désormais verte (gnatprove 16.1.0, Why3 1.8.2+git). Install Alire 70 s,
+  cache Alire **hit** (~598 Mo, restauration ~43 s), gnatprove 40 s ; job 2 min 51 s. Image windows-2025-vs2026,
+  Windows Server 2025. Échec « Materialise the sibling checkouts » : `anystring: commit c5ca8f67… is not advertised`
+  alors que c5ca8f67 = tête de master d'anystring (API GitHub). Message coupé en deux lignes dans le log : hypothèse
+  orchestrateur CRLF (`siblings.txt` extrait avec autocrlf, `\r` dans le SHA ; aucun `.gitattributes`).
+- Avis aveugle Terra edc2d5dc en vol (cause + correctif minimal + défauts du même type dans les étapes suivantes).
