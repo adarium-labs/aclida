@@ -122,3 +122,14 @@ cf31f9ff : aucun Off imposé par une construction non SPARK (choix d'implémenta
 Décision (consensus) : passer les 7 unités en SPARK_Mode On (spec et corps), en commençant par les deux specs cli ;
 aucune API publique, baseline ni exemption. Toute unité non prouvable sans Off → arrêt et question humaine (aucun Off
 ne reste sans décision humaine).
+
+### Q-U4-6 (2026-12-09) — nom du paramètre de `Aclida.Terminal.Styled` (changement d'API publique non décidé)
+Constat (rédaction du rapport final, faits Terra aveugle 81d4913c) : 4bcc200d a renommé le formel `Text` de la
+fonction publique `Styled` en `Content` (752ef03f aclida-terminal.ads:169 → HEAD :189), sans décision ni motif écrit.
+Garder `Text` est légal Ada 2022/GNATprove malgré la fonction publique `Text (B)` de B1 (le formel la masque dans
+`Styled` ; il faut écrire `Aclida.Terminal.Text (B)` dans le corps/Pre/Post ; mini-test prouvé). Aucun appel nommé
+de `Styled` dans le dépôt ; un client externe `Styled (Style => …, Text => …)` ne compile plus. Les autres API
+publiques gardent `Text` (Style.Render ×2, Reflow.Wrap/Fill/Indent/Dedent/Truncate).
+Options : A revenir à `Text` (recommandée : API inchangée vs main, cohérence avec style/reflow ; coût : spec+corps
+terminal, revue Terra, gate partiel build/test/prove-diff-terminal frais) ; B garder `Content` (coût nul ; écart à
+consigner au CHANGELOG). Sans réponse : lot prêt pour le reste, merge suspendu sur ce point.

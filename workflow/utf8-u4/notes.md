@@ -249,3 +249,7 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
 - Suivant : runner Haiku neuf : compilation par commit, renommage .proof-cache du slug sur la tour, closing tour,
   ci-local-fast VPS ; puis rapport « prêt à merger ».
 - Gate de clôture 2 sur 7b50e194 : tour 20/20 RC 0 (pre-review relancée seule après déplacement du cache renommé hors arbre), VPS ci-local-fast 0 ; compilation par commit OK. Rapport final : report.md. Lot prêt à merger (décision au parent/humain). Aucun agent en vol.
+- Rapport final 9ca9c8d9 (rédacteur Haiku ee8d64e2, archivé) : écarts b : Styled Text→Content (non décidé → Q-U4-6,
+  faits Terra 81d4913c archivé) ; Default_Ellipsis (décidé plan #3) ; offsets Concat/Indent (O-U4-2) ; O-U4-5 sans
+  avis aveugle (écart de processus, sans objet depuis B1). Rapport « prêt à merger » envoyé au parent, sous réserve
+  Q-U4-6. Aucun agent en vol.
