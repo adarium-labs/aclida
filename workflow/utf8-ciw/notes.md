@@ -153,3 +153,13 @@
 - Décision O-CIW-7 : msys2 extrait d'une archive de base dans C:\aclida-ci\msys64 (sans installeur), Alire pointé
   dessus (`msys2.install_dir`, `msys2.do_not_install`) ; CURL_* surchargés pour les processus des scripts seulement ;
   contrôle de propreté AppData/TEMP/menu Démarrer. Même agent relancé (sa propre tâche).
+- Tour, passage 2 (74dec9ef, archivable) : msys2 extrait de `msys2-base-x86_64-20261120.tar.xz` dans
+  C:\aclida-ci\msys64 ; Alire `msys2.install_dir`/`msys2.do_not_install` ; curl cygwin remplacé par une copie de
+  System32\curl.exe dans C:\aclida-ci (CURL_* neutralisés pour les processus seulement) ; restes du passage 1 nettoyés,
+  contrôle de propreté OK. Froid : settings 90 s, toolchain 17 s, gnatprove 34 s ; chaîne chaude 54 s. **9/9 KO
+  reproduit** (vérifié : harness-run.rc = 1, HEAD c12c6be9).
+- Codeur Haiku 267f03d4 (archivable) : passage instrumenté → « SECURITY_ATTRIBUTES is 20 bytes, x64 expects 24 » (cause
+  réelle : layout des records Win32, pas CreateProcessW). 31d8480e : clauses de représentation (24/104/24), étape
+  fautive + GetLastError, drainage du pipe. Tour **9/9 OK** (vérifié : build/run rc 0 ; arbre du harnais et
+  windows.yml de la tour 98022b79 identiques à 31d8480e). Risques signalés : attente INFINITE, ReadFile en erreur.
+  Revue aveugle Terra e9effffb en vol.
