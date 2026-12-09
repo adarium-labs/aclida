@@ -4,7 +4,7 @@ Lot : pile terminal sans anystrings (`aclida_terminal`, `style`, `reflow`, `layo
 
 ## a. Périmètre
 
-- Commit testé : `7b50e194` (HEAD au moment de la clôture).
+- Commit de tête : `3877337c` (correction B6, voir § g bis). Closing complet sur `7b50e194`.
 - Base : `752ef03f` (main). Commits du lot : 78 (`git log 752ef03f..7b50e194`).
 - main inchangé (pas de rebase, pas de push, pas de merge).
 - Le commit de ce rapport ne touche que `workflow/utf8-u4/`.
@@ -159,7 +159,7 @@ Lignes = lignes après (`libs/.../*.ads`).
 | Nom | Fichier:ligne | Avant → après |
 |---|---|---|
 | Terminal.Plain | aclida-terminal.ads:180 | `S : String_Types.String_Type` → `S : UTF_8_String` |
-| Terminal.Styled | aclida-terminal.ads:189 | `Text : String_Type` → `Content : UTF_8_String` (paramètre renommé, voir Écarts) |
+| Terminal.Styled | aclida-terminal.ads:189 | `Text : String_Type` → `Text : UTF_8_String` (nom de paramètre conservé, voir Écarts) |
 | Terminal.Display_Width | aclida-terminal.ads:270 | `S : String_Type` → `S : UTF_8_String` |
 | Terminal.Captured | aclida-terminal.ads:389 | retour `String_Type` → `UTF_8_String` |
 | Style.Render (sans fond) | aclida-style.ads:569-572 | `Text`, retour `String_Type` → `UTF_8_String` |
@@ -182,7 +182,7 @@ Vérification : chaque changement du diff tombe dans B1–B4 ou dans « String_T
 
 ## Écarts
 
-1. `Terminal.Styled` : le paramètre `Text` devient `Content`. Ce renommage n'est ni dans B1–B4 ni dans la décision ADR. Il casse les appels à paramètres nommés (`Text => …`). À confirmer.
+1. `Terminal.Styled` : résolu par B6 (`3877337c`). Un renommage en `Content` avait été introduit ; il est annulé, le paramètre reste `Text` comme sur main. Plus aucun écart de contrat public sur `Styled`.
 2. `Reflow.Default_Ellipsis` : type `UTF_8_String`, valeur U+2026 seule, repli `"..."` supprimé. Décidé plan #3 (ADR §1), hors B1–B4.
 3. `Terminal.Concat` / `Terminal.Indent` : signatures inchangées, mais les offsets de spans sont désormais des points de code (O-U4-2). Changement de sémantique sans changement de profil.
 4. `Style.Hyperlink_Results` : paquet public retiré (B2 le prévoit en « instance privée »). Conforme, signalé pour exhaustivité.
@@ -219,7 +219,8 @@ Les deux dernières unités ne sont pas des adaptateurs cli. Elles sont comptée
 | O-U4-10 | Rebase à 1 des entrées `UTF_8_String` (style, terminal, reflow) | consensus (Astra fd9fbc2a) |
 | O-U4-11 | Sept unités en `SPARK_Mode On` ; aucun `Off` ni contrat ajouté | consensus (Terra e897773b + Astra cf31f9ff) |
 
-Obligations B1–B5 et Q-U4-1..5 : réponses humaines consignées dans `questions.md`.
+Obligations B1–B6 et Q-U4-1..6 : réponses humaines consignées dans `questions.md`.
+B6 (Q-U4-6) = A : `Aclida.Terminal.Styled` garde le nom de paramètre `Text`, comme sur main (`3877337c`).
 
 ## e. Obligation ouverte B5 et lot transverse à créer
 
@@ -271,6 +272,23 @@ Plus : VPS `ci-local-fast` RC 0 (`heziode@paseo-agents`).
 - Compilation par commit `a2371609..c474c587` : RC 0.
 - Pins anystrings levés (A-U1-1).
 
+## g bis. Gate B6 (correction `Styled`)
+
+Commit testé : `3877337c`. Delta `7b50e194..3877337c` : `3877337c` (2 fichiers terminal : `aclida-terminal.ads`, `aclida-terminal.adb`) + commits `workflow/` seuls. Preuve sans cache terminal+cli (cache déplacé hors arbre vers `~/remote-gate/u4-proof-cache-backup/b6/`).
+
+| Étape | RC | tested HEAD |
+|---|---|---|
+| build-dev | 0 | 3877337c |
+| build-release | 0 | 3877337c |
+| test-cli | 0 | 3877337c |
+| prove (392 s, sans cache) | 0 | 3877337c |
+| prove-diff-aclida-terminal | 0 (0 finding) | 3877337c |
+| prove-diff-cli | 0 (112 = baseline, pas de nouveau finding) | 3877337c |
+| flow | 0 | 3877337c |
+| pre-review BASE=main | 0 | 3877337c |
+
+Revue Terra aveugle `71bbd1a0` : SHIPS, 0 finding.
+
 Premier gate de clôture (8210754a) : rouge (8 erreurs SPARK cli, MASKING 14 `Off`, pot, format, probe). Causes masquées car `prove-diff` local ne relance pas la preuve. Corrigé en U4-Z2 et U4-Z3.
 
 ## h. Compteurs de refus
@@ -282,6 +300,7 @@ Premier gate de clôture (8210754a) : rouge (8 erreurs SPARK cli, MASKING 14 `Of
 | U4-T | Haiku 2 + Sonnet 1 |
 | U4-S | Haiku 2 + Sonnet 0 |
 | U4-Z | 0 (revues SHIPS r1 ; r1 Z2+Z3) |
+| U4-B6 | 0 |
 
 ## i. Écart d'estimation
 

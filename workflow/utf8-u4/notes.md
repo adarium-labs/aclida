@@ -253,3 +253,6 @@ Décisions humaines du lot : B1, B2… ; décisions orchestrateur : O-U4-n. Rapp
   faits Terra 81d4913c archivé) ; Default_Ellipsis (décidé plan #3) ; offsets Concat/Indent (O-U4-2) ; O-U4-5 sans
   avis aveugle (écart de processus, sans objet depuis B1). Rapport « prêt à merger » envoyé au parent, sous réserve
   Q-U4-6. Aucun agent en vol.
+- B6 (Q-U4-6 = A) : 3877337c (Haiku 735ad46f) ; revue Terra 71bbd1a0 SHIPS ; gate tour 3877337c 8/8 RC 0 (preuve fraîche
+  terminal+cli). Observation : prove.sh affiche « all proved » alors que cli garde 112 non prouvés en baseline (libellé =
+  exécution complète, pas zéro non prouvé ; KI-039). Lot prêt à merger. Aucun agent en vol.
