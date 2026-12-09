@@ -95,3 +95,9 @@
   alors que c5ca8f67 = tête de master d'anystring (API GitHub). Message coupé en deux lignes dans le log : hypothèse
   orchestrateur CRLF (`siblings.txt` extrait avec autocrlf, `\r` dans le SHA ; aucun `.gitattributes`).
 - Avis aveugle Terra edc2d5dc en vol (cause + correctif minimal + défauts du même type dans les étapes suivantes).
+- Avis Terra edc2d5dc (archivable) : cause **CERTAIN** = CRLF (`checkout-siblings.sh:65` ne retire `\r` que du nom ;
+  pas de `.gitattributes`). Recommandait `.gitattributes` limité à siblings.txt. **Arbitrage O-CIW-5** (divergence) :
+  `core.autocrlf false` + `core.eol lf` global avant `actions/checkout` dans windows.yml seul — couvre aussi les clones
+  frères et le harnais, mêmes octets que Linux, aucun fichier hors du lot.
+- T3-fix2 (Haiku 9d802687, archivable) : 12db4719, windows.yml +7 seul, vérifié (tree propre, DCO). Revue aveugle
+  Terra 2369d66b : **SHIPS**, aucun finding (checkout v4 reprend la config globale ; clés de cache : miss ponctuel).
