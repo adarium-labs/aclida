@@ -83,6 +83,14 @@ jobs:
         with:
           version: ${{ env.ALIRE_VERSION }}
 
+      # Alire builds sparklib under cache.dir/builds. Under the default %LOCALAPPDATA%\alire\cache one proof file
+      # reaches 275 characters, over the Windows MAX_PATH limit (260). cache.dir C:/a keeps those paths short.
+      # toolchain.dir stays at its default, so the toolchains restored by the cache step remain in use.
+      - name: Use a short Alire cache path (MAX_PATH)
+        run: |
+          mkdir -p /c/a
+          alr -n settings --global --set cache.dir C:/a
+
       - name: Cache Alire releases
         id: alire-cache
         uses: actions/cache@v4
@@ -92,6 +100,7 @@ jobs:
           path: |
             ~/AppData/Local/alire
             ~/.local/share/alire
+            C:/a
           # One string: a double-quoted scalar continued by an escaped line break.
           key: "alire-${{ runner.os }}-${{ runner.arch }}-gnat16.1.0-alr${{ env.ALIRE_VERSION }}-\
             ${{ hashFiles('tools/ci/siblings.txt', 'tools/ci/windows_ingress_harness/alire.toml') }}"
@@ -130,6 +139,10 @@ jobs:
           printf '%s\n' "$gprbuild_version" | head -1
           head -1 gnatprove-version.txt
           rm -f gnatprove-version.txt
+          # The cache directory in use (a file, not a pipe: no SIGPIPE on Windows).
+          alr -n settings --global --get cache.dir > alr-cache-dir.txt 2>&1
+          echo "alire cache.dir (effective): $(cat alr-cache-dir.txt)"
+          rm -f alr-cache-dir.txt
 
       - name: Materialise the sibling checkouts
         id: siblings
