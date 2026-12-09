@@ -46,9 +46,6 @@ is
       Aclida.Terminal.New_Line (T, Count);
    end New_Line;
 
-   --  Renaming as body (see Aclida.CLI.Terminal_Seam.Open).
-   function Open (Kind : Sink_Kind; Color : Color_Mode := Auto) return Terminal renames Aclida.Terminal.Open;
-
    function Render_To_String_Type
      (B          : Terminal_Buffer;
       Caps       : Termicap.Capabilities.Terminal_Capabilities;

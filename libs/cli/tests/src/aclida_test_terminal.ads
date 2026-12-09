@@ -68,8 +68,7 @@ is
 
    function Indent (B : Terminal_Buffer; By : Natural) return Terminal_Buffer renames Aclida.Terminal.Indent;
 
-   function Open (Kind : Sink_Kind; Color : Color_Mode := Auto) return Terminal
-   with Side_Effects;
+   function Open (Kind : Sink_Kind; Color : Color_Mode := Auto) return Terminal renames Aclida.Terminal.Open;
 
    function Kind_Of (T : Terminal) return Sink_Kind renames Aclida.Terminal.Kind_Of;
 
