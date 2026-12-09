@@ -175,3 +175,8 @@
   le push de main déclenchera windows.yml (contrôle post-merge). report.md : HEAD rebasé, `git diff f1363e6e <rebasé> --
   .github/workflows/windows.yml tools/ci/windows_ingress_harness` vide, origin/ci/windows-job reste à f1363e6e.
   Si rouge : stop + question.
+- Runner 1ac879a3 (archivable). Vérifié `gh run view` : **Windows 48408777912 success**, **CI 48408778040 success**
+  (f1363e6e) ; harnais **9/9 OK** sur Windows Server 2025 (image windows-2025-vs2026 20261129.326.1). Install 79 s
+  (setup-alire hit ~598 Mo, 31,5 s ; toolchain 1 s ; gnatprove 17 s), termicap 22 s, harnais build 2 s / run 1 s ;
+  job 2 min 21 s. actions/cache miss puis **sauvé** (614 Mo). Défaut cosmétique : `CACHE_HIT` vide sur miss → résumé
+  « not run » (à reprendre en U3w).
