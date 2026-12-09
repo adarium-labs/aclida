@@ -83,12 +83,14 @@ jobs:
         with:
           version: ${{ env.ALIRE_VERSION }}
 
-      # Alire builds sparklib under cache.dir/builds. Under the default %LOCALAPPDATA%\alire\cache one proof file
-      # reaches 275 characters, over the Windows MAX_PATH limit (260). cache.dir C:/a keeps those paths short.
-      # toolchain.dir follows it (C:/a/toolchains): "Select the toolchain" below deploys GNAT and gprbuild there.
-      - name: Use a short Alire cache path (MAX_PATH)
+      # Shared Alire builds are disabled: Builds.Sync fails under Windows (runs 48376811354, 48383105235).
+      # With dependencies.shared false, each crate deploys its dependencies in its own workspace and Alire does
+      # not call Builds.Sync. cache.dir C:/a (short path) is kept. Its effect on MAX_PATH is not shown.
+      # toolchain.dir follows cache.dir (C:/a/toolchains): "Select the toolchain" below deploys GNAT and gprbuild.
+      - name: Alire settings (sandboxed dependencies, short cache path)
         run: |
           mkdir -p /c/a
+          alr -n settings --global --set dependencies.shared false
           alr -n settings --global --set cache.dir C:/a
 
       - name: Cache Alire releases
@@ -143,6 +145,10 @@ jobs:
           alr -n settings --global --get cache.dir > alr-cache-dir.txt 2>&1
           echo "alire cache.dir (effective): $(cat alr-cache-dir.txt)"
           rm -f alr-cache-dir.txt
+          # The shared-builds setting in use (a file, not a pipe: no SIGPIPE on Windows).
+          alr -n settings --global --get dependencies.shared > alr-shared.txt 2>&1
+          echo "alire dependencies.shared (effective): $(cat alr-shared.txt)"
+          rm -f alr-shared.txt
 
       - name: Materialise the sibling checkouts
         id: siblings
@@ -158,11 +164,27 @@ jobs:
           cd ../termicap
           alr -n build
 
+      - name: Alire debug output on termicap failure
+        if: failure() && steps.termicap.outcome == 'failure'
+        # Runs only after a failure, and never sets the job result: the job stays red by its failing step.
+        run: |
+          cd ../termicap
+          alr -n -vv -d build > alr-debug.log 2>&1 || true
+          cat alr-debug.log
+
       - name: Build the transport harness
         id: harness-build
         run: |
           cd "$HARNESS_DIR"
           alr -n build
+
+      - name: Alire debug output on harness build failure
+        if: failure() && steps.harness-build.outcome == 'failure'
+        # Same rule as the termicap debug step: after a failure only, and never the job result.
+        run: |
+          cd "$HARNESS_DIR"
+          alr -n -vv -d build > alr-debug.log 2>&1 || true
+          cat alr-debug.log
 
       - name: Run the transport harness (CreateProcessW, UTF-16 round trip)
         id: harness
