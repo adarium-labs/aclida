@@ -12,9 +12,9 @@ is
    function Render
      (Style_Value  : Aclida.Style.Style_Type;
       Text         : String_Types.String_Type;
-      Capabilities : Termicap.Capabilities.Terminal_Capabilities)
-      return String_Types.String_Type is
-         Background : Aclida.Style.Background_Mode;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities) return String_Types.String_Type
+   is
+      Background : Aclida.Style.Background_Mode;
    begin
       Background := Aclida.Style.Resolve_Background_Mode (Style_Value, Capabilities);
       return

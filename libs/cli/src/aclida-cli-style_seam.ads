@@ -38,8 +38,7 @@ is
    function Render
      (Style_Value  : Aclida.Style.Style_Type;
       Text         : String_Types.String_Type;
-      Capabilities : Termicap.Capabilities.Terminal_Capabilities)
-      return String_Types.String_Type
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities) return String_Types.String_Type
    with Side_Effects;
 
    --  Aclida.Style.Strip_Ansi with the text converted by To_Text.
