@@ -3,7 +3,7 @@
 --  Only the calls the harness makes are declared. Every subprogram is a foreign import, so the package
 --  is kept outside SPARK (SPARK_Mode Off). Stdcall is the Win32 convention; on the x86-64 ABI it is the
 --  C calling sequence, so the harness targets x86-64 only. The record layouts are the x64 layouts of the
---  C structures; Harness_Launch checks their sizes before the first call.
+--  C structures: representation clauses fix every offset and size, so a mismatch is a compile-time error.
 
 with Interfaces;
 with System;
@@ -39,6 +39,14 @@ is
    end record
      with Convention => C;
 
+   --  Explicit x64 offsets: without them GNAT may reorder the components and the size is not 24 bytes.
+   for Security_Attributes use record
+      Length              at 0  range 0 .. 31;
+      Security_Descriptor at 8  range 0 .. 63;
+      Inherit_Handle      at 16 range 0 .. 31;
+   end record;
+   for Security_Attributes'Size use 24 * 8;
+
    --  STARTUPINFOW: 104 bytes on x64.
    type Startup_Information is record
       Structure_Size   : DWORD := 0;
@@ -62,6 +70,28 @@ is
    end record
      with Convention => C;
 
+   for Startup_Information use record
+      Structure_Size     at 0  range 0 .. 31;
+      Reserved           at 8  range 0 .. 63;
+      Desktop            at 16 range 0 .. 63;
+      Title              at 24 range 0 .. 63;
+      X_Position         at 32 range 0 .. 31;
+      Y_Position         at 36 range 0 .. 31;
+      X_Size             at 40 range 0 .. 31;
+      Y_Size             at 44 range 0 .. 31;
+      X_Count_Chars      at 48 range 0 .. 31;
+      Y_Count_Chars      at 52 range 0 .. 31;
+      Fill_Attribute     at 56 range 0 .. 31;
+      Flags              at 60 range 0 .. 31;
+      Show_Window        at 64 range 0 .. 15;
+      Reserved_Data_Size at 66 range 0 .. 15;
+      Reserved_Data      at 72 range 0 .. 63;
+      Std_Input          at 80 range 0 .. 63;
+      Std_Output         at 88 range 0 .. 63;
+      Std_Error          at 96 range 0 .. 63;
+   end record;
+   for Startup_Information'Size use 104 * 8;
+
    --  PROCESS_INFORMATION: 24 bytes on x64.
    type Process_Information is record
       Process    : Handle := System.Null_Address;
@@ -70,6 +100,14 @@ is
       Thread_Id  : DWORD := 0;
    end record
      with Convention => C;
+
+   for Process_Information use record
+      Process    at 0  range 0 .. 63;
+      Thread     at 8  range 0 .. 63;
+      Process_Id at 16 range 0 .. 31;
+      Thread_Id  at 20 range 0 .. 31;
+   end record;
+   for Process_Information'Size use 24 * 8;
 
    function Get_Command_Line_W return System.Address;
    pragma Import (Stdcall, Get_Command_Line_W, "GetCommandLineW");

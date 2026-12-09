@@ -21,16 +21,25 @@ procedure Windows_Ingress_Harness is
    Line_Feed      : constant Character := Character'Val (10);
 
    procedure Run_Parent is
-      Failures : Natural := 0;
-      Captured : Harness_Launch.Captured_Output;
+      Failures   : Natural := 0;
+      Captured   : Harness_Launch.Captured_Output;
+      Path_Error : Interfaces.Unsigned_32 := 0;
+      Path       : constant Wide_String := Harness_Launch.Module_Path (Path_Error);
    begin
       Ada.Text_IO.Put_Line ("Windows ingress transport: UTF-16 units through CreateProcessW");
+
+      if Path'Length = 0 then
+         Ada.Text_IO.Put_Line
+           ("KO (module path unavailable, GetLastError=" & Harness_Launch.Decimal (Path_Error) & ")");
+         Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+         return;
+      end if;
 
       for Index in Harness_Vectors.Vector_Index loop
          declare
             Name              : constant String := Harness_Vectors.Name (Index);
             Command_Line      : constant Wide_String :=
-              Harness_Launch.Child_Command_Line (Harness_Vectors.Command_Tail (Index));
+              Harness_Launch.Child_Command_Line (Path, Harness_Vectors.Command_Tail (Index));
             Environment_Value : constant Wide_String := Harness_Vectors.Environment_Value (Index);
             Expected          : constant String :=
               "CMD " & Harness_Utf16.Hex_Of (Command_Line) & Line_Feed
@@ -40,7 +49,8 @@ procedure Windows_Ingress_Harness is
          begin
             if not Launched then
                Failures := Failures + 1;
-               Ada.Text_IO.Put_Line (Index'Image & " " & Name & ": KO (launch or Win32 call failed)");
+               Ada.Text_IO.Put_Line
+                 (Index'Image & " " & Name & ": KO (" & Harness_Launch.Failure_Text (Captured) & ")");
             else
                declare
                   Actual     : constant String := Captured.Text (1 .. Captured.Length);

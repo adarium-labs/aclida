@@ -1,3 +1,5 @@
+with Ada.Strings;
+with Ada.Strings.Fixed;
 with Harness_Utf16;
 with Harness_Win32;
 with System;
@@ -21,22 +23,24 @@ package body Harness_Launch is
      (Object /= System.Null_Address
       and then Interfaces.Unsigned_64 (System.Storage_Elements.To_Integer (Object)) /= 16#FFFF_FFFF_FFFF_FFFF#);
 
-   function Module_Path return Wide_String is
+   function Module_Path (Last_Error : out Interfaces.Unsigned_32) return Wide_String is
       Buffer : Harness_Utf16.Unit_Buffer;
       Length : constant Harness_Win32.DWORD :=
         Harness_Win32.Get_Module_File_Name_W
           (System.Null_Address, Buffer'Address, Harness_Utf16.Max_Units);
    begin
       if Length = 0 or else Length >= Harness_Utf16.Max_Units then
+         Last_Error := Harness_Win32.Get_Last_Error;
          return To_Text ("");
       end if;
 
+      Last_Error := 0;
       return Harness_Utf16.To_Wide (Buffer (1 .. Positive (Length)));
    end Module_Path;
 
-   function Child_Command_Line (Tail : Wide_String) return Wide_String is
+   function Child_Command_Line (Path : Wide_String; Tail : Wide_String) return Wide_String is
    begin
-      return Quote & Module_Path & Quote & To_Text (" --child ") & Tail;
+      return Quote & Path & Quote & To_Text (" --child ") & Tail;
    end Child_Command_Line;
 
    function Read_Variable (Name : String) return Wide_String is
@@ -61,6 +65,35 @@ package body Harness_Launch is
       null;
    end Close;
 
+--  Decimal image of a value, without leading blanks.
+   function Decimal (Value : Interfaces.Unsigned_32) return String is
+     (Ada.Strings.Fixed.Trim (Interfaces.Unsigned_32'Image (Value), Ada.Strings.Left));
+
+   function Failure_Text (Captured : Captured_Output) return String is
+      Error_Suffix : constant String := ", GetLastError=" & Decimal (Captured.Last_Error);
+   begin
+      case Captured.Failed_Step is
+         when Step_None =>
+            return "";
+         when Step_Pipe =>
+            return "CreatePipe failed" & Error_Suffix;
+         when Step_Handle_Flags =>
+            return "SetHandleInformation failed" & Error_Suffix;
+         when Step_Nul_Input =>
+            return "CreateFileW(NUL) failed" & Error_Suffix;
+         when Step_Create_Process =>
+            return "CreateProcessW failed" & Error_Suffix;
+         when Step_Output_Read =>
+            return "ReadFile failed" & Error_Suffix;
+         when Step_Output_Capacity =>
+            return "child output above " & Decimal (Interfaces.Unsigned_32 (Max_Output)) & " code units";
+         when Step_Wait =>
+            return "WaitForSingleObject failed" & Error_Suffix;
+         when Step_Exit_Code =>
+            return "GetExitCodeProcess failed" & Error_Suffix;
+      end case;
+   end Failure_Text;
+
    function Run_Child
      (Command_Line      : Wide_String;
       Environment_Value : Wide_String;
@@ -83,28 +116,33 @@ package body Harness_Launch is
       --  The NUL device as the child's standard input (inheritable, opened for reading).
       Device_Name : constant Harness_Utf16.Unit_Array := Harness_Utf16.From_Wide (To_Text ("NUL"));
 
-      Read_End    : aliased Harness_Win32.Handle := System.Null_Address;
-      Write_End   : aliased Harness_Win32.Handle := System.Null_Address;
-      Input_End   : Harness_Win32.Handle := System.Null_Address;
-      Attributes  : aliased Harness_Win32.Security_Attributes;
-      Startup     : aliased Harness_Win32.Startup_Information;
-      Process     : aliased Harness_Win32.Process_Information;
-      Exit_Code   : aliased Harness_Win32.DWORD := 0;
-      Bytes_Read  : aliased Harness_Win32.DWORD := 0;
-      Chunk       : String (1 .. Chunk_Size);
-      Count       : Natural;
-      Succeeded   : Boolean := True;
+      Read_End   : aliased Harness_Win32.Handle := System.Null_Address;
+      Write_End  : aliased Harness_Win32.Handle := System.Null_Address;
+      Input_End  : Harness_Win32.Handle := System.Null_Address;
+      Attributes : aliased Harness_Win32.Security_Attributes;
+      Startup    : aliased Harness_Win32.Startup_Information;
+      Process    : aliased Harness_Win32.Process_Information;
+      Exit_Code  : aliased Harness_Win32.DWORD := 0;
+      Bytes_Read : aliased Harness_Win32.DWORD := 0;
+      Chunk      : String (1 .. Chunk_Size);
+      Count      : Natural;
+      Error      : Harness_Win32.DWORD := 0;
+      Succeeded  : Boolean := True;
+      Overflow   : Boolean := False;
+
+      --  Records the first failed step with the GetLastError read right after its call (0 for other steps).
+      procedure Fail (Step : Failure_Step; Error_Code : Harness_Win32.DWORD) is
+      begin
+         if Captured.Failed_Step = Step_None then
+            Captured.Failed_Step := Step;
+            Captured.Last_Error := Error_Code;
+         end if;
+      end Fail;
    begin
       Captured.Length := 0;
       Captured.Exit_Code := 0;
-
-      --  The record layouts are the x64 ones; refuse to call Win32 with another layout.
-      if Harness_Win32.Startup_Information'Size /= 104 * 8
-        or else Harness_Win32.Process_Information'Size /= 24 * 8
-        or else Harness_Win32.Security_Attributes'Size /= 24 * 8
-      then
-         return False;
-      end if;
+      Captured.Failed_Step := Step_None;
+      Captured.Last_Error := 0;
 
       Attributes.Length := Harness_Win32.DWORD (Harness_Win32.Security_Attributes'Size / 8);
       Attributes.Inherit_Handle := Harness_Win32.True_Value;
@@ -112,6 +150,7 @@ package body Harness_Launch is
       if Harness_Win32.Create_Pipe
            (Read_End'Address, Write_End'Address, Attributes'Address, 0) = 0
       then
+         Fail (Step_Pipe, Harness_Win32.Get_Last_Error);
          return False;
       end if;
 
@@ -119,6 +158,7 @@ package body Harness_Launch is
       if Harness_Win32.Set_Handle_Information
            (Read_End, Harness_Win32.Handle_Flag_Inherit, 0) = 0
       then
+         Fail (Step_Handle_Flags, Harness_Win32.Get_Last_Error);
          Close (Read_End);
          Close (Write_End);
          return False;
@@ -136,6 +176,7 @@ package body Harness_Launch is
          System.Null_Address);
 
       if not Is_Open (Input_End) then
+         Fail (Step_Nul_Input, Harness_Win32.Get_Last_Error);
          Close (Read_End);
          Close (Write_End);
          return False;
@@ -159,6 +200,7 @@ package body Harness_Launch is
             Startup_Info       => Startup'Address,
             Process_Info       => Process'Address) = 0
       then
+         Fail (Step_Create_Process, Harness_Win32.Get_Last_Error);
          Close (Input_End);
          Close (Read_End);
          Close (Write_End);
@@ -177,27 +219,38 @@ package body Harness_Launch is
               (Read_End, Chunk'Address, Chunk_Size, Bytes_Read'Address, System.Null_Address) = 0
          then
             --  A closed write end is the normal end of the output.
-            Succeeded := Harness_Win32.Get_Last_Error = Harness_Win32.Error_Broken_Pipe;
+            Error := Harness_Win32.Get_Last_Error;
+            if Error /= Harness_Win32.Error_Broken_Pipe then
+               Fail (Step_Output_Read, Error);
+               Succeeded := False;
+            end if;
             exit Reading;
          end if;
 
          exit Reading when Bytes_Read = 0;
 
          Count := Natural (Bytes_Read);
-         if Captured.Length + Count > Max_Output then
-            Succeeded := False;
-            exit Reading;
+         if Overflow or else Captured.Length + Count > Max_Output then
+            --  Keep draining without storing: a child blocked on a full pipe would never exit.
+            Overflow := True;
+         else
+            Captured.Text (Captured.Length + 1 .. Captured.Length + Count) := Chunk (1 .. Count);
+            Captured.Length := Captured.Length + Count;
          end if;
-
-         Captured.Text (Captured.Length + 1 .. Captured.Length + Count) := Chunk (1 .. Count);
-         Captured.Length := Captured.Length + Count;
       end loop Reading;
 
+      if Overflow then
+         Fail (Step_Output_Capacity, 0);
+         Succeeded := False;
+      end if;
+
       if Harness_Win32.Wait_For_Single_Object (Process.Process, Harness_Win32.Infinite_Wait) /= 0 then
+         Fail (Step_Wait, Harness_Win32.Get_Last_Error);
          Succeeded := False;
       end if;
 
       if Harness_Win32.Get_Exit_Code_Process (Process.Process, Exit_Code'Address) = 0 then
+         Fail (Step_Exit_Code, Harness_Win32.Get_Last_Error);
          Succeeded := False;
       end if;
 

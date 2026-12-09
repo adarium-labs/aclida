@@ -10,14 +10,40 @@ package Harness_Launch is
 
    Max_Output : constant := 16_384;
 
+   --  The step of Run_Child that failed; Step_None when the child ran and its output fit in Captured.Text.
+   type Failure_Step is
+     (Step_None,
+      Step_Pipe,             --  CreatePipe
+      Step_Handle_Flags,     --  SetHandleInformation
+      Step_Nul_Input,        --  CreateFileW on the NUL device
+      Step_Create_Process,   --  CreateProcessW
+      Step_Output_Read,      --  ReadFile, other than the normal end of the output
+      Step_Output_Capacity,  --  the child wrote more than Max_Output code units (not a Win32 failure)
+      Step_Wait,             --  WaitForSingleObject
+      Step_Exit_Code);       --  GetExitCodeProcess
+
    type Captured_Output is record
-      Text      : String (1 .. Max_Output);
-      Length    : Natural := 0;
-      Exit_Code : Interfaces.Unsigned_32 := 0;
+      Text        : String (1 .. Max_Output);
+      Length      : Natural := 0;
+      Exit_Code   : Interfaces.Unsigned_32 := 0;
+      Failed_Step : Failure_Step := Step_None;
+      --  GetLastError read right after the failed Win32 call; 0 for the other steps.
+      Last_Error  : Interfaces.Unsigned_32 := 0;
    end record;
 
-   --  Full command line of a child for the given tail: "<this executable>" --child <tail>.
-   function Child_Command_Line (Tail : Wide_String) return Wide_String;
+   --  Path of this executable as GetModuleFileNameW reports it; empty when the call failed or the path does
+   --  not fit. Last_Error is GetLastError right after that call (0 when the path was read).
+   function Module_Path (Last_Error : out Interfaces.Unsigned_32) return Wide_String;
+
+   --  Full command line of a child for the given path and tail: "<Path>" --child <Tail>.
+   function Child_Command_Line (Path : Wide_String; Tail : Wide_String) return Wide_String;
+
+   --  Decimal image of a value, without leading blanks.
+   function Decimal (Value : Interfaces.Unsigned_32) return String;
+
+   --  Text of the failure recorded by the last Run_Child that returned False: the Win32 call name with its
+   --  GetLastError, or the layout or capacity detail. Empty when no step failed.
+   function Failure_Text (Captured : Captured_Output) return String;
 
    --  Value of an environment variable of the parent, as code units; empty when it is not set.
    function Read_Variable (Name : String) return Wide_String;
