@@ -180,3 +180,8 @@
   (setup-alire hit ~598 Mo, 31,5 s ; toolchain 1 s ; gnatprove 17 s), termicap 22 s, harnais build 2 s / run 1 s ;
   job 2 min 21 s. actions/cache miss puis **sauvé** (614 Mo). Défaut cosmétique : `CACHE_HIT` vide sur miss → résumé
   « not run » (à reprendre en U3w).
+- Rebase local sur b5a5dc3f → **aad07ca5** (37 commits signés ; diff windows.yml + harnais vs f1363e6e vide).
+  Runner 384af5ac : `remote-gate heziode@paseo-agents aad07ca5 ci-local-fast` **RC 0**, 1999 s, 1 reprise `--resume` ;
+  vérifié sur l'hôte : `.rc` 0, `.meta` head aad07ca5, « PASS workflow-push 1996s ».
+- **report.md écrit : prêt à merger** (fast-forward de main sur ce HEAD, accord humain). origin/ci/windows-job reste à
+  f1363e6e. Lot CI-W clos côté orchestrateur.
