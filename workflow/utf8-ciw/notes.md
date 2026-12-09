@@ -101,3 +101,10 @@
   frères et le harnais, mêmes octets que Linux, aucun fichier hors du lot.
 - T3-fix2 (Haiku 9d802687, archivable) : 12db4719, windows.yml +7 seul, vérifié (tree propre, DCO). Revue aveugle
   Terra 2369d66b : **SHIPS**, aucun finding (checkout v4 reprend la config globale ; clés de cache : miss ponctuel).
+- **Push correctif n° 2/5** : 3841c803..7317acf8 (avant : actionlint 0, `act -l` = main + windows-ingress, diff protégé
+  vide). Runner Haiku 385e2ee6 (archivable). Vérifié `gh run view` : Windows 48376811354 **failure**, CI 48376811304
+  **success** (head 7317acf8). Siblings tous OK (CRLF corrigé). actions/cache Alire **miss** (clé nouvelle, hash LF),
+  pas de sauvegarde car job rouge ; setup-alire a sa propre clé (hit). Job 2 min 34 s. Échec « Build termicap at its
+  pin » : après déploiement win32ada (unzip installé par msys2), `ERROR: Could not sync build dir from
+  …\cache\releases\sparklib_16.1.0_6d13c714 to …\cache\builds\sparklib_16.1.0_6d13c714\960321ff3517389b`.
+- Diagnostic aveugle Terra 25018007 en vol (le mode full-access a été refusé par le classifieur ; auto-review).
