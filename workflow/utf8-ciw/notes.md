@@ -163,3 +163,7 @@
   fautive + GetLastError, drainage du pipe. Tour **9/9 OK** (vérifié : build/run rc 0 ; arbre du harnais et
   windows.yml de la tour 98022b79 identiques à 31d8480e). Risques signalés : attente INFINITE, ReadFile en erreur.
   Revue aveugle Terra e9effffb en vol.
+- Revue aveugle Terra e9effffb : **SHIPS** (layouts x64 exacts, handles fermés, GetLastError immédiat, vecteurs
+  inchangés). P2 accepté (O-CIW-8) : `ReadFile` en erreur hors BROKEN_PIPE puis `WaitForSingleObject(INFINITE)` peut
+  bloquer → borné par `timeout-minutes: 60` ; à reprendre en U3w (attente bornée). P3 : « 20 octets » = Size vs
+  Object_Size, les clauses lèvent l'ambiguïté.
