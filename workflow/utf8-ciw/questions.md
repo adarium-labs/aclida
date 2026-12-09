@@ -52,3 +52,44 @@ jusqu'à 4 pushes correctifs de plus (5 au total), chacun en fast-forward, sans 
   `.github/workflows/ci.yml`, `tools/ci/ci_plan.sh`, `run-local.sh` ou `Makefile` sans question préalable.
 - Stop + question autoportante (via le parent) si : plus de 5 pushes nécessaires, correction exigeant du code produit
   Windows (prévu pour U3w), un changement d'API ou une modification de baseline.
+
+## Q-CIW-2 — Autoriser des pushes de plus pour faire passer le harnais Windows ?
+
+QUESTION:
+**Projet** : Aclida (framework CLI Ada/SPARK), chantier « une seule représentation de chaîne, UTF-8 ». **Lot CI-W** :
+ajouter un job CI GitHub `windows-latest` (fichier séparé `.github/workflows/windows.yml`) qui installe la toolchain,
+compile la lib sœur termicap et lance un petit programme de test autonome (le « harnais », hors code produit) : il
+relance un processus enfant par l'API Windows `CreateProcessW` et vérifie, unité UTF-16 par unité, ce que l'enfant
+reçoit (argument vide, guillemets, antislashs, emoji hors BMP, surrogates isolées, variables d'environnement).
+C'est le prérequis du lot U3w (lecture native UTF-16 de la ligne de commande sous Windows).
+
+**Où on en est** : vous avez autorisé 5 pushes correctifs sur la branche `ci/windows-job` (décision W3). Les 5 sont
+consommés, chacun relu à l'aveugle (SHIPS). Ils ont levé, dans l'ordre, des pannes d'outillage : pipe `| head` sans
+SIGPIPE sous Windows, fins de ligne CRLF, synchronisation des builds partagés d'Alire, réinstallation réseau de msys2.
+Dernier run (48395381875, commit 9ab13571) : installation complète en ~90 s (cache hit ~598 Mo), termicap compile,
+le harnais compile ; **à l'exécution, les 9 vecteurs échouent tous** avec « launch or Win32 call failed ». Le CI Linux
+est vert sur chaque push.
+
+**Diagnostic indépendant** (Codex Terra, raisonnement élevé, lecture du code) : le message vient d'un échec côté
+parent, avant toute sortie de l'enfant (8 points possibles : contrôle des tailles de structures, CreatePipe,
+SetHandleInformation, CreateFileW("NUL"), CreateProcessW, ReadFile, attente, code de sortie). Les structures Win32 x64
+sont vérifiées correctes champ par champ. Cause **probable** : `CreateProcessW` (résolution du chemin de l'enfant,
+`lpApplicationName` nul) ; non prouvée, car le harnais n'imprime pas `GetLastError`. Estimation : 2 runs (un
+d'instrumentation, un de correctif), 3 au pire.
+
+**Déjà décidé, ne se rouvre pas** : W1 (job séparé, harnais autonome, build common/cli « en attente — U3w »), aucun
+push sur main, ni tag, ni PR, ni `gh workflow run` ; `ci.yml`, `ci_plan.sh`, `run-local.sh`, `Makefile` inchangés.
+
+**Options** :
+- **A (recommandée)** — autoriser **3 pushes de plus** (même règle : fast-forward, revue Terra neuve à l'aveugle
+  SHIPS, actionlint, `act -l` inchangé). Le 1er push combine l'instrumentation (étape fautive + `GetLastError`,
+  chemin de l'enfant) et le correctif le plus probable (`lpApplicationName` explicite), pour viser le vert en 1 run.
+  Ne touche que `tools/ci/windows_ingress_harness/` (code de test) et au besoin `windows.yml`. Coût : ~1 h d'agents,
+  3 runs Windows (~3 min chacun, gratuits : dépôt public). Réversible.
+- **B** — livrer CI-W sans le harnais bloquant : l'étape harnais passe en `continue-on-error` et rejoint la liste
+  « en attente — U3w ». Coût : 1 push. Le job est vert, mais la vérification UTF-16 (le cœur du lot) n'est pas faite ;
+  U3w hérite d'un harnais cassé.
+- **C** — arrêter CI-W ici et fusionner le reste dans U3w. Coût : aucun push ; U3w démarre avec un job rouge.
+
+**Sans réponse** : le lot est **bloqué** (aucun push possible) ; rien d'autre ne tourne. La branche reste à 9ab13571 sur
+origin (+ commits de journal locaux).
