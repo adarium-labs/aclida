@@ -57,8 +57,8 @@ package Env_Vars_Handler is
 
    API_TOKEN_Var : constant Aclida.CLI.Arguments.Argument_Access :=
      Strs.Create_Environment_Variable
-       (Name        => To_String_Type ("API_TOKEN"),
-        Description => To_String_Type ("API authentication token"),
+       (Name        => "API_TOKEN",
+        Description => "API authentication token",
         Category    => Security_Cat_Storage'Access,
         Sensitive   => True);
 

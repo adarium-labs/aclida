@@ -23,6 +23,7 @@
 --
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Floats;
@@ -79,6 +80,6 @@ package Showcase_App_Types is
    function Validate_Non_Privileged_Port (Value : Port_Number) return Aclida.CLI.Types.Validation_Result;
 
    --  Type-level validator on String values: reject leading/trailing whitespace.
-   function Validate_No_Whitespace (Value : String_Type) return Aclida.CLI.Types.Validation_Result;
+   function Validate_No_Whitespace (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result;
 
 end Showcase_App_Types;

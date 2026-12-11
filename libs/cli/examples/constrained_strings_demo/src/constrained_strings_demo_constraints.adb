@@ -5,7 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with String_Types; use String_Types;
 
 package body Constrained_Strings_Demo_Constraints is
 
@@ -24,14 +23,14 @@ package body Constrained_Strings_Demo_Constraints is
       Builder : constant Strings.Constraint_Builder := Strings.Constraints (Types.Format_Option);
    begin
       --  2. Call Equals to produce a condition: format option = "json".
-      return Strings.Equals (Builder, Value => To_String_Type ("json"));
+      return Strings.Equals (Builder, Value => "json");
    end Format_Equals_Json;
 
    function Tag_Name_Starts_With_Svc return Condition_Ref is
       Builder : constant Strings.Constraint_Builder := Strings.Constraints (Types.Tag_Name_Arg);
    begin
       --  Condition: tag name begins with "svc-".
-      return Strings.Starts_With (Builder, Prefix => To_String_Type ("svc-"));
+      return Strings.Starts_With (Builder, Prefix => "svc-");
    end Tag_Name_Starts_With_Svc;
 
    function Username_Length_In_Range return Condition_Ref is
@@ -57,7 +56,7 @@ package body Constrained_Strings_Demo_Constraints is
    begin
       return
         Strings.When_Value_Requires
-          (Option_Instance => Types.Format_Option, Expected => To_String_Type ("json"), Required_Args => Required);
+          (Option_Instance => Types.Format_Option, Expected => "json", Required_Args => Required);
    end Json_Format_Requires_Email;
 
    function Tmp_Tag_Forbids_Output return Typed_Rule is
@@ -67,7 +66,7 @@ package body Constrained_Strings_Demo_Constraints is
    begin
       return
         Strings.When_Starts_With_Forbids
-          (Option_Instance => Types.Tag_Name_Arg, Prefix => To_String_Type ("svc-tmp-"), Forbidden_Args => Forbidden);
+          (Option_Instance => Types.Tag_Name_Arg, Prefix => "svc-tmp-", Forbidden_Args => Forbidden);
    end Tmp_Tag_Forbids_Output;
 
    function Short_Username_Requires_Email return Typed_Rule is

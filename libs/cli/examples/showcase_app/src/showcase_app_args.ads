@@ -133,12 +133,12 @@ package Showcase_App_Args is
    --  Global string option carrying both env binding and completion hint.
    Config_File_Opt : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Option
-       (Long_Name       => To_String_Type ("config-file"),
+       (Long_Name       => "config-file",
         Short_Name      => 'c',
-        Description     => To_String_Type ("Path to an alternate configuration file"),
+        Description     => "Path to an alternate configuration file",
         Category        => Output_Cat,
         Value_Hint      => Comp.File_Path,
-        Env_Name        => To_String_Type ("SHOWCASE_CONFIG"),
+        Env_Name        => "SHOWCASE_CONFIG",
         Env_Is_Explicit => True,
         Inheritable     => True);
 
@@ -149,8 +149,8 @@ package Showcase_App_Args is
    --  Required positional argument: the package name.
    Install_Package_Arg : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Argument
-       (Name        => To_String_Type ("package"),
-        Description => To_String_Type ("Package name to install"),
+       (Name        => "package",
+        Description => "Package name to install",
         Arity_In    => Args.Required_Single_Arity);
 
    --  Integer option with custom validator and Output category for help grouping.
@@ -175,14 +175,14 @@ package Showcase_App_Args is
    --  When SHOWCASE_HOST is set the parser uses it as the option value.
    Install_Host_Opt : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Option
-       (Long_Name       => To_String_Type ("host"),
+       (Long_Name       => "host",
         Short_Name      => 'H',
-        Description     => To_String_Type ("Registry hostname"),
+        Description     => "Registry hostname",
         Category        => Network_Cat,
         Value_Hint      => Comp.Hostname,
-        Env_Name        => To_String_Type ("SHOWCASE_HOST"),
+        Env_Name        => "SHOWCASE_HOST",
         Env_Is_Explicit => True,
-        Default         => To_String_Type ("registry.local"));
+        Default         => "registry.local");
 
    --  Enumeration option — Output_Format default text — appears as text|json|yaml.
    --  Last_Wins supports the shell-alias override idiom: with
@@ -200,9 +200,9 @@ package Showcase_App_Args is
    --  Sensitive string option — value is redacted in error messages and logs.
    Install_Token_Opt : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Option
-       (Long_Name   => To_String_Type ("token"),
+       (Long_Name   => "token",
         Short_Name  => 'T',
-        Description => To_String_Type ("API authentication token"),
+        Description => "API authentication token",
         Category    => Network_Cat,
         Sensitive   => True);
 
@@ -210,9 +210,9 @@ package Showcase_App_Args is
    --  each occurrence appends: `--tag stable -g lts` yields [stable, lts].
    Install_Extra_Tags_Opt : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Option
-       (Long_Name   => To_String_Type ("tag"),
+       (Long_Name   => "tag",
         Short_Name  => 'g',
-        Description => To_String_Type ("Additional tag (may be repeated)"),
+        Description => "Additional tag (may be repeated)",
         Category    => Output_Cat,
         Occurrences => Args.Repeatable);
 
@@ -222,8 +222,8 @@ package Showcase_App_Args is
 
    Remove_Packages_Arg : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Argument
-       (Name        => To_String_Type ("packages"),
-        Description => To_String_Type ("One or more packages to remove"),
+       (Name        => "packages",
+        Description => "One or more packages to remove",
         Arity_In    => Arity.One_Plus);
 
    Remove_Force_Flag : constant Args.Flag_Access :=
@@ -244,20 +244,20 @@ package Showcase_App_Args is
 
    Config_Get_Key_Arg : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Argument
-       (Name        => To_String_Type ("key"),
-        Description => To_String_Type ("Configuration key"),
+       (Name        => "key",
+        Description => "Configuration key",
         Arity_In    => Args.Required_Single_Arity);
 
    Config_Set_Key_Arg : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Argument
-       (Name        => To_String_Type ("key"),
-        Description => To_String_Type ("Configuration key"),
+       (Name        => "key",
+        Description => "Configuration key",
         Arity_In    => Args.Required_Single_Arity);
 
    Config_Set_Value_Arg : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Argument
-       (Name        => To_String_Type ("value"),
-        Description => To_String_Type ("Configuration value"),
+       (Name        => "value",
+        Description => "Configuration value",
         Sensitive   => True,
         Arity_In    => Args.Required_Single_Arity);
 
@@ -269,12 +269,8 @@ package Showcase_App_Args is
    --  (Length_In_Range, Allow_Only_Characters, Require_Prefix).
    Tag_Name_Arg : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Argument
-       (Name        => To_String_Type ("tag-name"),
-        --  UTF-8 source text: decoded, not read as Latin-1 by To_String_Type
-        Description =>
-          Get_Value_Or
-            (From_UTF_8 (String'("Tag identifier — lowercase ASCII, prefix 'svc-'")),
-             To_String_Type ("Tag identifier - lowercase ASCII, prefix 'svc-'")),
+       (Name        => "tag-name",
+        Description => "Tag identifier — lowercase ASCII, prefix 'svc-'",
         Arity_In    => Args.Required_Single_Arity);
 
    --  Modular checksum — accepts 0 .. 2**32 - 1.  Required option: omitting
@@ -312,8 +308,8 @@ package Showcase_App_Args is
 
    Stats_Paths_Arg : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Argument
-       (Name        => To_String_Type ("paths"),
-        Description => To_String_Type ("File-system paths to inspect (one or more)"),
+       (Name        => "paths",
+        Description => "File-system paths to inspect (one or more)",
         Arity_In    => Arity.One_Plus);
 
    ---------------------------------------------------------------------------
@@ -324,9 +320,9 @@ package Showcase_App_Args is
    --  help section when Set_Env_Section_In_Help (Root, True) is called.
    Mirror_Url_Env : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Environment_Variable
-       (Name        => To_String_Type ("SHOWCASE_MIRROR_URL"),
-        Description => To_String_Type ("Optional mirror used when the primary registry is unreachable"),
-        Default     => To_String_Type ("https://mirror.example/aclida"));
+       (Name        => "SHOWCASE_MIRROR_URL",
+        Description => "Optional mirror used when the primary registry is unreachable",
+        Default     => "https://mirror.example/aclida");
 
    --  Presence-based Boolean env var, NO_COLOR-style (presence => disable colour).
    --  A standalone variable is named verbatim: it is NOT prefixed by
@@ -342,16 +338,16 @@ package Showcase_App_Args is
    --  `config` group, read by `config`, `config get` and `config set` only.
    Config_Profile_Env : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Environment_Variable
-       (Name        => To_String_Type ("SHOWCASE_CONFIG_PROFILE"),
-        Description => To_String_Type ("Configuration profile read by the config commands"),
-        Default     => To_String_Type ("default"));
+       (Name        => "SHOWCASE_CONFIG_PROFILE",
+        Description => "Configuration profile read by the config commands",
+        Default     => "default");
 
    --  Non-inheritable (Inheritable => False at registration): documented on
    --  the `config` group alone, not on `config get` / `config set`.
    Config_Home_Env : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Environment_Variable
-       (Name        => To_String_Type ("SHOWCASE_CONFIG_HOME"),
-        Description => To_String_Type ("Directory holding the configuration files of the config group"));
+       (Name        => "SHOWCASE_CONFIG_HOME",
+        Description => "Directory holding the configuration files of the config group");
 
    ---------------------------------------------------------------------------
    --  9. Command shortcuts (FUNC-SHELL-011)

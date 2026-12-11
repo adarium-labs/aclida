@@ -46,8 +46,8 @@ package Hook_Points_Handlers is
    --  @relation(FUNC-HCAA-001)
    Environment_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => To_String_Type ("env"),
-        Description => To_String_Type ("Target environment (production, staging, dev)"),
+       (Name        => "env",
+        Description => "Target environment (production, staging, dev)",
         Arity_In    => Args.Required_Single_Arity);
 
    --  Dry-run flag: skip actual deployment, just show what would happen

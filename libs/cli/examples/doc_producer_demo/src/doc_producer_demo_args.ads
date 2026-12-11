@@ -77,38 +77,38 @@ package Doc_Producer_Demo_Args is
    --  carries the effective, resolved name (REQ-IRJSON-006).
    Log_Level_Opt : constant Args.Argument_Access :=
      Strings_Pkg.Create_Option
-       (Long_Name   => To_String_Type ("log-level"),
+       (Long_Name   => "log-level",
         Short_Name  => 'l',
-        Description => To_String_Type ("Log verbosity for producer operations (error | info | debug)"));
+        Description => "Log verbosity for producer operations (error | info | debug)");
 
    --  Explicit env binding: Set_Env_Name-style override — the framework reads
    --  DOCPROD_CONFIG, never the derived DOCGEN_CONFIG (FUNC-SHELL-002-A).
    Config_File_Opt : constant Args.Argument_Access :=
      Strings_Pkg.Create_Option
-       (Long_Name       => To_String_Type ("config"),
+       (Long_Name       => "config",
         Short_Name      => 'c',
-        Description     => To_String_Type ("Path to an alternate configuration file"),
-        Env_Name        => To_String_Type ("DOCPROD_CONFIG"),
+        Description     => "Path to an alternate configuration file",
+        Env_Name        => "DOCPROD_CONFIG",
         Env_Is_Explicit => True);
 
    --  Sensitive env binding: the dump records the binding and the sensitive
    --  flag; man pages document the variable NAME, never a value (REQ-MAN-007).
    Token_Opt : constant Args.Argument_Access :=
      Strings_Pkg.Create_Option
-       (Long_Name   => To_String_Type ("token"),
+       (Long_Name   => "token",
         Short_Name  => 't',
-        Description => To_String_Type ("API authentication token (redacted in diagnostics)"),
+        Description => "API authentication token (redacted in diagnostics)",
         Sensitive   => True);
 
    --  Default value + per-option category: the dump carries x-aclida-default
    --  and the option-level category reference (REQ-IRJSON-005).
    Profile_Opt : constant Args.Argument_Access :=
      Strings_Pkg.Create_Option
-       (Long_Name   => To_String_Type ("profile"),
+       (Long_Name   => "profile",
         Short_Name  => 'P',
-        Description => To_String_Type ("Documentation profile to render"),
+        Description => "Documentation profile to render",
         Category    => Output_Cat,
-        Default     => To_String_Type ("default"));
+        Default     => "default");
 
    --  Deprecated with message: help renders a deprecation banner; the dump
    --  carries deprecated + deprecationMessage.
@@ -136,27 +136,27 @@ package Doc_Producer_Demo_Args is
    --  "OPTIONS INHERITED FROM PARENT COMMANDS" (FUNC-MAN-026).
    Config_Store_Opt : constant Args.Argument_Access :=
      Strings_Pkg.Create_Option
-       (Long_Name   => To_String_Type ("store"),
+       (Long_Name   => "store",
         Short_Name  => 's',
-        Description => To_String_Type ("Configuration store used by get/set"),
-        Default     => To_String_Type ("~/.config/docprod/config.toml"));
+        Description => "Configuration store used by get/set",
+        Default     => "~/.config/docprod/config.toml");
 
    Config_Get_Key_Arg : constant Args.Argument_Access :=
      Strings_Pkg.Create_Argument
-       (Name        => To_String_Type ("key"),
-        Description => To_String_Type ("Configuration key to read (e.g. render.allow_tokens)"),
+       (Name        => "key",
+        Description => "Configuration key to read (e.g. render.allow_tokens)",
         Arity_In    => Args.Required_Single_Arity);
 
    Config_Set_Key_Arg : constant Args.Argument_Access :=
      Strings_Pkg.Create_Argument
-       (Name        => To_String_Type ("key"),
-        Description => To_String_Type ("Configuration key to write"),
+       (Name        => "key",
+        Description => "Configuration key to write",
         Arity_In    => Args.Required_Single_Arity);
 
    Config_Set_Value_Arg : constant Args.Argument_Access :=
      Strings_Pkg.Create_Argument
-       (Name        => To_String_Type ("value"),
-        Description => To_String_Type ("Configuration value to store"),
+       (Name        => "value",
+        Description => "Configuration value to store",
         Sensitive   => True,
         Arity_In    => Args.Required_Single_Arity);
 
@@ -166,10 +166,10 @@ package Doc_Producer_Demo_Args is
 
    Serve_Bind_Opt : constant Args.Argument_Access :=
      Strings_Pkg.Create_Option
-       (Long_Name   => To_String_Type ("bind"),
+       (Long_Name   => "bind",
         Short_Name  => 'b',
-        Description => To_String_Type ("Address the demo document server listens on"),
-        Default     => To_String_Type ("127.0.0.1"));
+        Description => "Address the demo document server listens on",
+        Default     => "127.0.0.1");
 
    --  Optional-value option (FUNC-PARSE-029, overload A): "--open" alone
    --  binds the implicit value "system", "--open=firefox" the attached one;
@@ -177,17 +177,17 @@ package Doc_Producer_Demo_Args is
    --  "required": false and x-aclida-implicit-value (REQ-IRJSON-018).
    Serve_Open_Opt : constant Args.Argument_Access :=
      Strings_Pkg.Create_Optional_Value_Option
-       (Long_Name      => To_String_Type ("open"),
-        Description    => To_String_Type ("Open the index in a browser (a bare --open uses the system browser)"),
-        Implicit_Value => To_String_Type ("system"));
+       (Long_Name      => "open",
+        Description    => "Open the index in a browser (a bare --open uses the system browser)",
+        Implicit_Value => "system");
 
    --  Display-only default hint (FUNC-HELP-020): the help, the man and the
    --  Markdown pages show "[default: <app name> <version>]"; an absent
    --  --title binds no value.  The dump carries x-aclida-default-hint.
    Serve_Title_Opt : constant Args.Argument_Access :=
      Strings_Pkg.Create_Option
-       (Long_Name    => To_String_Type ("title"),
-        Description  => To_String_Type ("Title of the served document index"),
+       (Long_Name    => "title",
+        Description  => "Title of the served document index",
         Default_Hint => "<app name> <version>");
 
    --  Optional positional with a default value and a category: the dump
@@ -196,21 +196,21 @@ package Doc_Producer_Demo_Args is
    --  REQ-MKDN-010).
    Serve_Docroot_Arg : constant Args.Argument_Access :=
      Strings_Pkg.Create_Argument
-       (Name        => To_String_Type ("docroot"),
-        Description => To_String_Type ("Directory the served index is built from"),
+       (Name        => "docroot",
+        Description => "Directory the served index is built from",
         Arity_In    => Args.Optional_Single_Arity,
         Category    => Output_Cat,
-        Default     => To_String_Type ("./site"));
+        Default     => "./site");
 
    --  Deprecated positional with a message: the pages carry
    --  "(DEPRECATED: <message>)" (man) and "deprecated: <message>" (Markdown).
    Serve_Index_Arg : constant Args.Argument_Access :=
      Strings_Pkg.Create_Argument
-       (Name                => To_String_Type ("index"),
-        Description         => To_String_Type ("File name of the served index"),
+       (Name                => "index",
+        Description         => "File name of the served index",
         Arity_In            => Args.Optional_Single_Arity,
         Is_Deprecated       => True,
-        Deprecation_Message => To_String_Type ("use --title"));
+        Deprecation_Message => "use --title");
 
    ---------------------------------------------------------------------------
    --  5. `collect <paths>+` — variadic positional + repeatable option
@@ -218,15 +218,15 @@ package Doc_Producer_Demo_Args is
 
    Collect_Paths_Arg : constant Args.Argument_Access :=
      Strings_Pkg.Create_Argument
-       (Name        => To_String_Type ("paths"),
-        Description => To_String_Type ("Files or directories to gather (one or more)"),
+       (Name        => "paths",
+        Description => "Files or directories to gather (one or more)",
         Arity_In    => Arity.One_Plus);
 
    Collect_Exclude_Opt : constant Args.Argument_Access :=
      Strings_Pkg.Create_Option
-       (Long_Name   => To_String_Type ("exclude"),
+       (Long_Name   => "exclude",
         Short_Name  => 'x',
-        Description => To_String_Type ("Glob to exclude (may be repeated or listed, e.g. --exclude '*.tmp;*.bak')"),
+        Description => "Glob to exclude (may be repeated or listed, e.g. --exclude '*.tmp;*.bak')",
         Arity_In    => Args.One_Plus,
         Delimiters  => ",;",
         Occurrences => Args.Repeatable,
@@ -252,8 +252,8 @@ package Doc_Producer_Demo_Args is
    --  "[sensitive value]" and "Empty values allowed." on the entry.
    Sync_Token_Env : constant Args.Argument_Access :=
      Strings_Pkg.Create_Environment_Variable
-       (Name            => To_String_Type ("DOCPROD_SYNC_TOKEN"),
-        Description     => To_String_Type ("Credential presented to the remote registry"),
+       (Name            => "DOCPROD_SYNC_TOKEN",
+        Description     => "Credential presented to the remote registry",
         Arity_In        => Args.Required_Single_Arity,
         Sensitive       => True,
         Allow_Empty_Env => True);
@@ -262,9 +262,9 @@ package Doc_Producer_Demo_Args is
    --  after the uncategorised entries.
    Sync_Region_Env : constant Args.Argument_Access :=
      Strings_Pkg.Create_Environment_Variable
-       (Name        => To_String_Type ("DOCPROD_REGION"),
-        Description => To_String_Type ("Region of the remote registry"),
+       (Name        => "DOCPROD_REGION",
+        Description => "Region of the remote registry",
         Category    => Output_Cat,
-        Default     => To_String_Type ("eu"));
+        Default     => "eu");
 
 end Doc_Producer_Demo_Args;

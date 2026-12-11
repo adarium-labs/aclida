@@ -101,9 +101,9 @@ package Options_Demo_Types is
    --  Help left column will show: -i, --include <INCLUDE…>
    Include_Option : Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("include"),
+       (Long_Name   => "include",
         Short_Name  => 'i',
-        Description => To_String_Type ("File patterns to include (can be repeated)"),
+        Description => "File patterns to include (can be repeated)",
         Arity_In    => Args.One_Plus,
         Delimiters  => ",",
         Occurrences => Args.Repeatable);
@@ -116,8 +116,8 @@ package Options_Demo_Types is
    --  Help left column will show: --tag <TAG…>
    Tag_Option : Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name    => To_String_Type ("tag"),
-        Description  => To_String_Type ("Tags to attach to the output"),
+       (Long_Name    => "tag",
+        Description  => "Tags to attach to the output",
         Arity_In     => Args.One_Plus,
         Delimiters   => ",;",
         Word_Capture => Args.Variadic);

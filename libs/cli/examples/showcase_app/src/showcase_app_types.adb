@@ -25,8 +25,8 @@ package body Showcase_App_Types is
    --  Validate_No_Whitespace
    ---------------------------------------------------------------------------
 
-   function Validate_No_Whitespace (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
-      Raw : constant String := To_Latin_1 (Value);
+   function Validate_No_Whitespace (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
+      Raw : constant String := Value;
    begin
       if Raw'Length = 0 then
          return Aclida.CLI.Types.Validation_Success;

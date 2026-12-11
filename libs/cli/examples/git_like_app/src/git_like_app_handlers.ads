@@ -34,9 +34,9 @@ package Git_Like_App_Handlers is
 
    Commit_Message_Option : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("message"),
+       (Long_Name   => "message",
         Short_Name  => 'm',
-        Description => To_String_Type ("Use the given message as the commit message"));
+        Description => "Use the given message as the commit message");
 
    Commit_All_Flag : constant Args.Flag_Access :=
      Args.New_Flag
@@ -71,20 +71,20 @@ package Git_Like_App_Handlers is
 
    Remote_Add_Name_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => To_String_Type ("name"),
-        Description => To_String_Type ("Remote name"),
+       (Name        => "name",
+        Description => "Remote name",
         Arity_In    => Args.Required_Single_Arity);
 
    Remote_Add_URL_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => To_String_Type ("url"),
-        Description => To_String_Type ("Repository URL"),
+       (Name        => "url",
+        Description => "Repository URL",
         Arity_In    => Args.Required_Single_Arity);
 
    Remote_Remove_Name_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => To_String_Type ("name"),
-        Description => To_String_Type ("Remote name to remove"),
+       (Name        => "name",
+        Description => "Remote name to remove",
         Arity_In    => Args.Required_Single_Arity);
 
    Remote_List_Verbose_Flag : constant Args.Flag_Access :=
@@ -93,7 +93,7 @@ package Git_Like_App_Handlers is
 
    Stash_Push_Message_Option : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name => To_String_Type ("message"), Short_Name => 'm', Description => To_String_Type ("Stash message"));
+       (Long_Name => "message", Short_Name => 'm', Description => "Stash message");
 
    Stash_Push_Keep_Index_Flag : constant Args.Flag_Access :=
      Args.New_Flag

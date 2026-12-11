@@ -88,8 +88,8 @@ package Ls_Flags is
    --  @relation(FUNC-HCAA-001)
    Directories_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => To_String_Type ("directories"),
-        Description => To_String_Type ("Directories to list (default: the current directory)"),
+       (Name        => "directories",
+        Description => "Directories to list (default: the current directory)",
         Arity_In    => Aclida.CLI.Arity.Any_Count);
 
 end Ls_Flags;

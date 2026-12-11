@@ -32,6 +32,7 @@
 --  Thread Safety:    Not thread-safe
 --  SPARK Status:     Not Applicable (example code)
 
+with Aclida.UTF_8;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types.Constrained.Strings;
 with String_Types; use String_Types;
@@ -60,26 +61,26 @@ package Constrained_Strings_Demo_Types is
    --    • only alphanumeric chars + '-' (FUNC-CS-005: allowed character set)
    --  Note: Built-in constraints are registered in Register_All below.
    Username_Arg : Argument_Access :=
-     Strings.Create_Argument (Name => To_String_Type ("username"), Description => To_String_Type ("Account username"));
+     Strings.Create_Argument (Name => "username", Description => "Account username");
 
    --  Option --email / -e: email address
    --    • custom validator attached via Add_Validator (regex-like check)
    --    • demonstrates FUNC-CS-006: no built-in regex, validator provides it
    Email_Option : Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("email"),
+       (Long_Name   => "email",
         Short_Name  => 'e',
-        Description => To_String_Type ("Account e-mail address"),
+        Description => "Account e-mail address",
         Sensitive   => False);
 
    --  Option --format / -f: output format with default "text"
    --    • allowed values: json, yaml, text (FUNC-CS-005: allowed value set)
    Format_Option : Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("format"),
+       (Long_Name   => "format",
         Short_Name  => 'f',
-        Description => To_String_Type ("Output format"),
-        Default     => To_String_Type ("text"));
+        Description => "Output format",
+        Default     => "text");
 
    ---------------------------------------------------------------------------
    --  Scenario B — "tag" command handles                           @relation(FUNC-CS-003)
@@ -90,16 +91,16 @@ package Constrained_Strings_Demo_Types is
    --    • non-empty enforced (FUNC-CS-005: Require_Non_Empty)
    Tag_Name_Arg : Argument_Access :=
      Strings.Create_Argument
-       (Name => To_String_Type ("name"), Description => To_String_Type ("Service tag name (must begin with 'svc-')"));
+       (Name => "name", Description => "Service tag name (must begin with 'svc-')");
 
    --  Option --output / -o: log file path
    --    • must end with ".log" (FUNC-CS-005: required suffix)
    --    • must contain a directory separator "/" (FUNC-CS-005: substring)
    Output_Option : Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("output"),
+       (Long_Name   => "output",
         Short_Name  => 'o',
-        Description => To_String_Type ("Output log file path (e.g., /tmp/run.log)"));
+        Description => "Output log file path (e.g., /tmp/run.log)");
 
    ---------------------------------------------------------------------------
    --  Custom Validators                                            @relation(FUNC-CS-007)
@@ -115,7 +116,7 @@ package Constrained_Strings_Demo_Types is
    --    - must contain exactly one '@'
    --    - local part and domain must be non-empty
    --    - domain must contain at least one '.'
-   function Validate_Email_Pattern (Value : String_Type) return Aclida.CLI.Types.Validation_Result;
+   function Validate_Email_Pattern (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result;
 
    --  Type-level validator: all instances of the Strings instantiation that
    --  use Set_Type_Validator will share this policy.  Here we demonstrate
@@ -123,7 +124,8 @@ package Constrained_Strings_Demo_Types is
    --
    --  This is deliberately trivial; real usage would encode a project-wide
    --  policy such as "no control characters".
-   function Validate_No_Leading_Or_Trailing_Space (Value : String_Type) return Aclida.CLI.Types.Validation_Result;
+   function Validate_No_Leading_Or_Trailing_Space
+     (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result;
 
    ---------------------------------------------------------------------------
    --  Initialisation

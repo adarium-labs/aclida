@@ -17,17 +17,17 @@ package body Completion_Demo_Handler is
       Allowed_Formats : Strings.Value_Vector := Strings.Value_Vectors.Empty_Vector;
       Allowed_Tags    : Strings.Value_Vector := Strings.Value_Vectors.Empty_Vector;
    begin
-      Strings.Value_Vectors.Append (Allowed_Formats, To_String_Type ("json"));
-      Strings.Value_Vectors.Append (Allowed_Formats, To_String_Type ("yaml"));
-      Strings.Value_Vectors.Append (Allowed_Formats, To_String_Type ("text"));
+      Strings.Value_Vectors.Append (Allowed_Formats, "json");
+      Strings.Value_Vectors.Append (Allowed_Formats, "yaml");
+      Strings.Value_Vectors.Append (Allowed_Formats, "text");
       Strings.Allow_Values (Format_Option, Allowed_Formats);
 
       --  FUNC-SHELL-014: give the repeatable --tag option a small vocabulary so
       --  value completion is meaningful too (it stays repeatable because its
       --  arity is unbounded, see Tag_Option in the spec).
-      Strings.Value_Vectors.Append (Allowed_Tags, To_String_Type ("quick"));
-      Strings.Value_Vectors.Append (Allowed_Tags, To_String_Type ("slow"));
-      Strings.Value_Vectors.Append (Allowed_Tags, To_String_Type ("debug"));
+      Strings.Value_Vectors.Append (Allowed_Tags, "quick");
+      Strings.Value_Vectors.Append (Allowed_Tags, "slow");
+      Strings.Value_Vectors.Append (Allowed_Tags, "debug");
       Strings.Allow_Values (Tag_Option, Allowed_Tags);
    end Register_Constraints;
 

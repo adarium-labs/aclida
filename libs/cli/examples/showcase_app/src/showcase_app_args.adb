@@ -35,7 +35,7 @@ begin
 
    S.Length_In_Range (Tag_Name_Arg, Min => 3, Max => 32);
    S.Allow_Only_Characters
-     (Tag_Name_Arg, S.Alphanumeric_Characters (Case_Sensitive => S.Lowercase) & To_String_Type ("-"));
-   S.Require_Prefix (Tag_Name_Arg, To_String_Type ("svc-"));
+     (Tag_Name_Arg, S.Alphanumeric_Characters (Case_Sensitive => S.Lowercase) & "-");
+   S.Require_Prefix (Tag_Name_Arg, "svc-");
 
 end Showcase_App_Args;

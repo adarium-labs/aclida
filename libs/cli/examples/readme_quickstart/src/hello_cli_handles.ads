@@ -11,8 +11,8 @@ package Hello_CLI_Handles is
    --  Captured handle: the parser fills the object it points to.
    Name_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => To_String_Type ("name"),
-        Description => To_String_Type ("Name to greet"),
+       (Name        => "name",
+        Description => "Name to greet",
         Arity_In    => Args.Optional_Single_Arity);
 
    procedure Greet (Context : in out Aclida.CLI.Context.Execution_Context);

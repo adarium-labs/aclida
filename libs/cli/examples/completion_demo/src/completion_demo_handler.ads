@@ -24,22 +24,22 @@ package Completion_Demo_Handler is
 
    Output_Option : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("output"),
+       (Long_Name   => "output",
         Short_Name  => 'o',
-        Description => To_String_Type ("Write generated output to a file"),
+        Description => "Write generated output to a file",
         Value_Hint  => Completion.File_Path);
 
    Format_Option : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name           => To_String_Type ("format"),
+       (Long_Name           => "format",
         Short_Name          => 'f',
-        Description         => To_String_Type ("Choose json, yaml, or text"),
+        Description         => "Choose json, yaml, or text",
         Completion_Provider => Provide_Format_Completions'Access);
 
    Config_Dir_Option : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("config-dir"),
-        Description => To_String_Type ("Inspect a shell configuration directory"),
+       (Long_Name   => "config-dir",
+        Description => "Inspect a shell configuration directory",
         Value_Hint  => Completion.Dir_Path);
 
    --  FUNC-SHELL-014: a Repeatable option remains a TAB suggestion even after
@@ -52,9 +52,9 @@ package Completion_Demo_Handler is
    --  against the allowed values (quick, slow, debug).
    Tag_Option : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("tag"),
+       (Long_Name   => "tag",
         Short_Name  => 't',
-        Description => To_String_Type ("Repeatable tag (suggested again even after use)"),
+        Description => "Repeatable tag (suggested again even after use)",
         Arity_In    => Args.One_Plus,
         Delimiters  => ",;",
         Occurrences => Args.Repeatable);
@@ -78,8 +78,8 @@ package Completion_Demo_Handler is
    --  options at the end of the nested chain 'completion_demo project build --'.
    Project_Dir_Option : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("project-dir"),
-        Description => To_String_Type ("Root project directory (inherited by nested subcommands)"),
+       (Long_Name   => "project-dir",
+        Description => "Root project directory (inherited by nested subcommands)",
         Value_Hint  => Completion.Dir_Path);
 
    procedure Handle_Root (Context : in out Ctx.Execution_Context);

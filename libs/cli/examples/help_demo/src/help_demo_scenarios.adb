@@ -94,9 +94,9 @@ package body Help_Demo_Scenarios is
       Root.Add_Option
         (App,
          Strings.Create_Option
-           (Long_Name   => To_String_Type ("host"),
+           (Long_Name   => "host",
             Short_Name  => 'H',
-            Description => To_String_Type ("Hostname or IP address to bind"),
+            Description => "Hostname or IP address to bind",
             Category    => Connection_Cat_Storage'Access));
 
       declare

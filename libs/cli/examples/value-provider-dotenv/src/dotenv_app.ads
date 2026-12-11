@@ -38,10 +38,10 @@ package Dotenv_App is
    ---------------------------------------------------------------------------
 
    Host_Opt : constant Args.Argument_Access :=
-     Strings.Create_Option (Long_Name => To_String_Type ("host"), Description => To_String_Type ("Database host"));
+     Strings.Create_Option (Long_Name => "host", Description => "Database host");
 
    Port_Opt : constant Args.Argument_Access :=
-     Strings.Create_Option (Long_Name => To_String_Type ("port"), Description => To_String_Type ("Database port"));
+     Strings.Create_Option (Long_Name => "port", Description => "Database port");
 
    --  Sensitive at the CLI level: a command-line --db-pass is redacted in
    --  help/errors.  Independently, the .env provider flags the DB_PASS Found
@@ -51,8 +51,8 @@ package Dotenv_App is
    --  @relation(FUNC-SHELL-003-E)
    Db_Pass_Opt : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("db-pass"),
-        Description => To_String_Type ("Database password (sensitive)"),
+       (Long_Name   => "db-pass",
+        Description => "Database password (sensitive)",
         Sensitive   => True);
 
    ---------------------------------------------------------------------------

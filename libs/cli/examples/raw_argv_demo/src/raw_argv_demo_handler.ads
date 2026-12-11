@@ -33,9 +33,9 @@ package Raw_Argv_Demo_Handler is
    --  RAW_ARGV_DEMO_PATH supplies it when argv does not (its raw value is the variable's octets).
    Path_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name            => To_String_Type ("path"),
-        Description     => To_String_Type ("File name, any octets"),
-        Env_Name        => To_String_Type ("RAW_ARGV_DEMO_PATH"),
+       (Name            => "path",
+        Description     => "File name, any octets",
+        Env_Name        => "RAW_ARGV_DEMO_PATH",
         Env_Is_Explicit => True);
 
    --  Prints "raw : " and "text: " followed by the hex octets of the value

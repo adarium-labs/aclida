@@ -72,14 +72,14 @@ package Positional_Args_Demo_Types is
    --  Future extension point: add a custom validator that checks whether
    --  the value is a valid file path, URL, regex pattern, etc.
    Input_Arg : Args.Argument_Access :=
-     Strings.Create_Argument (Name => To_String_Type ("input"), Description => To_String_Type ("Input file path"));
+     Strings.Create_Argument (Name => "input", Description => "Input file path");
 
    --  2. Typed string positional argument: <output>
    --
    --  Same typed string pattern as Input_Arg. Both demonstrate that string
    --  positional args should now be created through Constrained.Strings.
    Output_Arg : Args.Argument_Access :=
-     Strings.Create_Argument (Name => To_String_Type ("output"), Description => To_String_Type ("Output file path"));
+     Strings.Create_Argument (Name => "output", Description => "Output file path");
 
    --  3. Typed enum positional argument: <format>
    --
@@ -112,7 +112,7 @@ package Positional_Args_Demo_Types is
    --  Demonstrates per-subcommand argument registration.
    Archive_Output_Arg : Args.Argument_Access :=
      Strings.Create_Argument
-       (Name => To_String_Type ("output"), Description => To_String_Type ("Output archive file path"));
+       (Name => "output", Description => "Output archive file path");
 
    --  6. Archive sources positional argument: <source>...
    --
@@ -122,8 +122,8 @@ package Positional_Args_Demo_Types is
    --  Handler accesses all values via Strings.Get_Values (Archive_Sources_Arg).
    Archive_Sources_Arg : Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => To_String_Type ("sources"),
-        Description => To_String_Type ("Source files to archive"),
+       (Name        => "sources",
+        Description => "Source files to archive",
         Arity_In    => Ari.One_Plus);
 
 end Positional_Args_Demo_Types;

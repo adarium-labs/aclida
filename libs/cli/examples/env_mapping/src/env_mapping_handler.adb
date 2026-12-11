@@ -4,6 +4,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
@@ -18,10 +19,10 @@ package body Env_Mapping_Handler is
    --  sensitive option read from the environment the framework must replace it
    --  with the generic rejection naming APP_TOKEN, never echo the value
    --  (FUNC-SHELL-002-G).
-   function Validate_Token (Value : String_Type) return Types.Validation_Result is
+   function Validate_Token (Value : Aclida.UTF_8.UTF_8_String) return Types.Validation_Result is
    begin
       --  Code points: the message says "characters" (KI-046 H, 2026-11-18).
-      if Code_Point_Length (Value) < 8 then
+      if Code_Point_Length (To_String_Type (Value)) < 8 then
          return Types.Validation_Failure (To_String_Type ("token '") & Value & To_String_Type ("' is too short"));
       end if;
       return Types.Validation_Success;
@@ -30,11 +31,11 @@ package body Env_Mapping_Handler is
    procedure Register_Constraints is
       Allowed_Log_Levels : Strings.Value_Vector := Strings.Value_Vectors.Empty_Vector;
    begin
-      Strings.Value_Vectors.Append (Allowed_Log_Levels, Empty_String);
-      Strings.Value_Vectors.Append (Allowed_Log_Levels, To_String_Type ("debug"));
-      Strings.Value_Vectors.Append (Allowed_Log_Levels, To_String_Type ("info"));
-      Strings.Value_Vectors.Append (Allowed_Log_Levels, To_String_Type ("warn"));
-      Strings.Value_Vectors.Append (Allowed_Log_Levels, To_String_Type ("error"));
+      Strings.Value_Vectors.Append (Allowed_Log_Levels, "");
+      Strings.Value_Vectors.Append (Allowed_Log_Levels, "debug");
+      Strings.Value_Vectors.Append (Allowed_Log_Levels, "info");
+      Strings.Value_Vectors.Append (Allowed_Log_Levels, "warn");
+      Strings.Value_Vectors.Append (Allowed_Log_Levels, "error");
       Strings.Allow_Values (Log_Level_Option, Allowed_Log_Levels);
 
       --  A token shorter than 8 characters is rejected by a custom validator
@@ -86,7 +87,7 @@ package body Env_Mapping_Handler is
                  ("  ["
                   & Ada.Strings.Fixed.Trim (Index'Image, Ada.Strings.Left)
                   & "] "
-                  & To_UTF_8 (STV.Element (Search_Path_Values, Index)));
+                  & STV.Element (Search_Path_Values, Index));
             end loop;
          end if;
       end;

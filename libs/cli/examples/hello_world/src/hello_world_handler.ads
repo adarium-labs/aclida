@@ -67,8 +67,8 @@ package Hello_World_Handler is
    --  @relation(FUNC-HCAA-001)
    Name_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => To_String_Type ("name"),
-        Description => To_String_Type ("Name to greet (default: World)"),
+       (Name        => "name",
+        Description => "Name to greet (default: World)",
         Arity_In    => Args.Optional_Single_Arity);
 
    --  Named option: custom greeting prefix (--greeting / -g).
@@ -76,9 +76,9 @@ package Hello_World_Handler is
    --  @relation(FUNC-HCAA-001)
    Greeting_Opt : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("greeting"),
+       (Long_Name   => "greeting",
         Short_Name  => 'g',
-        Description => To_String_Type ("Greeting word to use (default: Hello)"));
+        Description => "Greeting word to use (default: Hello)");
 
    --  Boolean flag: add an exclamation mark to the greeting (--excited / -e).
    --  @relation(FUNC-HCAA-001)

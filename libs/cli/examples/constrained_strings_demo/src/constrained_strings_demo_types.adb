@@ -22,8 +22,8 @@ package body Constrained_Strings_Demo_Types is
    --  the framework does not add a mandatory regex dependency.  This validator
    --  demonstrates the custom-validator escape hatch described in the
    --  constrained-strings requirements.
-   function Validate_Email_Pattern (Value : String_Type) return Types.Validation_Result is
-      Raw          : constant String := To_Latin_1 (Value);
+   function Validate_Email_Pattern (Value : Aclida.UTF_8.UTF_8_String) return Types.Validation_Result is
+      Raw          : constant String := Value;
       At_Count     : Natural := 0;
       At_Position  : Natural := 0;
       Dot_After_At : Boolean := False;
@@ -66,8 +66,8 @@ package body Constrained_Strings_Demo_Types is
    end Validate_Email_Pattern;
 
    --  Type-level validator: disallow leading or trailing spaces.
-   function Validate_No_Leading_Or_Trailing_Space (Value : String_Type) return Types.Validation_Result is
-      Raw : constant String := To_Latin_1 (Value);
+   function Validate_No_Leading_Or_Trailing_Space (Value : Aclida.UTF_8.UTF_8_String) return Types.Validation_Result is
+      Raw : constant String := Value;
    begin
       if Raw'Length = 0 then
          return Types.Validation_Success;
@@ -103,7 +103,7 @@ package body Constrained_Strings_Demo_Types is
       Strings.Allow_Only_Characters
         (Username_Arg,
          Allowed_Characters =>
-           To_String_Type ("abcdefghijklmnopqrstuvwxyz" & "ABCDEFGHIJKLMNOPQRSTUVWXYZ" & "0123456789-"));
+           "abcdefghijklmnopqrstuvwxyz" & "ABCDEFGHIJKLMNOPQRSTUVWXYZ" & "0123456789-");
 
       --  Email: non-empty, plus custom validator for pattern  (FUNC-CS-005 / FUNC-CS-007)
       Strings.Require_Non_Empty (Email_Option);
@@ -113,9 +113,9 @@ package body Constrained_Strings_Demo_Types is
       Strings.Set_Type_Validator (Email_Option, Validate_No_Leading_Or_Trailing_Space'Access);
 
       --  Format: allowed values json | yaml | text              (FUNC-CS-005)
-      Strings.Value_Vectors.Append (Allowed_Formats, To_String_Type ("json"));
-      Strings.Value_Vectors.Append (Allowed_Formats, To_String_Type ("yaml"));
-      Strings.Value_Vectors.Append (Allowed_Formats, To_String_Type ("text"));
+      Strings.Value_Vectors.Append (Allowed_Formats, "json");
+      Strings.Value_Vectors.Append (Allowed_Formats, "yaml");
+      Strings.Value_Vectors.Append (Allowed_Formats, "text");
       Strings.Allow_Values (Format_Option, Allowed => Allowed_Formats);
 
       --  -----------------------------------------------------------------------
@@ -124,11 +124,11 @@ package body Constrained_Strings_Demo_Types is
 
       --  Tag name: non-empty, must start with "svc-"           (FUNC-CS-005)
       Strings.Require_Non_Empty (Tag_Name_Arg);
-      Strings.Require_Prefix (Tag_Name_Arg, Prefix => To_String_Type ("svc-"));
+      Strings.Require_Prefix (Tag_Name_Arg, Prefix => "svc-");
 
       --  Output path: must end with ".log", must contain "/"   (FUNC-CS-005)
-      Strings.Require_Suffix (Output_Option, Suffix => To_String_Type (".log"));
-      Strings.Require_Substring (Output_Option, Substring => To_String_Type ("/"));
+      Strings.Require_Suffix (Output_Option, Suffix => ".log");
+      Strings.Require_Substring (Output_Option, Substring => "/");
 
    end Register_All;
 

@@ -67,8 +67,8 @@ package Advanced_Parsing_Handlers is
 
    Host_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => To_String_Type ("host"),
-        Description => To_String_Type ("Host address to run on (default: localhost)"),
+       (Name        => "host",
+        Description => "Host address to run on (default: localhost)",
         Arity_In    => Args.Optional_Single_Arity);
 
    ---------------------------------------------------------------------------

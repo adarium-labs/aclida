@@ -19,26 +19,26 @@ package Env_Mapping_Handler is
 
    Token_Option : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("token"),
+       (Long_Name   => "token",
         Short_Name  => 't',
-        Description => To_String_Type ("API token used for authentication."));
+        Description => "API token used for authentication.");
 
    Output_Dir_Option : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("output-dir"),
+       (Long_Name   => "output-dir",
         Short_Name  => 'o',
-        Description => To_String_Type ("Output directory for build artifacts."));
+        Description => "Output directory for build artifacts.");
 
    Log_Level_Option : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name => To_String_Type ("log-level"), Description => To_String_Type ("Log verbosity level."));
+       (Long_Name => "log-level", Description => "Log verbosity level.");
 
    --  Repeatable: one directory per --search-path occurrence; a
    --  colon-delimited environment value decodes to one value per entry.
    Search_Path_Option : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("search-path"),
-        Description => To_String_Type ("Colon-delimited search directories."),
+       (Long_Name   => "search-path",
+        Description => "Colon-delimited search directories.",
         Occurrences => Args.Repeatable);
 
    procedure Handle_Env_Mapping (Context : in out Ctx.Execution_Context);

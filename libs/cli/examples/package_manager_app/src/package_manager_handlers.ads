@@ -58,27 +58,27 @@ package Package_Manager_Handlers is
 
    Install_Package_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => To_String_Type ("package"),
-        Description => To_String_Type ("Package name to install"),
+       (Name        => "package",
+        Description => "Package name to install",
         Arity_In    => Args.Required_Single_Arity);
 
    Install_Version_Option : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name => To_String_Type ("version"), Description => To_String_Type ("Specific version to install"));
+       (Long_Name => "version", Description => "Specific version to install");
 
    Install_Dev_Flag : constant Args.Flag_Access :=
      Args.New_Flag (Long_Name => To_String_Type ("dev"), Description => To_String_Type ("Install as dev dependency"));
 
    Remove_Package_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => To_String_Type ("package"),
-        Description => To_String_Type ("Package name to remove"),
+       (Name        => "package",
+        Description => "Package name to remove",
         Arity_In    => Args.Required_Single_Arity);
 
    Search_Query_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => To_String_Type ("query"),
-        Description => To_String_Type ("Search query"),
+       (Name        => "query",
+        Description => "Search query",
         Arity_In    => Args.Required_Single_Arity);
 
    Search_Limit_Option : constant Args.Argument_Access :=
@@ -102,8 +102,8 @@ package Package_Manager_Handlers is
 
    Info_Package_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => To_String_Type ("package"),
-        Description => To_String_Type ("Package name to show info for"),
+       (Name        => "package",
+        Description => "Package name to show info for",
         Arity_In    => Args.Required_Single_Arity);
 
    procedure Handle_Root (Context : in out Ctx.Execution_Context);

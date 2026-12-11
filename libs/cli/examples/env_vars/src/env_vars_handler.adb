@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
@@ -41,12 +42,12 @@ package body Env_Vars_Handler is
    --  Custom validator whose failure message quotes the rejected value: the
    --  framework must replace it with the generic sensitive rejection naming
    --  API_TOKEN and never echo the value (FUNC-SHELL-002-G).
-   function Validate_Token (Value : String_Type) return Types.Validation_Result is
+   function Validate_Token (Value : Aclida.UTF_8.UTF_8_String) return Types.Validation_Result is
    begin
       --  Code points, not Length: Length counts bytes on standard and code
       --  units elsewhere, so the same token would pass on one back end and
       --  fail on another (KI-046 L2).
-      if Code_Point_Length (Value) < 4 then
+      if Code_Point_Length (To_String_Type (Value)) < 4 then
          return Types.Validation_Failure (To_String_Type ("token '") & Value & To_String_Type ("' is too short"));
       end if;
       return Types.Validation_Success;
