@@ -28,7 +28,6 @@ description:
           inspected against the contract, and checked at run time under -gnata"
     implemented_by:
       - Aclida.Terminal.Concat
-      - Aclida.Terminal.Byte_Length
     meta:
       origin: synthesized
       priority: must
@@ -87,3 +86,25 @@ description:
       priority: must
       status: implemented
       decision: "B5 = A (2026-12-08); Q-B5-3 = 1 (2026-12-11)"
+  5:
+    text: |-
+      The terminal library shall return, for the function Byte_Length, the
+      number of UTF-8 octets of the text stored in the buffer, in constant time
+      and without copying the text.
+    parent_req:
+      - hlr_14_terminal.1
+    verification:
+      - method: test
+      - method: review
+        justification: "Constant time and absence of copy are not observable by a
+          test: inspected against the body, which reads the length kept by the
+          stored string (Aclida.UTF_8_Storage.Length) and never its text"
+    implemented_by:
+      - Aclida.Terminal.Byte_Length
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: "B5 = A (2026-12-08); Q-B5-3 = 1 (2026-12-11); own statement
+        for the measure that the contracts of statements 1 to 4 state their
+        capacity in"
