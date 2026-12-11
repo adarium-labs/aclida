@@ -66,3 +66,8 @@ Options : (a) représenter les espaces de tabulation et les espaces en attente p
 sans tampon d'octets, interne au corps (recommandé, sans changement d'API) ; (b) ajouter à Wrap_Fits une condition
 sur l'expansion (rend la Pre non exacte, contraire à Q-B5-1).
 Sans réponse : le lot livre la correction des tampons (Init/Subs, Max_Exp, table de lignes, compteurs) ; ce cas reste ouvert.
+A (orchestrateur, O-B5-5, 2026-12-11) : option (a), interne au corps, sans API — revue aveugle Terra 4cc700d3
+   CONSENSUS (résultat attendu "a" & LF & "b", 3 octets ; CE à adb:287/421 B_Last, :759/:793 Pend_Ws_W + W, :430
+   Col + Pad ; refonte : courses de tabulations/blancs par compte et colonne modulo Tab_Width, comparaisons avant
+   additions, matérialiser après mesure). Divergence : Terra propose aussi de lever Max_Tokens ; non retenu (humain :
+   Q-B5-2 = 1, Max_Tokens reporté à U5). Relève du périmètre capacité B5 (Q-B5-2 = 1), pas une question humaine.

@@ -162,3 +162,8 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   reflow 0 non prouvé, validate-reqs 0, trace-check-code 0. Signalé : Q-B5-4 (agent) tabs cumulées > Natural'Last alors
   que résultat tient → CE ; style/reflow sans -gnata (Pre/Post jamais contrôlées dans leurs tests).
   Revue aveugle des deux points : Terra (agent suivant). Q-B5-4 (option a interne) probablement O-B5-5, pas humain.
+- Revue aveugle 4cc700d3 : (1) tabs → O-B5-5 option (a) interne (consensus ; divergence Max_Tokens non retenue,
+  U5). (2) -gnata absent de style/reflow (lib + tests) : Pre contrôlées au site d'appel des clients -gnata (cli),
+  Post seulement si le corps est compilé -gnata → O-B5-6 : ajouter -gnata aux 4 gpr style/reflow (consensus,
+  précédent terminal accepté en revue). Ordre : attendre bisection cli (confondant possible -gnata terminal), puis
+  Sonnet neuf (escalade E5b) terminal P1 + -gnata style/reflow, puis Haiku reflow tabs (O-B5-5).
