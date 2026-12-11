@@ -25,4 +25,13 @@ Corps SPARK Off : tampons temporaires Init_Raw (1 .. 4n+4), n*(Tab_Width+1)+2, c
 Tokens_Out plafonné à 65 536, Push ignore le surplus en silence (adb:251-281). Options : (1) corriger dans B5
 (recommandé pour les tampons : même nature « capacité ») ; (2) reporter à U5 (registre de défauts) ;
 Max_Tokens : reporter à U5 dans les deux cas (perte de contenu, autre nature).
+Revue aveugle Terra 668d916b (2026-12-11, problème sans options) — CONSENSUS sur l'atteignabilité et la classe :
+- tampons : CONFIRMÉ. Entrée minimale `Wrap ("x", Make_Wrap_Options (Initial_Indent => 9 espaces))` →
+  Constraint_Error adb:600 (Init_Raw = String (1 .. 8)) ; Subsequent_Indent 9 espaces → adb:602 ; Fill idem.
+  Débordement arithmétique : `Wrap ("x", Make_Wrap_Options (Tab_Width => Positive'Last - 2))` → adb:543.
+  Classe : capacité/dimensionnement (relève de B5).
+- Max_Tokens : CONFIRMÉ. 65 537 tabulations, Tab_Width => 1 → 65 536 octets rendus, 1 perdu sans erreur
+  (adb:275, :691). Classe : perte silencieuse à plafond fixe (autre classe que la capacité).
+- Test d'exécution : NON exécuté (agent sonde fermé avant le build, appels d'outils refusés) ; constat par lecture
+  seule, deux lecteurs indépendants (Haiku explo A, Terra).
 A:

@@ -72,3 +72,9 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   65 537 HT (1 octet perdu) ; (c) a = capacité/dimensionnement, b = perte silencieuse à plafond fixe (autre classe).
   Consensus avec ma classification initiale. Sonde jetable Haiku 3a353fce-fed8-41fe-8e37-d1e4638ec94a dans worktree
   utf8-b5-probe (wks_d1726ec448473877, branche scratch/b5-reflow-probe, à archiver après).
+- Brouillons committés fac79596 (draft-llr 26 tests proposés). T1 LLR : Haiku 473d14b1-39e9-489b-8cca-f1873db398ca
+  (gate validate-reqs ; terminal sans HLR évidente → Q-B5-3 possible). Refus revue T1 : 0.
+- 16:10 : sonde 3a353fce et T1 LLR 473d14b1 FERMÉS (appels ToolSearch/ctx_search refusés « attendre instructions ») ;
+  aucun commit, worktree lot propre. Processus orphelin `flock … alr build` de la sonde tué (pid 1793122).
+  T1 a lu sans écrire : aucune HLR ne couvre Aclida.Terminal (draft parent hlr_11_style.1 = placeholder) → Q-B5-3
+  à poser (revue aveugle d'abord). Q-B5-2 mise à jour (consensus Terra, entrée minimale, test non exécuté).
