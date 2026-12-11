@@ -93,3 +93,16 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   e2e rc=0, examples rc=0, prove-unit ×10 : 0 unproved. Points à faire juger par la revue : seuil de test 180 000
   octets (MAX_INPUT_LENGTH = Natural'Last/3 intestable) ; entrée mal formée → U+FFFD via Text_Seam.To_UTF_8_Text
   (brut conservé) ; Message_Text gardé pour l'image numérique seule. Revue S1 round 1 + codeur S2 lancés.
+- En vol : revue S1 r1 Terra fa980682-4921-4cac-9168-7780ec8f749b ; codeur S2 Haiku 4e39ca48-cdd0-452e-ae12-47fdf0ead4b3. Refus revue S1 : 0.
+- Revue S1 r1 (Terra fa980682) : SHIPS ; seuil 180 000 octets jugé pertinent ; 1 P3 (en-tête aclida_utf8_test_text.ads) confié au codeur S2. S1 = oracle-passed.
+- A-U5a-5/7 reçues (consensus Astra) ; migration-plan.md §6 complété (bascule Short_Name en U5c). Q-U5a-6 rouverte :
+  survey GNU/POSIX + revue aveugle Astra lancés.
+- En vol : survey POSIX/GNU Haiku 806927aa-b4ea-4807-9b6c-805bcb866086 ; Astra aveugle domaine d122d780-2f82-4200-8b03-b9960985df01 ; codeur S2 4e39ca48.
+- Survey POSIX/GNU rendu (806927aa) : POSIX XBD 12.2 G3 = « should » alnum du jeu portable ; getopt() peut accepter
+  d'autres caractères « as an extension », multi-octets seulement si représentables en int ; glibc getopt octet par
+  octet, rejette ':' et ';' ; argp court seulement si isascii(key) ; GCS renvoie à POSIX/getopt.
+  Frameworks : clap tout char sauf '-' ; click/optparse code point ; commander 1 unité UTF-16 ; picocli charAt(1) ;
+  pflag 1 octet (panic sinon) ; oclif type TS a-zA-Z ; cliffy non vérifié. Attente Astra d122d780.
+- Astra d122d780 (domaine vs POSIX) : reco (b) L*+Nd ; Q-U5a-6 révisée écrite (tableau options × POSIX/GNU ×
+  frameworks), remontée au parent. Non bloquante avant U5c.
+- A-U5a-6 = (b) consignée ; migration-plan.md §6 (U5c) complété.

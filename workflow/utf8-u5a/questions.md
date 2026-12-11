@@ -104,3 +104,51 @@ Défaut repéré par Astra, hors U5a (pour U5c) : Assign_Locations réutilise un
 par indice d'octet (lexer.adb:345, 436, 636). Tests de bascule proposés : `-é`, scalaire hors BMP, `-aé`,
 `-é=été`, alias, `-=`, octets bruts, aide, IR.
 Sans réponse : sites Short_Name gelés (comme (a)) ; le reste du lot avance.
+
+## Réponses humaines (2026-12-11, 2e série, relayées par le parent)
+- A-U5a-5 : **(a)** sous-types de `Wide_Wide_Character` dans le paquet `Aclida.CLI.Short_Names` :
+  `Optional_Short_Name` / `No_Short` et `Short_Name` (consensus Astra).
+- A-U5a-7 : **(a)** U5a ne touche pas aux paramètres Short_Name ; un seul commit transversal en U5c (consensus Astra).
+  À noter dans migration-plan.md (ligne/§ U5c) et dans report.md § « reporté à U5c ».
+- Q-U5a-6 : NON tranchée. Demande humaine : « Que font les autres frameworks ? L'idée est d'être aussi conforme
+  GNU/POSIX. » → survey sourcé (8 frameworks, POSIX XBD 12.2 + getopt, GNU getopt/getopt_long/argp), revue aveugle
+  Astra sur la tension code point Unicode (A-U5a-1) vs conformité GNU/POSIX, puis Q-U5a-6 révisée.
+
+## Q-U5a-6 révisée (2026-12-11) — domaine des caractères admis pour un nom court d'option, conformité GNU/POSIX
+Contexte : Aclida (framework CLI Ada/SPARK), migration UTF-8. Décidé : le nom court (`-v`) devient un code point
+Unicode (A-U5a-1), type `Aclida.CLI.Short_Names.Short_Name`, sous-type de `Wide_Wide_Character` (A-U5a-5), bascule
+en un commit en U5c (A-U5a-7). Reste le domaine (prédicat du sous-type, vérifié à la déclaration et prouvé ; le
+lexer l'applique). Aujourd'hui : ASCII `'!'..'~'` sauf `- : ;` (lexer.ads:119-120, llr_8_parse.22) ; utilisés
+hors lettres/chiffres : aide de repli `-?` quand `-h` est pris (root_command.adb:1286), tests `-?`, `-@`, `-=`
+(lexer_tests.adb:914, 1000, 1163).
+Ce que disent les normes (survey sourcé + Astra) :
+- POSIX XBD 12.2 Guideline 3 : « Each option name **should** be a single alphanumeric character (alnum) from the
+  portable character set » (`A-Z a-z 0-9`), `-W` réservé aux fournisseurs. Recommandation pour les utilitaires, pas
+  une obligation de bibliothèque. `getopt()` : ce jeu doit être accepté, « the implementation may accept other
+  characters as an extension » ; multi-octets seulement si représentable en `int`. `getopts` (shell) : autres
+  caractères = non spécifié, `:` et `?` interdits.
+- GNU : glibc getopt/getopt_long lisent octet par octet, rejettent `:` et `;` ; `?` est la valeur d'erreur de
+  getopt. argp : option courte seulement si la clé est ASCII imprimable. GNU Coding Standards : suivre POSIX +
+  équivalent long pour chaque option courte. Aucun ne permet un nom court multi-octets.
+- Écart existant à documenter quelle que soit l'option : `-o=file` donne `file` dans Aclida, `=file` avec getopt.
+
+| Option | Domaine | POSIX G3 | GNU getopt / argp | Frameworks proches | Effets / coût |
+|---|---|---|---|---|---|
+| (a) POSIX strict | `A-Z a-z 0-9` | conforme | conforme | oclif (type a-zA-Z) ; pflag (1 octet) en pratique | contredit A-U5a-1 (aucun non ASCII) ; retire `-?` (repli d'aide → long seul), tests `-@`, `-=` ; prédicat statique trivial ; llr_8_parse.22 réécrit |
+| (b) alnum POSIX étendu à Unicode | lettres et chiffres décimaux Unicode (`Lu Ll Lt Lm Lo Nd`, UCD 18.0.0) | sur-ensemble : tout nom G3 admis ; `-é`, `-界`, `-𐐀` = extension | même extension (getopt l'autorise) ; argp/glibc ne savent pas les lire | clap, click, optparse (acceptent au moins cela) | retire la ponctuation ASCII (`-?` → repli d'aide long seul ; tests `-@`, `-=` deviennent négatifs) ; table d'intervalles générée depuis UnicodeData.txt (~0,5-1 j) ; prouvable sans locale |
+| (c) POSIX strict par défaut + extension Unicode sur option du Root | (a) ou (b) selon un réglage | conforme par défaut | idem | aucun ne le fait | nouveau réglage public ; la validité dépend d'un réglage d'exécution → ne peut plus être un prédicat de sous-type : contrôle à l'enregistrement avec erreur (Result), double domaine à tester ; +1 j |
+| (d) ASCII actuel + Unicode L, N, P, S | `'!'..'~'` sauf `- : ;` + lettres, nombres, ponctuation, symboles Unicode, moins ignorables et U+FFFD | dépasse G3 (comme aujourd'hui) | `=` et `?` hors convention getopt | clap (tout `char` sauf `-`) | garde `-?`, `-@`, `-=` ; admet emoji/symboles ; même table générée |
+
+Avis : orchestrateur, avant la demande GNU/POSIX : (d) (première revue Astra). Revue aveugle Astra (2e, avec la
+contrainte GNU/POSIX) : (b) — « Aclida accepte tout nom court alphanumérique portable de POSIX et étend cet alphabet
+aux lettres et chiffres décimaux Unicode » ; marque combinante isolée, emoji, `=`, `?` refusés ; égalité exacte,
+sans normalisation ; `W` reste admis (réserve G3 documentée pour les auteurs d'utilitaires).
+Recommandation : **(b)** — c'est la seule option qui respecte à la fois A-U5a-1 (code point) et l'esprit de G3
+(alphanumérique), qui ne laisse pas d'écart GNU évitable (`?`, `=`, `;`), et qui reste un prédicat statique prouvable.
+Coût propre : l'aide de repli `-?` disparaît (repli long seul, comme pour `-V`). Divergence : position initiale
+orchestrateur (d) ; ralliement à (b) au vu de la contrainte GNU/POSIX ; Astra (b).
+Sans réponse : rien n'est bloqué avant U5c (A-U5a-7) ; la décision est requise avant le commit de bascule U5c.
+- A-U5a-6 (2026-12-11, relayée par le parent) : **(b)** alnum Unicode — domaine `Lu Ll Lt Lm Lo Nd` (UCD 18.0.0),
+  table générée, prédicat prouvable sans locale (consensus Astra). Conséquences U5c : `-?` → repli long seul ; tests
+  `-@` et `-=` deviennent négatifs ; amender llr_8_parse.22 (meta.decision) ; guide : réserve POSIX `-W` et écart
+  `-o=file` vs getopt.

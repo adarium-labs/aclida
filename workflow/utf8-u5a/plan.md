@@ -55,7 +55,7 @@ Rayon : 11 unités src hors types-* (instanciations completion-shells-arguments.
 | Sous-lot | Unités | Gate | Statut |
 |---|---|---|---|
 | S0 | preuve common puis style (obj/ absent) | prove-diff common, style | oracle-passed (NEW = 0) |
-| S1 | numeric_conversions, integers(+internal), modular(+internal) | build, test-cli, prove-unit | ebdc045b, gate vert, revue r1 |
+| S1 | numeric_conversions, integers(+internal), modular(+internal) | build, test-cli, prove-unit | ebdc045b, gate vert, SHIPS r1 (oracle-passed) |
 | S2 | floats(+internal), fixed_point(+internal) | idem | todo |
 | S3 | strings (+ O-U5a-1) | idem | todo |
 | S4 | enumerations, boolean_forms, booleans | idem | todo |

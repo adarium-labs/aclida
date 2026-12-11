@@ -170,3 +170,15 @@ terminal stack.
   not exist before U3w. The CI-W row of § 2 and the U3w row are corrected accordingly in the CI-W lot (T1).
 
 Open questions for the human: none.
+- **U5a short names (2026-12-11, A-U5a-1/5/7)**: the option short name becomes one Unicode code point, typed by
+  subtypes of `Wide_Wide_Character` in a new package `Aclida.CLI.Short_Names` (`Optional_Short_Name` with sentinel
+  `No_Short`, and `Short_Name` without it). U5a leaves every `Short_Name` parameter unchanged; **U5c** switches it in
+  one cross-cutting commit (type, storage in `Arguments`/`Command.Options`, lexer recognition, attached-value lookup,
+  help, IR, built-in `-h`/`-V`). Admitted domain (A-U5a-6, 2026-12-11): Unicode letters and decimal digits,
+  General_Category `Lu Ll Lt Lm Lo Nd` of UCD 18.0.0, from a generated interval table, with a predicate provable
+  without locale (a superset of the POSIX XBD 12.2 Guideline 3 alnum set). Consequences in the same U5c commit: the
+  help fallback `-?` becomes long-only (like `-V`); the lexer tests on `-@` and `-=` become negative tests;
+  `llr_8_parse.22` is amended with a `meta.decision`; the guide documents the POSIX reservation of `-W` and the
+  `-o=file` difference with getopt (Aclida yields `file`, getopt `=file`). U5c
+  must also fix `Assign_Locations`, which reads `=` at a code-point position used as a byte index
+  (`aclida-cli-parsing-lexer.adb:345, 436, 636`).
