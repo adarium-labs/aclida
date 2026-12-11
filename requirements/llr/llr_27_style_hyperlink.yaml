@@ -68,7 +68,9 @@ description:
       legacy: [FUNC-STYLE-031]
       priority: must
       status: implemented
-      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as
+        Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes
+        ADR-0018"
 
   # --- FUNC-STYLE-032 ---
   3:
@@ -106,7 +108,11 @@ description:
       legacy: [FUNC-STYLE-032]
       priority: must
       status: implemented
-      decision: "CONOPS 5.1 destination-plus-detection gate plus active confirmation: Hyperlink_Capabilities issues one bounded XTVERSION query (100 ms) per TTY stream per run only when the passive support is Likely_Supported, then Refine_For_Destination promotes/demotes through Refine_With_XTVERSION; the per-stream cache is an atomic Reserve/Wait/Publish protocol with no public test seam, and Get_Full/Detect_Full are not called (Track 2 A1 (3), A3, W1-RE2, W1-RE3)"
+      decision: "CONOPS 5.1 destination-plus-detection gate plus active confirmation: Hyperlink_Capabilities issues
+        one bounded XTVERSION query (100 ms) per TTY stream per run only when the passive support is Likely_Supported,
+        then Refine_For_Destination promotes/demotes through Refine_With_XTVERSION; the per-stream cache is an atomic
+        Reserve/Wait/Publish protocol with no public test seam, and Get_Full/Detect_Full are not called (Track 2 A1
+        (3), A3, W1-RE2, W1-RE3)"
 
   # --- FUNC-STYLE-033 ---
   4:
@@ -128,7 +134,8 @@ description:
       legacy: [FUNC-STYLE-033]
       priority: must
       status: implemented
-      decision: "amended (human decision 2026-12-01, utf8-string-type D1/D2): the String_Type to UTF-8 conversion is the identity and is removed; ADR-0045 § 5"
+      decision: "amended (human decision 2026-12-01, utf8-string-type D1/D2): the String_Type to UTF-8 conversion is
+        the identity and is removed; ADR-0045 § 5"
 
   # --- FUNC-STYLE-034 ---
   5:
@@ -147,7 +154,9 @@ description:
       legacy: [FUNC-STYLE-034]
       priority: must
       status: implemented
-      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as
+        Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes
+        ADR-0018"
 
   # --- FUNC-STYLE-035 ---
   6:
@@ -165,7 +174,9 @@ description:
       legacy: [FUNC-STYLE-035]
       priority: must
       status: implemented
-      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as
+        Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes
+        ADR-0018"
 
   # --- FUNC-STYLE-036 ---
   7:
@@ -177,7 +188,8 @@ description:
       controls, subsuming BEL ``U+0007``) and no decoded code point equal to
       ``U+007F`` (DEL), and no two-byte sequence ``0x1B 0x5C`` (``ESC \``, the
       OSC String Terminator) in the underlying byte stream — applying no other
-      validation, no scheme requirement, no length cap and no C1-control check.
+      validation, no scheme requirement, no URL length validation limit (the byte capacity of the emitted
+      string is the precondition of llr_27_style_hyperlink.10) and no C1-control check.
 
       On a violation, ``Hyperlink`` falls back silently to the configured
       ``Fallback_Policy`` regardless of the support classification (preserving
@@ -200,6 +212,8 @@ description:
       legacy: [FUNC-STYLE-036]
       priority: must
       status: implemented
+      decision: "B5 = A (2026-12-08) ; Q-B5-1 = A (2026-12-11): amended wording only; the capacity of the result is
+        now the precondition of llr_27_style_hyperlink.10"
 
   # --- FUNC-STYLE-037 ---
   8:
@@ -232,4 +246,49 @@ description:
       legacy: [FUNC-STYLE-037]
       priority: should
       status: implemented
-      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as
+        Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes
+        ADR-0018"
+
+  # --- B5 capacity ---
+  9:
+    text: |-
+      The style library shall provide the function ``Link_Reserve (Url_Text, Capabilities, Stream,
+      Fallback_Policy)`` returning the overhead ``H``, in octets, that ``Hyperlink`` and ``Try_Hyperlink``
+      add to the label: ``H = 14`` when the OSC 8 sequence of llr_27_style_hyperlink.4 is emitted,
+      ``H = 3`` when the ``Text_Then_URL`` fallback is returned, and ``H = 0`` when the label is returned
+      unchanged, the choice following the emission gate of llr_27_style_hyperlink.3 and the URL validation
+      of llr_27_style_hyperlink.7 and performing no capability detection.
+    parent_req:
+      - hlr_11_style.8
+    verification: test
+    implemented_by:
+      - Aclida.Style.Link_Reserve
+    meta:
+      origin: synthesized
+      priority: must
+      status: draft
+      decision: "B5 = A (2026-12-08) ; Q-B5-1 = A (2026-12-11): the link overhead is a pure function of the arguments,
+        so Hyperlink and Try_Hyperlink can state their length precondition exactly"
+  10:
+    text: |-
+      The style library shall state, for the functions ``Hyperlink`` and ``Try_Hyperlink``
+      (llr_27_style_hyperlink.2, llr_27_style_hyperlink.8) and with ``H = Link_Reserve (Url_Text,
+      Capabilities, Stream, Fallback_Policy)``, the precondition ``Url_Text'Length <= Natural'Last - H and
+      Label_Text'Length <= Natural'Last - H - Url_Text'Length`` when ``H > 0``, with no capacity
+      precondition when ``H = 0``, and the postcondition that the length of the returned string equals
+      ``Label_Text'Length`` when ``H = 0`` and ``Label_Text'Length + Url_Text'Length + H`` otherwise, the
+      ``Try_Hyperlink`` result ``Err`` excepted.
+    parent_req:
+      - hlr_11_style.8
+    verification: test
+    implemented_by:
+      - Aclida.Style.Hyperlink
+      - Aclida.Style.Try_Hyperlink
+      - Aclida.Style.Link_Reserve
+    meta:
+      origin: synthesized
+      priority: must
+      status: draft
+      decision: "B5 = A (2026-12-08) ; Q-B5-1 = A (2026-12-11): exact length precondition and length postcondition on
+        Hyperlink and Try_Hyperlink; the reserve H depends on the branch actually taken"

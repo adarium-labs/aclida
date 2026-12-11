@@ -45,7 +45,9 @@ description:
       legacy: [FUNC-STYLE-020]
       priority: must
       status: implemented
-      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as
+        Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes
+        ADR-0018"
 
   # --- FUNC-STYLE-021 ---
   2:
@@ -206,3 +208,24 @@ description:
       legacy: [FUNC-STYLE-028]
       priority: must
       status: implemented
+
+  # --- B5 capacity ---
+  10:
+    text: |-
+      The style library shall state, for both overloads of the function ``Render``
+      (llr_26_style_render.1), the precondition ``Text'Length <= Natural'Last - Max_Render_Overhead``,
+      where ``Max_Render_Overhead`` is 58 octets, and the postcondition that the length of the returned
+      string lies in the range ``Text'Length .. Text'Length + Max_Render_Overhead``.
+    parent_req:
+      - hlr_11_style.1
+    verification: test
+    implemented_by:
+      - Aclida.Style.Render
+      - Aclida.Style.Max_Render_Overhead
+    meta:
+      origin: synthesized
+      priority: must
+      status: draft
+      decision: "B5 = A (2026-12-08) ; Q-B5-1 = A (2026-12-11): exact length precondition and length postcondition on
+        Render; 58 = 54 octets of SGR open sequence (all nine attributes, truecolor foreground and background) plus
+        the 4-octet reset"

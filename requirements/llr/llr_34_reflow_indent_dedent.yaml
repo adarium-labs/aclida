@@ -42,7 +42,9 @@ description:
       legacy: [FUNC-REFLOW-025]
       priority: must
       status: implemented
-      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as
+        Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes
+        ADR-0018"
 
   # --- FUNC-REFLOW-027 ---
   2:
@@ -66,7 +68,9 @@ description:
       legacy: [FUNC-REFLOW-027]
       priority: must
       status: implemented
-      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as
+        Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes
+        ADR-0018"
 
   # --- FUNC-REFLOW-028 ---
   3:
@@ -100,3 +104,24 @@ description:
       legacy: [FUNC-REFLOW-029]
       priority: must
       status: implemented
+
+  # --- B5 capacity ---
+  5:
+    text: |-
+      The reflow library shall state, for the function ``Indent`` (llr_34_reflow_indent_dedent.1), the
+      precondition ``Prefix'Length = 0 or else Nonblank_Count (Text) <= (Natural'Last - Text'Length) / Prefix'Length``,
+      where ``Nonblank_Count (Text)`` is the number of line feed delimited lines of ``Text`` that contain a
+      character other than space, horizontal tab or carriage return, and the postcondition that the length
+      of the returned string equals ``Text'Length + Nonblank_Count (Text) * Prefix'Length``.
+    parent_req:
+      - hlr_12_reflow.4
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Indent
+      - Aclida.Reflow.Nonblank_Count
+    meta:
+      origin: synthesized
+      priority: must
+      status: draft
+      decision: "B5 = A (2026-12-08) ; Q-B5-1 = A (2026-12-11): exact length precondition and length postcondition on
+        Indent (reflow only; Dedent shortens and needs none; Terminal Indent is outside this packet)"
