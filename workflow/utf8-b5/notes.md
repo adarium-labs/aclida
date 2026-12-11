@@ -1,0 +1,62 @@
+# utf8-b5 — notes (passation)
+
+Lot transverse B5 du chantier utf8-string-type (décision humaine B5 = A du 2026-12-08, workflow/utf8-u4/report.md
+§c-§f) : capacité des opérations de texte croissantes au-delà de Natural'Last — préconditions de longueur en octets
+(Style.Hyperlink/Render, Terminal.Concat/Indent, Reflow.Wrap/Fill), alignement LLR (llr_27_style_hyperlink…),
+propagation aux appelants libs/cli jusqu'à preuve, tests de seuil sans grosse allocation.
+Branche `feat/utf8-b5-capacity`, base main d81296ab. Worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-b5 ;
+Paseo workspace wks_0bd40eeafe1294be. Décisions : Q-B5-n (humain), O-B5-n (orchestrateur). Rapport au parent.
+Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .proof-cache copié, obj/ absent
+(reprouver common puis style d'abord).
+
+## Règles permanentes (humain) — s'appliquent à toutes les sessions
+- 2026-12-06 — Revue aveugle préalable de TOUT questionnement : question humaine ET arbitrage O-U4 tranché par
+  l'orchestrateur (refus/acceptation d'écart, réfutation de finding, choix de représentation ; aucune exception pour les
+  petits arbitrages). D'abord, revue indépendante de la problématique : Codex Astra high (choix de conception) ou Terra
+  (classification, atteignabilité). Le problème lui est donné À L'AVEUGLE (code + faits, sans options ni
+  recommandation). Puis comparer ; la décision ou la question indique « consensus » ou « divergence » et cite toute
+  option nouvelle proposée par le relecteur.
+- 2026-12-06 — Jamais `Ada.Strings.Unbounded` (ni appel ni nom) dans le code Aclida pour stocker des données (seule
+  exception : la vue complète privée de `Aclida.UTF_8_Storage`, ADR-0045 §3). Si une preuve l'exige → le codeur
+  s'arrête, question humaine.
+- 2026-12-06 — (parent) Tout packet codeur exige, AVANT chaque commit et chaque gate : `awk 'length > 120'` sur les
+  fichiers modifiés (sortie vide) et compilation des tests (build côté tests). Un gate complet ne sert jamais à trouver
+  une ligne trop longue.
+- 2026-12-07 — (parent) Le démon Paseo collecte l'exécution d'un agent resté IDLE : un agent qui rend la main pendant
+  qu'un gate détaché tourne n'est jamais réveillé. Tout packet codeur/runner : ne JAMAIS rendre la main pendant un
+  gate ; attendre au premier plan en boucle courte bornée (`tail --pid` ou `for i in $(seq 1 N); do test -f <étape>.rc
+  && break; …; done`, chaque appel < 10 min, répété jusqu'au .rc), puis rapporter. Orchestrateur : agent sans
+  notification dans le délai attendu → vérifier .rc/git log et relancer par send_agent_prompt.
+- 2026-12-08 (parent, lancement U4) — Toute modif d'API Ada publique NON déjà décidée (plan, ADR-0045) → question
+  avant de coder. Aucune modification de baseline preuve/couverture ni d'exemption sans accord humain explicite (diff
+  exact). Ni code défensif, ni Assume, ni Annotate ; code inatteignable → humain. Codeurs : gates via
+  `gmake local-gate LOCAL_ARGS="…"` uniquement. Clôture : `gmake remote-gate REMOTE_ARGS="pc-amd@pc-amd-wsl
+  feat/utf8-b5-capacity closing"` (preuve sans cache) puis `ci-local-fast` sur le VPS ; vérifier chaque .rc
+  soi-même. Un seul agent écrivain par worktree ; codeur Haiku 5.5 neuf par tâche ; relecteur Terra neuf par round,
+  à l'aveugle ; escalade 2 refus → Sonnet 5.5 → 2 refus → Opus 5.5 → parent. Serena dans chaque prompt.
+  Commits Conventional `git commit -s`, sans Co-Authored-By, sans marqueur breaking, ajout fichier par fichier.
+  Ni merge ni push. Handoff à ~120k tokens. Coordination jobs lourds : `flock /tmp/aclida-heavy.lock` (lot CI-W
+  en parallèle).
+
+## Session 1 (2026-12-08, orchestrateur Opus 5.5)
+- Contexte lu (plan migration U4, ADR-0045 §3/§5, règles U3, handoff parent). A-U1-1 : U4 lève les pins anystrings
+
+## Session 1 (2026-12-11, orchestrateur Opus 5.5)
+- Skills chargés ; état versionné créé. Étape 1 : exploration déléguée (lecture seule) → plan.md (delta API) ;
+  avis aveugle Astra high ; rapport au parent avec question d'API. Aucun code d'API publique avant réponse humaine.
+- Explorateurs lecture seule (Haiku 5.5, srv_tKppX7rQUaTw) : A e2c47bd8-1e1e-4261-b692-ceb47370f4de (formules octets +
+  contrats + LLR), B caa9f5a3-a40a-48ae-b2d2-ac5d4c20afba (appelants hors crate, classes a/b/c). En attente.
+- Explo A finie : formules octets (Render |T|+58 ; Hyperlink |U|+|L|+14 ; Concat |L|+|R| ; Terminal.Indent By·(1+k)+n ;
+  Wrap non borné via Options (P_s répété) ; Repeat_Plain N·|C| ; Reflow.Indent n+P·k'). Aucune Pre de longueur
+  aujourd'hui. aclida-terminal.adb SPARK_Mode Off ; reflow.adb sans pragma (contradiction avec .ads). llr_27 item 7
+  dit « no length cap ». Points annexes : Wrap Init_Raw 4n+4 (CE possible), Tokens_Out Max_Tokens 65536 perte
+  silencieuse (à classer : défaut hors périmètre ?).
+- Explo B finie : seul appelant SPARK On = Style_Seam.Render (+ renames Terminal_Seam) ; ~75 appelants dans corps Off
+  (help-renderer, help-builder, diagnostics-rendering) ; ~35 exemples littéraux ; aucun appelant cli de Wrap/Fill/
+  Indent/Hyperlink. plan.md rédigé (faits + appelants).
+- Avis aveugle Astra high lancé : 88594abe-84c5-493d-a789-699a19a674d3 (forme des Pre, problème sans options).
+- Astra fini (consensus avec la piste orchestrateur « Pre exacte + Post ») ; apports nouveaux : Byte_Length public,
+  Indent_Count/Nonblank_Count, Wrap_Fits/Fill_Fits (Fill double LF ⇒ formule Wrap ne couvre pas Fill), Style_Seam
+  expansion ×3 des octets invalides (Message_Text), tampons temporaires du corps Wrap (CE dès 1 octet + indent 9).
+- Q-B5-1 / Q-B5-2 écrites dans questions.md, rapport au parent. BLOQUÉ en attente. Prochaine action : sur réponse,
+  packet LLR (Haiku) puis .ads.

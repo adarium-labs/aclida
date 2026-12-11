@@ -1,0 +1,58 @@
+# utf8-b5 — plan
+
+Lot B5 (décision humaine B5 = A, 2026-12-08) : capacité des opérations de texte croissantes au-delà de
+`Natural'Last` (2 147 483 647 octets). Sources : explorations A/B du 2026-12-11 (notes.md).
+
+| Étape | Statut |
+|---|---|
+| E1 exploration (lecture seule) : delta API + appelants | oracle-passed (rapports A, B) |
+| E2 avis aveugle Astra high sur la forme des Pre | oracle-passed (88594abe) |
+| E3 questions au parent (Q-B5-1 forme des Pre, Q-B5-2 corps Wrap) | blocked (attente humain) |
+| E4 LLR (meta.decision) | todo — bloqué par Q-B5-1 |
+| E5 .ads Pre(+Post) + propagation appelants libs/cli (preuve) | todo — bloqué par Q-B5-1 |
+| E6 tests de seuil (sans grosse allocation) | todo |
+| E7 revue Terra | todo |
+| E8 gate clôture tour + ci-local-fast VPS (créneau parent) | todo |
+| E9 report.md | todo |
+
+## Faits (état main d81296ab)
+
+Aucune des opérations n'a de Pre de longueur. Seul `Aclida.UTF_8_Storage.Append` porte
+`Item'Length <= Natural'Last - Length (Target)` (`libs/common/src/aclida-utf_8_storage.ads:57-61`).
+
+| Opération | Fichier | Longueur max du résultat (octets) | Débordement |
+|---|---|---|---|
+| `Style.Render` (2 surcharges) | `libs/style/src/aclida-style.ads:569, 635` | `|Text| + 58` (ouverture SGR ≤ 54, reset 4) ; `|Text|` sans style | `Open & Text & Sgr_Reset` (`aclida-style.adb` ~913) |
+| `Style.Hyperlink` / `Try_Hyperlink` | `aclida-style.ads:666, 682` | OSC 8 : `|Url| + |Label| + 14` ; `Text_Then_URL` : `+3` ; `Plain_Text` : `|Label|` | `adb` ~985-989, ~1230 |
+| `Terminal.Concat` / `"&"` | `libs/aclida_terminal/src/aclida-terminal.ads:201-204` | `|L| + |R|` | `Storage.Append` (`aclida-terminal.adb` ~287) |
+| `Terminal.Indent` | `aclida-terminal.ads:224` | `By·(1+k) + n`, k = LF internes (≤ n−1) | `Pad : [1..By]` + `Append` (`adb:314-345`) |
+| `Reflow.Wrap` | `libs/reflow/src/aclida-reflow.ads:211` (Pre `Width >= 1`) | `n·T + P_i + (ℓ−1)·(1 + P_s + R)` (T tab, ℓ ≤ n lignes, P_i/P_s indents, R ≤ 4100 si Preserve_Ansi) | indents non bornés ; `Init_Raw (1 .. 4n+4)` (`adb:550`) |
+| `Reflow.Fill` | `aclida-reflow.ads:247` | famille Wrap, par paragraphe | idem |
+| hors liste, même défaut | `Terminal.Repeat_Plain` (`N·|C|`), `Terminal.Append_Newline` (`+1`), `Reflow.Indent` (`n + P·k'`) | | |
+
+SPARK : corps `aclida-terminal.adb` Off (l.26), `aclida-reflow.adb` Off (Phase 3, `.ads:62`), `aclida-style.adb`
+sans analyse des corps concernés → les Pre ajoutées sont vérifiées à l'exécution dans les corps, prouvées seulement
+chez les appelants SPARK On.
+
+LLR : `llr_26_style_render` (aucune limite), `llr_27_style_hyperlink` item 7 l.180 « no length cap » (à réviser),
+`llr_32_reflow_wrap`, `llr_33_reflow_fill`, `llr_34_reflow_indent_dedent` ; aucune LLR pour `Terminal.Concat/Indent`.
+
+## Appelants (hors tests)
+
+| Appelant | SPARK | Obligation de preuve |
+|---|---|---|
+| `Aclida.CLI.Style_Seam.Render` (`libs/cli/src/aclida-cli-style_seam.adb:23`) | On | oui : seul appelant prouvé ; `Text : String_Type` non borné → Pre à ajouter au seam (package privé cli) |
+| `Terminal_Seam.Concat/Indent` (renames, `aclida-cli-terminal_seam.ads:71,77`) | On | héritent de la Pre, aucun appelant |
+| ~60 appels `Style_Seam.Render` (help-renderer, help-builder, list_layout îlots, help.adb îlots) | Off | non : Pre vérifiée à l'exécution (debug `-gnata`) |
+| ~15 `Terminal."&"` dans `aclida-cli-diagnostics-rendering.adb` (dont boucle `Render_All`) | Off | non |
+| Exemples style/reflow/cli (~35 sites, littéraux) | — | aucune (constantes) |
+| `Reflow.Wrap/Fill`, `Terminal.Indent`, `Style.Hyperlink` dans cli/layout/docgen | — | aucun appelant |
+
+## Delta d'API publique — à décider (Q-B5-1), aucun code avant réponse
+
+Voir rapport au parent (forme des Pre : formule exacte par opération vs plafond uniforme ; Post de longueur pour le
+chaînage ; extension à Repeat_Plain/Append_Newline/Reflow.Indent).
+
+## Hors périmètre relevés (à classer)
+- `Reflow.Wrap` : `Tokens_Out` borné à `Max_Tokens = 65 536`, `Push` ignore silencieusement au-delà (`aclida-reflow.adb:251-281`) : perte de contenu silencieuse.
+- `Reflow.Wrap` : `Init_Raw : String (1 .. Raw'Length*4+4)` vs indent initial plus long (`adb:550-602`) : Constraint_Error possible.
