@@ -254,8 +254,8 @@ description:
   9:
     text: |-
       The style library shall provide the function ``Link_Reserve (Url_Text, Capabilities, Stream,
-      Fallback_Policy)`` returning the overhead ``H``, in octets, that ``Hyperlink`` and ``Try_Hyperlink``
-      add to the label: ``H = 14`` when the OSC 8 sequence of llr_27_style_hyperlink.4 is emitted,
+      Fallback_Policy)`` returning the overhead ``H``, in octets, that ``Hyperlink`` adds to the label, and that ``Try_Hyperlink``
+      adds to the label of an Ok result (an Err result carries no string): ``H = 14`` when the OSC 8 sequence of llr_27_style_hyperlink.4 is emitted,
       ``H = 3`` when the ``Text_Then_URL`` fallback is returned, and ``H = 0`` when the label is returned
       unchanged, the choice following the emission gate of llr_27_style_hyperlink.3 and the URL validation
       of llr_27_style_hyperlink.7 and performing no capability detection.
@@ -267,7 +267,7 @@ description:
     meta:
       origin: synthesized
       priority: must
-      status: draft
+      status: implemented
       decision: "B5 = A (2026-12-08) ; Q-B5-1 = A (2026-12-11): the link overhead is a pure function of the arguments,
         so Hyperlink and Try_Hyperlink can state their length precondition exactly"
   10:
@@ -289,6 +289,6 @@ description:
     meta:
       origin: synthesized
       priority: must
-      status: draft
+      status: implemented
       decision: "B5 = A (2026-12-08) ; Q-B5-1 = A (2026-12-11): exact length precondition and length postcondition on
         Hyperlink and Try_Hyperlink; the reserve H depends on the branch actually taken"
