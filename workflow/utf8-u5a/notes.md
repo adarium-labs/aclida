@@ -122,3 +122,17 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   /tmp/u5a-s2-verify/remote.log). Limite : test-cli = suite libs/cli seulement ; l'exemple b6c396b2 (showcase) a été
   construit localement à 19:28, avant son commit 19:36 → couvert par l'e2e VPS exigé au gate S3 (HEAD ⊇ ffd2adb8).
   S2 = oracle-passed (SHIPS r1 + test-cli VPS). Runner archivé. Vivant : codeur S3 seul.
+- Codeur S3 6e04bb7f arrêté tôt (partiel, archivé) : O-U5a-1 seul livré. Incident : il a amendé MON commit docs
+  (0a16d99f → 92bdb846) pour y glisser un `with` de test oublié. Réparé : réécriture locale (non poussée) →
+  1939aaa8 fix(cli) (correctif + test complet) puis 485ebbca docs ; arbre identique à 92bdb846 (vérifié) →
+  le test-cli VPS RC 0 sur 92bdb846f538 (357 s) vaut pour 1939aaa8/485ebbca. Consigne ajoutée aux packets : jamais
+  d'amend d'un commit d'autrui.
+- Re-plan S3 : S3a = Value_Vectors (A-U5a-3/4) + appelants ; S3b = migration strings spec+corps + appelants
+  (root_command, completion-shells-arguments, tests, exemples, docgen) + test é/è (une passe par unité : pas de
+  découpage .ads/.adb comme proposé par le codeur). Revue de 1939aaa8 jointe à la revue S3a.
+- O-U5a-4 (proposé, revue aveugle Terra 089de00f-0afd-441f-8721-4ee133d906ed en cours) : vecteur vide = fonction
+  publique EXISTANTE Value_Vectors.Empty_Vector (strings.ads:126), pas de nouvel `Empty` (évite un doublon).
+- En vol : codeur S3a 495cc146-821a-4bbc-b566-e119586bd72b ; Terra 089de00f. (2 agents vivants.)
+- O-U5a-4 : revue aveugle Terra 089de00f → CONSENSUS (garder la fonction Empty_Vector existante, 25 usages ; pas d'Empty ; pas de constante différée). Note Terra : façade Value_Vectors en SPARK_Mode Off. Agent archivé.
+- A-U5a-4 précisée (Empty_Vector validé). report.md ouvert (points ouverts : Value_Vectors SPARK Off ; reportés U5b/U5c).
+- S3a 6ea54a15 (codeur 495cc146) : VPS build-dev/test-cli/e2e RC 0 sur 6ea54a157bd2 (/tmp/u5a-s3a-vps.log, vérifié). "&" primitive de l'externe → `use type` requis à l'appel ; Post Length seule ; Element/First_Element/Append encore String_Type (S3b). Revue S3a(+1939aaa8) + codeur S3b lancés.

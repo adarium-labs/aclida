@@ -152,3 +152,5 @@ Sans réponse : rien n'est bloqué avant U5c (A-U5a-7) ; la décision est requis
   table générée, prédicat prouvable sans locale (consensus Astra). Conséquences U5c : `-?` → repli long seul ; tests
   `-@` et `-=` deviennent négatifs ; amender llr_8_parse.22 (meta.decision) ; guide : réserve POSIX `-W` et écart
   `-o=file` vs getopt.
+- A-U5a-4 (précision, 2026-12-11, validation humaine d'O-U5a-4) : le vecteur vide reste la fonction existante
+  `Value_Vectors.Empty_Vector` ; pas d'`Empty`. Usage : `Value_Vectors.Empty_Vector & "x"`.
