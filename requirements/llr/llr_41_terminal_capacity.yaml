@@ -21,7 +21,11 @@ description:
       byte length of the result equals Byte_Length (L) + Byte_Length (R).
     parent_req:
       - hlr_14_terminal.1
-    verification: test
+    verification:
+      - method: test
+      - method: review
+        justification: "The precondition is reachable only by allocating about 2 GiB:
+          inspected against the contract, and checked at run time under -gnata"
     implemented_by:
       - Aclida.Terminal.Concat
       - Aclida.Terminal.Byte_Length
@@ -37,7 +41,11 @@ description:
       length of the result equals Byte_Length (B) + 1.
     parent_req:
       - hlr_14_terminal.1
-    verification: test
+    verification:
+      - method: test
+      - method: review
+        justification: "The precondition is reachable only by allocating about 2 GiB:
+          inspected against the contract, and checked at run time under -gnata"
     implemented_by:
       - Aclida.Terminal.Append_Newline
     meta:

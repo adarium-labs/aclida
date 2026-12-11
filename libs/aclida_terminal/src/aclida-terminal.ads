@@ -159,7 +159,10 @@ is
 
    --  The number of lines that Indent prefixes in B: 1 plus the number of
    --  LF octets of B that are not its last octet. 1 for the empty buffer.
-   --  O (Byte_Length (B)).
+   --  O (Byte_Length (B)): the body reads the text through
+   --  Aclida.UTF_8_Storage.Value, which copies it once per call, because that
+   --  package offers no element or slice access. Byte_Length is O(1). The
+   --  Pre and Post of Indent call this function under -gnata only.
    --
    --  @param B The buffer.
    --  @return The number of indent prefixes Indent (B, By) inserts.

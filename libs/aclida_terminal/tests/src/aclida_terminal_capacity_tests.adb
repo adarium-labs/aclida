@@ -88,6 +88,8 @@ package body Aclida_Terminal_Capacity_Tests is
          "a styled span does not change the octet length of its text");
    end Test_Byte_Length_Counts_Octets;
 
+   --  The precondition of Concat is not exercised here: reaching it needs a
+   --  buffer of about 2 GiB. It is verified by review (llr_41_terminal_capacity.1).
    procedure Test_Concat_Byte_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_41_terminal_capacity.1
       pragma Unreferenced (T);
@@ -101,6 +103,9 @@ package body Aclida_Terminal_Capacity_Tests is
          "Concat of two empty buffers has no octet");
    end Test_Concat_Byte_Length;
 
+   --  The precondition of Append_Newline (Byte_Length < Natural'Last) is not
+   --  exercised here: reaching it needs a buffer of about 2 GiB. It is verified
+   --  by review (llr_41_terminal_capacity.2).
    procedure Test_Append_Newline_Byte_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_41_terminal_capacity.2
       pragma Unreferenced (T);

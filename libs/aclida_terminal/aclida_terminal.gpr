@@ -34,7 +34,8 @@ project Aclida_Terminal is
       --  The crate carries one C unit (src/aclida_terminal_errno.c, the write
       --  and errno helper). Same warning policy in both profiles: the file is
       --  small and must stay clean, and -Werror keeps a warning from becoming
-      --  a silent regression. Ada switches are unchanged.
+      --  a silent regression. The Ada switches add -gnata in both profiles, so
+      --  the capacity contracts of Aclida.Terminal (ADR-0019) run in every build.
       for Default_Switches ("C") use ("-std=c99", "-Wall", "-Wextra", "-Werror");
 
       case Coverage_Mode is
