@@ -165,9 +165,9 @@ package Showcase_App_Args is
    --  Float option with full range constraint advertised in help.
    Install_Timeout_Opt : constant Args.Argument_Access :=
      T.Timeout_Floats.Create_Option
-       (Long_Name   => To_String_Type ("timeout"),
+       (Long_Name   => "timeout",
         Short_Name  => 't',
-        Description => To_String_Type ("Connect timeout in seconds"),
+        Description => "Connect timeout in seconds",
         Category    => Network_Cat,
         Default     => 30.0);
 
@@ -291,9 +291,9 @@ package Showcase_App_Args is
    --  Fixed-point ratio — 0.0 .. 1.0 with 1/128 precision.
    Tag_Ratio_Opt : constant Args.Argument_Access :=
      T.Ratio_Fixed_Points.Create_Option
-       (Long_Name   => To_String_Type ("ratio"),
+       (Long_Name   => "ratio",
         Short_Name  => 'r',
-        Description => To_String_Type ("Completion ratio"),
+        Description => "Completion ratio",
         Category    => Output_Cat,
         Default     => T.Completion_Ratio (0.5));
 
