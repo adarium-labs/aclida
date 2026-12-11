@@ -202,6 +202,48 @@ package body Aclida_Reflow_High_Bounds_Tests is
       Assert (Indented = Expected, "Indent prefixes the nonblank lines only");
    end Test_Indent_Length_And_Nonblank_Count;
 
+   --  Two tabs of Positive'Last - 2 columns: the pads are counted, not written, so
+   --  the second word does not fit and the line breaks before "b".  The result is
+   --  "a" LF "b", 3 octets, for Wrap and for Fill.
+   procedure Test_Huge_Tab_Pads_Break_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_38_reflow_tabs
+      --@covers llr_32_reflow_wrap.9
+      --@covers llr_33_reflow_fill.6
+      pragma Unreferenced (T);
+      Text    : constant UTF8 := "a" & Ada.Characters.Latin_1.HT & Ada.Characters.Latin_1.HT & "b";
+      Options : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Tab_Width => Positive'Last - 2);
+   begin
+      Assert (Reflow.Wrap_Fits (Text, Options), "Wrap_Fits is True when the tab pads only force a break");
+      Assert (Reflow.Wrap_Bytes (Text, Options) = 3, "Wrap_Bytes is 3 for a, LF and b");
+      Assert (Reflow.Wrap (Text, Options) = "a" & LF & "b", "Wrap breaks before b and drops the pads");
+      Assert (Reflow.Fill_Fits (Text, Options), "Fill_Fits is True when the tab pads only force a break");
+      Assert (Reflow.Fill_Bytes (Text, Options) = 3, "Fill_Bytes is 3 for a, LF and b");
+      Assert (Reflow.Fill (Text, Options) = "a" & LF & "b", "Fill breaks before b and drops the pads");
+   end Test_Huge_Tab_Pads_Break_Line;
+
+   --  A tab whose pad fits on the line is written: its spaces are the exact
+   --  expansion, for a moderate tab width (8) and for a large one (1000).
+   procedure Test_Tab_Pads_Written_Exact_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_38_reflow_tabs
+      --@covers llr_32_reflow_wrap.9
+      --@covers llr_33_reflow_fill.6
+      pragma Unreferenced (T);
+      Moderate_Pad : constant UTF8 (1 .. 7) := [others => ' '];
+      Large_Pad    : constant UTF8 (1 .. 999) := [others => ' '];
+      Text         : constant UTF8 := "a" & Ada.Characters.Latin_1.HT & "b";
+      Moderate     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 20, Tab_Width => 8);
+      Large        : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 1_500, Tab_Width => 1_000);
+   begin
+      Assert (Reflow.Wrap (Text, Moderate) = "a" & Moderate_Pad & "b", "Wrap writes the 7-space pad of tab width 8");
+      Assert (Reflow.Wrap_Bytes (Text, Moderate) = 9, "Wrap_Bytes of the moderate case is 9");
+      Assert (Reflow.Fill (Text, Moderate) = "a" & Moderate_Pad & "b", "Fill writes the 7-space pad of tab width 8");
+      Assert (Reflow.Fill_Bytes (Text, Moderate) = 9, "Fill_Bytes of the moderate case is 9");
+      Assert (Reflow.Wrap (Text, Large) = "a" & Large_Pad & "b", "Wrap writes the 999-space pad of tab width 1000");
+      Assert (Reflow.Wrap_Bytes (Text, Large) = 1_001, "Wrap_Bytes of the large case is 1001");
+      Assert (Reflow.Fill (Text, Large) = "a" & Large_Pad & "b", "Fill writes the 999-space pad of tab width 1000");
+      Assert (Reflow.Fill_Bytes (Text, Large) = 1_001, "Fill_Bytes of the large case is 1001");
+   end Test_Tab_Pads_Written_Exact_Length;
+
    overriding
    function Name (T : High_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -230,6 +272,12 @@ package body Aclida_Reflow_High_Bounds_Tests is
         (T,
          (Test_Indent_Length_And_Nonblank_Count'Access,
           AUnit.Format ("Capacity: Indent length and Nonblank_Count")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Huge_Tab_Pads_Break_Line'Access, AUnit.Format ("Capacity: huge tab pads break the line")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Tab_Pads_Written_Exact_Length'Access,
+          AUnit.Format ("Capacity: written tab pads have the exact length")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

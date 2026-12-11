@@ -246,6 +246,7 @@ package body Aclida.Reflow is
       Kind  : Token_Kind;
       Start : Positive;
       Stop  : Natural;
+      Pad   : Natural := 0;  --  Tk_Space: spaces of a tab expansion, not written to Expanded
    end record;
 
    Max_Tokens : constant := 65_536;
@@ -276,11 +277,11 @@ package body Aclida.Reflow is
       Col    : Natural := 0;
       N      : Token_Count := 0;
 
-      procedure Push (Kind : Token_Kind; S : Positive; E : Natural) is
+      procedure Push (Kind : Token_Kind; S : Positive; E : Natural; Pad : Natural := 0) is
       begin
          if N < Max_Tokens then
             N := N + 1;
-            Tokens_Out (Positive (N)) := (Kind => Kind, Start => S, Stop => E);
+            Tokens_Out (Positive (N)) := (Kind => Kind, Start => S, Stop => E, Pad => Pad);
          end if;
       end Push;
 
@@ -424,11 +425,10 @@ package body Aclida.Reflow is
                   Pad      : constant Natural := Tab_Width - (Col mod Tab_Width);
                   Ws_Start : constant Positive := B_Last + 1;
                begin
-                  for K in 1 .. Pad loop
-                     Emit_Char (' ');
-                  end loop;
-                  Col := Col + Pad;
-                  Push (Tk_Space, Ws_Start, B_Last);
+                   --  The pad is counted, not written: the token is empty and carries Pad.
+                   --  The column after the tab is a multiple of Tab_Width, so Col = 0.
+                   Col := 0;
+                   Push (Tk_Space, Ws_Start, B_Last, Pad);
                end;
                I := I + 1;
 
@@ -543,6 +543,8 @@ package body Aclida.Reflow is
    --  construction and the result is never allocated while measuring.
    ---------------------------------------------------------------------------
 
+   function Spaces (Count : Long_Long_Integer) return String is (1 .. Natural (Count) => ' ');
+
    type Out_Sink is record
       Counting : Boolean := False;
       Fits     : Boolean := True;
@@ -567,6 +569,26 @@ package body Aclida.Reflow is
       Sink.Total := Sink.Total + Item'Length;
       Sink.Last := Item (Item'Last);
    end Emit;
+
+   --  Emit Count spaces.  Count is Long_Long_Integer: pending whitespace (tab pads
+   --  included) may exceed Natural'Last, and a counting sink then turns Fits False
+   --  without building the string.
+   procedure Emit_Spaces (Sink : in out Out_Sink; Count : Long_Long_Integer) is
+   begin
+      if Count = 0 or else not Sink.Fits then
+         return;
+      end if;
+      if Sink.Counting then
+         if Count > Long_Long_Integer (Natural'Last - Sink.Total) then
+            Sink.Fits := False;
+            return;
+         end if;
+      else
+         Append (Sink.Buf, Spaces (Count));
+      end if;
+      Sink.Total := Sink.Total + Natural (Count);
+      Sink.Last := ' ';
+   end Emit_Spaces;
 
    ---------------------------------------------------------------------------
    --  Wrap_Core: single-paragraph greedy wrap, written to Sink.
@@ -599,9 +621,9 @@ package body Aclida.Reflow is
       Line_Buf   : Stored_String;
       Line_Width : Natural;
 
-      --  Pending whitespace between the last word and the next word.
-      Pend_Ws_Str : Stored_String;
-      Pend_Ws_W   : Natural;
+      --  Pending whitespace between the last word and the next word: a count of
+      --  spaces (tab pads included), written only when the next word is placed.
+      Pend_Ws_N : Long_Long_Integer;
 
       --  Pending ANSI sequences that arrived after the last whitespace token.
       Pend_Ansi_Str : Stored_String;
@@ -644,11 +666,12 @@ package body Aclida.Reflow is
       end Emit_Indent_And_Replay;
 
       --  Flush the current line (no trailing LF).
-      procedure Flush_Line (Trailing_Ws : String := "") is
+      procedure Flush_Line is
       begin
          Emit_Indent_And_Replay;
          Emit (Sink, Octets (Line_Buf));
-         Emit (Sink, Trailing_Ws);
+         Emit_Spaces (Sink, Pend_Ws_N);
+         Emit (Sink, Octets (Pend_Ansi_Str));
       end Flush_Line;
 
       --  Break the current line: emit it, append reset if active-style, add LF.
@@ -664,8 +687,7 @@ package body Aclida.Reflow is
          Line_Buf := To_Stored ("");
          Line_Width := 0;
          Has_Word := False;
-         Pend_Ws_Str := To_Stored ("");
-         Pend_Ws_W := 0;
+         Pend_Ws_N := 0;
          Pend_Ansi_Str := To_Stored ("");
          Need_Replay := True;
          Style_In_Line := False;
@@ -703,8 +725,7 @@ package body Aclida.Reflow is
             Line_Buf := To_Stored ("");
             Line_Width := 0;
             Has_Word := False;
-            Pend_Ws_Str := To_Stored ("");
-            Pend_Ws_W := 0;
+            Pend_Ws_N := 0;
             Pend_Ansi_Str := To_Stored ("");
             Need_Replay := False;
             Style_In_Line := False;
@@ -731,7 +752,7 @@ package body Aclida.Reflow is
                         --  If we already have a pending whitespace, this ANSI token
                         --  goes into the pending-ANSI buffer (it travels with the next
                         --  word).  Otherwise, append directly to Line_Buf.
-                        if Has_Word and then not Is_Empty (Octets (Pend_Ws_Str)) then
+                        if Has_Word and then Pend_Ws_N > 0 then
                            Append (Pend_Ansi_Str, (Tok_Str));
                         else
                            Append (Line_Buf, (Tok_Str));
@@ -759,8 +780,7 @@ package body Aclida.Reflow is
                      when Tk_Space =>
                         --  Record pending whitespace for the next word.
                         if Has_Word then
-                           Append (Pend_Ws_Str, (Tok_Str));
-                           Pend_Ws_W := Pend_Ws_W + Visible_Width (Tok_Str, Options.Ambiguous_Wide);
+                           Pend_Ws_N := Pend_Ws_N + Long_Long_Integer (Tok_Str'Length) + Long_Long_Integer (Tok.Pad);
                         elsif Pending_Reset_Break then
                            --  Leading whitespace right after a deferred reset-break:
                            --  discard (it was the separator before the next word).
@@ -769,7 +789,8 @@ package body Aclida.Reflow is
                            --  No word yet on this line and no deferred break: leading
                            --  whitespace (e.g. expanded tab).  Emit into line buffer.
                            Append (Line_Buf, (Tok_Str));
-                           Line_Width := Line_Width + Visible_Width (Tok_Str, Options.Ambiguous_Wide);
+                            Append (Line_Buf, Spaces (Long_Long_Integer (Tok.Pad)));
+                            Line_Width := Line_Width + Visible_Width (Tok_Str, Options.Ambiguous_Wide) + Tok.Pad;
                         end if;
 
                      when Tk_Word =>
@@ -790,13 +811,16 @@ package body Aclida.Reflow is
                               Pend_Ansi_Str := To_Stored ("");
                               Line_Width := Line_Width + W;
                               Has_Word := True;
-                           elsif Line_Width + Pend_Ws_W + W <= Avail then
-                              --  Word fits on current line.
-                              Append
-                                (Line_Buf, Concat (Octets (Pend_Ws_Str), Concat (Octets (Pend_Ansi_Str), (Tok_Str))));
-                              Line_Width := Line_Width + Pend_Ws_W + W;
-                              Pend_Ws_Str := To_Stored ("");
-                              Pend_Ws_W := 0;
+                           elsif Long_Long_Integer (Line_Width) + Pend_Ws_N + Long_Long_Integer (W)
+                              <= Long_Long_Integer (Avail)
+                            then
+                               --  Word fits on current line.  Here the pending whitespace is at most
+                               --  Avail, so its octets are bounded by the width.
+                               Append
+                                 (Line_Buf, Concat (Spaces (Pend_Ws_N), Concat (Octets (Pend_Ansi_Str), (Tok_Str))));
+                               Line_Width :=
+                                 Natural (Long_Long_Integer (Line_Width) + Pend_Ws_N + Long_Long_Integer (W));
+                               Pend_Ws_N := 0;
                               Pend_Ansi_Str := To_Stored ("");
                            else
                               --  Does not fit: dispatch on Long_Word_Policy (FUNC-REFLOW-015).
@@ -810,7 +834,10 @@ package body Aclida.Reflow is
                                        Reject_Illegal        => False);
                                     Pos            : Positive := Tok_Str'First;
                                     On_Line_Budget : constant Natural :=
-                                      (if Avail > Line_Width + Pend_Ws_W then Avail - Line_Width - Pend_Ws_W else 0);
+                                      Natural
+                                         (Long_Long_Integer'Max
+                                            (0,
+                                             Long_Long_Integer (Avail) - Long_Long_Integer (Line_Width) - Pend_Ws_N));
                                     First_Split    : constant Natural :=
                                       Cluster_Split (Tok_Str, On_Line_Budget, Word_Cfg);
                                  begin
@@ -818,16 +845,17 @@ package body Aclida.Reflow is
                                        Append
                                          (Line_Buf,
                                           Concat
-                                            (Octets (Pend_Ws_Str),
-                                             Concat
-                                               (Octets (Pend_Ansi_Str), (Tok_Str (Tok_Str'First .. First_Split)))));
-                                       Line_Width :=
-                                         Line_Width
-                                         + Pend_Ws_W
-                                         + Visible_Width
-                                              (Tok_Str (Tok_Str'First .. First_Split), Options.Ambiguous_Wide);
-                                       Pend_Ws_Str := To_Stored ("");
-                                       Pend_Ws_W := 0;
+                                            (Spaces (Pend_Ws_N),
+                                              Concat
+                                                (Octets (Pend_Ansi_Str), (Tok_Str (Tok_Str'First .. First_Split)))));
+                                        Line_Width :=
+                                          Natural
+                                            (Long_Long_Integer (Line_Width)
+                                             + Pend_Ws_N
+                                             + Long_Long_Integer
+                                                 (Visible_Width
+                                                    (Tok_Str (Tok_Str'First .. First_Split), Options.Ambiguous_Wide)));
+                                        Pend_Ws_N := 0;
                                        Pend_Ansi_Str := To_Stored ("");
                                        Pos := First_Split + 1;
                                     end if;
@@ -889,8 +917,8 @@ package body Aclida.Reflow is
 
             --  Flush the last (or only) line.
             if Has_Word or else not Is_Empty (Octets (Line_Buf)) then
-               --  Trailing whitespace (Pend_Ws_Str) gets emitted verbatim.
-               Flush_Line (Concat (Octets (Pend_Ws_Str), Octets (Pend_Ansi_Str)));
+               --  Trailing whitespace (Pend_Ws_N) gets emitted verbatim.
+               Flush_Line;
             end if;
          end;
       end;
