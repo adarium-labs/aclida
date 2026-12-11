@@ -34,9 +34,11 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   Commits Conventional `git commit -s`, sans Co-Authored-By, sans marqueur breaking, ajout fichier par fichier.
   Ni merge ni push. Handoff à ~120k tokens. Coordination jobs lourds : `flock /tmp/aclida-heavy.lock` (lot CI-W
   en parallèle).
-
-## Session 1 (2026-12-08, orchestrateur Opus 5.5)
-- Contexte lu (plan migration U4, ADR-0045 §3/§5, règles U3, handoff parent). A-U1-1 : U4 lève les pins anystrings
+- 2026-12-11 (parent) — Mémoire locale (16 Gio, ~14 pris ; gnat1 tué par OOM), valable pour tous les lots :
+  (1) tout build/test local sous `flock /tmp/aclida-heavy.lock` et limité à `-j2` (`alr build -- -j2` ou équivalent
+  gmake) ; (2) gates complets (gmake test, e2e, prove multi-unités) sur le VPS par `gmake remote-gate`, en local
+  seulement compilation et tests ciblés ; (3) au plus 2 sous-agents vivants à la fois dans le lot ; archiver tout
+  agent fini (libère son Serena/ALS).
 
 ## Session 1 (2026-12-11, orchestrateur Opus 5.5)
 - Lot B5 (worktree utf8-b5) merge AVANT U5a : rebase sur main après son merge (conflit probable :
@@ -106,3 +108,17 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
 - Astra d122d780 (domaine vs POSIX) : reco (b) L*+Nd ; Q-U5a-6 révisée écrite (tableau options × POSIX/GNU ×
   frameworks), remontée au parent. Non bloquante avant U5c.
 - A-U5a-6 = (b) consignée ; migration-plan.md §6 (U5c) complété.
+- S2 commits 23b2d7ab, 186d0424, b6c396b2 (+ ffd2adb8 P3 S1) ; gate vérifié par moi : /tmp/u5a-s2 build5 rc 0,
+  test12 rc 0 (3140+312+198), examples/summary.txt + aggregate rc 0, e2e rc 0, prove/ 8 unités 0 unproved.
+  Note : test12 (19:05) antérieur au commit des tests (19:36) → la clôture tour refera foi. Écarts signalés (Limit
+  form UTF_8_String, Desc'Length, littéraux directs) soumis à la revue.
+- En vol : revue S2 r1 Terra aeb5c729-0195-4e4b-8870-16e9bf3c6e5d ; codeur S3 Haiku 6e04bb7f-6f98-4db3-9723-fe4761bef99f
+  (strings + O-U5a-1 + A-U5a-3/4 + test 'é'/'è'). Refus revue : S1 0, S2 0.
+- Parent : S2 non accepté tant que gmake test n'est pas vert sur l'état commité. 186d0424..ffd2adb8 ne touchent pas l'e2e. Runner Haiku e980e96b-0088-4b42-a140-dcc2c381a7e1 : gmake test sur ffd2adb8 dans un worktree détaché frère u5a-s2-verify (S3 écrit dans le worktree principal).
+- Revue S2 r1 (Terra aeb5c729) : SHIPS, 0 finding ; écarts (Limit form, Desc'Length, littéraux, "+") jugés corrects. S2 accepté sous réserve du runner e980e96b (gmake test sur ffd2adb8).
+- Runner local e980e96b : 3× RC=2 par OOM gnat1 (SIGKILL ; RAM 12-14/16 Gio, agents concurrents) avant toute exécution de test → non concluant. Relance sur le VPS paseo-agents (runner 596836e7-8ae3-4a54-8083-8336c8244c93, gmake remote-gate, commit ffd2adb8).
+- Règle mémoire (parent) appliquée : 14 agents finis archivés ; vivants = codeur S3 6e04bb7f (règle -j2 + gates VPS transmise) et runner VPS 596836e7. Corrigé : la copie des règles U4 avait embarqué 2 lignes de session U4 (retirées).
+- S2 vérifié sur l'état commité : VPS paseo-agents, test-cli RC 0 sur ffd2adb8c334 (3140/3140, 0 échec ;
+  /tmp/u5a-s2-verify/remote.log). Limite : test-cli = suite libs/cli seulement ; l'exemple b6c396b2 (showcase) a été
+  construit localement à 19:28, avant son commit 19:36 → couvert par l'e2e VPS exigé au gate S3 (HEAD ⊇ ffd2adb8).
+  S2 = oracle-passed (SHIPS r1 + test-cli VPS). Runner archivé. Vivant : codeur S3 seul.

@@ -56,8 +56,8 @@ Rayon : 11 unités src hors types-* (instanciations completion-shells-arguments.
 |---|---|---|---|
 | S0 | preuve common puis style (obj/ absent) | prove-diff common, style | oracle-passed (NEW = 0) |
 | S1 | numeric_conversions, integers(+internal), modular(+internal) | build, test-cli, prove-unit | ebdc045b, gate vert, SHIPS r1 (oracle-passed) |
-| S2 | floats(+internal), fixed_point(+internal) | idem | todo |
-| S3 | strings (+ O-U5a-1) | idem | todo |
+| S2 | floats(+internal), fixed_point(+internal) | idem | 23b2d7ab..ffd2adb8, SHIPS r1, test-cli VPS RC 0 sur ffd2adb8 (oracle-passed) |
+| S3 | strings (+ O-U5a-1, A-U5a-3/4) | idem | in-progress |
 | S4 | enumerations, boolean_forms, booleans | idem | todo |
 | S5 | Short_Name/Separator/accesseurs/From_Array selon Q-U5a-1..3 | idem | blocked (Q) |
 | S6 | docs/guide, LLR meta.decision, exemples, docgen | trace-check, validate-reqs | todo |
