@@ -167,3 +167,7 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   Post seulement si le corps est compilé -gnata → O-B5-6 : ajouter -gnata aux 4 gpr style/reflow (consensus,
   précédent terminal accepté en revue). Ordre : attendre bisection cli (confondant possible -gnata terminal), puis
   Sonnet neuf (escalade E5b) terminal P1 + -gnata style/reflow, puis Haiku reflow tabs (O-B5-5).
+- T6 terminal P1 (escalade Sonnet 5.5, refus E5b = 2) : a2c15fc8-8bf1-45da-ab1b-77bfd51fd6fc. Vivants : sonde bisection + T6.
+- T6 Sonnet fini (archivé) : ed8ef834 llr_41.5 Byte_Length (test + review), eb12b55f test cite .5, c215640e map.
+  P1 confirmé (Byte_Length), réfuté pour Indent_Count (spécifié dans .3). Gate : terminal 55/55, validate-reqs 0,
+  trace-check-code 0. Revue terminal r3 (Terra neuve, + jugement aveugle P2 map générée) : cd09f052-e8d2-4090-9068-4c529e04e263.
