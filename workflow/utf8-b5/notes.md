@@ -174,3 +174,8 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
 - Revue terminal r3 cd09f052 : SHIPS (E5b clos, après escalade). P2 map générée : réfutation consensus (445 lignes
   > 120 sur main, fichier généré « ne pas éditer » ; O-B5-7). Restent : bisection régression cli (sonde b5d9e46e),
   -gnata style/reflow (O-B5-6), refonte tabs reflow (O-B5-5), revue reflow, gate de clôture.
+- T7 Haiku 201cd8db-5ce0-4c47-9a1f-88b473950f0a : A -gnata style/reflow (O-B5-6), B tabs par compte (O-B5-5). Vivants : sonde + T7.
+- Bisection b5d9e46e : à 834dbf7f (code B5 complet terminal+style), worktree propre, -j2, sans OOM : cli tests
+  3137/3137 ×2, test Received_Octets OK. ⇒ PAS une régression du code B5 ; échec propre aux objets du worktree du lot
+  (builds -j0 tués par OOM, objets mêlés). Vérité : test-cli de la clôture tour (worktree neuf). Worktree jetable
+  utf8-b5-clibase archivé, branche scratch supprimée. E5d : clos sous réserve de la clôture.
