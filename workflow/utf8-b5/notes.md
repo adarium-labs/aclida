@@ -171,3 +171,6 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
 - T6 Sonnet fini (archivé) : ed8ef834 llr_41.5 Byte_Length (test + review), eb12b55f test cite .5, c215640e map.
   P1 confirmé (Byte_Length), réfuté pour Indent_Count (spécifié dans .3). Gate : terminal 55/55, validate-reqs 0,
   trace-check-code 0. Revue terminal r3 (Terra neuve, + jugement aveugle P2 map générée) : cd09f052-e8d2-4090-9068-4c529e04e263.
+- Revue terminal r3 cd09f052 : SHIPS (E5b clos, après escalade). P2 map générée : réfutation consensus (445 lignes
+  > 120 sur main, fichier généré « ne pas éditer » ; O-B5-7). Restent : bisection régression cli (sonde b5d9e46e),
+  -gnata style/reflow (O-B5-6), refonte tabs reflow (O-B5-5), revue reflow, gate de clôture.

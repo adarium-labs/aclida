@@ -9,9 +9,10 @@ Lot B5 (décision humaine B5 = A, 2026-12-08) : capacité des opérations de tex
 | E2 avis aveugle Astra high sur la forme des Pre | oracle-passed (88594abe) |
 | E3 questions : Q-B5-1 = A ; Q-B5-2, Q-B5-3 en attente humain | in-progress |
 | E4 LLR (meta.decision) | in-progress — 0210ddee style/reflow ; revue Terra r1 dc335b4b ; terminal bloqué Q-B5-3 |
-| E5a style + Style_Seam | in-progress — c29fc9f5 + 06cbd877 (gate codeur vert) ; revue Terra 22d3609f |
-| E5b terminal (Byte_Length, Concat, Append_Newline, Repeat_Plain, Indent) | in-progress — Haiku afeb54eb |
-| E5c reflow (Wrap/Fill_Fits/Bytes, Nonblank_Count ; corps selon Q-B5-2) | todo |
+| E5a style + Style_Seam | oracle-passed — SHIPS r3 (a02336a1) |
+| E5b terminal (Byte_Length, Concat, Append_Newline, Repeat_Plain, Indent) | oracle-passed — SHIPS r3 (cd09f052), escalade Sonnet |
+| E5c reflow (Wrap/Fill_Fits/Bytes, Nonblank_Count ; tampons Q-B5-2 ; tabs O-B5-5 ; -gnata O-B5-6) | in-progress — 8a02994a/3303b5c3 ; reste O-B5-5/6 |
+| E5d régression cli Test_Context_Get_Raw_Value_Of_Received_Octets | in-progress — bisection |
 | E6 tests de seuil (sans grosse allocation) | todo |
 | E7 revue Terra | todo |
 | E8 gate clôture tour + ci-local-fast VPS (créneau parent) | todo |
