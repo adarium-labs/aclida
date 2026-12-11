@@ -32,6 +32,22 @@ Revue aveugle Terra 668d916b (2026-12-11, problème sans options) — CONSENSUS 
   Classe : capacité/dimensionnement (relève de B5).
 - Max_Tokens : CONFIRMÉ. 65 537 tabulations, Tab_Width => 1 → 65 536 octets rendus, 1 perdu sans erreur
   (adb:275, :691). Classe : perte silencieuse à plafond fixe (autre classe que la capacité).
-- Test d'exécution : NON exécuté (agent sonde fermé avant le build, appels d'outils refusés) ; constat par lecture
-  seule, deux lecteurs indépendants (Haiku explo A, Terra).
+- Test d'exécution (2026-12-11, worktree jetable, build debug -gnata) : CONFIRMÉ —
+  Wrap ("x", Make_Wrap_Options (Initial_Indent => 9 espaces)) → « CONSTRAINT_ERROR : aclida-reflow.adb:600 range
+  check failed ». Les autres cas (Subsequent_Indent, Tab_Width, Max_Tokens) : constat par lecture (Haiku, Terra).
+A:
+
+## Q-B5-3 (2026-12-11) — parent de traçabilité des LLR de capacité du terminal (Aclida.Terminal)
+Contexte : Q-B5-1 = A impose des Pre/Post de longueur sur Terminal.Concat/"&", Append_Newline, Repeat_Plain, Indent.
+Il faut des LLR pour les tracer. Faits (revue aveugle Terra cb1da841) : aucun HLR ne mentionne Aclida.Terminal ;
+candidats proches forcés (hlr_4_cli_help.2 renderer d'aide, hlr_12_reflow.4 préfixe reflow, hlr_13_nfr.1
+portabilité) ; aucune feuille CONOPS ne couvre un tampon terminal composé (§5.1 émission stylée, §5.2 mise en page,
+§1.2 flux) ; précédent : style/reflow/docgen ont chacun leur HLR dédié ; règle README:21 : tout HLR exige une source
+CONOPS, étendue uniquement par un humain.
+Options :
+- 1 (recommandée, consensus Terra) : l'humain ajoute une feuille CONOPS « sortie terminal composée (tampon) » ;
+  l'agent crée hlr_14_terminal (1-2 items) puis llr_41_terminal_capacity. Coût : une édition CONOPS humaine.
+- 2 : rattacher les LLR à hlr_12_reflow.4 ou hlr_4_cli_help.2 (couverture forcée, rejetée par Terra).
+- 3 : coder les contrats sans LLR terminal (écart de trace ; waiver à signer par l'humain).
+Sans réponse : le code terminal (Pre/Post décidés par Q-B5-1) avance ; seules les LLR terminal attendent.
 A:

@@ -78,3 +78,18 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   aucun commit, worktree lot propre. Processus orphelin `flock … alr build` de la sonde tué (pid 1793122).
   T1 a lu sans écrire : aucune HLR ne couvre Aclida.Terminal (draft parent hlr_11_style.1 = placeholder) → Q-B5-3
   à poser (revue aveugle d'abord). Q-B5-2 mise à jour (consensus Terra, entrée minimale, test non exécuté).
+- Parent : fermeture 16:10 non voulue. Relances : T1 LLR (hors terminal) Haiku ce5fdeda-5494-48bb-868f-774295c5b021 ;
+  sonde jetable Haiku 79e59b2f-1a4a-4ca6-a5a1-e14a285236ad (1 cas, bon marché sinon abandon) → puis trash
+  utf8-b5-probe + archiver wks_d1726ec448473877 + supprimer branche scratch/b5-reflow-probe ; revue aveugle Q-B5-3
+  Terra cb1da841-e8ba-492b-9615-03ad020024cf. Q-B5-2 posée à l'humain par le parent. Ordre : style, terminal, reflow.
+- Sonde 79e59b2f : CONFIRMÉ par exécution — Wrap ("x", Initial_Indent => 9 espaces) → CONSTRAINT_ERROR
+  aclida-reflow.adb:600 range check failed (build RC=0, run RC=0). Worktree jetable nettoyé (trash), workspace archivé,
+  branche scratch/b5-reflow-probe supprimée.
+- Terra cb1da841 fini : aucun HLR/CONOPS ne couvre Aclida.Terminal ; précédent HLR dédié par lib → Q-B5-3 écrite
+  (option 1 : extension CONOPS humaine + hlr_14_terminal + llr_41). Envoyée au parent.
+- T1 ce5fdeda fini : commit 0210ddee (llr_26.10, llr_27.7/.9/.10, llr_32.9, llr_33.6, llr_34.5), validate-reqs RC 0
+  (vérifié : 5 fichiers). Map de migration régénérée committée à part. Render : Pre uniforme 58 (= texte de Q-B5-1 A ;
+  le raffinement H=0 d'Astra exigerait un symbole hors liste → non retenu, pas de nouvelle question).
+  Nom choisi : Link_Reserve. Style_Seam : aucune LLR (seam privé cli) → Pre sans LLR propre.
+  Défaut préexistant relevé, hors périmètre → registre U5 : Fill sur entrée blanche non vide renvoie des LF,
+  contredit llr_33.5 (« returns empty »). Push_Style tronque une séquence ANSI > 64 octets (à classer U5).
