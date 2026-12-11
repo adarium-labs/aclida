@@ -244,6 +244,90 @@ package body Aclida_Reflow_High_Bounds_Tests is
       Assert (Reflow.Fill_Bytes (Text, Large) = 1_001, "Fill_Bytes of the large case is 1001");
    end Test_Tab_Pads_Written_Exact_Length;
 
+   --  Leading tabs of Positive'Last - 2 columns: their pads alone exceed
+   --  Natural'Last octets, so both measures answer False without an exception.
+   procedure Test_Head_Tab_Pads_Overflow_Not_Fit (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_38_reflow_tabs
+      --@covers llr_32_reflow_wrap.9
+      --@covers llr_33_reflow_fill.6
+      pragma Unreferenced (T);
+      Text    : constant UTF8 := Ada.Characters.Latin_1.HT & Ada.Characters.Latin_1.HT & "a";
+      Options : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Tab_Width => Positive'Last - 2);
+   begin
+      Assert (not Reflow.Wrap_Fits (Text, Options), "Wrap_Fits is False when the leading pads overflow Natural'Last");
+      Assert (not Reflow.Fill_Fits (Text, Options), "Fill_Fits is False when the leading pads overflow Natural'Last");
+   end Test_Head_Tab_Pads_Overflow_Not_Fit;
+
+   --  Leading tabs whose pads fit.  The 1 000 000-octet pad is only counted: the
+   --  materialised outputs are checked at 16 and 1 000 octets, because
+   --  Stored_String.Append takes time quadratic in the length of its buffer.
+   procedure Test_Head_Tab_Pads_Fit_Exact_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_38_reflow_tabs
+      --@covers llr_32_reflow_wrap.9
+      --@covers llr_33_reflow_fill.6
+      pragma Unreferenced (T);
+      Pad_16    : constant UTF8 (1 .. 16) := [others => ' '];
+      Pad_1000  : constant UTF8 (1 .. 1_000) := [others => ' '];
+      Moderate  : constant UTF8 := Ada.Characters.Latin_1.HT & Ada.Characters.Latin_1.HT & "a";
+      Large     : constant UTF8 := Ada.Characters.Latin_1.HT & "a";
+      Mod_Opts  : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Tab_Width => 8);
+      Kilo_Opts : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Tab_Width => 1_000);
+      Mega_Opts : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Tab_Width => 1_000_000);
+   begin
+      Assert (Reflow.Wrap_Fits (Moderate, Mod_Opts), "Wrap_Fits is True for two leading tabs of width 8");
+      Assert (Reflow.Wrap_Bytes (Moderate, Mod_Opts) = 17, "Wrap_Bytes of two leading tabs of width 8 is 17");
+      Assert (Reflow.Wrap (Moderate, Mod_Opts) = Pad_16 & "a", "Wrap writes the two leading pads");
+      Assert (Reflow.Fill_Fits (Moderate, Mod_Opts), "Fill_Fits is True for two leading tabs of width 8");
+      Assert (Reflow.Fill_Bytes (Moderate, Mod_Opts) = 17, "Fill_Bytes of two leading tabs of width 8 is 17");
+      Assert (Reflow.Fill (Moderate, Mod_Opts) = Pad_16 & "a", "Fill writes the two leading pads");
+
+      Assert (Reflow.Wrap_Fits (Large, Mega_Opts), "Wrap_Fits is True for a leading pad under Natural'Last");
+      Assert (Reflow.Wrap_Bytes (Large, Mega_Opts) = 1_000_001, "Wrap_Bytes of the 1 000 000 leading pad is 1000001");
+      Assert (Reflow.Fill_Fits (Large, Mega_Opts), "Fill_Fits is True for a leading pad under Natural'Last");
+      Assert (Reflow.Fill_Bytes (Large, Mega_Opts) = 1_000_001, "Fill_Bytes of the 1 000 000 leading pad is 1000001");
+
+      Assert (Reflow.Wrap (Large, Kilo_Opts) = Pad_1000 & "a", "Wrap writes the 1 000 leading pad");
+      Assert (Reflow.Fill (Large, Kilo_Opts) = Pad_1000 & "a", "Fill writes the 1 000 leading pad");
+   end Test_Head_Tab_Pads_Fit_Exact_Length;
+
+   --  One million and forty-eight thousand line feeds: the N + 1 lines are all
+   --  blank and each emits one LF.  Counted only, so the run is never built.
+   procedure Test_Fill_Blank_Run_Counted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_33_reflow_fill.6
+      pragma Unreferenced (T);
+      Count   : constant := 1_048_576;
+      Text    : constant UTF8 (1 .. Count) := [others => LF];
+      Options : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options;
+   begin
+      Assert (Reflow.Fill_Fits (Text, Options), "Fill_Fits is True for 1 048 576 line feeds");
+      Assert (Reflow.Fill_Bytes (Text, Options) = Count + 1, "Fill_Bytes is one LF per blank line");
+   end Test_Fill_Blank_Run_Counted;
+
+   --  A run of 1 000 line feeds is built, and the built Fill is the run of 1 001 LF.
+   procedure Test_Fill_Blank_Run_Built (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_33_reflow_fill.6
+      pragma Unreferenced (T);
+      Text     : constant UTF8 (1 .. 1_000) := [others => LF];
+      Expected : constant UTF8 (1 .. 1_001) := [others => LF];
+      Options  : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options;
+   begin
+      Assert (Reflow.Fill_Bytes (Text, Options) = 1_001, "Fill_Bytes of 1 000 line feeds is 1001");
+      Assert (Reflow.Fill (Text, Options) = Expected, "Fill builds the 1 001 line feeds");
+   end Test_Fill_Blank_Run_Built;
+
+   --  Blank lines and a terminal LF: the paragraph separators are unchanged.
+   procedure Test_Fill_Blank_Lines_Semantics (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_33_reflow_fill.6
+      pragma Unreferenced (T);
+      Text    : constant UTF8 := "p1 a" & LF & LF & LF & "p2 b" & LF;
+      Options : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options;
+   begin
+      Assert
+        (Reflow.Fill (Text, Options) = "p1 a" & LF & LF & LF & "p2 b" & LF & LF,
+         "Fill keeps the separators of blank lines and a terminal LF");
+      Assert (Reflow.Fill_Bytes (Text, Options) = 13, "Fill_Bytes of the blank-line panel is 13");
+   end Test_Fill_Blank_Lines_Semantics;
+
    overriding
    function Name (T : High_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -278,6 +362,22 @@ package body Aclida_Reflow_High_Bounds_Tests is
         (T,
          (Test_Tab_Pads_Written_Exact_Length'Access,
           AUnit.Format ("Capacity: written tab pads have the exact length")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Head_Tab_Pads_Overflow_Not_Fit'Access,
+          AUnit.Format ("Capacity: leading tab pads overflow gives Fits False")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Head_Tab_Pads_Fit_Exact_Length'Access,
+          AUnit.Format ("Capacity: leading tab pads that fit have the exact length")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Fill_Blank_Run_Counted'Access,
+          AUnit.Format ("Capacity: Fill_Bytes over 1 048 576 line feeds")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Fill_Blank_Run_Built'Access, AUnit.Format ("Capacity: Fill builds a blank-line run")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Fill_Blank_Lines_Semantics'Access, AUnit.Format ("Capacity: Fill blank lines keep separators")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

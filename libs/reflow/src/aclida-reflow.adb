@@ -570,10 +570,11 @@ package body Aclida.Reflow is
       Sink.Last := Item (Item'Last);
    end Emit;
 
-   --  Emit Count spaces.  Count is Long_Long_Integer: pending whitespace (tab pads
-   --  included) may exceed Natural'Last, and a counting sink then turns Fits False
-   --  without building the string.
-   procedure Emit_Spaces (Sink : in out Out_Sink; Count : Long_Long_Integer) is
+   --  Emit Count copies of C in one run.  Count is Long_Long_Integer: pending
+   --  whitespace (tab pads included) and blank-line runs may exceed Natural'Last,
+   --  and a counting sink then turns Fits False without building the run.  One
+   --  Append per run keeps the cost linear: each Append checks the whole buffer.
+   procedure Emit_Run (Sink : in out Out_Sink; C : Character; Count : Long_Long_Integer) is
    begin
       if Count = 0 or else not Sink.Fits then
          return;
@@ -584,11 +585,11 @@ package body Aclida.Reflow is
             return;
          end if;
       else
-         Append (Sink.Buf, Spaces (Count));
+         Append (Sink.Buf, (1 .. Natural (Count) => C));
       end if;
       Sink.Total := Sink.Total + Natural (Count);
-      Sink.Last := ' ';
-   end Emit_Spaces;
+      Sink.Last := C;
+   end Emit_Run;
 
    ---------------------------------------------------------------------------
    --  Wrap_Core: single-paragraph greedy wrap, written to Sink.
@@ -619,11 +620,19 @@ package body Aclida.Reflow is
 
       --  Accumulated visible word content for the current line (excluding indent).
       Line_Buf   : Stored_String;
-      Line_Width : Natural;
+      --  Visible width of the line; Long_Long_Integer, as leading whitespace (tab pads
+      --  included) is counted and not stored.
+      Line_Width : Long_Long_Integer;
 
       --  Pending whitespace between the last word and the next word: a count of
       --  spaces (tab pads included), written only when the next word is placed.
+      --  Before the first word it is the leading whitespace of the line.
       Pend_Ws_N : Long_Long_Integer;
+
+      --  Leading part of the line, placed before the first word: the ANSI tokens
+      --  seen before the leading whitespace, then that whitespace as a count.
+      Head_Buf  : Stored_String;
+      Head_Ws_N : Long_Long_Integer;
 
       --  Pending ANSI sequences that arrived after the last whitespace token.
       Pend_Ansi_Str : Stored_String;
@@ -669,8 +678,10 @@ package body Aclida.Reflow is
       procedure Flush_Line is
       begin
          Emit_Indent_And_Replay;
+         Emit (Sink, Octets (Head_Buf));
+         Emit_Run (Sink, ' ', Head_Ws_N);
          Emit (Sink, Octets (Line_Buf));
-         Emit_Spaces (Sink, Pend_Ws_N);
+         Emit_Run (Sink, ' ', Pend_Ws_N);
          Emit (Sink, Octets (Pend_Ansi_Str));
       end Flush_Line;
 
@@ -678,6 +689,8 @@ package body Aclida.Reflow is
       procedure Break_Line is
       begin
          Emit_Indent_And_Replay;
+         Emit (Sink, Octets (Head_Buf));
+         Emit_Run (Sink, ' ', Head_Ws_N);
          Emit (Sink, Octets (Line_Buf));
          if Options.Preserve_Ansi and then Style_In_Line then
             Emit (Sink, SGR_RESET);
@@ -689,6 +702,8 @@ package body Aclida.Reflow is
          Has_Word := False;
          Pend_Ws_N := 0;
          Pend_Ansi_Str := To_Stored ("");
+         Head_Buf := To_Stored ("");
+         Head_Ws_N := 0;
          Need_Replay := True;
          Style_In_Line := False;
          Indent_Emitted := False;
@@ -727,6 +742,8 @@ package body Aclida.Reflow is
             Has_Word := False;
             Pend_Ws_N := 0;
             Pend_Ansi_Str := To_Stored ("");
+            Head_Buf := To_Stored ("");
+            Head_Ws_N := 0;
             Need_Replay := False;
             Style_In_Line := False;
             Indent_Emitted := False;
@@ -749,21 +766,24 @@ package body Aclida.Reflow is
                               Push_Style (Style, Tok_Str);
                            end if;
                         end if;
-                        --  If we already have a pending whitespace, this ANSI token
-                        --  goes into the pending-ANSI buffer (it travels with the next
-                        --  word).  Otherwise, append directly to Line_Buf.
-                        if Has_Word and then Pend_Ws_N > 0 then
+                        --  If we already have a pending whitespace (leading whitespace
+                        --  included), this ANSI token goes into the pending-ANSI buffer
+                        --  (it travels with the next word).  Otherwise, append directly
+                        --  to Line_Buf.
+                        if Pend_Ws_N > 0 then
                            Append (Pend_Ansi_Str, (Tok_Str));
                         else
                            Append (Line_Buf, (Tok_Str));
-                           --  Mark that a style is now rendered into this line.
-                           if Options.Preserve_Ansi
-                             and then not Is_Sgr_Reset (Tok_Str)
-                             and then Tok_Str'Length >= 3
-                             and then Tok_Str (Tok_Str'Last) = 'm'
-                           then
-                              Style_In_Line := True;
-                           end if;
+                        end if;
+                        --  Mark that a style is now rendered into this line, unless the
+                        --  token travels with a later word (pending whitespace after a word).
+                        if Options.Preserve_Ansi
+                          and then not (Has_Word and then Pend_Ws_N > 0)
+                          and then not Is_Sgr_Reset (Tok_Str)
+                          and then Tok_Str'Length >= 3
+                          and then Tok_Str (Tok_Str'Last) = 'm'
+                        then
+                           Style_In_Line := True;
                         end if;
                         --  A full SGR reset that closes an active styled span in the
                         --  current line defers an implicit line break until the next
@@ -786,11 +806,9 @@ package body Aclida.Reflow is
                            --  discard (it was the separator before the next word).
                            null;
                         else
-                           --  No word yet on this line and no deferred break: leading
-                           --  whitespace (e.g. expanded tab).  Emit into line buffer.
-                           Append (Line_Buf, (Tok_Str));
-                            Append (Line_Buf, Spaces (Long_Long_Integer (Tok.Pad)));
-                            Line_Width := Line_Width + Visible_Width (Tok_Str, Options.Ambiguous_Wide) + Tok.Pad;
+                           --  No word yet on this line and no deferred break: leading whitespace (tab pads
+                           --  included) is counted as pending whitespace; it is written ahead of the first word.
+                           Pend_Ws_N := Pend_Ws_N + Long_Long_Integer (Tok_Str'Length) + Long_Long_Integer (Tok.Pad);
                         end if;
 
                      when Tk_Word =>
@@ -806,10 +824,14 @@ package body Aclida.Reflow is
                              (if Options.Width > Indent_W then Options.Width - Indent_W else 0);
                         begin
                            if not Has_Word then
-                              --  First word on this line.
-                              Append (Line_Buf, Concat (Octets (Pend_Ansi_Str), (Tok_Str)));
+                              --  First word on this line.  The ANSI tokens before the leading whitespace and the
+                              --  whitespace itself (a count) go to Head_Buf and Head_Ws_N, written ahead of the word.
+                              Head_Buf := Line_Buf;
+                              Head_Ws_N := Pend_Ws_N;
+                              Line_Buf := To_Stored (Concat (Octets (Pend_Ansi_Str), (Tok_Str)));
+                              Pend_Ws_N := 0;
                               Pend_Ansi_Str := To_Stored ("");
-                              Line_Width := Line_Width + W;
+                              Line_Width := Head_Ws_N + Long_Long_Integer (W);
                               Has_Word := True;
                            elsif Long_Long_Integer (Line_Width) + Pend_Ws_N + Long_Long_Integer (W)
                               <= Long_Long_Integer (Avail)
@@ -818,8 +840,7 @@ package body Aclida.Reflow is
                                --  Avail, so its octets are bounded by the width.
                                Append
                                  (Line_Buf, Concat (Spaces (Pend_Ws_N), Concat (Octets (Pend_Ansi_Str), (Tok_Str))));
-                               Line_Width :=
-                                 Natural (Long_Long_Integer (Line_Width) + Pend_Ws_N + Long_Long_Integer (W));
+                               Line_Width := Line_Width + Pend_Ws_N + Long_Long_Integer (W);
                                Pend_Ws_N := 0;
                               Pend_Ansi_Str := To_Stored ("");
                            else
@@ -849,12 +870,10 @@ package body Aclida.Reflow is
                                               Concat
                                                 (Octets (Pend_Ansi_Str), (Tok_Str (Tok_Str'First .. First_Split)))));
                                         Line_Width :=
-                                          Natural
-                                            (Long_Long_Integer (Line_Width)
-                                             + Pend_Ws_N
-                                             + Long_Long_Integer
-                                                 (Visible_Width
-                                                    (Tok_Str (Tok_Str'First .. First_Split), Options.Ambiguous_Wide)));
+                                           Line_Width + Pend_Ws_N
+                                           + Long_Long_Integer
+                                               (Visible_Width
+                                                  (Tok_Str (Tok_Str'First .. First_Split), Options.Ambiguous_Wide));
                                         Pend_Ws_N := 0;
                                        Pend_Ansi_Str := To_Stored ("");
                                        Pos := First_Split + 1;
@@ -876,7 +895,8 @@ package body Aclida.Reflow is
                                           Emit_Indent_And_Replay;
                                           Line_Buf := To_Stored (Tok_Str (Pos .. Sub_Split));
                                           Line_Width :=
-                                            Visible_Width (Tok_Str (Pos .. Sub_Split), Options.Ambiguous_Wide);
+                                             Long_Long_Integer
+                                               (Visible_Width (Tok_Str (Pos .. Sub_Split), Options.Ambiguous_Wide));
                                           Has_Word := True;
                                           Pos := Sub_Split + 1;
                                        end;
@@ -905,7 +925,7 @@ package body Aclida.Reflow is
                                     end if;
                                     Line_Buf := To_Stored (Tok_Str);
                                  end;
-                                 Line_Width := W;
+                                 Line_Width := Long_Long_Integer (W);
                                  Has_Word := True;
                               end if;
                            end if;
@@ -916,7 +936,7 @@ package body Aclida.Reflow is
             end loop;
 
             --  Flush the last (or only) line.
-            if Has_Word or else not Is_Empty (Octets (Line_Buf)) then
+            if Has_Word or else Pend_Ws_N > 0 or else not Is_Empty (Octets (Line_Buf)) then
                --  Trailing whitespace (Pend_Ws_N) gets emitted verbatim.
                Flush_Line;
             end if;
@@ -973,133 +993,112 @@ package body Aclida.Reflow is
       end if;
 
       declare
-         LF_Count : Natural := 0;
-      begin
-         for K in Raw'Range loop
-            if Raw (K) = LF_CHAR then
-               LF_Count := LF_Count + 1;
-            end if;
-         end loop;
+         --  Lines are read one at a time, in place: Raw (Start .. Stop) is a line
+         --  without its LF and without the CR that ends it.  Positions are
+         --  Long_Long_Integer, so the index past a final LF cannot overflow.  More
+         --  tells whether a line follows the current one; Have whether a line is loaded.
+         Pos           : Long_Long_Integer := Long_Long_Integer (Raw'First);
+         Start         : Long_Long_Integer := Pos;
+         Stop          : Long_Long_Integer := Pos - 1;
+         More          : Boolean := False;
+         Have          : Boolean := True;
+         Is_First_Para : Boolean := True;
 
-         declare
-            --  One line per line feed plus the final line: the exact line count.
-            Line_Starts : array (1 .. LF_Count + 1) of Positive;
-            Line_Ends   : array (1 .. LF_Count + 1) of Natural;
-            N_Lines     : Natural := 0;
-            I           : Positive := Raw'First;
+         LF_STR : constant String := [1 => LF_CHAR];
 
-            LF_STR : constant String := [1 => LF_CHAR];
-
-            function Is_Blank_Line (LN : Positive) return Boolean is
-               S : constant Positive := Line_Starts (LN);
-               E : constant Natural := Line_Ends (LN);
-            begin
-               for K in S .. E loop
-                  if Raw (K) /= ' '
-                    and then Raw (K) /= Character'Val (16#09#)
-                    and then Raw (K) /= Character'Val (16#0D#)
-                  then
-                     return False;
-                  end if;
-               end loop;
-               return True;
-            end Is_Blank_Line;
-
-            Is_First_Para : Boolean := True;
-            LN            : Positive := 1;
-
+         procedure Read_Line is
+            K : Long_Long_Integer := Pos;
          begin
-            --  Build line table.
-            loop
-               declare
-                  L_Start : constant Positive := I;
-                  L_End   : Natural;
-               begin
-                  while I <= Raw'Last and then Raw (I) /= LF_CHAR loop
-                     I := I + 1;
-                  end loop;
-                  L_End := I - 1;
-                  if L_End >= L_Start and then Raw (L_End) = Character'Val (16#0D#) then
-                     L_End := L_End - 1;
-                  end if;
-                  N_Lines := N_Lines + 1;
-                  Line_Starts (N_Lines) := L_Start;
-                  Line_Ends (N_Lines) := L_End;
-                  exit when I > Raw'Last;
-                  I := I + 1;
-               end;
+            while K <= Long_Long_Integer (Raw'Last) and then Raw (Integer (K)) /= LF_CHAR loop
+               K := K + 1;
             end loop;
+            Start := Pos;
+            Stop := K - 1;
+            if Stop >= Start and then Raw (Integer (Stop)) = Character'Val (16#0D#) then
+               Stop := Stop - 1;
+            end if;
+            More := K <= Long_Long_Integer (Raw'Last);
+            Pos := K + 1;
+         end Read_Line;
 
-            while LN <= N_Lines loop
-               if Is_Blank_Line (LN) then
-                  --  Count and emit blank lines.
-                  declare
-                     Blank_Count : Natural := 0;
-                  begin
-                     while LN <= N_Lines and then Is_Blank_Line (LN) loop
-                        Blank_Count := Blank_Count + 1;
-                        LN := LN + 1;
-                     end loop;
-                     for K in 1 .. Blank_Count loop
-                        Emit (Sink, LF_STR);
-                     end loop;
-                  end;
-               else
-                  --  Non-blank paragraph: collect consecutive non-blank lines.
-                  declare
-                     Para_Start : constant Positive := LN;
-                     Para_End   : Natural := LN;
-                  begin
-                     LN := LN + 1;
-                     while LN <= N_Lines and then not Is_Blank_Line (LN) loop
-                        Para_End := LN;
-                        LN := LN + 1;
-                     end loop;
-
-                     declare
-                        Para_Str : Stored_String;
-                     begin
-                        for PL in Para_Start .. Para_End loop
-                           if PL > Para_Start then
-                              Append (Para_Str, (LF_STR));
-                           end if;
-                           declare
-                              S : constant Positive := Line_Starts (PL);
-                              E : constant Natural := Line_Ends (PL);
-                           begin
-                              if E >= S then
-                                 Append (Para_Str, (Raw (S .. E)));
-                              end if;
-                           end;
-                        end loop;
-
-                        declare
-                           Para_Text : constant String := Octets (Para_Str);
-                           Probe     : Out_Sink;
-                        begin
-                           --  Probe: does the wrapped paragraph emit anything?
-                           Probe.Counting := True;
-                           Wrap_Core (Para_Text, Options, Is_First_Para, Probe);
-                           declare
-                              Wrapped_Any : constant Boolean := Probe.Total > 0;
-                           begin
-                              --  Paragraph separator when the output does not already end with LF.
-                              if Wrapped_Any and then Sink.Total > 0 and then Sink.Last /= LF_CHAR then
-                                 Emit (Sink, LF_STR);
-                              end if;
-                              Wrap_Core (Para_Text, Options, Is_First_Para, Sink);
-                              --  Trailing LF after this paragraph when more lines follow.
-                              if Wrapped_Any and then LN <= N_Lines then
-                                 Emit (Sink, LF_STR);
-                              end if;
-                           end;
-                        end;
-                     end;
-                     Is_First_Para := False;
-                  end;
+         function Is_Blank_Line return Boolean is
+         begin
+            for K in Start .. Stop loop
+               if Raw (Integer (K)) /= ' '
+                 and then Raw (Integer (K)) /= Character'Val (16#09#)
+                 and then Raw (Integer (K)) /= Character'Val (16#0D#)
+               then
+                  return False;
                end if;
             end loop;
-         end;
+            return True;
+         end Is_Blank_Line;
+      begin
+         Read_Line;
+         while Have loop
+            if Is_Blank_Line then
+               --  A run of blank lines: one LF per line, emitted as one run.
+               declare
+                  Blank_Count : Long_Long_Integer := 0;
+               begin
+                  while Have and then Is_Blank_Line loop
+                     Blank_Count := Blank_Count + 1;
+                     if More then
+                        Read_Line;
+                     else
+                        Have := False;
+                     end if;
+                  end loop;
+                  Emit_Run (Sink, LF_CHAR, Blank_Count);
+               end;
+            else
+               --  A paragraph: consecutive nonblank lines, joined by LF.  Have is still
+               --  True after it when a blank line follows.
+               declare
+                  Para_Str   : Stored_String;
+                  First_Line : Boolean := True;
+               begin
+                  loop
+                     if not First_Line then
+                        Append (Para_Str, (LF_STR));
+                     end if;
+                     First_Line := False;
+                     if Start <= Stop then
+                        Append (Para_Str, (Raw (Integer (Start) .. Integer (Stop))));
+                     end if;
+                     if not More then
+                        Have := False;
+                        exit;
+                     end if;
+                     Read_Line;
+                     exit when Is_Blank_Line;
+                  end loop;
+
+                  declare
+                     Para_Text : constant String := Octets (Para_Str);
+                     Probe     : Out_Sink;
+                  begin
+                     --  Probe: does the wrapped paragraph emit anything?
+                     Probe.Counting := True;
+                     Wrap_Core (Para_Text, Options, Is_First_Para, Probe);
+                     declare
+                        Wrapped_Any : constant Boolean := Probe.Total > 0;
+                     begin
+                        --  Paragraph separator when the output does not already end with LF.
+                        if Wrapped_Any and then Sink.Total > 0 and then Sink.Last /= LF_CHAR then
+                           Emit (Sink, LF_STR);
+                        end if;
+                        Wrap_Core (Para_Text, Options, Is_First_Para, Sink);
+                        --  Trailing LF after this paragraph when more lines follow.
+                        if Wrapped_Any and then Have then
+                           Emit (Sink, LF_STR);
+                        end if;
+                     end;
+                  end;
+                  Is_First_Para := False;
+               end;
+            end if;
+         end loop;
       end;
    end Fill_Core;
 
