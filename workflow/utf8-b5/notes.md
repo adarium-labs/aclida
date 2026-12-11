@@ -217,3 +217,8 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   probable pour le ×13 de test-cli. Changement de sémantique signalé : ANSI après blancs de tête suit le mot
   ("  ESC[31m  x" → "    ESC[31mx") — à juger en revue. Mesure VPS étendue V6 (switches par fichier) / V7 (Ghost
   Ignore) / V5 bis (compte Lemma_Concatenation).
+- Parent : (1) test reflow bloquant = échec à résoudre (pas de report) ; il n'existe pas sur main (ajouté 8a02994a) →
+  mesure 8a02994a / 16b9ad55 / 2aaf4f6b+V6/V7 confiée au mesureur. (2) ANSI après blancs de tête : si LLR/golden ou
+  visible → question humaine après revue aveugle ; sinon restaurer l'ancien comportement (défaut retenu). (3) Remède
+  -gnata touchant common (Ghost/Loop_Invariant Ignore, switches par fichier) = question humaine, sauf remède local
+  style/reflow.
