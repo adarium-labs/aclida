@@ -37,9 +37,10 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   Commits Conventional `git commit -s`, sans Co-Authored-By, sans marqueur breaking, ajout fichier par fichier.
   Ni merge ni push. Handoff à ~120k tokens. Coordination jobs lourds : `flock /tmp/aclida-heavy.lock` (lot CI-W
   en parallèle).
-
-## Session 1 (2026-12-08, orchestrateur Opus 5.5)
-- Contexte lu (plan migration U4, ADR-0045 §3/§5, règles U3, handoff parent). A-U1-1 : U4 lève les pins anystrings
+- 2026-12-11 (parent) — Mémoire locale (16 Gio, ~14 pris ; gnat1 de U5a tué par OOM) : (1) tout build/test local
+  sous `flock /tmp/aclida-heavy.lock` et limité à `-j2` (`alr build -- -j2` ou équivalent gmake) ; (2) gates complets
+  (gmake test, e2e, prove multi-unités) sur le VPS via remote-gate ; en local seulement compilation et tests ciblés ;
+  (3) au plus 2 sous-agents vivants à la fois dans le lot ; archiver tout agent fini (libère Serena/ALS).
 
 ## Session 1 (2026-12-11, orchestrateur Opus 5.5)
 - Skills chargés ; état versionné créé. Étape 1 : exploration déléguée (lecture seule) → plan.md (delta API) ;
@@ -150,3 +151,7 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
 - Lancés : T5 reflow Haiku e2b69047-037f-4276-b447-0f4bd83aee2c (seul écrivain) ; revue Terra style r3 + terminal
   r2 (+ jugement aveugle du HLR composition en backlog = O-B5-4) a02336a1-99f4-403a-b2cc-00344011cc4e ; sonde
   test cli sur main dans worktree jetable utf8-b5-clibase (wks_d0aa7202f9f343dc) Haiku b5d9e46e-02ad-42e2-ae6f-ea505967ac69.
+- Revue a02336a1 : (A) style SHIPS (E5a clos, refus 1) ; (B) terminal DO NOT SHIP — refus E5b = 2 → ESCALADE :
+  prochain correctif terminal par Sonnet 5.5 neuf. P1 Byte_Length sans LLR (créer item dédié, review O(1), test
+  rattaché) ; P2 lignes > 120 dans docs/requirements-migration-map.md (généré ; déjà nombreuses sur main → réfutation
+  envisagée, à soumettre au relecteur r3 à l'aveugle). O-B5-4 (HLR composition en backlog) : consensus.
