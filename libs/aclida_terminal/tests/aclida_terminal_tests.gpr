@@ -27,10 +27,10 @@ project Aclida_Terminal_Tests is
       case Coverage_Mode is
          when "disabled" =>
             for Default_Switches ("Ada") use Aclida_Terminal_Tests_Config.Ada_Compiler_Switches &
-               ("-gnatyM120", "-gnat2022", "-gnatwe", "-gnaty-c");
+               ("-gnatyM120", "-gnat2022", "-gnata", "-gnatwe", "-gnaty-c");
          when "enabled" =>
             for Default_Switches ("Ada") use Aclida_Terminal_Tests_Config.Ada_Compiler_Switches &
-               ("-gnatyM120", "-gnat2022", "-gnatwe", "-gnaty-c") & Coverage_Switches;
+               ("-gnatyM120", "-gnat2022", "-gnata", "-gnatwe", "-gnaty-c") & Coverage_Switches;
       end case;
    end Compiler;
 

@@ -150,6 +150,21 @@ is
    --  @return The text of B.
    function Text (B : Terminal_Buffer) return Aclida.UTF_8.UTF_8_String;
 
+   --  The number of UTF-8 octets of Text (B). O(1): the length of the
+   --  stored text, the text itself is not copied.
+   --
+   --  @param B The buffer.
+   --  @return The octet length of Text (B).
+   function Byte_Length (B : Terminal_Buffer) return Natural;
+
+   --  The number of lines that Indent prefixes in B: 1 plus the number of
+   --  LF octets of B that are not its last octet. 1 for the empty buffer.
+   --  O (Byte_Length (B)).
+   --
+   --  @param B The buffer.
+   --  @return The number of indent prefixes Indent (B, By) inserts.
+   function Indent_Count (B : Terminal_Buffer) return Positive;
+
    --  @param B The buffer.
    --  @return The number of styled spans of B.
    function Span_Count (B : Terminal_Buffer) return Natural;
@@ -198,7 +213,10 @@ is
    --  @param L Left operand.
    --  @param R Right operand.
    --  @return The concatenation L then R.
-   function Concat (L, R : Terminal_Buffer) return Terminal_Buffer;
+   function Concat (L, R : Terminal_Buffer) return Terminal_Buffer
+   with
+     Pre  => Byte_Length (R) <= Natural'Last - Byte_Length (L),
+     Post => Byte_Length (Concat'Result) = Byte_Length (L) + Byte_Length (R);
 
    --  Operator form of Concat.
    function "&" (L, R : Terminal_Buffer) return Terminal_Buffer renames Concat;
@@ -210,7 +228,10 @@ is
    --
    --  @param B The buffer to extend.
    --  @return B with one trailing LF code point appended.
-   function Append_Newline (B : Terminal_Buffer) return Terminal_Buffer;
+   function Append_Newline (B : Terminal_Buffer) return Terminal_Buffer
+   with
+     Pre  => Byte_Length (B) < Natural'Last,
+     Post => Byte_Length (Append_Newline'Result) = Byte_Length (B) + 1;
 
    --  Indent every line of B by N space characters. The leading indent
    --  is prepended; an indent is also inserted after every internal LF.
@@ -221,7 +242,10 @@ is
    --  @param B  The buffer to indent.
    --  @param By Number of spaces to insert at each line start.
    --  @return The indented buffer.
-   function Indent (B : Terminal_Buffer; By : Natural) return Terminal_Buffer;
+   function Indent (B : Terminal_Buffer; By : Natural) return Terminal_Buffer
+   with
+     Pre  => By <= (Natural'Last - Byte_Length (B)) / Indent_Count (B),
+     Post => Byte_Length (Indent'Result) = Byte_Length (B) + By * Indent_Count (B);
 
    --  Build a Terminal_Buffer containing N copies of C with no styled
    --  spans. Useful for separator lines and padding.
@@ -233,7 +257,12 @@ is
    --  @param N  The number of repetitions (0 yields Empty_Buffer).
    --  @return A buffer with Text = C repeated N times.
    function Repeat_Plain (C : Aclida.UTF_8.UTF_8_String; N : Natural) return Terminal_Buffer
-   with Pre => C'Length > 0 and then Aclida.UTF_8.Sequence_Width_At (C, 0) = C'Length;
+   with
+     Pre  =>
+       C'Length > 0
+       and then Aclida.UTF_8.Sequence_Width_At (C, 0) = C'Length
+       and then N <= Natural'Last / C'Length,
+     Post => Byte_Length (Repeat_Plain'Result) = N * C'Length;
 
    --  ================================================================
    --  3. Width measurement (consumed by T7 help-layout)

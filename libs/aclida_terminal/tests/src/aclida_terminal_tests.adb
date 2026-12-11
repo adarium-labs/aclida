@@ -16,6 +16,7 @@ with Aclida_Terminal_Render_Tests;
 with Aclida_Terminal_Capture_Tests;
 with Aclida_Terminal_Sink_Tests;
 with Aclida_Terminal_High_Bounds_Tests;
+with Aclida_Terminal_Capacity_Tests;
 
 use type AUnit.Status;
 
@@ -31,6 +32,7 @@ procedure Aclida_Terminal_Tests is
       Result.Add_Test (Aclida_Terminal_Capture_Tests.Suite);
       Result.Add_Test (Aclida_Terminal_Sink_Tests.Suite);
       Result.Add_Test (Aclida_Terminal_High_Bounds_Tests.Suite);
+      Result.Add_Test (Aclida_Terminal_Capacity_Tests.Suite);
       return Result;
    end All_Tests;
 

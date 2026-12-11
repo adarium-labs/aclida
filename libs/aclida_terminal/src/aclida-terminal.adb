@@ -255,6 +255,23 @@ is
       return Storage.Value (B.Content);
    end Text;
 
+   function Byte_Length (B : Terminal_Buffer) return Natural is
+   begin
+      return Storage.Length (B.Content);
+   end Byte_Length;
+
+   function Indent_Count (B : Terminal_Buffer) return Positive is
+      Text_Value : constant Aclida.UTF_8.UTF_8_String := Storage.Value (B.Content);
+      Count      : Positive := 1;
+   begin
+      for Octet in Text_Value'Range loop
+         if Text_Value (Octet) = LF_Char and then Octet < Text_Value'Last then
+            Count := Count + 1;
+         end if;
+      end loop;
+      return Count;
+   end Indent_Count;
+
    function Span_Count (B : Terminal_Buffer) return Natural is
    begin
       return Natural (Style_Span_Vectors.Length (B.Spans));
