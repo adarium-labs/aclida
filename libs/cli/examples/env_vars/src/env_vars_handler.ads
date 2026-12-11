@@ -45,8 +45,8 @@ package Env_Vars_Handler is
    --  standalone env vars.
    PORT_Var : constant Aclida.CLI.Arguments.Argument_Access :=
      Port_Ints.Create_Environment_Variable
-       (Name        => To_String_Type ("PORT"),
-        Description => To_String_Type ("HTTP server port"),
+       (Name        => "PORT",
+        Description => "HTTP server port",
         Category    => Network_Cat_Storage'Access);
 
    LOG_LEVEL_Var : constant Aclida.CLI.Arguments.Argument_Access :=

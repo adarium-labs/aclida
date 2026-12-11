@@ -728,7 +728,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Env_Var : constant String := "MYAPP_ACLIDA_PORT";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Opt     : constant Args.Argument_Access :=
-        Int_Args.Create_Option (Long_Name => +"aclida-port", Description => +"Port to listen on");
+        Int_Args.Create_Option (Long_Name => "aclida-port", Description => "Port to listen on");
       Argv    : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
@@ -761,7 +761,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Raw_Bad   : constant String := "abc";
       App       : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Opt       : constant Args.Argument_Access :=
-        Int_Args.Create_Option (Long_Name => +"aclida-secret", Description => +"Sensitive numeric secret");
+        Int_Args.Create_Option (Long_Name => "aclida-secret", Description => "Sensitive numeric secret");
       Argv      : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code      : Root.Exit_Code;
       --  Single-point-of-truth effective name for the message contract check

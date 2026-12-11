@@ -669,7 +669,7 @@ package body Aclida_Value_State_Tests is
       --@covers llr_4_handler_captured_arg_access.6 llr_17_env.4
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_App;
-      Level : constant Args.Argument_Access := Int_Args.Create_Environment_Variable (Name => +ENV_LEVEL);
+      Level : constant Args.Argument_Access := Int_Args.Create_Environment_Variable (Name => ENV_LEVEL);
    begin
       Root.Add_Environment_Variable (App, Level);
       Set_Env (ENV_LEVEL, "abc");
@@ -690,8 +690,8 @@ package body Aclida_Value_State_Tests is
       App : constant Root.Root_Command_Access := New_App;
       Lvl : constant Args.Argument_Access :=
         Int_Args.Create_Option
-          (Long_Name   => +"level",
-           Description => +"level",
+          (Long_Name   => "level",
+           Description => "level",
            Arity_In    => Ari.One_Plus,
            Delimiters  => Args.To_Delimiter_Set (","));
    begin

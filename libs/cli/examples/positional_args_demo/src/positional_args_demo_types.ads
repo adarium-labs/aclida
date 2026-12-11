@@ -101,8 +101,8 @@ package Positional_Args_Demo_Types is
    --    Worker_Options.Get_Value (Workers_Arg)
    Workers_Arg : Args.Argument_Access :=
      Worker_Options.Create_Argument
-       (Name        => To_String_Type ("workers"),
-        Description => To_String_Type ("Number of worker threads"),
+       (Name        => "workers",
+        Description => "Number of worker threads",
         Arity_In    => Args.Optional_Single_Arity,
         Default     => 1);
 

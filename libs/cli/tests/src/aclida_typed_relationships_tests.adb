@@ -324,7 +324,7 @@ package body Aclida_Typed_Relationships_Tests is
    end Register_Tests;
 
    function Age_Option return Args.Argument_Access
-   is (Age_Options.Create_Option (Long_Name => +"age", Description => +"User age"));
+   is (Age_Options.Create_Option (Long_Name => "age", Description => "User age"));
 
    procedure Test_When_Less_Than_Requires (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13

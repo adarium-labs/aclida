@@ -153,6 +153,10 @@ is
    --  reporting and is intentionally left untouched.
    package Numeric is new Aclida.CLI.Types.Numeric_Conversions (T => T, Image_Of => T'Wide_Wide_Image);
 
+   --  Internal text of a value, as String_Type (the UTF-8 octets, see Numeric_Conversions).
+   function Numeric_Text (Value : T) return String_Type
+   is (To_String_Type (Numeric.Image (Value)));
+
    --  Text without its leading blank and, after a point, without its
    --  trailing zeros (nor a trailing point).
    function Trimmed_Image (Image : Wide_Wide_String) return String_Type is
@@ -174,7 +178,7 @@ is
    --  A decimal image for messages and help, in the same form as the float
    --  one: "0.5", "1" (no trailing zero after the point).  @relation(FUNC-DIAG-010)
    function Display_Image (Value : T) return String_Type
-   is (Trimmed_Image (To_Wide_Wide_String (Numeric.Image (Value))));
+   is (Trimmed_Image (To_Wide_Wide_String (Numeric_Text (Value))));
 
    --  The declared T'Delta in the same form.  It goes through
    --  Long_Long_Float, not T: a delta that is not a multiple of T'Small

@@ -9,7 +9,7 @@ package body Aclida.CLI.Types.Constrained.Integers.Internal is
 
    procedure Add_Value_From_String
      (Arg     : in out Integer_Argument;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
@@ -18,7 +18,7 @@ package body Aclida.CLI.Types.Constrained.Integers.Internal is
 
    procedure Add_Value_From_String
      (Arg     : in out Integer_Option;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
@@ -27,7 +27,7 @@ package body Aclida.CLI.Types.Constrained.Integers.Internal is
 
    procedure Add_Value_From_String
      (Arg     : in out Integer_Environment_Variable;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin

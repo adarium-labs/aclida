@@ -120,32 +120,32 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    procedure Test_Integer_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.61, llr_17_env.36
       pragma Unreferenced (T);
-      Arg_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => To_String_Type ("count"));
-      Opt_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("count"));
+      Arg_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => "count");
+      Opt_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "count");
       Env_Ref : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Environment_Variable (Name => To_String_Type ("COUNT"));
+        Port_Args.Create_Environment_Variable (Name => "COUNT");
       Arg     : constant Port_Args.Integer_Argument_Access := Port_Args.Integer_Argument_Access (Arg_Ref);
       Opt     : constant Port_Args.Integer_Option_Access := Port_Args.Integer_Option_Access (Opt_Ref);
       Env     : constant Port_Env_Access := Port_Env_Access (Env_Ref);
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Port_Int.Add_Value_From_String (Port_Args.Integer_Argument (Arg.all), To_String_Type ("12345"), 4, Outcome);
+      Port_Int.Add_Value_From_String (Port_Args.Integer_Argument (Arg.all), "12345", 4, Outcome);
       Assert_Rejected (Outcome, "integer argument");
       Assert (Port_Args.Value_Count (Arg_Ref) = 0, "integer argument: a rejected value is not stored");
-      Port_Int.Add_Value_From_String (Port_Args.Integer_Argument (Arg.all), To_String_Type ("8080"), 4, Outcome);
+      Port_Int.Add_Value_From_String (Port_Args.Integer_Argument (Arg.all), "8080", 4, Outcome);
       Assert_Accepted (Outcome, "integer argument");
 
-      Port_Int.Add_Value_From_String (Port_Args.Integer_Option (Opt.all), To_String_Type ("12345"), 4, Outcome);
+      Port_Int.Add_Value_From_String (Port_Args.Integer_Option (Opt.all), "12345", 4, Outcome);
       Assert_Rejected (Outcome, "integer option");
       Assert (Port_Args.Value_Count (Opt_Ref) = 0, "integer option: a rejected value is not stored");
-      Port_Int.Add_Value_From_String (Port_Args.Integer_Option (Opt.all), To_String_Type ("8080"), 4, Outcome);
+      Port_Int.Add_Value_From_String (Port_Args.Integer_Option (Opt.all), "8080", 4, Outcome);
       Assert_Accepted (Outcome, "integer option");
 
       Port_Int.Add_Value_From_String
-        (Port_Args.Integer_Environment_Variable (Env.all), To_String_Type ("12345"), 4, Outcome);
+        (Port_Args.Integer_Environment_Variable (Env.all), "12345", 4, Outcome);
       Assert_Rejected (Outcome, "integer environment variable");
       Port_Int.Add_Value_From_String
-        (Port_Args.Integer_Environment_Variable (Env.all), To_String_Type ("8080"), 4, Outcome);
+        (Port_Args.Integer_Environment_Variable (Env.all), "8080", 4, Outcome);
       Assert_Accepted (Outcome, "integer environment variable");
    end Test_Integer_Oversized_Rejected;
 
@@ -214,32 +214,32 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    procedure Test_Modular_Oversized_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.61, llr_17_env.36
       pragma Unreferenced (T);
-      Arg_Ref : constant Byte_Args.Argument_Access := Byte_Args.Create_Argument (Name => To_String_Type ("level"));
-      Opt_Ref : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("level"));
+      Arg_Ref : constant Byte_Args.Argument_Access := Byte_Args.Create_Argument (Name => "level");
+      Opt_Ref : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => "level");
       Env_Ref : constant Byte_Args.Argument_Access :=
-        Byte_Args.Create_Environment_Variable (Name => To_String_Type ("LEVEL"));
+        Byte_Args.Create_Environment_Variable (Name => "LEVEL");
       Arg     : constant Byte_Args.Modular_Argument_Access := Byte_Args.Modular_Argument_Access (Arg_Ref);
       Opt     : constant Byte_Args.Modular_Option_Access := Byte_Args.Modular_Option_Access (Opt_Ref);
       Env     : constant Byte_Env_Access := Byte_Env_Access (Env_Ref);
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Byte_Int.Add_Value_From_String (Byte_Args.Modular_Argument (Arg.all), To_String_Type ("77"), 1, Outcome);
+      Byte_Int.Add_Value_From_String (Byte_Args.Modular_Argument (Arg.all), "77", 1, Outcome);
       Assert_Rejected (Outcome, "modular argument");
       Assert (Byte_Args.Value_Count (Arg_Ref) = 0, "modular argument: a rejected value is not stored");
-      Byte_Int.Add_Value_From_String (Byte_Args.Modular_Argument (Arg.all), To_String_Type ("7"), 1, Outcome);
+      Byte_Int.Add_Value_From_String (Byte_Args.Modular_Argument (Arg.all), "7", 1, Outcome);
       Assert_Accepted (Outcome, "modular argument");
 
-      Byte_Int.Add_Value_From_String (Byte_Args.Modular_Option (Opt.all), To_String_Type ("77"), 1, Outcome);
+      Byte_Int.Add_Value_From_String (Byte_Args.Modular_Option (Opt.all), "77", 1, Outcome);
       Assert_Rejected (Outcome, "modular option");
       Assert (Byte_Args.Value_Count (Opt_Ref) = 0, "modular option: a rejected value is not stored");
-      Byte_Int.Add_Value_From_String (Byte_Args.Modular_Option (Opt.all), To_String_Type ("7"), 1, Outcome);
+      Byte_Int.Add_Value_From_String (Byte_Args.Modular_Option (Opt.all), "7", 1, Outcome);
       Assert_Accepted (Outcome, "modular option");
 
       Byte_Int.Add_Value_From_String
-        (Byte_Args.Modular_Environment_Variable (Env.all), To_String_Type ("77"), 1, Outcome);
+        (Byte_Args.Modular_Environment_Variable (Env.all), "77", 1, Outcome);
       Assert_Rejected (Outcome, "modular environment variable");
       Byte_Int.Add_Value_From_String
-        (Byte_Args.Modular_Environment_Variable (Env.all), To_String_Type ("7"), 1, Outcome);
+        (Byte_Args.Modular_Environment_Variable (Env.all), "7", 1, Outcome);
       Assert_Accepted (Outcome, "modular environment variable");
    end Test_Modular_Oversized_Rejected;
 
@@ -334,32 +334,32 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    procedure Test_Integer_Store_Length_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.61
       pragma Unreferenced (T);
-      Arg_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => To_String_Type ("count"));
-      Opt_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("count"));
+      Arg_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => "count");
+      Opt_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "count");
       Env_Ref : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Environment_Variable (Name => To_String_Type ("COUNT"));
+        Port_Args.Create_Environment_Variable (Name => "COUNT");
       Arg     : constant Port_Args.Integer_Argument_Access := Port_Args.Integer_Argument_Access (Arg_Ref);
       Opt     : constant Port_Args.Integer_Option_Access := Port_Args.Integer_Option_Access (Opt_Ref);
       Env     : constant Port_Env_Access := Port_Env_Access (Env_Ref);
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Port_Ingress.Store (Port_Args.Integer_Argument (Arg.all), To_String_Type ("12345"), "12345", 4, Outcome);
+      Port_Ingress.Store (Port_Args.Integer_Argument (Arg.all), "12345", "12345", 4, Outcome);
       Assert_Rejected (Outcome, "integer argument");
       Assert (Port_Args.Value_Count (Arg_Ref) = 0, "integer argument: a refused text is not stored");
-      Port_Ingress.Store (Port_Args.Integer_Argument (Arg.all), To_String_Type ("8080"), "8080", 4, Outcome);
+      Port_Ingress.Store (Port_Args.Integer_Argument (Arg.all), "8080", "8080", 4, Outcome);
       Assert_Accepted (Outcome, "integer argument");
 
-      Port_Ingress.Store (Port_Args.Integer_Option (Opt.all), To_String_Type ("12345"), "12345", 4, Outcome);
+      Port_Ingress.Store (Port_Args.Integer_Option (Opt.all), "12345", "12345", 4, Outcome);
       Assert_Rejected (Outcome, "integer option");
       Assert (Port_Args.Value_Count (Opt_Ref) = 0, "integer option: a refused text is not stored");
-      Port_Ingress.Store (Port_Args.Integer_Option (Opt.all), To_String_Type ("8080"), "8080", 4, Outcome);
+      Port_Ingress.Store (Port_Args.Integer_Option (Opt.all), "8080", "8080", 4, Outcome);
       Assert_Accepted (Outcome, "integer option");
 
       Port_Ingress.Store
-        (Port_Args.Integer_Environment_Variable (Env.all), To_String_Type ("12345"), "12345", 4, Outcome);
+        (Port_Args.Integer_Environment_Variable (Env.all), "12345", "12345", 4, Outcome);
       Assert_Rejected (Outcome, "integer environment variable");
       Port_Ingress.Store
-        (Port_Args.Integer_Environment_Variable (Env.all), To_String_Type ("8080"), "8080", 4, Outcome);
+        (Port_Args.Integer_Environment_Variable (Env.all), "8080", "8080", 4, Outcome);
       Assert_Accepted (Outcome, "integer environment variable");
    end Test_Integer_Store_Length_Boundary;
 

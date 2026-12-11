@@ -938,9 +938,9 @@ package body Aclida_Help_Pipeline_Tests is
           (Name => To_String_Type ("options_demo"), Description => To_String_Type ("Test annotated option fixture"));
       Port   : constant Args.Argument_Access :=
         Port_Options.Create_Option
-          (Long_Name   => To_String_Type ("port"),
+          (Long_Name   => "port",
            Short_Name  => 'p',
-           Description => To_String_Type ("TCP port to listen on"),
+           Description => "TCP port to listen on",
            Default     => 8080);
       Legacy : constant Args.Flag_Access :=
         Args.New_Flag
@@ -2115,7 +2115,7 @@ package body Aclida_Help_Pipeline_Tests is
          declare
             H : constant Aclida.CLI.Arguments.Argument_Access :=
               Port_Options.Create_Environment_Variable
-                (Name         => +"APP_PORT",
+                (Name         => "APP_PORT",
                  Arity_In     => Aclida.CLI.Arguments.Required_Single_Arity,
                  Default_Hint => "a free port");
             pragma Unreferenced (H);
@@ -2311,14 +2311,14 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Add_Option
         (App,
          Port_Options.Create_Option
-           (Long_Name           => +"ports",
-            Description         => +"Ports to listen on",
+           (Long_Name           => "ports",
+            Description         => "Ports to listen on",
             Arity_In            => Ari.At_Least (2),
             Delimiters          => ",;",
             Occurrences         => Aclida.CLI.Occurrences.Repeatable,
             Is_Deprecated       => True,
-            Deprecation_Message => +"use --listen",
-            Env_Name            => +"APP_PORTS",
+            Deprecation_Message => "use --listen",
+            Env_Name            => "APP_PORTS",
             Env_Is_Explicit     => True,
             Default_Hint        => "<auto>"));
       declare

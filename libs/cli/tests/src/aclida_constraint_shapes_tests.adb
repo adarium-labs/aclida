@@ -150,7 +150,7 @@ package body Aclida_Constraint_Shapes_Tests is
       App : constant Root.Root_Command_Access := New_Plain_App;
       Ssl : constant Args.Flag_Access := Switch ("ssl");
       Dbg : constant Args.Flag_Access := Switch ("debug");
-      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
    begin
       Root.Add_Flag (App, Ssl);
       Root.Add_Flag (App, Dbg);
@@ -311,7 +311,7 @@ package body Aclida_Constraint_Shapes_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Vip_F : constant Args.Flag_Access := Switch ("vip");
-      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Cond  : constant Conds.Condition_Interface_Ref :=
         Conds."and" (Age_Rules.Make_Less_Than_Condition (Age, 18), Conds.Present (Args.To_Argument_Access (Vip_F)));
    begin
@@ -347,7 +347,7 @@ package body Aclida_Constraint_Shapes_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
       Ssl : constant Args.Flag_Access := Switch ("ssl");
-      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
    begin
       Root.Add_Flag (App, Ssl);
       Root.Add_Option (App, Age);

@@ -99,7 +99,7 @@ package body Aclida_Env_Tests is
       --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Int_Envs.Create_Environment_Variable (Name => To_String_Type ("INT_VAR"));
+        Int_Envs.Create_Environment_Variable (Name => "INT_VAR");
    begin
       Assert (Handle /= null, "Integer Create_Environment_Variable must return a non-null handle");
    end Test_Integer_Env_Factory_Returns_Handle;
@@ -132,7 +132,7 @@ package body Aclida_Env_Tests is
       --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Mod_Envs.Create_Environment_Variable (Name => To_String_Type ("MOD_VAR"));
+        Mod_Envs.Create_Environment_Variable (Name => "MOD_VAR");
    begin
       Assert (Handle /= null, "Modular Create_Environment_Variable must return a non-null handle");
    end Test_Modular_Env_Factory_Returns_Handle;
@@ -190,7 +190,7 @@ package body Aclida_Env_Tests is
       --  Set_Env_Name/Env_Is_Explicit and distinct registration path of llr_17_env.2 are not asserted
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Int_Envs.Create_Environment_Variable (Name => To_String_Type ("CLASS_TEST_VAR"));
+        Int_Envs.Create_Environment_Variable (Name => "CLASS_TEST_VAR");
    begin
       Assert
         (Handle /= null and then Handle.all in Args.Environment_Variable'Class,
@@ -215,7 +215,7 @@ package body Aclida_Env_Tests is
       --@covers llr_17_env.2
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Int_Envs.Create_Environment_Variable (Name => To_String_Type ("EXPLICIT_VAR"));
+        Int_Envs.Create_Environment_Variable (Name => "EXPLICIT_VAR");
    begin
       Assert (Handle /= null, "Factory must return non-null handle");
       Assert
@@ -234,7 +234,7 @@ package body Aclida_Env_Tests is
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Int_Envs.Create_Environment_Variable
-          (Name => To_String_Type ("REQUIRED_VAR"), Arity_In => Args.Required_Single_Arity);
+          (Name => "REQUIRED_VAR", Arity_In => Args.Required_Single_Arity);
    begin
       Assert (Handle /= null, "Required_Single_Arity registration must succeed and return non-null");
       Assert
@@ -313,7 +313,7 @@ package body Aclida_Env_Tests is
          declare
             Dummy : constant Args.Argument_Access :=
               Int_Envs.Create_Environment_Variable
-                (Name     => To_String_Type ("BAD_MANDATORY_WITH_DEFAULT"),
+                (Name     => "BAD_MANDATORY_WITH_DEFAULT",
                  Arity_In => Args.Required_Single_Arity,
                  Default  => 42);
             pragma Unreferenced (Dummy);

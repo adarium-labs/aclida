@@ -178,7 +178,7 @@ package body Aclida_Scoped_Env_Tests is
       --@covers llr_17_env.30
       pragma Unreferenced (T);
       F     : constant Fixture := New_Fixture;
-      Level : constant Args.Argument_Access := Small_Ints.Create_Environment_Variable (Name => +ENV_LEVEL);
+      Level : constant Args.Argument_Access := Small_Ints.Create_Environment_Variable (Name => ENV_LEVEL);
    begin
       Root.Add_Environment_Variable (F.App, F.Config_Id, Level);
       Set_Env (ENV_LEVEL, "not-a-number");

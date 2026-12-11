@@ -77,10 +77,10 @@ package body Aclida_Radix_Literal_Tests is
    ---------------------------------------------------------------------------
 
    function New_Checksum return Args.Argument_Access
-   is (Checksum_Args.Create_Option (Long_Name => +"checksum", Description => +"checksum"));
+   is (Checksum_Args.Create_Option (Long_Name => "checksum", Description => "checksum"));
 
    function New_Port return Args.Argument_Access
-   is (Port_Args.Create_Option (Long_Name => +"port", Description => +"port"));
+   is (Port_Args.Create_Option (Long_Name => "port", Description => "port"));
 
    function Help_Has (Help : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (Help, Pattern) > 0);
@@ -243,7 +243,7 @@ package body Aclida_Radix_Literal_Tests is
       --@covers llr_9_val.18
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
-      Opt : constant Args.Argument_Access := Word_64_Args.Create_Option (Long_Name => +"mask", Description => +"mask");
+      Opt : constant Args.Argument_Access := Word_64_Args.Create_Option (Long_Name => "mask", Description => "mask");
    begin
       Root.Add_Option (App, Opt);
       Assert
@@ -260,7 +260,7 @@ package body Aclida_Radix_Literal_Tests is
       --  No translation spy: the spy echoes msgids ("[default: {0}]")
       App : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app");
       Opt : constant Args.Argument_Access :=
-        Checksum_Args.Create_Option (Long_Name => +"checksum", Description => +"checksum", Default => 16#FF#);
+        Checksum_Args.Create_Option (Long_Name => "checksum", Description => "checksum", Default => 16#FF#);
    begin
       Root.Add_Option (App, Opt);
       declare

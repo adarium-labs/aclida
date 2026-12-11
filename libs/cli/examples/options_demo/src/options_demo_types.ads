@@ -69,9 +69,9 @@ package Options_Demo_Types is
    --  Help will show: "Port number (0 .. 65_535)"
    Port_Option : Aclida.CLI.Arguments.Argument_Access :=
      Port_Options.Create_Option
-       (Long_Name   => To_String_Type ("port"),
+       (Long_Name   => "port",
         Short_Name  => 'p',
-        Description => To_String_Type ("Server port number"),
+        Description => "Server port number",
         Default     => 8080);
 
    --  Typed enum option with configurable values in help
@@ -128,8 +128,8 @@ package Options_Demo_Types is
    --  Help left column will show: --workers <WORKERS>
    Workers_Option : Args.Argument_Access :=
      Worker_Options.Create_Option
-       (Long_Name    => To_String_Type ("workers"),
-        Description  => To_String_Type ("Number of worker threads"),
+       (Long_Name    => "workers",
+        Description  => "Number of worker threads",
         Default_Hint => "number of CPUs");
 
 end Options_Demo_Types;

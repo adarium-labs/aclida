@@ -587,7 +587,7 @@ package body Aclida_Root_Command_Branch_Tests is
       App      : constant Root.Root_Command_Access := New_Plain_App;
       Ports    : constant Args.Argument_Access :=
         Port_Args.Create_Option
-          (Long_Name => +"ports", Description => +"ports", Arity_In => Aclida.CLI.Arity.One_Plus, Delimiters => ",");
+          (Long_Name => "ports", Description => "ports", Arity_In => Aclida.CLI.Arity.One_Plus, Delimiters => ",");
       Verbose  : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"verbose", Description => +"verbose output");
    begin
       Args.Set_Env_Name (Ports.all, +Env_Name);

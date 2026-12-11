@@ -193,14 +193,14 @@ package body Aclida_Condition_Explain_Tests is
    end Always_Failed;
 
    function Age_Option return Args.Argument_Access
-   is (Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("age")));
+   is (Age_Args.Create_Option (Long_Name => "age", Description => "age"));
 
    function Limit_Option return Args.Argument_Access
-   is (Age_Args.Create_Option (Long_Name => To_String_Type ("limit"), Description => To_String_Type ("limit")));
+   is (Age_Args.Create_Option (Long_Name => "limit", Description => "limit"));
 
    --  An option with a short name only: its primary name is empty
    function Short_Option return Args.Argument_Access
-   is (Age_Args.Create_Option (Short_Name => 'z', Description => To_String_Type ("short")));
+   is (Age_Args.Create_Option (Short_Name => 'z', Description => "short"));
 
    function Text (Cond : Cond_If.Condition_Interface_Ref) return String_Type
    is (Cond.To_String);

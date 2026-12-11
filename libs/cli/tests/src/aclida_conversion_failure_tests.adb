@@ -77,18 +77,18 @@ package body Aclida_Conversion_Failure_Tests is
    end Check_Family;
 
    function Integer_Argument return Args.Argument_Access
-   is (Integer_Args.Create_Argument (Name => +"n"));
+   is (Integer_Args.Create_Argument (Name => "n"));
    function Integer_Option return Args.Argument_Access
-   is (Integer_Args.Create_Option (Long_Name => +"n"));
+   is (Integer_Args.Create_Option (Long_Name => "n"));
    function Integer_Environment return Args.Argument_Access
-   is (Integer_Args.Create_Environment_Variable (Name => +"N"));
+   is (Integer_Args.Create_Environment_Variable (Name => "N"));
 
    function Modular_Argument return Args.Argument_Access
-   is (Modular_Args.Create_Argument (Name => +"n"));
+   is (Modular_Args.Create_Argument (Name => "n"));
    function Modular_Option return Args.Argument_Access
-   is (Modular_Args.Create_Option (Long_Name => +"n"));
+   is (Modular_Args.Create_Option (Long_Name => "n"));
    function Modular_Environment return Args.Argument_Access
-   is (Modular_Args.Create_Environment_Variable (Name => +"N"));
+   is (Modular_Args.Create_Environment_Variable (Name => "N"));
 
    function Float_Argument return Args.Argument_Access
    is (Float_Args.Create_Argument (Name => +"n"));

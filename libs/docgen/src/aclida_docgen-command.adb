@@ -101,8 +101,8 @@ is
 
       Current.Section :=
         Section_Int_Args.Create_Option
-          (Long_Name   => String_Types.To_String_Type (String'("section")),
-           Description => String_Types.To_String_Type (String'("man section")),
+          (Long_Name   => String'("section"),
+           Description => String'("man section"),
            Default     => Section_Domain (Aclida_Docgen.Defaults.Default_Section));
 
       Current.Separator :=

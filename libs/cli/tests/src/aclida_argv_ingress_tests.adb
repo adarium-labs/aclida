@@ -433,7 +433,7 @@ package body Aclida_Argv_Ingress_Tests is
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Handle   : constant Args.Argument_Access := Counts.Create_Option (Long_Name => To_String_Type ("count"));
+      Handle   : constant Args.Argument_Access := Counts.Create_Option (Long_Name => "count");
       Argv     : Native.Vector;
    begin
       Root.Add_Option (App, Handle);

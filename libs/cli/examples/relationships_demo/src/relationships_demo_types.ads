@@ -75,9 +75,9 @@ package Relationships_Demo_Types is
    --  If age < 18, --nightclub is forbidden
    Age_Option : Aclida.CLI.Arguments.Argument_Access :=
      Age_Options.Create_Option
-       (Long_Name   => To_String_Type ("age"),
+       (Long_Name   => "age",
         Short_Name  => 'a',
-        Description => To_String_Type ("User age (for age-restricted features)"),
+        Description => "User age (for age-restricted features)",
         Default     => 0);
 
 end Relationships_Demo_Types;

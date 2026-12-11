@@ -83,9 +83,9 @@ package Package_Manager_Handlers is
 
    Search_Limit_Option : constant Args.Argument_Access :=
      Limit_Options.Create_Option
-       (Long_Name   => To_String_Type ("limit"),
+       (Long_Name   => "limit",
         Short_Name  => 'l',
-        Description => To_String_Type ("Maximum results to show"),
+        Description => "Maximum results to show",
         Default     => 10);
 
    List_Installed_Flag : constant Args.Flag_Access :=

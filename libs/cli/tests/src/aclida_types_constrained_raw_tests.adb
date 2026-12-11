@@ -94,7 +94,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => To_String_Type ("byte"));
+        Bytes.Create_Argument (Name => "byte");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("007"), "007", Outcome);
@@ -109,7 +109,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => To_String_Type ("bytes"));
+        Bytes.Create_Argument (Name => "bytes");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("007"), "007", Outcome);
@@ -123,7 +123,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Opt : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Option (Long_Name => To_String_Type ("level"), Default => 9);
+        Bytes.Create_Option (Long_Name => "level", Default => 9);
    begin
       Assert (Bytes.Get_Value (Opt) = 9, "the default must bind 9");
       Assert (Bytes.Get_Raw_Value (Opt) = "9", "a default's raw value is the text of Get_Value");
@@ -185,13 +185,13 @@ package body Aclida_Types_Constrained_Raw_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Byte_Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => To_String_Type ("byte"));
+        Bytes.Create_Argument (Name => "byte");
       Shade_Arg    : constant Aclida.CLI.Arguments.Argument_Access :=
         Shades.Create_Argument (Name => To_String_Type ("shade"));
       Byte_Prov    : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => To_String_Type ("provided"));
+        Bytes.Create_Argument (Name => "provided");
       Byte_Default : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Option (Long_Name => To_String_Type ("level"), Default => 9);
+        Bytes.Create_Option (Long_Name => "level", Default => 9);
       Outcome      : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Byte_Arg.all, To_String_Type ("007"), "007", Outcome);
@@ -228,13 +228,13 @@ package body Aclida_Types_Constrained_Raw_Tests is
       pragma Unreferenced (T);
       Outcome : Aclida.CLI.Types.Validation_Result;
       Byte_P  : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => To_String_Type ("provided"));
+        Bytes.Create_Argument (Name => "provided");
       Byte_D  : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Option (Long_Name => To_String_Type ("level"), Default => 7);
+        Bytes.Create_Option (Long_Name => "level", Default => 7);
       Shade_P : constant Aclida.CLI.Arguments.Argument_Access :=
         Shades.Create_Argument (Name => To_String_Type ("shade"));
       Multi   : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => To_String_Type ("bytes"));
+        Bytes.Create_Argument (Name => "bytes");
    begin
       --  A canonical provider string has the same raw value as the default of the same value.
       Aclida.CLI.Arguments.Add_Value_From_String (Byte_P.all, To_String_Type ("7"), Outcome);
@@ -264,7 +264,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
       pragma Unreferenced (T);
       Outcome : Aclida.CLI.Types.Validation_Result;
       Byte    : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => To_String_Type ("byte"));
+        Bytes.Create_Argument (Name => "byte");
       Ratio   : constant Aclida.CLI.Arguments.Argument_Access :=
         Ratios.Create_Argument (Name => To_String_Type ("ratio"));
       Step    : constant Aclida.CLI.Arguments.Argument_Access :=

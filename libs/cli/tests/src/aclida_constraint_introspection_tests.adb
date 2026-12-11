@@ -480,7 +480,7 @@ package body Aclida_Constraint_Introspection_Tests is
    procedure Test_Integer_Helper (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.36
       pragma Unreferenced (T);
-      Age     : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age");
+      Age     : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age");
       Consent : constant Args.Argument_Access := Handle (Switch ("consent"));
       R       : constant Rules.Typed_Rule := Age_Args.When_Less_Than_Requires (Age, 18, [Consent]);
    begin
@@ -514,7 +514,7 @@ package body Aclida_Constraint_Introspection_Tests is
    procedure Test_Modular_Helper (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.36
       pragma Unreferenced (T);
-      Level : constant Args.Argument_Access := Byte_Args.Create_Option (Long_Name => +"level");
+      Level : constant Args.Argument_Access := Byte_Args.Create_Option (Long_Name => "level");
       Safe  : constant Args.Argument_Access := Handle (Switch ("safe"));
       R     : constant Rules.Typed_Rule := Byte_Args.When_Greater_Than_Forbids (Level, 200, [Safe]);
    begin
@@ -619,7 +619,7 @@ package body Aclida_Constraint_Introspection_Tests is
    procedure Test_Composed_Typed_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.14 llr_9_val.15 llr_10_constrained_strings.8 llr_9_val.36
       pragma Unreferenced (T);
-      Age    : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age");
+      Age    : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age");
       Name   : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => +"name");
       X      : constant Args.Argument_Access := Handle (Switch ("x"));
       Y      : constant Args.Argument_Access := Handle (Switch ("y"));

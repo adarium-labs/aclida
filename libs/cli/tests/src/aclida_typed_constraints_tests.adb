@@ -66,7 +66,7 @@ package body Aclida_Typed_Constraints_Tests is
    --  presence: no parsing is needed.
    function Age_Option return Age_Args.Argument_Access is
    begin
-      return Age_Args.Create_Argument (Name => To_String_Type ("age"), Default => 25);
+      return Age_Args.Create_Argument (Name => "age", Default => 25);
    end Age_Option;
 
    function Always_Present (Argument_Ref : Cond_If.Argument_Access) return Boolean is
@@ -165,7 +165,7 @@ package body Aclida_Typed_Constraints_Tests is
    procedure Test_Present_Without_Typed_Value_Is_Absent (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.34
       pragma Unreferenced (T);
-      Option : constant Age_Args.Argument_Access := Age_Args.Create_Argument (Name => To_String_Type ("age"));
+      Option : constant Age_Args.Argument_Access := Age_Args.Create_Argument (Name => "age");
    begin
       Assert
         (not Holds (Age_Args.Constraints (Option).Less_Than (30)),
@@ -275,7 +275,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Age_Option : constant Age_Args.Argument_Access :=
-        Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
+        Age_Args.Create_Option (Long_Name => "age", Description => "User age");
       Condition  : Cond_If.Condition_Interface_Ref;
    begin
       Condition := Age_Args.Constraints (Age_Option).Less_Than (18);
@@ -286,7 +286,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Age_Option : constant Age_Args.Argument_Access :=
-        Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
+        Age_Args.Create_Option (Long_Name => "age", Description => "User age");
       Condition  : Cond_If.Condition_Interface_Ref;
    begin
       Condition := Age_Args.Constraints (Age_Option).Less_Or_Equal (18);
@@ -297,7 +297,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Age_Option : constant Age_Args.Argument_Access :=
-        Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
+        Age_Args.Create_Option (Long_Name => "age", Description => "User age");
       Condition  : Cond_If.Condition_Interface_Ref;
    begin
       Condition := Age_Args.Constraints (Age_Option).Greater_Than (65);
@@ -308,7 +308,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Age_Option : constant Age_Args.Argument_Access :=
-        Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
+        Age_Args.Create_Option (Long_Name => "age", Description => "User age");
       Condition  : Cond_If.Condition_Interface_Ref;
    begin
       Condition := Age_Args.Constraints (Age_Option).Greater_Or_Equal (21);
@@ -319,7 +319,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Port_Option : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Description => To_String_Type ("Server port"));
+        Port_Args.Create_Option (Long_Name => "port", Description => "Server port");
       Condition   : Cond_If.Condition_Interface_Ref;
    begin
       Condition := Port_Args.Constraints (Port_Option).Equals (8080);
@@ -330,7 +330,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Port_Option : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Description => To_String_Type ("Server port"));
+        Port_Args.Create_Option (Long_Name => "port", Description => "Server port");
       Condition   : Cond_If.Condition_Interface_Ref;
    begin
       Condition := Port_Args.Constraints (Port_Option).Not_Equals (80);
@@ -341,7 +341,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Port_Option : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Description => To_String_Type ("Server port"));
+        Port_Args.Create_Option (Long_Name => "port", Description => "Server port");
       Condition   : Cond_If.Condition_Interface_Ref;
    begin
       Condition := Port_Args.Constraints (Port_Option).In_Range (1024, 49_151);
@@ -352,7 +352,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Age_Option : constant Age_Args.Argument_Access :=
-        Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
+        Age_Args.Create_Option (Long_Name => "age", Description => "User age");
       Cond_Lt    : constant Cond_If.Condition_Interface_Ref := Age_Args.Constraints (Age_Option).Less_Than (18);
       Cond_Ge    : constant Cond_If.Condition_Interface_Ref := Age_Args.Constraints (Age_Option).Greater_Or_Equal (65);
       Cond_Range : constant Cond_If.Condition_Interface_Ref := Age_Args.Constraints (Age_Option).In_Range (18, 65);
@@ -370,7 +370,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Age_Option  : constant Age_Args.Argument_Access :=
-        Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
+        Age_Args.Create_Option (Long_Name => "age", Description => "User age");
       Condition   : constant Cond_If.Condition_Interface_Ref := Age_Args.Constraints (Age_Option).Less_Than (18);
       Option_Name : constant String := To_Latin_1 (Condition.Get_Primary_Option_Name);
    begin
@@ -412,7 +412,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Age_Option  : constant Age_Args.Argument_Access :=
-        Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
+        Age_Args.Create_Option (Long_Name => "age", Description => "User age");
       Cond_Ge_Min : Cond_If.Condition_Interface_Ref;
       Cond_Lt_Min : Cond_If.Condition_Interface_Ref;
    begin
@@ -426,7 +426,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Age_Option  : constant Age_Args.Argument_Access :=
-        Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
+        Age_Args.Create_Option (Long_Name => "age", Description => "User age");
       Cond_Le_Max : Cond_If.Condition_Interface_Ref;
       Cond_Gt_Max : Cond_If.Condition_Interface_Ref;
    begin
@@ -440,7 +440,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Port_Option  : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Description => To_String_Type ("Server port"));
+        Port_Args.Create_Option (Long_Name => "port", Description => "Server port");
       Cond_Gt_Zero : Cond_If.Condition_Interface_Ref;
       Cond_Eq_Zero : Cond_If.Condition_Interface_Ref;
    begin

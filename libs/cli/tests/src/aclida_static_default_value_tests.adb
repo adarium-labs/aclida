@@ -265,7 +265,7 @@ package body Aclida_Static_Default_Value_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access :=
-        Int_Args.Create_Option (Long_Name => +"port", Description => +"Port", Default => 8080);
+        Int_Args.Create_Option (Long_Name => "port", Description => "Port", Default => 8080);
    begin
       Int_Option_Handle := Opt;
       Root.Add_Option (App, Opt);
@@ -289,7 +289,7 @@ package body Aclida_Static_Default_Value_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access :=
-        Int_Args.Create_Option (Long_Name => +"port", Description => +"Port", Default => 8080);
+        Int_Args.Create_Option (Long_Name => "port", Description => "Port", Default => 8080);
    begin
       Int_Option_Handle := Opt;
       Root.Add_Option (App, Opt);

@@ -27,16 +27,26 @@ is
 
    package Seam renames Aclida.CLI.Text_Seam;
 
-   --  Generic adapter bridging T'Wide_Wide_Image with String_Type.
+   --  Generic adapter bridging T'Wide_Wide_Image with Aclida.UTF_8.UTF_8_String.
    package Numeric is new Aclida.CLI.Types.Numeric_Conversions (T => T, Image_Of => T'Wide_Wide_Image);
+
+   --  Internal text of a value, as String_Type (the UTF-8 octets, see Numeric_Conversions).
+   function Image_Text (Value : T) return String_Type
+   is (To_String_Type (Numeric.Image (Value)));
+
+   --  The UTF-8 text of a message (user data included), byte for byte at any length: no bound, no
+   --  replacement. The caller establishes that the octets are well formed (contract, not a guard).
+   function Text_Of (Value : String_Type) return Aclida.UTF_8.UTF_8_String
+   is (String_Types.To_UTF_8 (Value))
+   with Pre => Aclida.UTF_8.Is_Well_Formed (String_Types.To_UTF_8 (Value));
 
    --  Modular values go through the Radix_Literals front end: decimal,
    --  0x/0o/0b, Ada based literals, exact range check (FUNC-VAL-016).
    package Radix is new Aclida.Conversion.Modular_Conversion (T);
 
    --  @relation(FUNC-VAL-016)
-   procedure Try_Value (S : String_Type; Result : out T; Ok : out Boolean) is
-      R : constant Radix.Modular_Results.Result := Radix.To_Modular (Aclida.CLI.Text_Seam.To_UTF_8_Text (S));
+   procedure Try_Value (S : Aclida.UTF_8.UTF_8_String; Result : out T; Ok : out Boolean) is
+      R : constant Radix.Modular_Results.Result := Radix.To_Modular (S);
    begin
       Result := (if Radix.Modular_Results.Is_Success (R) then Radix.Modular_Results.Get_Value (R) else T'First);
       Ok := Radix.Modular_Results.Is_Success (R);
@@ -51,35 +61,36 @@ is
    ---------------------------------------------------------------------------
 
    function Create_Argument
-     (Name                : String_Type;
-      Description         : String_Type := Empty_String;
+     (Name                : Aclida.UTF_8.UTF_8_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False) return Argument_Access
    is
       Result : constant Modular_Argument_Access := new Modular_Argument;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
-      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
       Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
       if Env_Is_Explicit then
-         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Env_Name));
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
@@ -87,17 +98,17 @@ is
    end Create_Argument;
 
    function Create_Argument
-     (Name                : String_Type;
-      Description         : String_Type := Empty_String;
+     (Name                : Aclida.UTF_8.UTF_8_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -105,18 +116,19 @@ is
    is
       Result : constant Modular_Argument_Access := new Modular_Argument;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
-      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
       Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
       if Env_Is_Explicit then
-         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Env_Name));
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
@@ -125,17 +137,17 @@ is
    end Create_Argument;
 
    function Create_Argument
-     (Name                : String_Type;
-      Description         : String_Type := Empty_String;
+     (Name                : Aclida.UTF_8.UTF_8_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -143,18 +155,19 @@ is
    is
       Result : constant Modular_Argument_Access := new Modular_Argument;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
-      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
       Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
       if Env_Is_Explicit then
-         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Env_Name));
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
@@ -163,15 +176,15 @@ is
    end Create_Argument;
 
    function Create_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -179,7 +192,7 @@ is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -187,16 +200,17 @@ is
    is
       Result : constant Modular_Option_Access := new Modular_Option;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
+      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Long_Name));
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
       Aclida.CLI.Arguments.Set_Delimiters
         (Result.all, Aclida.CLI.Arguments.Delimiter_String (Delimiters));  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Word_Capture (Result.all, Word_Capture);  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
-      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Inheritable (Argument_Access (Result), Inheritable);
@@ -205,7 +219,7 @@ is
       Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
       Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
       if Env_Is_Explicit then
-         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Env_Name));
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
@@ -215,15 +229,15 @@ is
    end Create_Option;
 
    function Create_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -231,7 +245,7 @@ is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -239,16 +253,17 @@ is
    is
       Result : constant Modular_Option_Access := new Modular_Option;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
+      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Long_Name));
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
       Aclida.CLI.Arguments.Set_Delimiters
         (Result.all, Aclida.CLI.Arguments.Delimiter_String (Delimiters));  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Word_Capture (Result.all, Word_Capture);  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
-      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Inheritable (Argument_Access (Result), Inheritable);
@@ -257,7 +272,7 @@ is
       Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
       Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
       if Env_Is_Explicit then
-         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Env_Name));
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
@@ -266,15 +281,15 @@ is
    end Create_Option;
 
    function Create_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -282,7 +297,7 @@ is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -290,16 +305,17 @@ is
    is
       Result : constant Modular_Option_Access := new Modular_Option;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
+      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Long_Name));
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
       Aclida.CLI.Arguments.Set_Delimiters
         (Result.all, Aclida.CLI.Arguments.Delimiter_String (Delimiters));  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Word_Capture (Result.all, Word_Capture);  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
-      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Inheritable (Argument_Access (Result), Inheritable);
@@ -308,7 +324,7 @@ is
       Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
       Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
       if Env_Is_Explicit then
-         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Env_Name));
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
@@ -572,9 +588,9 @@ is
    --  Range Information
    ---------------------------------------------------------------------------
 
-   function Range_Description return String_Type is
+   function Range_Description return Aclida.UTF_8.UTF_8_String is
    begin
-      return Numeric.Image (T'First) & To_String_Type (" .. ") & Numeric.Image (T'Last);
+      return Text_Of (Image_Text (T'First) & To_String_Type (" .. ") & Image_Text (T'Last));
    end Range_Description;
 
    --  I18N-LOCALIZATION (§4.6.V, ctxt "error", D4): routed BEFORE the raise
@@ -582,24 +598,27 @@ is
    --  identity composes exactly today's bytes (FUNC-I18N-003).
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
-   function Invalid_Modular_Message (Value : String_Type) return String_Type is
+   function Invalid_Modular_Message (Value : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
+      Value_Text : constant String_Type := To_String_Type (Value);
+      Range_Text : constant String_Type := To_String_Type (Range_Description);
    begin
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "value '{0}' is not an integer in the range {1}",
-           Ctxt    => "error",
-           Params  => [Value, Range_Description],
-           Default =>
-             To_String_Type ("value '")
-             & Value
-             & To_String_Type ("' is not an integer in the range ")
-             & Range_Description);
+        Text_Of
+          (I18n_Calls.Tr_Template
+             (Msgid   => "value '{0}' is not an integer in the range {1}",
+              Ctxt    => "error",
+              Params  => [Value_Text, Range_Text],
+              Default =>
+                To_String_Type ("value '")
+                & Value_Text
+                & To_String_Type ("' is not an integer in the range ")
+                & Range_Text));
    end Invalid_Modular_Message;
 
    --  A custom validator failure is reported with the validator's own text
    --  alone (no framework header around it, KI-029): the text belongs to
    --  the application, which translates it itself.
-   function Validation_Failed_Message (Inner : String_Type) return String_Type
+   function Validation_Failed_Message (Inner : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    is (Inner);
 
    --  The validator store (ADR-0042 layer 8).  Off: the formal vector of access
@@ -662,7 +681,9 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Seam.Error_Text (Validation_Results.Get_Error (Result))));
+                      (To_String_Type
+                         (Validation_Failed_Message
+                            (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result))))));
                   return;
                end if;
             end if;
@@ -682,7 +703,9 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Seam.Error_Text (Validation_Results.Get_Error (Result))));
+                      (To_String_Type
+                         (Validation_Failed_Message
+                            (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result))))));
                   return;
                end if;
             end loop;
@@ -704,18 +727,23 @@ is
    procedure Add_Value_From_String
      (Arg : in out Modular_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+      else
+         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Aclida.CLI.Ingress.Argv_Limit, Outcome);
+      end if;
    end Add_Value_From_String;
 
    --  Stores a typed value: the text and raw copy of the argument, then the typed value and its raw octets.
    procedure Store_Typed
      (Arg     : in out Modular_Argument;
       Parsed  : T;
-      Text    : String_Type;
+      Text    : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress
+        (Aclida.CLI.Arguments.Argument (Arg), To_String_Type (Text), Raw, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed);
       Raw_Strings.Append (Arg.Raws, Raw);
    end Store_Typed;
@@ -723,11 +751,12 @@ is
    procedure Store_Typed
      (Arg     : in out Modular_Option;
       Parsed  : T;
-      Text    : String_Type;
+      Text    : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress
+        (Aclida.CLI.Arguments.Argument (Arg), To_String_Type (Text), Raw, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed);
       Raw_Strings.Append (Arg.Raws, Raw);
    end Store_Typed;
@@ -735,11 +764,11 @@ is
    procedure Store_Typed
      (Arg     : in out Modular_Environment_Variable;
       Parsed  : T;
-      Text    : String_Type;
+      Text    : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Aclida.CLI.Arguments.Store_Environment_Ingress (Arg, Text, Raw, Outcome);
+      Aclida.CLI.Arguments.Store_Environment_Ingress (Arg, To_String_Type (Text), Raw, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed);
       Raw_Strings.Append (Arg.Raws, Raw);
    end Store_Typed;
@@ -748,26 +777,26 @@ is
    --  an empty Raw is a value that is not from the ingress: its text and raw copy are the text Get_Value renders.
    procedure Add_Raw
      (Arg     : in out Modular_Argument;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    with
      Pre =>
        Raw'Length = 0
-       or else (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+       or else (if Value'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
                 then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
       Parsed_Value : T;
       Parsed_Ok    : Boolean;
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
+      if not Aclida.CLI.Ingress.Length_OK (Value'Length, Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
          return;
       end if;
       Try_Value (Value, Parsed_Value, Parsed_Ok);
       if not Parsed_Ok then
-         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Invalid_Modular_Message (Value)));
          return;
       end if;
       Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
@@ -775,13 +804,13 @@ is
 
    procedure Add_Value_From_String
      (Arg     : in out Modular_Argument;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       --  No ingress: the value received its own text, so the raw value is that text. Add_Raw refuses an
       --  oversized text itself (Length_OK, Limit <= MAX_INPUT_LENGTH / 3): no length guard here.
-      Add_Raw (Arg, Value, To_UTF_8 (Value), Limit, Outcome);
+      Add_Raw (Arg, Value, Value, Limit, Outcome);
    end Add_Value_From_String;
 
    overriding
@@ -811,7 +840,7 @@ is
    function Get_Default_Value_As_String (Arg : access Modular_Argument) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         return Numeric.Image (Value_Vectors.First_Element (Arg.Default_Values));
+         return Image_Text (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return Empty_String;
       end if;
@@ -826,7 +855,7 @@ is
    overriding
    function Get_Default_Value (Arg : access Modular_Argument; Index : Positive) return String_Type is
    begin
-      return Numeric.Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+      return Image_Text (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
@@ -843,31 +872,35 @@ is
    procedure Add_Value_From_String
      (Arg : in out Modular_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+      else
+         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Aclida.CLI.Ingress.Argv_Limit, Outcome);
+      end if;
    end Add_Value_From_String;
 
    procedure Add_Raw
      (Arg     : in out Modular_Option;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    with
      Pre =>
        Raw'Length = 0
-       or else (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+       or else (if Value'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
                 then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
       Parsed_Value : T;
       Parsed_Ok    : Boolean;
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
+      if not Aclida.CLI.Ingress.Length_OK (Value'Length, Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
          return;
       end if;
       Try_Value (Value, Parsed_Value, Parsed_Ok);
       if not Parsed_Ok then
-         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Invalid_Modular_Message (Value)));
          return;
       end if;
       Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
@@ -875,13 +908,13 @@ is
 
    procedure Add_Value_From_String
      (Arg     : in out Modular_Option;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       --  No ingress: the value received its own text, so the raw value is that text. Add_Raw refuses an
       --  oversized text itself (Length_OK, Limit <= MAX_INPUT_LENGTH / 3): no length guard here.
-      Add_Raw (Arg, Value, To_UTF_8 (Value), Limit, Outcome);
+      Add_Raw (Arg, Value, Value, Limit, Outcome);
    end Add_Value_From_String;
 
    overriding
@@ -910,7 +943,7 @@ is
    function Get_Default_Value_As_String (Arg : access Modular_Option) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         return Numeric.Image (Value_Vectors.First_Element (Arg.Default_Values));
+         return Image_Text (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return Empty_String;
       end if;
@@ -925,20 +958,17 @@ is
    overriding
    function Get_Default_Value (Arg : access Modular_Option; Index : Positive) return String_Type is
    begin
-      return Numeric.Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+      return Image_Text (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
    --  Constraint Builder Implementation
    ---------------------------------------------------------------------------
 
-   function Image (Value : T) return String_Type
-   is (Numeric.Image (Value));
-
    package Modular_Typed_Constraints is new
      Aclida.CLI.Validation.Typed_Constraints
        (T               => T,
-        Image           => Image,
+        Image           => Image_Text,
         Has_Typed_Value => Has_Typed_Value,
         Get_Typed_Value => Get_Typed_Value);
 
@@ -1095,10 +1125,10 @@ is
    ---------------------------------------------------------------------------
 
    function Create_Environment_Variable
-     (Name            : String_Type;
-      Description     : String_Type := Empty_String;
+     (Name            : Aclida.UTF_8.UTF_8_String;
+      Description     : Aclida.UTF_8.UTF_8_String := "";
       Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
-      Group_ID        : String_Type := Empty_String;
+      Group_ID        : Aclida.UTF_8.UTF_8_String := "";
       Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
@@ -1107,11 +1137,12 @@ is
    is
       Result : constant Argument_Access := new Modular_Environment_Variable;
    begin
-      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
@@ -1122,10 +1153,10 @@ is
    end Create_Environment_Variable;
 
    function Create_Environment_Variable
-     (Name            : String_Type;
-      Description     : String_Type := Empty_String;
+     (Name            : Aclida.UTF_8.UTF_8_String;
+      Description     : Aclida.UTF_8.UTF_8_String := "";
       Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
-      Group_ID        : String_Type := Empty_String;
+      Group_ID        : Aclida.UTF_8.UTF_8_String := "";
       Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
@@ -1134,11 +1165,12 @@ is
    is
       Result : constant Argument_Access := new Modular_Environment_Variable;
    begin
-      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
@@ -1148,10 +1180,10 @@ is
    end Create_Environment_Variable;
 
    function Create_Environment_Variable
-     (Name            : String_Type;
-      Description     : String_Type := Empty_String;
+     (Name            : Aclida.UTF_8.UTF_8_String;
+      Description     : Aclida.UTF_8.UTF_8_String := "";
       Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
-      Group_ID        : String_Type := Empty_String;
+      Group_ID        : Aclida.UTF_8.UTF_8_String := "";
       Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
@@ -1160,11 +1192,12 @@ is
    is
       Result : constant Argument_Access := new Modular_Environment_Variable;
    begin
-      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
@@ -1184,31 +1217,35 @@ is
      (Arg : in out Modular_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
    begin
-      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+      else
+         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Aclida.CLI.Ingress.Argv_Limit, Outcome);
+      end if;
    end Add_Value_From_String;
 
    procedure Add_Raw
      (Arg     : in out Modular_Environment_Variable;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    with
      Pre =>
        Raw'Length = 0
-       or else (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+       or else (if Value'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
                 then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
       Parsed_Value : T;
       Parsed_Ok    : Boolean;
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
+      if not Aclida.CLI.Ingress.Length_OK (Value'Length, Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
          return;
       end if;
       Try_Value (Value, Parsed_Value, Parsed_Ok);
       if not Parsed_Ok then
-         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Invalid_Modular_Message (Value)));
          return;
       end if;
       Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
@@ -1216,13 +1253,13 @@ is
 
    procedure Add_Value_From_String
      (Arg     : in out Modular_Environment_Variable;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       --  No ingress: the value received its own text, so the raw value is that text. Add_Raw refuses an
       --  oversized text itself (Length_OK, Limit <= MAX_INPUT_LENGTH / 3): no length guard here.
-      Add_Raw (Arg, Value, To_UTF_8 (Value), Limit, Outcome);
+      Add_Raw (Arg, Value, Value, Limit, Outcome);
    end Add_Value_From_String;
 
    overriding
@@ -1254,7 +1291,7 @@ is
    function Get_Default_Value_As_String (Arg : access Modular_Environment_Variable) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         return Numeric.Image (Value_Vectors.First_Element (Arg.Default_Values));
+         return Image_Text (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return Empty_String;
       end if;
@@ -1269,7 +1306,7 @@ is
    overriding
    function Get_Default_Value (Arg : access Modular_Environment_Variable; Index : Positive) return String_Type is
    begin
-      return Numeric.Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+      return Image_Text (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
@@ -1280,15 +1317,15 @@ is
 
    --  @relation(FUNC-PARSE-029)
    function Create_Optional_Value_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Implicit_Value      : T;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -1296,7 +1333,7 @@ is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -1326,22 +1363,22 @@ is
            Default_Hint        => Default_Hint);
       Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
    begin
-      Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Numeric.Image (Implicit_Value));
+      Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Image_Text (Implicit_Value));
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
    end Create_Optional_Value_Option;
 
    --  @relation(FUNC-PARSE-029)
    function Create_Optional_Value_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Implicit_Value      : T;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -1349,7 +1386,7 @@ is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -1379,22 +1416,22 @@ is
            Default             => Default);
       Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
    begin
-      Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Numeric.Image (Implicit_Value));
+      Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Image_Text (Implicit_Value));
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
    end Create_Optional_Value_Option;
 
    --  @relation(FUNC-PARSE-029)
    function Create_Optional_Value_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Implicit_Values     : Value_Vector;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -1402,7 +1439,7 @@ is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -1433,7 +1470,7 @@ is
       Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
    begin
       for V of Implicit_Values loop
-         Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Numeric.Image (V));
+         Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Image_Text (V));
       end loop;
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
@@ -1441,15 +1478,15 @@ is
 
    --  @relation(FUNC-PARSE-029)
    function Create_Optional_Value_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Implicit_Values     : Value_Vector;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -1457,7 +1494,7 @@ is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -1488,7 +1525,7 @@ is
       Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
    begin
       for V of Implicit_Values loop
-         Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Numeric.Image (V));
+         Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Image_Text (V));
       end loop;
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
@@ -1500,18 +1537,18 @@ is
 
    --  T'Modulus in decimal: the digits of T'Last plus one (T'Modulus itself
    --  may exceed every integer type, e.g. mod 2**128).
-   function Modulus_Image return String_Type is
-      Text : Wide_Wide_String := To_Wide_Wide_String (Numeric.Image (T'Last));
+   function Modulus_Image return Aclida.UTF_8.UTF_8_String is
+      Text : Wide_Wide_String := To_Wide_Wide_String (Image_Text (T'Last));
    begin
       for I in reverse Text'Range loop
          if Text (I) = '9' then
             Text (I) := '0';
          elsif Text (I) in '0' .. '8' then
             Text (I) := Wide_Wide_Character'Succ (Text (I));
-            return From_Wide_Wide_String (Text);
+            return Text_Of (From_Wide_Wide_String (Text));
          end if;
       end loop;
-      return From_Wide_Wide_String ("1" & Text);
+      return Text_Of (From_Wide_Wide_String ("1" & Text));
    end Modulus_Image;
 
    --  The facts shared by the three entity types: the bounds in the help's
@@ -1519,9 +1556,9 @@ is
    function Modular_Type_Info
      (Validators : Validator_List; Type_Validator : Type_Validator_Access) return Aclida.CLI.Arguments.Type_Info
    is ((Kind               => Aclida.CLI.Arguments.Kind_Modular,
-        Minimum            => Numeric.Image (T'First),
-        Maximum            => Numeric.Image (T'Last),
-        Modulus            => Modulus_Image,
+        Minimum            => Image_Text (T'First),
+        Maximum            => Image_Text (T'Last),
+        Modulus            => To_String_Type (Modulus_Image),
         Accepts_Radix      => True,
         Validator_Count    => Count_Of_Validators (Validators),
         Has_Type_Validator => Type_Validator /= null,
@@ -1601,7 +1638,11 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Add_Raw (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+      else
+         Add_Raw (Arg, Seam.To_UTF_8_Text (Value), Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+      end if;
    end Add_Value_From_Ingress;
 
    overriding
@@ -1609,7 +1650,11 @@ is
      (Arg : in out Modular_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
    begin
-      Add_Raw (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+      else
+         Add_Raw (Arg, Seam.To_UTF_8_Text (Value), Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+      end if;
    end Add_Value_From_Ingress;
 
    overriding
@@ -1619,7 +1664,11 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Add_Raw (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+      else
+         Add_Raw (Arg, Seam.To_UTF_8_Text (Value), Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+      end if;
    end Add_Value_From_Ingress;
 
 end Aclida.CLI.Types.Constrained.Modular;

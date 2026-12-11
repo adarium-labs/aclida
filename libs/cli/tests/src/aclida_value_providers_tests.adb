@@ -455,7 +455,7 @@ package body Aclida_Value_Providers_Tests is
       --  llr_21_command_ir_json_dump.22)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
-        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Default => Port_Range (8080));
+        Int_Args.Create_Option (Long_Name => "port", Description => "A port", Default => Port_Range (8080));
    begin
       Assert (Args.Default_Count (Opt) = 1, "Integer option with a default must report Default_Count = 1");
       Assert
@@ -672,7 +672,7 @@ package body Aclida_Value_Providers_Tests is
       --@covers llr_20_shell.15
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
-      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P   : aliased Stub_Provider :=
         (VP.Value_Provider with Id => 1, Match_Name => +"port", Canned_Value => +"not-a-number", others => <>);
    begin
@@ -698,7 +698,7 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String, Handler => Port_Handler'Access);
-      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P   : aliased Stub_Provider :=
         (VP.Value_Provider with Id => 1, Match_Name => +"port", Canned_Value => +"12345", others => <>);
    begin
@@ -728,7 +728,7 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String, Handler => Port_Handler'Access);
-      Opt  : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      Opt  : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P    : aliased Stub_Provider :=
         (VP.Value_Provider with Id => 1, Match_Name => +"port", Canned_Value => +"8080", others => <>);
       Code : Root.Exit_Code;
@@ -755,7 +755,7 @@ package body Aclida_Value_Providers_Tests is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
-      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P   : aliased Stub_Provider :=
         (VP.Value_Provider
          with Id => 1, Match_Name => +"port", Canned_Value => +"s3cr3t-not-a-number", Sensitive => True, others => <>);
@@ -788,7 +788,7 @@ package body Aclida_Value_Providers_Tests is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
-      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P   : aliased Stub_Provider :=
         (VP.Value_Provider
          with Id => 1, Match_Name => +"port", Canned_Value => +"12345", Sensitive => True, others => <>);
@@ -821,7 +821,7 @@ package body Aclida_Value_Providers_Tests is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
-      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P   : aliased Stub_Provider :=
         (VP.Value_Provider
          with
@@ -858,7 +858,7 @@ package body Aclida_Value_Providers_Tests is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
-      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P   : aliased Stub_Provider :=
         (VP.Value_Provider
          with Id => 1, Match_Name => +"port", Canned_Value => +"12345", Sensitive => True, others => <>);
@@ -902,7 +902,7 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt : constant Args.Argument_Access :=
-        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Sensitive => True);
+        Int_Args.Create_Option (Long_Name => "port", Description => "A port", Sensitive => True);
       P   : aliased Stub_Provider :=
         (VP.Value_Provider
          with Id => 1, Match_Name => +"port", Canned_Value => +"12345", Sensitive => False, others => <>);
@@ -1965,7 +1965,7 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt : constant Args.Argument_Access :=
-        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Sensitive => True);
+        Int_Args.Create_Option (Long_Name => "port", Description => "A port", Sensitive => True);
       P   : aliased Stub_Provider :=
         (VP.Value_Provider
          with Id => 1, Match_Name => +"port", Canned_Value => +"12345", Sensitive => False, others => <>);
@@ -1996,7 +1996,7 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt : constant Args.Argument_Access :=
-        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Sensitive => True);
+        Int_Args.Create_Option (Long_Name => "port", Description => "A port", Sensitive => True);
    begin
       Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
       Root.Add_Option (R, Opt);
@@ -2022,7 +2022,7 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt : constant Args.Argument_Access :=
-        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Sensitive => True);
+        Int_Args.Create_Option (Long_Name => "port", Description => "A port", Sensitive => True);
    begin
       Root.Add_Option (R, Opt);
       declare
@@ -2048,7 +2048,7 @@ package body Aclida_Value_Providers_Tests is
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt : constant Args.Argument_Access :=
         Int_Args.Create_Option
-          (Long_Name => +"pair", Description => +"A pair", Arity_In => Aclida.CLI.Arity.Exactly (2), Sensitive => True);
+          (Long_Name => "pair", Description => "A pair", Arity_In => Aclida.CLI.Arity.Exactly (2), Sensitive => True);
    begin
       Root.Add_Option (R, Opt);
       declare
@@ -2071,7 +2071,7 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt : constant Args.Argument_Access :=
-        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Sensitive => True);
+        Int_Args.Create_Option (Long_Name => "port", Description => "A port", Sensitive => True);
       P   : aliased Stub_Provider :=
         (VP.Value_Provider
          with Id => 1, Match_Name => +"port", Canned_Value => +"12345", Sensitive => True, others => <>);
@@ -2098,9 +2098,9 @@ package body Aclida_Value_Providers_Tests is
       --@covers none: the non-sensitive verbatim branch is a regression guard, not a sensitive clause
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
-      Port  : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      Port  : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       Count : constant Args.Argument_Access :=
-        Int_Args.Create_Option (Long_Name => +"count", Description => +"A count");
+        Int_Args.Create_Option (Long_Name => "count", Description => "A count");
    begin
       Int_Args.Add_Validator (Port, Reject_Port_12345'Access);
       Root.Add_Option (R, Port);

@@ -69,7 +69,7 @@ package body Aclida_Parse_Diagnostics_Tests is
    package Mode_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Mode);
 
    function New_Workers return Args.Argument_Access
-   is (Workers_Args.Create_Option (Long_Name => +"workers", Description => +"workers"));
+   is (Workers_Args.Create_Option (Long_Name => "workers", Description => "workers"));
 
    function Switch (Long : String) return Args.Flag_Access
    is (Args.New_Flag (Long_Name => +Long, Description => +"flag"));

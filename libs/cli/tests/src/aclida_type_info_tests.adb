@@ -122,9 +122,9 @@ package body Aclida_Type_Info_Tests is
       --@covers none: Get_Type_Info integer bounds, radix and validator counts read in memory; no Command IR is
       --  serialized (llr_21_command_ir_json_dump.22 states the JSON members)
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Port_Args.Create_Option (Long_Name => +"port");
-      Pos : constant Args.Argument_Access := Port_Args.Create_Argument (Name => +"port");
-      Env : constant Args.Argument_Access := Port_Args.Create_Environment_Variable (Name => +"PORT");
+      Opt : constant Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port");
+      Pos : constant Args.Argument_Access := Port_Args.Create_Argument (Name => "port");
+      Env : constant Args.Argument_Access := Port_Args.Create_Environment_Variable (Name => "PORT");
    begin
       Port_Args.Add_Validator (Opt, Port_Ok'Access);
       Port_Args.Add_Validator (Opt, Port_Ok'Access);
@@ -147,9 +147,9 @@ package body Aclida_Type_Info_Tests is
       --@covers none: Get_Type_Info modular bounds and modulus read in memory; no Command IR is serialized
       --  (llr_21_command_ir_json_dump.22 states the JSON members)
       pragma Unreferenced (T);
-      B : constant Args.Argument_Access := Byte_Args.Create_Option (Long_Name => +"byte");
-      W : constant Args.Argument_Access := Word_Args.Create_Environment_Variable (Name => +"WORD");
-      P : constant Args.Argument_Access := Byte_Args.Create_Argument (Name => +"b");
+      B : constant Args.Argument_Access := Byte_Args.Create_Option (Long_Name => "byte");
+      W : constant Args.Argument_Access := Word_Args.Create_Environment_Variable (Name => "WORD");
+      P : constant Args.Argument_Access := Byte_Args.Create_Argument (Name => "b");
    begin
       Assert (Info (B).Kind = Args.Kind_Modular, "modular kind");
       Assert (Img (Info (B).Minimum) = "0" and then Img (Info (B).Maximum) = "255", "bounds 0 .. 255");

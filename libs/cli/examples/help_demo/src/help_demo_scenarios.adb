@@ -102,9 +102,9 @@ package body Help_Demo_Scenarios is
       declare
          Port_Option : constant Args.Argument_Access :=
            Port_Options.Create_Option
-             (Long_Name   => To_String_Type ("port"),
+             (Long_Name   => "port",
               Short_Name  => 'p',
-              Description => To_String_Type ("TCP port to listen on"),
+              Description => "TCP port to listen on",
               Default     => 8080);
       begin
          Args.Set_Category (Port_Option.all, Connection_Cat_Storage'Access);

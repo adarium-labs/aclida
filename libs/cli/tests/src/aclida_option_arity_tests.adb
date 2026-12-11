@@ -379,7 +379,7 @@ package body Aclida_Option_Arity_Tests is
       --@covers llr_8_parse.29
       pragma Unreferenced (T);
       Str_Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name");
-      Int_Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"count");
+      Int_Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "count");
    begin
       Assert
         (Ari.Minimum_Required (Args.Get_Arity (Str_Opt)) = 1
@@ -421,7 +421,7 @@ package body Aclida_Option_Arity_Tests is
    function Make_Converted_Optional_String return Args.Argument_Access
    is (String_Args.Create_Option (Long_Name => +"x", Arity_In => Ari.Option_Arity (Ari.Arity'(Ari.Optional))));
    function Make_In_Range_Zero_Integer return Args.Argument_Access
-   is (Int_Args.Create_Option (Long_Name => +"n", Arity_In => Ari.In_Range (0, 3), Default => 1));
+   is (Int_Args.Create_Option (Long_Name => "n", Arity_In => Ari.In_Range (0, 3), Default => 1));
 
    function In_Range_Zero_String_Raises is new Raises_Assertion (Make_In_Range_Zero_String);
    function Converted_Optional_String_Raises is new Raises_Assertion (Make_Converted_Optional_String);
@@ -434,9 +434,9 @@ package body Aclida_Option_Arity_Tests is
    is (String_Args.Create_Option
          (Long_Name => +"x", Required => True, Defaults => String_Args.Value_Vectors.Empty_Vector));
    function Make_Required_Default_Integer return Args.Argument_Access
-   is (Int_Args.Create_Option (Long_Name => +"n", Required => True, Default => 3));
+   is (Int_Args.Create_Option (Long_Name => "n", Required => True, Default => 3));
    function Make_Required_Defaults_Integer return Args.Argument_Access
-   is (Int_Args.Create_Option (Long_Name => +"n", Required => True, Defaults => Int_Args.Value_Vectors.Empty_Vector));
+   is (Int_Args.Create_Option (Long_Name => "n", Required => True, Defaults => Int_Args.Value_Vectors.Empty_Vector));
 
    function Required_Default_String_Raises is new Raises_Assertion (Make_Required_Default_String);
    function Required_Defaults_String_Raises is new Raises_Assertion (Make_Required_Defaults_String);
@@ -476,7 +476,7 @@ package body Aclida_Option_Arity_Tests is
       Pair      : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"pair", Arity_In => Ari.Exactly (2));
       Least     : constant Args.Argument_Access :=
-        Int_Args.Create_Option (Long_Name => +"n", Arity_In => Ari.At_Least (1));
+        Int_Args.Create_Option (Long_Name => "n", Arity_In => Ari.At_Least (1));
       Plus      : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"tags", Arity_In => Ari.One_Plus);
       Range_Opt : constant Args.Argument_Access :=
@@ -529,7 +529,7 @@ package body Aclida_Option_Arity_Tests is
       Plain    : constant Args.Argument_Access := New_Opt ("plain");
       Wide     : constant Args.Argument_Access := New_Opt ("wide", Arity_In => Ari.At_Least (3));
       Declared : constant Args.Argument_Access := New_Opt ("declared", Is_Required => True);
-      Int_Req  : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"n", Required => True);
+      Int_Req  : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "n", Required => True);
       Flg      : constant Args.Argument_Access := Args.To_Argument_Access (Args.New_Flag (Long_Name => +"verbose"));
       Req_Pos  : constant Args.Argument_Access := New_Pos ("target");
       Opt_Pos  : constant Args.Argument_Access :=
@@ -796,7 +796,7 @@ package body Aclida_Option_Arity_Tests is
       declare
          App   : constant Root.Root_Command_Access := New_App;
          Count : constant Args.Argument_Access :=
-           Int_Args.Create_Option (Long_Name => +"count", Description => +"count", Occurrences => Occ.Last_Wins);
+           Int_Args.Create_Option (Long_Name => "count", Description => "count", Occurrences => Occ.Last_Wins);
       begin
          Root.Add_Option (App, Count);
          Assert
@@ -815,7 +815,7 @@ package body Aclida_Option_Arity_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_App;
       Count : constant Args.Argument_Access :=
-        Int_Args.Create_Option (Long_Name => +"count", Description => +"count", Occurrences => Occ.Last_Wins);
+        Int_Args.Create_Option (Long_Name => "count", Description => "count", Occurrences => Occ.Last_Wins);
    begin
       Int_Args.Add_Validator (Count, Reject_Above_Hundred'Access);
       Root.Add_Option (App, Count);
@@ -836,7 +836,7 @@ package body Aclida_Option_Arity_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_App;
       Count : constant Args.Argument_Access :=
-        Int_Args.Create_Option (Long_Name => +"count", Description => +"count", Occurrences => Occ.Last_Wins);
+        Int_Args.Create_Option (Long_Name => "count", Description => "count", Occurrences => Occ.Last_Wins);
    begin
       Int_Args.Add_Validator (Count, Reject_Above_Hundred'Access);
       Root.Add_Option (App, Count);
@@ -858,7 +858,7 @@ package body Aclida_Option_Arity_Tests is
       App  : constant Root.Root_Command_Access := New_App;
       Pair : constant Args.Argument_Access :=
         Int_Args.Create_Option
-          (Long_Name => +"pair", Description => +"pair", Arity_In => Ari.Exactly (2), Occurrences => Occ.Last_Wins);
+          (Long_Name => "pair", Description => "pair", Arity_In => Ari.Exactly (2), Occurrences => Occ.Last_Wins);
    begin
       Int_Args.Add_Validator (Pair, Reject_Above_Hundred'Access);
       Root.Add_Option (App, Pair);
@@ -1290,7 +1290,7 @@ package body Aclida_Option_Arity_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
-      Root.Add_Option (App, Int_Args.Create_Option (Long_Name => +"count", Description => +"count"));
+      Root.Add_Option (App, Int_Args.Create_Option (Long_Name => "count", Description => "count"));
       Assert
         (Root.Run (App, Argv_Then_Empty ("--count")) = Root.Exit_Usage_Error,
          "030-AC3: the empty value is a conversion error (usage error)");
@@ -1401,7 +1401,7 @@ package body Aclida_Option_Arity_Tests is
    function Make_Required_Hint_String return Args.Argument_Access
    is (String_Args.Create_Option (Long_Name => +"x", Required => True, Default_Hint => "<title> <version>"));
    function Make_Required_Hint_Integer return Args.Argument_Access
-   is (Int_Args.Create_Option (Long_Name => +"n", Required => True, Default_Hint => "number of CPUs"));
+   is (Int_Args.Create_Option (Long_Name => "n", Required => True, Default_Hint => "number of CPUs"));
 
    function Required_Hint_String_Raises is new Raises_Assertion (Make_Required_Hint_String);
    function Required_Hint_Integer_Raises is new Raises_Assertion (Make_Required_Hint_Integer);

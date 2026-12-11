@@ -662,12 +662,12 @@ package body Aclida_Option_Delimiter_Tests is
       pragma Unreferenced (T);
       Int_Opt   : constant Args.Argument_Access :=
         Port_Args.Create_Option
-          (Long_Name => +"ports", Arity_In => Ari.One_Plus, Delimiters => ",", Word_Capture => Args.Variadic);
+          (Long_Name => "ports", Arity_In => Ari.One_Plus, Delimiters => ",", Word_Capture => Args.Variadic);
       Int_Dflt  : constant Args.Argument_Access :=
-        Port_Args.Create_Option (Long_Name => +"port", Arity_In => Ari.One_Plus, Delimiters => ";", Default => 80);
+        Port_Args.Create_Option (Long_Name => "port", Arity_In => Ari.One_Plus, Delimiters => ";", Default => 80);
       Int_Dflts : constant Args.Argument_Access :=
         Port_Args.Create_Option
-          (Long_Name  => +"backup",
+          (Long_Name  => "backup",
            Arity_In   => Ari.In_Range (1, 4),
            Delimiters => ",",
            Defaults   => Port_Args.Value_Vectors.Empty_Vector);
@@ -678,7 +678,7 @@ package body Aclida_Option_Delimiter_Tests is
         Fixed_Args.Create_Option (Long_Name => +"prices", Arity_In => Ari.Exactly (2), Delimiters => ":");
       Mod_Opt   : constant Args.Argument_Access :=
         Mod_Args.Create_Option
-          (Long_Name => +"bytes", Arity_In => Ari.At_Least (1), Delimiters => ",", Word_Capture => Args.One_Word);
+          (Long_Name => "bytes", Arity_In => Ari.At_Least (1), Delimiters => ",", Word_Capture => Args.One_Word);
       Enum_Opt  : constant Args.Argument_Access :=
         Color_Args.Create_Option
           (Long_Name    => +"colors",
@@ -723,11 +723,11 @@ package body Aclida_Option_Delimiter_Tests is
    function Make_Delimited_Exactly_One return Args.Argument_Access
    is (String_Args.Create_Option (Long_Name => +"tag", Arity_In => Ari.Exactly (1), Delimiters => ","));
    function Make_Delimited_Integer_One return Args.Argument_Access
-   is (Port_Args.Create_Option (Long_Name => +"port", Delimiters => ",", Default => 80));
+   is (Port_Args.Create_Option (Long_Name => "port", Delimiters => ",", Default => 80));
    function Make_Variadic_No_Delimiter return Args.Argument_Access
    is (String_Args.Create_Option (Long_Name => +"tag", Arity_In => Ari.One_Plus, Word_Capture => Args.Variadic));
    function Make_Variadic_No_Delimiter_Integer return Args.Argument_Access
-   is (Port_Args.Create_Option (Long_Name => +"port", Arity_In => Ari.One_Plus, Word_Capture => Args.Variadic));
+   is (Port_Args.Create_Option (Long_Name => "port", Arity_In => Ari.One_Plus, Word_Capture => Args.Variadic));
 
    function Delimited_Default_Arity_Raises is new Raises_Assertion (Make_Delimited_Default_Arity);
    function Delimited_Exactly_One_Raises is new Raises_Assertion (Make_Delimited_Exactly_One);
@@ -904,7 +904,7 @@ package body Aclida_Option_Delimiter_Tests is
 
       function New_Port return Args.Argument_Access
       is (Port_Args.Create_Option
-            (Long_Name => +"port", Description => +"port", Arity_In => Ari.One_Plus, Delimiters => ","));
+            (Long_Name => "port", Description => "port", Arity_In => Ari.One_Plus, Delimiters => ","));
    begin
       declare
          App  : constant Root.Root_Command_Access := New_App;

@@ -5,6 +5,9 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8;
+with Aclida_UTF8_Test_Text;
+use Aclida_UTF8_Test_Text;
 with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
@@ -88,6 +91,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Long_Multibyte_Description_Intact (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Port_Test_Case) return AUnit.Message_String is
@@ -125,6 +129,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
         (T, (Test_Create_Argument_Default_Collection'Access, AUnit.Format ("Create argument with default collection")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Option_Default_Collection'Access, AUnit.Format ("Create option with default collection")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Long_Multibyte_Description_Intact'Access, AUnit.Format ("Long multibyte description comes out intact")));
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -318,6 +325,29 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Assert (Aclida.CLI.Arguments.Is_Sensitive (Port_Opt), "Sensitive flag should match");
       Assert (Aclida.CLI.Arguments.Has_Allow_Empty_Env (Port_Opt), "Allow_Empty_Env should match");
    end Test_Create_Option_With_Metadata_Parity;
+
+   procedure Test_Long_Multibyte_Description_Intact (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the text of a user-supplied description is not governed by a test-verified LLR
+      pragma Unreferenced (T);
+      --  One unit: U+00E9 (C3 A9), U+20AC (E2 82 AC), U+1F600 (F0 9F 98 80): 9 octets, 3 code points.
+      Unit : constant String :=
+        Character'Val (16#C3#) & Character'Val (16#A9#) & Character'Val (16#E2#) & Character'Val (16#82#)
+        & Character'Val (16#AC#) & Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#)
+        & Character'Val (16#80#);
+      Desc : String (1 .. 9 * 20_000);
+   begin
+      for I in 0 .. 19_999 loop
+         Desc (9 * I + 1 .. 9 * I + 9) := Unit;
+      end loop;
+      declare
+         Opt : constant Port_Args.Argument_Access :=
+           Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Description => Desc, Default => 8080);
+      begin
+         Assert
+           (Desc'Length = 180_000 and then As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Opt)) = Desc,
+            "Description should come out byte for byte, above any conversion bound");
+      end;
+   end Test_Long_Multibyte_Description_Intact;
 
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is
@@ -621,8 +651,8 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Range_Description string only; no help output (llr_12_help.5, llr_9_val.21) is rendered
       pragma Unreferenced (T);
-      Desc     : constant String_Type := Temp_Args.Range_Description;
-      Desc_Str : constant String := To_Latin_1 (Desc);
+      Desc     : constant Aclida.UTF_8.UTF_8_String := Temp_Args.Range_Description;
+      Desc_Str : constant String := Desc;
    begin
       --  Should contain both bounds
       Assert (Desc_Str'Length > 0, "Range description should not be empty");
@@ -782,7 +812,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg        : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => To_String_Type ("port"));
-      Option_Arg : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Option_Arg : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port");
       Env_Var    : constant Port_Args.Argument_Access :=
         Port_Args.Create_Environment_Variable (Name => To_String_Type ("PORT"));
       Outcome    : Aclida.CLI.Types.Validation_Result;

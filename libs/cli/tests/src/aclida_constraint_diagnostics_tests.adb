@@ -279,7 +279,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_9_val.32 llr_7_exit_codes.17
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
-      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
    begin
       Root.Add_Option (App, Age);
       declare
@@ -356,7 +356,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Vip_F : constant Args.Flag_Access := Switch ("vip");
       Vip   : constant Args.Argument_Access := Args.To_Argument_Access (Vip_F);
-      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Cond  : constant Conds.Condition_Interface_Ref :=
         Conds."and" (Conds.Present (Vip), Age_Rules.Make_Less_Than_Condition (Age, 18));
    begin
@@ -424,7 +424,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
       Age : constant Args.Argument_Access :=
-        Age_Args.Create_Option (Long_Name => +"age", Description => +"age", Default => 15);
+        Age_Args.Create_Option (Long_Name => "age", Description => "age", Default => 15);
    begin
       Root.Add_Option (App, Age);
       Root.Add_Constraint
@@ -487,7 +487,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       declare
          App : constant Root.Root_Command_Access := New_Plain_App;
          Age : constant Args.Argument_Access :=
-           Age_Args.Create_Option (Long_Name => +"age", Description => +"age", Default => 30);
+           Age_Args.Create_Option (Long_Name => "age", Description => "age", Default => 30);
       begin
          Root.Add_Option (App, Age);
          Root.Add_Constraint
@@ -507,7 +507,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       declare
          App : constant Root.Root_Command_Access := New_Plain_App;
          Age : constant Args.Argument_Access :=
-           Age_Args.Create_Environment_Variable (Name => +"ACLIDA_P7D_RANGE_AGE", Default => 30);
+           Age_Args.Create_Environment_Variable (Name => "ACLIDA_P7D_RANGE_AGE", Default => 30);
       begin
          Root.Add_Environment_Variable (App, Age);
          Root.Add_Constraint
@@ -530,7 +530,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          declare
             App      : constant Root.Root_Command_Access := New_Plain_App;
             Age      : constant Args.Argument_Access :=
-              Age_Args.Create_Option (Long_Name => +"age", Description => +"age", Default => 30);
+              Age_Args.Create_Option (Long_Name => "age", Description => "age", Default => 30);
             Provider : aliased Age_Provider;
          begin
             Provider.Match_Name := (if Provider_Sets_Age then +"age" else +"other");
@@ -557,7 +557,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          App   : constant Root.Root_Command_Access := New_Plain_App;
          Vip_F : constant Args.Flag_Access := Switch ("vip");
          Age   : constant Args.Argument_Access :=
-           Age_Args.Create_Option (Long_Name => +"age", Description => +"age", Default => 30);
+           Age_Args.Create_Option (Long_Name => "age", Description => "age", Default => 30);
       begin
          Root.Add_Flag (App, Vip_F);
          Root.Add_Option (App, Age);
@@ -723,7 +723,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_Plain_App;
       Night_F : constant Args.Flag_Access := Switch ("nightclub");
-      Age     : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age     : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
    begin
       Root.Add_Flag (App, Night_F);
       Root.Add_Option (App, Age);
@@ -752,7 +752,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_15_diagnostics.7 llr_9_val.13
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_Plain_App;
-      Age      : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age      : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Guardian : constant Args.Argument_Access := Value_Option ("guardian");
    begin
       Root.Add_Option (App, Age);
@@ -880,7 +880,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_15_diagnostics.7
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_Plain_App;
-      Age      : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age      : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Guardian : constant Args.Argument_Access := Value_Option ("guardian");
    begin
       Root.Add_Option (App, Age);
@@ -911,7 +911,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_15_diagnostics.7
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
-      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
    begin
       Root.Add_Option (App, Age);
       Root.Add_Constraint (App, Rules.Rule (Age_Rules.Make_Less_Than_Condition (Age, 18), Effects.Fail));
@@ -982,7 +982,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_9_val.4 llr_15_diagnostics.7
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
-      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Night : constant Args.Flag_Access := Switch ("nightclub");
    begin
       Root.Add_Option (App, Age);
@@ -1014,7 +1014,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Age   : constant Args.Argument_Access :=
-        Age_Args.Create_Option (Long_Name => +"age", Description => +"age", Default => 30);
+        Age_Args.Create_Option (Long_Name => "age", Description => "age", Default => 30);
       Night : constant Args.Flag_Access := Switch ("nightclub");
    begin
       Root.Add_Option (App, Age);
@@ -1141,7 +1141,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_9_val.4 llr_15_diagnostics.7
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
-      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       A   : constant Args.Flag_Access := Switch ("a");
       B   : constant Args.Flag_Access := Switch ("b");
    begin
@@ -1173,7 +1173,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    procedure Test_Rule_Text_Keeps_Presence_Under_Negated_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7
       pragma Unreferenced (T);
-      Age  : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age  : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Cond : constant Cond_If.Condition_Interface_Ref :=
         Conds."and" (Conds.Present (Age), Conds.Make_Not_Condition (Age_Rules.Make_Less_Than_Condition (Age, 18)));
    begin
@@ -1188,7 +1188,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_9_val.4 llr_15_diagnostics.7
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
-      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Night : constant Args.Flag_Access := Switch ("nightclub");
    begin
       Root.Add_Option (App, Age);
@@ -1247,7 +1247,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_9_val.4 llr_15_diagnostics.7
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
-      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Night : constant Args.Flag_Access := Switch ("nightclub");
    begin
       Root.Add_Option (App, Age);
@@ -1278,7 +1278,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_9_val.4 llr_15_diagnostics.16
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
-      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Night : constant Args.Flag_Access := Switch ("nightclub");
    begin
       Args.Set_Env_Name (Age.all, +"APP_AGE");
@@ -1311,7 +1311,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_15_diagnostics.7
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
-      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Night : constant Args.Flag_Access := Switch ("nightclub");
    begin
       Root.Add_Option (App, Age);
@@ -1346,7 +1346,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_15_diagnostics.7
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
-      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Night : constant Args.Flag_Access := Switch ("nightclub");
    begin
       Root.Add_Option (App, Age);
@@ -1380,7 +1380,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_15_diagnostics.7
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
-      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       A   : constant Args.Flag_Access := Switch ("a");
       B   : constant Args.Flag_Access := Switch ("b");
    begin
@@ -1593,7 +1593,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_9_val.17 llr_15_diagnostics.7
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
-      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       B     : constant Args.Flag_Access := Switch ("b");
       Night : constant Args.Flag_Access := Switch ("nightclub");
    begin
@@ -1880,7 +1880,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_15_diagnostics.7 llr_9_val.4
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
-      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Vip   : constant Args.Flag_Access := Switch ("vip");
       Night : constant Args.Flag_Access := Switch ("nightclub");
    begin
@@ -1913,7 +1913,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_9_val.17 llr_15_diagnostics.7
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
-      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
    begin
       Root.Add_Option (App, Age);
       Root.Add_Constraint
@@ -2137,7 +2137,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_9_val.17
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_Plain_App;
-      Age  : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age  : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Cond : constant Conds.Condition_Interface_Ref :=
         Conds."or" (Conds.Always, Age_Rules.Make_Less_Than_Condition (Age, 18));
    begin
@@ -2167,7 +2167,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Vip_F : constant Args.Flag_Access := Switch ("vip");
-      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
    begin
       Root.Add_Flag (App, Vip_F);
       Root.Add_Option (App, Age);
@@ -2192,7 +2192,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_9_val.17
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
-      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
    begin
       Root.Add_Option (App, Age);
       Root.Add_Constraint
@@ -2225,7 +2225,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_9_val.17
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
-      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
    begin
       Root.Add_Option (App, Age);
       Root.Add_Constraint
@@ -2274,7 +2274,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_9_val.17
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_Plain_App;
-      Age  : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age  : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Cond : constant Conds.Condition_Interface_Ref :=
         Conds."or" (Age_Rules.Make_Less_Than_Condition (Age, 18), Conds.Always);
    begin
@@ -2298,7 +2298,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_9_val.17
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_Plain_App;
-      Age  : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age  : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Cond : constant Conds.Condition_Interface_Ref :=
         Conds."and" (Age_Rules.Make_Less_Than_Condition (Age, 18), Conds.Always);
    begin
@@ -2358,7 +2358,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Vip_F : constant Args.Flag_Access := Switch ("vip");
       Vip   : constant Args.Argument_Access := Args.To_Argument_Access (Vip_F);
       Age   : constant Args.Argument_Access :=
-        Age_Args.Create_Option (Long_Name => +"age", Description => +"age", Sensitive => True);
+        Age_Args.Create_Option (Long_Name => "age", Description => "age", Sensitive => True);
       Cond  : constant Conds.Condition_Interface_Ref :=
         Conds."and" (Conds.Present (Vip), Age_Rules.Make_Less_Than_Condition (Age, 18));
    begin
@@ -2914,7 +2914,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
       Age : constant Args.Argument_Access :=
-        Age_Args.Create_Argument (Name => +"age", Description => +"age", Sensitive => True);
+        Age_Args.Create_Argument (Name => "age", Description => "age", Sensitive => True);
    begin
       Root.Add_Argument (App, Age);
       declare
@@ -2937,7 +2937,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers none: the non-sensitive positional branch is a regression guard, not a sensitive clause
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
-      Age : constant Args.Argument_Access := Age_Args.Create_Argument (Name => +"age", Description => +"age");
+      Age : constant Args.Argument_Access := Age_Args.Create_Argument (Name => "age", Description => "age");
    begin
       Root.Add_Argument (App, Age);
       declare
@@ -3092,7 +3092,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
-      Root.Add_Argument (App, Age_Args.Create_Argument (Name => +"age", Description => +"age"));
+      Root.Add_Argument (App, Age_Args.Create_Argument (Name => "age", Description => "age"));
       Assert_Rejected (Integ.Run_Captured (App, "200"), Age_Message, "positional");
    end Test_Source_Positional_Rejected;
 
@@ -3101,7 +3101,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
-      Root.Add_Environment_Variable (App, Age_Args.Create_Environment_Variable (Name => +"ACLIDA_T32_AGE"));
+      Root.Add_Environment_Variable (App, Age_Args.Create_Environment_Variable (Name => "ACLIDA_T32_AGE"));
       Integ.Set_Env ("ACLIDA_T32_AGE", "200");
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
@@ -3117,7 +3117,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
       Root.Add_Environment_Variable
-        (App, Age_Args.Create_Environment_Variable (Name => +"ACLIDA_T32_AGES", Arity_In => Aclida.CLI.Arity.One_Plus));
+        (App, Age_Args.Create_Environment_Variable (Name => "ACLIDA_T32_AGES", Arity_In => Aclida.CLI.Arity.One_Plus));
       Integ.Set_Env ("ACLIDA_T32_AGES", "10:200");
       Assert_Rejected (Integ.Run_Captured (App, ""), Age_Message, "variadic environment");
    end Test_Source_Variadic_Environment_Rejected;
@@ -3130,7 +3130,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    begin
       Provider.Match_Name := +"age";
       Provider.Answer := +"200";
-      Root.Add_Option (App, Age_Args.Create_Option (Long_Name => +"age", Description => +"age"));
+      Root.Add_Option (App, Age_Args.Create_Option (Long_Name => "age", Description => "age"));
       Root.Register_Value_Provider (App, Provider'Unchecked_Access);
       Assert_Rejected (Integ.Run_Captured (App, ""), Age_Message, "configuration provider");
    end Test_Source_Provider_Rejected;
@@ -3139,7 +3139,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_9_val.33 llr_7_exit_codes.17
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
-      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
    begin
       Age_Args.Add_Validator (Age, Not_Seven'Access);
       Root.Add_Option (App, Age);

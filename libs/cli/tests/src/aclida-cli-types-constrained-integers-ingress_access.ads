@@ -12,6 +12,8 @@
 --  Add_Raw is declared in the private part of Integers, which this generic child sees. It takes the length limit
 --  as a parameter, so the length boundary is exercised with small texts instead of the ingress limit.
 
+with Aclida.UTF_8;
+
 generic
 package Aclida.CLI.Types.Constrained.Integers.Ingress_Access is
 
@@ -19,21 +21,21 @@ package Aclida.CLI.Types.Constrained.Integers.Ingress_Access is
    --  length before anything is stored; Outcome carries the result.
    procedure Store
      (Arg     : in out Integer_Argument;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result);
 
    procedure Store
      (Arg     : in out Integer_Option;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result);
 
    procedure Store
      (Arg     : in out Integer_Environment_Variable;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result);

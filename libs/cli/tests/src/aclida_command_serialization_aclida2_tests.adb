@@ -515,8 +515,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"typeapp", +"Type fixture");
-      Port   : constant Args.Argument_Access := Ports.Create_Option (Long_Name => +"port", Description => +"Port");
-      Byte   : constant Args.Argument_Access := Bytes.Create_Option (Long_Name => +"byte", Description => +"Byte");
+      Port   : constant Args.Argument_Access := Ports.Create_Option (Long_Name => "port", Description => "Port");
+      Byte   : constant Args.Argument_Access := Bytes.Create_Option (Long_Name => "byte", Description => "Byte");
       Ratio  : constant Args.Argument_Access := Ratios.Create_Option (Long_Name => +"ratio", Description => +"Ratio");
       Step   : constant Args.Argument_Access := Steps.Create_Option (Long_Name => +"step", Description => +"Step");
       Color  : constant Args.Argument_Access := Shades.Create_Option (Long_Name => +"color", Description => +"Color");
@@ -761,7 +761,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Up_Id   : Cmd.Command_Id;
       Verbose : constant Args.Argument_Access := Args.Argument_Access (Args.New_Flag (Long_Name => +"verbose"));
       Quiet   : constant Args.Argument_Access := Args.Argument_Access (Args.New_Flag (Long_Name => +"quiet"));
-      Port    : constant Args.Argument_Access := Ports.Create_Option (Long_Name => +"port", Description => +"Port");
+      Port    : constant Args.Argument_Access := Ports.Create_Option (Long_Name => "port", Description => "Port");
       Host    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"host", Description => +"Host");
       Color   : constant Args.Argument_Access := Shades.Create_Option (Long_Name => +"color", Description => +"Color");
       Link    : constant Args.Argument_Access := Strs.Create_Argument (Name => +"link", Description => +"Link");
@@ -1305,7 +1305,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       --@covers llr_21_command_ir_json_dump.24
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"opapp", +"Operator fixture");
-      Port  : constant Args.Argument_Access := Ports.Create_Option (Long_Name => +"port", Description => +"Port");
+      Port  : constant Args.Argument_Access := Ports.Create_Option (Long_Name => "port", Description => "Port");
       Text  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"text", Description => +"Text");
       Host  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"host", Description => +"Host");
       Extra : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"extra", Description => +"Extra");

@@ -364,7 +364,7 @@ package body Aclida_Optional_Value_Tests is
       Mod_Args.Value_Vectors.Append (Byte_Implicit, 9);
       declare
          Level : constant Args.Argument_Access :=
-           Int_Args.Create_Optional_Value_Option (Long_Name => +"level", Implicit_Value => 3, Default => 1);
+           Int_Args.Create_Optional_Value_Option (Long_Name => "level", Implicit_Value => 3, Default => 1);
          Ratio : constant Args.Argument_Access :=
            Float_Args.Create_Optional_Value_Option (Long_Name => +"ratio", Implicit_Value => 1.5);
          Step  : constant Args.Argument_Access :=
@@ -372,7 +372,7 @@ package body Aclida_Optional_Value_Tests is
              (Long_Name => +"step", Implicit_Value => 0.5, Default_Hint => "automatic");
          Bytes : constant Args.Argument_Access :=
            Mod_Args.Create_Optional_Value_Option
-             (Long_Name       => +"bytes",
+             (Long_Name       => "bytes",
               Arity_In        => Ari.In_Range (1, 2),
               Delimiters      => ",",
               Implicit_Values => Byte_Implicit);
@@ -410,7 +410,7 @@ package body Aclida_Optional_Value_Tests is
         String_Args.Create_Optional_Value_Option
           (Long_Name => +"tags", Implicit_Values => String_Args.No_Implicit_Values, Defaults => Str_Values ("c"));
       Level : constant Args.Argument_Access :=
-        Int_Args.Create_Optional_Value_Option (Long_Name => +"level", Implicit_Values => Int_Args.No_Implicit_Values);
+        Int_Args.Create_Optional_Value_Option (Long_Name => "level", Implicit_Values => Int_Args.No_Implicit_Values);
       Ratio : constant Args.Argument_Access :=
         Float_Args.Create_Optional_Value_Option
           (Long_Name => +"ratio", Implicit_Values => Float_Args.No_Implicit_Values);
@@ -418,7 +418,7 @@ package body Aclida_Optional_Value_Tests is
         Fixed_Args.Create_Optional_Value_Option
           (Long_Name => +"step", Implicit_Values => Fixed_Args.No_Implicit_Values);
       Bytes : constant Args.Argument_Access :=
-        Mod_Args.Create_Optional_Value_Option (Long_Name => +"bytes", Implicit_Values => Mod_Args.No_Implicit_Values);
+        Mod_Args.Create_Optional_Value_Option (Long_Name => "bytes", Implicit_Values => Mod_Args.No_Implicit_Values);
       Color : constant Args.Argument_Access :=
         Color_Args.Create_Optional_Value_Option
           (Long_Name => +"color", Implicit_Values => Color_Args.No_Implicit_Values);
@@ -1088,7 +1088,7 @@ package body Aclida_Optional_Value_Tests is
          declare
             Opt : constant Args.Argument_Access :=
               Int_Args.Create_Optional_Value_Option
-                (Long_Name => +"opt", Implicit_Values => Int_Args.No_Implicit_Values, Defaults => Defaults);
+                (Long_Name => "opt", Implicit_Values => Int_Args.No_Implicit_Values, Defaults => Defaults);
             App : constant Root.Root_Command_Access := New_App;
          begin
             Root.Add_Option (App, Opt);
@@ -1166,7 +1166,7 @@ package body Aclida_Optional_Value_Tests is
          declare
             Opt : constant Args.Argument_Access :=
               Mod_Args.Create_Optional_Value_Option
-                (Long_Name => +"opt", Implicit_Values => Mod_Args.No_Implicit_Values, Defaults => Defaults);
+                (Long_Name => "opt", Implicit_Values => Mod_Args.No_Implicit_Values, Defaults => Defaults);
             App : constant Root.Root_Command_Access := New_App;
          begin
             Root.Add_Option (App, Opt);
@@ -1474,7 +1474,7 @@ package body Aclida_Optional_Value_Tests is
       declare
          App   : constant Root.Root_Command_Access := New_App;
          Level : constant Args.Argument_Access :=
-           Int_Args.Create_Optional_Value_Option (Long_Name => +"level", Implicit_Value => 3, Default => 1);
+           Int_Args.Create_Optional_Value_Option (Long_Name => "level", Implicit_Value => 3, Default => 1);
       begin
          Root.Add_Option (App, Level);
          Assert_Ok (Root.Run (App, Argv ("--level")), "029 integer bare");

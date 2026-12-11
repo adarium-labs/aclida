@@ -5,6 +5,9 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8;
+with Aclida_UTF8_Test_Text;
+use Aclida_UTF8_Test_Text;
 with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
@@ -413,9 +416,9 @@ package body Aclida_Types_Constrained_Modular_Tests is
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Range_Description string only; no help output (llr_12_help.5, llr_9_val.21) is rendered
       pragma Unreferenced (T);
-      Desc : constant String_Type := Byte_Args.Range_Description;
+      Desc : constant Aclida.UTF_8.UTF_8_String := Byte_Args.Range_Description;
    begin
-      Assert (Length (Desc) > 0, "Range description should not be empty");
+      Assert (Desc'Length > 0, "Range description should not be empty");
    end Test_Range_Description;
 
    ---------------------------------------------------------------------------
@@ -487,7 +490,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       --@covers llr_8_parse.58 llr_17_env.35
       pragma Unreferenced (T);
       Arg     : constant Byte_Args.Argument_Access := Byte_Args.Create_Argument (Name => To_String_Type ("byte"));
-      Opt     : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("option"));
+      Opt     : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => "option");
       Env     : constant Byte_Args.Argument_Access :=
         Byte_Args.Create_Environment_Variable (Name => To_String_Type ("BYTE"));
       Outcome : Aclida.CLI.Types.Validation_Result;
@@ -523,7 +526,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       --@covers llr_8_parse.62
       pragma Unreferenced (T);
       Argument_Value    : constant Byte_Args.Argument_Access :=
-        Byte_Args.Create_Argument (Name => To_String_Type ("byte"));
+        Byte_Args.Create_Argument (Name => "byte");
       Environment_Value : constant Byte_Args.Argument_Access :=
         Byte_Args.Create_Environment_Variable (Name => To_String_Type ("BYTE"));
       Outcome           : Aclida.CLI.Types.Validation_Result;
@@ -590,7 +593,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       --@covers llr_17_env.4
       pragma Unreferenced (T);
       Absent_Env  : constant Byte_Args.Argument_Access :=
-        Byte_Args.Create_Environment_Variable (Name => To_String_Type ("BYTE"));
+        Byte_Args.Create_Environment_Variable (Name => "BYTE");
       Default_Env : constant Byte_Args.Argument_Access :=
         Byte_Args.Create_Environment_Variable (Name => To_String_Type ("BYTE"), Default => Byte'(16));
       Outcome     : Aclida.CLI.Types.Validation_Result;

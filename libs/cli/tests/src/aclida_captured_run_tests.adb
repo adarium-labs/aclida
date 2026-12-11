@@ -1478,7 +1478,7 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_7_exit_codes.19
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -1509,7 +1509,7 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_3_hooks.14
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -2322,7 +2322,7 @@ package body Aclida_Captured_Run_Tests is
    --  The stdout of "--help" for the application with the --slot option.
    function Clean_Mixed_Help_Output return String is
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -2341,7 +2341,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       Expected : constant String := Clean_Mixed_Help_Output;
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Env      : constant Args.Argument_Access :=
         Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_MIXED_RAISE");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -2422,7 +2422,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       Expected : constant String := Clean_Mixed_Help_Output;
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -2528,7 +2528,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       Expected : constant String := Clean_Mixed_Help_Output;
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -2597,7 +2597,7 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_7_exit_codes.19 llr_7_exit_codes.18
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -2670,7 +2670,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       Expected : constant String := Clean_Mixed_Help_Output;
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -2707,7 +2707,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       Expected : constant String := Clean_Mixed_Help_Output;
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -2742,7 +2742,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -2775,7 +2775,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       Expected : constant String := Clean_Mixed_Help_Output;
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -2810,7 +2810,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       Expected : constant String := Clean_Mixed_Help_Output;
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -2846,7 +2846,7 @@ package body Aclida_Captured_Run_Tests is
       use type Diag.Sequence_Number;
       Expected : constant String := Clean_Mixed_Help_Output;
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -2997,7 +2997,7 @@ package body Aclida_Captured_Run_Tests is
       App      : constant Root.Root_Command_Access := New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Name     : constant Args.Argument_Access := Occ.String_Args.Create_Argument (Name => +"name");
       Code     : Root.Exit_Code;
    begin
@@ -4231,7 +4231,7 @@ package body Aclida_Captured_Run_Tests is
    function Slot_Spy_App return Root.Root_Command_Access is
       App : constant Root.Root_Command_Access := Spy_App;
    begin
-      Root.Add_Option (App, Slot_Args.Create_Option (Long_Name => +"slot"));
+      Root.Add_Option (App, Slot_Args.Create_Option (Long_Name => "slot"));
       return App;
    end Slot_Spy_App;
 
@@ -4976,7 +4976,7 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_7_exit_codes.19
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -5011,7 +5011,7 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_7_exit_codes.19 llr_3_hooks.14
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -5044,7 +5044,7 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_7_exit_codes.19 llr_3_hooks.14
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -5076,7 +5076,7 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_7_exit_codes.19
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -5111,7 +5111,7 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_7_exit_codes.19
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -5144,7 +5144,7 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_7_exit_codes.19
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -5178,7 +5178,7 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_7_exit_codes.19
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -5212,8 +5212,8 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_7_exit_codes.19
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
-      Second   : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"second");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
+      Second   : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "second");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -5256,8 +5256,8 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_7_exit_codes.19
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
-      Second   : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"second");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
+      Second   : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "second");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -5295,8 +5295,8 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_7_exit_codes.19 llr_3_hooks.14
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
-      Second   : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"second");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
+      Second   : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "second");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -5336,8 +5336,8 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_7_exit_codes.19
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
-      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
-      Second   : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"second");
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
+      Second   : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "second");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -5570,7 +5570,7 @@ package body Aclida_Captured_Run_Tests is
    function Secret_Spy_App return Root.Root_Command_Access is
       App : constant Root.Root_Command_Access := Spy_App;
    begin
-      Root.Add_Option (App, Slot_Args.Create_Option (Long_Name => +"pin", Sensitive => True));
+      Root.Add_Option (App, Slot_Args.Create_Option (Long_Name => "pin", Sensitive => True));
       Root.Add_Option
         (App, Occ.String_Args.Create_Option (Long_Name => +"token", Description => +"Token", Sensitive => True));
       return App;
@@ -5656,7 +5656,7 @@ package body Aclida_Captured_Run_Tests is
       App                : constant Root.Root_Command_Access := Spy_App;
       Pin                : constant Args.Argument_Access :=
         Slot_Args.Create_Option
-          (Long_Name => +"pin", Sensitive => True, Env_Name => +"CAPTURED_PIN_SECRET", Env_Is_Explicit => True);
+          (Long_Name => "pin", Sensitive => True, Env_Name => "CAPTURED_PIN_SECRET", Env_Is_Explicit => True);
       Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
    begin

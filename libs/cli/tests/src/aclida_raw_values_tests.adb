@@ -242,7 +242,7 @@ package body Aclida_Raw_Values_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Counts.Create_Argument (Name => To_String_Type ("count"));
+        Counts.Create_Argument (Name => "count");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("007"), "007", Outcome);
@@ -269,7 +269,7 @@ package body Aclida_Raw_Values_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => To_String_Type ("bytes"));
+        Bytes.Create_Argument (Name => "bytes");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("007"), "007", Outcome);
@@ -293,7 +293,7 @@ package body Aclida_Raw_Values_Tests is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Opt : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Option (Long_Name => To_String_Type ("level"), Default => 9);
+        Bytes.Create_Option (Long_Name => "level", Default => 9);
       V   : constant Native.Vector := Bytes.Get_Raw_Values (Opt);
    begin
       Assert (Native.Length (V) = Ada.Containers.Count_Type (Bytes.Value_Count (Opt)), "length must be Value_Count");
@@ -304,7 +304,7 @@ package body Aclida_Raw_Values_Tests is
    procedure Test_Modular_Raw_Values_Without_Value_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.62
       pragma Unreferenced (T);
-      Arg : constant Aclida.CLI.Arguments.Argument_Access := Bytes.Create_Argument (Name => To_String_Type ("none"));
+      Arg : constant Aclida.CLI.Arguments.Argument_Access := Bytes.Create_Argument (Name => "none");
       V   : constant Native.Vector := Bytes.Get_Raw_Values (Arg);
    begin
       Assert (Native.Length (V) = 0, "no value and no default must give an empty vector");

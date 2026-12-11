@@ -148,7 +148,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Int_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.2
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"SERVER_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "SERVER_PORT");
    begin
       Assert (Entity /= null, "Integer factory must return non-null handle");
       Assert
@@ -192,7 +192,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Modular_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.2
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Mod_Env.Create_Environment_Variable (Name => +"BUFFER_SIZE");
+      Entity : constant Args.Argument_Access := Mod_Env.Create_Environment_Variable (Name => "BUFFER_SIZE");
    begin
       Assert (Entity /= null, "Modular factory must return non-null handle");
       Assert
@@ -226,7 +226,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Env_Var_Is_Also_Abstract_Argument_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.2
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"MY_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "MY_PORT");
    begin
       Assert (Entity /= null, "Factory must return non-null Argument_Access");
       Assert
@@ -308,7 +308,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Factory_Stores_Name_In_Entity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.2
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"SERVER_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "SERVER_PORT");
    begin
       Assert
         (To_Latin_1 (Args.Get_Name (Entity)) = "SERVER_PORT",
@@ -320,7 +320,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --  rendering only)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +"PORT", Description => +"TCP port number");
+        Port_Ints.Create_Environment_Variable (Name => "PORT", Description => "TCP port number");
    begin
       Assert
         (To_Latin_1 (Args.Get_Description (Entity)) = "TCP port number",
@@ -330,7 +330,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Factory_Sets_Env_Is_Explicit_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.2
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"EXPLICIT_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "EXPLICIT_PORT");
    begin
       Assert (Args.Is_Env_Explicit (Entity), "Factory must set Env_Is_Explicit => True on created entity");
    end Test_Factory_Sets_Env_Is_Explicit_True;
@@ -339,7 +339,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers none: factory hidden-flag storage is not governed by a test-verified LLR (llr_17_env.24 covers help
       --  omission only)
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"HIDDEN_TEST");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "HIDDEN_TEST");
    begin
       Assert (not Args.Is_Hidden (Entity), "Hidden must default to False when not specified in factory call");
    end Test_Factory_Hidden_Default_Is_False;
@@ -349,7 +349,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --  omission only)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +"SECRET_PORT", Hidden => True);
+        Port_Ints.Create_Environment_Variable (Name => "SECRET_PORT", Hidden => True);
    begin
       Assert (Args.Is_Hidden (Entity), "Hidden must be True when Hidden => True is passed to factory");
    end Test_Factory_Hidden_True_When_Requested;
@@ -357,7 +357,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Factory_Sensitive_Default_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: sensitive-flag storage is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"NORMAL_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "NORMAL_PORT");
    begin
       Assert (not Args.Is_Sensitive (Entity), "Sensitive must default to False when not specified in factory call");
    end Test_Factory_Sensitive_Default_Is_False;
@@ -366,7 +366,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers none: sensitive-flag storage is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +"SECRET_KEY_PORT", Sensitive => True);
+        Port_Ints.Create_Environment_Variable (Name => "SECRET_KEY_PORT", Sensitive => True);
    begin
       Assert (Args.Is_Sensitive (Entity), "Sensitive must be True when Sensitive => True is passed to factory");
    end Test_Factory_Sensitive_True_When_Requested;
@@ -375,7 +375,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers none: RETIRED, FUNC-ENV-012 Group_ID part dropped (ADR-0033)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +"PORT_IN_GROUP", Group_ID => +"connection-group");
+        Port_Ints.Create_Environment_Variable (Name => "PORT_IN_GROUP", Group_ID => "connection-group");
    begin
       Assert
         (To_Latin_1 (Args.Get_Group_ID (Entity)) = "connection-group",
@@ -445,7 +445,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Entity_Not_Set_Before_Binding (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: initial state of a fresh entity; the parser binding phase (llr_17_env.26) is not run
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"UNBOUND_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "UNBOUND_PORT");
    begin
       Assert (not Args.Is_Set (Entity), "Is_Set must be False on a freshly created entity before any binding");
    end Test_Entity_Not_Set_Before_Binding;
@@ -453,7 +453,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Add_Value_From_String_Makes_Is_Set_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: direct Add_Value_From_String on the entity; the parser binding phase (llr_17_env.26) is not run
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"BOUND_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "BOUND_PORT");
    begin
       Aclida_Value_Support.Add_Accepted (Entity.all, +"8080");
       Assert (Args.Is_Set (Entity), "Is_Set must be True after Add_Value_From_String with a valid integer string");
@@ -462,7 +462,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Typed_Value_Available_After_Binding (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: direct Add_Value_From_String on the entity; the parser binding phase (llr_17_env.26) is not run
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"TYPED_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "TYPED_PORT");
    begin
       Aclida_Value_Support.Add_Accepted (Entity.all, +"9090");
       Assert (Port_Ints.Has_Value (Entity), "Has_Value must be True after Add_Value_From_String");
@@ -474,7 +474,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
-          (Name => +"DEFAULTED_PORT", Arity_In => Args.Optional_Single_Arity, Default => 8_080);
+          (Name => "DEFAULTED_PORT", Arity_In => Args.Optional_Single_Arity, Default => 8_080);
    begin
       Assert
         (Port_Ints.Has_Value (Entity), "Has_Value must be True when a Default is configured, even without binding");
@@ -484,7 +484,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Value_Source_Initially_Unset (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: initial value source of a fresh entity; the parser binding phase (llr_17_env.26) is not run
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"SOURCE_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "SOURCE_PORT");
    begin
       Assert
         (Args.Get_Value_Source (Entity) = VS.Unset, "Get_Value_Source must return Unset on a freshly created entity");
@@ -494,7 +494,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers none: Set_Value_Source / Get_Value_Source round-trip; the parser binding phase (llr_17_env.26) is not
       --  run
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"ENV_SOURCE_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "ENV_SOURCE_PORT");
    begin
       Args.Set_Value_Source (Entity.all, VS.Environment);
       Assert
@@ -560,7 +560,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.7
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +"REQ_PORT", Arity_In => Args.Required_Single_Arity);
+        Port_Ints.Create_Environment_Variable (Name => "REQ_PORT", Arity_In => Args.Required_Single_Arity);
    begin
       Assert
         (Aclida.CLI.Arity.Minimum_Required (Args.Get_Arity (Entity)) = 1,
@@ -571,7 +571,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.7
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +"OPT_PORT", Arity_In => Args.Optional_Single_Arity);
+        Port_Ints.Create_Environment_Variable (Name => "OPT_PORT", Arity_In => Args.Optional_Single_Arity);
    begin
       Assert
         (Aclida.CLI.Arity.Minimum_Required (Args.Get_Arity (Entity)) = 0,
@@ -583,7 +583,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
-          (Name => +"MULTI_PORT", Arity_In => (Kind => Aclida.CLI.Arity.One_Or_More));
+          (Name => "MULTI_PORT", Arity_In => (Kind => Aclida.CLI.Arity.One_Or_More));
    begin
       Assert (Entity /= null, "Factory must accept One_Or_More arity without raising");
       Assert
@@ -596,7 +596,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
-          (Name => +"ZERO_PLUS_PORT", Arity_In => (Kind => Aclida.CLI.Arity.Zero_Or_More));
+          (Name => "ZERO_PLUS_PORT", Arity_In => (Kind => Aclida.CLI.Arity.Zero_Or_More));
    begin
       Assert (Entity /= null, "Factory must accept Zero_Or_More arity without raising");
       Assert
@@ -608,7 +608,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.7
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +"ARITY_CHECK", Arity_In => Args.Required_Single_Arity);
+        Port_Ints.Create_Environment_Variable (Name => "ARITY_CHECK", Arity_In => Args.Required_Single_Arity);
    begin
       Assert
         (Aclida.CLI.Arity.Minimum_Required (Args.Get_Arity (Entity))
@@ -839,7 +839,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
-          (Name => +"MULTI_PORTS", Arity_In => (Kind => Aclida.CLI.Arity.One_Or_More));
+          (Name => "MULTI_PORTS", Arity_In => (Kind => Aclida.CLI.Arity.One_Or_More));
    begin
       Aclida_Value_Support.Add_Accepted (Entity.all, +"1000");
       Aclida_Value_Support.Add_Accepted (Entity.all, +"2000");
@@ -982,7 +982,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Default_False_On_Entity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: sensitive-flag storage is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"PLAIN_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "PLAIN_PORT");
    begin
       Assert (not Args.Is_Sensitive (Entity), "Is_Sensitive must be False by default");
    end Test_Sensitive_Default_False_On_Entity;
@@ -991,7 +991,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers none: sensitive-flag storage only; raw-value retention and logging (llr_17_env.25) are not exercised
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +"SECRET_DB_PORT", Sensitive => True);
+        Port_Ints.Create_Environment_Variable (Name => "SECRET_DB_PORT", Sensitive => True);
    begin
       Assert (Args.Is_Sensitive (Entity), "Is_Sensitive must be True when Sensitive => True passed to factory");
    end Test_Sensitive_True_Via_Factory;
@@ -999,7 +999,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Set_True_Via_Setter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: sensitive-flag storage is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"SETTER_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "SETTER_PORT");
    begin
       Args.Set_Sensitive (Entity.all, True);
       Assert (Args.Is_Sensitive (Entity), "Is_Sensitive must be True after Set_Sensitive (Entity.all, True)");
@@ -1050,7 +1050,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Group_ID_Default_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: RETIRED, FUNC-ENV-012 Group_ID part dropped (ADR-0033)
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"UNGROUPED_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "UNGROUPED_PORT");
    begin
       Assert (Length (Args.Get_Group_ID (Entity)) = 0, "Group_ID must be empty when not specified in factory call");
    end Test_Group_ID_Default_Empty;
@@ -1059,7 +1059,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers none: RETIRED, FUNC-ENV-012 Group_ID part dropped (ADR-0033)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +"GROUPED_PORT", Group_ID => +"db-group");
+        Port_Ints.Create_Environment_Variable (Name => "GROUPED_PORT", Group_ID => "db-group");
    begin
       Assert
         (To_Latin_1 (Args.Get_Group_ID (Entity)) = "db-group",
@@ -1069,7 +1069,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Group_ID_Set_Via_Setter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: RETIRED, FUNC-ENV-012 Group_ID part dropped (ADR-0033)
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"SETTER_GROUP_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "SETTER_GROUP_PORT");
    begin
       Args.Set_Group_ID (Entity.all, +"net-group");
       Assert
@@ -1144,7 +1144,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers none: environment-entity registration count/index accessors are not governed by a test-verified LLR
       pragma Unreferenced (T);
       Root   : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-2");
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"REG_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "REG_PORT");
    begin
       RC.Add_Environment_Variable (Root, Entity);
       Assert
@@ -1156,7 +1156,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers none: environment-entity registration count/index accessors are not governed by a test-verified LLR
       pragma Unreferenced (T);
       Root   : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-3");
-      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"INDEXED_PORT");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "INDEXED_PORT");
    begin
       RC.Add_Environment_Variable (Root, Entity);
       Assert (RC.Get_Env_Entity_Count (Root) = 1, "Count must be 1");
@@ -1169,7 +1169,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers none: environment-entity registration count/index accessors are not governed by a test-verified LLR
       pragma Unreferenced (T);
       Root    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-4");
-      Entity1 : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"FIRST_PORT");
+      Entity1 : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "FIRST_PORT");
       Entity2 : constant Args.Argument_Access := Level_Enums.Create_Environment_Variable (Name => +"SECOND_LEVEL");
       Entity3 : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"THIRD_FLAG");
    begin
@@ -1197,7 +1197,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --  entities (FUNC-ENV-014 declaration check).
       for I in 1 .. 65 loop
          RC.Add_Environment_Variable
-           (Root, Port_Ints.Create_Environment_Variable (Name => +("VAR_" & I'Image (2 .. I'Image'Last))));
+           (Root, Port_Ints.Create_Environment_Variable (Name => ("VAR_" & I'Image (2 .. I'Image'Last))));
       end loop;
       Assert (RC.Get_Env_Entity_Count (Root) = 65, "Must accept at least 65 environment variable registrations");
    end Test_Sixty_Five_Entities_Accepted;
@@ -1348,7 +1348,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Entity : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +ENV_PORTS, Arity_In => Aclida.CLI.Arity.One_Plus);
+        Port_Ints.Create_Environment_Variable (Name => ENV_PORTS, Arity_In => Aclida.CLI.Arity.One_Plus);
    begin
       RC.Add_Environment_Variable (App, Entity);
       Aclida_Integration_Support.Set_Env (ENV_PORTS, "11:22:33");
@@ -1369,7 +1369,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Entity : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +ENV_PORTS, Arity_In => Aclida.CLI.Arity.One_Plus);
+        Port_Ints.Create_Environment_Variable (Name => ENV_PORTS, Arity_In => Aclida.CLI.Arity.One_Plus);
    begin
       RC.Add_Environment_Variable (App, Entity);
       Aclida_Integration_Support.Set_Env (ENV_PORTS, "11:not-a-number:33");
@@ -1391,9 +1391,9 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Secret : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +ENV_SECRET, Sensitive => True);
+        Port_Ints.Create_Environment_Variable (Name => ENV_SECRET, Sensitive => True);
       Plain  : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +ENV_PLAIN, Sensitive => False);
+        Port_Ints.Create_Environment_Variable (Name => ENV_PLAIN, Sensitive => False);
    begin
       RC.Add_Environment_Variable (App, Secret);
       RC.Add_Environment_Variable (App, Plain);
@@ -1522,7 +1522,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    begin
       return
         Aclida.CLI.Types.Validation_Failure
-          (To_String_Type ("REJECT-MARKER value '") & Value & To_String_Type ("' is rejected"));
+          ("REJECT-MARKER value '" & Value & "' is rejected");
    end Reject_Embedding_Value;
 
    --  A spy validator: counts its calls and embeds both the value and a
@@ -1534,7 +1534,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       Validator_Calls := Validator_Calls + 1;
       return
         Aclida.CLI.Types.Validation_Failure
-          (To_String_Type ("REJECT-MARKER value '") & Value & To_String_Type ("' is rejected"));
+          ("REJECT-MARKER value '" & Value & "' is rejected");
    end Reject_With_Marker;
 
    type Statement_Coverage_Test is new AUnit.Test_Cases.Test_Case with null record;
@@ -1609,7 +1609,7 @@ package body Aclida_Typed_Env_Vars_Tests is
         Str_Args.Create_Argument
           (Name => +"extra", Description => +"positional", Arity_In => Args.Optional_Single_Arity);
       Entity : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +ENV_ONE, Description => +"Standalone port", Default => 8_080);
+        Port_Ints.Create_Environment_Variable (Name => ENV_ONE, Description => "Standalone port", Default => 8_080);
    begin
       RC.Add_Environment_Variable (App, Entity);
       RC.Add_Argument (App, Extra);
@@ -1787,8 +1787,8 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.9
       pragma Unreferenced (T);
       App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
-      Source : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +ENV_RULE_SRC);
-      Target : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +ENV_RULE_TGT);
+      Source : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => ENV_RULE_SRC);
+      Target : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => ENV_RULE_TGT);
    begin
       RC.Add_Environment_Variable (App, Source);
       RC.Add_Environment_Variable (App, Target);
@@ -1837,7 +1837,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.14
       pragma Unreferenced (T);
       App  : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
-      Port : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +ENV_DIAG);
+      Port : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => ENV_DIAG);
    begin
       RC.Add_Environment_Variable (App, Port);
       Aclida_Integration_Support.Set_Env (ENV_DIAG, RAW_BAD);
@@ -1865,7 +1865,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Secret : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +ENV_SENS_DIAG, Sensitive => True);
+        Port_Ints.Create_Environment_Variable (Name => ENV_SENS_DIAG, Sensitive => True);
    begin
       RC.Add_Environment_Variable (App, Secret);
       Aclida_Integration_Support.Set_Env (ENV_SENS_DIAG, RAW_BAD);
@@ -1894,7 +1894,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Secret : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
-          (Name => +ENV_SENS_VAR, Sensitive => True, Arity_In => Aclida.CLI.Arity.One_Plus);
+          (Name => ENV_SENS_VAR, Sensitive => True, Arity_In => Aclida.CLI.Arity.One_Plus);
    begin
       RC.Add_Environment_Variable (App, Secret);
       Aclida_Integration_Support.Set_Env (ENV_SENS_VAR, "1:" & RAW_BAD & ":3");
@@ -1922,7 +1922,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Opt : constant Args.Argument_Access :=
-        Port_Ints.Create_Option (Long_Name => +"workers", Description => +"Workers");
+        Port_Ints.Create_Option (Long_Name => "workers", Description => "Workers");
    begin
       Args.Set_Env_Name (Opt.all, +ENV_SENS_OPT);
       Args.Set_Sensitive (Opt.all, True);
@@ -1955,8 +1955,8 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Secret : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +ENV_SENS_CON, Sensitive => True);
-      Other  : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +ENV_SENS_CON2);
+        Port_Ints.Create_Environment_Variable (Name => ENV_SENS_CON, Sensitive => True);
+      Other  : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => ENV_SENS_CON2);
    begin
       RC.Add_Environment_Variable (App, Secret);
       RC.Add_Environment_Variable (App, Other);
@@ -1983,7 +1983,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Secret : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +ENV_SENS_DUMP, Sensitive => True);
+        Port_Ints.Create_Environment_Variable (Name => ENV_SENS_DUMP, Sensitive => True);
    begin
       RC.Add_Environment_Variable (App, Secret);
       Aclida_Integration_Support.Set_Env (ENV_SENS_DUMP, SECRET_OK);
@@ -2037,9 +2037,9 @@ package body Aclida_Typed_Env_Vars_Tests is
       App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Req : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
-          (Name => +ENV_REQ, Description => +"Required var", Arity_In => Args.Required_Single_Arity);
+          (Name => ENV_REQ, Description => "Required var", Arity_In => Args.Required_Single_Arity);
       Opt : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +ENV_OPT, Description => +"Optional var", Default => 7);
+        Port_Ints.Create_Environment_Variable (Name => ENV_OPT, Description => "Optional var", Default => 7);
    begin
       RC.Add_Environment_Variable (App, Req);
       RC.Add_Environment_Variable (App, Opt);
@@ -2066,7 +2066,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       Tok        : constant Args.Argument_Access :=
         Str_Args.Create_Option (Long_Name => +"token", Description => +"Inline token");
       Standalone : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +ENV_STAND, Description => +"Standalone var");
+        Port_Ints.Create_Environment_Variable (Name => ENV_STAND, Description => "Standalone var");
    begin
       Args.Set_Env_Name (Tok.all, +ENV_TOK);
       RC.Add_Option (App, Tok);
@@ -2107,9 +2107,9 @@ package body Aclida_Typed_Env_Vars_Tests is
       App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Secret : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
-          (Name => +ENV_SENS_HELP, Description => +"Secret help var", Default => 42_424, Sensitive => True);
+          (Name => ENV_SENS_HELP, Description => "Secret help var", Default => 42_424, Sensitive => True);
       Hidden : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +ENV_HIDDEN, Description => +"Hidden help var", Hidden => True);
+        Port_Ints.Create_Environment_Variable (Name => ENV_HIDDEN, Description => "Hidden help var", Hidden => True);
    begin
       RC.Add_Environment_Variable (App, Secret);
       RC.Add_Environment_Variable (App, Hidden);
@@ -2266,7 +2266,7 @@ package body Aclida_Typed_Env_Vars_Tests is
         Level_Enums.Create_Environment_Variable
           (Name => +ENV_SENS_ANN, Description => +"Secret level", Sensitive => True);
       Deprecated_Secret : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +ENV_SENS_DEP, Description => +"Secret port", Sensitive => True);
+        Port_Ints.Create_Environment_Variable (Name => ENV_SENS_DEP, Description => "Secret port", Sensitive => True);
       --  A delimiter can only be declared on an Option; an option-bound
       --  environment variable is listed in this section through the opt-in.
       Delimited_Secret  : constant Args.Argument_Access :=
@@ -2395,7 +2395,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       Tok        : constant Args.Argument_Access :=
         Str_Args.Create_Option (Long_Name => +"token", Description => +"Inline token");
       Standalone : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +ENV_STAND, Description => +"Standalone var");
+        Port_Ints.Create_Environment_Variable (Name => ENV_STAND, Description => "Standalone var");
    begin
       Args.Set_Env_Name (Tok.all, +ENV_TOK);
       RC.Add_Option (App, Tok);
@@ -2435,7 +2435,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       Tok        : constant Args.Argument_Access :=
         Str_Args.Create_Option (Long_Name => +"token", Description => +"Inline token");
       Standalone : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +ENV_STAND, Description => +"Standalone var", Category => Cat);
+        Port_Ints.Create_Environment_Variable (Name => ENV_STAND, Description => "Standalone var", Category => Cat);
    begin
       Args.Set_Env_Name (Tok.all, +ENV_TOK);
       RC.Add_Option (App, Tok);
@@ -2470,7 +2470,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       Tok        : constant Args.Argument_Access :=
         Str_Args.Create_Option (Long_Name => +"token", Description => +"Inline token");
       Standalone : constant Args.Argument_Access :=
-        Port_Ints.Create_Environment_Variable (Name => +ENV_STAND, Description => +"Standalone var");
+        Port_Ints.Create_Environment_Variable (Name => ENV_STAND, Description => "Standalone var");
    begin
       Args.Set_Env_Name (Tok.all, +ENV_TOK);
       RC.Add_Option (App, Tok);

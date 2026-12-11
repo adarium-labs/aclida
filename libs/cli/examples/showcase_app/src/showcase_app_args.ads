@@ -156,9 +156,9 @@ package Showcase_App_Args is
    --  Integer option with custom validator and Output category for help grouping.
    Install_Port_Opt : constant Args.Argument_Access :=
      T.Port_Numbers.Create_Option
-       (Long_Name   => To_String_Type ("port"),
+       (Long_Name   => "port",
         Short_Name  => 'p',
-        Description => To_String_Type ("Server port"),
+        Description => "Server port",
         Category    => Network_Cat,
         Default     => 8443);
 
@@ -282,9 +282,9 @@ package Showcase_App_Args is
    --  environment or a value provider satisfies it; a declared default would not.
    Tag_Checksum_Opt : constant Args.Argument_Access :=
      T.Checksum_Modulars.Create_Option
-       (Long_Name   => To_String_Type ("checksum"),
+       (Long_Name   => "checksum",
         Short_Name  => 'C',
-        Description => To_String_Type ("CRC-32 of the tagged artefact"),
+        Description => "CRC-32 of the tagged artefact",
         Category    => Network_Cat,
         Required    => True);
 

@@ -34,6 +34,10 @@ is
    --  error reporting and is intentionally left untouched.
    package Numeric is new Aclida.CLI.Types.Numeric_Conversions (T => T, Image_Of => T'Wide_Wide_Image);
 
+   --  Internal text of a value, as String_Type (the UTF-8 octets, see Numeric_Conversions).
+   function Numeric_Text (Value : T) return String_Type
+   is (To_String_Type (Numeric.Image (Value)));
+
    --  A decimal image for messages and help: "0.1", "3600" (no exponent,
    --  no trailing zero); the exponent form from 1.0E15 on.
    function Display_Image (Value : T) return String_Type is
@@ -41,7 +45,7 @@ is
       Buffer : String (1 .. 64);
    begin
       if abs Long_Long_Float (Value) >= 1.0E15 then
-         return Numeric.Image (Value);
+         return Numeric_Text (Value);
       end if;
       F_IO.Put (Buffer, Value, Aft => Natural'Min (T'Digits - 1, 15), Exp => 0);
       declare
