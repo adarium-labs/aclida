@@ -323,20 +323,20 @@ is
    function Failure (Text : String) return Aclida.CLI.Types.Validation_Result
    is (Aclida.CLI.Types.Validation_Failure (String_Types.Get_Value (String_Types.From_UTF_8 (Text))));
 
-   function Check_Date (Value : String_Types.String_Type) return Aclida.CLI.Types.Validation_Result
-   is (if Is_Well_Formed_Date (String_Types.To_UTF_8 (Value))
+   function Check_Date (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result
+   is (if Is_Well_Formed_Date (Value)
        then Aclida.CLI.Types.Validation_Success
        else Failure ("the date must have the form YYYY-MM-DD"));
 
-   function Check_Separator (Value : String_Types.String_Type) return Aclida.CLI.Types.Validation_Result
-   is (if Is_Well_Formed_Separator (String_Types.To_UTF_8 (Value))
+   function Check_Separator (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result
+   is (if Is_Well_Formed_Separator (Value)
        then Aclida.CLI.Types.Validation_Success
        else Failure ("the separator must have 1 to 4 printable characters, without '/', '.', '\' or a space"));
 
-   function Check_See_Also (Value : String_Types.String_Type) return Aclida.CLI.Types.Validation_Result is
+   function Check_See_Also (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
       Reference : Parsed_Reference;
    begin
-      if Parse_See_Also_Spec (String_Types.To_UTF_8 (Value), Reference) then
+      if Parse_See_Also_Spec (Value, Reference) then
          return Aclida.CLI.Types.Validation_Success;
       end if;
       return Failure ("a reference must have the form NAME or NAME(S), with S from 1 to 9");
@@ -345,8 +345,8 @@ is
    --  One --no-section value: the framework already split the delimited
    --  word on ',' (FUNC-PARSE-015), so Value is one section name.
    --  @relation(REQ-MAN-011)
-   function Check_No_Section (Value : String_Types.String_Type) return Aclida.CLI.Types.Validation_Result is
-      Name_Img : constant String := String_Types.To_UTF_8 (Value);
+   function Check_No_Section (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
+      Name_Img : constant String := Value;
       Slot     : Optional_Section;
    begin
       case Suppression_Slot (Name_Img, Slot) is

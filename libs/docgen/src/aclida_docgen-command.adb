@@ -74,29 +74,29 @@ is
    begin
       Current.App :=
         Root.New_Root_Command
-          (Name        => String_Types.To_String_Type (String'("aclida-doc")),
+          (Name        => To_String_Type ("aclida-doc"),
            Description =>
-             String_Types.To_String_Type (String'("render reference documentation from the Command IR JSON dump")),
+             To_String_Type ("render reference documentation from the Command IR JSON dump"),
            Handler     => Handlers.Handle_Parse'Access);
 
-      Root.Set_Version (Current.App, String_Types.To_String_Type (String'("0.1.0-dev")));
-      Root.Add_Author (Current.App, String_Types.To_String_Type (String'("Aclida Contributors")));
+      Root.Set_Version (Current.App, To_String_Type ("0.1.0-dev"));
+      Root.Add_Author (Current.App, To_String_Type ("Aclida Contributors"));
 
       Current.Output_Dir :=
         Strings.Create_Option
-          (Long_Name   => String_Types.To_String_Type (String'("output-dir")),
-           Description => String_Types.To_String_Type (String'("directory for generated pages (created if missing)")),
+          (Long_Name   => String'("output-dir"),
+           Description => String'("directory for generated pages (created if missing)"),
            Required    => True);
 
       Current.Input_Path :=
         Strings.Create_Option
-          (Long_Name   => String_Types.To_String_Type (String'("input")),
-           Description => String_Types.To_String_Type (String'("read the dump from FILE instead of standard input")));
+          (Long_Name   => String'("input"),
+           Description => String'("read the dump from FILE instead of standard input"));
 
       Current.Format :=
         Format_Enum_Args.Create_Option
-          (Long_Name   => String_Types.To_String_Type (String'("format")),
-           Description => String_Types.To_String_Type (String'("output format")),
+          (Long_Name   => To_String_Type ("format"),
+           Description => To_String_Type ("output format"),
            Default     => Aclida_Docgen.Defaults.Default_Format);
 
       Current.Section :=
@@ -107,33 +107,32 @@ is
 
       Current.Separator :=
         Strings.Create_Option
-          (Long_Name   => String_Types.To_String_Type (String'("separator")),
+          (Long_Name   => String'("separator"),
            Description =>
-             String_Types.To_String_Type (String'("filename/reference separator (shared by both formats)")),
-           Default     => String_Types.To_String_Type (String'(Aclida_Docgen.Defaults.Default_Separator)));
+             String'("filename/reference separator (shared by both formats)"),
+           Default     => String'(Aclida_Docgen.Defaults.Default_Separator));
 
       Current.Date :=
         Strings.Create_Option
-          (Long_Name   => String_Types.To_String_Type (String'("date")),
+          (Long_Name   => String'("date"),
            Description =>
-             String_Types.To_String_Type
-               (String'("reproducibility date YYYY-MM-DD (man .TH date;" & " accepted but unused by markdown)")));
+             String'("reproducibility date YYYY-MM-DD (man .TH date;" & " accepted but unused by markdown)"));
 
       Current.Title :=
         Strings.Create_Option
-          (Long_Name   => String_Types.To_String_Type (String'("title")),
-           Description => String_Types.To_String_Type (String'("override the .TH title on the root page")));
+          (Long_Name   => String'("title"),
+           Description => String'("override the .TH title on the root page"));
 
       Current.Source :=
         Strings.Create_Option
-          (Long_Name    => String_Types.To_String_Type (String'("source")),
-           Description  => String_Types.To_String_Type (String'("override the .TH source")),
+          (Long_Name    => String'("source"),
+           Description  => String'("override the .TH source"),
            Default_Hint => "<title> <version>");
 
       Current.Manual :=
         Strings.Create_Option
-          (Long_Name    => String_Types.To_String_Type (String'("manual")),
-           Description  => String_Types.To_String_Type (String'("override the .TH manual")),
+          (Long_Name    => String'("manual"),
+           Description  => String'("override the .TH manual"),
            Default_Hint => "<title>");
 
       --  The only repeatable options: one word per occurrence, never a
@@ -143,24 +142,23 @@ is
       --  proposes the list form after a surplus word (FUNC-PARSE-023).
       Current.See_Also :=
         Strings.Create_Option
-          (Long_Name   => String_Types.To_String_Type (String'("see-also")),
+          (Long_Name   => String'("see-also"),
            Description =>
-             String_Types.To_String_Type
-               (String'("caller-supplied SEE ALSO entry NAME(S)" & " (omitted section binds to --section)")),
+             String'("caller-supplied SEE ALSO entry NAME(S)" & " (omitted section binds to --section)"),
            Occurrences => Aclida.CLI.Arguments.Repeatable);
 
       Current.No_Section :=
         Strings.Create_Option
-          (Long_Name   => String_Types.To_String_Type (String'("no-section")),
-           Description => String_Types.To_String_Type (String'("suppress an optional man section")),
+          (Long_Name   => String'("no-section"),
+           Description => String'("suppress an optional man section"),
            Arity_In    => Aclida.CLI.Arguments.One_Plus,
            Delimiters  => ",",
            Occurrences => Aclida.CLI.Arguments.Repeatable);
 
       Current.Verbose :=
         Aclida.CLI.Arguments.New_Flag
-          (Long_Name   => String_Types.To_String_Type (String'("verbose")),
-           Description => String_Types.To_String_Type (String'("surface unknown-member / tolerated-content warnings")));
+          (Long_Name   => To_String_Type ("verbose"),
+           Description => To_String_Type ("surface unknown-member / tolerated-content warnings"));
 
       Root.Add_Option (Current.App, Current.Output_Dir);
       Root.Add_Option (Current.App, Current.Input_Path);
@@ -345,6 +343,6 @@ begin
    --  Instance-level representation derivation: Format_Man /
    --  Format_Markdown strip their Format_ prefix, giving the user-facing
    --  "man" / "markdown" spellings of the tool contract.
-   Format_Enum_Args.Configure_Representation (Prefix => String_Types.To_String_Type (String'("Format_")));
+   Format_Enum_Args.Configure_Representation (Prefix => To_String_Type ("Format_"));
 
 end Aclida_Docgen.Command;
