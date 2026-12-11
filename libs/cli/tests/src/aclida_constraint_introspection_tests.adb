@@ -12,6 +12,7 @@ with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with Ada.Strings.Unbounded;
 
+with Aclida_UTF8_Test_Text;
 with String_Types; use String_Types;
 
 with Aclida.Errors;
@@ -43,6 +44,7 @@ package body Aclida_Constraint_Introspection_Tests is
    use type Rules.Rule_Origin;
 
    function "+" (S : String) return String_Type renames To_String_Type;
+   function "+" (S : String) return String renames Aclida_UTF8_Test_Text.To_String_Type;
 
    ---------------------------------------------------------------------------
    --  Typed entities

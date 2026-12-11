@@ -110,7 +110,7 @@ package body Aclida_Env_Tests is
       --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Float_Envs.Create_Environment_Variable (Name => To_String_Type ("FLOAT_VAR"));
+        Float_Envs.Create_Environment_Variable (Name => "FLOAT_VAR");
    begin
       Assert (Handle /= null, "Float Create_Environment_Variable must return a non-null handle");
    end Test_Float_Env_Factory_Returns_Handle;
@@ -121,7 +121,7 @@ package body Aclida_Env_Tests is
       --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Fixed_Envs.Create_Environment_Variable (Name => To_String_Type ("FIXED_VAR"));
+        Fixed_Envs.Create_Environment_Variable (Name => "FIXED_VAR");
    begin
       Assert (Handle /= null, "Fixed_Point Create_Environment_Variable must return a non-null handle");
    end Test_Fixed_Point_Env_Factory_Returns_Handle;

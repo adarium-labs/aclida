@@ -16,6 +16,7 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
+with Aclida_UTF8_Test_Text;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arity;
@@ -74,6 +75,7 @@ package body Aclida_Option_Delimiter_Tests is
    use type Root.Exit_Code;
 
    function "+" (S : String) return String_Type renames To_String_Type;
+   function "+" (S : String) return String renames Aclida_UTF8_Test_Text.To_String_Type;
 
    --  Field helpers over the Aclida.CLI.Arity field API.  Positive'Last keeps
    --  every field, so Index addresses the same field as the field-by-index
@@ -673,7 +675,7 @@ package body Aclida_Option_Delimiter_Tests is
            Defaults   => Port_Args.Value_Vectors.Empty_Vector);
       Flt_Opt   : constant Args.Argument_Access :=
         Float_Args.Create_Option
-          (Long_Name => +"ratios", Arity_In => Ari.One_Plus, Delimiters => ",", Word_Capture => Args.Variadic);
+          (Long_Name => "ratios", Arity_In => Ari.One_Plus, Delimiters => ",", Word_Capture => Args.Variadic);
       Fix_Opt   : constant Args.Argument_Access :=
         Fixed_Args.Create_Option (Long_Name => +"prices", Arity_In => Ari.Exactly (2), Delimiters => ":");
       Mod_Opt   : constant Args.Argument_Access :=

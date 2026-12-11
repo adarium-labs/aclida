@@ -1745,7 +1745,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Constrained_Float_Out_Of_Range_Identity (T : in out I18n_Test) is
       --@covers llr_16_i18n.1
       pragma Unreferenced (T);
-      Arg     : constant Ratio_Args.Argument_Access := Ratio_Args.Create_Option (Long_Name => To_String_Type ("ratio"));
+      Arg     : constant Ratio_Args.Argument_Access := Ratio_Args.Create_Option (Long_Name => "ratio");
       Message : constant String := Add_Value_Raised_Message (Arg, "99.0");
    begin
       I18n.Deactivate;

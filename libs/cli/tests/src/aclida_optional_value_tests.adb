@@ -18,6 +18,7 @@ with Ada.Assertions;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
+with Aclida_UTF8_Test_Text;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arity;
@@ -68,6 +69,7 @@ package body Aclida_Optional_Value_Tests is
    use type VS.Value_Source;
 
    function "+" (S : String) return String_Type renames To_String_Type;
+   function "+" (S : String) return String renames Aclida_UTF8_Test_Text.To_String_Type;
 
    ---------------------------------------------------------------------------
    --  Fixtures
@@ -366,7 +368,7 @@ package body Aclida_Optional_Value_Tests is
          Level : constant Args.Argument_Access :=
            Int_Args.Create_Optional_Value_Option (Long_Name => "level", Implicit_Value => 3, Default => 1);
          Ratio : constant Args.Argument_Access :=
-           Float_Args.Create_Optional_Value_Option (Long_Name => +"ratio", Implicit_Value => 1.5);
+           Float_Args.Create_Optional_Value_Option (Long_Name => "ratio", Implicit_Value => 1.5);
          Step  : constant Args.Argument_Access :=
            Fixed_Args.Create_Optional_Value_Option
              (Long_Name => +"step", Implicit_Value => 0.5, Default_Hint => "automatic");

@@ -133,7 +133,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Ratios.Create_Argument (Name => To_String_Type ("ratio"));
+        Ratios.Create_Argument (Name => "ratio");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("1.50"), "1.50", Outcome);
@@ -145,7 +145,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Steps.Create_Argument (Name => To_String_Type ("step"));
+        Steps.Create_Argument (Name => "step");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("2.50"), "2.50", Outcome);
@@ -266,9 +266,9 @@ package body Aclida_Types_Constrained_Raw_Tests is
       Byte    : constant Aclida.CLI.Arguments.Argument_Access :=
         Bytes.Create_Argument (Name => "byte");
       Ratio   : constant Aclida.CLI.Arguments.Argument_Access :=
-        Ratios.Create_Argument (Name => To_String_Type ("ratio"));
+        Ratios.Create_Argument (Name => "ratio");
       Step    : constant Aclida.CLI.Arguments.Argument_Access :=
-        Steps.Create_Argument (Name => To_String_Type ("step"));
+        Steps.Create_Argument (Name => "step");
       Shade   : constant Aclida.CLI.Arguments.Argument_Access :=
         Shades.Create_Argument (Name => To_String_Type ("shade"));
       Flag    : constant Aclida.CLI.Arguments.Argument_Access :=

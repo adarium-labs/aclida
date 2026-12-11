@@ -24,6 +24,8 @@ with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms.Ingress_Access;
 with Aclida.CLI.Types.Constrained.Strings.Ingress_Access;
 with Aclida.Errors;
+with Aclida_UTF8_Test_Text;
+use Aclida_UTF8_Test_Text;
 with String_Types; use String_Types;
 
 package body Aclida_Typed_Ingress_Limit_Tests is

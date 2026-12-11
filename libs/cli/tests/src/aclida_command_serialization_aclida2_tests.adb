@@ -13,6 +13,7 @@
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
+with Aclida_UTF8_Test_Text;
 with String_Types;     use String_Types;
 
 with Aclida.CLI.Arguments;
@@ -72,6 +73,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    use type Root.Exit_Code;
 
    function "+" (S : String) return String_Type renames To_String_Type;
+   function "+" (S : String) return String renames Aclida_UTF8_Test_Text.To_String_Type;
 
    type Name_List is array (Positive range <>) of String_Type;
 

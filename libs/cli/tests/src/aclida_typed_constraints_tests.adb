@@ -483,7 +483,7 @@ package body Aclida_Typed_Constraints_Tests is
       pragma Unreferenced (T);
       Temp_Option : constant Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
-          (Long_Name => To_String_Type ("temperature"), Description => To_String_Type ("Temperature"));
+          (Long_Name => "temperature", Description => "Temperature");
       Cond_Lt     : Cond_If.Condition_Interface_Ref;
       Cond_Gt     : Cond_If.Condition_Interface_Ref;
    begin
@@ -497,7 +497,7 @@ package body Aclida_Typed_Constraints_Tests is
       pragma Unreferenced (T);
       Temp_Option : constant Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
-          (Long_Name => To_String_Type ("temperature"), Description => To_String_Type ("Temperature"));
+          (Long_Name => "temperature", Description => "Temperature");
       Condition   : Cond_If.Condition_Interface_Ref;
    begin
       Condition := Temp_Args.Constraints (Temp_Option).In_Range (-10.0, 40.0);

@@ -170,7 +170,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Float_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.2
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Float_Env.Create_Environment_Variable (Name => +"SCALE_FACTOR");
+      Entity : constant Args.Argument_Access := Float_Env.Create_Environment_Variable (Name => "SCALE_FACTOR");
    begin
       Assert (Entity /= null, "Float factory must return non-null handle");
       Assert
@@ -181,7 +181,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Fixed_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.2
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Fixed_Env.Create_Environment_Variable (Name => +"TAX_RATE");
+      Entity : constant Args.Argument_Access := Fixed_Env.Create_Environment_Variable (Name => "TAX_RATE");
    begin
       Assert (Entity /= null, "Fixed-point factory must return non-null handle");
       Assert

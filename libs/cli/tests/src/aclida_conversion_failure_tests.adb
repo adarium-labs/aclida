@@ -91,18 +91,18 @@ package body Aclida_Conversion_Failure_Tests is
    is (Modular_Args.Create_Environment_Variable (Name => "N"));
 
    function Float_Argument return Args.Argument_Access
-   is (Float_Args.Create_Argument (Name => +"n"));
+   is (Float_Args.Create_Argument (Name => "n"));
    function Float_Option return Args.Argument_Access
-   is (Float_Args.Create_Option (Long_Name => +"n"));
+   is (Float_Args.Create_Option (Long_Name => "n"));
    function Float_Environment return Args.Argument_Access
-   is (Float_Args.Create_Environment_Variable (Name => +"N"));
+   is (Float_Args.Create_Environment_Variable (Name => "N"));
 
    function Fixed_Argument return Args.Argument_Access
-   is (Fixed_Args.Create_Argument (Name => +"n"));
+   is (Fixed_Args.Create_Argument (Name => "n"));
    function Fixed_Option return Args.Argument_Access
-   is (Fixed_Args.Create_Option (Long_Name => +"n"));
+   is (Fixed_Args.Create_Option (Long_Name => "n"));
    function Fixed_Environment return Args.Argument_Access
-   is (Fixed_Args.Create_Environment_Variable (Name => +"N"));
+   is (Fixed_Args.Create_Environment_Variable (Name => "N"));
 
    procedure Check_Integers is new
      Check_Family (Integer_Argument, Integer_Option, Integer_Environment, "5", "11", "-1");

@@ -164,8 +164,8 @@ package body Aclida_Type_Info_Tests is
       --@covers none: Get_Type_Info float bounds and digits read in memory; no Command IR is serialized
       --  (llr_21_command_ir_json_dump.22 states the JSON members)
       pragma Unreferenced (T);
-      R : constant Args.Argument_Access := Ratio_Args.Create_Option (Long_Name => +"ratio");
-      E : constant Args.Argument_Access := Ratio_Args.Create_Environment_Variable (Name => +"RATIO");
+      R : constant Args.Argument_Access := Ratio_Args.Create_Option (Long_Name => "ratio");
+      E : constant Args.Argument_Access := Ratio_Args.Create_Environment_Variable (Name => "RATIO");
    begin
       Assert (Info (R).Kind = Args.Kind_Float, "float kind");
       Assert
@@ -180,8 +180,8 @@ package body Aclida_Type_Info_Tests is
       --@covers none: Get_Type_Info fixed-point bounds and delta read in memory; no Command IR is serialized
       --  (llr_21_command_ir_json_dump.22 states the JSON members)
       pragma Unreferenced (T);
-      M : constant Args.Argument_Access := Money_Args.Create_Option (Long_Name => +"price");
-      C : constant Args.Argument_Access := Coarse_Args.Create_Argument (Name => +"offset");
+      M : constant Args.Argument_Access := Money_Args.Create_Option (Long_Name => "price");
+      C : constant Args.Argument_Access := Coarse_Args.Create_Argument (Name => "offset");
    begin
       Assert (Info (M).Kind = Args.Kind_Fixed_Point, "fixed kind");
       Assert

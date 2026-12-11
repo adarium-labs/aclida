@@ -13,6 +13,9 @@ with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Arguments;
 with Aclida.Errors;
+with Aclida.UTF_8;
+with Aclida_UTF8_Test_Text;
+use Aclida_UTF8_Test_Text;
 with String_Types;          use String_Types;
 
 with Aclida_Value_Support;
@@ -82,6 +85,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Long_Multibyte_Description_Intact (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Huge_Literal_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Literal_Rounds_Exactly (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -98,7 +102,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       --  rejection is the failure outcome, not an exception).
       Assert
         (Aclida_Value_Support.Rejection_Message (Temp_Opt.all'Access, To_String_Type ("8e39"))
-         = "value '8e39' is not in the range " & As_UTF_8 (Temp_Args.Range_Description),
+         = "value '8e39' is not in the range " & Temp_Args.Range_Description,
          "8e39 is reported as out of range");
 
       --  1e999 is beyond Long_Float: the numeral reader returns a Failure and
@@ -164,7 +168,33 @@ package body Aclida_Types_Constrained_Floats_Tests is
         (T, (Test_Huge_Literal_Rejected'Access, AUnit.Format ("Parse an exponent beyond Float range")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Literal_Rounds_Exactly'Access, AUnit.Format ("Parse a 17-digit numeral and a negative zero")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Long_Multibyte_Description_Intact'Access, AUnit.Format ("Long multibyte description comes out intact")));
    end Register_Tests;
+
+   procedure Test_Long_Multibyte_Description_Intact (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the text of a user-supplied description is not governed by a test-verified LLR
+      pragma Unreferenced (T);
+      --  One unit: U+00E9 (C3 A9), U+20AC (E2 82 AC), U+1F600 (F0 9F 98 80): 9 octets, 3 code points.
+      Unit : constant String :=
+        Character'Val (16#C3#) & Character'Val (16#A9#) & Character'Val (16#E2#) & Character'Val (16#82#)
+        & Character'Val (16#AC#) & Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#)
+        & Character'Val (16#80#);
+      Desc : String (1 .. 9 * 20_000);
+   begin
+      for I in 0 .. 19_999 loop
+         Desc (9 * I + 1 .. 9 * I + 9) := Unit;
+      end loop;
+      declare
+         Opt : constant Temp_Args.Argument_Access :=
+           Temp_Args.Create_Option (Long_Name => "temperature", Description => Desc, Default => 293.15);
+      begin
+         Assert
+           (Desc'Length = 180_000 and then As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Opt)) = Desc,
+            "Description should come out byte for byte, above any conversion bound");
+      end;
+   end Test_Long_Multibyte_Description_Intact;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: the option-factory/accessor surface (name, short name, default-less state) is not governed by a
@@ -225,7 +255,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       --  Below absolute zero
       Assert
         (Aclida_Value_Support.Rejection_Message (Temp_Opt.all'Access, To_String_Type ("-300.0"))
-         = "value '-300.0' is not in the range " & As_UTF_8 (Temp_Args.Range_Description),
+         = "value '-300.0' is not in the range " & Temp_Args.Range_Description,
          "Parsing '-300.0' should fail (below absolute zero)");
    end Test_Parse_Invalid_Temp_Out_Of_Range;
 
@@ -443,21 +473,21 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Aclida.CLI.Arguments.Reset (Pct_Opt.all);
       Assert
         (Aclida_Value_Support.Rejection_Message (Pct_Opt.all'Access, To_String_Type ("150.0"))
-         = "value '150.0' is not in the range " & As_UTF_8 (Pct_Args.Range_Description),
+         = "value '150.0' is not in the range " & Pct_Args.Range_Description,
          "Parsing '150.0' should fail (out of range)");
 
       Assert
         (Aclida_Value_Support.Rejection_Message (Pct_Opt.all'Access, To_String_Type ("-10.0"))
-         = "value '-10.0' is not in the range " & As_UTF_8 (Pct_Args.Range_Description),
+         = "value '-10.0' is not in the range " & Pct_Args.Range_Description,
          "Parsing '-10.0' should fail (out of range)");
    end Test_Percentage_Range;
 
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Range_Description string only; no help output (llr_12_help.5, llr_9_val.21) is rendered
       pragma Unreferenced (T);
-      Desc : constant String_Type := Pct_Args.Range_Description;
+      Desc : constant Aclida.UTF_8.UTF_8_String := Pct_Args.Range_Description;
    begin
-      Assert (Length (Desc) > 0, "Range description should not be empty");
+      Assert (Desc'Length > 0, "Range description should not be empty");
    end Test_Range_Description;
 
    ---------------------------------------------------------------------------

@@ -17,6 +17,8 @@ with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Value_Source;
 with Aclida.Errors;
+with Aclida_UTF8_Test_Text;
+use Aclida_UTF8_Test_Text;
 with String_Types;          use String_Types;
 
 with Aclida_Value_Support;
@@ -84,6 +86,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Long_Multibyte_Description_Intact (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Currency_Test_Case) return AUnit.Message_String is
@@ -112,7 +115,33 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         (T, (Test_Create_Argument_Default_Collection'Access, AUnit.Format ("Create argument with default collection")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Option_Default_Collection'Access, AUnit.Format ("Create option with default collection")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Long_Multibyte_Description_Intact'Access, AUnit.Format ("Long multibyte description comes out intact")));
    end Register_Tests;
+
+   procedure Test_Long_Multibyte_Description_Intact (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the text of a user-supplied description is not governed by a test-verified LLR
+      pragma Unreferenced (T);
+      --  One unit: U+00E9 (C3 A9), U+20AC (E2 82 AC), U+1F600 (F0 9F 98 80): 9 octets, 3 code points.
+      Unit : constant String :=
+        Character'Val (16#C3#) & Character'Val (16#A9#) & Character'Val (16#E2#) & Character'Val (16#82#)
+        & Character'Val (16#AC#) & Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#)
+        & Character'Val (16#80#);
+      Desc : String (1 .. 9 * 20_000);
+   begin
+      for I in 0 .. 19_999 loop
+         Desc (9 * I + 1 .. 9 * I + 9) := Unit;
+      end loop;
+      declare
+         Opt : constant Currency_Args.Argument_Access :=
+           Currency_Args.Create_Option (Long_Name => "amount", Description => Desc, Default => 1.00);
+      begin
+         Assert
+           (Desc'Length = 180_000 and then As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Opt)) = Desc,
+            "Description should come out byte for byte, above any conversion bound");
+      end;
+   end Test_Long_Multibyte_Description_Intact;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: the option-factory/accessor surface (name, short name, default-less state) is not governed by a
@@ -169,13 +198,13 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       --  Exceeds maximum
       Assert
         (Aclida_Value_Support.Rejection_Message (Amount_Opt.all'Access, To_String_Type ("2000000.00"))
-         = "value '2000000.00' is not a number in the range " & As_UTF_8 (Currency_Args.Range_Description),
+         = "value '2000000.00' is not a number in the range " & Currency_Args.Range_Description,
          "Parsing '2000000.00' should fail (out of range)");
 
       --  Negative (below minimum)
       Assert
         (Aclida_Value_Support.Rejection_Message (Amount_Opt.all'Access, To_String_Type ("-50.00"))
-         = "value '-50.00' is not a number in the range " & As_UTF_8 (Currency_Args.Range_Description),
+         = "value '-50.00' is not a number in the range " & Currency_Args.Range_Description,
          "Parsing '-50.00' should fail (negative)");
    end Test_Parse_Invalid_Currency_Out_Of_Range;
 
@@ -187,7 +216,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    begin
       Assert
         (Aclida_Value_Support.Rejection_Message (Amount_Opt.all'Access, To_String_Type ("abc"))
-         = "value 'abc' is not a number in the range " & As_UTF_8 (Currency_Args.Range_Description),
+         = "value 'abc' is not a number in the range " & Currency_Args.Range_Description,
          "Parsing 'abc' should fail (not a number)");
    end Test_Parse_Invalid_Currency_Not_Number;
 
@@ -400,21 +429,21 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       Aclida.CLI.Arguments.Reset (Dur_Opt.all);
       Assert
         (Aclida_Value_Support.Rejection_Message (Dur_Opt.all'Access, To_String_Type ("100000.0"))
-         = "value '100000.0' is not a number in the range " & As_UTF_8 (Duration_Args.Range_Description),
+         = "value '100000.0' is not a number in the range " & Duration_Args.Range_Description,
          "Parsing '100000.0' should fail (exceeds 24 hours)");
 
       Assert
         (Aclida_Value_Support.Rejection_Message (Dur_Opt.all'Access, To_String_Type ("-1.0"))
-         = "value '-1.0' is not a number in the range " & As_UTF_8 (Duration_Args.Range_Description),
+         = "value '-1.0' is not a number in the range " & Duration_Args.Range_Description,
          "Parsing '-1.0' should fail (negative)");
    end Test_Duration_Range;
 
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Range_Description string only; no help output (llr_12_help.5, llr_9_val.21) is rendered
       pragma Unreferenced (T);
-      Desc : constant String_Type := Duration_Args.Range_Description;
+      Desc : constant Aclida.UTF_8.UTF_8_String := Duration_Args.Range_Description;
    begin
-      Assert (Length (Desc) > 0, "Range description should not be empty");
+      Assert (Desc'Length > 0, "Range description should not be empty");
    end Test_Range_Description;
 
    ---------------------------------------------------------------------------
