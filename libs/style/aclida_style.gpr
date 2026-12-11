@@ -39,10 +39,10 @@ project Aclida_Style is
       case Coverage_Mode is
          when "disabled" =>
             for Default_Switches ("Ada") use Aclida_Style_Config.Ada_Compiler_Switches &
-              ("-gnatyM120", "-gnat2022", "-gnatwe");
+              ("-gnatyM120", "-gnat2022", "-gnata", "-gnatwe");
          when "enabled" =>
             for Default_Switches ("Ada") use Aclida_Style_Config.Ada_Compiler_Switches &
-              ("-gnatyM120", "-gnat2022", "-gnatwe") & Coverage_Switches;
+              ("-gnatyM120", "-gnat2022", "-gnata", "-gnatwe") & Coverage_Switches;
       end case;
    end Compiler;
 
