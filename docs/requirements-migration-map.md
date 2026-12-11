@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 908 (hlr 127, llr 781)
-status: approved=83, draft=5, implemented=818, retired=2
+statements: 909 (hlr 127, llr 782)
+status: approved=83, draft=5, implemented=819, retired=2
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 335, Approved -> retired: 1, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -1006,6 +1006,7 @@ violations: 0
 | `llr_41_terminal_capacity.2` | implemented | B5 = A (2026-12-08); Q-B5-3 = 1 (2026-12-11) |
 | `llr_41_terminal_capacity.3` | implemented | B5 = A (2026-12-08); Q-B5-3 = 1 (2026-12-11) |
 | `llr_41_terminal_capacity.4` | implemented | B5 = A (2026-12-08); Q-B5-3 = 1 (2026-12-11) |
+| `llr_41_terminal_capacity.5` | implemented | B5 = A (2026-12-08); Q-B5-3 = 1 (2026-12-11); own statement for the measure that the contracts of statements 1 to 4 state their capacity in |
 | `llr_4_handler_captured_arg_access.6` | implemented | synthesized: ADR-0043 D1, D9, D15 (per-occurrence state of the handle; no legacy UID) |
 | `llr_4_handler_captured_arg_access.7` | implemented | synthesized: ADR-0043 D17 (an absent flag takes the Default source; a flag always has a declared default, so no flag stays Unset by absence alone; the interpretation of 'declared default' is recorded in the study) |
 | `llr_7_exit_codes.16` | implemented | synthesized: Track 2 review remediation, human answer A1 (2) — reserve the framework-class codes so an application declaration can no longer shadow them (RR0-F1 and UC-F1). Follow-up human answer A3 (R0-3, RR02-F1/F3): after resolution the resolved leaf command's installed style selects the framework's usage and hook-rejection codes (the root's before resolution; no inheritance), and a full table reports Rejected_Capacity instead of violating the declaration procedure's contract. 70 (EX_SOFTWARE) is not emitted by the framework (internal errors stay 3) and therefore stays declarable. |
