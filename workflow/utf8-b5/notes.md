@@ -179,3 +179,6 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   3137/3137 ×2, test Received_Octets OK. ⇒ PAS une régression du code B5 ; échec propre aux objets du worktree du lot
   (builds -j0 tués par OOM, objets mêlés). Vérité : test-cli de la clôture tour (worktree neuf). Worktree jetable
   utf8-b5-clibase archivé, branche scratch supprimée. E5d : clos sous réserve de la clôture.
+- Parent : hypothèse objets corrompus non vérifiée, 834dbf7f ne couvre pas reflow ni commits terminal suivants. Après
+  commit T7 : runner remote-gate VPS (heziode@paseo-agents) test-cli + e2e sur HEAD exact (worktree neuf) ; si vert →
+  trash obj/ et lib/ du worktree du lot. Tableau étape | RC | HEAD au parent.
