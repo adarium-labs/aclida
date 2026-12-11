@@ -110,3 +110,10 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
 - Revue CONOPS e799ce7c : DO NOT SHIP P1 (« never places escape sequences » trop absolu : Plain/Styled acceptent ESC ;
   Render_To_Text matérialise sans écriture). Texte corrigé = proposition Terra (consensus), diff réécrit, apply ok.
   P2 : re-signature humaine du CONOPS ; pas de waiver si hlr_14 + llr_41 livrés dans B5 avant merge.
+- T2 7170410c fini : c29fc9f5 feat(style) (Max_Render_Overhead, Link_Reserve ; Render Pre'Class/Post'Class car
+  Style_Type tagué ; seam Pre sur To_Text) + 06cbd877 LLR style implemented + item 9 limité à Ok. Gate codeur :
+  style tests 207/207, cli build 0, cli tests en -j2 RC 0 (alr -j0 OOM x3 à cause de U5a), prove common style all
+  proved, prove_diff 0/0, prove-unit style_seam 0 unproved. Restes : commentaire spec Link_Reserve périmé ;
+  miroir de test cli aclida_test_style.adb (SPARK On) sans Pre. Vérifié git log.
+- Lancés : T3 terminal Haiku afeb54eb-27ce-4818-a650-b40481f787e2 (seul écrivain) ; revue Terra style+LLR r2
+  22d3609f-c09f-4747-8f54-4e5356e9bdc6. Refus : E4 LLR 1 ; E5a 0.
