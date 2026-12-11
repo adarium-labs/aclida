@@ -1,0 +1,58 @@
+# utf8-u5a — notes (passation)
+
+Lot U5a du chantier utf8-string-type : génériques typés `libs/cli/src/aclida-cli-types-*` (chaînes contraintes,
+énumérations, entiers, modulaires, flottants, virgule fixe, booléens, formes booléennes) de String_Type (anystrings)
+vers UTF_8_String / Aclida.UTF_8 (migration-plan.md ligne U5a ; ADR-0045). Branche `feat/utf8-u5a-typed-generics`,
+base main d81296ab. Worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u5a ; Paseo workspace wks_cb72d175b38cfb07.
+Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rapport au parent, jamais à l'humain.
+
+## Règles permanentes (humain) — s'appliquent à toutes les sessions
+- 2026-12-06 — Revue aveugle préalable de TOUT questionnement : question humaine ET arbitrage O-U4 tranché par
+  l'orchestrateur (refus/acceptation d'écart, réfutation de finding, choix de représentation ; aucune exception pour les
+  petits arbitrages). D'abord, revue indépendante de la problématique : Codex Astra high (choix de conception) ou Terra
+  (classification, atteignabilité). Le problème lui est donné À L'AVEUGLE (code + faits, sans options ni
+  recommandation). Puis comparer ; la décision ou la question indique « consensus » ou « divergence » et cite toute
+  option nouvelle proposée par le relecteur.
+- 2026-12-06 — Jamais `Ada.Strings.Unbounded` (ni appel ni nom) dans le code Aclida pour stocker des données (seule
+  exception : la vue complète privée de `Aclida.UTF_8_Storage`, ADR-0045 §3). Si une preuve l'exige → le codeur
+  s'arrête, question humaine.
+- 2026-12-06 — (parent) Tout packet codeur exige, AVANT chaque commit et chaque gate : `awk 'length > 120'` sur les
+  fichiers modifiés (sortie vide) et compilation des tests (build côté tests). Un gate complet ne sert jamais à trouver
+  une ligne trop longue.
+- 2026-12-07 — (parent) Le démon Paseo collecte l'exécution d'un agent resté IDLE : un agent qui rend la main pendant
+  qu'un gate détaché tourne n'est jamais réveillé. Tout packet codeur/runner : ne JAMAIS rendre la main pendant un
+  gate ; attendre au premier plan en boucle courte bornée (`tail --pid` ou `for i in $(seq 1 N); do test -f <étape>.rc
+  && break; …; done`, chaque appel < 10 min, répété jusqu'au .rc), puis rapporter. Orchestrateur : agent sans
+  notification dans le délai attendu → vérifier .rc/git log et relancer par send_agent_prompt.
+- 2026-12-08 (parent, lancement U4) — Toute modif d'API Ada publique NON déjà décidée (plan, ADR-0045) → question
+  avant de coder. Aucune modification de baseline preuve/couverture ni d'exemption sans accord humain explicite (diff
+  exact). Ni code défensif, ni Assume, ni Annotate ; code inatteignable → humain. Codeurs : gates via
+  `gmake local-gate LOCAL_ARGS="…"` uniquement. Clôture : `gmake remote-gate REMOTE_ARGS="pc-amd@pc-amd-wsl
+  feat/utf8-u5a-typed-generics closing"` (preuve sans cache) puis `ci-local-fast` sur le VPS ; vérifier chaque .rc
+  soi-même. Un seul agent écrivain par worktree ; codeur Haiku 5.5 neuf par tâche ; relecteur Terra neuf par round,
+  à l'aveugle ; escalade 2 refus → Sonnet 5.5 → 2 refus → Opus 5.5 → parent. Serena dans chaque prompt.
+  Commits Conventional `git commit -s`, sans Co-Authored-By, sans marqueur breaking, ajout fichier par fichier.
+  Ni merge ni push. Handoff à ~120k tokens. Coordination jobs lourds : `flock /tmp/aclida-heavy.lock` (lot CI-W
+  en parallèle).
+
+## Session 1 (2026-12-08, orchestrateur Opus 5.5)
+- Contexte lu (plan migration U4, ADR-0045 §3/§5, règles U3, handoff parent). A-U1-1 : U4 lève les pins anystrings
+
+## Session 1 (2026-12-11, orchestrateur Opus 5.5)
+- Lot B5 (worktree utf8-b5) merge AVANT U5a : rebase sur main après son merge (conflit probable :
+  tools/proof_baseline/cli.txt). Créneau tour à demander au parent avant la clôture.
+- .proof-cache copié ; obj/ absent → reprouver common puis style d'abord.
+- Étape 1 : exploration déléguée (lecture seule) → plan.md + delta API publique.
+- Exploration en vol (Haiku 5.5, lecture seule) : A = 85934d7d-b794-4e0f-80fb-40ae0ba36a6c (API publique types-* +
+  décidé/non décidé) ; B = 99bdee66-17c6-4434-a886-5d0b78ef90b7 (appelants, tests, Has_Typed_Value, baseline).
+  Ensuite : plan.md sous-lots + delta API, survey existing/frameworks, avis aveugle Astra high, rapport parent.
+- B rendu (synthèse) : 27 fichiers types-* ; ~1 950 occurrences String_Type (strings 412, enum 262, int 203, float 197,
+  fixed 195, modular 193, booleans 115). Impact : 11 unités src (instanciations completion-shells-arguments.ads:57,
+  root_command.adb:98), 83 fichiers tests, 32 fichiers d'exemples, libs/docgen (command.ads:44-70), docs/guide 148 lignes.
+  Has_Typed_Value : absent de Booleans ; Strings a des API mixtes (Text_At/First_Text/Append_Text déjà en UTF_8_String).
+  strings.adb:1420-1429 (Has_Typed_Value) non lu → à vérifier par A ou un codeur. Seams text/style/terminal : frontière
+  partagée avec B5. Baseline cli.txt : 0 entrée types-*.
+- A rendu : 12 points « non décidés » ; tri orchestrateur dans plan.md (décidés par ADR vs Q-U5a-1/2). Défaut confirmé
+  (lecture) : Strings.Has_Typed_Value sans branche env ni défaut (strings.adb:1420-1429 vs integers.adb:697-729).
+- En vol : survey frameworks 42b50b02-2025-4250-90dd-fd7b1d7e00ba (Haiku) ; avis aveugle Astra high
+  ccc60543-a48f-4a06-aac4-0e2f0728c736 ; codeur S0+S1 (voir ligne suivante).
