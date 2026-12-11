@@ -38,7 +38,7 @@ Les sites concernés restent intacts jusqu'à la réponse.
 | S2 | floats(+internal), fixed_point(+internal) | idem | todo |
 | S3 | strings (+ O-U5a-1) | idem | todo |
 | S4 | enumerations, boolean_forms, booleans | idem | todo |
-| S5 | Short_Name/Separator/accesseurs selon Q-U5a-1/2 | idem | blocked (Q) |
+| S5 | Short_Name/Separator/accesseurs/From_Array selon Q-U5a-1..3 | idem | blocked (Q) |
 | S6 | docs/guide, LLR meta.decision, exemples, docgen | trace-check, validate-reqs | todo |
 | Clôture | rebase après B5 ; tour closing (créneau parent) ; VPS ci-local-fast | tous .rc = 0 | todo |
 
@@ -47,5 +47,5 @@ Les sites concernés restent intacts jusqu'à la réponse.
 |---|---|
 | exploration (lecture seule) | oracle-passed |
 | plan sous-lots + delta API | in-progress |
-| survey frameworks + avis Astra | in-progress |
-| questions API au parent | todo |
+| survey frameworks + avis Astra | oracle-passed |
+| questions API au parent | in-progress (Q-U5a-1..3) |

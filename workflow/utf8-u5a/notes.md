@@ -56,3 +56,20 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   (lecture) : Strings.Has_Typed_Value sans branche env ni défaut (strings.adb:1420-1429 vs integers.adb:697-729).
 - En vol : survey frameworks 42b50b02-2025-4250-90dd-fd7b1d7e00ba (Haiku) ; avis aveugle Astra high
   ccc60543-a48f-4a06-aac4-0e2f0728c736 ; codeur S0+S1 (voir ligne suivante).
+- Codeur S0+S1 (Haiku) : b6287f65-b4e9-41dc-ad1a-1978d829bc61 (preuve common/style, puis numeric_conversions/integers/modular ; sites Character_Type gelés). Refus revue S1 : 0.
+- Survey rendu : clap `char` (code point, seul refus '-'), optparse `Char`, commander `/^-[^-]$/`, click str ;
+  séparateurs : clap char, cliffy string ",", picocli regex. Aclida : Character_Type = Character (1 octet) ;
+  48× Short_Name (défaut NUL = long seul) dans types-*, + arguments/command-options/lexer/root_command (lots U5b/U5c) ;
+  lexer accepte seulement '!'..'~' sauf - : ; (lexer.ads:119-120) → `-é` devient une valeur, sans erreur.
+  DEFAULT_SEPARATOR '-' = séparateur de représentation d'enum (enumerations.ads:776-783), pas de liste.
+  Value_Vector public (strings.ads:120) ; Text_At/First_Text viennent de Stored_String_Vectors (arena, 1b0f4f48),
+  utilisés src 36 l./tests 13 l./exemples 0 ; Element/First_Element utilisés par les exemples (env_mapping, shortcuts).
+- Astra rendu (ccc60543) : consensus sur le tri décidé/non décidé ; Short_Name = sous-type Character prédicat lexer ;
+  Separator = UTF_8_String 1 code point ; Value_Vector garder Element/First_Element/Append ; From_Array à repenser ;
+  Has_Typed_Value défaut réel (ADR-0043 D16h) → définir Has_Typed_Value par Has_Value et Get_Typed_Value par Get_Value.
+  Vigilance : générateurs *_Characters ASCII vs ensembles appelant par code point (test 2 scalaires partageant un octet).
+  Limit des messages en octets ; formel Image_Of peut rester Wide_Wide_String.
+- O-U5a-1 (consensus Astra) : corriger Strings.Has_Typed_Value/Get_Typed_Value via Has_Value/Get_Value + test de
+  régression (env chaîne valorisée, défaut seul) — sous-lot S3.
+- O-U5a-2 : périmètre = les 27 fichiers types-* (le « 19 fichiers » du plan est une autre métrique).
+- Questions Q-U5a-1/2/3 écrites et remontées au parent.
