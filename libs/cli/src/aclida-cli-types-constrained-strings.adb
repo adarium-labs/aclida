@@ -50,40 +50,24 @@ is
       function First_Element (Container : Value_Vector) return String_Type
       is (Aclida.CLI.Stored_String_Vectors.First_Element (Aclida.CLI.Stored_String_Vectors.Vector (Container)));
 
-      function Text_At (Container : Value_Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
-      is (Aclida.CLI.Stored_String_Vectors.Text_At (Aclida.CLI.Stored_String_Vectors.Vector (Container), Index));
-
-      function First_Text (Container : Value_Vector) return Aclida.UTF_8.UTF_8_String
-      is (Aclida.CLI.Stored_String_Vectors.First_Text (Aclida.CLI.Stored_String_Vectors.Vector (Container)));
-
       procedure Append (Container : in out Value_Vector; Item : String_Type) is
       begin
          Aclida.CLI.Stored_String_Vectors.Append (Aclida.CLI.Stored_String_Vectors.Vector (Container), Item);
       end Append;
-
-      procedure Append_Text (Container : in out Value_Vector; Item : Aclida.UTF_8.UTF_8_String) is
-
-      begin
-
-         Aclida.CLI.Stored_String_Vectors.Append_Text (Aclida.CLI.Stored_String_Vectors.Vector (Container), Item);
-
-      end Append_Text;
 
       procedure Clear (Container : in out Value_Vector) is
       begin
          Aclida.CLI.Stored_String_Vectors.Clear (Aclida.CLI.Stored_String_Vectors.Vector (Container));
       end Clear;
 
-      function From_Array (Items : Aclida.CLI.Arguments.String_Type_Array) return Value_Vector is
-         Result : Value_Vector := Empty_Vector;
-      begin
-         for I in Items'Range loop
-            Append (Result, Items (I));
-         end loop;
-         return Result;
-      end From_Array;
-
    end Value_Vectors;
+
+   function "&" (Left : Value_Vector; Right : Aclida.UTF_8.UTF_8_String) return Value_Vector is
+      Result : Value_Vector := Left;
+   begin
+      Aclida.CLI.Stored_String_Vectors.Append_Text (Aclida.CLI.Stored_String_Vectors.Vector (Result), Right);
+      return Result;
+   end "&";
 
    --  I18N-LOCALIZATION (§4.6.Z, ctxt "error", D4): the constraint-
    --  violation and conversion messages below are routed through the seam.
@@ -1163,16 +1147,18 @@ is
    end Value_Count;
 
    function Get_Value (Arg : Argument_Access) return Aclida.UTF_8.UTF_8_String is
+      function First_Text (Values : Value_Vector) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.CLI.Stored_String_Vectors.First_Text (Aclida.CLI.Stored_String_Vectors.Vector (Values)));
    begin
       if Arg.all in String_Argument'Class then
          declare
             A : String_Argument'Class renames String_Argument'Class (Arg.all);
          begin
             if Value_Vectors.Length (A.Typed_Values) > 0 then
-               return Value_Vectors.First_Text (A.Typed_Values);
+               return First_Text (A.Typed_Values);
             else
                return
-                 Value_Vectors.First_Text
+                 First_Text
                    (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg) then A.Default_Values else A.Typed_Values);
             end if;
          end;
@@ -1181,10 +1167,10 @@ is
             O : String_Option'Class renames String_Option'Class (Arg.all);
          begin
             if Value_Vectors.Length (O.Typed_Values) > 0 then
-               return Value_Vectors.First_Text (O.Typed_Values);
+               return First_Text (O.Typed_Values);
             else
                return
-                 Value_Vectors.First_Text
+                 First_Text
                    (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg) then O.Default_Values else O.Typed_Values);
             end if;
          end;
@@ -1193,10 +1179,10 @@ is
             V : String_Environment_Variable'Class renames String_Environment_Variable'Class (Arg.all);
          begin
             if Value_Vectors.Length (V.Typed_Values) > 0 then
-               return Value_Vectors.First_Text (V.Typed_Values);
+               return First_Text (V.Typed_Values);
             else
                return
-                 Value_Vectors.First_Text
+                 First_Text
                    (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg) then V.Default_Values else V.Typed_Values);
             end if;
          end;
@@ -1235,8 +1221,10 @@ is
 
    function Get_Value_At (Arg : Argument_Access; Index : Positive) return Aclida.UTF_8.UTF_8_String is
       Values : constant Value_Vector := Get_Values (Arg);
+      function Text_At (Container : Value_Vector; Position : Positive) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.CLI.Stored_String_Vectors.Text_At (Aclida.CLI.Stored_String_Vectors.Vector (Container), Position));
    begin
-      return Value_Vectors.Text_At (Values, Index);
+      return Text_At (Values, Index);
    end Get_Value_At;
 
    function Get_Raw_Value (Arg : Argument_Access) return String is

@@ -112,11 +112,10 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
 
    --  Vector of string values for multi-value storage (D-T2, A-T2-1). The
    --  elements are kept as Stored_String; the operations below keep the
-   --  String_Type reading API of the callers, and Text_* return the UTF-8 text
-   --  with a proof of well-formedness (ADR-0045 section 4).
-   --  Typed string values (D-T2, A-T2-1): the elements are kept as Stored_String
-   --  (see the private part). The facade reads them as String_Type, or as UTF-8
-   --  text with a proof of well-formedness (Text_At, First_Text).
+   --  String_Type reading API of the callers (ADR-0045 section 4).
+    --  Typed string values (D-T2, A-T2-1): the elements are kept as Stored_String
+    --  (see the private part). The facade reads and appends them as String_Type;
+    --  UTF-8 text is appended with the "&" operator below.
    type Value_Vector is private;
 
    package Value_Vectors is
@@ -138,25 +137,23 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       function Extended_Index (Index : Positive) return Positive
       is (Index);
 
-      function Text_At (Container : Value_Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
-      with Pre => Index <= Natural (Length (Container)), Post => Text_At'Result'First = 1;
-
-      function First_Text (Container : Value_Vector) return Aclida.UTF_8.UTF_8_String
-      with Pre => not Is_Empty (Container), Post => First_Text'Result'First = 1;
-
       procedure Append (Container : in out Value_Vector; Item : String_Type)
       with Pre => Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Item));
 
       procedure Clear (Container : in out Value_Vector);
 
-      --  Appends Item, already well-formed UTF-8 (see Aclida.UTF_8.Substitution).
-      procedure Append_Text (Container : in out Value_Vector; Item : Aclida.UTF_8.UTF_8_String);
-
-      --  The values of Items, in order (the aggregate of the formal containers).
-      function From_Array (Items : Aclida.CLI.Arguments.String_Type_Array) return Value_Vector
-      with Pre => (for all I in Items'Range => Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Items (I))));
-
    end Value_Vectors;
+
+   --  Appends Right after the last element of a copy of Left, so that
+   --  Empty_Vector & "*.tmp" & "*.bak" holds the two texts in order.  Right is
+   --  well-formed UTF-8; the empty text is admitted as one element.  The primitive
+   --  sits beside the type so that the operator is visible at every call site.
+   function "&" (Left : Value_Vector; Right : Aclida.UTF_8.UTF_8_String) return Value_Vector
+   with
+     Pre  =>
+       Aclida.UTF_8.Is_Well_Formed (Right)
+       and then Value_Vectors.Length (Left) < Ada.Containers.Count_Type (Positive'Last),
+     Post => Value_Vectors.Length ("&"'Result) = Value_Vectors.Length (Left) + 1;
 
    --  No implicit value: the implicit-value list of an optional-value option
    --  whose bare occurrence binds nothing (ADR-0043 D16a).

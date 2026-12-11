@@ -88,6 +88,8 @@ package body Aclida_Utf8_Argv_Tests is
    procedure Test_Attached_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  @relation(FUNC-CMD-011)
    procedure Test_Stored_Values_Compare (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   procedure Test_Concat_Order_Length_And_Bytes (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  @relation(FUNC-CMD-011) @relation(FUNC-PARSE-006)
    procedure Test_Positional_After_Delimiter_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -115,6 +117,10 @@ package body Aclida_Utf8_Argv_Tests is
           AUnit.Format ("-- café binds the same code points (positional after delimiter)")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Stored_Values_Compare'Access, AUnit.Format ("stored value vectors compare by their stored text")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Concat_Order_Length_And_Bytes'Access,
+           AUnit.Format ("the ""&"" operator appends in order and keeps multi-byte text")));
    end Register_Tests;
 
    procedure Test_Stored_Values_Compare (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -123,14 +129,32 @@ package body Aclida_Utf8_Argv_Tests is
       Left  : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
       Same  : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
       Other : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
+      use type String_Args.Value_Vector;
    begin
-      String_Args.Value_Vectors.Append_Text (Left, Cafe_UTF_8);
-      String_Args.Value_Vectors.Append_Text (Same, Cafe_UTF_8);
-      String_Args.Value_Vectors.Append_Text (Other, "Cafe");
+      Left  := Left & Cafe_UTF_8;
+      Same  := Same & Cafe_UTF_8;
+      Other := Other & "Cafe";
 
       Assert (String_Args."=" (Left, Same), "vectors holding the same stored text are equal");
       Assert (not String_Args."=" (Left, Other), "a stored text differing in one octet makes the vectors differ");
    end Test_Stored_Values_Compare;
+
+   procedure Test_Concat_Order_Length_And_Bytes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: backlog llr_39_nfr_backlog.12 (the "&" operator appends in order, octet for octet)
+      pragma Unreferenced (T);
+      use type String_Args.Value_Vector;
+      Built      : constant String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector & "*.tmp" & Cafe_UTF_8;
+      Empty_Text : constant String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector & "";
+   begin
+      Assert (Natural (String_Args.Value_Vectors.Length (Built)) = 2, "the operator adds one element per call");
+      Assert
+        (String_Args.Value_Vectors.Element (Built, 1) = To_String_Type ("*.tmp"),
+         "the first element is the left-most text");
+      Assert
+        (To_UTF_8 (String_Args.Value_Vectors.Element (Built, 2)) = Cafe_UTF_8,
+         "the multi-byte text is kept octet for octet");
+      Assert (Natural (String_Args.Value_Vectors.Length (Empty_Text)) = 1, "the empty text is admitted as one element");
+   end Test_Concat_Order_Length_And_Bytes;
 
    procedure Test_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: non-ASCII argv binding has no dedicated test-verified LLR

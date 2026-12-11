@@ -47,6 +47,7 @@ package Doc_Producer_Demo_Args is
    package Args renames Aclida.CLI.Arguments;
    package Arity renames Aclida.CLI.Arity;
    package Strings_Pkg is new Aclida.CLI.Types.Constrained.Strings;
+   use type Strings_Pkg.Value_Vector;
 
    ---------------------------------------------------------------------------
    --  1. Categories (long-lived aliased constants, referenced via _Access)
@@ -229,7 +230,7 @@ package Doc_Producer_Demo_Args is
         Arity_In    => Args.One_Plus,
         Delimiters  => ",;",
         Occurrences => Args.Repeatable,
-        Defaults    => Strings_Pkg.Value_Vectors.From_Array ([To_String_Type ("*.tmp"), To_String_Type ("*.bak")]));
+        Defaults    => Strings_Pkg.Value_Vectors.Empty_Vector & "*.tmp" & "*.bak");
 
    ---------------------------------------------------------------------------
    --  6. `sync` — command with prerequisites
