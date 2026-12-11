@@ -122,6 +122,6 @@ description:
     meta:
       origin: synthesized
       priority: must
-      status: draft
+      status: implemented
       decision: "B5 = A (2026-12-08) ; Q-B5-1 = A (2026-12-11): exact length precondition and length postcondition on
         Indent (reflow only; Dedent shortens and needs none; Terminal Indent is outside this packet)"

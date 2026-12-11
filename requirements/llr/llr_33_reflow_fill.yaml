@@ -128,7 +128,8 @@ description:
       ``Wrap_Bytes`` of the paragraphs of ``Text`` (the first paragraph taking ``Initial_Indent`` as its
       first-line indent, every later paragraph ``Subsequent_Indent``), plus one line feed per blank line,
       plus one line feed per paragraph that is followed by a blank line and whose wrapped form is not
-      empty. A blank line is a line whose characters are all space, horizontal tab or carriage return,
+      empty, plus one separator line feed before a paragraph whose wrapped form is not empty when the
+      output so far is not empty and does not end with a line feed. A blank line is a line whose characters are all space, horizontal tab or carriage return,
       an empty line counting as blank, and the empty line following a final line feed counting as one.
     parent_req:
       - hlr_12_reflow.3
@@ -140,7 +141,7 @@ description:
     meta:
       origin: synthesized
       priority: must
-      status: draft
+      status: implemented
       decision: "B5 = A (2026-12-08) ; Q-B5-1 = A (2026-12-11): exact length precondition and length postcondition on
         Fill; Fill can emit two line feeds for one input line feed (paragraph separator plus blank line), so
         Fill_Bytes counts them separately"

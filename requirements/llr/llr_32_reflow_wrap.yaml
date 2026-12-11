@@ -224,7 +224,7 @@ description:
     meta:
       origin: synthesized
       priority: must
-      status: draft
+      status: implemented
       decision: "B5 = A (2026-12-08) ; Q-B5-1 = A (2026-12-11): exact length precondition and length postcondition on
         Wrap; Wrap_Bytes accounts for tab expansion (1 to Tab_Width spaces per tab, by column), line-feed to space
         normalisation, style replay and reset octets"
