@@ -60,3 +60,15 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   expansion ×3 des octets invalides (Message_Text), tampons temporaires du corps Wrap (CE dès 1 octet + indent 9).
 - Q-B5-1 / Q-B5-2 écrites dans questions.md, rapport au parent. BLOQUÉ en attente. Prochaine action : sur réponse,
   packet LLR (Haiku) puis .ads.
+- 2026-12-11 parent : Q-B5-1 transmise à l'humain. Q-B5-2 renvoyée faute de revue aveugle → Terra neuf
+  668d916b-1a9b-4bf5-989c-9628dcc126be (a/b/c sur aclida-reflow.adb, sans options). Si entrée minimale fournie :
+  test de confirmation par Haiku dans un worktree jetable, sans commit sur la branche du lot.
+- Brouillons LLR + tests de seuil (hypothèse A, sans commit) : Haiku 82639771-9511-4312-85ed-fc048857e1b3 →
+  workflow/utf8-b5/draft-{llr,tests}.md.
+- 2026-12-11 : Q-B5-1 = A (humain). Feu vert LLR + .ads + implémentation pour cette partie. Wrap_Bytes/Fill_Bytes
+  considérés couverts (cités dans la question A). Tout autre symbole public = nouvelle question.
+- Terra 668d916b fini : (a) CONFIRMÉ CE Init_Raw/Subs_Raw (Wrap("x", Initial_Indent => 9 espaces) → adb:600 ; Subs
+  → :602 ; Fill idem) et débordement Tab_Width => Positive'Last-2 (adb:543) ; (b) CONFIRMÉ troncature Max_Tokens à
+  65 537 HT (1 octet perdu) ; (c) a = capacité/dimensionnement, b = perte silencieuse à plafond fixe (autre classe).
+  Consensus avec ma classification initiale. Sonde jetable Haiku 3a353fce-fed8-41fe-8e37-d1e4638ec94a dans worktree
+  utf8-b5-probe (wks_d1726ec448473877, branche scratch/b5-reflow-probe, à archiver après).

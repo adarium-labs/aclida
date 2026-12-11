@@ -13,7 +13,11 @@ LLR alignées, propagation jusqu'à preuve. Options :
 - C : plafond uniforme public (ex. Max_Text_Bytes = 2**24 sur chaque entrée et sur indents/N) ; toutes les formules
   tiennent par construction ; limite arbitraire, rejette > 16 Mio.
 Sans réponse : lot bloqué avant LLR/.ads (exploration finie).
-A:
+A: A (humain, 2026-12-11, via parent ; consensus Astra 88594abe). Pre exacte par opération + Post de longueur ;
+   symboles publics : Max_Render_Overhead, réserve de lien, Byte_Length O(1), Indent_Count/Nonblank_Count,
+   Wrap_Fits/Fill_Fits (+ Wrap_Bytes/Fill_Bytes, cités dans la question) ; extension Repeat_Plain, Append_Newline,
+   Reflow.Indent ; apports Astra inclus (Fill double LF, borne Style_Seam après conversion). Tout autre symbole
+   public = nouvelle question.
 
 ## Q-B5-2 (2026-12-11) — défauts AoRTE du corps de Reflow.Wrap/Fill
 Corps SPARK Off : tampons temporaires Init_Raw (1 .. 4n+4), n*(Tab_Width+1)+2, copies d'indent
