@@ -73,3 +73,23 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   régression (env chaîne valorisée, défaut seul) — sous-lot S3.
 - O-U5a-2 : périmètre = les 27 fichiers types-* (le « 19 fichiers » du plan est une autre métrique).
 - Questions Q-U5a-1/2/3 écrites et remontées au parent.
+- Codeur b6287f65 fermé en cours de S1 (outil refusé → arrêt). Bilan vérifié : S0 prove-diff common/style NEW = 0
+  (logs /tmp/u5a-s0-*.log) ; S1 non commité (12 fichiers), gmake build rc 0.
+- O-U5a-3 (planification, ordre du plan, principe 3) : les redéfinitions des primitives de Abstract_Argument gardent
+  String_Type jusqu'à U5b (Arguments migre après types-*).
+- Reprise S1 : codeur neuf 6e54f2b6-d8ee-46fe-8d83-246cfd0ad18f (contrôle Text_Seam.Message_Text : pas de troncature
+  de contenu utilisateur).
+- 2026-12-11 réponses humaines A-U5a-1..4 (questions.md). Short_Name = code point (divergence notée).
+  O-U5a-3 à régulariser (revue aveugle Terra). Message_Text → conversion sans perte + test de seuil (consigne humaine).
+- En vol : Astra Short_Name 25461b99-4bc2-413f-9184-dadae0bc1a05 ; Terra O-U5a-3 750eb577-6e3a-493f-84a0-c6570dd256a1 ; codeur S1 6e54f2b6 (steer Message_Text envoyé). Position orchestrateur Short_Name écrite dans plan.md AVANT retour Astra.
+- O-U5a-3 régularisé : revue aveugle Terra 750eb577 → CONSENSUS (redéfinitions doivent garder le profil hérité,
+  RM 8.3.1 ; arguments.ads:805, :901). Apport Terra : c'est une exception assumée au principe 3 (double travail
+  inévitable en U5b : base + overrides changés ensemble) ; risques = ponts oubliés après U5b, dérive d'octets →
+  à lister dans report.md §ponts transitoires pour U5b.
+- Astra 25461b99 rendu (Short_Name) : DIVERGENCE avec ma position plan.md sur type (WWC vs UTF_8_String), domaine
+  (catégories L/N/P/S vs largeur) et transition (bascule atomique vs prédicat ASCII transitoire) ; ralliement à Astra
+  sur les 3 ; Q-U5a-5/6/7 au parent. Défaut lexer hors périmètre (U5c) : Assign_Locations code points vs octets.
+- S1 commit ebdc045b (codeur 6e54f2b6) : preuve vérifiée par moi — /tmp/u5a-s1 : gmake test rc=0 (3138 tests cli),
+  e2e rc=0, examples rc=0, prove-unit ×10 : 0 unproved. Points à faire juger par la revue : seuil de test 180 000
+  octets (MAX_INPUT_LENGTH = Natural'Last/3 intestable) ; entrée mal formée → U+FFFD via Text_Seam.To_UTF_8_Text
+  (brut conservé) ; Message_Text gardé pour l'image numérique seule. Revue S1 round 1 + codeur S2 lancés.

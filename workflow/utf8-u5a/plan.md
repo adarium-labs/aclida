@@ -20,10 +20,31 @@ Rayon : 11 unités src hors types-* (instanciations completion-shells-arguments.
 | Normalisation | aucune (inchangé) | ADR muet → comportement actuel |
 | Messages d'erreur / Text_Seam | inchangés, adaptateur conservé ; migration en U5c | migration-plan U5c |
 
-### Non décidé → questions au parent
-- Q-U5a-1 : type des paramètres « un caractère » (Short_Name, Separator, DEFAULT_SEPARATOR ; Character_Type disparaît).
-- Q-U5a-2 : doublon d'accesseurs Value_Vector (Element/First_Element vs Text_At/First_Text, tous deux UTF_8_String).
-Les sites concernés restent intacts jusqu'à la réponse.
+### Décidé par l'humain (2026-12-11, questions.md A-U5a-1..4)
+| Élément | Cible |
+|---|---|
+| Short_Name | un code point Unicode (A-U5a-1, divergence avec la reco (a) ; détails ci-dessous, en revue) |
+| Separator / DEFAULT_SEPARATOR | `UTF_8_String` d'exactement un code point, Pre `Separator'Length > 0 and then Sequence_Width_At (Separator, 0) = Separator'Length` ; `DEFAULT_SEPARATOR := "-"` (A-U5a-2) |
+| Value_Vectors | garder Element/First_Element/Append (UTF_8_String) ; Text_At/First_Text/Append_Text hors façade publique (A-U5a-3) |
+| Défauts multi-valeurs | `Empty` + `function "&" (Left : Value_Vector; Right : UTF_8_String) return Value_Vector` ; From_Array retiré (A-U5a-4) |
+| Ponts | Text_Seam.Message_Text (borné MAX_INPUT_LENGTH) interdit pour toute donnée utilisateur ; conversion sans perte + test de seuil (consigne humaine) |
+
+### Short_Name = code point : position initiale orchestrateur (écrite avant la revue aveugle Astra 25461b99 ; divergence ; ralliement à Astra → Q-U5a-5/6/7, questions.md ; non codée)
+(1) Type et domaine — position propre, avant comparaison :
+- Unité de base : `UTF_8_String` d'exactement un code point (même contrat que Separator), plutôt que
+  Wide_Wide_Character : un littéral `'é'` dans un `Character`/`Wide_Wide_Character` dépend de l'encodage source
+  (-gnatW8), alors qu'un littéral chaîne `"é"` porte ses octets UTF-8 sans switch (convention ADR-0045).
+- Nom public : sous-type `Short_Option_Name` (paquet à choisir : Aclida.CLI.Arguments, propriétaire du nom) ;
+  « pas de nom court » = chaîne vide `""` (constante `No_Short_Name`), au lieu de NUL.
+- Domaine (prédicat dynamique, prouvable) : vide, ou exactement un scalaire bien formé, hors C0/DEL/C1, hors
+  espace et espaces Unicode, hors `-` `:` `;` (et `=` ? à vérifier contre le lexer), de largeur d'affichage ≥ 1
+  (exclut marques combinantes, format/ZWJ) si une donnée de largeur est disponible côté cli.
+(2) Transition U5a → U5c :
+- Arguments (U5b) stocke encore Character_Type et le lexer (U5c) n'accepte que l'ASCII : un nom non ASCII déclaré
+  en U5a serait tronqué ou silencieusement non reconnu.
+- Position : type final dès U5a, domaine temporairement restreint à l'ASCII reconnu par le lexer (prédicat
+  transitoire documenté), élargi en U5c quand lexer + recherche de valeur attachée acceptent le non-ASCII.
+  Alternative : avancer U5b-arguments + lexer dans U5a (empiète sur 2 lots, lexer = première unité Gold).
 
 ### Défaut dans le périmètre
 - O-U5a-1 (proposé, revue aveugle en cours) : `Strings.Has_Typed_Value` (strings.adb:1420-1429) n'a ni branche
@@ -33,8 +54,8 @@ Les sites concernés restent intacts jusqu'à la réponse.
 ## Sous-lots (une passe spec+corps par unité, feuilles d'abord ; principe 3)
 | Sous-lot | Unités | Gate | Statut |
 |---|---|---|---|
-| S0 | preuve common puis style (obj/ absent) | prove-diff common, style | todo |
-| S1 | numeric_conversions, integers(+internal), modular(+internal) | build, test-cli, prove-unit | todo |
+| S0 | preuve common puis style (obj/ absent) | prove-diff common, style | oracle-passed (NEW = 0) |
+| S1 | numeric_conversions, integers(+internal), modular(+internal) | build, test-cli, prove-unit | ebdc045b, gate vert, revue r1 |
 | S2 | floats(+internal), fixed_point(+internal) | idem | todo |
 | S3 | strings (+ O-U5a-1) | idem | todo |
 | S4 | enumerations, boolean_forms, booleans | idem | todo |
