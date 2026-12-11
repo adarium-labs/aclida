@@ -117,3 +117,36 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   miroir de test cli aclida_test_style.adb (SPARK On) sans Pre. Vérifié git log.
 - Lancés : T3 terminal Haiku afeb54eb-27ce-4818-a650-b40481f787e2 (seul écrivain) ; revue Terra style+LLR r2
   22d3609f-c09f-4747-8f54-4e5356e9bdc6. Refus : E4 LLR 1 ; E5a 0.
+- CONOPS §5.5 validé tel quel par l'humain (2026-12-11) ; appliqué et committé 8c530ddf. Action humaine post-merge
+  (report.md) : re-signature conops (`gmake signoff`). hlr_14_terminal + llr_41 : agent lancé APRÈS la fin de T3
+  (un seul écrivain/commit à la fois).
+- Revue r2 style+LLR (22d3609f) : DO NOT SHIP. P1 libs/cli/tests/src/aclida_test_style.ads:24/.adb:22 (façade test
+  SPARK On sans Pre de capacité) ; P2 tests Try_Hyperlink Ok Text_Then_URL/Plain_Text manquants ; P3 llr_27:257
+  lignes > 120. Refus E5a : 1 (E4 LLR : r2 n'a plus de bloquant LLR hormis P3). File d'attente après T3 : fix style
+  (Haiku neuf : P1-P3 + commentaire Link_Reserve), puis hlr_14/llr_41.
+- T3 afeb54eb fini : 711eaa83 feat(terminal) (Byte_Length O(1), Indent_Count O(N) ; Pre/Post ; -gnata ajouté à
+  aclida_terminal.gpr + tests, comme cli/common → à juger en revue = revue aveugle de l'arbitrage O-B5-2).
+  Gate codeur : terminal tests 55/55, prove aclida_terminal all proved, prove-unit terminal_seam 0 unproved ; tests
+  cli 3136 OK + 1 ERROR Test_Context_Get_Raw_Value_Of_Received_Octets (CE invalid data context.adb:239) après build
+  tué par OOM ; ce test passait en U4 (local-gate u4 : 3137/3137) → revérification confiée à T4.
+- Lancés : T4 Haiku b21de99a-636a-4b96-b984-f1824e2395a8 (fix style r2 P1-P3 + commentaire + recheck cli test,
+  puis hlr_14_terminal + llr_41) ; revue Terra r1 terminal c8594811-314a-4695-b13a-b4f4e7691763.
+- Revue r1 terminal (c8594811) : DO NOT SHIP. P1 Pre Concat/Append_Newline non testées (correction : vérification
+  par analyse dans llr_41 + commentaire, pas de seam public) ; P2 Indent_Count copie O(N) (parcours sans copie si
+  Storage le permet, sinon justification, pas de symbole common) ; P3 commentaire gpr périmé. -gnata jugé cohérent
+  avec cli/common (O-B5-2 : consensus). Refus E5b : 1. Corrections mises en file pour T4 (partie 3).
+- Parent : « vérification par analyse » de la Pre Concat/Append_Newline = arbitrage O-B5-3 → revue aveugle Terra
+  fd2d571f-62ec-49be-8e0c-ca848a54262b (faits seuls). P1 suspendu chez T4 (amendement en file). Si seule voie =
+  exemption ou seam public → question humaine Q-B5-4.
+- O-B5-3 (consensus Terra fd2d571f) : Pre capacité Concat/Append_Newline vérifiée par `review` avec justification
+  (≈2 Gio ; inspection du contrat -gnata) ; Post par test ; ni exemption ni symbole public → pas de question humaine.
+  Transmis à T4 (lève la suspension).
+- T4 b21de99a fini : 3751062d fix(style) tests Try_Hyperlink + doc Link_Reserve ; ba2aa9a9 rewrap llr_27 ;
+  da58c438 fix(cli) façade test style Pre (prouvée 2/2) ; 4c3d1f7b hlr_14_terminal.1 (capacité, tracé) +
+  backlog hlr_14_terminal_backlog.1 (composition, draft, sans LLR) + llr_41.1-4 implemented ; 5724702e map ;
+  834dbf7f fix(terminal) P1 (verification test+review), P2 (coût justifié, Storage sans accès élément), P3.
+  Gates : style 208/208, terminal 55/55, prove style/terminal 0 nouveau, validate-reqs 0, trace-check-code 2
+  (seulement llr_32.9/33.6/34.5). Test cli Received_Octets toujours ERROR (3136/3137) après recompilation.
+- Lancés : T5 reflow Haiku e2b69047-037f-4276-b447-0f4bd83aee2c (seul écrivain) ; revue Terra style r3 + terminal
+  r2 (+ jugement aveugle du HLR composition en backlog = O-B5-4) a02336a1-99f4-403a-b2cc-00344011cc4e ; sonde
+  test cli sur main dans worktree jetable utf8-b5-clibase (wks_d0aa7202f9f343dc) Haiku b5d9e46e-02ad-42e2-ae6f-ea505967ac69.
