@@ -208,9 +208,20 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-015)
    --  @relation(FUNC-REFLOW-016)
    --  @relation(FUNC-REFLOW-017)
+   --  Wrap_Fits holds exactly when Wrap_Bytes (Text, Options) <= Natural'Last.
+   --  Wrap_Bytes is the length that Wrap returns for the same arguments,
+   --  measured by the same traversal without allocating the result (B5).
+   --  @relation(FUNC-REFLOW-010)
+   function Wrap_Fits (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Boolean;
+
+   function Wrap_Bytes (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Natural
+   with Pre => Wrap_Fits (Text, Options);
+
    function Wrap
      (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options) return Aclida.UTF_8.UTF_8_String
-   with Pre => Width (Options) >= 1;
+   with
+     Pre  => Width (Options) >= 1 and then Wrap_Fits (Text, Options),
+     Post => Wrap'Result'Length = Wrap_Bytes (Text, Options);
 
    ---------------------------------------------------------------------------
    --  Fill — Multi-Paragraph Wrap (FUNC-REFLOW-020..024)
@@ -244,9 +255,20 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-022)
    --  @relation(FUNC-REFLOW-023)
    --  @relation(FUNC-REFLOW-024)
+   --  Fill_Fits holds exactly when Fill_Bytes (Text, Options) <= Natural'Last.
+   --  Fill_Bytes is the length that Fill returns for the same arguments,
+   --  measured by the same traversal without allocating the result (B5).
+   --  @relation(FUNC-REFLOW-020)
+   function Fill_Fits (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Boolean;
+
+   function Fill_Bytes (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Natural
+   with Pre => Fill_Fits (Text, Options);
+
    function Fill
      (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options) return Aclida.UTF_8.UTF_8_String
-   with Pre => Width (Options) >= 1;
+   with
+     Pre  => Width (Options) >= 1 and then Fill_Fits (Text, Options),
+     Post => Fill'Result'Length = Fill_Bytes (Text, Options);
 
    ---------------------------------------------------------------------------
    --  Indent — Prepend Prefix to Every Non-Empty Line (FUNC-REFLOW-025)
@@ -266,8 +288,18 @@ package Aclida.Reflow is
    --  @param Prefix  UTF_8_String to prepend to each non-empty line.
    --  @return Indented UTF_8_String.
    --  @relation(FUNC-REFLOW-025)
+   --  Nonblank_Count: number of line feed delimited lines of Text that contain
+   --  a character other than space, horizontal tab or carriage return (B5).
+   function Nonblank_Count (Text : Aclida.UTF_8.UTF_8_String) return Natural;
+
+   --  Length of the result: Text'Length + Nonblank_Count (Text) * Prefix'Length.
+   --  The precondition keeps that sum within Natural'Last (B5, llr_34.5).
    function Indent
-     (Text : Aclida.UTF_8.UTF_8_String; Prefix : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
+     (Text : Aclida.UTF_8.UTF_8_String; Prefix : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   with
+     Pre  =>
+       Prefix'Length = 0 or else Nonblank_Count (Text) <= (Natural'Last - Text'Length) / Prefix'Length,
+     Post => Indent'Result'Length = Text'Length + Nonblank_Count (Text) * Prefix'Length;
 
    ---------------------------------------------------------------------------
    --  Dedent — Strip Common Leading Whitespace (FUNC-REFLOW-026..029)

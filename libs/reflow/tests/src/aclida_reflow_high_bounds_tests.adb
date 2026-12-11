@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Characters.Latin_1;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.Reflow;
@@ -27,6 +28,8 @@ package body Aclida_Reflow_High_Bounds_Tests is
 
    --  One octet at the top of Positive.
    High : constant UTF8 (Positive'Last .. Positive'Last) := "a";
+
+   LF : constant Character := Ada.Characters.Latin_1.LF;
 
    procedure Test_Wrap_And_Fill (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, the lower bound of a result is stated by ADR-0045, not by an LLR
@@ -85,6 +88,120 @@ package body Aclida_Reflow_High_Bounds_Tests is
       Assert (Too_Short'First = 1, "the result in a narrow width has a lower bound of 1");
    end Test_Truncate;
 
+   --  Nine-space indents: the indent buffers are sized by the exact indent,
+   --  not by the text length.
+   procedure Test_Wrap_Fill_Nine_Space_Indents (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.9
+      --@covers llr_33_reflow_fill.6
+      pragma Unreferenced (T);
+      Nine : constant UTF8 (1 .. 9) := [others => ' '];
+
+      Initial_Options : constant Reflow.Wrap_Options :=
+        Reflow.Make_Wrap_Options (Width => 10, Initial_Indent => Nine);
+      Subsequent_Options : constant Reflow.Wrap_Options :=
+        Reflow.Make_Wrap_Options (Width => 4, Subsequent_Indent => Nine);
+   begin
+      Assert
+        (Reflow.Wrap ("aa bb", Initial_Options) = Nine & "aa" & LF & "bb",
+         "a 9-space initial indent precedes the first line without an exception");
+      Assert
+        (Reflow.Fill ("aa bb", Initial_Options) = Nine & "aa" & LF & "bb",
+         "a 9-space initial indent is accepted by Fill");
+      Assert
+        (Reflow.Wrap ("aa bb cc", Subsequent_Options) = "aa" & LF & Nine & "bb" & LF & Nine & "cc",
+         "a 9-space subsequent indent precedes every later line without an exception");
+      Assert
+        (Reflow.Fill ("aa bb cc", Subsequent_Options) = "aa" & LF & Nine & "bb" & LF & Nine & "cc",
+         "a 9-space subsequent indent is accepted by Fill");
+   end Test_Wrap_Fill_Nine_Space_Indents;
+
+   --  A tab width close to Positive'Last on text without tabs: the expanded
+   --  length is the text length and no intermediate overflows.
+   procedure Test_Tab_Width_Near_Positive_Last (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.9
+      --@covers llr_33_reflow_fill.6
+      pragma Unreferenced (T);
+      Options : constant Reflow.Wrap_Options :=
+        Reflow.Make_Wrap_Options (Tab_Width => Positive'Last - 2);
+   begin
+      Assert (Reflow.Wrap_Bytes ("x", Options) = 1, "Wrap_Bytes of x with a huge tab width is 1");
+      Assert (Reflow.Wrap ("x", Options) = "x", "Wrap of x with a huge tab width is x");
+      Assert (Reflow.Fill ("x", Options) = "x", "Fill of x with a huge tab width is x");
+   end Test_Tab_Width_Near_Positive_Last;
+
+   procedure Check_Measures (Label : String; Text : UTF8; Options : Reflow.Wrap_Options) is
+   begin
+      Assert
+        (Reflow.Wrap_Bytes (Text, Options) = Reflow.Wrap (Text, Options)'Length,
+         "Wrap_Bytes equals the length of Wrap: " & Label);
+      Assert
+        (Reflow.Fill_Bytes (Text, Options) = Reflow.Fill (Text, Options)'Length,
+         "Fill_Bytes equals the length of Fill: " & Label);
+   end Check_Measures;
+
+   --  The measured lengths agree with the emitted results on a panel: tabs,
+   --  multi-octet text, styles, indents, empty input, blank lines and LF endings.
+   procedure Test_Measures_Match_Output (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.9
+      --@covers llr_33_reflow_fill.6
+      pragma Unreferenced (T);
+      E_Acute : constant UTF8 := Character'Val (16#C3#) & Character'Val (16#A9#);
+      E_Euro  : constant UTF8 := Character'Val (16#E2#) & Character'Val (16#82#) & Character'Val (16#AC#);
+      ESC     : constant Character := Ada.Characters.Latin_1.ESC;
+      Red     : constant UTF8 := ESC & "[31m" & "red" & ESC & "[0m";
+      Blank_Lines : constant UTF8 := "p1 a" & LF & LF & LF & "p2 b" & LF;
+      Indents  : constant Reflow.Wrap_Options :=
+        Reflow.Make_Wrap_Options (Width => 8, Initial_Indent => "> ", Subsequent_Indent => "  ");
+      Tabbed   : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 6, Tab_Width => 4);
+      Wide     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 5, Ambiguous_Wide => True);
+      Styled   : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 5, Preserve_Ansi => True);
+      Default  : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options;
+   begin
+      Check_Measures ("tabs", "a" & Character'Val (9) & "bb" & Character'Val (9) & "ccc d", Tabbed);
+      Check_Measures ("multi-octet", E_Acute & E_Euro & " ok " & E_Acute & E_Acute, Wide);
+      Check_Measures ("styles", Red & " words here and more", Styled);
+      Check_Measures ("indents", "one two three four five six", Indents);
+      Check_Measures ("empty", "", Default);
+      Check_Measures ("fill blank lines", Blank_Lines, Indents);
+      Check_Measures ("fill CRLF blank", "x" & Character'Val (13) & LF & "   " & LF & "y", Indents);
+   end Test_Measures_Match_Output;
+
+   --  Wrap_Fits is False when the result would exceed Natural'Last, and it is
+   --  decided without allocating that result: 16 000 lines, each carrying a
+   --  150 000-space indent, come to about 2.4 * 10**9 octets.
+   procedure Test_Wrap_Fits_Rejects_Overlong_Output (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.9
+      --@covers llr_33_reflow_fill.6
+      pragma Unreferenced (T);
+      Words   : constant := 16_000;
+      Text    : UTF8 (1 .. 2 * Words - 1) := [others => ' '];
+      Indent  : constant UTF8 (1 .. 150_000) := [others => ' '];
+      Options : constant Reflow.Wrap_Options :=
+        Reflow.Make_Wrap_Options (Width => 1, Subsequent_Indent => Indent);
+   begin
+      for I in 1 .. Words loop
+         Text (2 * I - 1) := 'w';
+      end loop;
+      Assert (not Reflow.Wrap_Fits (Text, Options), "Wrap_Fits is False when the output exceeds Natural'Last");
+      Assert (not Reflow.Fill_Fits (Text, Options), "Fill_Fits is False when the output exceeds Natural'Last");
+      Assert (Reflow.Wrap_Fits ("w", Options), "Wrap_Fits is True for a short text");
+   end Test_Wrap_Fits_Rejects_Overlong_Output;
+
+   --  Nonblank_Count and the Indent postcondition length.
+   procedure Test_Indent_Length_And_Nonblank_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_34_reflow_indent_dedent.5
+      pragma Unreferenced (T);
+      Text     : constant UTF8 := "a" & LF & "  " & LF & " b" & LF & Character'Val (9) & Character'Val (13) & LF;
+      Expected : constant UTF8 :=
+        "> a" & LF & "  " & LF & ">  b" & LF & Character'Val (9) & Character'Val (13) & LF;
+      Indented : constant UTF8 := Reflow.Indent (Text, "> ");
+   begin
+      Assert (Reflow.Nonblank_Count (Text) = 2, "two lines hold a character other than space, tab or CR");
+      Assert (Reflow.Nonblank_Count ("") = 0, "the empty text has no nonblank line");
+      Assert (Indented'Length = Text'Length + 2 * 2, "Indent adds the prefix to each nonblank line");
+      Assert (Indented = Expected, "Indent prefixes the nonblank lines only");
+   end Test_Indent_Length_And_Nonblank_Count;
+
    overriding
    function Name (T : High_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -101,6 +218,18 @@ package body Aclida_Reflow_High_Bounds_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Indent_And_Dedent'Access, AUnit.Format ("High bounds: Indent and Dedent")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Truncate'Access, AUnit.Format ("High bounds: Truncate")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Wrap_Fill_Nine_Space_Indents'Access, AUnit.Format ("Capacity: 9-space Wrap and Fill indents")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Tab_Width_Near_Positive_Last'Access, AUnit.Format ("Capacity: tab width near Positive'Last")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Measures_Match_Output'Access, AUnit.Format ("Capacity: Wrap_Bytes and Fill_Bytes match output")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Wrap_Fits_Rejects_Overlong_Output'Access, AUnit.Format ("Capacity: Wrap_Fits False when overlong")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Indent_Length_And_Nonblank_Count'Access,
+          AUnit.Format ("Capacity: Indent length and Nonblank_Count")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

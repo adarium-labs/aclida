@@ -252,9 +252,11 @@ package body Aclida.Reflow is
    type Token_Array is array (Positive range 1 .. Max_Tokens) of Token;
    type Token_Count is range 0 .. Max_Tokens;
 
-   --  Tokenise Raw into Tokens_Out.  Tabs are expanded in place; results in
-   --  Expanded (1 .. B_Last_Out) hold the expanded bytes; token Start/Stop
-   --  index into Expanded.
+   --  Tokenise Raw into Tokens_Out.  Tabs are expanded in place.  With Write
+   --  False only B_Last_Out (the exact expanded length) is computed and
+   --  Expanded is not touched; with Write True Expanded (1 .. B_Last_Out) holds
+   --  the expanded bytes and token Start/Stop index into it.  Both passes take
+   --  the same path, so the length measured first is the length filled.
    --  Ambiguous_Wide controls whether U+xxxx ambiguous-width chars count as 2.
    --  Wide (≥ 2 col) code points are emitted as standalone word tokens so that
    --  adjacent wide clusters are individually breakable (tech-spec §3 / §6.5).
@@ -262,10 +264,12 @@ package body Aclida.Reflow is
      (Raw            : String;
       Tab_Width      : Positive;
       Ambiguous_Wide : Boolean;
+      Write          : Boolean;
       Tokens_Out     : out Token_Array;
       N_Tokens       : out Token_Count;
       Expanded       : out String;
-      B_Last_Out     : out Natural)
+      B_Last_Out     : out Natural;
+      High_Water     : out Natural)
    is
       B_Last : Natural := 0;
       I      : Positive := Raw'First;
@@ -282,8 +286,11 @@ package body Aclida.Reflow is
 
       procedure Emit_Char (C : Character) is
       begin
-         if B_Last < Expanded'Last then
-            B_Last := B_Last + 1;
+         B_Last := B_Last + 1;
+         if B_Last > High_Water then
+            High_Water := B_Last;
+         end if;
+         if Write then
             Expanded (B_Last) := C;
          end if;
       end Emit_Char;
@@ -298,6 +305,7 @@ package body Aclida.Reflow is
    begin
       N := 0;
       B_Last := 0;
+      High_Water := 0;
 
       while I <= Raw'Last loop
          declare
@@ -527,7 +535,41 @@ package body Aclida.Reflow is
    end Tokenise;
 
    ---------------------------------------------------------------------------
-   --  Wrap_Core — single-paragraph greedy wrap.
+   --  Output sink (B5 capacity).  Wrap_Core and Fill_Core write every output
+   --  fragment through Emit.  An emitting sink keeps the text; a counting sink
+   --  only adds the length and turns Fits False as soon as the total would
+   --  exceed Natural'Last.  Wrap_Fits, Wrap_Bytes, Fill_Fits and Fill_Bytes run
+   --  the same traversal as Wrap and Fill, so the measured length is exact by
+   --  construction and the result is never allocated while measuring.
+   ---------------------------------------------------------------------------
+
+   type Out_Sink is record
+      Counting : Boolean := False;
+      Fits     : Boolean := True;
+      Total    : Natural := 0;
+      Last     : Character := ' ';
+      Buf      : Stored_String;
+   end record;
+
+   procedure Emit (Sink : in out Out_Sink; Item : String) is
+   begin
+      if Item'Length = 0 or else not Sink.Fits then
+         return;
+      end if;
+      if Sink.Counting then
+         if Item'Length > Natural'Last - Sink.Total then
+            Sink.Fits := False;
+            return;
+         end if;
+      else
+         Append (Sink.Buf, Item);
+      end if;
+      Sink.Total := Sink.Total + Item'Length;
+      Sink.Last := Item (Item'Last);
+   end Emit;
+
+   ---------------------------------------------------------------------------
+   --  Wrap_Core: single-paragraph greedy wrap, written to Sink.
    --  @relation(FUNC-REFLOW-010)
    --  @relation(FUNC-REFLOW-011)
    --  @relation(FUNC-REFLOW-012)
@@ -536,26 +578,21 @@ package body Aclida.Reflow is
    --  @relation(FUNC-REFLOW-015)
    ---------------------------------------------------------------------------
 
-   function Wrap_Core (Text : String; Options : Wrap_Options; Is_First_Paragraph : Boolean) return String is
-      Init_Indent : constant String := Octets (Options.Initial_Indent);
-      Subs_Indent : constant String := Octets (Options.Subsequent_Indent);
-      Raw         : constant String (1 .. Text'Length) := Text;
-      Max_Exp     : constant Natural := Raw'Length * (Options.Tab_Width + 1) + 2;
+   procedure Wrap_Core
+     (Text : String; Options : Wrap_Options; Is_First_Paragraph : Boolean; Sink : in out Out_Sink)
+   is
+      Init_Indent       : constant String := Octets (Options.Initial_Indent);
+      Subs_Indent       : constant String := Octets (Options.Subsequent_Indent);
+      First_Line_Indent : constant String := (if Is_First_Paragraph then Init_Indent else Subs_Indent);
+      Raw               : constant String (1 .. Text'Length) := Text;
 
-      Toks     : Token_Array;
-      N_Tok    : Token_Count;
-      Exp      : String (1 .. Max_Exp);
-      Exp_Last : Natural;
+      --  Widths of the indents, measured on the exact indent octets.
+      Init_Width : constant Natural := Visible_Width (First_Line_Indent, Options.Ambiguous_Wide);
+      Subs_Width : constant Natural := Visible_Width (Subs_Indent, Options.Ambiguous_Wide);
 
-      Init_Raw  : String (1 .. Raw'Length * 4 + 4);
-      Init_Last : Natural;
-      Subs_Raw  : String (1 .. Raw'Length * 4 + 4);
-      Subs_Last : Natural;
+      Toks  : Token_Array;
+      N_Tok : Token_Count;
 
-      Init_Width : Natural;
-      Subs_Width : Natural;
-
-      Result        : Stored_String;
       Is_First_Line : Boolean;
 
       --  Accumulated visible word content for the current line (excluding indent).
@@ -563,46 +600,20 @@ package body Aclida.Reflow is
       Line_Width : Natural;
 
       --  Pending whitespace between the last word and the next word.
-      --  Not yet appended to Line_Buf; will be appended with the next word or
-      --  flushed at EOI if no following word arrives.
       Pend_Ws_Str : Stored_String;
       Pend_Ws_W   : Natural;
 
-      --  Pending ANSI sequences that arrived after the last whitespace token
-      --  (between the whitespace and the next word). These travel with the next
-      --  word — either staying on the current line or moving to the next.
+      --  Pending ANSI sequences that arrived after the last whitespace token.
       Pend_Ansi_Str : Stored_String;
 
-      --  True if we have at least one word already on the current line
-      --  (so Pend_Ws_Str is a separator, not leading whitespace).
+      --  True if we have at least one word already on the current line.
       Has_Word : Boolean;
 
-      Style               : Ansi_Stack;
-      Need_Replay         : Boolean;
-      --  True when at least one non-reset ANSI sequence has been committed
-      --  to Line_Buf for the current line (i.e. an active style is rendered).
-      Style_In_Line       : Boolean;
-      --  True after Emit_Indent_And_Replay has been called for the current
-      --  line (prevents double-emit when we call it eagerly in the overflow
-      --  branch and again lazily inside Flush_Line/Break_Line).
-      Indent_Emitted      : Boolean;
-      --  True when a full SGR reset was seen that closed an active styled span
-      --  mid-line.  The line break is deferred until the next word arrives so
-      --  that trailing resets at end-of-input do not produce a spurious empty
-      --  last line.
+      Style          : Ansi_Stack;
+      Need_Replay    : Boolean;
+      Style_In_Line  : Boolean;
+      Indent_Emitted : Boolean;
       Pending_Reset_Break : Boolean;
-
-      procedure Fill_Indent_Buffers is
-         Tmp_Init : constant String := (if Is_First_Paragraph then Init_Indent else Subs_Indent);
-         Tmp_Subs : constant String := Subs_Indent;
-      begin
-         Init_Last := Tmp_Init'Length;
-         Init_Raw (1 .. Init_Last) := Tmp_Init;
-         Subs_Last := Tmp_Subs'Length;
-         Subs_Raw (1 .. Subs_Last) := Tmp_Subs;
-         Init_Width := Visible_Width (Tmp_Init, Options.Ambiguous_Wide);
-         Subs_Width := Visible_Width (Tmp_Subs, Options.Ambiguous_Wide);
-      end Fill_Indent_Buffers;
 
       function Current_Indent_Width return Natural is
       begin
@@ -613,8 +624,8 @@ package body Aclida.Reflow is
          end if;
       end Current_Indent_Width;
 
-      --  Emit the indent for the current line into Result, then replay style
-      --  if needed.  Idempotent per line — guarded by Indent_Emitted.
+      --  Emit the indent for the current line, then replay style if needed.
+      --  Idempotent per line — guarded by Indent_Emitted.
       procedure Emit_Indent_And_Replay is
       begin
          if Indent_Emitted then
@@ -622,36 +633,33 @@ package body Aclida.Reflow is
          end if;
          Indent_Emitted := True;
          if Is_First_Line then
-            Append (Result, (Init_Raw (1 .. Init_Last)));
+            Emit (Sink, First_Line_Indent);
          else
-            Append (Result, (Subs_Raw (1 .. Subs_Last)));
+            Emit (Sink, Subs_Indent);
          end if;
          if Need_Replay and then Options.Preserve_Ansi and then Style.Top > 0 then
-            Append (Result, Replay_Stack (Style));
+            Emit (Sink, Replay_Stack (Style));
             Need_Replay := False;
          end if;
       end Emit_Indent_And_Replay;
 
-      --  Flush the current line to Result (no trailing LF).
-      --  Emits indent + optional replay + line content + optional trailing ws.
+      --  Flush the current line (no trailing LF).
       procedure Flush_Line (Trailing_Ws : String := "") is
       begin
          Emit_Indent_And_Replay;
-         Append (Result, Octets (Line_Buf));
-         if not Is_Empty (Trailing_Ws) then
-            Append (Result, Trailing_Ws);
-         end if;
+         Emit (Sink, Octets (Line_Buf));
+         Emit (Sink, Trailing_Ws);
       end Flush_Line;
 
       --  Break the current line: emit it, append reset if active-style, add LF.
       procedure Break_Line is
       begin
          Emit_Indent_And_Replay;
-         Append (Result, Octets (Line_Buf));
+         Emit (Sink, Octets (Line_Buf));
          if Options.Preserve_Ansi and then Style_In_Line then
-            Append (Result, (SGR_RESET));
+            Emit (Sink, SGR_RESET);
          end if;
-         Append (Result, ([1 => LF_CHAR]));
+         Emit (Sink, [1 => LF_CHAR]);
          Is_First_Line := False;
          Line_Buf := To_Stored ("");
          Line_Width := 0;
@@ -667,370 +675,458 @@ package body Aclida.Reflow is
 
    begin
       if Raw'Length = 0 then
-         return "";
+         return;
       end if;
 
-      Fill_Indent_Buffers;
-
-      Tokenise (Raw, Options.Tab_Width, Options.Ambiguous_Wide, Toks, N_Tok, Exp, Exp_Last);
-
-      Result := To_Stored ("");
-      Is_First_Line := True;
-      Line_Buf := To_Stored ("");
-      Line_Width := 0;
-      Has_Word := False;
-      Pend_Ws_Str := To_Stored ("");
-      Pend_Ws_W := 0;
-      Pend_Ansi_Str := To_Stored ("");
-      Need_Replay := False;
-      Style_In_Line := False;
-      Indent_Emitted := False;
-      Pending_Reset_Break := False;
-      Style := (Data => [others => (Bytes => [others => ' '], Len => 0)], Top => 0);
-
-      for Ti in 1 .. Positive (N_Tok) loop
+      --  Two tokenisations of the same text: the first measures the exact
+      --  number of expanded octets, the second fills a buffer of that size.
+      declare
+         No_Text        : String (1 .. 0);
+         Count_Last    : Natural;
+         Expanded_Peak : Natural;
+         Expanded_Last : Natural;
+         Write_Peak    : Natural;
+      begin
+         --  The peak of the write cursor sizes the buffer: a rolled-back
+         --  sequence is written before it is dropped (ESC left as text).
+         Tokenise
+           (Raw, Options.Tab_Width, Options.Ambiguous_Wide, False, Toks, N_Tok, No_Text, Count_Last,
+            Expanded_Peak);
          declare
-            Tok     : constant Token := Toks (Ti);
-            Tok_Str : constant String := (if Tok.Stop >= Tok.Start then Exp (Tok.Start .. Tok.Stop) else "");
+            Exp : String (1 .. Expanded_Peak);
          begin
-            case Tok.Kind is
+            Tokenise
+              (Raw, Options.Tab_Width, Options.Ambiguous_Wide, True, Toks, N_Tok, Exp, Expanded_Last,
+               Write_Peak);
 
-               when Tk_Ansi  =>
-                  --  Update style stack.
-                  if Options.Preserve_Ansi then
-                     if Is_Sgr_Reset (Tok_Str) then
-                        Clear_Stack (Style);
-                     elsif Tok_Str'Length >= 3 and then Tok_Str (Tok_Str'Last) = 'm' then
-                        Push_Style (Style, Tok_Str);
-                     end if;
-                  end if;
-                  --  If we already have a pending whitespace, this ANSI token
-                  --  goes into the pending-ANSI buffer (it travels with the next
-                  --  word).  Otherwise, append directly to Line_Buf.
-                  if Has_Word and then not Is_Empty (Octets (Pend_Ws_Str)) then
-                     Append (Pend_Ansi_Str, (Tok_Str));
-                  else
-                     Append (Line_Buf, (Tok_Str));
-                     --  Mark that a style is now rendered into this line.
-                     if Options.Preserve_Ansi
-                       and then not Is_Sgr_Reset (Tok_Str)
-                       and then Tok_Str'Length >= 3
-                       and then Tok_Str (Tok_Str'Last) = 'm'
-                     then
-                        Style_In_Line := True;
-                     end if;
-                  end if;
-                  --  A full SGR reset that closes an active styled span in the
-                  --  current line defers an implicit line break until the next
-                  --  word arrives (the reset ends the styled unit; subsequent
-                  --  unstyled text starts a fresh line).  We defer rather than
-                  --  breaking immediately so that a trailing reset at end-of-
-                  --  input does not produce a spurious empty last line.
-                  if Options.Preserve_Ansi and then Is_Sgr_Reset (Tok_Str) and then Style_In_Line and then Has_Word then
-                     Style_In_Line := False;
-                     Pending_Reset_Break := True;
-                  end if;
+            Is_First_Line := True;
+            Line_Buf := To_Stored ("");
+            Line_Width := 0;
+            Has_Word := False;
+            Pend_Ws_Str := To_Stored ("");
+            Pend_Ws_W := 0;
+            Pend_Ansi_Str := To_Stored ("");
+            Need_Replay := False;
+            Style_In_Line := False;
+            Indent_Emitted := False;
+            Pending_Reset_Break := False;
+            Style := (Data => [others => (Bytes => [others => ' '], Len => 0)], Top => 0);
 
-               when Tk_Space =>
-                  --  Record pending whitespace for the next word.
-                  --  Only the last whitespace run before a word matters for
-                  --  line-break decisions; earlier ones are trailing on the
-                  --  previous word and can accumulate.
-                  if Has_Word then
-                     --  There is a previous word; this whitespace is a separator.
-                     --  Accumulate into Pend_Ws (may be multiple tokens).
-                     Append (Pend_Ws_Str, (Tok_Str));
-                     Pend_Ws_W := Pend_Ws_W + Visible_Width (Tok_Str, Options.Ambiguous_Wide);
-                  elsif Pending_Reset_Break then
-                     --  Leading whitespace right after a deferred reset-break:
-                     --  discard (it was the separator before the next word and
-                     --  should not appear at the start of the new line).
-                     null;
-                  else
-                     --  No word yet on this line and no deferred break: leading
-                     --  whitespace (e.g. expanded tab).  Emit into line buffer.
-                     Append (Line_Buf, (Tok_Str));
-                     Line_Width := Line_Width + Visible_Width (Tok_Str, Options.Ambiguous_Wide);
-                  end if;
+            for Ti in 1 .. Positive (N_Tok) loop
+               declare
+                  Tok     : constant Token := Toks (Ti);
+                  Tok_Str : constant String := (if Tok.Stop >= Tok.Start then Exp (Tok.Start .. Tok.Stop) else "");
+               begin
+                  case Tok.Kind is
 
-               when Tk_Word  =>
-                  --  Fire any deferred line break that was set when a full SGR
-                  --  reset closed an active styled span earlier on this line.
-                  if Pending_Reset_Break then
-                     Pending_Reset_Break := False;
-                     Break_Line;
-                  end if;
-                  declare
-                     W        : constant Natural := Visible_Width (Tok_Str, Options.Ambiguous_Wide);
-                     Indent_W : constant Natural := Current_Indent_Width;
-                     Avail    : constant Natural := (if Options.Width > Indent_W then Options.Width - Indent_W else 0);
-                  begin
-                     if not Has_Word then
-                        --  First word on this line.
-                        --  Prepend any pending ANSI (can't be set yet).
-                        Append (Line_Buf, Concat (Octets (Pend_Ansi_Str), (Tok_Str)));
-                        Pend_Ansi_Str := To_Stored ("");
-                        Line_Width := Line_Width + W;
-                        Has_Word := True;
-                     elsif Line_Width + Pend_Ws_W + W <= Avail then
-                        --  Word fits on current line.
-                        Append (Line_Buf, Concat (Octets (Pend_Ws_Str), Concat (Octets (Pend_Ansi_Str), (Tok_Str))));
-                        Line_Width := Line_Width + Pend_Ws_W + W;
-                        Pend_Ws_Str := To_Stored ("");
-                        Pend_Ws_W := 0;
-                        Pend_Ansi_Str := To_Stored ("");
-                     else
-                        --  Does not fit: dispatch on Long_Word_Policy (FUNC-REFLOW-015).
-                        if Options.Long_Word_Policy = Break_Anywhere and then W > Avail then
-                           declare
-                              Word_Cfg       : constant Umwi.Configuration :=
-                                (Context               => (if Options.Ambiguous_Wide then Umwi.Wide else Umwi.Narrow),
-                                 Honor_Emoji_Selectors => True,
-                                 Honor_Emoji_Modifiers => True,
-                                 Reject_Illegal        => False);
-                              Pos            : Positive := Tok_Str'First;
-                              On_Line_Budget : constant Natural :=
-                                (if Avail > Line_Width + Pend_Ws_W then Avail - Line_Width - Pend_Ws_W else 0);
-                              First_Split    : constant Natural := Cluster_Split (Tok_Str, On_Line_Budget, Word_Cfg);
-                           begin
-                              if Has_Word and then First_Split >= Tok_Str'First then
-                                 Append
-                                   (Line_Buf,
-                                    Concat
-                                      (Octets (Pend_Ws_Str),
-                                       Concat (Octets (Pend_Ansi_Str), (Tok_Str (Tok_Str'First .. First_Split)))));
-                                 Line_Width :=
-                                   Line_Width
-                                   + Pend_Ws_W
-                                   + Visible_Width (Tok_Str (Tok_Str'First .. First_Split), Options.Ambiguous_Wide);
-                                 Pend_Ws_Str := To_Stored ("");
-                                 Pend_Ws_W := 0;
-                                 Pend_Ansi_Str := To_Stored ("");
-                                 Pos := First_Split + 1;
-                              end if;
-                              while Pos <= Tok_Str'Last loop
-                                 Break_Line;
-                                 declare
-                                    Sub_Split : Natural :=
-                                      Cluster_Split (Tok_Str (Pos .. Tok_Str'Last), Avail, Word_Cfg);
-                                 begin
-                                    if Sub_Split < Pos then
-                                       declare
-                                          C : constant Umwi.UTF8_Grapheme_Cluster :=
-                                            Umwi.Next_Cluster (Umwi.UTF8_String (Tok_Str), Pos, Word_Cfg);
-                                       begin
-                                          Sub_Split := C.Last_Byte;
-                                       end;
-                                    end if;
-                                    Emit_Indent_And_Replay;
-                                    Line_Buf := To_Stored (Tok_Str (Pos .. Sub_Split));
-                                    Line_Width := Visible_Width (Tok_Str (Pos .. Sub_Split), Options.Ambiguous_Wide);
-                                    Has_Word := True;
-                                    Pos := Sub_Split + 1;
-                                 end;
-                              end loop;
-                           end;
-                        else
-                           declare
-                              Saved_Ansi : constant String := Octets (Pend_Ansi_Str);
-                           begin
-                              Break_Line;
-                              if not Indent_Emitted then
-                                 Indent_Emitted := True;
-                                 if Is_First_Line then
-                                    Append (Result, (Init_Raw (1 .. Init_Last)));
-                                 else
-                                    Append (Result, (Subs_Raw (1 .. Subs_Last)));
-                                 end if;
-                              end if;
-                              if Options.Preserve_Ansi and then not Is_Empty (Saved_Ansi) then
-                                 Append (Result, Saved_Ansi);
-                                 Need_Replay := False;
-                                 Style_In_Line := True;
-                              elsif Options.Preserve_Ansi and then Need_Replay and then Style.Top > 0 then
-                                 Append (Result, Replay_Stack (Style));
-                                 Need_Replay := False;
-                              end if;
-                              Line_Buf := To_Stored (Tok_Str);
-                           end;
-                           Line_Width := W;
-                           Has_Word := True;
+                     when Tk_Ansi =>
+                        --  Update style stack.
+                        if Options.Preserve_Ansi then
+                           if Is_Sgr_Reset (Tok_Str) then
+                              Clear_Stack (Style);
+                           elsif Tok_Str'Length >= 3 and then Tok_Str (Tok_Str'Last) = 'm' then
+                              Push_Style (Style, Tok_Str);
+                           end if;
                         end if;
-                     end if;
-                  end;
+                        --  If we already have a pending whitespace, this ANSI token
+                        --  goes into the pending-ANSI buffer (it travels with the next
+                        --  word).  Otherwise, append directly to Line_Buf.
+                        if Has_Word and then not Is_Empty (Octets (Pend_Ws_Str)) then
+                           Append (Pend_Ansi_Str, (Tok_Str));
+                        else
+                           Append (Line_Buf, (Tok_Str));
+                           --  Mark that a style is now rendered into this line.
+                           if Options.Preserve_Ansi
+                             and then not Is_Sgr_Reset (Tok_Str)
+                             and then Tok_Str'Length >= 3
+                             and then Tok_Str (Tok_Str'Last) = 'm'
+                           then
+                              Style_In_Line := True;
+                           end if;
+                        end if;
+                        --  A full SGR reset that closes an active styled span in the
+                        --  current line defers an implicit line break until the next
+                        --  word arrives.
+                        if Options.Preserve_Ansi
+                          and then Is_Sgr_Reset (Tok_Str)
+                          and then Style_In_Line
+                          and then Has_Word
+                        then
+                           Style_In_Line := False;
+                           Pending_Reset_Break := True;
+                        end if;
 
-            end case;
+                     when Tk_Space =>
+                        --  Record pending whitespace for the next word.
+                        if Has_Word then
+                           Append (Pend_Ws_Str, (Tok_Str));
+                           Pend_Ws_W := Pend_Ws_W + Visible_Width (Tok_Str, Options.Ambiguous_Wide);
+                        elsif Pending_Reset_Break then
+                           --  Leading whitespace right after a deferred reset-break:
+                           --  discard (it was the separator before the next word).
+                           null;
+                        else
+                           --  No word yet on this line and no deferred break: leading
+                           --  whitespace (e.g. expanded tab).  Emit into line buffer.
+                           Append (Line_Buf, (Tok_Str));
+                           Line_Width := Line_Width + Visible_Width (Tok_Str, Options.Ambiguous_Wide);
+                        end if;
+
+                     when Tk_Word =>
+                        --  Fire any deferred line break set by a full SGR reset.
+                        if Pending_Reset_Break then
+                           Pending_Reset_Break := False;
+                           Break_Line;
+                        end if;
+                        declare
+                           W        : constant Natural := Visible_Width (Tok_Str, Options.Ambiguous_Wide);
+                           Indent_W : constant Natural := Current_Indent_Width;
+                           Avail    : constant Natural :=
+                             (if Options.Width > Indent_W then Options.Width - Indent_W else 0);
+                        begin
+                           if not Has_Word then
+                              --  First word on this line.
+                              Append (Line_Buf, Concat (Octets (Pend_Ansi_Str), (Tok_Str)));
+                              Pend_Ansi_Str := To_Stored ("");
+                              Line_Width := Line_Width + W;
+                              Has_Word := True;
+                           elsif Line_Width + Pend_Ws_W + W <= Avail then
+                              --  Word fits on current line.
+                              Append
+                                (Line_Buf, Concat (Octets (Pend_Ws_Str), Concat (Octets (Pend_Ansi_Str), (Tok_Str))));
+                              Line_Width := Line_Width + Pend_Ws_W + W;
+                              Pend_Ws_Str := To_Stored ("");
+                              Pend_Ws_W := 0;
+                              Pend_Ansi_Str := To_Stored ("");
+                           else
+                              --  Does not fit: dispatch on Long_Word_Policy (FUNC-REFLOW-015).
+                              if Options.Long_Word_Policy = Break_Anywhere and then W > Avail then
+                                 declare
+                                    Word_Cfg       : constant Umwi.Configuration :=
+                                      (Context               =>
+                                         (if Options.Ambiguous_Wide then Umwi.Wide else Umwi.Narrow),
+                                       Honor_Emoji_Selectors => True,
+                                       Honor_Emoji_Modifiers => True,
+                                       Reject_Illegal        => False);
+                                    Pos            : Positive := Tok_Str'First;
+                                    On_Line_Budget : constant Natural :=
+                                      (if Avail > Line_Width + Pend_Ws_W then Avail - Line_Width - Pend_Ws_W else 0);
+                                    First_Split    : constant Natural :=
+                                      Cluster_Split (Tok_Str, On_Line_Budget, Word_Cfg);
+                                 begin
+                                    if Has_Word and then First_Split >= Tok_Str'First then
+                                       Append
+                                         (Line_Buf,
+                                          Concat
+                                            (Octets (Pend_Ws_Str),
+                                             Concat
+                                               (Octets (Pend_Ansi_Str), (Tok_Str (Tok_Str'First .. First_Split)))));
+                                       Line_Width :=
+                                         Line_Width
+                                         + Pend_Ws_W
+                                         + Visible_Width
+                                              (Tok_Str (Tok_Str'First .. First_Split), Options.Ambiguous_Wide);
+                                       Pend_Ws_Str := To_Stored ("");
+                                       Pend_Ws_W := 0;
+                                       Pend_Ansi_Str := To_Stored ("");
+                                       Pos := First_Split + 1;
+                                    end if;
+                                    while Pos <= Tok_Str'Last loop
+                                       Break_Line;
+                                       declare
+                                          Sub_Split : Natural :=
+                                            Cluster_Split (Tok_Str (Pos .. Tok_Str'Last), Avail, Word_Cfg);
+                                       begin
+                                          if Sub_Split < Pos then
+                                             declare
+                                                C : constant Umwi.UTF8_Grapheme_Cluster :=
+                                                  Umwi.Next_Cluster (Umwi.UTF8_String (Tok_Str), Pos, Word_Cfg);
+                                             begin
+                                                Sub_Split := C.Last_Byte;
+                                             end;
+                                          end if;
+                                          Emit_Indent_And_Replay;
+                                          Line_Buf := To_Stored (Tok_Str (Pos .. Sub_Split));
+                                          Line_Width :=
+                                            Visible_Width (Tok_Str (Pos .. Sub_Split), Options.Ambiguous_Wide);
+                                          Has_Word := True;
+                                          Pos := Sub_Split + 1;
+                                       end;
+                                    end loop;
+                                 end;
+                              else
+                                 declare
+                                    Saved_Ansi : constant String := Octets (Pend_Ansi_Str);
+                                 begin
+                                    Break_Line;
+                                    if not Indent_Emitted then
+                                       Indent_Emitted := True;
+                                       if Is_First_Line then
+                                          Emit (Sink, First_Line_Indent);
+                                       else
+                                          Emit (Sink, Subs_Indent);
+                                       end if;
+                                    end if;
+                                    if Options.Preserve_Ansi and then not Is_Empty (Saved_Ansi) then
+                                       Emit (Sink, Saved_Ansi);
+                                       Need_Replay := False;
+                                       Style_In_Line := True;
+                                    elsif Options.Preserve_Ansi and then Need_Replay and then Style.Top > 0 then
+                                       Emit (Sink, Replay_Stack (Style));
+                                       Need_Replay := False;
+                                    end if;
+                                    Line_Buf := To_Stored (Tok_Str);
+                                 end;
+                                 Line_Width := W;
+                                 Has_Word := True;
+                              end if;
+                           end if;
+                        end;
+
+                  end case;
+               end;
+            end loop;
+
+            --  Flush the last (or only) line.
+            if Has_Word or else not Is_Empty (Octets (Line_Buf)) then
+               --  Trailing whitespace (Pend_Ws_Str) gets emitted verbatim.
+               Flush_Line (Concat (Octets (Pend_Ws_Str), Octets (Pend_Ansi_Str)));
+            end if;
          end;
-      end loop;
-
-      --  Flush the last (or only) line.
-      if Has_Word or else not Is_Empty (Octets (Line_Buf)) then
-         --  Trailing whitespace (Pend_Ws_Str) gets emitted verbatim.
-         Flush_Line (Concat (Octets (Pend_Ws_Str), Octets (Pend_Ansi_Str)));
-      end if;
-
-      return Octets (Result);
+      end;
    end Wrap_Core;
 
    ---------------------------------------------------------------------------
-   --  Wrap
+   --  Measuring runs (B5 capacity): same traversal as Wrap and Fill.
+   ---------------------------------------------------------------------------
+
+   function Measure_Wrap (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Out_Sink is
+      Sink : Out_Sink;
+   begin
+      Sink.Counting := True;
+      Wrap_Core (Text, Options, True, Sink);
+      return Sink;
+   end Measure_Wrap;
+
+   ---------------------------------------------------------------------------
+   --  Wrap_Fits, Wrap_Bytes, Wrap
    --  @relation(FUNC-REFLOW-010)
    --  @relation(FUNC-REFLOW-017)
    ---------------------------------------------------------------------------
 
+   function Wrap_Fits (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Boolean is
+     (Measure_Wrap (Text, Options).Fits);
+
+   function Wrap_Bytes (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Natural is
+     (Measure_Wrap (Text, Options).Total);
+
    function Wrap
-     (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options) return Aclida.UTF_8.UTF_8_String is
+     (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options) return Aclida.UTF_8.UTF_8_String
+   is
+      Sink : Out_Sink;
    begin
-      if Is_Empty (Text) then
-         return "";
-      end if;
-      return Wrap_Core (Text, Options, True);
+      Wrap_Core (Text, Options, True, Sink);
+      return Value (Sink.Buf);
    end Wrap;
 
    ---------------------------------------------------------------------------
-   --  Fill
+   --  Fill_Core: multi-paragraph wrap, written to Sink.
    --  @relation(FUNC-REFLOW-020)
    --  @relation(FUNC-REFLOW-021)
    --  @relation(FUNC-REFLOW-022)
    --  @relation(FUNC-REFLOW-024)
    ---------------------------------------------------------------------------
 
-   function Fill
-     (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options) return Aclida.UTF_8.UTF_8_String
-   is
+   procedure Fill_Core (Text : String; Options : Wrap_Options; Sink : in out Out_Sink) is
       Raw : constant String (1 .. Text'Length) := Text;
    begin
       if Raw'Length = 0 then
-         return "";
+         return;
       end if;
 
       declare
-         Max_Lines   : constant Natural := Raw'Length + 1;
-         Line_Starts : array (1 .. Max_Lines) of Positive;
-         Line_Ends   : array (1 .. Max_Lines) of Natural;
-         N_Lines     : Natural := 0;
-         I           : Positive := Raw'First;
-
-         LF_STR : constant String := [1 => LF_CHAR];
-
-         function Is_Blank_Line (LN : Positive) return Boolean is
-            S : constant Positive := Line_Starts (LN);
-            E : constant Natural := Line_Ends (LN);
-         begin
-            for K in S .. E loop
-               if Raw (K) /= ' ' and then Raw (K) /= Character'Val (16#09#) and then Raw (K) /= Character'Val (16#0D#)
-               then
-                  return False;
-               end if;
-            end loop;
-            return True;
-         end Is_Blank_Line;
-
-         Result        : Stored_String;
-         Is_First_Para : Boolean := True;
-         LN            : Positive := 1;
-
+         LF_Count : Natural := 0;
       begin
-         --  Build line table.
-         loop
-            declare
-               L_Start : constant Positive := I;
-               L_End   : Natural;
-            begin
-               while I <= Raw'Last and then Raw (I) /= LF_CHAR loop
-                  I := I + 1;
-               end loop;
-               L_End := I - 1;
-               if L_End >= L_Start and then Raw (L_End) = Character'Val (16#0D#) then
-                  L_End := L_End - 1;
-               end if;
-               N_Lines := N_Lines + 1;
-               Line_Starts (N_Lines) := L_Start;
-               Line_Ends (N_Lines) := L_End;
-               exit when I > Raw'Last;
-               I := I + 1;
-            end;
-         end loop;
-
-         while LN <= N_Lines loop
-            if Is_Blank_Line (LN) then
-               --  Count and emit blank lines.
-               declare
-                  Blank_Count : Natural := 0;
-               begin
-                  while LN <= N_Lines and then Is_Blank_Line (LN) loop
-                     Blank_Count := Blank_Count + 1;
-                     LN := LN + 1;
-                  end loop;
-                  --  Emit the blank-line separator.  When preceded by a paragraph
-                  --  we already emitted the paragraph's trailing LF; so we need
-                  --  Blank_Count additional LFs.  When at the very start (no
-                  --  preceding paragraph) we still emit them verbatim.
-                  for K in 1 .. Blank_Count loop
-                     Append (Result, (LF_STR));
-                  end loop;
-               end;
-            else
-               --  Non-blank paragraph: collect consecutive non-blank lines.
-               declare
-                  Para_Start : constant Positive := LN;
-                  Para_End   : Natural := LN;
-               begin
-                  LN := LN + 1;
-                  while LN <= N_Lines and then not Is_Blank_Line (LN) loop
-                     Para_End := LN;
-                     LN := LN + 1;
-                  end loop;
-
-                  declare
-                     Para_Str : Stored_String;
-                  begin
-                     for PL in Para_Start .. Para_End loop
-                        if PL > Para_Start then
-                           Append (Para_Str, (LF_STR));
-                        end if;
-                        declare
-                           S : constant Positive := Line_Starts (PL);
-                           E : constant Natural := Line_Ends (PL);
-                        begin
-                           if E >= S then
-                              Append (Para_Str, (Raw (S .. E)));
-                           end if;
-                        end;
-                     end loop;
-
-                     declare
-                        Wrapped : constant String := Wrap_Core (Octets (Para_Str), Options, Is_First_Para);
-                     begin
-                        if not Is_Empty (Octets (Result)) and then not Is_Empty (Wrapped) then
-                           --  If Result does not already end with a LF, add one
-                           --  as the paragraph-ending newline.
-                           declare
-                              Res_Raw : constant String := (Octets (Result));
-                           begin
-                              if Res_Raw'Length = 0 or else Res_Raw (Res_Raw'Last) /= LF_CHAR then
-                                 Append (Result, (LF_STR));
-                              end if;
-                           end;
-                        end if;
-                        Append (Result, Wrapped);
-                        --  Emit a trailing LF after this paragraph so that any
-                        --  following blank-run (or next paragraph) is properly
-                        --  separated.  We strip this if it turns out to be the
-                        --  very last thing emitted (handled after the loop).
-                        if not Is_Empty (Wrapped) and then LN <= N_Lines then
-                           Append (Result, (LF_STR));
-                        end if;
-                     end;
-                     Is_First_Para := False;
-                  end;
-               end;
+         for K in Raw'Range loop
+            if Raw (K) = LF_CHAR then
+               LF_Count := LF_Count + 1;
             end if;
          end loop;
 
-         return Octets (Result);
+         declare
+            --  One line per line feed plus the final line: the exact line count.
+            Line_Starts : array (1 .. LF_Count + 1) of Positive;
+            Line_Ends   : array (1 .. LF_Count + 1) of Natural;
+            N_Lines     : Natural := 0;
+            I           : Positive := Raw'First;
+
+            LF_STR : constant String := [1 => LF_CHAR];
+
+            function Is_Blank_Line (LN : Positive) return Boolean is
+               S : constant Positive := Line_Starts (LN);
+               E : constant Natural := Line_Ends (LN);
+            begin
+               for K in S .. E loop
+                  if Raw (K) /= ' '
+                    and then Raw (K) /= Character'Val (16#09#)
+                    and then Raw (K) /= Character'Val (16#0D#)
+                  then
+                     return False;
+                  end if;
+               end loop;
+               return True;
+            end Is_Blank_Line;
+
+            Is_First_Para : Boolean := True;
+            LN            : Positive := 1;
+
+         begin
+            --  Build line table.
+            loop
+               declare
+                  L_Start : constant Positive := I;
+                  L_End   : Natural;
+               begin
+                  while I <= Raw'Last and then Raw (I) /= LF_CHAR loop
+                     I := I + 1;
+                  end loop;
+                  L_End := I - 1;
+                  if L_End >= L_Start and then Raw (L_End) = Character'Val (16#0D#) then
+                     L_End := L_End - 1;
+                  end if;
+                  N_Lines := N_Lines + 1;
+                  Line_Starts (N_Lines) := L_Start;
+                  Line_Ends (N_Lines) := L_End;
+                  exit when I > Raw'Last;
+                  I := I + 1;
+               end;
+            end loop;
+
+            while LN <= N_Lines loop
+               if Is_Blank_Line (LN) then
+                  --  Count and emit blank lines.
+                  declare
+                     Blank_Count : Natural := 0;
+                  begin
+                     while LN <= N_Lines and then Is_Blank_Line (LN) loop
+                        Blank_Count := Blank_Count + 1;
+                        LN := LN + 1;
+                     end loop;
+                     for K in 1 .. Blank_Count loop
+                        Emit (Sink, LF_STR);
+                     end loop;
+                  end;
+               else
+                  --  Non-blank paragraph: collect consecutive non-blank lines.
+                  declare
+                     Para_Start : constant Positive := LN;
+                     Para_End   : Natural := LN;
+                  begin
+                     LN := LN + 1;
+                     while LN <= N_Lines and then not Is_Blank_Line (LN) loop
+                        Para_End := LN;
+                        LN := LN + 1;
+                     end loop;
+
+                     declare
+                        Para_Str : Stored_String;
+                     begin
+                        for PL in Para_Start .. Para_End loop
+                           if PL > Para_Start then
+                              Append (Para_Str, (LF_STR));
+                           end if;
+                           declare
+                              S : constant Positive := Line_Starts (PL);
+                              E : constant Natural := Line_Ends (PL);
+                           begin
+                              if E >= S then
+                                 Append (Para_Str, (Raw (S .. E)));
+                              end if;
+                           end;
+                        end loop;
+
+                        declare
+                           Para_Text : constant String := Octets (Para_Str);
+                           Probe     : Out_Sink;
+                        begin
+                           --  Probe: does the wrapped paragraph emit anything?
+                           Probe.Counting := True;
+                           Wrap_Core (Para_Text, Options, Is_First_Para, Probe);
+                           declare
+                              Wrapped_Any : constant Boolean := Probe.Total > 0;
+                           begin
+                              --  Paragraph separator when the output does not already end with LF.
+                              if Wrapped_Any and then Sink.Total > 0 and then Sink.Last /= LF_CHAR then
+                                 Emit (Sink, LF_STR);
+                              end if;
+                              Wrap_Core (Para_Text, Options, Is_First_Para, Sink);
+                              --  Trailing LF after this paragraph when more lines follow.
+                              if Wrapped_Any and then LN <= N_Lines then
+                                 Emit (Sink, LF_STR);
+                              end if;
+                           end;
+                        end;
+                     end;
+                     Is_First_Para := False;
+                  end;
+               end if;
+            end loop;
+         end;
       end;
+   end Fill_Core;
+
+   function Measure_Fill (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Out_Sink is
+      Sink : Out_Sink;
+   begin
+      Sink.Counting := True;
+      Fill_Core (Text, Options, Sink);
+      return Sink;
+   end Measure_Fill;
+
+   ---------------------------------------------------------------------------
+   --  Fill_Fits, Fill_Bytes, Fill
+   --  @relation(FUNC-REFLOW-020)
+   --  @relation(FUNC-REFLOW-024)
+   ---------------------------------------------------------------------------
+
+   function Fill_Fits (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Boolean is
+     (Measure_Fill (Text, Options).Fits);
+
+   function Fill_Bytes (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Natural is
+     (Measure_Fill (Text, Options).Total);
+
+   function Fill
+     (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options) return Aclida.UTF_8.UTF_8_String
+   is
+      Sink : Out_Sink;
+   begin
+      Fill_Core (Text, Options, Sink);
+      return Value (Sink.Buf);
    end Fill;
+
+   ---------------------------------------------------------------------------
+   --  Nonblank_Count (llr_34_reflow_indent_dedent.5)
+   ---------------------------------------------------------------------------
+
+   function Nonblank_Count (Text : Aclida.UTF_8.UTF_8_String) return Natural is
+      Count    : Natural := 0;
+      Has_Char : Boolean := False;
+   begin
+      for C of Text loop
+         if C = LF_CHAR then
+            if Has_Char then
+               Count := Count + 1;
+            end if;
+            Has_Char := False;
+         elsif C /= ' ' and then C /= Character'Val (16#09#) and then C /= Character'Val (16#0D#) then
+            Has_Char := True;
+         end if;
+      end loop;
+      if Has_Char then
+         Count := Count + 1;
+      end if;
+      return Count;
+   end Nonblank_Count;
 
    ---------------------------------------------------------------------------
    --  Indent
@@ -1040,10 +1136,10 @@ package body Aclida.Reflow is
    function Indent
      (Text : Aclida.UTF_8.UTF_8_String; Prefix : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    is
-      Raw     : constant String (1 .. Text'Length) := Text;
-      Pfx_Raw : constant String (1 .. Prefix'Length) := Prefix;
-      Result  : Stored_String;
-      I       : Positive := Raw'First;
+      Raw      : constant String (1 .. Text'Length) := Text;
+      Pfx_Raw  : constant String (1 .. Prefix'Length) := Prefix;
+      Result   : Stored_String;
+      I        : Positive := Raw'First;
    begin
       if Raw'Length = 0 then
          return "";
