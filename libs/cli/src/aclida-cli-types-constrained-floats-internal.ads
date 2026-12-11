@@ -25,6 +25,7 @@
 --  SPARK Status: On; each seam carries the Pre of the parent seam it delegates to
 
 with Aclida.Conversion;
+with Aclida.UTF_8;
 with String_Types; use String_Types;
 
 generic
@@ -33,20 +34,23 @@ package Aclida.CLI.Types.Constrained.Floats.Internal with SPARK_Mode => On is
    --  Argument form: Limit is the longest accepted value, in octets.
    procedure Add_Value_From_String
      (Arg     : in out Float_Argument;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
    --  Option form.
    procedure Add_Value_From_String
-     (Arg : in out Float_Option; Value : String_Type; Limit : Natural; Outcome : out Aclida.CLI.Types.Validation_Result)
+     (Arg     : in out Float_Option;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
    with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
    --  Environment-variable form.
    procedure Add_Value_From_String
      (Arg     : in out Float_Environment_Variable;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
