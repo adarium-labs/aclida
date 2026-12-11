@@ -169,6 +169,18 @@ Three actors meet at the framework boundary (arc42 §01).
 - **5.4 ◆** Every user-facing message passes through a translation seam, so an
   embedder can localize a program with a gettext-style catalog without
   changing the framework. — *gettext convention; ADR-0027*
+- **5.5 ◆** Terminal output is composed before it is written. An embedder
+  builds a styled message from plain text and styled spans, joins messages in
+  order, appends line breaks, indents and repeats text, and then writes the
+  result to standard output, standard error or an in-memory capture.
+  Composition never changes the text of its operands and does not generate or
+  insert framework escape sequences: styling stays beside the text and is
+  materialized only at an output or rendering boundary, under the rule of 5.1.
+  Each composition operation has a precondition that the length of the
+  resulting text is representable, which the embedder proves; a call that would
+  exceed it is refused by contract and never silently truncated.
+  — *decision (human decision 2026-12-08, B5 = A; human decision 2026-12-11,
+  Q-B5-3 = 1); ADR-0019, ADR-0045; trust basis 7.1*
 
 # 6. Extensibility
 
