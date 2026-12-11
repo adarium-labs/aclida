@@ -155,3 +155,10 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   prochain correctif terminal par Sonnet 5.5 neuf. P1 Byte_Length sans LLR (créer item dédié, review O(1), test
   rattaché) ; P2 lignes > 120 dans docs/requirements-migration-map.md (généré ; déjà nombreuses sur main → réfutation
   envisagée, à soumettre au relecteur r3 à l'aveugle). O-B5-4 (HLR composition en backlog) : consensus.
+- Sonde main b5d9e46e : main d81296ab → cli tests 3137/3137 ×2, test Received_Octets OK, pas d'OOM ⇒ RÉGRESSION B5.
+  Bisection confiée à la même sonde (worktree jetable utf8-b5-clibase) : 834dbf7f, c29fc9f5, da58c438, 711eaa83.
+- T5 e2b69047 fini (archivé) : 8a02994a fix(reflow) (Wrap/Fill_Fits/Bytes via Out_Sink compteur, Nonblank_Count,
+  tampons exacts) + 3303b5c3 LLR reflow implemented. Gate : reflow 102/102, cli build 0, paragraph_demo 0/0, prove
+  reflow 0 non prouvé, validate-reqs 0, trace-check-code 0. Signalé : Q-B5-4 (agent) tabs cumulées > Natural'Last alors
+  que résultat tient → CE ; style/reflow sans -gnata (Pre/Post jamais contrôlées dans leurs tests).
+  Revue aveugle des deux points : Terra (agent suivant). Q-B5-4 (option a interne) probablement O-B5-5, pas humain.

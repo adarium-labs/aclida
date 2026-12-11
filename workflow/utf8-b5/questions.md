@@ -55,3 +55,14 @@ Sans réponse : le code terminal (Pre/Post décidés par Q-B5-1) avance ; seules
 A: 1 (humain, 2026-12-11, via parent ; consensus Terra cb1da841). Feuille CONOPS « sortie terminal composée
    (tampon) » rédigée par agent, diff validé par l'humain avant commit ; puis hlr_14_terminal puis llr_41_terminal_capacity.
    Le code terminal avance en parallèle.
+
+Q-B5-4 (agent reflow, 2026-12-11, non bloquante pour le lot) : espaces de tabulation dont la somme dépasse Natural'Last.
+Cas : Wrap ("a" & HT & HT & "b", Make_Wrap_Options (Tab_Width => Positive'Last - 2)). Le résultat tient (ligne "a", puis "b" :
+les espaces intermédiaires sont des espaces en attente, jetés au retour à la ligne), donc Wrap_Fits devrait valoir True.
+Or chaque tabulation s'étend en jusqu'à Tab_Width espaces (Tokenise, Expanded et Pend_Ws_W) : la somme dépasse
+Natural'Last, et l'accumulation lève CONSTRAINT_ERROR (débordement) au lieu de rendre un résultat ou False.
+Constat par lecture du code, non exécuté. Ce cas n'est pas couvert par le packet (les exemples Tab_Width du packet n'ont pas de tabulation).
+Options : (a) représenter les espaces de tabulation et les espaces en attente par un compte (Natural) émis à l'écriture,
+sans tampon d'octets, interne au corps (recommandé, sans changement d'API) ; (b) ajouter à Wrap_Fits une condition
+sur l'expansion (rend la Pre non exacte, contraire à Q-B5-1).
+Sans réponse : le lot livre la correction des tampons (Init/Subs, Max_Exp, table de lignes, compteurs) ; ce cas reste ouvert.
