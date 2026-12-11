@@ -672,7 +672,8 @@ package Aclida.Style is
    --  Hyperlink — Total Form (FUNC-STYLE-031..036)
    ---------------------------------------------------------------------------
 
-   --  Octets that Hyperlink and Try_Hyperlink add to the label for these
+   --  Octets that Hyperlink adds to the label, and that Try_Hyperlink adds to
+   --  the label of an Ok result (an Err result carries no string), for these
    --  arguments, following their branch: 14 when the OSC 8 sequence is
    --  emitted (URL valid and destination gate open), 3 when Text_Then_URL is
    --  returned, 0 when the label is returned unchanged.  Pure: no I/O, no

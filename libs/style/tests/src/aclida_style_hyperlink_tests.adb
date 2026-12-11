@@ -246,6 +246,7 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Hyperlink_Length_Osc8 (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Hyperlink_Length_Text_Then_URL (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Try_Hyperlink_Length_Osc8 (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Try_Hyperlink_Length_Fallbacks (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    ---------------------------------------------------------------------------
    --  Name and Registration
@@ -411,6 +412,10 @@ package body Aclida_Style_Hyperlink_Tests is
         (T,
          (Test_Try_Hyperlink_Length_Osc8'Access,
           AUnit.Format ("Try_Hyperlink Ok length under OSC 8"))); --  @relation(llr_27_style_hyperlink.10)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Try_Hyperlink_Length_Fallbacks'Access,
+          AUnit.Format ("Try_Hyperlink Ok length under fallbacks"))); --  @relation(llr_27_style_hyperlink.10)
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -862,6 +867,26 @@ package body Aclida_Style_Hyperlink_Tests is
         (Style.Get_Value (Result)'Length = Label'Length + URL'Length + 14,
          "Try_Hyperlink Ok length must be label + URL + 14 under OSC 8");
    end Test_Try_Hyperlink_Length_Osc8;
+
+   procedure Test_Try_Hyperlink_Length_Fallbacks (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.10
+      pragma Unreferenced (T);
+      URL        : constant UTF8 := "https://example.com";
+      Label      : constant UTF8 := "example";
+      Text_Then  : constant Style.Hyperlink_Result :=
+        Style.Try_Hyperlink (URL, Label, Make_Likely_Caps, Style.Text_Then_URL);
+      Plain_Only : constant Style.Hyperlink_Result :=
+        Style.Try_Hyperlink (URL, Label, Make_Likely_Caps, Style.Plain_Text);
+   begin
+      Assert (Style.Is_Ok (Text_Then), "Try_Hyperlink with Text_Then_URL must return Ok");
+      Assert
+        (Style.Get_Value (Text_Then)'Length = Label'Length + URL'Length + 3,
+         "Try_Hyperlink Ok length must be label + URL + 3 for Text_Then_URL");
+      Assert (Style.Is_Ok (Plain_Only), "Try_Hyperlink with Plain_Text must return Ok");
+      Assert
+        (Style.Get_Value (Plain_Only)'Length = Label'Length,
+         "Try_Hyperlink Ok length must be the label length for Plain_Text");
+   end Test_Try_Hyperlink_Length_Fallbacks;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Ret : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
