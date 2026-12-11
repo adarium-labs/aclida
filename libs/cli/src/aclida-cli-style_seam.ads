@@ -25,6 +25,7 @@
 --  SPARK status: SPARK_Mode => On (decision O-U4-11). Capabilities has no
 --  default: Termicap.Capabilities.Get has side effects, and a default is
 --  evaluated at the call site, so each caller passes its snapshot.
+with Aclida.CLI.Terminal_Seam;
 with Aclida.Style;
 with String_Types;
 with Termicap.Capabilities;
@@ -34,12 +35,18 @@ private package Aclida.CLI.Style_Seam
   with SPARK_Mode => On
 is
 
-   --  Aclida.Style.Render with the text converted by To_Text.
+   --  Aclida.Style.Render with the text converted by To_Text.  The precondition
+   --  is stated on the length after the conversion: To_Text may turn an ill
+   --  formed octet into the 3 octets of U+FFFD, so the length of the text
+   --  Aclida.Style.Render receives is not Text'Length.
    function Render
      (Style_Value  : Aclida.Style.Style_Type;
       Text         : String_Types.String_Type;
       Capabilities : Termicap.Capabilities.Terminal_Capabilities) return String_Types.String_Type
-   with Side_Effects;
+   with
+     Side_Effects,
+     Pre =>
+       Aclida.CLI.Terminal_Seam.To_Text (Text)'Length <= Natural'Last - Aclida.Style.Max_Render_Overhead;
 
    --  Aclida.Style.Strip_Ansi with the text converted by To_Text.
    function Strip_Ansi (Input_Text : String_Types.String_Type) return String_Types.String_Type;

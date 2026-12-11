@@ -1210,6 +1210,31 @@ package body Aclida.Style is
    --  @relation(FUNC-STYLE-031..036)
    ---------------------------------------------------------------------------
 
+function Link_Reserve
+     (Url_Text        : Aclida.UTF_8.UTF_8_String;
+      Capabilities    : Termicap.Capabilities.Terminal_Capabilities;
+      Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout;
+      Fallback_Policy : Hyperlink_Fallback := Plain_Text) return Natural
+   is
+      Kind      : Hyperlink_Error_Kind;
+      Bad_Index : Natural;
+      Url_OK    : constant Boolean := Validate_URL (Url_Text, Kind, Bad_Index);
+      pragma Unreferenced (Kind, Bad_Index);
+   begin
+      --  Same branch as Hyperlink: OSC 8 (14 octets) when emitted.
+      if Has_Detected_Hyperlinks (Capabilities, Stream) and then Url_OK then
+         return 14;
+      end if;
+
+      case Fallback_Policy is
+         when Plain_Text    =>
+            return 0;
+
+         when Text_Then_URL =>
+            return 3;
+      end case;
+   end Link_Reserve;
+
    function Hyperlink
      (Url_Text        : Aclida.UTF_8.UTF_8_String;
       Label_Text      : Aclida.UTF_8.UTF_8_String;

@@ -240,6 +240,13 @@ package body Aclida_Style_Hyperlink_Tests is
    --  @relation(FUNC-STYLE-032)
    procedure Test_Refine_Stderr_Destination (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   procedure Test_Link_Reserve_Osc8_Is_14 (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Link_Reserve_Text_Then_URL_Is_3 (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Link_Reserve_Plain_Text_Is_0 (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Hyperlink_Length_Osc8 (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Hyperlink_Length_Text_Then_URL (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Try_Hyperlink_Length_Osc8 (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    ---------------------------------------------------------------------------
    --  Name and Registration
    ---------------------------------------------------------------------------
@@ -380,6 +387,30 @@ package body Aclida_Style_Hyperlink_Tests is
         (T,
          (Test_Refine_Stderr_Destination'Access,
           AUnit.Format ("Refine_For_Destination: confirmed stderr destination emits"))); --  @relation(FUNC-STYLE-032)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Link_Reserve_Osc8_Is_14'Access,
+          AUnit.Format ("Link_Reserve is 14 under OSC 8"))); --  @relation(llr_27_style_hyperlink.9)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Link_Reserve_Text_Then_URL_Is_3'Access,
+          AUnit.Format ("Link_Reserve is 3 for the Text_Then_URL fallback"))); --  @relation(llr_27_style_hyperlink.9)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Link_Reserve_Plain_Text_Is_0'Access,
+          AUnit.Format ("Link_Reserve is 0 for the Plain_Text fallback"))); --  @relation(llr_27_style_hyperlink.9)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Hyperlink_Length_Osc8'Access,
+          AUnit.Format ("Hyperlink length is label + URL + 14 under OSC 8"))); --  @relation(llr_27_style_hyperlink.10)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Hyperlink_Length_Text_Then_URL'Access,
+          AUnit.Format ("Hyperlink length under fallbacks"))); --  @relation(llr_27_style_hyperlink.10)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Try_Hyperlink_Length_Osc8'Access,
+          AUnit.Format ("Try_Hyperlink Ok length under OSC 8"))); --  @relation(llr_27_style_hyperlink.10)
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -755,6 +786,82 @@ package body Aclida_Style_Hyperlink_Tests is
    ---------------------------------------------------------------------------
    --  Suite Function
    ---------------------------------------------------------------------------
+
+   procedure Test_Link_Reserve_Osc8_Is_14 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.9
+      pragma Unreferenced (T);
+      URL : constant UTF8 := "https://example.com";
+   begin
+      Assert
+        (Style.Link_Reserve (URL, Make_Supported_Caps, Fallback_Policy => Style.Plain_Text) = 14,
+         "Link_Reserve must be 14 when the OSC 8 sequence is emitted");
+   end Test_Link_Reserve_Osc8_Is_14;
+
+   procedure Test_Link_Reserve_Text_Then_URL_Is_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.9
+      pragma Unreferenced (T);
+      URL : constant UTF8 := "https://example.com";
+   begin
+      Assert
+        (Style.Link_Reserve (URL, Make_Likely_Caps, Fallback_Policy => Style.Text_Then_URL) = 3,
+         "Link_Reserve must be 3 for the Text_Then_URL fallback on Likely caps");
+      Assert
+        (Style.Link_Reserve (URL, Make_Supported_Non_TTY_Caps, Fallback_Policy => Style.Text_Then_URL) = 3,
+         "Link_Reserve must be 3 when the destination is not a TTY");
+   end Test_Link_Reserve_Text_Then_URL_Is_3;
+
+   procedure Test_Link_Reserve_Plain_Text_Is_0 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.9
+      pragma Unreferenced (T);
+      URL     : constant UTF8 := "https://example.com";
+      URL_Bad : constant UTF8 := "https://a" & Character'Val (7) & "b";
+   begin
+      Assert
+        (Style.Link_Reserve (URL, Make_Likely_Caps, Fallback_Policy => Style.Plain_Text) = 0,
+         "Link_Reserve must be 0 for the Plain_Text fallback on Likely caps");
+      Assert
+        (Style.Link_Reserve (URL_Bad, Make_Supported_Caps, Fallback_Policy => Style.Plain_Text) = 0,
+         "Link_Reserve must be 0 for an invalid URL with Plain_Text");
+   end Test_Link_Reserve_Plain_Text_Is_0;
+
+   procedure Test_Hyperlink_Length_Osc8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.10
+      pragma Unreferenced (T);
+      URL   : constant UTF8 := "https://example.com";
+      Label : constant UTF8 := "example";
+      Out_Text : constant UTF8 := Style.Hyperlink (URL, Label, Make_Supported_Caps);
+   begin
+      Assert
+        (Out_Text'Length = Label'Length + URL'Length + 14,
+         "Hyperlink length must be label + URL + 14 under OSC 8");
+   end Test_Hyperlink_Length_Osc8;
+
+   procedure Test_Hyperlink_Length_Text_Then_URL (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.10
+      pragma Unreferenced (T);
+      URL   : constant UTF8 := "https://example.com";
+      Label : constant UTF8 := "example";
+   begin
+      Assert
+        (Style.Hyperlink (URL, Label, Make_Likely_Caps, Style.Text_Then_URL)'Length = Label'Length + URL'Length + 3,
+         "Hyperlink length must be label + URL + 3 for Text_Then_URL");
+      Assert
+        (Style.Hyperlink (URL, Label, Make_Likely_Caps, Style.Plain_Text)'Length = Label'Length,
+         "Hyperlink length must be the label length for Plain_Text");
+   end Test_Hyperlink_Length_Text_Then_URL;
+
+   procedure Test_Try_Hyperlink_Length_Osc8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.10
+      pragma Unreferenced (T);
+      URL    : constant UTF8 := "https://example.com";
+      Label  : constant UTF8 := "example";
+      Result : constant Style.Hyperlink_Result := Style.Try_Hyperlink (URL, Label, Make_Supported_Caps);
+   begin
+      Assert (Style.Is_Ok (Result), "Try_Hyperlink with a valid URL must return Ok");
+      Assert
+        (Style.Get_Value (Result)'Length = Label'Length + URL'Length + 14,
+         "Try_Hyperlink Ok length must be label + URL + 14 under OSC 8");
+   end Test_Try_Hyperlink_Length_Osc8;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Ret : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

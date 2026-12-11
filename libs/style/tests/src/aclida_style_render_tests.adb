@@ -146,6 +146,10 @@ package body Aclida_Style_Render_Tests is
    --  @relation(FUNC-STYLE-026)
    procedure Test_Render_No_Color_Passthrough_With_Foreground (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   procedure Test_Render_Max_Overhead_Constant (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Render_Post_Length_Max_Style (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Render_Post_Length_Plain (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    --  -----------------------------------------------------------------------
    --  FUNC-STYLE-027: Strip-round-trip invariant
    --  -----------------------------------------------------------------------
@@ -256,6 +260,18 @@ package body Aclida_Style_Render_Tests is
         (T,
          (Test_Render_Strip_Round_Trip_Bold'Access,
           AUnit.Format ("Strip_Ansi(Render with Bold) = T"))); --  @relation(FUNC-STYLE-027)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Render_Max_Overhead_Constant'Access,
+          AUnit.Format ("Max_Render_Overhead is 58 octets"))); --  @relation(llr_26_style_render.10)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Render_Post_Length_Max_Style'Access,
+          AUnit.Format ("Render adds at most 58 octets"))); --  @relation(llr_26_style_render.10)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Render_Post_Length_Plain'Access,
+          AUnit.Format ("Render without style returns the text length"))); --  @relation(llr_26_style_render.10)
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -433,6 +449,42 @@ package body Aclida_Style_Render_Tests is
    end Test_Render_No_Color_Passthrough_With_Bold;
 
    --  @relation(FUNC-STYLE-026)
+   procedure Test_Render_Max_Overhead_Constant (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.10
+      pragma Unreferenced (T);
+   begin
+      Assert (Style.Max_Render_Overhead'Image = " 58", "Max_Render_Overhead must be 58 octets");
+   end Test_Render_Max_Overhead_Constant;
+
+   procedure Test_Render_Post_Length_Max_Style (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.10
+      pragma Unreferenced (T);
+      S : Style.Style_Type := Style.New_Style;
+   begin
+      for A in Style.Attribute loop
+         S := Style.With_Attribute (S, A);
+      end loop;
+      S := Style.With_Foreground (S, Make_RGB (255, 255, 255));
+      S := Style.With_Background (S, Make_RGB (255, 255, 255));
+      declare
+         Output : constant Aclida.UTF_8.UTF_8_String :=
+           Style.Render (S, "a", Aclida_Style_Test_Support.Make_Caps (Termicap.Color.True_Color));
+      begin
+         --  ESC[1;2;3;4;5;6;7;8;9;38;2;255;255;255;48;2;255;255;255m (54) + "a" + ESC[0m (4)
+         Assert (Output'Length = 1 + Style.Max_Render_Overhead, "a maximal style must add exactly 58 octets");
+      end;
+   end Test_Render_Post_Length_Max_Style;
+
+   procedure Test_Render_Post_Length_Plain (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.10
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (Style.Render (Style.New_Style, "ab", Aclida_Style_Test_Support.Make_Caps (Termicap.Color.True_Color))'Length
+         = 2,
+         "Render with New_Style must return the text length");
+   end Test_Render_Post_Length_Plain;
+
    procedure Test_Render_No_Color_Passthrough_With_Foreground (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_26_style_render.7
       pragma Unreferenced (T);

@@ -55,6 +55,13 @@
 --     * With_Unknown_Background_Fallback per-Style fallback configuration
 --       (FUNC-STYLE-091).
 --
+--  Responsibilities (B5 added, utf8-b5 capacity contracts):
+--     * Max_Render_Overhead (58 octets) and Link_Reserve (14 / 3 / 0 octets):
+--       the byte capacity Render, Hyperlink and Try_Hyperlink add to their
+--       text.  Preconditions state the length bound exactly; postconditions
+--       state the length of the result (llr_26_style_render.10,
+--       llr_27_style_hyperlink.9, llr_27_style_hyperlink.10).
+--
 --  Design Notes:
 --     No local color model (@relation(FUNC-STYLE-007)).  All color values use
 --     types from Termicap.Downsampling.  Capability detection is always
@@ -537,6 +544,12 @@ package Aclida.Style is
    --  Render (FUNC-STYLE-020 .. 028, v2-extended for FUNC-STYLE-086, 089)
    ---------------------------------------------------------------------------
 
+   --  Upper bound, in octets, of what Render adds to its text: the SGR open
+   --  sequence (at most 54 octets: nine attributes, truecolor foreground and
+   --  background) plus the 4-octet reset ESC [ 0 m.
+   --  @relation(llr_26_style_render.10)
+   Max_Render_Overhead : constant Natural := 58;
+
    --  Wraps Text in a single combined ANSI SGR sequence appropriate for
    --  Capabilities, followed by a full reset (ESC[0m).  Render handles the
    --  v2 Channel_Profile and Channel_Adaptive variants by resolving each
@@ -570,7 +583,10 @@ package Aclida.Style is
      (Style_Value  : Style_Type;
       Text         : Aclida.UTF_8.UTF_8_String;
       Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
-      return Aclida.UTF_8.UTF_8_String;
+      return Aclida.UTF_8.UTF_8_String
+   with
+     Pre'Class  => Text'Length <= Natural'Last - Max_Render_Overhead,
+     Post'Class => Render'Result'Length in Text'Length .. Text'Length + Max_Render_Overhead;
 
    --  Prefix_For / Suffix_For — capability-aware SGR accessors used by
    --  Aclida.Terminal.Emit (ADR-0019). They split the byte production
@@ -636,7 +652,10 @@ package Aclida.Style is
      (Style_Value  : Style_Type;
       Text         : Aclida.UTF_8.UTF_8_String;
       Capabilities : Termicap.Capabilities.Terminal_Capabilities;
-      Background   : Background_Mode) return Aclida.UTF_8.UTF_8_String;
+      Background   : Background_Mode) return Aclida.UTF_8.UTF_8_String
+   with
+     Pre'Class  => Text'Length <= Natural'Last - Max_Render_Overhead,
+     Post'Class => Render'Result'Length in Text'Length .. Text'Length + Max_Render_Overhead;
 
    --  Prefix_For / Suffix_For with an already-resolved background mode.
    function Prefix_For
@@ -653,6 +672,19 @@ package Aclida.Style is
    --  Hyperlink — Total Form (FUNC-STYLE-031..036)
    ---------------------------------------------------------------------------
 
+   --  Octets that Hyperlink and Try_Hyperlink add to the label for these
+   --  arguments, following their branch: 14 when the OSC 8 sequence is
+   --  emitted (URL valid and destination gate open), 3 when Text_Then_URL is
+   --  returned, 0 when the label is returned unchanged.  Pure: no I/O, no
+   --  capability detection.
+   --  @relation(llr_27_style_hyperlink.9)
+   function Link_Reserve
+     (Url_Text        : Aclida.UTF_8.UTF_8_String;
+      Capabilities    : Termicap.Capabilities.Terminal_Capabilities;
+      Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout;
+      Fallback_Policy : Hyperlink_Fallback := Plain_Text) return Natural
+   with Post => Link_Reserve'Result in 0 | 3 | 14;
+
    --  Returns a UTF_8_String containing an OSC 8 hyperlink sequence, or a
    --  fallback string if the terminal does not support hyperlinks or the
    --  URL fails minimal validation.  See tech-spec §4 for the four-state
@@ -668,7 +700,19 @@ package Aclida.Style is
       Label_Text      : Aclida.UTF_8.UTF_8_String;
       Capabilities    : Termicap.Capabilities.Terminal_Capabilities;
       Fallback_Policy : Hyperlink_Fallback := Plain_Text;
-      Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return Aclida.UTF_8.UTF_8_String;
+      Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return Aclida.UTF_8.UTF_8_String
+   with
+     Pre  =>
+       Url_Text'Length <= Natural'Last - Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy)
+       and then
+         (Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) = 0
+          or else Label_Text'Length
+                  <= Natural'Last - Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) - Url_Text'Length),
+     Post =>
+       Hyperlink'Result'Length =
+         (if Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) = 0
+          then Label_Text'Length
+          else Label_Text'Length + Url_Text'Length + Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy));
 
    ---------------------------------------------------------------------------
    --  Try_Hyperlink — Diagnostic Result Form (FUNC-STYLE-037)
@@ -684,7 +728,22 @@ package Aclida.Style is
       Label_Text      : Aclida.UTF_8.UTF_8_String;
       Capabilities    : Termicap.Capabilities.Terminal_Capabilities;
       Fallback_Policy : Hyperlink_Fallback := Plain_Text;
-      Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return Hyperlink_Result;
+      Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return Hyperlink_Result
+   with
+     Pre  =>
+       Url_Text'Length <= Natural'Last - Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy)
+       and then
+         (Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) = 0
+          or else Label_Text'Length
+                  <= Natural'Last - Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) - Url_Text'Length),
+     Post =>
+       (if Is_Ok (Try_Hyperlink'Result)
+        then
+          Get_Value (Try_Hyperlink'Result)'Length =
+            (if Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) = 0
+             then Label_Text'Length
+             else Label_Text'Length + Url_Text'Length
+                   + Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy)));
 
    ---------------------------------------------------------------------------
    --  Active Hyperlink Detection (FUNC-STYLE-032, llr_27_style_hyperlink.3)
