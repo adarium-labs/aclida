@@ -159,6 +159,7 @@ HLR containers, one per domain:
 | `hlr_11_style` | styling | style/* |
 | `hlr_12_reflow` | text reflow | reflow/* |
 | `hlr_13_nfr` | quality attributes | 03-non-functional |
+| `hlr_14_terminal` | terminal output composition and capacity | none (synthesized, CONOPS §5.5) |
 
 LLR containers, one per legacy document (`<stem>_backlog` for the
 approved/draft part):
@@ -204,6 +205,7 @@ approved/draft part):
 | `llr_37_reflow_width` | `02-functional/reflow/width.sdoc` |
 | `llr_38_reflow_tabs` | `02-functional/reflow/tabs.sdoc` |
 | `llr_39_nfr` | `03-non-functional.sdoc` |
+| `llr_41_terminal_capacity` | none (synthesized, ADR-0019; no legacy document) |
 
 `01-vision.sdoc` is dispositioned in `legacy_dispositions.yaml` (absorbed into
 the CONOPS); `index.sdoc` and `02-functional.sdoc` hold no requirement.

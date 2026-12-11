@@ -1,0 +1,27 @@
+# High-level requirements for the "terminal output" domain (CONOPS §5.5).
+#
+# Synthesized container: no legacy StrictDoc document (origin: synthesized on
+# every statement). The decision carries the human decisions B5 = A (2026-12-08)
+# and Q-B5-3 = 1 (2026-12-11). The composition statement lives in
+# backlog/hlr/hlr_14_terminal_backlog.yaml until an LLR realizes it.
+context: |-
+  Given the aclida_terminal library (`libs/aclida_terminal`, package
+  `Aclida.Terminal`) and a caller that builds program output as a
+  Terminal_Buffer before writing it. The umbrella states what a program
+  observes when a composition cannot be represented.
+description:
+  1:
+    text: |-
+      The terminal library shall require, by a precondition on each
+      composition operation, that the byte length of the resulting text be
+      representable, so that a composition that would exceed it is refused by
+      contract and never silently truncated.
+    source:
+      - CONOPS §5.5
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: CONOPS §5.5 capacity, precondition on joining,
+        line breaks, indentation and repetition; B5 = A (2026-12-08);
+        Q-B5-3 = 1 (2026-12-11)"

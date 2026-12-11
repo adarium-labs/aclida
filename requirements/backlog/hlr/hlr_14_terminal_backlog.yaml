@@ -1,0 +1,28 @@
+# High-level requirement for the "terminal output" domain (CONOPS §5.5), companion
+# of hlr_14_terminal.yaml. Draft: no LLR realizes the composition yet, so it lives
+# outside the trace chain. When an LLR lands, this statement moves to
+# hlr_14_terminal.yaml under a new id, and its tests cite that id.
+context: |-
+  Given the aclida_terminal library (`libs/aclida_terminal`, package
+  `Aclida.Terminal`) and a caller that builds program output as a
+  Terminal_Buffer before writing it. The umbrella states what a program
+  observes: how output is composed from text and styled spans, and how it is
+  written.
+description:
+  1:
+    text: |-
+      The terminal library shall compose terminal output as a buffer of text
+      and styled spans, in which composition never changes the text of its
+      operands and never inserts framework escape sequences, styling being
+      materialized only when the buffer is written to standard output, standard
+      error or an in-memory capture.
+    source:
+      - CONOPS §5.5
+      - CONOPS §5.1
+    meta:
+      priority: must
+      status: draft
+      origin: synthesized
+      decision: "umbrella: CONOPS §5.5 composition, joining and writing;
+        B5 = A (2026-12-08); Q-B5-3 = 1 (2026-12-11). Draft: no composition
+        LLR yet (the B5 LLR scope covers the capacity contracts only)"

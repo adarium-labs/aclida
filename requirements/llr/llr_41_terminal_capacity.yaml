@@ -1,0 +1,81 @@
+# Low-level requirements for the terminal buffer byte capacity (ADR-0019, Aclida.Terminal).
+#
+# Synthesized container: no legacy StrictDoc document (origin: synthesized on every
+# statement). The decision carries the human decisions B5 = A (2026-12-08) and
+# Q-B5-3 = 1 (2026-12-11). The contracts are those committed in
+# libs/aclida_terminal/src/aclida-terminal.ads (commit 711eaa83).
+context: |-
+  Byte-capacity preconditions and postconditions of the Terminal_Buffer
+  composition operations. Byte_Length returns the octet length of the text of a
+  buffer in O(1); Indent_Count returns the number of lines that Indent prefixes,
+  that is one plus the LF octets of the buffer that are not its last octet.
+  Concat and "&" share one contract. Each operation states its precondition so
+  that the resulting octet length stays within Natural'Last, and its
+  postcondition gives the exact octet length of the result.
+description:
+  1:
+    text: |-
+      The terminal library shall state, for the function Concat and its operator
+      form "&" (ADR-0019), the precondition
+      Byte_Length (R) <= Natural'Last - Byte_Length (L), and guarantee that the
+      byte length of the result equals Byte_Length (L) + Byte_Length (R).
+    parent_req:
+      - hlr_14_terminal.1
+    verification: test
+    implemented_by:
+      - Aclida.Terminal.Concat
+      - Aclida.Terminal.Byte_Length
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: "B5 = A (2026-12-08); Q-B5-3 = 1 (2026-12-11)"
+  2:
+    text: |-
+      The terminal library shall state, for the function Append_Newline, the
+      precondition Byte_Length (B) < Natural'Last, and guarantee that the byte
+      length of the result equals Byte_Length (B) + 1.
+    parent_req:
+      - hlr_14_terminal.1
+    verification: test
+    implemented_by:
+      - Aclida.Terminal.Append_Newline
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: "B5 = A (2026-12-08); Q-B5-3 = 1 (2026-12-11)"
+  3:
+    text: |-
+      The terminal library shall state, for the function Indent, the
+      precondition By <= (Natural'Last - Byte_Length (B)) / Indent_Count (B),
+      and guarantee that the byte length of the result equals
+      Byte_Length (B) + By * Indent_Count (B), where Indent_Count (B) is one plus
+      the number of LF octets of B that are not its last octet.
+    parent_req:
+      - hlr_14_terminal.1
+    verification: test
+    implemented_by:
+      - Aclida.Terminal.Indent
+      - Aclida.Terminal.Indent_Count
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: "B5 = A (2026-12-08); Q-B5-3 = 1 (2026-12-11)"
+  4:
+    text: |-
+      The terminal library shall state, for the function Repeat_Plain, the
+      precondition N <= Natural'Last / C'Length in addition to the preconditions
+      that C holds exactly one code point and C'Length > 0, and guarantee that
+      the byte length of the result equals N * C'Length.
+    parent_req:
+      - hlr_14_terminal.1
+    verification: test
+    implemented_by:
+      - Aclida.Terminal.Repeat_Plain
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: "B5 = A (2026-12-08); Q-B5-3 = 1 (2026-12-11)"
