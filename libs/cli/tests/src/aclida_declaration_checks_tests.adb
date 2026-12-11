@@ -49,9 +49,9 @@ package body Aclida_Declaration_Checks_Tests is
 
    function New_Option (Long : String; Short : Character := ASCII.NUL; Max : Positive := 1) return Args.Argument_Access
    is (String_Args.Create_Option
-         (Long_Name   => +Long,
+         (Long_Name   => Long,
           Short_Name  => Character_Type'Val (Character'Pos (Short)),
-          Description => +"option",
+          Description => "option",
           Arity_In    => Ari.Exactly (Max)));
 
    function New_Switch (Long : String; Short : Character := ASCII.NUL) return Args.Flag_Access
@@ -166,13 +166,13 @@ package body Aclida_Declaration_Checks_Tests is
    procedure Rename_To_Dashes is
       Handle : constant Args.Argument_Access := New_Option ("mode");
    begin
-      Args.Set_Name (Handle.all, +"---");
+      Args.Set_Name (Handle.all, To_String_Type ("---"));
    end Rename_To_Dashes;
 
    procedure Rename_To_Name is
       Handle : constant Args.Argument_Access := New_Option ("mode");
    begin
-      Args.Set_Name (Handle.all, +"mode2");
+      Args.Set_Name (Handle.all, To_String_Type ("mode2"));
    end Rename_To_Name;
 
    function Rename_To_Dashes_Fails is new Fails_Precondition (Rename_To_Dashes);

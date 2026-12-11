@@ -236,10 +236,10 @@ package body Aclida_Help_Facade_Tests is
         Root.New_Root_Command (Name => To_String_Type ("facadeapp"), Description => To_String_Type ("Facade fixture"));
       Host    : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => To_String_Type ("host"), Short_Name => 'H', Description => To_String_Type ("Hostname"));
+          (Long_Name => "host", Short_Name => 'H', Description => "Hostname");
       Quiet   : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => To_String_Type ("quiet"), Short_Name => 'q', Description => To_String_Type ("Suppress output"));
+          (Long_Name => "quiet", Short_Name => 'q', Description => "Suppress output");
       Verbose : constant Args.Flag_Access :=
         Args.New_Flag
           (Long_Name   => To_String_Type ("verbose"),
@@ -247,19 +247,19 @@ package body Aclida_Help_Facade_Tests is
            Description => To_String_Type ("Verbose output"));
       Input   : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name => To_String_Type ("input"), Description => To_String_Type ("Input file path"));
+          (Name => "input", Description => "Input file path");
       Output  : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name => To_String_Type ("output"), Description => To_String_Type ("Output file path"));
+          (Name => "output", Description => "Output file path");
       Port    : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name   => To_String_Type ("port"),
+          (Long_Name   => "port",
            Short_Name  => 'p',
-           Description => To_String_Type ("Port to listen on"));
+           Description => "Port to listen on");
       Env_Var : constant Args.Argument_Access :=
         String_Args.Create_Environment_Variable
-          (Name        => To_String_Type ("APP_MODE"),
-           Description => To_String_Type ("Application mode"),
+          (Name        => "APP_MODE",
+           Description => "Application mode",
            Category    => Env_Cat'Access);
       Serve   : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Start the server"));
    begin
@@ -656,12 +656,12 @@ package body Aclida_Help_Facade_Tests is
       R     : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("orderapp"), Description => To_String_Type ("Order fixture"));
       Beta  : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => To_String_Type ("beta"), Description => To_String_Type ("Beta option"));
+        String_Args.Create_Option (Long_Name => "beta", Description => "Beta option");
       Loose : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => To_String_Type ("loose"), Description => To_String_Type ("Uncategorised flag"));
       Alpha : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => To_String_Type ("alpha"), Description => To_String_Type ("Alpha option"));
+          (Long_Name => "alpha", Description => "Alpha option");
       Doc   : Help.Help_Document;
       Pos   : Natural;
    begin
@@ -689,10 +689,10 @@ package body Aclida_Help_Facade_Tests is
       R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("pinapp"), Description => To_String_Type ("Pinned fixture"));
       Port : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => To_String_Type ("port"), Description => To_String_Type ("Port"));
+        String_Args.Create_Option (Long_Name => "port", Description => "Port");
       Mode : constant Args.Argument_Access :=
         String_Args.Create_Environment_Variable
-          (Name => To_String_Type ("APP_MODE"), Description => To_String_Type ("Application mode"));
+          (Name => "APP_MODE", Description => "Application mode");
       Doc  : Help.Help_Document;
       Pos  : Natural;
    begin
@@ -759,10 +759,10 @@ package body Aclida_Help_Facade_Tests is
          declare
             Cat : constant Args.Category_Access :=
               new Args.Category_Description'
-                (Name => To_String_Type ("cat" & Image_Of (I)), Description => Empty_String);
+                (Name => To_String_Type ("cat" & Image_Of (I)), Description => To_String_Type (""));
             Opt : constant Args.Argument_Access :=
               String_Args.Create_Option
-                (Long_Name => To_String_Type ("opt" & Image_Of (I)), Description => Empty_String);
+                (Long_Name => "opt" & Image_Of (I), Description => "");
          begin
             Args.Set_Category (Opt.all, Cat);
             Root.Add_Option (R, Opt);
@@ -786,10 +786,10 @@ package body Aclida_Help_Facade_Tests is
             E : Help.Definition_Entry;
          begin
             E.Left_Column := To_String_Type ("e" & Image_Of (I));
-            E.Right_Column := Empty_String;
+            E.Right_Column := To_String_Type ("");
             Builder_Seam.Route_Entry
               (Title       => To_String_Type ("all:"),
-               Description => Empty_String,
+               Description => To_String_Type (""),
                Priority    => 0,
                Def_Entry   => E,
                Limit       => Help.Max_Groups_Per_Section);
@@ -916,7 +916,7 @@ package body Aclida_Help_Facade_Tests is
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Facade_Root;
       Doc    : Help.Help_Document;
-      Concat : String_Type := Empty_String;
+      Concat : String_Type := To_String_Type ("");
    begin
       Build_Sub_Doc (R, Last_Sub_Id, Doc);
       for I in 1 .. Help.Section_Count (Doc) loop
@@ -1199,8 +1199,10 @@ package body Aclida_Help_Facade_Tests is
           (Name => To_String_Type ("badapp"), Description => To_String_Type ("Malformed description fixture"));
       Mode            : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => To_String_Type ("mode"), Short_Name => 'm', Description => To_String_Type (Bad_Description));
+          (Long_Name => "mode", Short_Name => 'm', Description => "");
    begin
+      --  The malformed octets enter through the String_Type argument API (U5b), not the UTF-8 constructor.
+      Aclida.CLI.Arguments.Set_Description (Mode.all, To_String_Type (Bad_Description));
       Root.Add_Option (R, Mode);
       declare
          --  U+FFFD replaces the ill-formed octet C3 (Message_Text of the terminal

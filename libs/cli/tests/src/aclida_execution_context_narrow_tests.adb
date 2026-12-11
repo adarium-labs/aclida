@@ -116,7 +116,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    procedure Test_Argument_Values_Via_Captured_Handle is
       --  Arrange: register handle at "registration time"
       Handle : constant Args.Argument_Access :=
-        String_Args.Create_Argument (To_String_Type ("source"), To_String_Type ("Source file"));
+        String_Args.Create_Argument ("source", "Source file");
    begin
       --  Pre-condition
       Assert (not Handle.Is_Set, "Handle SHALL report Is_Set = False before population");
@@ -141,7 +141,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       --  Arrange
       Handle : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => To_String_Type ("output"), Short_Name => 'o', Description => To_String_Type ("Output file"));
+          (Long_Name => "output", Short_Name => 'o', Description => "Output file");
    begin
       Assert (not Handle.Is_Set, "Option handle SHALL report Is_Set = False before population");
 
@@ -362,7 +362,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       --  This is the post-ECN equivalent of the former Add_Option → Get_Option(Name) path.
       Handle   : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => To_String_Type ("port"), Short_Name => 'p', Description => To_String_Type ("Server port"));
+          (Long_Name => "port", Short_Name => 'p', Description => "Server port");
       Expected : constant String := "8080";
    begin
       --  Act: simulate parser population
@@ -488,10 +488,10 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Equivalence_Flag_Seen := False;
 
       Equivalence_Pos :=
-        String_Args.Create_Argument (Name => To_String_Type ("input"), Description => To_String_Type ("Input file"));
+        String_Args.Create_Argument (Name => "input", Description => "Input file");
       Equivalence_Opt :=
         String_Args.Create_Option
-          (Long_Name => To_String_Type ("port"), Short_Name => 'p', Description => To_String_Type ("Port"));
+          (Long_Name => "port", Short_Name => 'p', Description => "Port");
       Equivalence_Flag :=
         Args.New_Flag
           (Long_Name => To_String_Type ("verbose"), Short_Name => 'v', Description => To_String_Type ("Verbose"));

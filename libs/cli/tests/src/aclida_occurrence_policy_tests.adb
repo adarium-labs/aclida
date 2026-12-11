@@ -46,9 +46,9 @@ package body Aclida_Occurrence_Policy_Tests is
      (Policy : Occ.Occurrence_Declaration := Occ.Root_Default; Long : String := "name"; Short : Character := 'n')
       return Args.Argument_Access
    is (String_Args.Create_Option
-         (Long_Name   => +Long,
+         (Long_Name   => Long,
           Short_Name  => Character_Type'Val (Character'Pos (Short)),
-          Description => +"A name",
+          Description => "A name",
           Occurrences => Policy));
 
    --  --verbose / -v flag with the given policy (negatable).
@@ -296,8 +296,8 @@ package body Aclida_Occurrence_Policy_Tests is
       Plain_Opt  : constant Args.Argument_Access := New_Name;
       Wide_Opt   : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name   => +"files",
-           Description => +"Unbounded but Single",
+          (Long_Name   => "files",
+           Description => "Unbounded but Single",
            Arity_In    => Ari.One_Plus,
            Occurrences => Occ.Single);
       Plain_Flg  : constant Args.Argument_Access := Args.To_Argument_Access (New_Verbose);
@@ -495,7 +495,7 @@ package body Aclida_Occurrence_Policy_Tests is
          App : constant Root.Root_Command_Access := New_App;
          Opt : constant Args.Argument_Access :=
            String_Args.Create_Option
-             (Long_Name => +"no-section", Description => +"Skip a section", Occurrences => Occ.Repeatable);
+             (Long_Name => "no-section", Description => "Skip a section", Occurrences => Occ.Repeatable);
          Pos : constant Args.Argument_Access := New_Pos ("page");
       begin
          Root.Set_Direct_Mode (App);
@@ -512,7 +512,7 @@ package body Aclida_Occurrence_Policy_Tests is
          App : constant Root.Root_Command_Access := New_App;
          Opt : constant Args.Argument_Access :=
            String_Args.Create_Option
-             (Long_Name => +"no-section", Description => +"Skip a section", Occurrences => Occ.Repeatable);
+             (Long_Name => "no-section", Description => "Skip a section", Occurrences => Occ.Repeatable);
       begin
          Root.Add_Option (App, Opt);
          Assert_Success (Root.Run (App, Argv ("--no-section A --no-section B")), "AC7 two occurrences");
@@ -528,7 +528,7 @@ package body Aclida_Occurrence_Policy_Tests is
       App  : constant Root.Root_Command_Access := New_App;
       Pair : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"pair", Description => +"A pair", Arity_In => Ari.Exactly (2), Occurrences => Occ.Last_Wins);
+          (Long_Name => "pair", Description => "A pair", Arity_In => Ari.Exactly (2), Occurrences => Occ.Last_Wins);
    begin
       Root.Add_Option (App, Pair);
       Assert_Success (Root.Run (App, Argv ("--pair a b --pair c d")), "AC8");
@@ -625,7 +625,7 @@ package body Aclida_Occurrence_Policy_Tests is
       App   : constant Root.Root_Command_Access := New_App;
       Files : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"files", Description => +"Files", Arity_In => Ari.One_Plus, Occurrences => Occ.Repeatable);
+          (Long_Name => "files", Description => "Files", Arity_In => Ari.One_Plus, Occurrences => Occ.Repeatable);
    begin
       Root.Add_Option (App, Files);
       Assert_Success (Root.Run (App, Argv ("--files a b --files c")), "AC12");
@@ -845,7 +845,7 @@ package body Aclida_Occurrence_Policy_Tests is
       Lookup_Name_Handle :=
         Args.Nullable_Argument_Access
           (String_Args.Create_Option
-             (Long_Name => +"name", Short_Name => 'n', Description => +"A name", Occurrences => Declared));
+             (Long_Name => "name", Short_Name => 'n', Description => "A name", Occurrences => Declared));
       if With_Lookup then
          return Engine.Generate_Completions (Registry, Root_Id, Words, 4, Policy_Lookup'Access, Default_Policy);
       else

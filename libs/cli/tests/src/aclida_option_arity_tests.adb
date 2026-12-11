@@ -57,7 +57,7 @@ package body Aclida_Option_Arity_Tests is
    ---------------------------------------------------------------------------
 
    type List_Provider is new VP.Value_Provider with record
-      Match_Name : String_Type := Empty_String;
+      Match_Name : String_Type := +"";
       Values     : VP.Value_Vector := VP.Empty_Values;
    end record;
 
@@ -94,8 +94,8 @@ package body Aclida_Option_Arity_Tests is
       Policy      : Occ.Occurrence_Declaration := Occ.Root_Default;
       Is_Required : Boolean := False) return Args.Argument_Access
    is (String_Args.Create_Option
-         (Long_Name   => +Long,
-          Description => +"option",
+         (Long_Name   => Long,
+          Description => "option",
           Arity_In    => Arity_In,
           Occurrences => Policy,
           Required    => Is_Required));
@@ -110,7 +110,7 @@ package body Aclida_Option_Arity_Tests is
          declare
             Opt : constant Args.Argument_Access :=
               String_Args.Create_Option
-                (Long_Name => +"output", Short_Name => 'o', Description => +"Output", Default => +"dflt");
+                (Long_Name => "output", Short_Name => 'o', Description => "Output", Default => "dflt");
          begin
             Args.Set_Required (Args.Option'Class (Opt.all), True);
             return Opt;
@@ -118,7 +118,7 @@ package body Aclida_Option_Arity_Tests is
       else
          return
            String_Args.Create_Option
-             (Long_Name => +"output", Short_Name => 'o', Description => +"Output", Required => True);
+             (Long_Name => "output", Short_Name => 'o', Description => "Output", Required => True);
       end if;
    end New_Output;
 
@@ -378,7 +378,7 @@ package body Aclida_Option_Arity_Tests is
    procedure Test_Factory_Default_Arity_Exactly_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.29
       pragma Unreferenced (T);
-      Str_Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name");
+      Str_Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "name");
       Int_Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "count");
    begin
       Assert
@@ -417,9 +417,9 @@ package body Aclida_Option_Arity_Tests is
    --  the Option_Arity predicate: an option arity of minimum 0 built from
    --  the inherited In_Range, or converted from a positional Arity.
    function Make_In_Range_Zero_String return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +"x", Arity_In => Ari.In_Range (0, 2)));
+   is (String_Args.Create_Option (Long_Name => "x", Arity_In => Ari.In_Range (0, 2)));
    function Make_Converted_Optional_String return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +"x", Arity_In => Ari.Option_Arity (Ari.Arity'(Ari.Optional))));
+   is (String_Args.Create_Option (Long_Name => "x", Arity_In => Ari.Option_Arity (Ari.Arity'(Ari.Optional))));
    function Make_In_Range_Zero_Integer return Args.Argument_Access
    is (Int_Args.Create_Option (Long_Name => "n", Arity_In => Ari.In_Range (0, 3), Default => 1));
 
@@ -429,10 +429,10 @@ package body Aclida_Option_Arity_Tests is
 
    --  Required => True combined with a declared default (FUNC-PARSE-026 AC12).
    function Make_Required_Default_String return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +"x", Required => True, Default => +"d"));
+   is (String_Args.Create_Option (Long_Name => "x", Required => True, Default => "d"));
    function Make_Required_Defaults_String return Args.Argument_Access
    is (String_Args.Create_Option
-         (Long_Name => +"x", Required => True, Defaults => String_Args.Value_Vectors.Empty_Vector));
+         (Long_Name => "x", Required => True, Defaults => String_Args.Value_Vectors.Empty_Vector));
    function Make_Required_Default_Integer return Args.Argument_Access
    is (Int_Args.Create_Option (Long_Name => "n", Required => True, Default => 3));
    function Make_Required_Defaults_Integer return Args.Argument_Access
@@ -453,9 +453,9 @@ package body Aclida_Option_Arity_Tests is
       --@covers llr_8_parse.16 llr_8_parse.30
       pragma Unreferenced (T);
       Opt_Pos : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => +"maybe", Arity_In => Ari.Optional);
+        String_Args.Create_Argument (Name => "maybe", Arity_In => Ari.Optional);
       Any_Pos : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => +"rest", Arity_In => Ari.Any_Count);
+        String_Args.Create_Argument (Name => "rest", Arity_In => Ari.Any_Count);
    begin
       Assert (In_Range_Zero_String_Raises, "Arity_In => In_Range (0, 2) must fail the Option_Arity predicate");
       Assert
@@ -474,13 +474,13 @@ package body Aclida_Option_Arity_Tests is
       --@covers llr_8_parse.30
       pragma Unreferenced (T);
       Pair      : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"pair", Arity_In => Ari.Exactly (2));
+        String_Args.Create_Option (Long_Name => "pair", Arity_In => Ari.Exactly (2));
       Least     : constant Args.Argument_Access :=
         Int_Args.Create_Option (Long_Name => "n", Arity_In => Ari.At_Least (1));
       Plus      : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"tags", Arity_In => Ari.One_Plus);
+        String_Args.Create_Option (Long_Name => "tags", Arity_In => Ari.One_Plus);
       Range_Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"span", Arity_In => Ari.In_Range (2, 4));
+        String_Args.Create_Option (Long_Name => "span", Arity_In => Ari.In_Range (2, 4));
    begin
       Assert (Ari.Maximum_Allowed (Args.Get_Arity (Pair)) = 2, "Exactly (2) is stored as the option arity");
       Assert (Ari.Minimum_Required (Args.Get_Arity (Least)) = 1, "At_Least (1) is stored as the option arity");
@@ -496,7 +496,7 @@ package body Aclida_Option_Arity_Tests is
    procedure Test_Single_Value_Arity_Is_Exactly_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.29
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "name");
    begin
       Assert
         (Ari.Minimum_Required (Args.Single_Value_Arity) = 1 and then Ari.Maximum_Allowed (Args.Single_Value_Arity) = 1,
@@ -533,7 +533,7 @@ package body Aclida_Option_Arity_Tests is
       Flg      : constant Args.Argument_Access := Args.To_Argument_Access (Args.New_Flag (Long_Name => +"verbose"));
       Req_Pos  : constant Args.Argument_Access := New_Pos ("target");
       Opt_Pos  : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => +"maybe", Arity_In => Ari.Optional);
+        String_Args.Create_Argument (Name => "maybe", Arity_In => Ari.Optional);
    begin
       Assert (not Args.Is_Required (Plain), "an option of arity exactly 1 is not required by default");
       Assert (not Args.Is_Required (Wide), "an option of arity at least 3 is not required by default");
@@ -558,7 +558,7 @@ package body Aclida_Option_Arity_Tests is
       --@covers llr_8_parse.29
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
-      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "name");
    begin
       Root.Add_Option (App, Opt);
       Assert_Ok (Root.Run (App, Argv ("--name v")), "024-AC1");
@@ -683,7 +683,7 @@ package body Aclida_Option_Arity_Tests is
       declare
          App : constant Root.Root_Command_Access := New_App;
          Pos : constant Args.Argument_Access :=
-           String_Args.Create_Argument (Name => +"pair", Arity_In => Ari.Exactly (2));
+           String_Args.Create_Argument (Name => "pair", Arity_In => Ari.Exactly (2));
       begin
          Root.Set_Direct_Mode (App);
          Root.Add_Argument (App, Pos);
@@ -694,7 +694,7 @@ package body Aclida_Option_Arity_Tests is
       declare
          App : constant Root.Root_Command_Access := New_App;
          Pos : constant Args.Argument_Access :=
-           String_Args.Create_Argument (Name => +"pair", Arity_In => Ari.Exactly (2));
+           String_Args.Create_Argument (Name => "pair", Arity_In => Ari.Exactly (2));
       begin
          Root.Set_Direct_Mode (App);
          Root.Add_Argument (App, Pos);
@@ -1057,7 +1057,7 @@ package body Aclida_Option_Arity_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Short_Name => 'o', Description => +"Output", Required => True);
+        String_Args.Create_Option (Short_Name => 'o', Description => "Output", Required => True);
    begin
       Root.Add_Option (App, Opt);
       Assert_Required_Missing (Root.Run (App, Argv ("")), "026-AC5");
@@ -1123,7 +1123,7 @@ package body Aclida_Option_Arity_Tests is
                Root.Add_Option
                  (App,
                   Other_Id,
-                  String_Args.Create_Option (Long_Name => +"level", Description => +"Level", Required => True));
+                  String_Args.Create_Option (Long_Name => "level", Description => "Level", Required => True));
             end;
          end if;
       end Build;
@@ -1156,8 +1156,8 @@ package body Aclida_Option_Arity_Tests is
       Arity_In : Ari.Option_Arity := Ari.One_Plus;
       Policy   : Occ.Occurrence_Declaration := Occ.Root_Default) return Args.Argument_Access
    is (String_Args.Create_Option
-         (Long_Name   => +Long,
-          Description => +"delimited option",
+         (Long_Name   => Long,
+          Description => "delimited option",
           Arity_In    => Arity_In,
           Delimiters  => ",",
           Occurrences => Policy));
@@ -1245,7 +1245,7 @@ package body Aclida_Option_Arity_Tests is
       procedure Check (V : Aclida.CLI.Native_Vectors.Vector; Label : String) is
          App : constant Root.Root_Command_Access := New_App;
          Msg : constant Args.Argument_Access :=
-           String_Args.Create_Option (Long_Name => +"message", Short_Name => 'm', Description => +"message");
+           String_Args.Create_Option (Long_Name => "message", Short_Name => 'm', Description => "message");
       begin
          Reset_Spies;
          Root.Add_Option (App, Msg);
@@ -1339,7 +1339,7 @@ package body Aclida_Option_Arity_Tests is
          Assert
            (Root.Run (App, Argv_Then_Empty ("")) = Root.Exit_Usage_Error, "030-AC5 without positional: usage error");
          Assert (Unexpected_Calls = 1, "030-AC5: 'unexpected argument' is reported once");
-         Assert (Unexpected_Param = Empty_String, "030-AC5: the surplus token is ''");
+         Assert (Unexpected_Param = +"", "030-AC5: the surplus token is ''");
          Assert (No_Handler_Ran, "030-AC5: no handler runs");
       end;
    end Test_030_AC5_Empty_Positional_Value;
@@ -1381,7 +1381,7 @@ package body Aclida_Option_Arity_Tests is
       declare
          App  : constant Root.Root_Command_Access := New_App;
          Name : constant Args.Argument_Access :=
-           String_Args.Create_Option (Long_Name => +"name", Description => +"name", Allow_Empty_Env => True);
+           String_Args.Create_Option (Long_Name => "name", Description => "name", Allow_Empty_Env => True);
       begin
          Root.Set_Env_Prefix (App, +ENV_PREFIX);
          Root.Add_Option (App, Name);
@@ -1399,7 +1399,7 @@ package body Aclida_Option_Arity_Tests is
    ---------------------------------------------------------------------------
 
    function Make_Required_Hint_String return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +"x", Required => True, Default_Hint => "<title> <version>"));
+   is (String_Args.Create_Option (Long_Name => "x", Required => True, Default_Hint => "<title> <version>"));
    function Make_Required_Hint_Integer return Args.Argument_Access
    is (Int_Args.Create_Option (Long_Name => "n", Required => True, Default_Hint => "number of CPUs"));
 
@@ -1414,7 +1414,7 @@ package body Aclida_Option_Arity_Tests is
       --@covers llr_12_help.19
       pragma Unreferenced (T);
       Accepted : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"y", Required => True, Default_Hint => "");
+        String_Args.Create_Option (Long_Name => "y", Required => True, Default_Hint => "");
    begin
       Assert (Required_Hint_String_Raises, "Required + Default_Hint (string) must fail the precondition");
       Assert (Required_Hint_Integer_Raises, "Required + Default_Hint (integer) must fail the precondition");
@@ -1430,7 +1430,7 @@ package body Aclida_Option_Arity_Tests is
       App    : constant Root.Root_Command_Access := New_App;
       Source : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"source", Description => +"override the .TH source", Default_Hint => "<title> <version>");
+          (Long_Name => "source", Description => "override the .TH source", Default_Hint => "<title> <version>");
    begin
       Root.Add_Option (App, Source);
       Assert_Ok (Root.Run (App, Argv ("")), "020-AC2");

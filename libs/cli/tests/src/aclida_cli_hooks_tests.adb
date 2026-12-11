@@ -2373,7 +2373,7 @@ package body Aclida_CLI_Hooks_Tests is
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
       Occ.Reset_Spies;
-      Root.Add_Option (App, Req_Str_Args.Create_Option (Long_Name => To_String_Type ("name"), Required => True));
+      Root.Add_Option (App, Req_Str_Args.Create_Option (Long_Name => "name", Required => True));
       Root.Register_Global_Hook (App, Hks.On_Validation_Failure, Error_Without_Message_Hook'Access);
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");

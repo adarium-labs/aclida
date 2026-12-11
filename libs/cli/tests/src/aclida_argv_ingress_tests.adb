@@ -49,10 +49,10 @@ package body Aclida_Argv_Ingress_Tests is
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle   : constant Args.Argument_Access :=
         (if How in Positional | After_Delimiter
-         then Occ.String_Args.Create_Argument (Name => To_String_Type ("name"))
+         then Occ.String_Args.Create_Argument (Name => "name")
          elsif How = Short_Attached
          then Occ.String_Args.Create_Option (Short_Name => 'o')
-         else Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name")));
+         else Occ.String_Args.Create_Option (Long_Name => "name"));
       Argv     : Native.Vector;
       Code     : Root.Exit_Code;
    begin
@@ -123,7 +123,7 @@ package body Aclida_Argv_Ingress_Tests is
       --@covers llr_8_parse.65
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
-      Handle   : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name"));
+      Handle   : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => "name");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Argv     : Native.Vector;
@@ -254,7 +254,7 @@ package body Aclida_Argv_Ingress_Tests is
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle   : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option
-          (Long_Name => To_String_Type ("name"), Arity_In => Args.One_Plus, Occurrences => Args.Repeatable);
+          (Long_Name => "name", Arity_In => Args.One_Plus, Occurrences => Args.Repeatable);
       Argv     : Native.Vector;
       Third    : constant String := "plain";
    begin
@@ -281,7 +281,7 @@ package body Aclida_Argv_Ingress_Tests is
       App       : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Handle    : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name"));
+      Handle    : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => "name");
       Provider  : aliased SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("ingress.static"));
       Expansion : SC.Token_Vector := SC.Empty_Tokens;
       Result    : SC.Result_Type := SC.Make_Success;
@@ -309,7 +309,7 @@ package body Aclida_Argv_Ingress_Tests is
       App       : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Handle    : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name"));
+      Handle    : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => "name");
       Provider  : aliased SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("ingress.literal"));
       Expansion : SC.Token_Vector := SC.Empty_Tokens;
       Result    : SC.Result_Type := SC.Make_Success;
@@ -337,7 +337,7 @@ package body Aclida_Argv_Ingress_Tests is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle   : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Option (Long_Name => To_String_Type ("n" & E_ACUTE & "me"));
+        Occ.String_Args.Create_Option (Long_Name => "n" & E_ACUTE & "me");
       Argv     : Native.Vector;
    begin
       Root.Add_Option (App, Handle);
@@ -357,7 +357,7 @@ package body Aclida_Argv_Ingress_Tests is
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle   : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option
-          (Long_Name   => To_String_Type ("list"),
+          (Long_Name   => "list",
            Arity_In    => Args.One_Plus,
            Delimiters  => ",",
            Occurrences => Args.Repeatable);
@@ -381,7 +381,7 @@ package body Aclida_Argv_Ingress_Tests is
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle   : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option
-          (Long_Name   => To_String_Type ("list"),
+          (Long_Name   => "list",
            Arity_In    => Args.One_Plus,
            Delimiters  => ",",
            Occurrences => Args.Repeatable);
@@ -412,7 +412,7 @@ package body Aclida_Argv_Ingress_Tests is
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle   : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option
-          (Long_Name   => To_String_Type ("list"),
+          (Long_Name   => "list",
            Arity_In    => Args.One_Plus,
            Delimiters  => ",",
            Occurrences => Args.Repeatable);
@@ -453,7 +453,7 @@ package body Aclida_Argv_Ingress_Tests is
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle   : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option
-          (Long_Name   => To_String_Type ("list"),
+          (Long_Name   => "list",
            Arity_In    => Args.One_Plus,
            Delimiters  => Args.Delimiters (To_String_Type (E_ACUTE)),
            Occurrences => Args.Repeatable);
@@ -476,7 +476,7 @@ package body Aclida_Argv_Ingress_Tests is
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle   : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option
-          (Long_Name   => To_String_Type ("list"),
+          (Long_Name   => "list",
            Arity_In    => Args.One_Plus,
            Delimiters  => Args.Delimiters (To_String_Type (E_ACUTE)),
            Occurrences => Args.Repeatable);
@@ -497,7 +497,7 @@ package body Aclida_Argv_Ingress_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Occ.New_App;
-      Handle : constant Args.Argument_Access := Occ.String_Args.Create_Argument (Name => To_String_Type ("name"));
+      Handle : constant Args.Argument_Access := Occ.String_Args.Create_Argument (Name => "name");
       Argv   : Native.Vector;
    begin
       Root.Add_Argument (App, Handle);
@@ -514,7 +514,7 @@ package body Aclida_Argv_Ingress_Tests is
       pragma Unreferenced (T);
       Message  : constant String := "argument value exceeds the length limit" & ASCII.LF;
       App      : constant Root.Root_Command_Access := Occ.New_App;
-      Handle   : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name"));
+      Handle   : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => "name");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Argv     : Native.Vector;
@@ -536,7 +536,7 @@ package body Aclida_Argv_Ingress_Tests is
       --@covers llr_8_parse.61
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
-      Handle   : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => To_String_Type ("name"));
+      Handle   : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => "name");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Argv     : Native.Vector;
@@ -552,7 +552,7 @@ package body Aclida_Argv_Ingress_Tests is
    --  (the lexer consumes "-=" and emits one value token for the rest): the raw value is Expected_Raw.
    procedure Check_Short_Equals_Prefix (Element : String; Expected_Raw : String; Label : String) is
       App      : constant Root.Root_Command_Access := Occ.New_App;
-      Pos_Arg  : constant Args.Argument_Access := Occ.String_Args.Create_Argument (Name => To_String_Type ("name"));
+      Pos_Arg  : constant Args.Argument_Access := Occ.String_Args.Create_Argument (Name => "name");
       Flag     : constant Args.Argument_Access := Occ.String_Args.Create_Option (Short_Name => 'x');
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);

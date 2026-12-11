@@ -85,8 +85,8 @@ package body Aclida_Help_Encoding_Tests is
       Root.Add_Argument
         (App,
          Strings.Create_Argument
-           (Name        => +"directories",
-            Description => +"Directories to list (default: the current directory)",
+           (Name        => "directories",
+            Description => "Directories to list (default: the current directory)",
             Arity_In    => Aclida.CLI.Arity.Any_Count));
       Assert_Ellipsis (To_UTF_8 (Root.Generate_Help (App, Width => 80)), "[directories", "width 80");
       Assert_Ellipsis (To_UTF_8 (Root.Generate_Help (App, Width => 200)), "[directories", "width 200");
@@ -116,7 +116,7 @@ package body Aclida_Help_Encoding_Tests is
         (App,
          Sub_Id,
          Strings.Create_Argument
-           (Name => +"sources", Description => +"Files to archive", Arity_In => Aclida.CLI.Arity.One_Plus));
+           (Name => "sources", Description => "Files to archive", Arity_In => Aclida.CLI.Arity.One_Plus));
       Assert_Ellipsis (To_UTF_8 (Root.Generate_Help (App, Sub_Id, Width => 80)), "<sources", "sub-command");
    end Test_Subcommand_Required_Variadic;
 
@@ -135,7 +135,7 @@ package body Aclida_Help_Encoding_Tests is
       Root.Add_Argument
         (App,
          Strings.Create_Argument
-           (Name => +"directories", Description => +"Directories", Arity_In => Aclida.CLI.Arity.Any_Count));
+           (Name => "directories", Description => "Directories", Arity_In => Aclida.CLI.Arity.Any_Count));
       Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, Path, Form => "WCEM=8");
       String_Types.Text_IO.Put_Line (File, Root.Generate_Help (App, Width => 80));
       Ada.Text_IO.Close (File);

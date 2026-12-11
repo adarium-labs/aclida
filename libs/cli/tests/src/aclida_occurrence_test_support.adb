@@ -32,31 +32,31 @@ package body Aclida_Occurrence_Test_Support is
       Sub2_Ran := False;
       Other_Ran := False;
       Handler_Unknown_Count := Natural'Last;
-      Handler_Unknown_Name := Empty_String;
-      Handler_Unknown_Value := Empty_String;
+      Handler_Unknown_Name := +"";
+      Handler_Unknown_Value := +"";
       View_X_Found := False;
-      View_X_Value := Empty_String;
+      View_X_Value := +"";
       Local_X_Found := False;
-      Local_X_Value := Empty_String;
+      Local_X_Value := +"";
       Root_Level_X_Found := False;
-      Root_Level_X_Value := Empty_String;
+      Root_Level_X_Value := +"";
       Repeat_Calls := 0;
-      Repeat_Param := Empty_String;
-      Repeat_Ctxt := Empty_String;
+      Repeat_Param := +"";
+      Repeat_Ctxt := +"";
       Repeat_Param_Count := 0;
       Unexpected_Calls := 0;
-      Unexpected_Param := Empty_String;
+      Unexpected_Param := +"";
       Unknown_Option_Calls := 0;
-      Unknown_Option_Param := Empty_String;
-      Unknown_Option_Ctxt := Empty_String;
+      Unknown_Option_Param := +"";
+      Unknown_Option_Ctxt := +"";
       Required_Calls := 0;
-      Required_Ctxt := Empty_String;
+      Required_Ctxt := +"";
       Required_Param_Count := 0;
       Arity_Calls := 0;
-      Arity_Msgid := Empty_String;
+      Arity_Msgid := +"";
       Arity_Param_Count := 0;
-      Arity_Param_1 := Empty_String;
-      Arity_Param_2 := Empty_String;
+      Arity_Param_1 := +"";
+      Arity_Param_2 := +"";
       Rewrite_Repeat := False;
       Rewrite_Required := False;
    end Reset_Spies;
@@ -261,10 +261,10 @@ package body Aclida_Occurrence_Test_Support is
    end Text_Argv;
 
    function New_Pos (Name : String) return Args.Argument_Access
-   is (String_Args.Create_Argument (Name => +Name, Description => +"positional"));
+   is (String_Args.Create_Argument (Name => Name, Description => "positional"));
 
    function New_Variadic_Pos (Name : String) return Args.Argument_Access
-   is (String_Args.Create_Argument (Name => +Name, Description => +"variadic", Arity_In => Arity.Any_Count));
+   is (String_Args.Create_Argument (Name => Name, Description => "variadic", Arity_In => Arity.Any_Count));
 
    function Values_Image (Arg : Args.Argument_Access) return String is
       Count : constant Natural := String_Args.Value_Count (Arg);
@@ -297,7 +297,7 @@ package body Aclida_Occurrence_Test_Support is
             end if;
          end;
       end loop;
-      return Empty_String;
+      return +"";
    end First_Option_Value;
 
    ---------------------------------------------------------------------------

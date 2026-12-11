@@ -1719,12 +1719,12 @@ package body Aclida_I18n_Tests is
       --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       Arg     : constant Format_Args.Argument_Access :=
-        Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
+        Format_Args.Create_Option (Long_Name => "format");
       Allowed : Format_Args.Value_Vector := Format_Args.Value_Vectors.Empty_Vector;
    begin
       I18n.Deactivate;
-      Format_Args.Value_Vectors.Append (Allowed, To_String_Type ("a"));
-      Format_Args.Value_Vectors.Append (Allowed, To_String_Type ("b"));
+      Format_Args.Value_Vectors.Append (Allowed, "a");
+      Format_Args.Value_Vectors.Append (Allowed, "b");
       Format_Args.Allow_Values (Arg, Allowed);
       Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("x"));
       declare
@@ -1942,8 +1942,8 @@ package body Aclida_I18n_Tests is
       Root.Add_Option
         (App,
          Format_Args.Create_Option
-           (Long_Name   => To_String_Type ("tag"),
-            Description => To_String_Type ("Tag"),
+           (Long_Name   => "tag",
+            Description => "Tag",
             Arity_In    => Ary.One_Plus,
             Delimiters  => Args.Delimiters (To_String_Type (Delimiters))));
       Delim_Count := 0;

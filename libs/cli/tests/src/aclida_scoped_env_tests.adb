@@ -30,8 +30,6 @@ package body Aclida_Scoped_Env_Tests is
    use type Root.Exit_Code;
    use type VS.Value_Source;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    type Small is range 1 .. 10;
    package Small_Ints is new Aclida.CLI.Types.Constrained.Integers (T => Small);
 
@@ -77,10 +75,10 @@ package body Aclida_Scoped_Env_Tests is
 
    function Str_Env (Name : String; Default : String := "") return Args.Argument_Access
    is (if Default = ""
-       then String_Args.Create_Environment_Variable (Name => +Name, Description => +("Variable " & Name))
+       then String_Args.Create_Environment_Variable (Name => Name, Description => ("Variable " & Name))
        else
          String_Args.Create_Environment_Variable
-           (Name => +Name, Description => +("Variable " & Name), Default => +Default));
+           (Name => Name, Description => ("Variable " & Name), Default => Default));
 
    ---------------------------------------------------------------------------
    --  Test case

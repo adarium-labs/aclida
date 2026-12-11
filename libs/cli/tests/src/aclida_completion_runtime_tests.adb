@@ -62,23 +62,23 @@ package body Aclida_Completion_Runtime_Tests is
       Build_Id   : Cmd.Command_Id;
       Tag        : constant Args.Argument_Access :=
         Strs.Create_Option
-          (Long_Name => +"tag", Short_Name => 't', Description => +"Tag", Occurrences => Args.Repeatable);
+          (Long_Name => "tag", Short_Name => 't', Description => "Tag", Occurrences => Args.Repeatable);
       Mode       : constant Args.Argument_Access :=
-        Strs.Create_Option (Long_Name => +"mode", Short_Name => 'm', Description => +"Mode");
+        Strs.Create_Option (Long_Name => "mode", Short_Name => 'm', Description => "Mode");
       Tags       : Strs.Value_Vector := Strs.Value_Vectors.Empty_Vector;
       Modes      : Strs.Value_Vector := Strs.Value_Vectors.Empty_Vector;
    begin
       Root.Clear_Translation_Function (App);
       Root.Add_Subcommand (App, Project, Project_Id);
       Root.Add_Option
-        (App, Project_Id, Strs.Create_Option (Long_Name => +"project-dir", Description => +"Project directory"));
+        (App, Project_Id, Strs.Create_Option (Long_Name => "project-dir", Description => "Project directory"));
       Root.Add_Subcommand (App, Project_Id, Build, Build_Id);
-      Strs.Value_Vectors.Append (Tags, +"quick");
-      Strs.Value_Vectors.Append (Tags, +"slow");
-      Strs.Value_Vectors.Append (Tags, +"debug");
+      Strs.Value_Vectors.Append (Tags, "quick");
+      Strs.Value_Vectors.Append (Tags, "slow");
+      Strs.Value_Vectors.Append (Tags, "debug");
       Strs.Allow_Values (Tag, Tags);
-      Strs.Value_Vectors.Append (Modes, +"fast");
-      Strs.Value_Vectors.Append (Modes, +"safe");
+      Strs.Value_Vectors.Append (Modes, "fast");
+      Strs.Value_Vectors.Append (Modes, "safe");
       Strs.Allow_Values (Mode, Modes);
       Root.Add_Option (App, Build_Id, Tag);
       Root.Add_Option (App, Build_Id, Mode);
@@ -118,11 +118,11 @@ package body Aclida_Completion_Runtime_Tests is
       Build_Id   : Cmd.Command_Id;
       Tag        : constant Args.Argument_Access :=
         Strs.Create_Option
-          (Long_Name => +"tag", Description => +"Tags", Arity_In => Aclida.CLI.Arity.At_Least (1), Delimiters => ",;");
+          (Long_Name => "tag", Description => "Tags", Arity_In => Aclida.CLI.Arity.At_Least (1), Delimiters => ",;");
       Color      : constant Args.Argument_Access :=
         Color_Args.Create_Optional_Value_Option
           (Long_Name => +"color", Description => +"Colour mode", Implicit_Value => Always);
-      Target     : constant Args.Argument_Access := Strs.Create_Argument (+"target", +"Target");
+      Target     : constant Args.Argument_Access := Strs.Create_Argument ("target", "Target");
       Tags       : Strs.Value_Vector := Strs.Value_Vectors.Empty_Vector;
       Targets    : Strs.Value_Vector := Strs.Value_Vectors.Empty_Vector;
    begin
@@ -132,14 +132,14 @@ package body Aclida_Completion_Runtime_Tests is
       Root.Clear_Translation_Function (App);
       Root.Add_Subcommand (App, Project, Project_Id);
       Root.Add_Option
-        (App, Project_Id, Strs.Create_Option (Long_Name => +"project-dir", Description => +"Project directory"));
+        (App, Project_Id, Strs.Create_Option (Long_Name => "project-dir", Description => "Project directory"));
       Root.Add_Subcommand (App, Project_Id, Build, Build_Id);
-      Strs.Value_Vectors.Append (Tags, +"quick");
-      Strs.Value_Vectors.Append (Tags, +"slow");
-      Strs.Value_Vectors.Append (Tags, +"debug");
+      Strs.Value_Vectors.Append (Tags, "quick");
+      Strs.Value_Vectors.Append (Tags, "slow");
+      Strs.Value_Vectors.Append (Tags, "debug");
       Strs.Allow_Values (Tag, Tags);
-      Strs.Value_Vectors.Append (Targets, +"alpha");
-      Strs.Value_Vectors.Append (Targets, +"beta");
+      Strs.Value_Vectors.Append (Targets, "alpha");
+      Strs.Value_Vectors.Append (Targets, "beta");
       Strs.Allow_Values (Target, Targets);
       Root.Add_Option (App, Build_Id, Tag);
       Root.Add_Option (App, Build_Id, Color);
@@ -509,7 +509,7 @@ package body Aclida_Completion_Runtime_Tests is
       Root.Add_Option
         (App,
          Strs.Create_Option
-           (Long_Name => +"name", Description => +"Name", Completion_Provider => Raising_Provider'Access));
+           (Long_Name => "name", Description => "Name", Completion_Provider => Raising_Provider'Access));
       declare
          R : constant Captured_Run := Run_Captured (App, Argv);
       begin

@@ -147,7 +147,7 @@ package body Aclida_Completion_Tests is
 
    --  Join a catalog name array into one plain String for assertions.
    function Join_Text (List : Shells.Shell_Name_Array; Separator : String) return String is
-      Acc : String_Type := Empty_String;
+      Acc : String_Type := +"";
    begin
       for I in List'Range loop
          if I /= List'First then
@@ -499,7 +499,7 @@ package body Aclida_Completion_Tests is
       --@covers none: argument Value_Hint metadata governed by the review-verified llr_20_shell.36
       pragma Unreferenced (T);
       Positional : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => +"output", Description => +"Output file", Value_Hint => File_Path);
+        String_Args.Create_Argument (Name => "output", Description => "Output file", Value_Hint => File_Path);
    begin
       Assert (Args.Get_Value_Hint (Positional) = File_Path, "Create_Argument should store Value_Hint");
    end Test_Create_Argument_With_Value_Hint;
@@ -509,8 +509,8 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Positional : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name                => +"format",
-           Description         => +"Output format",
+          (Name                => "format",
+           Description         => "Output format",
            Completion_Provider => Static_Completion_Provider'Access);
    begin
       Assert
@@ -523,7 +523,7 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"output", Short_Name => 'o', Description => +"Output file", Value_Hint => File_Path);
+          (Long_Name => "output", Short_Name => 'o', Description => "Output file", Value_Hint => File_Path);
    begin
       Assert (Args.Get_Value_Hint (Opt) = File_Path, "Create_Option should store Value_Hint");
    end Test_Create_Option_With_Value_Hint;
@@ -532,7 +532,7 @@ package body Aclida_Completion_Tests is
       --@covers none: Value_Hint getter/setter governed by the review-verified llr_20_shell.36
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"host", Description => +"Target host");
+        String_Args.Create_Option (Long_Name => "host", Description => "Target host");
    begin
       Args.Set_Value_Hint (Opt.all, Hostname);
       Assert (Args.Get_Value_Hint (Opt) = Hostname, "Set_Value_Hint should update the stored hint");
@@ -542,7 +542,7 @@ package body Aclida_Completion_Tests is
       --@covers none: completion-provider getter/setter governed by the review-verified llr_20_shell.35
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"format", Description => +"Output format");
+        String_Args.Create_Option (Long_Name => "format", Description => "Output format");
    begin
       Args.Set_Completion_Provider (Opt.all, Static_Completion_Provider'Access);
       Assert
@@ -555,7 +555,7 @@ package body Aclida_Completion_Tests is
       --  llr_20_shell.36
       pragma Unreferenced (T);
       Positional    : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => +"input", Description => +"Input value");
+        String_Args.Create_Argument (Name => "input", Description => "Input value");
       Flag_Argument : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => +"verbose", Description => +"Verbose output");
    begin
@@ -868,9 +868,9 @@ package body Aclida_Completion_Tests is
       --  Create option with completion provider
       Format_Arg :=
         String_Args.Create_Option
-          (Long_Name           => +"format",
+          (Long_Name           => "format",
            Short_Name          => 'f',
-           Description         => +"Output format",
+           Description         => "Output format",
            Completion_Provider => Static_Completion_Provider'Access);
 
       --  Register option at parser level so Analyze_Context sees it
@@ -901,7 +901,7 @@ package body Aclida_Completion_Tests is
       --  Create option with value hint
       Output_Arg :=
         String_Args.Create_Option
-          (Long_Name => +"output", Short_Name => 'o', Description => +"Output file", Value_Hint => File_Path);
+          (Long_Name => "output", Short_Name => 'o', Description => "Output file", Value_Hint => File_Path);
 
       --  Register at parser level
       Cmd.Add_Option (Root_Command, Par.Def_Option ('o', +"output", True, +"Output file"));
@@ -981,15 +981,15 @@ package body Aclida_Completion_Tests is
       Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--"];
       Result          : Completion_Result;
    begin
-      Visible_Filter_Arg := String_Args.Create_Option (Long_Name => +"visible", Description => +"Visible option");
+      Visible_Filter_Arg := String_Args.Create_Option (Long_Name => "visible", Description => "Visible option");
       Hidden_Filter_Arg :=
-        String_Args.Create_Option (Long_Name => +"hidden", Description => +"Hidden option", Hidden => True);
+        String_Args.Create_Option (Long_Name => "hidden", Description => "Hidden option", Hidden => True);
       Deprecated_Filter_Arg :=
         String_Args.Create_Option
-          (Long_Name           => +"deprecated",
-           Description         => +"Deprecated option",
+          (Long_Name           => "deprecated",
+           Description         => "Deprecated option",
            Is_Deprecated       => True,
-           Deprecation_Message => +"Do not use");
+           Deprecation_Message => "Do not use");
 
       Cmd.Add_Option (Root_Command, Par.Def_Option ('v', +"visible", True, +"Visible option"));
       Cmd.Add_Option (Root_Command, Par.Def_Option ('h', +"hidden", True, +"Hidden option"));
@@ -1370,7 +1370,7 @@ package body Aclida_Completion_Tests is
    begin
       Assert (Output'Length >= 2, "Format_Output should include directive line and trailing LF");
       Assert (Output (Output'First .. Output'First) = "0", "Directive_Default should start with 0");
-      Assert (not Starts_With (To_String_Type (Output), +" 0"), "Directive output should not have a leading space");
+      Assert (not Starts_With (To_String_Type (Output), " 0"), "Directive output should not have a leading space");
    end Test_Format_Output_Trims_Default_Directive;
 
    procedure Test_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -2428,10 +2428,10 @@ package body Aclida_Completion_Tests is
       --@covers llr_8_parse.33
       pragma Unreferenced (T);
       Single_Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"verbose", Description => +"Single-use flag");
+        String_Args.Create_Option (Long_Name => "verbose", Description => "Single-use flag");
       Repeat_Opt : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"tag", Description => +"Repeatable tag", Occurrences => Aclida.CLI.Occurrences.Repeatable);
+          (Long_Name => "tag", Description => "Repeatable tag", Occurrences => Aclida.CLI.Occurrences.Repeatable);
    begin
       Assert
         (not Args.Is_Repeatable (Single_Opt, Aclida.CLI.Occurrences.Single),
@@ -2507,9 +2507,9 @@ package body Aclida_Completion_Tests is
       Repeatable_Tag_Handle :=
         Args.Nullable_Argument_Access
           (String_Args.Create_Option
-             (Long_Name   => +"tag",
+             (Long_Name   => "tag",
               Short_Name  => 't',
-              Description => +"Repeatable tag",
+              Description => "Repeatable tag",
               Occurrences => Aclida.CLI.Occurrences.Repeatable));
 
       Result :=
@@ -3550,14 +3550,14 @@ package body Aclida_Completion_Tests is
    Surface_Extra  : Args.Nullable_Argument_Access := null;
 
    --  What the --label provider was last called with, and how many times.
-   Label_Provider_Input : String_Type := Empty_String;
+   Label_Provider_Input : String_Type := +"";
    Label_Provider_Calls : Natural := 0;
 
    function Label_Provider (Incomplete : String_Type) return Completion_Result is
    begin
       Label_Provider_Input := Incomplete;
       Label_Provider_Calls := Label_Provider_Calls + 1;
-      return Single_Result (+"abc", Empty_String);
+      return Single_Result (+"abc", +"");
    end Label_Provider;
 
    function Surface_Lookup (Long_Name : String_Type) return Args.Nullable_Argument_Access is
@@ -3593,7 +3593,7 @@ package body Aclida_Completion_Tests is
       procedure Add (S : String) is
       begin
          if S'Length > 0 then
-            String_Args.Value_Vectors.Append (V, +S);
+            String_Args.Value_Vectors.Append (V, S);
          end if;
       end Add;
    begin
@@ -3606,21 +3606,21 @@ package body Aclida_Completion_Tests is
    procedure Build_Surface_Handles is
       Tag       : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"tag", Description => +"Tags", Arity_In => Aclida.CLI.Arity.At_Least (1), Delimiters => ",;");
+          (Long_Name => "tag", Description => "Tags", Arity_In => Aclida.CLI.Arity.At_Least (1), Delimiters => ",;");
       Color     : constant Args.Argument_Access :=
         Color_Args.Create_Optional_Value_Option
           (Long_Name => +"color", Description => +"Colour mode", Implicit_Value => Always);
       Name_Opt  : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"name", Description => +"Name");
+        String_Args.Create_Option (Long_Name => "name", Description => "Name");
       Label_Opt : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name           => +"label",
-           Description         => +"Labels",
+          (Long_Name           => "label",
+           Description         => "Labels",
            Arity_In            => Aclida.CLI.Arity.At_Least (1),
            Delimiters          => ",",
            Completion_Provider => Label_Provider'Access);
-      Target    : constant Args.Argument_Access := String_Args.Create_Argument (+"target", +"Target");
-      Extra     : constant Args.Argument_Access := String_Args.Create_Argument (+"extra", +"Extra");
+      Target    : constant Args.Argument_Access := String_Args.Create_Argument ("target", "Target");
+      Extra     : constant Args.Argument_Access := String_Args.Create_Argument ("extra", "Extra");
    begin
       Color_Args.Set_Value_Representation (Always, +"always");
       Color_Args.Set_Value_Representation (Never, +"never");
@@ -3635,7 +3635,7 @@ package body Aclida_Completion_Tests is
       Surface_Label := Label_Opt;
       Surface_Target := Target;
       Surface_Extra := Extra;
-      Label_Provider_Input := Empty_String;
+      Label_Provider_Input := +"";
       Label_Provider_Calls := 0;
    end Build_Surface_Handles;
 
@@ -3673,7 +3673,7 @@ package body Aclida_Completion_Tests is
 
    --  The candidate values, in order, joined with '|'.
    function Items_Image (Result : Completion_Result) return String is
-      Acc : String_Type := Empty_String;
+      Acc : String_Type := +"";
    begin
       for I in 1 .. Item_Count (Result) loop
          if I > 1 then
@@ -3869,7 +3869,7 @@ package body Aclida_Completion_Tests is
    begin
       Surface_Mode :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name => +"mode", Description => +"Mode", Implicit_Values => String_Args.No_Implicit_Values);
+          (Long_Name => "mode", Description => "Mode", Implicit_Values => String_Args.No_Implicit_Values);
       String_Args.Allow_Values (Surface_Mode, Values_Of ("alpha", "beta"));
       Cmd.Add_Option
         (Root_Command, Par.Def_Long_Option (+"mode", True, +"Mode", Max_Values => 1, Optional_Value => True));

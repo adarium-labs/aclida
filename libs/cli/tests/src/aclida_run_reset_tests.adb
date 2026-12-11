@@ -42,7 +42,7 @@ package body Aclida_Run_Reset_Tests is
 
    --  --name / -n, arity exactly 1, optional.
    function New_Name return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +"name", Short_Name => 'n', Description => +"A name"));
+   is (String_Args.Create_Option (Long_Name => "name", Short_Name => 'n', Description => "A name"));
 
    ---------------------------------------------------------------------------
    --  Test case
@@ -97,7 +97,7 @@ package body Aclida_Run_Reset_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"output", Description => +"Output", Required => True);
+        String_Args.Create_Option (Long_Name => "output", Description => "Output", Required => True);
    begin
       Root.Add_Option (App, Opt);
 
@@ -163,7 +163,7 @@ package body Aclida_Run_Reset_Tests is
       --@covers llr_17_env.26 llr_17_env.27
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_App;
-      Token : constant Args.Argument_Access := String_Args.Create_Environment_Variable (Name => +ENV_TOKEN);
+      Token : constant Args.Argument_Access := String_Args.Create_Environment_Variable (Name => ENV_TOKEN);
    begin
       Root.Add_Environment_Variable (App, Token);
 
@@ -185,7 +185,7 @@ package body Aclida_Run_Reset_Tests is
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Mirror : constant Args.Argument_Access :=
-        String_Args.Create_Environment_Variable (Name => +ENV_TOKEN, Default => +"dflt");
+        String_Args.Create_Environment_Variable (Name => ENV_TOKEN, Default => "dflt");
    begin
       Root.Add_Environment_Variable (App, Mirror);
       for Run_Number in 1 .. 2 loop

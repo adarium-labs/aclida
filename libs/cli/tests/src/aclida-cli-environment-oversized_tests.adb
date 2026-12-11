@@ -398,10 +398,10 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       App      : constant Aclida.CLI.Commands.Root_Command.Root_Command_Access := Occ.New_App;
       Name_Opt : constant Aclida.CLI.Arguments.Argument_Access :=
         Occ.String_Args.Create_Option
-          (Long_Name       => String_Types.To_String_Type ("name"),
-           Env_Name        => String_Types.To_String_Type (Bound_Name),
+          (Long_Name       => "name",
+           Env_Name        => Bound_Name,
            Env_Is_Explicit => True,
-           Default         => String_Types.To_String_Type ("dflt"));
+           Default         => "dflt");
       Argv     : Aclida.CLI.Native_Vectors.Vector;
       Out_Sink : aliased Aclida_Test_Terminal.Terminal :=
         Aclida_Test_Terminal.Open (Aclida_Test_Terminal.Capture, Aclida_Test_Terminal.Never);
@@ -433,7 +433,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       package Occ renames Aclida_Occurrence_Test_Support;
       App      : constant Aclida.CLI.Commands.Root_Command.Root_Command_Access := Occ.New_App;
       Var      : constant Aclida.CLI.Arguments.Argument_Access :=
-        Occ.String_Args.Create_Environment_Variable (Name => String_Types.To_String_Type (Standalone_Name));
+        Occ.String_Args.Create_Environment_Variable (Name => Standalone_Name);
       Argv     : Aclida.CLI.Native_Vectors.Vector;
       Out_Sink : aliased Aclida_Test_Terminal.Terminal :=
         Aclida_Test_Terminal.Open (Aclida_Test_Terminal.Capture, Aclida_Test_Terminal.Never);
@@ -465,8 +465,8 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       App      : constant Aclida.CLI.Commands.Root_Command.Root_Command_Access := Occ.New_App;
       Name_Opt : constant Aclida.CLI.Arguments.Argument_Access :=
         Occ.String_Args.Create_Option
-          (Long_Name       => String_Types.To_String_Type ("name"),
-           Env_Name        => String_Types.To_String_Type (Bound_Name),
+          (Long_Name       => "name",
+           Env_Name        => Bound_Name,
            Env_Is_Explicit => True);
       Sub_Id   : constant Occ.Cmd.Command_Id := Occ.Add_Sub (App, "sub");
       pragma Unreferenced (Sub_Id);

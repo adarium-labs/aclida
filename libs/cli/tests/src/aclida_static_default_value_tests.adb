@@ -56,10 +56,10 @@ package body Aclida_Static_Default_Value_Tests is
 
    Handler_Runs     : Natural := 0;
    Option_Set       : Boolean := False;
-   Option_Value     : String_Type := Empty_String;
+   Option_Value     : String_Type := +"";
    Option_Source    : VS.Value_Source := VS.Unset;
    Positional_Set   : Boolean := False;
-   Positional_Value : String_Type := Empty_String;
+   Positional_Value : String_Type := +"";
    Int_Option_Set   : Boolean := False;
    Int_Option_Value : Port_Number := 0;
 
@@ -70,10 +70,10 @@ package body Aclida_Static_Default_Value_Tests is
       Int_Option_Handle := null;
       Handler_Runs := 0;
       Option_Set := False;
-      Option_Value := Empty_String;
+      Option_Value := +"";
       Option_Source := VS.Unset;
       Positional_Set := False;
-      Positional_Value := Empty_String;
+      Positional_Value := +"";
       Int_Option_Set := False;
       Int_Option_Value := 0;
    end Reset_Handler_State;
@@ -150,7 +150,7 @@ package body Aclida_Static_Default_Value_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"output", Description => +"Output", Default => +"dflt");
+        String_Args.Create_Option (Long_Name => "output", Description => "Output", Default => "dflt");
    begin
       Option_Handle := Opt;
       Root.Add_Option (App, Opt);
@@ -180,7 +180,7 @@ package body Aclida_Static_Default_Value_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"output", Description => +"Output", Default => +"dflt");
+        String_Args.Create_Option (Long_Name => "output", Description => "Output", Default => "dflt");
    begin
       Option_Handle := Opt;
       Root.Add_Option (App, Opt);
@@ -209,7 +209,7 @@ package body Aclida_Static_Default_Value_Tests is
       App : constant Root.Root_Command_Access := New_App;
       Pos : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name => +"input", Description => +"Input", Arity_In => Ar.Optional, Default => +"stdin");
+          (Name => "input", Description => "Input", Arity_In => Ar.Optional, Default => "stdin");
    begin
       Root.Set_Direct_Mode (App);
       Positional_Handle := Pos;
@@ -237,7 +237,7 @@ package body Aclida_Static_Default_Value_Tests is
       App : constant Root.Root_Command_Access := New_App;
       Pos : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name => +"input", Description => +"Input", Arity_In => Ar.Optional, Default => +"stdin");
+          (Name => "input", Description => "Input", Arity_In => Ar.Optional, Default => "stdin");
    begin
       Root.Set_Direct_Mode (App);
       Positional_Handle := Pos;

@@ -38,15 +38,15 @@ package body Aclida_Option_Level_Binding_Tests is
    function New_X
      (Policy : Occ.Occurrence_Declaration := Occ.Single; Inheritable : Boolean := True) return Args.Argument_Access
    is (String_Args.Create_Option
-         (Long_Name => +"x", Description => +"x option", Inheritable => Inheritable, Occurrences => Policy));
+         (Long_Name => "x", Description => "x option", Inheritable => Inheritable, Occurrences => Policy));
 
    --  -x (short spelling only), arity exactly 1.
    function New_Short_X return Args.Argument_Access
-   is (String_Args.Create_Option (Short_Name => 'x', Description => +"short x", Occurrences => Occ.Single));
+   is (String_Args.Create_Option (Short_Name => 'x', Description => "short x", Occurrences => Occ.Single));
 
    --  --subopt, arity exactly 1.
    function New_Subopt return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +"subopt", Description => +"sub-only option"));
+   is (String_Args.Create_Option (Long_Name => "subopt", Description => "sub-only option"));
 
    procedure Assert_Out_Of_Scope (Code : Root.Exit_Code; Spelling : String; Label : String) is
    begin
@@ -318,7 +318,7 @@ package body Aclida_Option_Level_Binding_Tests is
       Other_Id : constant Cmd.Command_Id := Add_Sub (App, "other", Other_Handler'Access);
       Opt      : constant Args.Argument_Access := (if On_Sibling then New_X else New_Subopt);
       Pos      : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => +"word", Arity_In => Ari.Optional);
+        String_Args.Create_Argument (Name => "word", Arity_In => Ari.Optional);
       Code     : Root.Exit_Code;
       Spelling : constant String := (if On_Sibling then "x" else "subopt");
       Value    : constant String := (if On_Sibling then "b" else "v");

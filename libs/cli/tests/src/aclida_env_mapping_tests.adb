@@ -123,7 +123,7 @@ package body Aclida_Env_Mapping_Tests is
       --  llr_20_shell.2 and no precedence over derivation (llr_18_env_prefix_binding.4) is exercised
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"token", Description => +"API token");
+        String_Args.Create_Option (Long_Name => "token", Description => "API token");
    begin
       Args.Set_Env_Name (Opt.all, +"APP_TOKEN");
       Assert
@@ -138,7 +138,7 @@ package body Aclida_Env_Mapping_Tests is
       --  exercised
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"token", Description => +"API token");
+        String_Args.Create_Option (Long_Name => "token", Description => "API token");
    begin
       Args.Set_Env_Name (Opt.all, +"APP_TOKEN");
       Assert (Args.Is_Env_Explicit (Opt), "Is_Env_Explicit must be True after calling Set_Env_Name");
@@ -150,7 +150,7 @@ package body Aclida_Env_Mapping_Tests is
       --@covers none: default of the Is_Env_Explicit marker is not stated by any test-verified LLR
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"port", Description => +"Port number");
+        String_Args.Create_Option (Long_Name => "port", Description => "Port number");
    begin
       Assert (not Args.Is_Env_Explicit (Opt), "Is_Env_Explicit must default to False for newly created options");
    end Test_Default_Env_Is_Not_Explicit;
@@ -162,7 +162,7 @@ package body Aclida_Env_Mapping_Tests is
       --  (llr_20_shell.7)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"password", Description => +"Password");
+        String_Args.Create_Option (Long_Name => "password", Description => "Password");
    begin
       Assert (not Args.Is_Sensitive (Opt), "Is_Sensitive must default to False for newly created options");
    end Test_Default_Sensitive_Is_False;
@@ -173,7 +173,7 @@ package body Aclida_Env_Mapping_Tests is
       --@covers llr_20_shell.7
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"password", Description => +"Password");
+        String_Args.Create_Option (Long_Name => "password", Description => "Password");
    begin
       Args.Set_Sensitive (Opt.all, True);
       Assert (Args.Is_Sensitive (Opt), "Is_Sensitive must be True after Set_Sensitive (True)");
@@ -184,7 +184,7 @@ package body Aclida_Env_Mapping_Tests is
    procedure Test_Default_Allow_Empty_Env_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Allow_Empty_Env storage default; no empty-value binding exercised (llr_18_env_prefix_binding.3)
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name", Description => +"Name");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "name", Description => "Name");
    begin
       Assert (not Args.Has_Allow_Empty_Env (Opt), "Has_Allow_Empty_Env must default to False");
    end Test_Default_Allow_Empty_Env_Is_False;
@@ -194,7 +194,7 @@ package body Aclida_Env_Mapping_Tests is
    procedure Test_Set_Allow_Empty_Env_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Allow_Empty_Env setter storage; no empty-value binding exercised (llr_18_env_prefix_binding.3)
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name", Description => +"Name");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "name", Description => "Name");
    begin
       Args.Set_Allow_Empty_Env (Opt.all, True);
       Assert (Args.Has_Allow_Empty_Env (Opt), "Has_Allow_Empty_Env must be True after Set_Allow_Empty_Env (True)");
@@ -264,7 +264,7 @@ package body Aclida_Env_Mapping_Tests is
    procedure Test_Default_Value_Source_Is_Unset (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: the Unset Value_Source default is not stated by any test-verified LLR
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"port", Description => +"Port");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "port", Description => "Port");
    begin
       Assert (Args.Get_Value_Source (Opt) = VS.Unset, "Freshly created option must have Value_Source = Unset");
    end Test_Default_Value_Source_Is_Unset;
@@ -274,7 +274,7 @@ package body Aclida_Env_Mapping_Tests is
    procedure Test_Set_Value_Source_CLI (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Set/Get_Value_Source storage round-trip; no precedence resolution (llr_20_shell.3)
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"port", Description => +"Port");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "port", Description => "Port");
    begin
       Args.Set_Value_Source (Opt.all, VS.CLI);
       Assert (Args.Get_Value_Source (Opt) = VS.CLI, "Value_Source must be CLI after Set_Value_Source (CLI)");
@@ -285,7 +285,7 @@ package body Aclida_Env_Mapping_Tests is
    procedure Test_Set_Value_Source_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Set/Get_Value_Source storage round-trip; no precedence resolution (llr_20_shell.3)
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"port", Description => +"Port");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "port", Description => "Port");
    begin
       Args.Set_Value_Source (Opt.all, VS.Environment);
       Assert
@@ -298,7 +298,7 @@ package body Aclida_Env_Mapping_Tests is
    procedure Test_Set_Value_Source_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Set/Get_Value_Source storage round-trip; no precedence resolution (llr_20_shell.3)
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"port", Description => +"Port");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "port", Description => "Port");
    begin
       Args.Set_Value_Source (Opt.all, VS.Default);
       Assert
@@ -489,7 +489,7 @@ package body Aclida_Env_Mapping_Tests is
       pragma Unreferenced (T);
       Err       : constant Errs.CLI_Error :=
         Errs.Missing_Required_With_Env_Hint_Error
-          (Argument_Name => +"token", Is_Option => True, Effective_Env_Name => Empty_String);
+          (Argument_Name => +"token", Is_Option => True, Effective_Env_Name => +"");
       Formatted : constant String := As_UTF_8 (Errs.Format_Error (Err));
    begin
       --  Must not crash; must still mention the argument name
@@ -575,7 +575,7 @@ package body Aclida_Env_Mapping_Tests is
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"myapp", Description => +"test app");
    begin
       RC.Set_Env_Prefix (Root, +"MYAPP");
-      RC.Set_Env_Prefix (Root, Empty_String);
+      RC.Set_Env_Prefix (Root, +"");
       Assert
         (Length (RC.Get_Env_Prefix (Root)) = 0, "Setting prefix to empty string must return empty from Get_Env_Prefix");
    end Test_Set_Env_Prefix_Empty_Disables_Auto_Naming;
@@ -631,7 +631,7 @@ package body Aclida_Env_Mapping_Tests is
       --@covers llr_20_shell.7
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"api-key", Description => +"API key");
+        String_Args.Create_Option (Long_Name => "api-key", Description => "API key");
    begin
       Args.Set_Sensitive (Opt.all, True);
       Assert (Args.Is_Sensitive (Opt), "Is_Sensitive must be True after Set_Sensitive (True)");
@@ -643,7 +643,7 @@ package body Aclida_Env_Mapping_Tests is
       --@covers none: un-marking via Set_Sensitive (False) is not stated by any test-verified LLR; no redaction asserted
       --  (llr_20_shell.7)
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name", Description => +"Name");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "name", Description => "Name");
    begin
       Args.Set_Sensitive (Opt.all, True);
       Args.Set_Sensitive (Opt.all, False);
@@ -656,7 +656,7 @@ package body Aclida_Env_Mapping_Tests is
       --@covers none: env-name storage independent of the sensitive marker is not stated by any test-verified LLR
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"api-key", Description => +"API key");
+        String_Args.Create_Option (Long_Name => "api-key", Description => "API key");
    begin
       Args.Set_Env_Name (Opt.all, +"MYAPP_API_KEY");
       Args.Set_Sensitive (Opt.all, True);

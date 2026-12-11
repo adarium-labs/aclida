@@ -8,6 +8,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-HELP-007)
 
+with Aclida.UTF_8;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -66,7 +67,7 @@ package body Aclida_Type_Info_Tests is
       return Aclida.CLI.Types.Validation_Success;
    end Port_Ok;
 
-   function Text_Ok (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   function Text_Ok (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
       pragma Unreferenced (Value);
    begin
       return Aclida.CLI.Types.Validation_Success;
@@ -79,7 +80,7 @@ package body Aclida_Type_Info_Tests is
    is (To_UTF_8 (S));
 
    function Texts (V : Args.String_Type_Vectors.Vector) return String is
-      Result : String_Type := Empty_String;
+      Result : String_Type := +"";
    begin
       for I in 1 .. Natural (Args.String_Type_Vectors.Length (V)) loop
          if I > 1 then
@@ -228,22 +229,22 @@ package body Aclida_Type_Info_Tests is
       --@covers none: Get_Type_Info string constraints read in memory; no Command IR is serialized
       --  (llr_21_command_ir_json_dump.22 states the JSON members)
       pragma Unreferenced (T);
-      S       : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => +"name");
-      Bare    : constant Args.Argument_Access := Text_Args.Create_Environment_Variable (Name => +"NAME");
+      S       : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => "name");
+      Bare    : constant Args.Argument_Access := Text_Args.Create_Environment_Variable (Name => "NAME");
       Allowed : Text_Args.Value_Vector;
       Denied  : Text_Args.Value_Vector;
       I       : Args.Type_Info;
    begin
-      Text_Args.Value_Vectors.Append (Allowed, +"alpha");
-      Text_Args.Value_Vectors.Append (Allowed, +"beta");
-      Text_Args.Value_Vectors.Append (Denied, +"root");
+      Text_Args.Value_Vectors.Append (Allowed, "alpha");
+      Text_Args.Value_Vectors.Append (Allowed, "beta");
+      Text_Args.Value_Vectors.Append (Denied, "root");
       Text_Args.Length_In_Range (S, 3, 10);
       Text_Args.Require_Non_Empty (S);
-      Text_Args.Allow_Only_Characters (S, +"abc");
-      Text_Args.Forbid_Characters (S, +"!");
-      Text_Args.Require_Prefix (S, +"p-");
-      Text_Args.Require_Suffix (S, +"-s");
-      Text_Args.Require_Substring (S, +"mid");
+      Text_Args.Allow_Only_Characters (S, "abc");
+      Text_Args.Forbid_Characters (S, "!");
+      Text_Args.Require_Prefix (S, "p-");
+      Text_Args.Require_Suffix (S, "-s");
+      Text_Args.Require_Substring (S, "mid");
       Text_Args.Allow_Values (S, Allowed);
       Text_Args.Forbid_Values (S, Denied);
       Text_Args.Add_Validator (S, Text_Ok'Access);

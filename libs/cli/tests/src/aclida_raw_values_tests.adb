@@ -371,7 +371,7 @@ package body Aclida_Raw_Values_Tests is
       Bad     : constant String := "caf" & Character'Val (16#E9#) & ".txt";
       Input   : constant String_Type := To_String_Type (Bad);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Texts.Create_Argument (Name => To_String_Type ("name"));
+        Texts.Create_Argument (Name => "name");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, Input, Bad, Outcome);

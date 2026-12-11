@@ -241,7 +241,7 @@ package body Aclida_Scoped_Constraints_Tests is
       F     : constant Fixture := New_Fixture;
       Key   : constant Args.Argument_Access := New_Pos ("key");
       Token : constant Args.Argument_Access :=
-        String_Args.Create_Environment_Variable (Name => +"APP_SC_TOKEN", Description => +"Token");
+        String_Args.Create_Environment_Variable (Name => "APP_SC_TOKEN", Description => "Token");
       Stray : constant Args.Argument_Access := Switch ("stray");
    begin
       Root.Add_Argument (F.App, F.Config_Id, Key);

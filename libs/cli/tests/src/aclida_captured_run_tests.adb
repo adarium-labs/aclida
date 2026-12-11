@@ -9,6 +9,7 @@
 --    @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-027)
 --    @relation(FUNC-SHELL-016)
 
+with Aclida.UTF_8;
 with Aclida.CLI.Native_Vectors;
 with Aclida_Execution_Mirror;
 with Ada.Calendar;
@@ -134,7 +135,7 @@ package body Aclida_Captured_Run_Tests is
    --  What an On_Finalize hook observes of the run (human decision 2026-11-05).
    Observed_Has_Error : Boolean := False;
    Observed_Exit      : Integer := 0;
-   Observed_Message   : String_Type := Empty_String;
+   Observed_Message   : String_Type := To_String_Type ("");
 
    procedure Observe_Finalize_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
@@ -443,13 +444,13 @@ package body Aclida_Captured_Run_Tests is
    Outer_Finalize_Calls     : Natural := 0;
    Inner_Finalize_Calls     : Natural := 0;
    Outer_Finalize_Had_Error : Boolean := False;
-   Outer_Finalize_Error     : String_Type := Empty_String;
+   Outer_Finalize_Error     : String_Type := To_String_Type ("");
 
    --  The nested Run's exit code and the outer option value around it.
    Nested_Inner_Code  : Root.Exit_Code := Root.Exit_Success;
    Outer_Value_Handle : Args.Nullable_Argument_Access := null;
-   Outer_Read_Before  : String_Type := Empty_String;
-   Outer_Read_After   : String_Type := Empty_String;
+   Outer_Read_Before  : String_Type := To_String_Type ("");
+   Outer_Read_After   : String_Type := To_String_Type ("");
 
    --  A middleware invoked through a nested Execute_Command from the outer
    --  handler, while the outer Run is in progress.
@@ -630,10 +631,10 @@ package body Aclida_Captured_Run_Tests is
         (if With_Long and With_Default
          then
            Occ.String_Args.Create_Option
-             (Long_Name => +"output", Short_Name => 'o', Description => +"Output", Default => +"dflt")
+             (Long_Name => "output", Short_Name => 'o', Description => "Output", Default => "dflt")
          elsif With_Long
-         then Occ.String_Args.Create_Option (Long_Name => +"output", Short_Name => 'o', Description => +"Output")
-         else Occ.String_Args.Create_Option (Short_Name => 'o', Description => +"Output"));
+         then Occ.String_Args.Create_Option (Long_Name => "output", Short_Name => 'o', Description => "Output")
+         else Occ.String_Args.Create_Option (Short_Name => 'o', Description => "Output"));
    begin
       Args.Set_Required (Args.Option'Class (Opt.all), True);
       return Opt;
@@ -1041,7 +1042,7 @@ package body Aclida_Captured_Run_Tests is
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
       Subopt : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Option (Long_Name => +"subopt", Description => +"sub-only option");
+        Occ.String_Args.Create_Option (Long_Name => "subopt", Description => "sub-only option");
       Count  : constant Natural := AST.MAX_UNKNOWN_PARAMETERS + 1;
       Args   : Aclida.CLI.Native_Vectors.Vector;
    begin
@@ -1072,7 +1073,7 @@ package body Aclida_Captured_Run_Tests is
       Root.Add_Option
         (App,
          Occ.String_Args.Create_Option
-           (Long_Name => +"tag", Description => +"A tag", Occurrences => Aclida.CLI.Arguments.Repeatable));
+           (Long_Name => "tag", Description => "A tag", Occurrences => Aclida.CLI.Arguments.Repeatable));
       for I in 1 .. Count loop
          Aclida.CLI.Native_Vectors.Append (Args, "--tag");
          Aclida.CLI.Native_Vectors.Append (Args, "v");
@@ -1130,8 +1131,8 @@ package body Aclida_Captured_Run_Tests is
       List    : constant String := "a" & Ada.Strings.Fixed."*" (Count - 1, ",a");
       Include : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option
-          (Long_Name   => +"include",
-           Description => +"Patterns",
+          (Long_Name   => "include",
+           Description => "Patterns",
            Arity_In    => Args.One_Plus,
            Delimiters  => ",",
            Occurrences => Args.Repeatable);
@@ -1172,17 +1173,17 @@ package body Aclida_Captured_Run_Tests is
       Implicit : Occ.String_Args.Value_Vector := Occ.String_Args.Value_Vectors.Empty_Vector;
    begin
       for Value in Character range 'a' .. 'd' loop
-         Occ.String_Args.Value_Vectors.Append (Implicit, +String'(1 => Value));
+         Occ.String_Args.Value_Vectors.Append (Implicit, String'(1 => Value));
       end loop;
       Root.Add_Option
         (App,
          Occ.String_Args.Create_Option
-           (Long_Name => +"tag", Description => +"A tag", Occurrences => Aclida.CLI.Arguments.Repeatable));
+           (Long_Name => "tag", Description => "A tag", Occurrences => Aclida.CLI.Arguments.Repeatable));
       Root.Add_Option
         (App,
          Occ.String_Args.Create_Optional_Value_Option
-           (Long_Name       => +"opt",
-            Description     => +"An optional-value option",
+           (Long_Name       => "opt",
+            Description     => "An optional-value option",
             Arity_In        => Args.One_Plus,
             Delimiters      => ",",
             Implicit_Values => Implicit));
@@ -1223,8 +1224,8 @@ package body Aclida_Captured_Run_Tests is
       List    : constant String := "a" & Ada.Strings.Fixed."*" (19_999, ",a");
       Include : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option
-          (Long_Name   => +"include",
-           Description => +"Patterns",
+          (Long_Name   => "include",
+           Description => "Patterns",
            Arity_In    => Args.One_Plus,
            Delimiters  => ",",
            Occurrences => Args.Repeatable);
@@ -1258,7 +1259,7 @@ package body Aclida_Captured_Run_Tests is
       Root.Add_Option
         (App,
          Occ.String_Args.Create_Option
-           (Long_Name => +"tag", Description => +"A tag", Occurrences => Aclida.CLI.Arguments.Repeatable));
+           (Long_Name => "tag", Description => "A tag", Occurrences => Aclida.CLI.Arguments.Repeatable));
       for I in 1 .. Count loop
          Aclida.CLI.Native_Vectors.Append (Argv, "--tag");
          Aclida.CLI.Native_Vectors.Append (Argv, "v");
@@ -1351,7 +1352,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Observed_Has_Error := False;
       Observed_Exit := 0;
-      Observed_Message := Empty_String;
+      Observed_Message := +"";
       Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
       Root.Set_Handler (App, Raising_Program_Handler'Access);
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
@@ -1378,7 +1379,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Observed_Has_Error := False;
       Observed_Exit := 0;
-      Observed_Message := Empty_String;
+      Observed_Message := +"";
       Root.Register_Global_Hook (App, Hks.On_Pre_Handler, Raising_Named_Hook'Access);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
       Root.Set_Handler (App, Quiet_Program_Handler'Access);
@@ -1405,7 +1406,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Observed_Has_Error := False;
       Observed_Exit := 0;
-      Observed_Message := Empty_String;
+      Observed_Message := +"";
       Root.Register_Global_Hook (App, Hks.On_Post_Handler, Raising_Named_Hook'Access);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
       Root.Set_Handler (App, Quiet_Program_Handler'Access);
@@ -1432,7 +1433,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Observed_Has_Error := True;
       Observed_Exit := 0;
-      Observed_Message := Empty_String;
+      Observed_Message := +"";
       Root.Register_Global_Hook (App, Hks.On_Post_Handler, Raising_Named_Hook'Access);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
       Root.Set_Handler (App, Exit_Four_Program_Handler'Access);
@@ -1547,7 +1548,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Observed_Has_Error := False;
       Observed_Exit := 0;
-      Observed_Message := Empty_String;
+      Observed_Message := +"";
       Root.Register_Global_Hook (App, Hks.On_Post_Handler, Raising_Named_Hook'Access);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
       Root.Set_Handler (App, Exit_Four_Error_Program_Handler'Access);
@@ -1573,7 +1574,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Observed_Has_Error := False;
       Observed_Exit := 0;
-      Observed_Message := Empty_String;
+      Observed_Message := +"";
       Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
       Root.Set_Handler (App, Exit_Four_Error_Program_Handler'Access);
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
@@ -1661,9 +1662,9 @@ package body Aclida_Captured_Run_Tests is
    --  A user validator that raises on a parsed option: the run reports the
    --  callback-error naming the exception, exits 3 and never runs the handler
    --  (ADR-0042 § 3, layer 8, llr_9_val.33).
-   function Raising_Output_Validator (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   function Raising_Output_Validator (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
    begin
-      if Value = +"boom" then
+      if Value = "boom" then
          raise Program_Error with "output check";
       end if;
       return Aclida.CLI.Types.Validation_Success;
@@ -1745,10 +1746,10 @@ package body Aclida_Captured_Run_Tests is
 
    --  A validator that raises on a sensitive environment variable, with the value
    --  in its message: the value is in no output (llr_17_env.23, llr_9_val.33).
-   function Echo_Secret_Validator (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   function Echo_Secret_Validator (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
    begin
-      if Value = +"s3cr3t-value" then
-         raise Program_Error with "rejected " & To_UTF_8 (Value);
+      if Value = "s3cr3t-value" then
+         raise Program_Error with "rejected " & Value;
       end if;
       return Aclida.CLI.Types.Validation_Success;
    end Echo_Secret_Validator;
@@ -1760,7 +1761,7 @@ package body Aclida_Captured_Run_Tests is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Env      : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_SECRET", Sensitive => True);
+        Occ.String_Args.Create_Environment_Variable (Name => "CAPTURED_SECRET", Sensitive => True);
       Code     : Root.Exit_Code;
    begin
       Handler_Calls := 0;
@@ -1786,9 +1787,9 @@ package body Aclida_Captured_Run_Tests is
    end Test_Sensitive_Env_Validator_Raise_Leaks_Nothing;
 
    --  An exception with an empty message still names the exception (ADR-0042 § 3).
-   function Empty_Message_Validator (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   function Empty_Message_Validator (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
    begin
-      if Value = +"empty" then
+      if Value = "empty" then
          raise Program_Error;
       end if;
       return Aclida.CLI.Types.Validation_Success;
@@ -1823,7 +1824,7 @@ package body Aclida_Captured_Run_Tests is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Missing  : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Option (Long_Name => +"must", Description => +"Required option");
+        Occ.String_Args.Create_Option (Long_Name => "must", Description => "Required option");
       Opt      : constant Args.Argument_Access := New_Output;
       Code     : Root.Exit_Code;
    begin
@@ -1847,7 +1848,7 @@ package body Aclida_Captured_Run_Tests is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Missing  : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Option (Long_Name => +"must", Description => +"Required option");
+        Occ.String_Args.Create_Option (Long_Name => "must", Description => "Required option");
       Opt      : constant Args.Argument_Access := New_Output;
       Code     : Root.Exit_Code;
    begin
@@ -1903,9 +1904,9 @@ package body Aclida_Captured_Run_Tests is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Env      : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_ENV_RAISE");
+        Occ.String_Args.Create_Environment_Variable (Name => "CAPTURED_ENV_RAISE");
       Other    : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Option (Long_Name => +"other", Description => +"Provider-filled option");
+        Occ.String_Args.Create_Option (Long_Name => "other", Description => "Provider-filled option");
       P        : aliased Raising_Provider;
       Code     : Root.Exit_Code;
    begin
@@ -1938,7 +1939,7 @@ package body Aclida_Captured_Run_Tests is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Env      : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_HELP_RAISE");
+        Occ.String_Args.Create_Environment_Variable (Name => "CAPTURED_HELP_RAISE");
       Code     : Root.Exit_Code;
       pragma Unreferenced (Sub_Id);
    begin
@@ -1971,7 +1972,7 @@ package body Aclida_Captured_Run_Tests is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Env      : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_VERSION_RAISE");
+        Occ.String_Args.Create_Environment_Variable (Name => "CAPTURED_VERSION_RAISE");
       Code     : Root.Exit_Code;
    begin
       Ada.Environment_Variables.Set ("CAPTURED_VERSION_RAISE", "boom");
@@ -2001,7 +2002,7 @@ package body Aclida_Captured_Run_Tests is
       App      : constant Root.Root_Command_Access := New_App;
       Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
       Other    : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Option (Long_Name => +"other", Description => +"Provider-filled option");
+        Occ.String_Args.Create_Option (Long_Name => "other", Description => "Provider-filled option");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       P        : aliased Raising_Provider;
@@ -2033,7 +2034,7 @@ package body Aclida_Captured_Run_Tests is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Env      : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_FAST_RAISE");
+        Occ.String_Args.Create_Environment_Variable (Name => "CAPTURED_FAST_RAISE");
       Code     : Root.Exit_Code;
    begin
       Ada.Environment_Variables.Set ("CAPTURED_FAST_RAISE", "boom");
@@ -2173,7 +2174,7 @@ package body Aclida_Captured_Run_Tests is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Env      : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_HELP_SUB_RAISE");
+        Occ.String_Args.Create_Environment_Variable (Name => "CAPTURED_HELP_SUB_RAISE");
       Code     : Root.Exit_Code;
       pragma Unreferenced (Sub_Id);
    begin
@@ -2206,7 +2207,7 @@ package body Aclida_Captured_Run_Tests is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Env      : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_HELP_TOPIC_RAISE");
+        Occ.String_Args.Create_Environment_Variable (Name => "CAPTURED_HELP_TOPIC_RAISE");
       Code     : Root.Exit_Code;
    begin
       Root.Add_Subcommand (App, Topic);
@@ -2343,7 +2344,7 @@ package body Aclida_Captured_Run_Tests is
       App      : constant Root.Root_Command_Access := New_App;
       Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
       Env      : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_MIXED_RAISE");
+        Occ.String_Args.Create_Environment_Variable (Name => "CAPTURED_MIXED_RAISE");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -2561,7 +2562,7 @@ package body Aclida_Captured_Run_Tests is
       App      : constant Root.Root_Command_Access := New_App;
       Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
       Env      : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_HELP_UNKNOWN_RAISE");
+        Occ.String_Args.Create_Environment_Variable (Name => "CAPTURED_HELP_UNKNOWN_RAISE");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
@@ -2998,7 +2999,7 @@ package body Aclida_Captured_Run_Tests is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => "slot");
-      Name     : constant Args.Argument_Access := Occ.String_Args.Create_Argument (Name => +"name");
+      Name     : constant Args.Argument_Access := Occ.String_Args.Create_Argument (Name => "name");
       Code     : Root.Exit_Code;
    begin
       Root.Add_Argument (App, Name);
@@ -3385,8 +3386,8 @@ package body Aclida_Captured_Run_Tests is
       Outer_Finalize_Calls := 0;
       Inner_Finalize_Calls := 0;
       Nested_Inner_Code := Root.Exit_Success;
-      Outer_Read_Before := Empty_String;
-      Outer_Read_After := Empty_String;
+      Outer_Read_Before := +"";
+      Outer_Read_After := +"";
       Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
       Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
       Code := Root.Run (App, Occ.Argv ("outer --output outer-value"), Out_Sink, Err_Sink);
@@ -3422,8 +3423,8 @@ package body Aclida_Captured_Run_Tests is
       Outer_Finalize_Calls := 0;
       Inner_Finalize_Calls := 0;
       Nested_Inner_Code := Root.Exit_Success;
-      Outer_Read_Before := Empty_String;
-      Outer_Read_After := Empty_String;
+      Outer_Read_Before := +"";
+      Outer_Read_After := +"";
       Root.Register_Hook (App, Hks.On_Pre_Handler, Hook_Calls_Run'Access, Sub);
       Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Sub);
       Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
@@ -3463,8 +3464,8 @@ package body Aclida_Captured_Run_Tests is
       Outer_Finalize_Calls := 0;
       Inner_Finalize_Calls := 0;
       Nested_Inner_Code := Root.Exit_Success;
-      Outer_Read_Before := Empty_String;
-      Outer_Read_After := Empty_String;
+      Outer_Read_Before := +"";
+      Outer_Read_After := +"";
       Mw_Sink_Runs := 0;
       Mw_Engine := Exec.Create_Engine;
       Exec.Attach_Handler (Mw_Engine, 7, Mw_Sink_Handler'Access);
@@ -3509,10 +3510,10 @@ package body Aclida_Captured_Run_Tests is
       Outer_Finalize_Calls := 0;
       Inner_Finalize_Calls := 0;
       Nested_Inner_Code := Root.Exit_Success;
-      Outer_Read_Before := Empty_String;
-      Outer_Read_After := Empty_String;
+      Outer_Read_Before := +"";
+      Outer_Read_After := +"";
       Outer_Finalize_Had_Error := False;
-      Outer_Finalize_Error := Empty_String;
+      Outer_Finalize_Error := +"";
       Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
       Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
       begin
@@ -3565,8 +3566,8 @@ package body Aclida_Captured_Run_Tests is
       Outer_Finalize_Calls := 0;
       Inner_Finalize_Calls := 0;
       Nested_Inner_Code := Root.Exit_Success;
-      Outer_Read_Before := Empty_String;
-      Outer_Read_After := Empty_String;
+      Outer_Read_Before := +"";
+      Outer_Read_After := +"";
       Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
       Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
       declare
@@ -3616,10 +3617,10 @@ package body Aclida_Captured_Run_Tests is
       Outer_Finalize_Calls := 0;
       Inner_Finalize_Calls := 0;
       Outer_Finalize_Had_Error := False;
-      Outer_Finalize_Error := Empty_String;
+      Outer_Finalize_Error := +"";
       Nested_Inner_Code := Root.Exit_Success;
-      Outer_Read_Before := Empty_String;
-      Outer_Read_After := Empty_String;
+      Outer_Read_Before := +"";
+      Outer_Read_After := +"";
       Translation_Calls := 0;
       Raising_Translation_At := 1;
       Root.Set_Translation_Function (App, Raising_Translation'Access);
@@ -3731,10 +3732,10 @@ package body Aclida_Captured_Run_Tests is
    Spy_Calls      : Natural := 0;
    Spy_Fail_At    : Natural := 0;
    Spy_Fail_From  : Natural := 0;
-   Spy_Fail_Msgid : String_Type := Empty_String;
-   Spy_Seen       : String_Type := Empty_String;
+   Spy_Fail_Msgid : String_Type := +"";
+   Spy_Seen       : String_Type := +"";
    --  The msgids it was asked for, in order, each followed by '|'.
-   Spy_Msgids     : String_Type := Empty_String;
+   Spy_Msgids     : String_Type := +"";
    --  When set, a failing call raises without a message (an empty Message).
    Spy_Bare_Raise : Boolean := False;
 
@@ -3760,14 +3761,14 @@ package body Aclida_Captured_Run_Tests is
       return Request.Msgid;
    end Spy_Translation;
 
-   procedure Spy_Reset (Fail_At : Natural := 0; Fail_From : Natural := 0; Fail_Msgid : String_Type := Empty_String) is
+   procedure Spy_Reset (Fail_At : Natural := 0; Fail_From : Natural := 0; Fail_Msgid : String_Type := +"") is
    begin
       Spy_Calls := 0;
       Spy_Fail_At := Fail_At;
       Spy_Fail_From := Fail_From;
       Spy_Fail_Msgid := Fail_Msgid;
-      Spy_Seen := Empty_String;
-      Spy_Msgids := Empty_String;
+      Spy_Seen := +"";
+      Spy_Msgids := +"";
       Spy_Bare_Raise := False;
    end Spy_Reset;
 
@@ -4139,7 +4140,7 @@ package body Aclida_Captured_Run_Tests is
 
    --  llr_16_i18n.11: a redacted sensitive value reaches the translator as the
    --  marker, and the callback-error report masks the exception message.
-   Observed_Redacted_Message : String_Type := Empty_String;
+   Observed_Redacted_Message : String_Type := +"";
    Observed_Redacted_Calls   : Natural := 0;
 
    procedure Capture_Redacted (Name : String_Type; Message : String_Type) is
@@ -5494,7 +5495,7 @@ package body Aclida_Captured_Run_Tests is
          Aclida.CLI.I18n.Failure_Test_Seam.Set_Observer (Record_To_Reported'Access);
          Diag.Clear_Reported;
          Aclida_Execution_Mirror.Execute_Checked (Engine, Context, Result);
-         Reported := Empty_String;
+         Reported := +"";
          for K in 1 .. Diag.Length (Diag.Reported) loop
             Reported := Reported & Diag.Message (Diag.Element (Diag.Reported, K)).Text & To_String_Type ("|");
          end loop;
@@ -5572,7 +5573,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Root.Add_Option (App, Slot_Args.Create_Option (Long_Name => "pin", Sensitive => True));
       Root.Add_Option
-        (App, Occ.String_Args.Create_Option (Long_Name => +"token", Description => +"Token", Sensitive => True));
+        (App, Occ.String_Args.Create_Option (Long_Name => "token", Description => "Token", Sensitive => True));
       return App;
    end Secret_Spy_App;
 

@@ -154,7 +154,7 @@ package body Aclida_Env_Tests is
       --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Str_Envs.Create_Environment_Variable (Name => To_String_Type ("STR_VAR"));
+        Str_Envs.Create_Environment_Variable (Name => "STR_VAR");
    begin
       Assert (Handle /= null, "String Create_Environment_Variable must return a non-null handle");
    end Test_String_Env_Factory_Returns_Handle;
@@ -202,7 +202,8 @@ package body Aclida_Env_Tests is
       --@covers llr_17_env.2
       pragma Unreferenced (T);
       Registered_Name : constant String_Type := To_String_Type ("MY_STRING_VAR");
-      Handle          : constant Args.Argument_Access := Str_Envs.Create_Environment_Variable (Name => Registered_Name);
+      Handle          : constant Args.Argument_Access :=
+        Str_Envs.Create_Environment_Variable (Name => String_Types.To_UTF_8 (Registered_Name));
    begin
       Assert (Handle /= null, "Factory must return non-null handle");
       Assert
@@ -249,7 +250,7 @@ package body Aclida_Env_Tests is
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
-          (Name => To_String_Type ("OPTIONAL_VAR"), Arity_In => Args.Optional_Single_Arity);
+          (Name => "OPTIONAL_VAR", Arity_In => Args.Optional_Single_Arity);
    begin
       Assert (Handle /= null, "Optional_Single_Arity registration must succeed and return non-null");
       Assert
@@ -264,7 +265,7 @@ package body Aclida_Env_Tests is
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
-          (Name => To_String_Type ("ONE_OR_MORE_VAR"), Arity_In => (Kind => CLI_Arity.One_Or_More));
+          (Name => "ONE_OR_MORE_VAR", Arity_In => (Kind => CLI_Arity.One_Or_More));
    begin
       Assert (Handle /= null, "One_Or_More arity registration must succeed and return non-null");
       Assert
@@ -278,7 +279,7 @@ package body Aclida_Env_Tests is
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
-          (Name => To_String_Type ("ZERO_OR_MORE_VAR"), Arity_In => (Kind => CLI_Arity.Zero_Or_More));
+          (Name => "ZERO_OR_MORE_VAR", Arity_In => (Kind => CLI_Arity.Zero_Or_More));
    begin
       Assert (Handle /= null, "Zero_Or_More arity registration must succeed and return non-null");
       Assert
@@ -292,7 +293,7 @@ package body Aclida_Env_Tests is
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
-          (Name => To_String_Type ("RANGE_VAR"), Arity_In => CLI_Arity.In_Range (1, 3));
+          (Name => "RANGE_VAR", Arity_In => CLI_Arity.In_Range (1, 3));
    begin
       Assert (Handle /= null, "In_Range (1, 3) arity registration must succeed and return non-null");
       Assert
@@ -340,7 +341,7 @@ package body Aclida_Env_Tests is
         Root_Cmd.New_Root_Command
           (Name => To_String_Type ("test-app"), Description => To_String_Type ("Test application"));
       Handle : constant Args.Argument_Access :=
-        Str_Envs.Create_Environment_Variable (Name => To_String_Type ("MY_ENV_VAR"));
+        Str_Envs.Create_Environment_Variable (Name => "MY_ENV_VAR");
    begin
       Root_Cmd.Add_Environment_Variable (Root, Handle);
       Assert
@@ -362,7 +363,8 @@ package body Aclida_Env_Tests is
    begin
       for I in 1 .. Batch_Count loop
          declare
-            Handle : constant Args.Argument_Access := Str_Envs.Create_Environment_Variable (Name => Env_Var_Name (I));
+            Handle : constant Args.Argument_Access :=
+              Str_Envs.Create_Environment_Variable (Name => String_Types.To_UTF_8 (Env_Var_Name (I)));
          begin
             Root_Cmd.Add_Environment_Variable (Root, Handle);
          end;
@@ -387,7 +389,7 @@ package body Aclida_Env_Tests is
       Handles : Handle_Array;
    begin
       for I in 1 .. Sample_Count loop
-         Handles (I) := Str_Envs.Create_Environment_Variable (Name => Env_Var_Name (I));
+         Handles (I) := Str_Envs.Create_Environment_Variable (Name => String_Types.To_UTF_8 (Env_Var_Name (I)));
          Root_Cmd.Add_Environment_Variable (Root, Handles (I));
       end loop;
       for I in 1 .. Sample_Count loop

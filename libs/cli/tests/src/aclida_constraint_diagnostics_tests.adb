@@ -114,8 +114,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
    --  A configuration provider (a registered Value_Provider, llr_20_shell.3)
    --  that answers one long name with one value and skips every other name.
    type Age_Provider is new VP.Value_Provider with record
-      Match_Name : String_Type := Empty_String;
-      Answer     : String_Type := Empty_String;
+      Match_Name : String_Type := +"";
+      Answer     : String_Type := +"";
    end record;
 
    overriding
@@ -137,7 +137,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    is (Args.New_Flag (Long_Name => +Long, Description => +"flag"));
 
    function Value_Option (Long : String) return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +Long, Description => +"option"));
+   is (String_Args.Create_Option (Long_Name => Long, Description => "option"));
 
    procedure Assert_Text (Actual : String; Expected : String; Label : String) is
    begin
@@ -155,7 +155,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    --  An effect whose failure carries no message of its own: the text it
    --  gives is the one Generate_Auto_Message puts before the condition
    type Silent_Effect is new Eff_If.Effect_Interface with record
-      Text : String_Type := Empty_String;
+      Text : String_Type := +"";
    end record;
 
    overriding
@@ -163,7 +163,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
      (Self       : Silent_Effect;
       Is_Present : not null Eff_If.Argument_Present_Function;
       Get_Value  : Eff_If.Argument_Value_Function := null) return Aclida.CLI.Validation.Validation_Result
-   is (Aclida.CLI.Validation.Validation_Failure (Empty_String));
+   is (Aclida.CLI.Validation.Validation_Failure (+""));
 
    overriding
    function To_String (Self : Silent_Effect) return String_Type
@@ -193,7 +193,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       if Value = To_String_Type ("bad") then
          return To_String_Type ("rejected value");
       end if;
-      return Empty_String;
+      return +"";
    end Rejection_Message;
 
    --  A public Option subtype with one malformed declared default: the default
@@ -389,7 +389,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App    : constant Root.Root_Command_Access := New_Plain_App;
       Tmp_F  : constant Args.Flag_Access := Switch ("tmp");
       Output : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"output", Description => +"output", Default => +"out");
+        String_Args.Create_Option (Long_Name => "output", Description => "output", Default => "out");
    begin
       Root.Add_Flag (App, Tmp_F);
       Root.Add_Option (App, Output);
@@ -533,7 +533,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
               Age_Args.Create_Option (Long_Name => "age", Description => "age", Default => 30);
             Provider : aliased Age_Provider;
          begin
-            Provider.Match_Name := (if Provider_Sets_Age then +"age" else +"other");
+            Provider.Match_Name := (if Provider_Sets_Age then To_String_Type ("age") else To_String_Type ("other"));
             Provider.Answer := +"30";
             Root.Add_Option (App, Age);
             Root.Register_Value_Provider (App, Provider'Unchecked_Access);
@@ -595,7 +595,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          App       : constant Root.Root_Command_Access := New_Plain_App;
          Port      : constant Args.Argument_Access := Value_Option ("port");
          Use_Cache : constant Args.Argument_Access :=
-           String_Args.Create_Option (Long_Name => +"use-cache", Description => +"cache", Default => +"yes");
+           String_Args.Create_Option (Long_Name => "use-cache", Description => "cache", Default => "yes");
       begin
          Args.Set_Env_Name (Use_Cache.all, +Env_Name);
          Root.Add_Option (App, Port);
@@ -1419,7 +1419,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Root.Add_Constraint
         (App,
          Rules.Rule
-           (Conds.Make_Not_Condition (String_Args.Constraints (X).Equals (+"v")),
+           (Conds.Make_Not_Condition (String_Args.Constraints (X).Equals ("v")),
             Effects.Must_Not_Have ([Args.To_Argument_Access (Y)])));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--y"),
@@ -1478,7 +1478,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Root.Add_Constraint
         (App,
          Rules.Rule
-           (Conds.Make_Not_Condition (String_Args.Constraints (X).Starts_With (+"v")),
+           (Conds.Make_Not_Condition (String_Args.Constraints (X).Starts_With ("v")),
             Effects.Must_Not_Have ([Args.To_Argument_Access (Y)])));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--y"),
@@ -1503,7 +1503,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Y       : constant Args.Flag_Access := Switch ("y");
       Allowed : String_Args.Value_Vector := String_Args.No_Implicit_Values;
    begin
-      String_Args.Value_Vectors.Append (Allowed, +"v");
+      String_Args.Value_Vectors.Append (Allowed, "v");
       Root.Add_Option (App, X);
       Root.Add_Flag (App, Y);
       Root.Add_Constraint
@@ -1538,7 +1538,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Root.Add_Constraint
         (App,
          Rules.Rule
-           (Conds.Make_Not_Condition (String_Args.Constraints (X).Only_Characters (+"ab")),
+           (Conds.Make_Not_Condition (String_Args.Constraints (X).Only_Characters ("ab")),
             Effects.Must_Not_Have ([Args.To_Argument_Access (Y)])));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--y"),
@@ -1683,19 +1683,19 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Root.Add_Option (App, X);
          case Kind is
             when 1      =>
-               Cond := String_Args.Constraints (X).Equals (+"v");
+               Cond := String_Args.Constraints (X).Equals ("v");
 
             when 2      =>
                Cond := String_Args.Constraints (X).Length_Less_Than (1);
 
             when 3      =>
-               Cond := String_Args.Constraints (X).Starts_With (+"v");
+               Cond := String_Args.Constraints (X).Starts_With ("v");
 
             when 4      =>
                Cond := String_Args.Constraints (X).One_Of (Allowed);
 
             when others =>
-               Cond := String_Args.Constraints (X).Only_Characters (+"ab");
+               Cond := String_Args.Constraints (X).Only_Characters ("ab");
          end case;
          Root.Add_Constraint (App, Rules.Rule (Cond, Effects.Fail));
          Reset_Spies;
@@ -1708,7 +1708,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          end;
       end Check_Leaf;
    begin
-      String_Args.Value_Vectors.Append (Allowed, +"v");
+      String_Args.Value_Vectors.Append (Allowed, "v");
       Check_Leaf (1, "Equals");
       Check_Leaf (2, "Length");
       Check_Leaf (3, "Pattern");
@@ -1974,7 +1974,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    begin
       Root.Add_Option (App, Format);
       Root.Add_Option (App, Email);
-      Root.Add_Constraint (App, String_Args.When_Value_Requires (Format, +"json", [Email]));
+      Root.Add_Constraint (App, String_Args.When_Value_Requires (Format, "json", [Email]));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--format json"),
          "error: when '--format' = 'json', '--email' is required"
@@ -2326,7 +2326,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Token : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"token", Short_Name => 't', Description => +"token", Sensitive => True);
+          (Long_Name => "token", Short_Name => 't', Description => "token", Sensitive => True);
       Yaml  : constant Args.Flag_Access := Switch ("yaml");
    begin
       Root.Add_Option (App, Token);
@@ -2386,7 +2386,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Token : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"token", Short_Name => 't', Description => +"token", Sensitive => True);
+          (Long_Name => "token", Short_Name => 't', Description => "token", Sensitive => True);
       Yaml  : constant Args.Flag_Access := Switch ("yaml");
    begin
       Root.Add_Option (App, Token);
@@ -2475,7 +2475,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Token : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+        String_Args.Create_Option (Long_Name => "token", Description => "token", Sensitive => True);
    begin
       Root.Add_Option (App, Token);
       Assert_Usage_Error
@@ -2498,7 +2498,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Token : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+        String_Args.Create_Option (Long_Name => "token", Description => "token", Sensitive => True);
       Host  : constant Args.Argument_Access := Value_Option ("host");
    begin
       Root.Add_Option (App, Token);
@@ -2525,7 +2525,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_15_diagnostics.14
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_Plain_App;
-      Name : constant Args.Argument_Access := String_Args.Create_Argument (Name => +"name", Description => +"name");
+      Name : constant Args.Argument_Access := String_Args.Create_Argument (Name => "name", Description => "name");
       Json : constant Args.Flag_Access := Switch ("json");
       Yaml : constant Args.Flag_Access := Switch ("yaml");
    begin
@@ -2564,7 +2564,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Token : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+        String_Args.Create_Option (Long_Name => "token", Description => "token", Sensitive => True);
       Yaml  : constant Args.Flag_Access := Switch ("yaml");
    begin
       Root.Add_Option (App, Token);
@@ -2587,7 +2587,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_15_diagnostics.14
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_Plain_App;
-      Name : constant Args.Argument_Access := String_Args.Create_Argument (Name => +"name", Description => +"name");
+      Name : constant Args.Argument_Access := String_Args.Create_Argument (Name => "name", Description => "name");
       Json : constant Args.Flag_Access := Switch ("json");
       Yaml : constant Args.Flag_Access := Switch ("yaml");
    begin
@@ -2626,8 +2626,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Token : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name    => +"token",
-           Description  => +"token",
+          (Long_Name    => "token",
+           Description  => "token",
            Arity_In     => Aclida.CLI.Arity.One_Plus,
            Sensitive    => True,
            Delimiters   => ",",
@@ -2652,7 +2652,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Token : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"token", Short_Name => 't', Description => +"token", Sensitive => True);
+          (Long_Name => "token", Short_Name => 't', Description => "token", Sensitive => True);
    begin
       Root.Add_Option (App, Token);
       declare
@@ -2678,7 +2678,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_Plain_App;
       Name : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => +"name", Description => +"name", Sensitive => True);
+        String_Args.Create_Argument (Name => "name", Description => "name", Sensitive => True);
    begin
       Root.Add_Argument (App, Name);
       declare
@@ -2697,7 +2697,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Token : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+        String_Args.Create_Option (Long_Name => "token", Description => "token", Sensitive => True);
    begin
       Root.Add_Option (App, Token);
       declare
@@ -2721,9 +2721,9 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Argv : Diag.String_List := Diag.String_Lists.Empty_Vector;
       Buf  : Aclida_Test_Terminal.Terminal_Buffer;
    begin
-      Diag.String_Lists.Append (Argv, +"app");
+      Diag.String_Lists.Append (Argv, To_String_Type ("app"));
       for K in 1 .. 12 loop
-         Diag.String_Lists.Append (Argv, +"padding");
+         Diag.String_Lists.Append (Argv, To_String_Type ("padding"));
       end loop;
       Diag.String_Lists.Append (Argv, From_Bytes (CJK_Bytes));
       Diag.String_Lists.Append (Argv, From_Bytes (Emoji_Bytes));
@@ -2731,7 +2731,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Diag.String_Lists.Append (Argv, From_Bytes (Combining_Bytes));
       end loop;
       for K in 1 .. 12 loop
-         Diag.String_Lists.Append (Argv, +"trailing");
+         Diag.String_Lists.Append (Argv, To_String_Type ("trailing"));
       end loop;
       Diag.Set_Argv (D, Argv);
       Diag.Add_Span (D, Diag.Token_Span (5));
@@ -2747,7 +2747,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App : constant Root.Root_Command_Access := New_Plain_App;
       X   : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"x", Short_Name => 'x', Description => +"x");
       O   : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"o", Short_Name => 'o', Description => +"o", Sensitive => True);
+        String_Args.Create_Option (Long_Name => "o", Short_Name => 'o', Description => "o", Sensitive => True);
    begin
       Root.Add_Flag (App, X);
       Root.Add_Option (App, O);
@@ -2769,7 +2769,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Deploy    : Cmd.Command := Cmd.Make_Command (+"deploy", +"Deploy");
       Deploy_Id : Cmd.Command_Id;
       Secret    : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => +"secret", Description => +"secret", Sensitive => True);
+        String_Args.Create_Argument (Name => "secret", Description => "secret", Sensitive => True);
    begin
       Root.Add_Subcommand (App, Deploy, Deploy_Id);
       Root.Add_Argument (App, Deploy_Id, Secret);
@@ -2792,11 +2792,11 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Deploy    : Cmd.Command := Cmd.Make_Command (+"deploy", +"Deploy");
       Deploy_Id : Cmd.Command_Id;
       Secret    : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => +"secret", Description => +"secret", Sensitive => True);
+        String_Args.Create_Argument (Name => "secret", Description => "secret", Sensitive => True);
       Status    : Cmd.Command := Cmd.Make_Command (+"status", +"Status");
       Status_Id : Cmd.Command_Id;
       Name      : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => +"name", Description => +"name");
+        String_Args.Create_Argument (Name => "name", Description => "name");
    begin
       Root.Add_Subcommand (App, Deploy, Deploy_Id);
       Root.Add_Argument (App, Deploy_Id, Secret);
@@ -2819,7 +2819,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_Plain_App;
       Token   : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+        String_Args.Create_Option (Long_Name => "token", Description => "token", Sensitive => True);
       Visible : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"visible", Description => +"visible");
    begin
       Root.Add_Option (App, Token);
@@ -2845,9 +2845,9 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Argv : Diag.String_List := Diag.String_Lists.Empty_Vector;
       Buf  : Aclida_Test_Terminal.Terminal_Buffer;
    begin
-      Diag.String_Lists.Append (Argv, +"app");
+      Diag.String_Lists.Append (Argv, To_String_Type ("app"));
       for K in 1 .. 40 loop
-         Diag.String_Lists.Append (Argv, +"token");
+         Diag.String_Lists.Append (Argv, To_String_Type ("token"));
       end loop;
       Diag.Set_Argv (D, Argv);
       Diag.Add_Span (D, Diag.Token_Span (2, Diag.Primary));
@@ -2867,9 +2867,9 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Deploy    : Cmd.Command := Cmd.Make_Command (+"deploy", +"Deploy");
       Deploy_Id : Cmd.Command_Id;
       Secret    : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => +"secret", Description => +"secret", Sensitive => True);
+        String_Args.Create_Argument (Name => "secret", Description => "secret", Sensitive => True);
       Name      : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => +"name", Description => +"name");
+        String_Args.Create_Argument (Name => "name", Description => "name");
    begin
       Root.Add_Subcommand (App, Deploy, Deploy_Id);
       Root.Add_Argument (App, Secret);
@@ -2892,7 +2892,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Token : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+        String_Args.Create_Option (Long_Name => "token", Description => "token", Sensitive => True);
       Name  : constant Args.Argument_Access := Value_Option ("name");
    begin
       Root.Add_Option (App, Token);
@@ -2961,9 +2961,9 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App    : constant Root.Root_Command_Access := New_Plain_App;
       Token  : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name => +"token", Description => +"token", Implicit_Value => +"on", Sensitive => True);
+          (Long_Name => "token", Description => "token", Implicit_Value => "on", Sensitive => True);
       Secret : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"secret", Description => +"secret", Sensitive => True);
+        String_Args.Create_Option (Long_Name => "secret", Description => "secret", Sensitive => True);
    begin
       Root.Add_Option (App, Token);
       Root.Add_Option (App, Secret);
@@ -2996,7 +2996,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App : constant Root.Root_Command_Access := New_Plain_App;
       Arg : constant Args.Argument_Access := new Rejecting_Option;
    begin
-      Args.Set_Name (Arg.all, +"mode");
+      Args.Set_Name (Arg.all, To_String_Type ("mode"));
       Args.Set_Description (Arg.all, +"mode");
       Args.Set_Arity (Arg.all, Aclida.CLI.Arity.Exactly (1));
       Root.Add_Option (App, Arg);
@@ -3041,7 +3041,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App : constant Root.Root_Command_Access := New_Plain_App;
       Arg : constant Args.Argument_Access := new Bad_Default_Option;
    begin
-      Args.Set_Name (Arg.all, +"mode");
+      Args.Set_Name (Arg.all, To_String_Type ("mode"));
       Args.Set_Description (Arg.all, +"mode");
       Args.Set_Arity (Arg.all, Aclida.CLI.Arity.Exactly (1));
       Root.Add_Option (App, Arg);

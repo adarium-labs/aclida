@@ -54,8 +54,8 @@ package body Aclida_Root_Command_Branch_Tests is
    --  Counters and captured values, library level (access-to-subprogram values).
    Handler_Calls     : Natural := 0;
    Path_App          : Root.Root_Command_Access := null;
-   Context_Path      : String_Type := Empty_String;
-   Command_Path_Text : String_Type := Empty_String;
+   Context_Path      : String_Type := +"";
+   Command_Path_Text : String_Type := +"";
 
    procedure Count_Handler (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
@@ -164,8 +164,8 @@ package body Aclida_Root_Command_Branch_Tests is
       Integ.Use_No_Color;
       Handler_Calls := 0;
       Path_App := null;
-      Context_Path := Empty_String;
-      Command_Path_Text := Empty_String;
+      Context_Path := +"";
+      Command_Path_Text := +"";
    end Set_Up;
 
    overriding
@@ -503,7 +503,7 @@ package body Aclida_Root_Command_Branch_Tests is
       App      : constant Root.Root_Command_Access := New_Plain_App;
       Json     : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"json", Description => +"json output");
       Yaml     : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"yaml", Description => +"yaml output");
+        String_Args.Create_Option (Long_Name => "yaml", Description => "yaml output");
    begin
       Integ.Clear_Env (Env_Name);
       Args.Set_Env_Name (Yaml.all, +Env_Name);

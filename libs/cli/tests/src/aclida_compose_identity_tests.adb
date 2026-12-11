@@ -36,9 +36,9 @@ package body Aclida_Compose_Identity_Tests is
    is ((Kind         => I18n.Message_Contextual,
         Msgid        => +Msgid,
         Msgctxt      => +"annotation",
-        Msgid_Plural => Empty_String,
+        Msgid_Plural => +"",
         N            => 0,
-        Params       => [1 => +P1, 2 => +P2, others => Empty_String],
+        Params       => [1 => +P1, 2 => +P2, others => +""],
         Param_Count  => Count));
 
    --  A plural request with one ordered parameter.
@@ -46,10 +46,10 @@ package body Aclida_Compose_Identity_Tests is
      (Msgid : String; Msgid_Plural : String; N : Natural; P : String) return I18n.Translation_Request
    is ((Kind         => I18n.Message_Plural,
         Msgid        => +Msgid,
-        Msgctxt      => Empty_String,
+        Msgctxt      => +"",
         Msgid_Plural => +Msgid_Plural,
         N            => N,
-        Params       => [1 => +P, others => Empty_String],
+        Params       => [1 => +P, others => +""],
         Param_Count  => 1));
 
    --  Identity callback: returns the msgid against which the family is
@@ -154,9 +154,9 @@ package body Aclida_Compose_Identity_Tests is
         (Kind         => I18n.Message_Contextual,
          Msgid        => From_Wide_Wide_String (Template),
          Msgctxt      => +"annotation",
-         Msgid_Plural => Empty_String,
+         Msgid_Plural => +"",
          N            => 0,
-         Params       => [1 => From_Wide_Wide_String (Param), others => Empty_String],
+         Params       => [1 => From_Wide_Wide_String (Param), others => +""],
          Param_Count  => 1);
    begin
       Assert
@@ -169,7 +169,7 @@ package body Aclida_Compose_Identity_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Opt-in");
       Opt : constant Arg.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"port", Description => +"Port", Default_Hint => "8080");
+        String_Args.Create_Option (Long_Name => "port", Description => "Port", Default_Hint => "8080");
    begin
       Root.Add_Option (App, Opt);
       Root.Set_Translation_Function (App, Raw_Msgid'Access);

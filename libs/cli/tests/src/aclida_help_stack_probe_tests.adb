@@ -59,11 +59,11 @@ package body Aclida_Help_Stack_Probe_Tests is
       Root.Add_Option
         (App,
          Strings.Create_Option
-           (Long_Name => +"host", Short_Name => 'H', Description => +"Host", Category => Connection_Cat'Access));
+           (Long_Name => "host", Short_Name => 'H', Description => "Host", Category => Connection_Cat'Access));
       Root.Add_Option
         (App,
          Strings.Create_Option
-           (Long_Name => +"port", Short_Name => 'p', Description => +"Port", Category => Connection_Cat'Access));
+           (Long_Name => "port", Short_Name => 'p', Description => "Port", Category => Connection_Cat'Access));
       Root.Add_Flag
         (App,
          Args.New_Flag
@@ -92,7 +92,7 @@ package body Aclida_Help_Stack_Probe_Tests is
    function Custom_Options_Renderer
      (Document : Help.Help_Document; Section : Help.Section_Index) return Term.Terminal_Buffer
    is
-      Ignored : String_Type := Empty_String;
+      Ignored : String_Type := +"";
       Desc    : constant Natural := Help.Find_Section (Document, Help.Section_Description);
       Scratch : Term.Terminal_Buffer;
       --  The two Scratch assignments render a section only to exercise nested

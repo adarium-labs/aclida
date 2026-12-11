@@ -125,46 +125,46 @@ package body Aclida_Help_Layout_Tests is
    --  (Category_Access must point at constants).  More than the pre-fix
    --  Max_Groups_Per_Section default (8) to reproduce C12.
    Cat_1             : aliased constant Args.Category_Description :=
-     (Name => +"Category 1:", Description => Empty_String);
+     (Name => +"Category 1:", Description => +"");
    Cat_2             : aliased constant Args.Category_Description :=
-     (Name => +"Category 2:", Description => Empty_String);
+     (Name => +"Category 2:", Description => +"");
    Cat_3             : aliased constant Args.Category_Description :=
-     (Name => +"Category 3:", Description => Empty_String);
+     (Name => +"Category 3:", Description => +"");
    Cat_4             : aliased constant Args.Category_Description :=
-     (Name => +"Category 4:", Description => Empty_String);
+     (Name => +"Category 4:", Description => +"");
    Cat_5             : aliased constant Args.Category_Description :=
-     (Name => +"Category 5:", Description => Empty_String);
+     (Name => +"Category 5:", Description => +"");
    Cat_6             : aliased constant Args.Category_Description :=
-     (Name => +"Category 6:", Description => Empty_String);
+     (Name => +"Category 6:", Description => +"");
    Cat_7             : aliased constant Args.Category_Description :=
-     (Name => +"Category 7:", Description => Empty_String);
+     (Name => +"Category 7:", Description => +"");
    Cat_8             : aliased constant Args.Category_Description :=
-     (Name => +"Category 8:", Description => Empty_String);
+     (Name => +"Category 8:", Description => +"");
    Cat_9             : aliased constant Args.Category_Description :=
-     (Name => +"Category 9:", Description => Empty_String);
+     (Name => +"Category 9:", Description => +"");
    Cat_10            : aliased constant Args.Category_Description :=
-     (Name => +"Category 10:", Description => Empty_String);
+     (Name => +"Category 10:", Description => +"");
    Cat_11            : aliased constant Args.Category_Description :=
-     (Name => +"Category 11:", Description => Empty_String);
+     (Name => +"Category 11:", Description => +"");
    Cat_12            : aliased constant Args.Category_Description :=
-     (Name => +"Category 12:", Description => Empty_String);
+     (Name => +"Category 12:", Description => +"");
    Cat_13            : aliased constant Args.Category_Description :=
-     (Name => +"Category 13:", Description => Empty_String);
+     (Name => +"Category 13:", Description => +"");
    Cat_14            : aliased constant Args.Category_Description :=
-     (Name => +"Category 14:", Description => Empty_String);
+     (Name => +"Category 14:", Description => +"");
    Cat_15            : aliased constant Args.Category_Description :=
-     (Name => +"Category 15:", Description => Empty_String);
+     (Name => +"Category 15:", Description => +"");
    Cat_16            : aliased constant Args.Category_Description :=
-     (Name => +"Category 16:", Description => Empty_String);
+     (Name => +"Category 16:", Description => +"");
    Cat_17            : aliased constant Args.Category_Description :=
-     (Name => +"Category 17:", Description => Empty_String);
+     (Name => +"Category 17:", Description => +"");
    Cat_18            : aliased constant Args.Category_Description :=
-     (Name => +"Category 18:", Description => Empty_String);
+     (Name => +"Category 18:", Description => +"");
    --  Application category whose title is exactly the overflow title (Q13).
    Cat_Other_Options : aliased constant Args.Category_Description :=
-     (Name => +"Other options", Description => Empty_String);
+     (Name => +"Other options", Description => +"");
    --  Application category whose host translation is the overflow title (Q13).
-   Cat_Weird         : aliased constant Args.Category_Description := (Name => +"Weird", Description => Empty_String);
+   Cat_Weird         : aliased constant Args.Category_Description := (Name => +"Weird", Description => +"");
 
    Category_Of : constant array (1 .. 18) of Args.Category_Access :=
      [1  => Cat_1'Access,
@@ -348,7 +348,7 @@ package body Aclida_Help_Layout_Tests is
            (Msgid       => Request.Msgid,
             Msgctxt     => Request.Msgctxt,
             Param_Count => Natural (Request.Param_Count),
-            Param_1     => (if Request.Param_Count >= 1 then Request.Params (1) else Empty_String));
+            Param_1     => (if Request.Param_Count >= 1 then Request.Params (1) else To_String_Type ("")));
       end if;
       if Request.Param_Count >= 1 then
          return +("T(" & Replace_First (Text, "{0}", To_Latin_1 (Request.Params (1))) & ")");
@@ -368,7 +368,7 @@ package body Aclida_Help_Layout_Tests is
 
    --  Parameter of the last recorded "{0} more" request ("" when absent).
    function Spy_Marker_Param return String is
-      Result : String_Type := Empty_String;
+      Result : String_Type := +"";
    begin
       for I in 1 .. Spy_Count loop
          if To_Latin_1 (Spy_Records (I).Msgid) = "{0} more" and then Spy_Records (I).Param_Count = 1 then
@@ -458,14 +458,14 @@ package body Aclida_Help_Layout_Tests is
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Format  : constant Args.Argument_Access :=
-        Strs.Create_Option (Long_Name => +"format", Short_Name => 'f', Description => +"Output format");
+        Strs.Create_Option (Long_Name => "format", Short_Name => 'f', Description => "Output format");
       Allowed : Strs.Value_Vector := Strs.Value_Vectors.Empty_Vector;
    begin
-      Strs.Value_Vectors.Append (Allowed, +"json");
-      Strs.Value_Vectors.Append (Allowed, +"yaml");
-      Strs.Value_Vectors.Append (Allowed, +"text");
-      Strs.Value_Vectors.Append (Allowed, +"markdown");
-      Strs.Value_Vectors.Append (Allowed, +"html");
+      Strs.Value_Vectors.Append (Allowed, "json");
+      Strs.Value_Vectors.Append (Allowed, "yaml");
+      Strs.Value_Vectors.Append (Allowed, "text");
+      Strs.Value_Vectors.Append (Allowed, "markdown");
+      Strs.Value_Vectors.Append (Allowed, "html");
       Strs.Allow_Values (Format, Allowed);
       Root.Add_Option (App, Format);
       Assert_Text
@@ -531,8 +531,8 @@ package body Aclida_Help_Layout_Tests is
       Root.Add_Option
         (App,
          Strs.Create_Option
-           (Long_Name => +"tag", Short_Name => 't', Description => +"Tag", Occurrences => Args.Repeatable));
-      Root.Add_Option (App, Strs.Create_Option (Long_Name => +"output", Short_Name => 'o', Description => +"Output"));
+           (Long_Name => "tag", Short_Name => 't', Description => "Tag", Occurrences => Args.Repeatable));
+      Root.Add_Option (App, Strs.Create_Option (Long_Name => "output", Short_Name => 'o', Description => "Output"));
       Assert_Text
         (Section (Help_Of (App, 80), "Options:"),
          "  -t, --tag <TAG"
@@ -642,9 +642,9 @@ package body Aclida_Help_Layout_Tests is
       --@covers llr_12_help.14
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
-      Single : constant Args.Argument_Access := Strs.Create_Option (Short_Name => 'x', Description => +"Xray");
+      Single : constant Args.Argument_Access := Strs.Create_Option (Short_Name => 'x', Description => "Xray");
       Repeat : constant Args.Argument_Access :=
-        Strs.Create_Option (Short_Name => 'y', Description => +"Yank", Occurrences => Args.Repeatable);
+        Strs.Create_Option (Short_Name => 'y', Description => "Yank", Occurrences => Args.Repeatable);
    begin
       Root.Add_Option (App, Single);
       Root.Add_Option (App, Repeat);
@@ -669,10 +669,10 @@ package body Aclida_Help_Layout_Tests is
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Single : constant Args.Argument_Access :=
-        Strs.Create_Optional_Value_Option (Short_Name => 'x', Implicit_Value => +"auto", Description => +"Xray");
+        Strs.Create_Optional_Value_Option (Short_Name => 'x', Implicit_Value => "auto", Description => "Xray");
       Repeat : constant Args.Argument_Access :=
         Strs.Create_Optional_Value_Option
-          (Short_Name => 'y', Implicit_Value => +"auto", Description => +"Yank", Occurrences => Args.Repeatable);
+          (Short_Name => 'y', Implicit_Value => "auto", Description => "Yank", Occurrences => Args.Repeatable);
    begin
       Root.Add_Option (App, Single);
       Root.Add_Option (App, Repeat);
@@ -696,10 +696,10 @@ package body Aclida_Help_Layout_Tests is
       App   : constant Root.Root_Command_Access := New_App;
       Long  : constant Args.Argument_Access :=
         Strs.Create_Optional_Value_Option
-          (Long_Name => +"opt", Short_Name => 'o', Description => +"Opt", Implicit_Values => Strs.No_Implicit_Values);
+          (Long_Name => "opt", Short_Name => 'o', Description => "Opt", Implicit_Values => Strs.No_Implicit_Values);
       Short : constant Args.Argument_Access :=
         Strs.Create_Optional_Value_Option
-          (Short_Name => 'x', Description => +"Xray", Implicit_Values => Strs.No_Implicit_Values);
+          (Short_Name => 'x', Description => "Xray", Implicit_Values => Strs.No_Implicit_Values);
    begin
       Root.Add_Option (App, Long);
       Root.Add_Option (App, Short);
@@ -723,14 +723,14 @@ package body Aclida_Help_Layout_Tests is
       function Text (Arg : Args.Argument_Access) return String
       is (To_UTF_8 (Args.Get_Allowed_Values_Description (Arg.all)));
 
-      Values : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"speed");
-      Both   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"user");
-      Min    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"name");
+      Values : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "speed");
+      Both   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "user");
+      Min    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "name");
       List   : Strs.Value_Vector := Strs.Value_Vectors.Empty_Vector;
    begin
-      Strs.Value_Vectors.Append (List, +"quick");
-      Strs.Value_Vectors.Append (List, +"slow");
-      Strs.Value_Vectors.Append (List, +"debug");
+      Strs.Value_Vectors.Append (List, "quick");
+      Strs.Value_Vectors.Append (List, "slow");
+      Strs.Value_Vectors.Append (List, "debug");
       Strs.Allow_Values (Values, List);
       Assert_Text (Text (Values), "['quick', 'slow', 'debug']", "value list");
 
@@ -894,7 +894,7 @@ package body Aclida_Help_Layout_Tests is
       Assert
         (Aclida.CLI.Types.Validation_Results.Is_Ok (Root.Set_Options_Format_Config (App, Config)),
          "Set_Options_Format_Config must store a valid configuration");
-      Root.Add_Option (App, Strs.Create_Option (Long_Name => +"alpha", Description => +"Alpha option"));
+      Root.Add_Option (App, Strs.Create_Option (Long_Name => "alpha", Description => "Alpha option"));
 
       declare
          Output : constant String := Help_Of (App, Positive'Last);
@@ -927,7 +927,7 @@ package body Aclida_Help_Layout_Tests is
                then Category_Of (1)
                else Category_Of (1 + (I - (Root.MAX_DECLARATIONS - 8))));
             Option   : constant Args.Argument_Access :=
-              Strs.Create_Option (Long_Name => +("opt" & Image_Of (I)), Description => +"An option");
+              Strs.Create_Option (Long_Name => ("opt" & Image_Of (I)), Description => "An option");
          begin
             Args.Set_Category (Option.all, Category);
             Root.Add_Option (App, Option);
@@ -963,7 +963,7 @@ package body Aclida_Help_Layout_Tests is
       for I in 1 .. 18 loop
          declare
             Option : constant Args.Argument_Access :=
-              Strs.Create_Option (Long_Name => +("cat" & Image_Of (I)), Description => +"An option");
+              Strs.Create_Option (Long_Name => ("cat" & Image_Of (I)), Description => "An option");
          begin
             Args.Set_Category (Option.all, Category_Of (I));
             Root.Add_Option (App, Option);
@@ -1009,13 +1009,13 @@ package body Aclida_Help_Layout_Tests is
       for I in 1 .. 18 loop
          declare
             Option : constant Args.Argument_Access :=
-              Strs.Create_Option (Long_Name => +("cat" & Image_Of (I)), Description => +"An option");
+              Strs.Create_Option (Long_Name => ("cat" & Image_Of (I)), Description => "An option");
          begin
             Args.Set_Category (Option.all, Category_Of (I));
             Root.Add_Option (App, Option);
          end;
       end loop;
-      I18n.Activate (Marker_Spy'Access, Empty_String);
+      I18n.Activate (Marker_Spy'Access, +"");
       Build_Doc (App, Doc);
       I18n.Deactivate;
 
@@ -1044,9 +1044,9 @@ package body Aclida_Help_Layout_Tests is
       Root.Set_Env_Section_In_Help (App, True);
       Root.Set_Show_Option_Env_In_Env_Section (App, False);
       for I in 1 .. Entities loop
-         Root.Add_Environment_Variable (App, Strs.Create_Environment_Variable (Name => +("APP_VAR_" & Image_Of (I))));
+         Root.Add_Environment_Variable (App, Strs.Create_Environment_Variable (Name => ("APP_VAR_" & Image_Of (I))));
       end loop;
-      I18n.Activate (Marker_Spy'Access, Empty_String);
+      I18n.Activate (Marker_Spy'Access, +"");
       Build_Doc (App, Doc);
       I18n.Deactivate;
 
@@ -1083,7 +1083,7 @@ package body Aclida_Help_Layout_Tests is
             Category : constant Args.Category_Access :=
               (if I = 1 then Cat_Other_Options'Access else Category_Of (I - 1));
             Option   : constant Args.Argument_Access :=
-              Strs.Create_Option (Long_Name => +("cat" & Image_Of (I)), Description => +"An option");
+              Strs.Create_Option (Long_Name => ("cat" & Image_Of (I)), Description => "An option");
          begin
             Args.Set_Category (Option.all, Category);
             Root.Add_Option (App, Option);
@@ -1138,13 +1138,13 @@ package body Aclida_Help_Layout_Tests is
          declare
             Category : constant Args.Category_Access := (if I = 1 then Cat_Weird'Access else Category_Of (I - 1));
             Option   : constant Args.Argument_Access :=
-              Strs.Create_Option (Long_Name => +("cat" & Image_Of (I)), Description => +"An option");
+              Strs.Create_Option (Long_Name => ("cat" & Image_Of (I)), Description => "An option");
          begin
             Args.Set_Category (Option.all, Category);
             Root.Add_Option (App, Option);
          end;
       end loop;
-      I18n.Activate (Collision_Spy'Access, Empty_String);
+      I18n.Activate (Collision_Spy'Access, +"");
       Build_Doc (App, Doc);
       I18n.Deactivate;
 
@@ -1205,7 +1205,7 @@ package body Aclida_Help_Layout_Tests is
       for I in 1 .. Count loop
          declare
             Option : constant Args.Argument_Access :=
-              Strs.Create_Option (Long_Name => +("cat" & Image_Of (I)), Description => +"An option");
+              Strs.Create_Option (Long_Name => ("cat" & Image_Of (I)), Description => "An option");
          begin
             Args.Set_Category (Option.all, Category_Of (I));
             Root.Add_Option (App, Option);
@@ -1213,7 +1213,7 @@ package body Aclida_Help_Layout_Tests is
       end loop;
       declare
          Late_Option : constant Args.Argument_Access :=
-           Strs.Create_Option (Long_Name => +"late", Description => +"Late option");
+           Strs.Create_Option (Long_Name => "late", Description => "Late option");
       begin
          Args.Set_Category (Late_Option.all, Collision_Of);
          Root.Add_Option (App, Late_Option);
@@ -1252,7 +1252,7 @@ package body Aclida_Help_Layout_Tests is
    begin
       I18n.Deactivate;
       Add_Categories_Then_Collision (App, Real_Group_Slots + 1, Cat_Weird'Access);
-      I18n.Activate (Collision_Spy'Access, Empty_String);
+      I18n.Activate (Collision_Spy'Access, +"");
       Build_Doc (App, Doc);
       I18n.Deactivate;
       Late_Grp := Group_Containing (Doc, "--late ");
@@ -1281,10 +1281,10 @@ package body Aclida_Help_Layout_Tests is
       E : Help.Definition_Entry;
    begin
       E.Left_Column := Token;
-      E.Right_Column := Empty_String;
+      E.Right_Column := +"";
       E.Is_Deprecated := False;
       E.Is_Hidden := False;
-      Seam.Route_Entry (Title, Empty_String, 0, E, Limit);
+      Seam.Route_Entry (Title, +"", 0, E, Limit);
    end Seam_Append;
 
    --  True when the routed group at Group has an entry whose left column
@@ -1314,7 +1314,7 @@ package body Aclida_Help_Layout_Tests is
       --  A late category whose resolved title (literal or translated) equals
       --  the overflow title; routing keys on Is_Overflow, not the title.
       Seam_Append (+"Other options", +"--late1 ", 2);
-      I18n.Activate (Collision_Spy'Access, Empty_String);
+      I18n.Activate (Collision_Spy'Access, +"");
       declare
          Translated : constant String_Type :=
            I18n.Translate ((Msgid => +"Weird", Msgctxt => +"app-text", others => <>));
@@ -1408,7 +1408,7 @@ package body Aclida_Help_Layout_Tests is
       Overflow : Seam.Routed_Group;
    begin
       Seam.Reset_Routing_Fixture;
-      I18n.Activate (Collision_Spy'Access, Empty_String);
+      I18n.Activate (Collision_Spy'Access, +"");
       declare
          Translated : constant String_Type :=
            I18n.Translate ((Msgid => +"Weird", Msgctxt => +"app-text", others => <>));

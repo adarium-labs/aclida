@@ -66,7 +66,7 @@ package body Aclida_Suggestion_Policy_Tests is
       App : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Suggestion policy");
       Opt : constant Arg.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"verbose", Description => +"Verbose");
+        String_Args.Create_Option (Long_Name => "verbose", Description => "Verbose");
    begin
       Root.Add_Option (App, Opt);
       return App;

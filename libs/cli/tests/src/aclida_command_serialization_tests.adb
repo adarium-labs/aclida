@@ -14,6 +14,7 @@
 --    hidden flag default, root-only environments, command category).
 --  See package spec for the coverage map.
 
+with Aclida.UTF_8;
 with Aclida.CLI.Native_Vectors;
 with Aclida_Registry_Test_Support;
 with Ada.Assertions;
@@ -278,7 +279,7 @@ package body Aclida_Command_Serialization_Tests is
    --  The bare-bones dump: root "min" with an EMPTY description, so every
    --  optional facet is unset (minimal-dump test).
    procedure Fill_Bare_Reg (Reg : out Cmd.Command_Registry) is
-      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"min", Empty_String);
+      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"min", +"");
       Root_Id : Cmd.Command_Id;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -837,7 +838,7 @@ package body Aclida_Command_Serialization_Tests is
       Root_Id    : Cmd.Command_Id;
       Net_Id     : Cmd.Command_Id;
       Opt        : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"host", Description => +"Remote host", Category => Network_Cat'Access);
+        String_Args.Create_Option (Long_Name => "host", Description => "Remote host", Category => Network_Cat'Access);
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
    begin
@@ -907,13 +908,13 @@ package body Aclida_Command_Serialization_Tests is
       Config_Id  : Cmd.Command_Id;
       Port_Opt   : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name       => +"port",
-           Description     => +"Port to listen on",
-           Env_Name        => +"SVC_PORT",
+          (Long_Name       => "port",
+           Description     => "Port to listen on",
+           Env_Name        => "SVC_PORT",
            Env_Is_Explicit => True,
            Allow_Empty_Env => True);
       Db_Opt     : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"database-url", Description => +"Database URL");
+        String_Args.Create_Option (Long_Name => "database-url", Description => "Database URL");
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
    begin
@@ -957,7 +958,7 @@ package body Aclida_Command_Serialization_Tests is
       Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"quiet", +"No env bindings");
       Root_Id    : Cmd.Command_Id;
       Plain_Opt  : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"plain-option", Description => +"No env binding here");
+        String_Args.Create_Option (Long_Name => "plain-option", Description => "No env binding here");
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
    begin
@@ -1136,9 +1137,9 @@ package body Aclida_Command_Serialization_Tests is
    --  A custom instance validator: the API exposes no identity for it, so the
    --  coverage audit can only document/count it (llr_21_command_ir_json_dump.10
    --  / .22).
-   function Sample_Validator (Value : String_Type) return Aclida.CLI.Types.Validation_Result;
+   function Sample_Validator (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result;
 
-   function Sample_Validator (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   function Sample_Validator (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
       pragma Unreferenced (Value);
    begin
       return Aclida.CLI.Types.Validation_Success;
@@ -1154,7 +1155,7 @@ package body Aclida_Command_Serialization_Tests is
       Root_Id    : Cmd.Command_Id;
       Sub_Id     : Cmd.Command_Id;
       Opt        : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"sample", Description => +"Plain translatable text");
+        String_Args.Create_Option (Long_Name => "sample", Description => "Plain translatable text");
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
    begin
@@ -1374,7 +1375,7 @@ package body Aclida_Command_Serialization_Tests is
       Sibling_Id : Cmd.Command_Id;
       Leaf_Id    : Cmd.Command_Id;
       Sample_Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"sample", Description => +"Sample feed entry");
+        String_Args.Create_Option (Long_Name => "sample", Description => "Sample feed entry");
       Input      : Ser.Dump_Input;
       Status     : Ser.Feed_Result;
 
@@ -1509,7 +1510,7 @@ package body Aclida_Command_Serialization_Tests is
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Root_Id    : constant Cmd.Command_Id := Cmd.Command_Id (1);
       Sample_Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"sample", Description => +"Sample feed entry");
+        String_Args.Create_Option (Long_Name => "sample", Description => "Sample feed entry");
       Options    : Ser.Dump_Options;
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
@@ -1540,7 +1541,7 @@ package body Aclida_Command_Serialization_Tests is
       Inner_Id   : Cmd.Command_Id;
       Sibling_Id : Cmd.Command_Id;
       Sample_Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"sample", Description => +"Sample feed entry");
+        String_Args.Create_Option (Long_Name => "sample", Description => "Sample feed entry");
       Options    : Ser.Dump_Options;
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
@@ -1607,7 +1608,7 @@ package body Aclida_Command_Serialization_Tests is
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Root_Id    : constant Cmd.Command_Id := Cmd.Command_Id (1);
       Sample_Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"sample", Description => +"Sample feed entry");
+        String_Args.Create_Option (Long_Name => "sample", Description => "Sample feed entry");
       Input      : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Root_Id);
    begin
       Assert (Ser.Arg_Count (Input) = 0, "A fresh feed has no argument entries");
@@ -2288,18 +2289,18 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Implicits : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
    begin
-      String_Args.Value_Vectors.Append (Implicits, +"a");
-      String_Args.Value_Vectors.Append (Implicits, +"b");
+      String_Args.Value_Vectors.Append (Implicits, "a");
+      String_Args.Value_Vectors.Append (Implicits, "b");
       declare
          Color : constant Args.Argument_Access :=
            String_Args.Create_Optional_Value_Option
-             (Long_Name => +"color", Description => +"Colorize", Implicit_Value => +"always");
+             (Long_Name => "color", Description => "Colorize", Implicit_Value => "always");
          Name  : constant Args.Argument_Access :=
-           String_Args.Create_Option (Long_Name => +"name", Description => +"A name");
+           String_Args.Create_Option (Long_Name => "name", Description => "A name");
          Tags  : constant Args.Argument_Access :=
            String_Args.Create_Optional_Value_Option
-             (Long_Name       => +"tags",
-              Description     => +"Tags",
+             (Long_Name       => "tags",
+              Description     => "Tags",
               Arity_In        => Aclida.CLI.Arity.One_Plus,
               Delimiters      => ",",
               Implicit_Values => Implicits);
@@ -2332,14 +2333,14 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Empties : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
    begin
-      String_Args.Value_Vectors.Append (Empties, +"");
+      String_Args.Value_Vectors.Append (Empties, "");
       declare
          Bare_Opt  : constant Args.Argument_Access :=
            String_Args.Create_Optional_Value_Option
-             (Long_Name => +"bare", Description => +"Bare", Implicit_Values => String_Args.No_Implicit_Values);
+             (Long_Name => "bare", Description => "Bare", Implicit_Values => String_Args.No_Implicit_Values);
          Empty_Opt : constant Args.Argument_Access :=
            String_Args.Create_Optional_Value_Option
-             (Long_Name => +"empty", Description => +"Empty", Implicit_Values => Empties);
+             (Long_Name => "empty", Description => "Empty", Implicit_Values => Empties);
          Text      : constant String := Dump_Of (Bare_Opt, Empty_Opt);
          Bare_O    : constant String := Option_Object (Text, "--bare");
          Empty_O   : constant String := Option_Object (Text, "--empty");
@@ -2362,17 +2363,17 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Tag    : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name    => +"tag",
-           Description  => +"Tags",
+          (Long_Name    => "tag",
+           Description  => "Tags",
            Arity_In     => Aclida.CLI.Arity.One_Plus,
            Delimiters   => ",;:",
            Word_Capture => Args.Variadic);
       Single : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"single", Description => +"Single", Arity_In => Aclida.CLI.Arity.One_Plus, Delimiters => ",");
+          (Long_Name => "single", Description => "Single", Arity_In => Aclida.CLI.Arity.One_Plus, Delimiters => ",");
       Plain  : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"plain", Description => +"Plain", Arity_In => Aclida.CLI.Arity.One_Plus);
+          (Long_Name => "plain", Description => "Plain", Arity_In => Aclida.CLI.Arity.One_Plus);
       Text   : constant String := Dump_Of (Tag, Single, Plain);
       Tag_O  : constant String := Option_Object (Text, "--tag");
       Sgl_O  : constant String := Option_Object (Text, "--single");
@@ -2409,18 +2410,18 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Vtag  : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name    => +"vtag",
-           Description  => +"Tags",
+          (Long_Name    => "vtag",
+           Description  => "Tags",
            Arity_In     => Aclida.CLI.Arity.One_Plus,
            Delimiters   => ",;",
            Word_Capture => Args.Variadic);
       Opt   : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name      => +"otag",
-           Description    => +"Optional tags",
+          (Long_Name      => "otag",
+           Description    => "Optional tags",
            Arity_In       => Aclida.CLI.Arity.One_Plus,
            Delimiters     => ",;",
-           Implicit_Value => +"all");
+           Implicit_Value => "all");
       Text  : constant String := Dump_Of (Vtag, Opt);
       Vtg_O : constant String := Option_Object (Text, "--vtag");
       Otg_O : constant String := Option_Object (Text, "--otag");
@@ -2449,15 +2450,15 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Source : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name       => +"source",
-           Description     => +"Source field",
-           Env_Name        => +"VS_SOURCE",
+          (Long_Name       => "source",
+           Description     => "Source field",
+           Env_Name        => "VS_SOURCE",
            Env_Is_Explicit => True,
            Default_Hint    => "<title> <version>");
       Manual : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"manual", Description => +"Manual field", Default_Hint => "<title>");
+        String_Args.Create_Option (Long_Name => "manual", Description => "Manual field", Default_Hint => "<title>");
       Plain  : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"plain", Description => +"Plain field", Default_Hint => "");
+        String_Args.Create_Option (Long_Name => "plain", Description => "Plain field", Default_Hint => "");
       Text   : constant String := Dump_Of (Source, Manual, Plain);
       Src_O  : constant String := Option_Object (Text, "--source");
       Man_O  : constant String := Option_Object (Text, "--manual");
@@ -2495,16 +2496,16 @@ package body Aclida_Command_Serialization_Tests is
         [1 =>
            (Name         => +"VS_HOME",
             Description  => +"Home directory",
-            Default      => Empty_String,
-            Allowed      => Empty_String,
+            Default      => +"",
+            Allowed      => +"",
             Default_Hint => +"the user home",
             others       => <>),
          2 =>
            (Name         => +"VS_MODE",
             Description  => +"Mode",
             Default      => +"fast",
-            Allowed      => Empty_String,
-            Default_Hint => Empty_String,
+            Allowed      => +"",
+            Default_Hint => +"",
             others       => <>)];
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -2538,7 +2539,7 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Input_Pos : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name => +"input", Description => +"Input file", Arity_In => Aclida.CLI.Arity.Optional);
+          (Name => "input", Description => "Input file", Arity_In => Aclida.CLI.Arity.Optional);
    begin
       Args.Set_Default_Hint (Input_Pos.all, +"stdin");
       declare
@@ -2564,10 +2565,10 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Pair      : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"pair", Description => +"A pair", Arity_In => Aclida.CLI.Arity.Exactly (2));
+          (Long_Name => "pair", Description => "A pair", Arity_In => Aclida.CLI.Arity.Exactly (2));
       Range_Opt : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"span", Description => +"A span", Arity_In => Aclida.CLI.Arity.In_Range (2, 4));
+          (Long_Name => "span", Description => "A span", Arity_In => Aclida.CLI.Arity.In_Range (2, 4));
       Text      : constant String := Dump_Of (Pair, Range_Opt);
       Par_O     : constant String := Option_Object (Text, "--pair");
       Spn_O     : constant String := Option_Object (Text, "--span");
@@ -2691,10 +2692,10 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Few  : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name => +"few", Description => +"Up to three", Arity_In => Aclida.CLI.Arity.In_Range (1, 3));
+          (Name => "few", Description => "Up to three", Arity_In => Aclida.CLI.Arity.In_Range (1, 3));
       Many : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name => +"many", Description => +"Any number", Arity_In => Aclida.CLI.Arity.One_Plus);
+          (Name => "many", Description => "Any number", Arity_In => Aclida.CLI.Arity.One_Plus);
       Text : constant String := Dump_Of (Few, Many);
    begin
       Assert
@@ -2723,9 +2724,9 @@ package body Aclida_Command_Serialization_Tests is
       Conv     : Cmd.Command := Cmd.Make_Command (+"conv", +"Convert");
       Conv_Id  : Cmd.Command_Id;
       Input_Pt : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => +"input", Description => +"Input file");
+        String_Args.Create_Argument (Name => "input", Description => "Input file");
       Output_O : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"level", Description => +"A real option");
+        String_Args.Create_Option (Long_Name => "level", Description => "A real option");
    begin
       Root.Add_Subcommand (App, Conv, Conv_Id);
       Root.Add_Option (App, Conv_Id, Input_Pt);
@@ -2808,7 +2809,7 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Target : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name => +"target", Description => +"Target", Env_Name => +"FID_TARGET", Env_Is_Explicit => True);
+          (Name => "target", Description => "Target", Env_Name => "FID_TARGET", Env_Is_Explicit => True);
       Text   : constant String := Dump_Of (Target);
    begin
       Assert (Has (Text, """x-aclida-env"": ""FID_TARGET"""), "the positional carries its env binding: " & Text);
@@ -2866,9 +2867,9 @@ package body Aclida_Command_Serialization_Tests is
         [1 =>
            (Name         => +"FID_HOME",
             Description  => +"Home",
-            Default      => Empty_String,
-            Allowed      => Empty_String,
-            Default_Hint => Empty_String,
+            Default      => +"",
+            Allowed      => +"",
+            Default_Hint => +"",
             others       => <>)];
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);

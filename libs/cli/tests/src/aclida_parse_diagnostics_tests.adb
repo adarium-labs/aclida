@@ -54,10 +54,10 @@ package body Aclida_Parse_Diagnostics_Tests is
    end New_Plain_App;
 
    function Value_Option (Long : String) return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +Long, Description => +"option"));
+   is (String_Args.Create_Option (Long_Name => Long, Description => "option"));
 
    function Repeatable_Option (Long : String) return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +Long, Description => +"option", Occurrences => Args.Repeatable));
+   is (String_Args.Create_Option (Long_Name => Long, Description => "option", Occurrences => Args.Repeatable));
 
    type Workers is range 1 .. 16;
 
@@ -206,8 +206,8 @@ package body Aclida_Parse_Diagnostics_Tests is
       App        : constant Root.Root_Command_Access := New_Plain_App;
       No_Section : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name   => +"no-section",
-           Description => +"option",
+          (Long_Name   => "no-section",
+           Description => "option",
            Arity_In    => Aclida.CLI.Arity.One_Plus,
            Delimiters  => ",",
            Occurrences => Args.Repeatable);
@@ -267,8 +267,8 @@ package body Aclida_Parse_Diagnostics_Tests is
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name   => +"x",
-            Description => +"option",
+           (Long_Name   => "x",
+            Description => "option",
             Arity_In    => Aclida.CLI.Arity.One_Plus,
             Delimiters  => ";,",
             Occurrences => Args.Repeatable));
@@ -299,8 +299,8 @@ package body Aclida_Parse_Diagnostics_Tests is
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name   => +"pair",
-            Description => +"option",
+           (Long_Name   => "pair",
+            Description => "option",
             Arity_In    => Aclida.CLI.Arity.Exactly (2),
             Occurrences => Args.Repeatable));
       declare
@@ -330,8 +330,8 @@ package body Aclida_Parse_Diagnostics_Tests is
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name    => +"tag",
-            Description  => +"option",
+           (Long_Name    => "tag",
+            Description  => "option",
             Arity_In     => Aclida.CLI.Arity.In_Range (1, 3),
             Delimiters   => ",",
             Word_Capture => Args.Variadic,
@@ -371,8 +371,8 @@ package body Aclida_Parse_Diagnostics_Tests is
          Root.Add_Option
            (App,
             String_Args.Create_Option
-              (Long_Name   => +"files",
-               Description => +"option",
+              (Long_Name   => "files",
+               Description => "option",
                Arity_In    => Aclida.CLI.Arity.One_Plus,
                Occurrences => Args.Repeatable));
          declare
@@ -393,8 +393,8 @@ package body Aclida_Parse_Diagnostics_Tests is
          Root.Add_Option
            (App,
             String_Args.Create_Option
-              (Long_Name   => +"tag",
-               Description => +"option",
+              (Long_Name   => "tag",
+               Description => "option",
                Arity_In    => Aclida.CLI.Arity.One_Plus,
                Delimiters  => ",",
                Occurrences => Args.Repeatable));
@@ -643,7 +643,7 @@ package body Aclida_Parse_Diagnostics_Tests is
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name => +"number", Short_Name => Character_Type'Val (Character'Pos ('n')), Description => +"option"));
+           (Long_Name => "number", Short_Name => Character_Type'Val (Character'Pos ('n')), Description => "option"));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "-n 1 -n 2"),
          "error: option '-n' ('--number') cannot be used more than once"

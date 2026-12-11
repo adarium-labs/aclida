@@ -121,36 +121,36 @@ package body Aclida_Help_Configuration_Tests is
         Root.New_Root_Command (Name => +"probe", Description => +"Probe application");
       File    : constant Arg.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"file", Short_Name => 'f', Description => +"Input FILE to read", Default_Hint => "stdin");
+          (Long_Name => "file", Short_Name => 'f', Description => "Input FILE to read", Default_Hint => "stdin");
       Colour  : constant Arg.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"colour", Description => +"Colour mode", Default_Hint => "auto");
+        String_Args.Create_Option (Long_Name => "colour", Description => "Colour mode", Default_Hint => "auto");
       Secret  : constant Arg.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name       => +"secret",
-           Description     => +"Secret token",
-           Env_Name        => +"APP_SECRET",
+          (Long_Name       => "secret",
+           Description     => "Secret token",
+           Env_Name        => "APP_SECRET",
            Env_Is_Explicit => True,
            Sensitive       => True,
            Allow_Empty_Env => True);
       Legacy  : constant Arg.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"legacy", Description => +"Legacy flag", Is_Deprecated => True);
+        String_Args.Create_Option (Long_Name => "legacy", Description => "Legacy flag", Is_Deprecated => True);
       --  A 30-column flag (no value placeholder): --the-thirty-column-option-name
       --  is 31 columns with the -- prefix, so a 60 % cap keeps it on one line.
       Longopt : constant Arg.Flag_Access :=
         Arg.New_Flag
           (Long_Name => +"the-thirty-column-option-name", Description => +"ZDESCRIPTION", No_Negation => True);
       Input   : constant Arg.Argument_Access :=
-        String_Args.Create_Argument (Name => +"input", Description => +"Input file", Arity_In => Ari.Exactly (1));
+        String_Args.Create_Argument (Name => "input", Description => "Input file", Arity_In => Ari.Exactly (1));
       Cat     : constant Arg.Category_Access :=
-        new Arg.Category_Description'(Name => +"Group:", Description => Empty_String);
+        new Arg.Category_Description'(Name => +"Group:", Description => +"");
       Sub     : Cmd.Command := Cmd.Make_Command (+"run", +"Run it");
       Sub_Id  : Cmd.Command_Id;
       Values  : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
    begin
       Root.Set_Version (R, +"1.0.0");
       Root.Set_Long_Description (R, "Probe application with a long description");
-      String_Args.Value_Vectors.Append (Values, +"always");
-      String_Args.Value_Vectors.Append (Values, +"never");
+      String_Args.Value_Vectors.Append (Values, "always");
+      String_Args.Value_Vectors.Append (Values, "never");
       String_Args.Allow_Values (Colour, Values);
       Arg.Set_Category (Colour.all, Cat);
       Root.Add_Option (R, File);
@@ -602,7 +602,7 @@ package body Aclida_Help_Configuration_Tests is
       Root.Add_Environment_Variable
         (R,
          String_Args.Create_Environment_Variable
-           (Name => +"APP_TOKEN", Description => +"Token", Arity_In => Ari.Exactly (1)));
+           (Name => "APP_TOKEN", Description => "Token", Arity_In => Ari.Exactly (1)));
       S.Command_Name := Name_Marker;
       S.Placeholder_Delimiter := Br_Marker;
       S.Placeholder := Type_Marker;

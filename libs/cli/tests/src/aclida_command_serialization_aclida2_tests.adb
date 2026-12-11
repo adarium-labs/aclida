@@ -10,10 +10,10 @@
 --    @relation(REQ-IRJSON-020) @relation(REQ-IRJSON-021)
 --  See the package spec for the coverage map.
 
+with Aclida.UTF_8;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-with Aclida_UTF8_Test_Text;
 with String_Types;     use String_Types;
 
 with Aclida.CLI.Arguments;
@@ -73,7 +73,6 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    use type Root.Exit_Code;
 
    function "+" (S : String) return String_Type renames To_String_Type;
-   function "+" (S : String) return String renames Aclida_UTF8_Test_Text.To_String_Type;
 
    type Name_List is array (Positive range <>) of String_Type;
 
@@ -176,8 +175,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    function Two_Values return Strs.Value_Vector is
       V : Strs.Value_Vector;
    begin
-      Strs.Value_Vectors.Append (V, +"a");
-      Strs.Value_Vectors.Append (V, +"b");
+      Strs.Value_Vectors.Append (V, "a");
+      Strs.Value_Vectors.Append (V, "b");
       return V;
    end Two_Values;
 
@@ -290,7 +289,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"alignapp", +"Alignment fixture");
       Net    : Cmd.Command := Cmd.Make_Command (+"net", +"Network");
       Net_Id : Cmd.Command_Id;
-      Host   : constant Args.Argument_Access := Strs.Create_Argument (Name => +"host", Description => +"Host");
+      Host   : constant Args.Argument_Access := Strs.Create_Argument (Name => "host", Description => "Host");
    begin
       Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Predicates.Require_Predicate (Always_Ready'Access));
       Root.Add_Subcommand (App, Net, Net_Id);
@@ -428,10 +427,10 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Empty : constant Args.Argument_Access := new Empty_Enum_Option;
       Blank : constant Args.Argument_Access := new Image_Less_Enum_Option;
    begin
-      Args.Set_Name (Empty.all, +"empty");
+      Args.Set_Name (Empty.all, To_String_Type ("empty"));
       Args.Set_Description (Empty.all, +"Empty");
       Args.Set_Arity (Empty.all, Aclida.CLI.Arity.Exactly (1));
-      Args.Set_Name (Blank.all, +"blank");
+      Args.Set_Name (Blank.all, To_String_Type ("blank"));
       Args.Set_Description (Blank.all, +"Blank");
       Args.Set_Arity (Blank.all, Aclida.CLI.Arity.Exactly (1));
       Root.Add_Option (App, Empty);
@@ -465,7 +464,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    function Get_Default_Value_As_String (Flag_Instance : access Silent_Flag) return String_Type is
       pragma Unreferenced (Flag_Instance);
    begin
-      return Empty_String;
+      return +"";
    end Get_Default_Value_As_String;
 
    --  A flag whose default text is empty still carries its boolean default.
@@ -475,7 +474,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       App : constant Root.Root_Command_Access := Root.New_Root_Command (+"silentapp", +"Silent flag fixture");
       Sil : constant Silent_Flag_Access := new Silent_Flag;
    begin
-      Args.Set_Name (Sil.all, +"silent");
+      Args.Set_Name (Sil.all, To_String_Type ("silent"));
       Args.Set_Description (Sil.all, +"Silent");
       Root.Add_Flag (App, Args.Flag_Access (Sil));
       Root.Add_Flag (App, Args.New_Flag (Long_Name => +"loud", Description => +"Loud", Default_Value => True));
@@ -519,11 +518,11 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"typeapp", +"Type fixture");
       Port   : constant Args.Argument_Access := Ports.Create_Option (Long_Name => "port", Description => "Port");
       Byte   : constant Args.Argument_Access := Bytes.Create_Option (Long_Name => "byte", Description => "Byte");
-      Ratio  : constant Args.Argument_Access := Ratios.Create_Option (Long_Name => +"ratio", Description => +"Ratio");
-      Step   : constant Args.Argument_Access := Steps.Create_Option (Long_Name => +"step", Description => +"Step");
+      Ratio  : constant Args.Argument_Access := Ratios.Create_Option (Long_Name => "ratio", Description => "Ratio");
+      Step   : constant Args.Argument_Access := Steps.Create_Option (Long_Name => "step", Description => "Step");
       Color  : constant Args.Argument_Access := Shades.Create_Option (Long_Name => +"color", Description => +"Color");
-      Word   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"word", Description => +"Word");
-      Mode   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"mode", Description => +"Mode");
+      Word   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "word", Description => "Word");
+      Mode   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "mode", Description => "Mode");
       Quiet  : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"quiet", Description => +"Quiet");
       Allow  : Strs.Value_Vector;
       Banned : Strs.Value_Vector;
@@ -532,12 +531,12 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Shades.Add_Alias_For (Color, Blue, +"azure");
       Strs.Length_In_Range (Word, 2, 8);
       Strs.Require_Non_Empty (Word);
-      Strs.Require_Prefix (Word, +"w-");
-      Strs.Allow_Only_Characters (Word, +"abcw-");
-      Strs.Value_Vectors.Append (Banned, +"w-bad");
+      Strs.Require_Prefix (Word, "w-");
+      Strs.Allow_Only_Characters (Word, "abcw-");
+      Strs.Value_Vectors.Append (Banned, "w-bad");
       Strs.Forbid_Values (Word, Banned);
-      Strs.Value_Vectors.Append (Allow, +"fast");
-      Strs.Value_Vectors.Append (Allow, +"slow");
+      Strs.Value_Vectors.Append (Allow, "fast");
+      Strs.Value_Vectors.Append (Allow, "slow");
       Strs.Allow_Values (Mode, Allow);
       Root.Add_Option (App, Port);
       Root.Add_Option (App, Byte);
@@ -631,28 +630,28 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"defapp", +"Default fixture");
       Tags   : constant Args.Argument_Access :=
         Strs.Create_Option
-          (Long_Name   => +"tag",
-           Description => +"Tags",
+          (Long_Name   => "tag",
+           Description => "Tags",
            Arity_In    => Args.One_Plus,
            Delimiters  => Args.To_Delimiter_Set (","),
            Defaults    => Two_Values);
       Empty  : constant Args.Argument_Access :=
-        Strs.Create_Option (Long_Name => +"suffix", Description => +"Suffix", Default => Empty_String);
+        Strs.Create_Option (Long_Name => "suffix", Description => "Suffix", Default => "");
       Many   : constant Args.Argument_Access :=
-        Strs.Create_Option (Long_Name => +"item", Description => +"Items", Arity_In => Args.One_Plus);
+        Strs.Create_Option (Long_Name => "item", Description => "Items", Arity_In => Args.One_Plus);
       Target : constant Args.Argument_Access :=
         Strs.Create_Argument
-          (Name                => +"target",
-           Description         => +"Target host",
+          (Name                => "target",
+           Description         => "Target host",
            Arity_In            => Aclida.CLI.Arity.Optional,
            Is_Deprecated       => True,
-           Deprecation_Message => +"use --host",
+           Deprecation_Message => "use --host",
            Category            => Network_Cat'Access,
            Value_Hint          => Aclida.CLI.Completion.Hostname,
            Sensitive           => True,
-           Default             => +"localhost");
+           Default             => "localhost");
       Files  : constant Args.Argument_Access :=
-        Strs.Create_Argument (Name => +"files", Description => +"Files", Arity_In => Aclida.CLI.Arity.One_Plus);
+        Strs.Create_Argument (Name => "files", Description => "Files", Arity_In => Aclida.CLI.Arity.One_Plus);
    begin
       Root.Add_Option (App, Tags);
       Root.Add_Option (App, Empty);
@@ -704,13 +703,13 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Two    : Strs.Value_Vector;
    begin
       Root.Add_Subcommand (App, Net, Net_Id);
-      Strs.Value_Vectors.Append (Two, +"x");
-      Strs.Value_Vectors.Append (Two, +"y");
+      Strs.Value_Vectors.Append (Two, "x");
+      Strs.Value_Vectors.Append (Two, "y");
       Root.Add_Environment_Variable
         (App,
          Strs.Create_Environment_Variable
-           (Name            => +"E_FULL",
-            Description     => +"Full entry",
+           (Name            => "E_FULL",
+            Description     => "Full entry",
             Category        => Network_Cat'Access,
             Sensitive       => True,
             Allow_Empty_Env => True,
@@ -719,7 +718,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
         (App,
          Net_Id,
          Strs.Create_Environment_Variable
-           (Name => +"E_KEY", Description => +"Key", Arity_In => Args.Required_Single_Arity, Hidden => True),
+           (Name => "E_KEY", Description => "Key", Arity_In => Args.Required_Single_Arity, Hidden => True),
          Inheritable => False);
       declare
          Text   : constant String := Dump (App);
@@ -764,9 +763,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Verbose : constant Args.Argument_Access := Args.Argument_Access (Args.New_Flag (Long_Name => +"verbose"));
       Quiet   : constant Args.Argument_Access := Args.Argument_Access (Args.New_Flag (Long_Name => +"quiet"));
       Port    : constant Args.Argument_Access := Ports.Create_Option (Long_Name => "port", Description => "Port");
-      Host    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"host", Description => +"Host");
+      Host    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "host", Description => "Host");
       Color   : constant Args.Argument_Access := Shades.Create_Option (Long_Name => +"color", Description => +"Color");
-      Link    : constant Args.Argument_Access := Strs.Create_Argument (Name => +"link", Description => +"Link");
+      Link    : constant Args.Argument_Access := Strs.Create_Argument (Name => "link", Description => "Link");
    begin
       Root.Add_Subcommand (App, Net, Net_Id);
       Root.Add_Subcommand (App, Net_Id, Up, Up_Id);
@@ -903,7 +902,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    --  Shared fixtures of the facet tests below (library level: the handles
    --  and the function access values must outlive every test).
    Ops_Category : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Ops"), Description => Empty_String);
+     (Name => To_String_Type ("Ops"), Description => +"");
 
    --  A completion provider with no candidate (the provider marker is what
    --  the dump carries).
@@ -917,7 +916,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    end No_Completion;
 
    --  A validator that accepts every value (validator presence is the fact).
-   function Accept_Any (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   function Accept_Any (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
       pragma Unreferenced (Value);
    begin
       return Aclida.CLI.Types.Validation_Success;
@@ -937,11 +936,11 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Pick : constant Args.Argument_Access :=
         Strs.Create_Option
           (Short_Name          => 'p',
-           Description         => +"Port by short name",
+           Description         => "Port by short name",
            Required            => True,
            Occurrences         => Aclida.CLI.Occurrences.Repeatable,
            Sensitive           => True,
-           Group_ID            => +"net",
+           Group_ID            => "net",
            Completion_Provider => No_Completion'Access);
       Quiet : constant Args.Argument_Access := Args.Argument_Access (Args.New_Flag (Short_Name => 'q'));
    begin
@@ -993,8 +992,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       App  : constant Root.Root_Command_Access := Root.New_Root_Command (+"dashapp", +"Dash fixture");
       Opt  : constant Args.Argument_Access :=
         Strs.Create_Option
-          (Long_Name   => +"--dashed-opt",
-           Description => +"Dashed",
+          (Long_Name   => "--dashed-opt",
+           Description => "Dashed",
            Required    => True,
            Occurrences => Aclida.CLI.Occurrences.Repeatable);
    begin
@@ -1020,14 +1019,14 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := Root.New_Root_Command (+"strapp", +"String facets");
-      Min_Only : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"min-only", Description => +"Min");
-      Max_Only : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"max-only", Description => +"Max");
-      Suffixed : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"suffixed", Description => +"Suf");
-      Contains : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"contains", Description => +"Sub");
-      Charset  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"charset", Description => +"Chars");
-      Checked  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"checked", Description => +"Val");
-      Plain_V  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"plain-v", Description => +"V");
-      Typed_V  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"typed-v", Description => +"T");
+      Min_Only : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "min-only", Description => "Min");
+      Max_Only : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "max-only", Description => "Max");
+      Suffixed : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "suffixed", Description => "Suf");
+      Contains : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "contains", Description => "Sub");
+      Charset  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "charset", Description => "Chars");
+      Checked  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "checked", Description => "Val");
+      Plain_V  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "plain-v", Description => "V");
+      Typed_V  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "typed-v", Description => "T");
    begin
       Strs.Add_Validator (Plain_V, Accept_Any'Access);
       Strs.Set_Type_Validator (Typed_V, Accept_Any'Access);
@@ -1035,9 +1034,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Root.Add_Option (App, Typed_V);
       Strs.Length_At_Least (Min_Only, 2);
       Strs.Length_At_Most (Max_Only, 5);
-      Strs.Require_Suffix (Suffixed, +".txt");
-      Strs.Require_Substring (Contains, +"abc");
-      Strs.Forbid_Characters (Charset, +"/");
+      Strs.Require_Suffix (Suffixed, ".txt");
+      Strs.Require_Substring (Contains, "abc");
+      Strs.Forbid_Characters (Charset, "/");
       Strs.Add_Validator (Checked, Accept_Any'Access);
       Strs.Set_Type_Validator (Checked, Accept_Any'Access);
       Root.Add_Option (App, Min_Only);
@@ -1098,7 +1097,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Trace : constant Args.Argument_Access :=
         Bools.Create_Environment_Variable (Name => +"TRACE", Description => +"Trace switch");
       Bare  : constant Args.Argument_Access :=
-        Strs.Create_Argument (Name => +"bare", Category => Ops_Category'Access);
+        Strs.Create_Argument (Name => "bare", Category => Ops_Category'Access);
       --  Only the true/false spelling pair: every other form switched off.
       Quiet : constant Args.Argument_Access :=
         Bools.Create_Environment_Variable
@@ -1308,13 +1307,13 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"opapp", +"Operator fixture");
       Port  : constant Args.Argument_Access := Ports.Create_Option (Long_Name => "port", Description => "Port");
-      Text  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"text", Description => +"Text");
-      Host  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"host", Description => +"Host");
-      Extra : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"extra", Description => +"Extra");
+      Text  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "text", Description => "Text");
+      Host  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "host", Description => "Host");
+      Extra : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "extra", Description => "Extra");
       Picks : Strs.Value_Vector;
    begin
-      Strs.Value_Vectors.Append (Picks, +"alpha");
-      Strs.Value_Vectors.Append (Picks, +"beta");
+      Strs.Value_Vectors.Append (Picks, "alpha");
+      Strs.Value_Vectors.Append (Picks, "beta");
       Root.Add_Option (App, Port);
       Root.Add_Option (App, Text);
       Root.Add_Option (App, Host);
@@ -1331,7 +1330,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
          Strs.When_Length_In_Range_Forbids
            (Option_Instance => Text, Min_Length => 2, Max_Length => 5, Forbidden_Args => [Extra]));
       Root.Add_Constraint
-        (App, Rules.Rule (Cond.Present (Host), Eff.Fail_With_Message (Empty_String), +"bare failure"));
+        (App, Rules.Rule (Cond.Present (Host), Eff.Fail_With_Message (+""), +"bare failure"));
       declare
          Dump_Text : constant String := Dump (App);
          --  The constraint entries, in registration order: the in-range,
@@ -1463,8 +1462,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       --@covers llr_21_command_ir_json_dump.24
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := Root.New_Root_Command (+"ownapp", +"Owner fixture");
-      Orphan  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"orphan-a", Description => +"A");
-      Partner : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"orphan-b", Description => +"B");
+      Orphan  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "orphan-a", Description => "A");
+      Partner : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "orphan-b", Description => "B");
    begin
       Root.Add_Constraint (App, TR.Requires (Orphan, Partner));
       declare
@@ -1491,13 +1490,13 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Root_Id    : Cmd.Command_Id;
       Child_Id   : Cmd.Command_Id;
       Merged     : constant Args.Argument_Access :=
-        Strs.Create_Option (Short_Name => 'p', Description => +"Merged short");
+        Strs.Create_Option (Short_Name => 'p', Description => "Merged short");
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
       Outcome    : CO.Outcome;
    begin
-      Cmd.Add_Option (Root_C, Par.Def_Option (Short => 'q', Long => Empty_String, Requires_Value => True));
-      Cmd.Add_Option (Root_C, Par.Def_Option (Short => 'p', Long => Empty_String, Requires_Value => True));
+      Cmd.Add_Option (Root_C, Par.Def_Option (Short => 'q', Long => +"", Requires_Value => True));
+      Cmd.Add_Option (Root_C, Par.Def_Option (Short => 'p', Long => +"", Requires_Value => True));
       Cmd.Add_Option
         (Root_C, Par.With_Level (Par.Def_Flag (Short => 'z', Long => +"zed"), 0, Inherited => False));
       Cmd.Add_Option
@@ -1579,9 +1578,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"docapp", +"Docs fixture");
       Root_Id    : Cmd.Command_Id;
       Left       : constant Args.Argument_Access :=
-        Strs.Create_Option (Long_Name => +"left-x", Description => +"L");
+        Strs.Create_Option (Long_Name => "left-x", Description => "L");
       Right      : constant Args.Argument_Access :=
-        Strs.Create_Option (Long_Name => +"right-x", Description => +"R");
+        Strs.Create_Option (Long_Name => "right-x", Description => "R");
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
       Outcome    : CO.Outcome;
@@ -1594,13 +1593,13 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Ser.Add_Dump_Constraint (Input, TR.Requires (Left, Right));
       Ser.Add_Doc_Fact
         (Input,
-         (Command_Id => Root_Id, Kind => Ser.Fact_File, Text => +"app.conf", Detail => Empty_String, Section => 0));
-      Ser.Add_Dump_Example (Input, Root_Id, +"docapp run", Empty_String);
+         (Command_Id => Root_Id, Kind => Ser.Fact_File, Text => +"app.conf", Detail => +"", Section => 0));
+      Ser.Add_Dump_Example (Input, Root_Id, +"docapp run", +"");
       Ser.Add_Environment_Entity
         (Input,
          (Name        => +"STANDALONE_MODE",
-          Description => Empty_String,
-          Default     => Empty_String,
+          Description => +"",
+          Default     => +"",
           Allowed     => +"fast|slow",
           Default_Hint => +"fast",
           Command_Id  => Cmd.No_Command,
@@ -1665,27 +1664,27 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
 
       Options.Info_Docs.Contact_Name := +"Name";
       Check ("contact name alone", Contact_Shown => True, Man_Shown => False);
-      Options.Info_Docs.Contact_Name := Empty_String;
+      Options.Info_Docs.Contact_Name := +"";
 
       Options.Info_Docs.Contact_Url := +"https://example.invalid";
       Check ("contact url alone", Contact_Shown => True, Man_Shown => False);
-      Options.Info_Docs.Contact_Url := Empty_String;
+      Options.Info_Docs.Contact_Url := +"";
 
       Options.Info_Docs.Contact_Email := +"contact@example.invalid";
       Check ("contact email alone", Contact_Shown => True, Man_Shown => False);
-      Options.Info_Docs.Contact_Email := Empty_String;
+      Options.Info_Docs.Contact_Email := +"";
 
       Options.Info_Docs.Man_Title := +"Title";
       Check ("man title alone", Contact_Shown => False, Man_Shown => True);
-      Options.Info_Docs.Man_Title := Empty_String;
+      Options.Info_Docs.Man_Title := +"";
 
       Options.Info_Docs.Man_Source := +"source";
       Check ("man source alone", Contact_Shown => False, Man_Shown => True);
-      Options.Info_Docs.Man_Source := Empty_String;
+      Options.Info_Docs.Man_Source := +"";
 
       Options.Info_Docs.Man_Manual := +"manual";
       Check ("man manual alone", Contact_Shown => False, Man_Shown => True);
-      Options.Info_Docs.Man_Manual := Empty_String;
+      Options.Info_Docs.Man_Manual := +"";
 
       Options.Info_Docs.Man_Section := 1;
       Check ("man section alone", Contact_Shown => False, Man_Shown => True);
@@ -1719,11 +1718,11 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
          Root_Ext : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Root_Id);
       begin
          Aclida_Dump_Feed_Support.Add_Arg
-           (Input, Root_Ext, Strs.Create_Option (Short_Name => 'v', Description => +"Short v"));
+           (Input, Root_Ext, Strs.Create_Option (Short_Name => 'v', Description => "Short v"));
          Aclida_Dump_Feed_Support.Add_Arg
-           (Input, Root_Ext, Strs.Create_Option (Short_Name => 'w', Description => +"Short w"));
+           (Input, Root_Ext, Strs.Create_Option (Short_Name => 'w', Description => "Short w"));
          Aclida_Dump_Feed_Support.Add_Arg
-           (Input, Root_Ext, Strs.Create_Option (Short_Name => 'u', Description => +"Short u"));
+           (Input, Root_Ext, Strs.Create_Option (Short_Name => 'u', Description => "Short u"));
          Aclida_Dump_Feed_Support.Add_Arg
            (Input, Root_Ext, Args.Argument_Access (Args.New_Flag (Long_Name => +"zed")));
       end;
@@ -1759,8 +1758,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"deepapp", +"Deep fixture");
       Root_Id    : Cmd.Command_Id;
       Parent     : Cmd.Command_Id;
-      Deep_Opt   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"deep-opt", Description => +"D");
-      Top_Opt    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"top-opt", Description => +"T");
+      Deep_Opt   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "deep-opt", Description => "D");
+      Top_Opt    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "top-opt", Description => "T");
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
       Outcome    : CO.Outcome;
@@ -1829,9 +1828,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Middle_Id   : Cmd.Command_Id;
       Deep_Id     : Cmd.Command_Id;
       Sibling_Id  : Cmd.Command_Id;
-      Deep_Opt    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"deep-opt", Description => +"D");
+      Deep_Opt    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "deep-opt", Description => "D");
       Inner_Opt   : constant Args.Argument_Access :=
-        Strs.Create_Option (Long_Name => +"inner-opt", Description => +"I");
+        Strs.Create_Option (Long_Name => "inner-opt", Description => "I");
       Input       : Ser.Dump_Input;
       Hook_Status : Ser.Feed_Result;
       Doc         : String_Type;
@@ -1888,15 +1887,15 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       --@covers llr_21_command_ir_json_dump.22 llr_21_command_ir_json_dump.24
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"shapeapp", +"Shape fixture");
-      Text  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"text", Description => +"Text");
-      Host  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"host", Description => +"Host");
-      Extra : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"extra", Description => +"Extra");
+      Text  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "text", Description => "Text");
+      Host  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "host", Description => "Host");
+      Extra : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "extra", Description => "Extra");
    begin
       Root.Add_Option (App, Text);
       Root.Add_Option (App, Host);
       Root.Add_Option (App, Extra);
       Root.Add_Constraint
-        (App, Rules.Rule (Strs.Constraints (Text).Equals (Empty_String), Eff.Must_Have ([Host])));
+        (App, Rules.Rule (Strs.Constraints (Text).Equals (""), Eff.Must_Have ([Host])));
       Root.Add_Constraint
         (App,
          Rules.Rule
@@ -2000,7 +1999,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    function Get_Primary_Option_Name (Self : Applied_Condition) return String_Type is
       pragma Unreferenced (Self);
    begin
-      return Empty_String;
+      return +"";
    end Get_Primary_Option_Name;
 
    overriding
@@ -2034,7 +2033,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    function Get_Primary_Option_Name (Self : Opaque_Inner) return String_Type is
       pragma Unreferenced (Self);
    begin
-      return Empty_String;
+      return +"";
    end Get_Primary_Option_Name;
 
    --  The application description is written as the composition it states:
@@ -2045,8 +2044,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       --@covers llr_21_command_ir_json_dump.24 llr_9_val.36
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := Root.New_Root_Command (+"appapp", +"Applicative fixture");
-      Left    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"left", Description => +"Left");
-      Right   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"right", Description => +"Right");
+      Left    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "left", Description => "Left");
+      Right   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "right", Description => "Right");
       Applied : constant Cond_If.Condition_Interface_Ref :=
         new Applied_Condition'(Left => Left, Right => Right, Inner => new Opaque_Inner);
    begin

@@ -529,7 +529,7 @@ package body Aclida_Root_Command_Tests is
       R        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
       File_Arg : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => To_String_Type ("file"), Description => To_String_Type ("Input file"));
+        String_Args.Create_Argument (Name => "file", Description => "Input file");
    begin
       Root.Set_Direct_Mode (R);
       Root.Add_Argument (R, File_Arg);
@@ -555,7 +555,7 @@ package body Aclida_Root_Command_Tests is
       Path     : Cmd.Command_Path (Cmd.Max_Path_Depth);
       User_Arg : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name => To_String_Type ("username"), Description => To_String_Type ("Account username"));
+          (Name => "username", Description => "Account username");
    begin
       Root.Add_Subcommand (R, Sub, Sub_Id);
       Root.Add_Argument (R, Sub_Id, User_Arg);
@@ -1239,7 +1239,7 @@ package body Aclida_Root_Command_Tests is
       --  Test that category can be set on an option after creation
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => To_String_Type ("host"), Short_Name => 'H', Description => To_String_Type ("Server hostname"));
+          (Long_Name => "host", Short_Name => 'H', Description => "Server hostname");
    begin
       --  Set category after creation
       Args.Set_Category (Opt.all, Connection_Options_Cat'Access);
@@ -1254,7 +1254,7 @@ package body Aclida_Root_Command_Tests is
       --  Test that category can be set via Set_Category procedure
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => To_String_Type ("port"), Short_Name => 'p', Description => To_String_Type ("Server port"));
+          (Long_Name => "port", Short_Name => 'p', Description => "Server port");
    begin
       --  Initially no category
       Assert (not Args.Has_Category (Opt), "Has_Category should return False initially");

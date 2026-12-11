@@ -190,7 +190,7 @@ package body Aclida_Conflict_Resolution_Tests is
       Child_Id : Cmd.Command_Id;
       Output   : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => To_String_Type ("output"), Short_Name => 'o', Description => To_String_Type ("Output file"));
+          (Long_Name => "output", Short_Name => 'o', Description => "Output file");
    begin
       Make_App_With_Sub (App, Child_Id);
       Root.Add_Option (App, Child_Id, Output);
@@ -209,7 +209,7 @@ package body Aclida_Conflict_Resolution_Tests is
       --  Argument_Access.
       Port     : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => To_String_Type ("port"), Short_Name => 'p', Description => To_String_Type ("Server port"));
+          (Long_Name => "port", Short_Name => 'p', Description => "Server port");
    begin
       Make_App_With_Sub (App, Child_Id);
       Root.Add_Option (App, Child_Id, Port);
@@ -648,7 +648,7 @@ package body Aclida_Conflict_Resolution_Tests is
       App    : constant Root.Root_Command_Access := Make_Test_App;
       Output : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => To_String_Type ("output"), Short_Name => 'o', Description => To_String_Type ("Output file"));
+          (Long_Name => "output", Short_Name => 'o', Description => "Output file");
    begin
       --  Existing API: Add_Option(Root, Opt) without Command_Id
       Root.Add_Option (App, Output);

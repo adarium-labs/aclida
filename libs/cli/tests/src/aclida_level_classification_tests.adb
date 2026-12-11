@@ -53,7 +53,7 @@ package body Aclida_Level_Classification_Tests is
 
    function Value_Option (Long : String; Short : Character := ASCII.NUL) return Args.Argument_Access
    is (String_Args.Create_Option
-         (Long_Name => +Long, Short_Name => Character_Type'Val (Character'Pos (Short)), Description => +"option"));
+         (Long_Name => Long, Short_Name => Character_Type'Val (Character'Pos (Short)), Description => "option"));
 
    function Switch (Long : String; Short : Character := ASCII.NUL) return Args.Flag_Access
    is (Args.New_Flag

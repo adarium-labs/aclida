@@ -11,6 +11,7 @@
 --    @relation(FUNC-ENV-007) @relation(FUNC-ENV-009) @relation(FUNC-ENV-010)
 --    @relation(FUNC-ENV-011) @relation(FUNC-ENV-012) @relation(FUNC-ENV-013)
 
+with Aclida.UTF_8;
 with Ada.Strings.Fixed;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -1518,23 +1519,23 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    --  A failing validator whose message embeds the value it was given (the
    --  typed value, i.e. the raw string for a string entity/option).
-   function Reject_Embedding_Value (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   function Reject_Embedding_Value (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
    begin
       return
         Aclida.CLI.Types.Validation_Failure
-          ("REJECT-MARKER value '" & Value & "' is rejected");
+          (To_String_Type ("REJECT-MARKER value '" & Value & "' is rejected"));
    end Reject_Embedding_Value;
 
    --  A spy validator: counts its calls and embeds both the value and a
    --  distinctive marker in its failure text.
    Validator_Calls : Natural := 0;
 
-   function Reject_With_Marker (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   function Reject_With_Marker (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
    begin
       Validator_Calls := Validator_Calls + 1;
       return
         Aclida.CLI.Types.Validation_Failure
-          ("REJECT-MARKER value '" & Value & "' is rejected");
+          (To_String_Type ("REJECT-MARKER value '" & Value & "' is rejected"));
    end Reject_With_Marker;
 
    type Statement_Coverage_Test is new AUnit.Test_Cases.Test_Case with null record;
@@ -1607,7 +1608,7 @@ package body Aclida_Typed_Env_Vars_Tests is
         RC.New_Root_Command (Name => +"app", Handler => Captured_Handle_Handler'Access);
       Extra  : constant Args.Argument_Access :=
         Str_Args.Create_Argument
-          (Name => +"extra", Description => +"positional", Arity_In => Args.Optional_Single_Arity);
+          (Name => "extra", Description => "positional", Arity_In => Args.Optional_Single_Arity);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_ONE, Description => "Standalone port", Default => 8_080);
    begin
@@ -1683,12 +1684,12 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.5
       pragma Unreferenced (T);
       App      : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
-      Plain    : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => +ENV_EMPTY_PLAIN);
+      Plain    : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => ENV_EMPTY_PLAIN);
       With_Def : constant Args.Argument_Access :=
-        Str_Args.Create_Environment_Variable (Name => +ENV_EMPTY_DEF, Default => +"fallback");
-      By_Set   : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => +ENV_ALLOW_SETTER);
+        Str_Args.Create_Environment_Variable (Name => ENV_EMPTY_DEF, Default => "fallback");
+      By_Set   : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => ENV_ALLOW_SETTER);
       By_Fact  : constant Args.Argument_Access :=
-        Str_Args.Create_Environment_Variable (Name => +ENV_ALLOW_FACT, Allow_Empty_Env => True);
+        Str_Args.Create_Environment_Variable (Name => ENV_ALLOW_FACT, Allow_Empty_Env => True);
    begin
       RC.Add_Environment_Variable (App, Plain);
       RC.Add_Environment_Variable (App, With_Def);
@@ -2064,7 +2065,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Tok        : constant Args.Argument_Access :=
-        Str_Args.Create_Option (Long_Name => +"token", Description => +"Inline token");
+        Str_Args.Create_Option (Long_Name => "token", Description => "Inline token");
       Standalone : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_STAND, Description => "Standalone var");
    begin
@@ -2141,7 +2142,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.23
       pragma Unreferenced (T);
       App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
-      Opt : constant Args.Argument_Access := Str_Args.Create_Option (Long_Name => +"token", Description => +"Token");
+      Opt : constant Args.Argument_Access := Str_Args.Create_Option (Long_Name => "token", Description => "Token");
    begin
       Args.Set_Env_Name (Opt.all, +ENV_SENS_VAL);
       Args.Set_Sensitive (Opt.all, True);
@@ -2179,9 +2180,9 @@ package body Aclida_Typed_Env_Vars_Tests is
       Plain_App       : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Sens_App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Plain           : constant Args.Argument_Access :=
-        Str_Args.Create_Environment_Variable (Name => +ENV_STAND_VALID);
+        Str_Args.Create_Environment_Variable (Name => ENV_STAND_VALID);
       Secret          : constant Args.Argument_Access :=
-        Str_Args.Create_Environment_Variable (Name => +ENV_SENS_VALID, Sensitive => True);
+        Str_Args.Create_Environment_Variable (Name => ENV_SENS_VALID, Sensitive => True);
    begin
       Str_Args.Add_Validator (Plain, Reject_With_Marker'Access);
       Str_Args.Add_Validator (Secret, Reject_With_Marker'Access);
@@ -2214,7 +2215,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --  is the validator's, not a value or binding flaw.
       declare
          Free_App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
-         Free     : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => +ENV_FREE_VALID);
+         Free     : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => ENV_FREE_VALID);
       begin
          RC.Add_Environment_Variable (Free_App, Free);
          Aclida_Integration_Support.Set_Env (ENV_FREE_VALID, "plain-value");
@@ -2271,8 +2272,8 @@ package body Aclida_Typed_Env_Vars_Tests is
       --  environment variable is listed in this section through the opt-in.
       Delimited_Secret  : constant Args.Argument_Access :=
         Str_Args.Create_Option
-          (Long_Name   => +"secret-pair",
-           Description => +"Secret pair",
+          (Long_Name   => "secret-pair",
+           Description => "Secret pair",
            Arity_In    => Args.One_Plus,
            Delimiters  => Args.Delimiters (+",;"));
    begin
@@ -2316,9 +2317,9 @@ package body Aclida_Typed_Env_Vars_Tests is
       Plain_App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Sens_App      : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Plain         : constant Args.Argument_Access :=
-        Str_Args.Create_Environment_Variable (Name => +ENV_DEF_VALID, Default => +"plain-default");
+        Str_Args.Create_Environment_Variable (Name => ENV_DEF_VALID, Default => "plain-default");
       Secret        : constant Args.Argument_Access :=
-        Str_Args.Create_Environment_Variable (Name => +ENV_SENS_DEF, Sensitive => True, Default => +SECRET_BAD);
+        Str_Args.Create_Environment_Variable (Name => ENV_SENS_DEF, Sensitive => True, Default => SECRET_BAD);
    begin
       Str_Args.Add_Validator (Plain, Reject_With_Marker'Access);
       Str_Args.Add_Validator (Secret, Reject_With_Marker'Access);
@@ -2371,7 +2372,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       declare
          Free_App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
          Free     : constant Args.Argument_Access :=
-           Str_Args.Create_Environment_Variable (Name => +ENV_FREE_DEF, Default => +"plain-default");
+           Str_Args.Create_Environment_Variable (Name => ENV_FREE_DEF, Default => "plain-default");
       begin
          RC.Add_Environment_Variable (Free_App, Free);
          Aclida_Integration_Support.Clear_Env (ENV_FREE_DEF);
@@ -2393,7 +2394,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Tok        : constant Args.Argument_Access :=
-        Str_Args.Create_Option (Long_Name => +"token", Description => +"Inline token");
+        Str_Args.Create_Option (Long_Name => "token", Description => "Inline token");
       Standalone : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_STAND, Description => "Standalone var");
    begin
@@ -2431,9 +2432,9 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Cat        : constant Args.Category_Access :=
-        new Args.Category_Description'(Name => +"Aardvark", Description => Empty_String);
+        new Args.Category_Description'(Name => +"Aardvark", Description => +"");
       Tok        : constant Args.Argument_Access :=
-        Str_Args.Create_Option (Long_Name => +"token", Description => +"Inline token");
+        Str_Args.Create_Option (Long_Name => "token", Description => "Inline token");
       Standalone : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_STAND, Description => "Standalone var", Category => Cat);
    begin
@@ -2468,7 +2469,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Tok        : constant Args.Argument_Access :=
-        Str_Args.Create_Option (Long_Name => +"token", Description => +"Inline token");
+        Str_Args.Create_Option (Long_Name => "token", Description => "Inline token");
       Standalone : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_STAND, Description => "Standalone var");
    begin
@@ -2526,27 +2527,27 @@ package body Aclida_Typed_Env_Vars_Tests is
       Allowed : Str_Args.Value_Vector := Str_Args.Value_Vectors.Empty_Vector;
       Secret  : constant Args.Argument_Access :=
         Str_Args.Create_Option
-          (Long_Name           => +"secret",
-           Description         => +"Secret value",
+          (Long_Name           => "secret",
+           Description         => "Secret value",
            Arity_In            => Args.One_Plus,
            Delimiters          => Args.Delimiters (+",;"),
            Is_Deprecated       => True,
-           Deprecation_Message => +"SECRET-DEPRECATION-MARKER",
-           Env_Name            => +ENV_SENS_OPT,
+           Deprecation_Message => "SECRET-DEPRECATION-MARKER",
+           Env_Name            => ENV_SENS_OPT,
            Env_Is_Explicit     => True,
            Sensitive           => True,
-           Default             => +"SECRET-DEFAULT");
+           Default             => "SECRET-DEFAULT");
       Rotate  : constant Args.Argument_Access :=
         Str_Args.Create_Option
-          (Long_Name       => +"rotate",
-           Description     => +"Rotating secret",
-           Env_Name        => +ENV_SENS_ROT,
+          (Long_Name       => "rotate",
+           Description     => "Rotating secret",
+           Env_Name        => ENV_SENS_ROT,
            Env_Is_Explicit => True,
            Sensitive       => True,
            Occurrences     => Args.Repeatable);
    begin
-      Str_Args.Value_Vectors.Append (Allowed, +"alpha");
-      Str_Args.Value_Vectors.Append (Allowed, +"beta");
+      Str_Args.Value_Vectors.Append (Allowed, "alpha");
+      Str_Args.Value_Vectors.Append (Allowed, "beta");
       Str_Args.Allow_Values (Secret, Allowed);
       RC.Add_Option (App, Secret);
       RC.Add_Option (App, Rotate);
@@ -2588,27 +2589,27 @@ package body Aclida_Typed_Env_Vars_Tests is
       Allowed      : Str_Args.Value_Vector := Str_Args.Value_Vectors.Empty_Vector;
       Plain        : constant Args.Argument_Access :=
         Str_Args.Create_Option
-          (Long_Name           => +"public",
-           Description         => +"Public value",
+          (Long_Name           => "public",
+           Description         => "Public value",
            Arity_In            => Args.One_Plus,
            Delimiters          => Args.Delimiters (+",;"),
            Is_Deprecated       => True,
-           Deprecation_Message => +"PUBLIC-DEPRECATION-MARKER",
-           Env_Name            => +ENV_SENS_OPT,
+           Deprecation_Message => "PUBLIC-DEPRECATION-MARKER",
+           Env_Name            => ENV_SENS_OPT,
            Env_Is_Explicit     => True,
            Sensitive           => False,
-           Default             => +"PUBLIC-DEFAULT");
+           Default             => "PUBLIC-DEFAULT");
       Plain_Rotate : constant Args.Argument_Access :=
         Str_Args.Create_Option
-          (Long_Name       => +"public-rotate",
-           Description     => +"Public rotating value",
-           Env_Name        => +ENV_SENS_ROT,
+          (Long_Name       => "public-rotate",
+           Description     => "Public rotating value",
+           Env_Name        => ENV_SENS_ROT,
            Env_Is_Explicit => True,
            Sensitive       => False,
            Occurrences     => Args.Repeatable);
    begin
-      Str_Args.Value_Vectors.Append (Allowed, +"alpha");
-      Str_Args.Value_Vectors.Append (Allowed, +"beta");
+      Str_Args.Value_Vectors.Append (Allowed, "alpha");
+      Str_Args.Value_Vectors.Append (Allowed, "beta");
       Str_Args.Allow_Values (Plain, Allowed);
       RC.Add_Option (App, Plain);
       RC.Add_Option (App, Plain_Rotate);
@@ -2642,14 +2643,14 @@ package body Aclida_Typed_Env_Vars_Tests is
       Allowed : Str_Args.Value_Vector := Str_Args.Value_Vectors.Empty_Vector;
       Solo    : constant Args.Argument_Access :=
         Str_Args.Create_Option
-          (Long_Name           => +"solo",
-           Description         => +"Solo secret",
+          (Long_Name           => "solo",
+           Description         => "Solo secret",
            Is_Deprecated       => True,
-           Deprecation_Message => +"SOLO-DEPRECATED",
+           Deprecation_Message => "SOLO-DEPRECATED",
            Sensitive           => True,
-           Default             => +"SOLO-DEFAULT");
+           Default             => "SOLO-DEFAULT");
    begin
-      Str_Args.Value_Vectors.Append (Allowed, +"only");
+      Str_Args.Value_Vectors.Append (Allowed, "only");
       Str_Args.Allow_Values (Solo, Allowed);
       RC.Add_Option (App, Solo);
       declare

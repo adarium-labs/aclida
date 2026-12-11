@@ -6,6 +6,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8;
 with Aclida.CLI.Native_Vectors;
 with Ada.Characters.Latin_1;
 with Ada.Directories;
@@ -75,6 +76,9 @@ package body Aclida_Conversion_Golden_Tests is
 
    function Str (S : WWS) return String_Type
    is (From_Wide_Wide_String (S));
+
+   function Utf (S : WWS) return Aclida.UTF_8.UTF_8_String
+   is (String_Types.To_UTF_8 (Str (S)));
 
    function Text (S : WWS) return Diag.Translated_Text
    is (Calls.App_Text (From_Wide_Wide_String (S)));
@@ -445,11 +449,11 @@ package body Aclida_Conversion_Golden_Tests is
           (Name => Str ("golden"), Description => Str ("golden root runs"), Handler => Null_Handler'Access);
       Opt : constant Args.Argument_Access :=
         Typed.Create_Option
-          (Long_Name           => Str (Name),
-           Description         => Str ("size"),
+          (Long_Name           => Utf (Name),
+           Description         => Utf ("size"),
            Arity_In            => Arity,
            Is_Deprecated       => Deprecated,
-           Deprecation_Message => (if Deprecated then Str ("use --size") else Empty_String));
+           Deprecation_Message => (if Deprecated then Utf ("use --size") else ""));
    begin
       Root.Add_Option (App, Opt);
       return App;

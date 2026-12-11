@@ -962,22 +962,22 @@ package body Aclida_Help_Pipeline_Tests is
           (Name => To_String_Type ("converter"), Description => To_String_Type ("Test positional fixture"));
       Input   : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name => To_String_Type ("input"), Description => To_String_Type ("Input file path"));
+          (Name => "input", Description => "Input file path");
       Output  : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name => To_String_Type ("output"), Description => To_String_Type ("Output file path"));
+          (Name => "output", Description => "Output file path");
       Format  : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name => To_String_Type ("format"), Description => To_String_Type ("Output format"));
+          (Name => "format", Description => "Output format");
       Workers : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name        => To_String_Type ("workers"),
-           Description => To_String_Type ("Number of worker threads"),
+          (Name        => "workers",
+           Description => "Number of worker threads",
            Arity_In    => Ari.Optional);
       Sources : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name        => To_String_Type ("sources"),
-           Description => To_String_Type ("Source inputs"),
+          (Name        => "sources",
+           Description => "Source inputs",
            Arity_In    => Ari.One_Plus);
       Verbose : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => To_String_Type ("verbose"), Description => To_String_Type ("Enable verbose mode"));
@@ -1004,10 +1004,10 @@ package body Aclida_Help_Pipeline_Tests is
           (Name => To_String_Type ("archive"), Description => To_String_Type ("Test optional-variadic fixture"));
       Dest : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name => To_String_Type ("output"), Description => To_String_Type ("Destination path"));
+          (Name => "output", Description => "Destination path");
       Tags : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name => To_String_Type ("tags"), Description => To_String_Type ("Optional tags"), Arity_In => Ari.Any_Count);
+          (Name => "tags", Description => "Optional tags", Arity_In => Ari.Any_Count);
    begin
       Root.Set_Direct_Mode (R);
       Root.Add_Option (R, Dest);
@@ -1027,9 +1027,9 @@ package body Aclida_Help_Pipeline_Tests is
           (Name => To_String_Type ("filetool"), Description => To_String_Type ("Test variadic option fixture"));
       Files : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name   => To_String_Type ("files"),
+          (Long_Name   => "files",
            Short_Name  => 'f',
-           Description => To_String_Type ("Files to process"),
+           Description => "Files to process",
            Arity_In    => Ari.One_Plus);
    begin
       Root.Add_Option (R, Files);
@@ -1714,12 +1714,12 @@ package body Aclida_Help_Pipeline_Tests is
           (Name => To_String_Type ("grouped_app"), Description => To_String_Type ("Test grouped options fixture"));
       Opt1 : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name   => To_String_Type ("host"),
+          (Long_Name   => "host",
            Short_Name  => 'H',
-           Description => To_String_Type ("Hostname to connect to"));
+           Description => "Hostname to connect to");
       Opt2 : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => To_String_Type ("quiet"), Short_Name => 'q', Description => To_String_Type ("Suppress output"));
+          (Long_Name => "quiet", Short_Name => 'q', Description => "Suppress output");
    begin
       Args.Set_Category (Opt1.all, Connection_Cat'Access);
       Args.Set_Category (Opt2.all, Output_Cat'Access);
@@ -1949,14 +1949,14 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name       => +"source",
-            Description     => +"Source field",
-            Env_Name        => +"APP_SOURCE",
+           (Long_Name       => "source",
+            Description     => "Source field",
+            Env_Name        => "APP_SOURCE",
             Env_Is_Explicit => True,
             Default_Hint    => Aclida.CLI.Arguments.Hint (+HINT_TITLE_VERSION)));
       Root.Add_Option
-        (App, String_Args.Create_Option (Long_Name => +"manual", Description => +"Manual field", Default => +"Manual"));
-      Root.Add_Option (App, String_Args.Create_Option (Long_Name => +"plain", Description => +"Plain field"));
+        (App, String_Args.Create_Option (Long_Name => "manual", Description => "Manual field", Default => "Manual"));
+      Root.Add_Option (App, String_Args.Create_Option (Long_Name => "plain", Description => "Plain field"));
       declare
          Text   : constant String := Help_Bytes (App);
          Source : constant String := Row_Of (Text, "--source");
@@ -1984,19 +1984,19 @@ package body Aclida_Help_Pipeline_Tests is
       App : constant Root.Root_Command_Access := Make_Test_Root;
       Two : String_Args.Value_Vector;
    begin
-      String_Args.Value_Vectors.Append (Two, +"alpha");
-      String_Args.Value_Vectors.Append (Two, +"beta");
+      String_Args.Value_Vectors.Append (Two, "alpha");
+      String_Args.Value_Vectors.Append (Two, "beta");
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name   => +"tag",
-            Description => +"Tag field",
+           (Long_Name   => "tag",
+            Description => "Tag field",
             Arity_In    => Aclida.CLI.Arguments.One_Plus,
             Defaults    => Two));
       Root.Add_Argument
         (App,
          String_Args.Create_Argument
-           (Name => +"names", Description => +"Names field", Arity_In => Ari.Any_Count, Defaults => Two));
+           (Name => "names", Description => "Names field", Arity_In => Ari.Any_Count, Defaults => Two));
       declare
          Text : constant String := Help_Bytes (App);
          Tag  : constant String := Row_Of (Text, "--tag");
@@ -2025,12 +2025,12 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Add_Environment_Variable
         (App,
          String_Args.Create_Environment_Variable
-           (Name            => +"APP_HOME",
-            Description     => +"Home directory",
+           (Name            => "APP_HOME",
+            Description     => "Home directory",
             Default_Hint    => "the user home",
             Allow_Empty_Env => False));
       Root.Add_Environment_Variable
-        (App, String_Args.Create_Environment_Variable (Name => +"APP_CACHE", Description => +"Cache directory"));
+        (App, String_Args.Create_Environment_Variable (Name => "APP_CACHE", Description => "Cache directory"));
       Root.Set_Env_Section_In_Help (App, True);
       declare
          Text        : constant String := Help_Bytes (App);
@@ -2064,8 +2064,8 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name    => +"source",
-            Description  => +"Source field",
+           (Long_Name    => "source",
+            Description  => "Source field",
             Default_Hint => Aclida.CLI.Arguments.Hint (+HINT_TITLE_VERSION)));
       Spy_Count := 0;
       Root.Set_Translation_Function (App, Substituting_Spy'Access);
@@ -2099,7 +2099,7 @@ package body Aclida_Help_Pipeline_Tests is
          declare
             H : constant Aclida.CLI.Arguments.Argument_Access :=
               String_Args.Create_Environment_Variable
-                (Name         => +"APP_KEY",
+                (Name         => "APP_KEY",
                  Arity_In     => Aclida.CLI.Arguments.Required_Single_Arity,
                  Default_Hint => "generated");
             pragma Unreferenced (H);
@@ -2132,9 +2132,9 @@ package body Aclida_Help_Pipeline_Tests is
       declare
          Mandatory : constant Aclida.CLI.Arguments.Argument_Access :=
            String_Args.Create_Environment_Variable
-             (Name => +"APP_KEY", Arity_In => Aclida.CLI.Arguments.Required_Single_Arity);
+             (Name => "APP_KEY", Arity_In => Aclida.CLI.Arguments.Required_Single_Arity);
          Optional  : constant Aclida.CLI.Arguments.Argument_Access :=
-           String_Args.Create_Environment_Variable (Name => +"APP_HOME", Default_Hint => "the user home");
+           String_Args.Create_Environment_Variable (Name => "APP_HOME", Default_Hint => "the user home");
       begin
          Assert
            (Length (Aclida.CLI.Arguments.Get_Default_Hint (Mandatory)) = 0,
@@ -2164,18 +2164,18 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Add_Option
         (Both,
          String_Args.Create_Optional_Value_Option
-           (Long_Name      => +"color",
+           (Long_Name      => "color",
             Short_Name     => 'c',
-            Description    => +"Colorize the output",
-            Implicit_Value => +"implicitalways"));
+            Description    => "Colorize the output",
+            Implicit_Value => "implicitalways"));
       Root.Add_Option
         (Long,
          String_Args.Create_Optional_Value_Option
-           (Long_Name => +"color", Description => +"Colorize the output", Implicit_Value => +"implicitalways"));
+           (Long_Name => "color", Description => "Colorize the output", Implicit_Value => "implicitalways"));
       Root.Add_Option
         (Short,
          String_Args.Create_Optional_Value_Option
-           (Short_Name => 'c', Description => +"Colorize the output", Implicit_Value => +"implicitalways"));
+           (Short_Name => 'c', Description => "Colorize the output", Implicit_Value => "implicitalways"));
       declare
          Both_Text  : constant String := Help_Bytes (Both);
          Long_Text  : constant String := Help_Bytes (Long);
@@ -2221,18 +2221,18 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Add_Option
         (App,
          String_Args.Create_Optional_Value_Option
-           (Long_Name      => +"tags",
-            Description    => +"Tags to apply",
-            Implicit_Value => +"all",
+           (Long_Name      => "tags",
+            Description    => "Tags to apply",
+            Implicit_Value => "all",
             Occurrences    => Aclida.CLI.Occurrences.Repeatable));
       Root.Add_Option
         (App,
          String_Args.Create_Optional_Value_Option
-           (Long_Name      => +"labels",
-            Description    => +"Labels to apply",
+           (Long_Name      => "labels",
+            Description    => "Labels to apply",
             Arity_In       => Ari.One_Plus,
             Delimiters     => ",",
-            Implicit_Value => +"all"));
+            Implicit_Value => "all"));
       declare
          Text : constant String := Help_Bytes (App);
       begin
@@ -2258,21 +2258,21 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name => +"tag", Description => +"Tag", Arity_In => Ari.One_Plus, Delimiters => ","));
+           (Long_Name => "tag", Description => "Tag", Arity_In => Ari.One_Plus, Delimiters => ","));
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name => +"label", Description => +"Label", Arity_In => Ari.One_Plus, Delimiters => ",;"));
+           (Long_Name => "label", Description => "Label", Arity_In => Ari.One_Plus, Delimiters => ",;"));
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name    => +"part",
-            Description  => +"Part",
+           (Long_Name    => "part",
+            Description  => "Part",
             Arity_In     => Ari.One_Plus,
             Delimiters   => ",;:",
             Word_Capture => Aclida.CLI.Arguments.Variadic));
       Root.Add_Option
-        (App, String_Args.Create_Option (Long_Name => +"many", Description => +"Many", Arity_In => Ari.One_Plus));
+        (App, String_Args.Create_Option (Long_Name => "many", Description => "Many", Arity_In => Ari.One_Plus));
       declare
          Text  : constant String := Help_Bytes (App);
          Tag   : constant String := Row_Of (Text, "--tag");

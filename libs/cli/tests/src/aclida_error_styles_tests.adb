@@ -98,7 +98,7 @@ package body Aclida_Error_Styles_Tests is
       Sub : Cmd.Command := Cmd.Make_Command (+"status", +"Status");
       Id  : Cmd.Command_Id;
       Opt : constant Arg.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"verbose", Description => +"Verbose");
+        String_Args.Create_Option (Long_Name => "verbose", Description => "Verbose");
    begin
       Root.Add_Subcommand (Root => App, Cmd => Sub, Child_Id => Id);
       Root.Add_Option (App, Opt);

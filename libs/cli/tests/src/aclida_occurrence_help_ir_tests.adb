@@ -148,8 +148,8 @@ package body Aclida_Occurrence_Help_IR_Tests is
            (Msgid       => Request.Msgid,
             Ctxt        => Request.Msgctxt,
             Param_Count => Request.Param_Count,
-            Param_1     => (if Request.Param_Count >= 1 then Request.Params (1) else Empty_String),
-            Param_2     => (if Request.Param_Count >= 2 then Request.Params (2) else Empty_String));
+            Param_1     => (if Request.Param_Count >= 1 then Request.Params (1) else To_String_Type ("")),
+            Param_2     => (if Request.Param_Count >= 2 then Request.Params (2) else To_String_Type ("")));
       end if;
       return Request.Msgid;
    end Annotation_Spy;
@@ -194,7 +194,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
       --  Option_Arity (ADR-0031 §1): every option factory takes this type
       Arity_In : Ari.Option_Arity := Args.Single_Value_Arity) return Args.Argument_Access
    is (String_Args.Create_Option
-         (Long_Name => +"see-also", Description => +"See also", Arity_In => Arity_In, Occurrences => Policy));
+         (Long_Name => "see-also", Description => "See also", Arity_In => Arity_In, Occurrences => Policy));
 
    function Flag_With (Policy : Occ.Occurrence_Declaration) return Args.Argument_Access
    is (Args.To_Argument_Access
@@ -321,7 +321,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
       Dummy : String_Type;
       I     : Natural;
    begin
-      I18n.Activate (Annotation_Spy'Access, Empty_String);
+      I18n.Activate (Annotation_Spy'Access, +"");
       Dummy := Help.Get_Option_Arity_Description (Ari.Exactly (2), False);
       Dummy := Help.Get_Option_Arity_Description (Ari.One_Plus, False);
       Dummy := Help.Get_Option_Arity_Description (Ari.At_Least (3), False);
@@ -363,10 +363,10 @@ package body Aclida_Occurrence_Help_IR_Tests is
       App : constant Root.Root_Command_Access := New_App;
    begin
       Root.Add_Option
-        (App, String_Args.Create_Option (Long_Name => +"output", Description => +"Output dir", Required => True));
-      Root.Add_Option (App, String_Args.Create_Option (Long_Name => +"name", Description => +"A name"));
+        (App, String_Args.Create_Option (Long_Name => "output", Description => "Output dir", Required => True));
+      Root.Add_Option (App, String_Args.Create_Option (Long_Name => "name", Description => "A name"));
       Root.Add_Option
-        (App, String_Args.Create_Option (Long_Name => +"wide", Description => +"Wide", Arity_In => Ari.At_Least (3)));
+        (App, String_Args.Create_Option (Long_Name => "wide", Description => "Wide", Arity_In => Ari.At_Least (3)));
       declare
          Text   : constant String := Help_Text (App);
          Output : constant String := Entry_Of (Text, "--output");
@@ -393,8 +393,8 @@ package body Aclida_Occurrence_Help_IR_Tests is
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name   => +"pair",
-            Description => +"A pair",
+           (Long_Name   => "pair",
+            Description => "A pair",
             Arity_In    => Ari.Exactly (2),
             Occurrences => Occ.Repeatable,
             Required    => True));
@@ -425,14 +425,14 @@ package body Aclida_Occurrence_Help_IR_Tests is
    begin
       Root.Add_Option (App, Opt_With (Occ.Repeatable));
       Root.Add_Option
-        (App, String_Args.Create_Option (Long_Name => +"files", Description => +"Files", Arity_In => Ari.One_Plus));
+        (App, String_Args.Create_Option (Long_Name => "files", Description => "Files", Arity_In => Ari.One_Plus));
       Root.Add_Option
-        (App, String_Args.Create_Option (Long_Name => +"last", Description => +"Last", Occurrences => Occ.Last_Wins));
+        (App, String_Args.Create_Option (Long_Name => "last", Description => "Last", Occurrences => Occ.Last_Wins));
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name => +"lastv", Description => +"Lastv", Arity_In => Ari.One_Plus, Occurrences => Occ.Last_Wins));
-      Root.Add_Option (App, String_Args.Create_Option (Long_Name => +"plain", Description => +"Plain"));
+           (Long_Name => "lastv", Description => "Lastv", Arity_In => Ari.One_Plus, Occurrences => Occ.Last_Wins));
+      Root.Add_Option (App, String_Args.Create_Option (Long_Name => "plain", Description => "Plain"));
       declare
          Text  : constant String := Help_Text (App);
          See   : constant String := Entry_Of (Text, "--see-also");
@@ -493,7 +493,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
       App : constant Root.Root_Command_Access := New_App;
    begin
       Root.Add_Option (App, Opt_With (Occ.Root_Default));
-      Root.Add_Option (App, String_Args.Create_Option (Long_Name => +"plain", Occurrences => Occ.Single));
+      Root.Add_Option (App, String_Args.Create_Option (Long_Name => "plain", Occurrences => Occ.Single));
       Root.Set_Default_Occurrence_Policy (App, Occ.Repeatable);
       Root.Set_Translation_Function (App, Annotation_Spy'Access);
       declare
@@ -584,10 +584,10 @@ package body Aclida_Occurrence_Help_IR_Tests is
       --@covers llr_21_command_ir_json_dump.17 llr_8_parse.31 llr_8_parse.38
       pragma Unreferenced (T);
       Required_Doc : constant String :=
-        Dump_One (String_Args.Create_Option (Long_Name => +"output", Description => +"Output", Required => True));
-      Plain_Doc    : constant String := Dump_One (String_Args.Create_Option (Long_Name => +"name"));
+        Dump_One (String_Args.Create_Option (Long_Name => "output", Description => "Output", Required => True));
+      Plain_Doc    : constant String := Dump_One (String_Args.Create_Option (Long_Name => "name"));
       Wide_Doc     : constant String :=
-        Dump_One (String_Args.Create_Option (Long_Name => +"wide", Arity_In => Ari.At_Least (3)));
+        Dump_One (String_Args.Create_Option (Long_Name => "wide", Arity_In => Ari.At_Least (3)));
       Flag_Doc     : constant String := Dump_One (Flag_With (Occ.Single));
    begin
       Assert (Has (Required_Doc, OPTION_REQUIRED), "026-AC9: a Required option object carries ""required"": true");

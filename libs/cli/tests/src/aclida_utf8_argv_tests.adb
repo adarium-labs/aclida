@@ -6,11 +6,10 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with String_Types; use String_Types;
 with Aclida.CLI.Native_Vectors;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-
-with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
@@ -148,10 +147,10 @@ package body Aclida_Utf8_Argv_Tests is
    begin
       Assert (Natural (String_Args.Value_Vectors.Length (Built)) = 2, "the operator adds one element per call");
       Assert
-        (String_Args.Value_Vectors.Element (Built, 1) = To_String_Type ("*.tmp"),
+        (String_Args.Value_Vectors.Element (Built, 1) = "*.tmp",
          "the first element is the left-most text");
       Assert
-        (To_UTF_8 (String_Args.Value_Vectors.Element (Built, 2)) = Cafe_UTF_8,
+        (String_Args.Value_Vectors.Element (Built, 2) = Cafe_UTF_8,
          "the multi-byte text is kept octet for octet");
       Assert (Natural (String_Args.Value_Vectors.Length (Empty_Text)) = 1, "the empty text is admitted as one element");
    end Test_Concat_Order_Length_And_Bytes;
@@ -161,7 +160,7 @@ package body Aclida_Utf8_Argv_Tests is
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Make_Root;
       Opt  : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"name", Description => +"A name");
+        String_Args.Create_Option (Long_Name => "name", Description => "A name");
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (App, Opt);
@@ -184,12 +183,12 @@ package body Aclida_Utf8_Argv_Tests is
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Make_Root;
       Opt  : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"name", Description => +"A name");
+        String_Args.Create_Option (Long_Name => "name", Description => "A name");
       Argv : Aclida.CLI.Native_Vectors.Vector;
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (App, Opt);
-      Aclida.CLI.Native_Vectors.Append (Argv, To_UTF_8 (+"--name=" & Cafe));
+      Aclida.CLI.Native_Vectors.Append (Argv, To_UTF_8 ("--name=" & Cafe));
       Handler_Invocations := 0;
       Code := Root.Run (App, Argv);
 
@@ -208,7 +207,7 @@ package body Aclida_Utf8_Argv_Tests is
       --@covers llr_8_parse.8
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Make_Root;
-      Pos  : constant Args.Argument_Access := String_Args.Create_Argument (Name => +"word", Description => +"A word");
+      Pos  : constant Args.Argument_Access := String_Args.Create_Argument (Name => "word", Description => "A word");
       Code : Root.Exit_Code;
    begin
       Root.Add_Argument (App, Pos);

@@ -160,7 +160,7 @@ package body Aclida_Application_Diagnostics_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
-      Port := Args.Nullable_Argument_Access (String_Args.Create_Option (Long_Name => +"port", Description => +"port"));
+      Port := Args.Nullable_Argument_Access (String_Args.Create_Option (Long_Name => "port", Description => "port"));
       Root.Add_Option (App, Args.Argument_Access (Port));
       Root.Set_Handler (App, Report_Port_Handler'Access);
       declare

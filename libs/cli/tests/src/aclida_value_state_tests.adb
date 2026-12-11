@@ -69,13 +69,13 @@ package body Aclida_Value_State_Tests is
    function Str_Values (First : String) return String_Args.Value_Vector is
       V : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
    begin
-      String_Args.Value_Vectors.Append (V, +First);
+      String_Args.Value_Vectors.Append (V, First);
       return V;
    end Str_Values;
 
    --  --opt, no implicit value, no default, the given policy.
    function Plain (Policy : Occ.Occurrence_Declaration := Occ.Root_Default) return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +"opt", Description => +"opt", Occurrences => Policy));
+   is (String_Args.Create_Option (Long_Name => "opt", Description => "opt", Occurrences => Policy));
 
    --  A provider that answers Found with no value for --opt (ADR-0043 D18).
    type Empty_Provider is new VP.Value_Provider with null record;
@@ -100,76 +100,76 @@ package body Aclida_Value_State_Tests is
    --  --opt with the default "d", repeatable (no arity check on the source).
    function Repeatable_With_Default return Args.Argument_Access
    is (String_Args.Create_Option
-         (Long_Name => +"opt", Description => +"opt", Default => +"d", Occurrences => Occ.Repeatable));
+         (Long_Name => "opt", Description => "opt", Default => "d", Occurrences => Occ.Repeatable));
 
    --  --opt with the default "d" and no implicit value.
    function With_Default return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +"opt", Description => +"opt", Default => +"d"));
+   is (String_Args.Create_Option (Long_Name => "opt", Description => "opt", Default => "d"));
 
    --  --opt with the implicit value "i" (a bare occurrence binds it).
    function With_Implicit return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name => +"opt", Description => +"opt", Implicit_Values => Str_Values ("i")));
+         (Long_Name => "opt", Description => "opt", Implicit_Values => Str_Values ("i")));
 
    --  --opt with the implicit value "i" and the default "d".
    function With_Implicit_And_Default return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name => +"opt", Description => +"opt", Implicit_Value => +"i", Default => +"d"));
+         (Long_Name => "opt", Description => "opt", Implicit_Value => "i", Default => "d"));
 
    --  --opt with the implicit value "i" under Last_Wins.
    function With_Implicit_Last_Wins return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name => +"opt", Description => +"opt", Implicit_Value => +"i", Occurrences => Occ.Last_Wins));
+         (Long_Name => "opt", Description => "opt", Implicit_Value => "i", Occurrences => Occ.Last_Wins));
 
    --  --opt with no implicit value (ADR-0043 D16a): a bare occurrence binds nothing.
    function Without_Implicit return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name => +"opt", Description => +"opt", Implicit_Values => String_Args.No_Implicit_Values));
+         (Long_Name => "opt", Description => "opt", Implicit_Values => String_Args.No_Implicit_Values));
 
    --  --opt with no implicit value and the default "d" (overload D).
    function Without_Implicit_And_Default return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name       => +"opt",
-          Description     => +"opt",
+         (Long_Name       => "opt",
+          Description     => "opt",
           Implicit_Values => String_Args.No_Implicit_Values,
           Defaults        => Str_Values ("d")));
 
    --  --opt with no implicit value under Last_Wins.
    function Without_Implicit_Last_Wins return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name       => +"opt",
-          Description     => +"opt",
+         (Long_Name       => "opt",
+          Description     => "opt",
           Implicit_Values => String_Args.No_Implicit_Values,
           Occurrences     => Occ.Last_Wins));
 
    --  --opt with no implicit value, repeatable.
    function Without_Implicit_Repeatable return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name       => +"opt",
-          Description     => +"opt",
+         (Long_Name       => "opt",
+          Description     => "opt",
           Implicit_Values => String_Args.No_Implicit_Values,
           Occurrences     => Occ.Repeatable));
 
    --  --opt with no implicit value, single: a repeat is a usage error.
    function Without_Implicit_Single return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name       => +"opt",
-          Description     => +"opt",
+         (Long_Name       => "opt",
+          Description     => "opt",
           Implicit_Values => String_Args.No_Implicit_Values,
           Occurrences     => Occ.Single));
 
    --  --opt with no implicit value, required.
    function Without_Implicit_Required return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name       => +"opt",
-          Description     => +"opt",
+         (Long_Name       => "opt",
+          Description     => "opt",
           Implicit_Values => String_Args.No_Implicit_Values,
           Required        => True));
 
    --  --opt taking one or more words (continuation values), repeatable.
    function Many_Words return Args.Argument_Access
    is (String_Args.Create_Option
-         (Long_Name => +"opt", Description => +"opt", Arity_In => Ari.One_Plus, Occurrences => Occ.Repeatable));
+         (Long_Name => "opt", Description => "opt", Arity_In => Ari.One_Plus, Occurrences => Occ.Repeatable));
 
    --  What the context says about --opt, recorded by Context_Handler (ADR-0043 D10).
    Ctx_Seen      : Boolean := False;

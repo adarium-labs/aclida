@@ -105,12 +105,12 @@ package body Aclida_Delimiter_Dispatch_Tests is
    ---------------------------------------------------------------------------
 
    Spy_Unexpected_Calls       : Natural := 0;
-   Spy_Unexpected_Param       : String_Type := Empty_String;
-   Spy_Unexpected_Ctxt        : String_Type := Empty_String;
+   Spy_Unexpected_Param       : String_Type := +"";
+   Spy_Unexpected_Ctxt        : String_Type := +"";
    Spy_Unexpected_Param_Count : Natural := 0;
    Spy_Unknown_Command_Calls  : Natural := 0;
-   Spy_Unknown_Command_Param  : String_Type := Empty_String;
-   Spy_Suggestions            : String_Type := Empty_String;
+   Spy_Unknown_Command_Param  : String_Type := +"";
+   Spy_Suggestions            : String_Type := +"";
    Spy_Rewrite                : Boolean := False;
 
    procedure Reset_Spies is
@@ -121,12 +121,12 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Grp_Ran := False;
       Handler_Unknown_Count := Natural'Last;
       Spy_Unexpected_Calls := 0;
-      Spy_Unexpected_Param := Empty_String;
-      Spy_Unexpected_Ctxt := Empty_String;
+      Spy_Unexpected_Param := +"";
+      Spy_Unexpected_Ctxt := +"";
       Spy_Unexpected_Param_Count := 0;
       Spy_Unknown_Command_Calls := 0;
-      Spy_Unknown_Command_Param := Empty_String;
-      Spy_Suggestions := Empty_String;
+      Spy_Unknown_Command_Param := +"";
+      Spy_Suggestions := +"";
       Spy_Rewrite := False;
    end Reset_Spies;
 
@@ -189,10 +189,10 @@ package body Aclida_Delimiter_Dispatch_Tests is
    end Add_Sub;
 
    function New_Pos (Name : String) return Args.Argument_Access
-   is (String_Args.Create_Argument (Name => +Name, Description => +"positional"));
+   is (String_Args.Create_Argument (Name => Name, Description => "positional"));
 
    function New_Variadic (Name : String) return Args.Argument_Access
-   is (String_Args.Create_Argument (Name => +Name, Description => +"variadic", Arity_In => Arity.Any_Count));
+   is (String_Args.Create_Argument (Name => Name, Description => "variadic", Arity_In => Arity.Any_Count));
 
    --  Split a space-separated ASCII command line into user argv tokens, as text (the lexer's input).
    function Text_Argv (Line : String) return Str_Vec.Vector is
