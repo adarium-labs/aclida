@@ -1419,21 +1419,47 @@ is
 
    function Has_Typed_Value (Arg : Argument_Access) return Boolean is
    begin
-      if Arg.all in String_Argument'Class then
-         return Value_Vectors.Length (String_Argument'Class (Arg.all).Typed_Values) > 0;
-      elsif Arg.all in String_Option'Class then
-         return Value_Vectors.Length (String_Option'Class (Arg.all).Typed_Values) > 0;
-      else
-         return False;
-      end if;
+      return Has_Value (Arg);
    end Has_Typed_Value;
 
    function Get_Typed_Value (Arg : Argument_Access) return String_Type is
    begin
       if Arg.all in String_Argument'Class then
-         return Value_Vectors.First_Element (String_Argument'Class (Arg.all).Typed_Values);
+         declare
+            A : String_Argument'Class renames String_Argument'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (A.Typed_Values) > 0 then
+               return Value_Vectors.First_Element (A.Typed_Values);
+            else
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg) then A.Default_Values else A.Typed_Values);
+            end if;
+         end;
       elsif Arg.all in String_Option'Class then
-         return Value_Vectors.First_Element (String_Option'Class (Arg.all).Typed_Values);
+         declare
+            O : String_Option'Class renames String_Option'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (O.Typed_Values) > 0 then
+               return Value_Vectors.First_Element (O.Typed_Values);
+            else
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg) then O.Default_Values else O.Typed_Values);
+            end if;
+         end;
+      elsif Arg.all in String_Environment_Variable'Class then
+         declare
+            V : String_Environment_Variable'Class renames String_Environment_Variable'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (V.Typed_Values) > 0 then
+               return Value_Vectors.First_Element (V.Typed_Values);
+            else
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg) then V.Default_Values else V.Typed_Values);
+            end if;
+         end;
       else
          --  EXCLUSION (I18N-LOCALIZATION): internal misuse guard
          --  (wrong argument class — programming error, never user-visible).

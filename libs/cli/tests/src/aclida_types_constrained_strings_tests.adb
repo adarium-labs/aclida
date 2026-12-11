@@ -14,6 +14,7 @@ with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation;
+with Aclida.CLI.Value_State;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.Errors;
@@ -386,6 +387,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Non_ASCII_Default_Round_Trips (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Non_ASCII_Value_Round_Trips (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Ill_Formed_Value_Is_Replaced (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Typed_Constraint_Reads_Set_Environment_Variable (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Declared_Default_Is_Typed_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bare_Occurrence_Binds_No_Declared_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    procedure Test_Argument_Access_Raw_Value_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -399,6 +403,18 @@ package body Aclida_Types_Constrained_Strings_Tests is
    overriding
    procedure Register_Tests (T : in out Default_Value_Test_Case) is
    begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+          (Test_Typed_Constraint_Reads_Set_Environment_Variable'Access,
+           AUnit.Format ("Typed constraint reads a set environment variable (O-U5a-1)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Declared_Default_Is_Typed_Value'Access,
+          AUnit.Format ("Declared default alone is the typed value (O-U5a-1, ADR-0043 D16h)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Bare_Occurrence_Binds_No_Declared_Default'Access,
+          AUnit.Format ("Bare occurrence without implicit value binds no default (ADR-0043 D16h)")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Argument_Single_Default'Access, AUnit.Format ("Create_Argument with single default value")));
       AUnit.Test_Cases.Add_Routine
@@ -2728,6 +2744,56 @@ package body Aclida_Types_Constrained_Strings_Tests is
          Assert (Def_Str = Empty_String, "Get_Default_Value_As_String must return empty string when no default");
       end;
    end Test_Default_Value_As_String_Empty_Without_Default;
+
+   --  O-U5a-1: a typed constraint reads the value of a set environment variable;
+   --  before the fix, Has_Typed_Value was False for every environment variable.
+   procedure Test_Typed_Constraint_Reads_Set_Environment_Variable (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Mode    : constant String_Args.Argument_Access :=
+        String_Args.Create_Environment_Variable (Name => To_String_Type ("APP_MODE"));
+      Target  : constant String_Args.Argument_Access := Make_Option ("output");
+      Targets : constant String_Args.Argument_Access_Array := [1 => Target];
+      Rule    : constant String_Args.Typed_Rule :=
+        String_Args.When_Value_Requires
+          (Option_Instance => Mode, Expected => To_String_Type ("json"), Required_Args => Targets);
+   begin
+      Set_Value (Mode, To_String_Type ("json"));
+      Assert (String_Args.Has_Typed_Value (Mode), "A set environment variable carries a typed value");
+      Assert
+        (String_Args.Get_Typed_Value (Mode) = To_String_Type ("json"),
+         "The typed value of a set environment variable is its ingress value");
+      Clear_Value (Target);
+      Assert
+        (Rule_Fails (Rule), "When_Value_Requires applies to a set environment variable and its target is missing");
+      Set_Value (Target, To_String_Type ("out.txt"));
+      Assert (Rule_Succeeds (Rule), "When_Value_Requires is satisfied once the target is present");
+   end Test_Typed_Constraint_Reads_Set_Environment_Variable;
+
+   --  ADR-0043 D16h: an unset variable whose default is declared carries that default as its typed value.
+   procedure Test_Declared_Default_Is_Typed_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Mode : constant String_Args.Argument_Access :=
+        String_Args.Create_Environment_Variable
+          (Name => To_String_Type ("APP_MODE"), Default => To_String_Type ("dev"));
+   begin
+      Assert (String_Args.Has_Typed_Value (Mode), "An unset variable with a declared default is typed");
+      Assert
+        (String_Args.Get_Typed_Value (Mode) = To_String_Type ("dev"),
+         "The typed value of an unset variable is its declared default");
+   end Test_Declared_Default_Is_Typed_Value;
+
+   --  ADR-0043 D16h: a bare occurrence without implicit value binds no declared default.
+   procedure Test_Bare_Occurrence_Binds_No_Declared_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Opt : constant String_Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => To_String_Type ("output"), Default => To_String_Type ("dev"));
+   begin
+      Assert (String_Args.Has_Typed_Value (Opt), "Before any occurrence the declared default is the typed value");
+      Aclida.CLI.Arguments.Set_Value_State (Opt.all, Aclida.CLI.Value_State.Bare);
+      Assert
+        (not String_Args.Has_Typed_Value (Opt),
+         "A bare occurrence without implicit value must not take the declared default");
+   end Test_Bare_Occurrence_Binds_No_Declared_Default;
 
    ---------------------------------------------------------------------------
    --  Suite Construction
