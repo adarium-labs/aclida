@@ -78,7 +78,7 @@ package body Aclida_Terminal_Capacity_Tests is
    end Register_Tests;
 
    procedure Test_Byte_Length_Counts_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_41_terminal_capacity.1
+      --@covers llr_41_terminal_capacity.5
       pragma Unreferenced (T);
    begin
       Assert (Term.Byte_Length (Term.Empty_Buffer) = 0, "the empty buffer has no octet");
