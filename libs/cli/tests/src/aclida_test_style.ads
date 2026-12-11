@@ -15,6 +15,7 @@
 --  To_Text contract (through Aclida_Test_Terminal.To_Text). The package goes
 --  away with the seam when U5 moves the CLI to UTF_8_String.
 with Aclida.Style;
+with Aclida_Test_Terminal;
 with String_Types;
 with Termicap.Capabilities;
 with Umwi;
@@ -27,7 +28,10 @@ is
      (Style_Value  : Aclida.Style.Style_Type;
       Text         : String_Types.String_Type;
       Capabilities : Termicap.Capabilities.Terminal_Capabilities) return String_Types.String_Type
-   with Side_Effects;
+   with
+     Side_Effects,
+     Pre =>
+       Aclida_Test_Terminal.To_Text (Text)'Length <= Natural'Last - Aclida.Style.Max_Render_Overhead;
 
    function Strip_Ansi (Input_Text : String_Types.String_Type) return String_Types.String_Type;
 
