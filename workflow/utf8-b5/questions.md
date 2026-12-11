@@ -35,7 +35,9 @@ Revue aveugle Terra 668d916b (2026-12-11, problème sans options) — CONSENSUS 
 - Test d'exécution (2026-12-11, worktree jetable, build debug -gnata) : CONFIRMÉ —
   Wrap ("x", Make_Wrap_Options (Initial_Indent => 9 espaces)) → « CONSTRAINT_ERROR : aclida-reflow.adb:600 range
   check failed ». Les autres cas (Subsequent_Indent, Tab_Width, Max_Tokens) : constat par lecture (Haiku, Terra).
-A:
+A: 1 (humain, 2026-12-11, via parent ; consensus Terra 668d916b). Corriger dans B5 les tampons du corps Reflow
+   (adb :543/:550/:600/:602/:908/:1057, dont débordement Tab_Width), sans nouvelle API, tests de régression Wrap et
+   Fill indent 9 espaces + Tab_Width proche de Positive'Last. Max_Tokens → registre défauts U5 (report.md).
 
 ## Q-B5-3 (2026-12-11) — parent de traçabilité des LLR de capacité du terminal (Aclida.Terminal)
 Contexte : Q-B5-1 = A impose des Pre/Post de longueur sur Terminal.Concat/"&", Append_Newline, Repeat_Plain, Indent.
@@ -50,4 +52,6 @@ Options :
 - 2 : rattacher les LLR à hlr_12_reflow.4 ou hlr_4_cli_help.2 (couverture forcée, rejetée par Terra).
 - 3 : coder les contrats sans LLR terminal (écart de trace ; waiver à signer par l'humain).
 Sans réponse : le code terminal (Pre/Post décidés par Q-B5-1) avance ; seules les LLR terminal attendent.
-A:
+A: 1 (humain, 2026-12-11, via parent ; consensus Terra cb1da841). Feuille CONOPS « sortie terminal composée
+   (tampon) » rédigée par agent, diff validé par l'humain avant commit ; puis hlr_14_terminal puis llr_41_terminal_capacity.
+   Le code terminal avance en parallèle.

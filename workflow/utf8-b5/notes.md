@@ -93,3 +93,20 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   Nom choisi : Link_Reserve. Style_Seam : aucune LLR (seam privé cli) → Pre sans LLR propre.
   Défaut préexistant relevé, hors périmètre → registre U5 : Fill sur entrée blanche non vide renvoie des LF,
   contredit llr_33.5 (« returns empty »). Push_Style tronque une séquence ANSI > 64 octets (à classer U5).
+- Lancés : revue Terra r1 des LLR (dc335b4b-d198-4fbe-a380-95ab54251053) ; T2 style+Style_Seam Haiku
+  7170410c-d9a0-40bb-96ab-0292fc46ccf3 (seul écrivain). Refus : T1 0, T2 0.
+- Revue r1 LLR (dc335b4b) : DO NOT SHIP. P1 statut draft dans conteneur tracé (README:43) ; P2 Link_Reserve ambigu
+  pour Try_Hyperlink Err. Refus E4 : 1. O-B5-1 : correction = passer les items à `implemented` dans le commit qui
+  livre leur code (style : T2, suite queue ; reflow : E5c) plutôt que déplacer en backlog puis revenir ; P2 corrigé
+  par T2. Revue r2 LLR (Terra neuve) à la fin de E5a jugera (à l'aveugle) — tient lieu de revue de l'arbitrage.
+  Les items llr_32.9/33.6/34.5 restent draft jusqu'à E5c : à NE PAS merger avant.
+- Q-B5-2 = 1 (humain) : tampons Reflow corrigés dans E5c, tests régression (indent 9 Wrap/Fill, Tab_Width ~Positive'Last).
+  Défauts reportés U5 (report.md §f) : Max_Tokens troncature silencieuse ; Fill entrée blanche ≠ llr_33.5 ;
+  Push_Style tronque ANSI > 64 octets (à confirmer).
+- Q-B5-3 = 1 (humain). Brouillon feuille CONOPS (diff non committé, workflow/utf8-b5/conops-leaf.diff) : Haiku
+  99ba4ddc-3bea-4941-b905-efccf75c8d83 → diff au parent pour validation humaine, puis hlr_14_terminal, llr_41.
+- Brouillon CONOPS §5.5 fini (99ba4ddc) : workflow/utf8-b5/conops-leaf.diff, git apply --check rc 0 ; signoffs.yaml
+  digest CONOPS à re-signer par l'humain. Revue aveugle Terra préalable à l'envoi : e799ce7c-9179-4222-b4ed-64e1acf7f3e8.
+- Revue CONOPS e799ce7c : DO NOT SHIP P1 (« never places escape sequences » trop absolu : Plain/Styled acceptent ESC ;
+  Render_To_Text matérialise sans écriture). Texte corrigé = proposition Terra (consensus), diff réécrit, apply ok.
+  P2 : re-signature humaine du CONOPS ; pas de waiver si hlr_14 + llr_41 livrés dans B5 avant merge.
