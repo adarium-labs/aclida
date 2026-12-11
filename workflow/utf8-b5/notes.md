@@ -182,3 +182,38 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
 - Parent : hypothèse objets corrompus non vérifiée, 834dbf7f ne couvre pas reflow ni commits terminal suivants. Après
   commit T7 : runner remote-gate VPS (heziode@paseo-agents) test-cli + e2e sur HEAD exact (worktree neuf) ; si vert →
   trash obj/ et lib/ du worktree du lot. Tableau étape | RC | HEAD au parent.
+- T7 201cd8db fini (archivé) : 16b9ad55 build -gnata style/reflow (aucun défaut révélé) ; de31134f fix(reflow) tabs
+  et blancs en attente comptés (Long_Long_Integer ; blancs de tête encore matérialisés dans Line_Buf → CE possible,
+  signalé par le codeur). Gate : style 208/208, reflow 104/104, cli + tests build 0, prove reflow/style 0 nouveau,
+  validate-reqs 0, trace-check-code 0.
+- Lancés : runner VPS test-cli+e2e @de31134f Haiku 07168ea3-458b-458f-bb84-d5abeb8d8da6 ; revue reflow r1 Terra
+  d732900a-3567-4a46-a5ea-763e3f82a0e3. (Notes non committées tant que le runner n'a pas vérifié HEAD.)
+- Revue reflow r1 d732900a : DO NOT SHIP (refus E5c = 1). P1-a blancs de tête matérialisés (HT HT "a", TW énorme :
+  Fits lève au lieu de False, adb ~789-793) ; P1-b table de lignes de Fill sur la pile ∝ LF (adb ~985-987). Fix :
+  Haiku neuf T8 4b9a6918-703c-4c36-9e8f-0485d03d7138. Vivants : runner VPS 07168ea3 + T8.
+- Runner VPS @de31134f (slug remote-gate-de31134f2039, .rc vérifiés moi-même) : test-cli RC 1 (3136/3137 ; échec
+  053 « huge delimited value… » = assertion de durée < 5 s, aclida_captured_run_tests.adb:1242), e2e RC 0.
+  Test_Context_Get_Raw_Value_Of_Received_Octets OK sur VPS ⇒ l'échec local venait des objets du worktree.
+  Relance test-cli seule (même runner) pour trancher l'instabilité de durée.
+- Parent : 053 (durée < 5 s, 20 000 champs, erreur d'usage rendue) ne pas classer « charge » : U5a vert sur VPS sans
+  B5. Hypothèse régression perf (coût des contrats -gnata : Indent_Count/Fits copient/parcourent, possible O(n²) en
+  boucle). Runner 07168ea3 : A/B 053 sur VPS de31134f vs d81296ab, même charge. Limite 5 s : intouchable sans parent.
+- A/B VPS (runner 07168ea3, flock, load ~1) : main d81296ab test-cli RC 0 (342 s gate) ; suite complète 9-10 s, 053 OK
+  ×3 ; B5 de31134f : 105-109 s, 053 FAIL ×3 ⇒ RÉGRESSION PERF B5 (×10 sur toute la suite). Recherche de cause :
+  profil perf sur l'hôte puis bissection (16b9ad55, 8a02994a, 711eaa83, c29fc9f5).
+- Bissection VPS : 9f21cd1a 8 s / 16b9ad55 106 s (seul changement : -gnata style/reflow gpr) ⇒ cause = -gnata.
+  Hypothèse orchestrateur : Dynamic_Predicate Is_Well_Formed de UTF_8_String (aclida-utf_8.ads:115) vérifié en O(n)
+  dans les boucles du corps style. perf indisponible sur VPS. O-B5-6 à réviser : revue aveugle Terra
+  81daff6c-7e47-40e1-91ee-e717137ec1fc (mécanisme + voies). Runner archivé. Vivants : T8 + Terra.
+- Parent : revue Terra 81daff6c NON aveugle (voies listées) → annulée/archivée. Règle : mesurer le mécanisme avant tout
+  arbitrage ; switches d'assertion des libs = politique projet → question humaine sauf correction locale au code
+  style/reflow sans changer les switches. Mesure VPS (variantes V1-V5 sur copie jetable) : Haiku
+  c7dd700c-4864-47cd-85f3-807fad0e6b0c. Ensuite revue aveugle Terra (mesures + diff + code, sans voies).
+- T8 4b9a6918 fini (archivé) : 2aaf4f6b fix(reflow) blancs de tête comptés (P1-a CONFIRMÉ), Fill en flux (P1-b
+  partiellement réfuté : débordement seulement à Natural'Last ; défaut réel = Append quadratique par ligne vide).
+  Tests reflow : 109, 108 verts ; Test_Wrap_Fits_Rejects_Overlong_Output (indent 150 000) bloque à 100 % CPU (HEAD
+  aussi). Cause avancée : Loop_Invariant/ghost de libs/common/src/aclida-utf_8.adb (Lemma_Concatenation O(n²))
+  exécutés sous -gnata — style/reflow compilent common/src eux-mêmes (aclida_style.gpr:14/16). Même mécanisme
+  probable pour le ×13 de test-cli. Changement de sémantique signalé : ANSI après blancs de tête suit le mot
+  ("  ESC[31m  x" → "    ESC[31mx") — à juger en revue. Mesure VPS étendue V6 (switches par fichier) / V7 (Ghost
+  Ignore) / V5 bis (compte Lemma_Concatenation).
