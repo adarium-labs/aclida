@@ -3288,8 +3288,8 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Register captured variadic command-path argument for the built-in handler.
       Root.Builtins.Help_Command_Path_Arg :=
         String_Args.Create_Argument
-          (Name        => To_String_Type ("command"),
-           Description => To_String_Type ("Command path to show help for"),
+          (Name        => "command",
+           Description => "Command path to show help for",
            Arity_In    => Ari.Any_Count);
 
       --  One built-in slot, claimed once: the Pre keeps the built-in count
@@ -9723,8 +9723,8 @@ package body Aclida.CLI.Commands.Root_Command is
 
       Root.Builtins.Complete_Words_Arg :=
         String_Args.Create_Argument
-          (Name        => To_String_Type ("words"),
-           Description => To_String_Type ("Command-line words to complete"),
+          (Name        => "words",
+           Description => "Command-line words to complete",
            Arity_In    => Ari.Any_Count,
            Hidden      => True);
 
@@ -10564,8 +10564,8 @@ package body Aclida.CLI.Commands.Root_Command is
       Exec.Attach_Handler (Self.Engine, Add_Id, Handle_Shortcut_Add'Access);
       Self.Builtins.Shortcut_Add_Args_Arg :=
         String_Args.Create_Argument
-          (Name        => To_String_Type ("arguments"),
-           Description => To_String_Type ("Token followed by expansion tokens"),
+          (Name        => "arguments",
+           Description => "Token followed by expansion tokens",
            Arity_In    => Ari.Any_Count);
       Self.Custom_Args.Count := Self.Custom_Args.Count + 1;
       Self.Custom_Args.Args (Self.Custom_Args.Count) :=
@@ -10577,8 +10577,8 @@ package body Aclida.CLI.Commands.Root_Command is
       Exec.Attach_Handler (Self.Engine, Remove_Id, Handle_Shortcut_Remove'Access);
       Self.Builtins.Shortcut_Remove_Token_Arg :=
         String_Args.Create_Argument
-          (Name        => To_String_Type ("token"),
-           Description => To_String_Type ("Token to unregister"),
+          (Name        => "token",
+           Description => "Token to unregister",
            Arity_In    => Ari.Any_Count);
       Self.Custom_Args.Count := Self.Custom_Args.Count + 1;
       Self.Custom_Args.Args (Self.Custom_Args.Count) :=

@@ -20,13 +20,13 @@
 --    * Provide Create_Argument / Create_Option constructors with full metadata
 --      coverage (name, description, arity, deprecation, group, category,
 --      hidden, inheritable, completion, environment variable, and sensitivity)
---    * Store typed String_Type values with multi-value and default support
+--    * Store typed Aclida.UTF_8.UTF_8_String values with multi-value and default support
 --    * Provide typed accessors (Has_Value, Value_Count, Get_Value, Get_Values,
 --      Get_Value_At) over captured Argument_Access handles
 --    * Validate against built-in string predicates (length, character policy,
 --      allowed/forbidden values, prefix, suffix, substring containment)
 --    * Support type-level and instance-level custom validators receiving
---      String_Type values and returning Validation_Result
+--      Aclida.UTF_8.UTF_8_String values and returning Validation_Result
 --    * Provide a Constraint_Builder for composing validation conditions
 --    * Provide strongly-typed relationship helpers (Requires / Forbids variants)
 --    * Override help primitives to describe active constraints and defaults
@@ -112,9 +112,9 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
 
    --  Vector of string values for multi-value storage (D-T2, A-T2-1). The
    --  elements are kept as Stored_String; the operations below keep the
-   --  String_Type reading API of the callers (ADR-0045 section 4).
+   --  Aclida.UTF_8.UTF_8_String reading API of the callers (ADR-0045 section 4).
     --  Typed string values (D-T2, A-T2-1): the elements are kept as Stored_String
-    --  (see the private part). The facade reads and appends them as String_Type;
+    --  (see the private part). The facade reads and appends them as Aclida.UTF_8.UTF_8_String;
     --  UTF-8 text is appended with the "&" operator below.
    type Value_Vector is private;
 
@@ -128,17 +128,17 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
 
       function Is_Empty (Container : Value_Vector) return Boolean;
 
-      function Element (Container : Value_Vector; Index : Positive) return String_Type
+      function Element (Container : Value_Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
       with Pre => Index <= Natural (Length (Container));
 
-      function First_Element (Container : Value_Vector) return String_Type
+      function First_Element (Container : Value_Vector) return Aclida.UTF_8.UTF_8_String
       with Pre => not Is_Empty (Container);
 
       function Extended_Index (Index : Positive) return Positive
       is (Index);
 
-      procedure Append (Container : in out Value_Vector; Item : String_Type)
-      with Pre => Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Item));
+      procedure Append (Container : in out Value_Vector; Item : Aclida.UTF_8.UTF_8_String)
+      with Pre => Aclida.UTF_8.Is_Well_Formed (Item);
 
       procedure Clear (Container : in out Value_Vector);
 
@@ -153,7 +153,11 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
      Pre  =>
        Aclida.UTF_8.Is_Well_Formed (Right)
        and then Value_Vectors.Length (Left) < Ada.Containers.Count_Type (Positive'Last),
-     Post => Value_Vectors.Length ("&"'Result) = Value_Vectors.Length (Left) + 1;
+     Post =>
+       Value_Vectors.Length ("&"'Result) = Value_Vectors.Length (Left) + 1
+       and then (for all I in Positive range 1 .. Natural (Value_Vectors.Length (Left)) =>
+                   Value_Vectors.Element ("&"'Result, I) = Value_Vectors.Element (Left, I))
+       and then Value_Vectors.Element ("&"'Result, Positive (Value_Vectors.Length ("&"'Result))) = Right;
 
    --  No implicit value: the implicit-value list of an optional-value option
    --  whose bare occurrence binds nothing (ADR-0043 D16a).
@@ -167,22 +171,22 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    ---------------------------------------------------------------------------
 
    --  Type-level validator: applied to all instances of this instantiation.
-   --  Receives a String_Type value and returns Validation_Result.
+   --  Receives a Aclida.UTF_8.UTF_8_String value and returns Validation_Result.
    --
    --  Contract (ADR-0041, llr_9_val.33, ADR-0042 § 3): a validator reports a rejected
    --  value by returning a failure result, never by raising.  An exception that escapes
    --  a validator is caught at the dispatch boundary and reported as callback-error
    --  (exit 3); it is not a validation failure.  @relation(llr_9_val.33)
-   type Type_Validator_Access is access function (Value : String_Type) return Validation_Result;
+   type Type_Validator_Access is access function (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result;
 
    --  Instance-level validator: attached to a specific argument or option.
-   --  Receives a String_Type value and returns Validation_Result.
+   --  Receives a Aclida.UTF_8.UTF_8_String value and returns Validation_Result.
    --
    --  Contract (ADR-0041, llr_9_val.33, ADR-0042 § 3): a validator reports a rejected
    --  value by returning a failure result, never by raising.  An exception that escapes
    --  a validator is caught at the dispatch boundary and reported as callback-error
    --  (exit 3); it is not a validation failure.  @relation(llr_9_val.33)
-   type Validator_Function is access function (Value : String_Type) return Validation_Result;
+   type Validator_Function is access function (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result;
 
    ---------------------------------------------------------------------------
    --  Derived String Argument Type
@@ -241,10 +245,10 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @return Capturable Argument_Access handle
    --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-005) @relation(FUNC-HELP-020)
    function Create_Environment_Variable
-     (Name            : String_Type;
-      Description     : String_Type := Empty_String;
+     (Name            : Aclida.UTF_8.UTF_8_String;
+      Description     : Aclida.UTF_8.UTF_8_String := "";
       Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
-      Group_ID        : String_Type := Empty_String;
+      Group_ID        : Aclida.UTF_8.UTF_8_String := "";
       Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
@@ -267,16 +271,16 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @param Default Single string default applied when env var is unset
    --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-004) @relation(FUNC-ENV-005)
    function Create_Environment_Variable
-     (Name            : String_Type;
-      Description     : String_Type := Empty_String;
+     (Name            : Aclida.UTF_8.UTF_8_String;
+      Description     : Aclida.UTF_8.UTF_8_String := "";
       Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
-      Group_ID        : String_Type := Empty_String;
+      Group_ID        : Aclida.UTF_8.UTF_8_String := "";
       Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
       Allow_Empty_Env : Boolean := False;
-      Default         : String_Type) return Argument_Access
-   with Pre => Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Default));
+      Default         : Aclida.UTF_8.UTF_8_String) return Argument_Access
+   with Pre => Aclida.UTF_8.Is_Well_Formed (Default);
 
    --  Creates a string environment variable with a default value collection.
    --
@@ -285,10 +289,10 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @param Defaults Vector of string default values
    --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-005) @relation(FUNC-ENV-009)
    function Create_Environment_Variable
-     (Name            : String_Type;
-      Description     : String_Type := Empty_String;
+     (Name            : Aclida.UTF_8.UTF_8_String;
+      Description     : Aclida.UTF_8.UTF_8_String := "";
       Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
-      Group_ID        : String_Type := Empty_String;
+      Group_ID        : Aclida.UTF_8.UTF_8_String := "";
       Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
@@ -322,17 +326,17 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @param Allow_Empty_Env     True to accept empty env var as a value
    --  @return Capturable Argument_Access handle
    function Create_Argument
-     (Name                : String_Type;
-      Description         : String_Type := Empty_String;
+     (Name                : Aclida.UTF_8.UTF_8_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False) return Argument_Access;
@@ -345,24 +349,24 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --
    --  All metadata parameters are identical to the no-default overload.
    --
-   --  @param Default Single default String_Type value
+   --  @param Default Single default Aclida.UTF_8.UTF_8_String value
    function Create_Argument
-     (Name                : String_Type;
-      Description         : String_Type := Empty_String;
+     (Name                : Aclida.UTF_8.UTF_8_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
-      Default             : String_Type) return Argument_Access
-   with Pre => Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Default));
+      Default             : Aclida.UTF_8.UTF_8_String) return Argument_Access
+   with Pre => Aclida.UTF_8.Is_Well_Formed (Default);
 
    ---------------------------------------------------------------------------
    --  Constructor: Argument with default value collection           @relation(FUNC-CS-004)
@@ -371,19 +375,19 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  Creates a positional string argument with a collection of default
    --  values.  Use when the selected arity permits multiple values.
    --
-   --  @param Defaults Vector of default String_Type values
+   --  @param Defaults Vector of default Aclida.UTF_8.UTF_8_String values
    function Create_Argument
-     (Name                : String_Type;
-      Description         : String_Type := Empty_String;
+     (Name                : Aclida.UTF_8.UTF_8_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -439,15 +443,15 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-026)
    --  @relation(FUNC-PARSE-015) @relation(FUNC-HELP-020)
    function Create_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -455,14 +459,14 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    with
      Pre =>
-       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (To_String_Type (Long_Name), Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -488,7 +492,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --
    --  At least one of Long_Name or Short_Name must be non-empty / non-NUL.
    --
-   --  @param Default Single default String_Type value
+   --  @param Default Single default Aclida.UTF_8.UTF_8_String value
    --
    --  Option semantics (ADR-0029): Arity_In is the value count of ONE
    --  occurrence (default exactly 1; a minimum of 0 is rejected by the
@@ -509,15 +513,15 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-026)
    --  @relation(FUNC-PARSE-015)
    function Create_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -525,14 +529,14 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
-      Default             : String_Type) return Argument_Access
+      Default             : Aclida.UTF_8.UTF_8_String) return Argument_Access
    with
      Pre =>
-       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (To_String_Type (Long_Name), Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -548,7 +552,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
        and then (not Required
                  or else raise Ada.Assertions.Assertion_Error
                            with "Create_Option: Required => True excludes a default (drop the default or Required)")
-       and then (Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Default)));
+       and then (Aclida.UTF_8.Is_Well_Formed (Default));
 
    ---------------------------------------------------------------------------
    --  Constructor: Option with default value collection             @relation(FUNC-CS-004)
@@ -558,7 +562,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --
    --  At least one of Long_Name or Short_Name must be non-empty / non-NUL.
    --
-   --  @param Defaults Vector of default String_Type values
+   --  @param Defaults Vector of default Aclida.UTF_8.UTF_8_String values
    --
    --  Option semantics (ADR-0029): Arity_In is the value count of ONE
    --  occurrence (default exactly 1; a minimum of 0 is rejected by the
@@ -579,15 +583,15 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-026)
    --  @relation(FUNC-PARSE-015)
    function Create_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -595,14 +599,14 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Defaults            : Value_Vector) return Argument_Access
    with
      Pre =>
-       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (To_String_Type (Long_Name), Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -652,15 +656,15 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  Overload A: one implicit value, no default.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024) @relation(FUNC-HELP-020)
    function Create_Optional_Value_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
-      Implicit_Value      : String_Type;
+      Implicit_Value      : Aclida.UTF_8.UTF_8_String;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -668,14 +672,14 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    with
      Pre =>
-       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (To_String_Type (Long_Name), Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Optional_Value_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -705,15 +709,15 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  Overload B: one implicit value, single default.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
    function Create_Optional_Value_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
-      Implicit_Value      : String_Type;
+      Implicit_Value      : Aclida.UTF_8.UTF_8_String;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -721,14 +725,14 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
-      Default             : String_Type) return Argument_Access
+      Default             : Aclida.UTF_8.UTF_8_String) return Argument_Access
    with
      Pre =>
-       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (To_String_Type (Long_Name), Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Optional_Value_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -753,20 +757,20 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
                            with
                              "Create_Optional_Value_Option: Required => True"
                              & " excludes a default (drop the default or Required)")
-       and then (Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Default)));
+       and then (Aclida.UTF_8.Is_Well_Formed (Default));
 
    --  Overload C: implicit value collection, no default.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024) @relation(FUNC-HELP-020)
    function Create_Optional_Value_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Implicit_Values     : Value_Vector;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -774,14 +778,14 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    with
      Pre =>
-       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (To_String_Type (Long_Name), Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Optional_Value_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -810,15 +814,15 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  Overload D: implicit value collection, default collection.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
    function Create_Optional_Value_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Implicit_Values     : Value_Vector;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -826,14 +830,14 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Defaults            : Value_Vector) return Argument_Access
    with
      Pre =>
-       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (To_String_Type (Long_Name), Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Optional_Value_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -975,42 +979,42 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --
    --  When Case_Sensitive is False, both lowercase and uppercase ASCII letters
    --  are included.
-   function Alphabetic_Characters (Case_Sensitive : Case_Sensitivity := False) return String_Type;
+   function Alphabetic_Characters (Case_Sensitive : Case_Sensitivity := False) return Aclida.UTF_8.UTF_8_String;
 
    --  Returns a reusable alphabetic character set for Allow_Only_Characters.
    --
    --  When Case_Sensitive is False, both lowercase and uppercase ASCII letters
    --  are included. When True, the helper returns the lowercase alphabetic set.
-   function Numeric_Characters return String_Type
-   is (To_String_Type ("0123456789"));
+   function Numeric_Characters return Aclida.UTF_8.UTF_8_String
+   is ("0123456789");
 
    --  Returns a reusable alphanumeric character set for Allow_Only_Characters.
    --
    --  When Case_Sensitive is False, both lowercase and uppercase ASCII letters
    --  plus digits are included.
-   function Alphanumeric_Characters (Case_Sensitive : Case_Sensitivity := False) return String_Type
+   function Alphanumeric_Characters (Case_Sensitive : Case_Sensitivity := False) return Aclida.UTF_8.UTF_8_String
    is (Alphabetic_Characters (Case_Sensitive) & Numeric_Characters);
 
    --  Requires every character in the value to be in the given set.
    --  Replaces any previously configured allowed-character set.
    --
-   --  @param Allowed_Characters String_Type whose characters form the allowed set
-   procedure Allow_Only_Characters (Arg : Argument_Access; Allowed_Characters : String_Type);
+   --  @param Allowed_Characters Aclida.UTF_8.UTF_8_String whose characters form the allowed set
+   procedure Allow_Only_Characters (Arg : Argument_Access; Allowed_Characters : Aclida.UTF_8.UTF_8_String);
 
    --  Forbids the value from containing any character in the given set.
    --  Replaces any previously configured forbidden-character set.
    --
-   --  @param Forbidden_Characters String_Type whose characters form the forbidden set
-   procedure Forbid_Characters (Arg : Argument_Access; Forbidden_Characters : String_Type);
+   --  @param Forbidden_Characters Aclida.UTF_8.UTF_8_String whose characters form the forbidden set
+   procedure Forbid_Characters (Arg : Argument_Access; Forbidden_Characters : Aclida.UTF_8.UTF_8_String);
 
    --  Requires the value to begin with the given prefix.
-   procedure Require_Prefix (Arg : Argument_Access; Prefix : String_Type);
+   procedure Require_Prefix (Arg : Argument_Access; Prefix : Aclida.UTF_8.UTF_8_String);
 
    --  Requires the value to end with the given suffix.
-   procedure Require_Suffix (Arg : Argument_Access; Suffix : String_Type);
+   procedure Require_Suffix (Arg : Argument_Access; Suffix : Aclida.UTF_8.UTF_8_String);
 
    --  Requires the value to contain the given substring.
-   procedure Require_Substring (Arg : Argument_Access; Substring : String_Type);
+   procedure Require_Substring (Arg : Argument_Access; Substring : Aclida.UTF_8.UTF_8_String);
 
    ---------------------------------------------------------------------------
    --  Validator Registration                                         @relation(FUNC-CS-007)
@@ -1025,7 +1029,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  application-chosen regex engine.
    --
    --  @param Arg       Captured Argument_Access handle
-   --  @param Validator Non-null validator function receiving String_Type
+   --  @param Validator Non-null validator function receiving Aclida.UTF_8.UTF_8_String
    --
    --  Contract (ADR-0041, llr_9_val.33, ADR-0042 § 3): a validator reports a rejected
    --  value by returning a failure result, never by raising.  An exception that escapes
@@ -1060,7 +1064,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --     Format_Arg : Argument_Access := Strings.Create_Option (...);
    --
    --     Constraint : Condition_Interface_Ref :=
-   --       Strings.Constraints (Format_Arg).Equals (To_String_Type ("json"));
+   --       Strings.Constraints (Format_Arg).Equals ("json");
    --
    --  The Constraint_Builder does NOT expose a Matches or Matches_Regex
    --  operation.  Regex conditions must be implemented through custom
@@ -1075,12 +1079,12 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
 
    --  Condition: argument value equals Value (case-sensitive).
    function Equals
-     (Self : Constraint_Builder; Value : String_Type)
+     (Self : Constraint_Builder; Value : Aclida.UTF_8.UTF_8_String)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
    --  Condition: argument value does not equal Value (case-sensitive).
    function Not_Equals
-     (Self : Constraint_Builder; Value : String_Type)
+     (Self : Constraint_Builder; Value : Aclida.UTF_8.UTF_8_String)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
    --  Condition: argument value is a member of Allowed (case-sensitive).
@@ -1121,27 +1125,27 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
 
    --  Condition: value begins with Prefix.
    function Starts_With
-     (Self : Constraint_Builder; Prefix : String_Type)
+     (Self : Constraint_Builder; Prefix : Aclida.UTF_8.UTF_8_String)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
    --  Condition: value ends with Suffix.
    function Ends_With
-     (Self : Constraint_Builder; Suffix : String_Type)
+     (Self : Constraint_Builder; Suffix : Aclida.UTF_8.UTF_8_String)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
    --  Condition: value contains Substring.
    function Contains
-     (Self : Constraint_Builder; Substring : String_Type)
+     (Self : Constraint_Builder; Substring : Aclida.UTF_8.UTF_8_String)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
    --  Condition: every character in value belongs to Allowed_Characters.
    function Only_Characters
-     (Self : Constraint_Builder; Allowed_Characters : String_Type)
+     (Self : Constraint_Builder; Allowed_Characters : Aclida.UTF_8.UTF_8_String)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
    --  Condition: no character in value belongs to Forbidden_Characters.
    function Without_Characters
-     (Self : Constraint_Builder; Forbidden_Characters : String_Type)
+     (Self : Constraint_Builder; Forbidden_Characters : Aclida.UTF_8.UTF_8_String)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
    ---------------------------------------------------------------------------
@@ -1159,22 +1163,22 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @param Expected        Value that triggers the requirement
    --  @param Required_Args   Handles that must be present
    function When_Value_Requires
-     (Option_Instance : Argument_Access; Expected : String_Type; Required_Args : Argument_Access_Array)
+     (Option_Instance : Argument_Access; Expected : Aclida.UTF_8.UTF_8_String; Required_Args : Argument_Access_Array)
       return Typed_Rule;
 
    --  When_Value_Forbids: if value = Expected, the targets must all be absent.
    function When_Value_Forbids
-     (Option_Instance : Argument_Access; Expected : String_Type; Forbidden_Args : Argument_Access_Array)
+     (Option_Instance : Argument_Access; Expected : Aclida.UTF_8.UTF_8_String; Forbidden_Args : Argument_Access_Array)
       return Typed_Rule;
 
    --  When_Not_Value_Requires: if value /= Expected, the targets must be present.
    function When_Not_Value_Requires
-     (Option_Instance : Argument_Access; Expected : String_Type; Required_Args : Argument_Access_Array)
+     (Option_Instance : Argument_Access; Expected : Aclida.UTF_8.UTF_8_String; Required_Args : Argument_Access_Array)
       return Typed_Rule;
 
    --  When_Not_Value_Forbids: if value /= Expected, the targets must be absent.
    function When_Not_Value_Forbids
-     (Option_Instance : Argument_Access; Expected : String_Type; Forbidden_Args : Argument_Access_Array)
+     (Option_Instance : Argument_Access; Expected : Aclida.UTF_8.UTF_8_String; Forbidden_Args : Argument_Access_Array)
       return Typed_Rule;
 
    --  When_One_Of_Requires: if value is in Candidates, targets must be present.
@@ -1230,54 +1234,57 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  When_Starts_With_Requires: if value begins with Prefix, targets must be
    --  present.
    function When_Starts_With_Requires
-     (Option_Instance : Argument_Access; Prefix : String_Type; Required_Args : Argument_Access_Array) return Typed_Rule;
+     (Option_Instance : Argument_Access; Prefix : Aclida.UTF_8.UTF_8_String;
+      Required_Args : Argument_Access_Array) return Typed_Rule;
 
    --  When_Starts_With_Forbids: if value begins with Prefix, targets must be
    --  absent.
    function When_Starts_With_Forbids
-     (Option_Instance : Argument_Access; Prefix : String_Type; Forbidden_Args : Argument_Access_Array)
+     (Option_Instance : Argument_Access; Prefix : Aclida.UTF_8.UTF_8_String;
+      Forbidden_Args : Argument_Access_Array)
       return Typed_Rule;
 
    --  When_Ends_With_Requires: if value ends with Suffix, targets must be
    --  present.
    function When_Ends_With_Requires
-     (Option_Instance : Argument_Access; Suffix : String_Type; Required_Args : Argument_Access_Array) return Typed_Rule;
+     (Option_Instance : Argument_Access; Suffix : Aclida.UTF_8.UTF_8_String;
+      Required_Args : Argument_Access_Array) return Typed_Rule;
 
    --  When_Ends_With_Forbids: if value ends with Suffix, targets must be absent.
    function When_Ends_With_Forbids
-     (Option_Instance : Argument_Access; Suffix : String_Type; Forbidden_Args : Argument_Access_Array)
+     (Option_Instance : Argument_Access; Suffix : Aclida.UTF_8.UTF_8_String; Forbidden_Args : Argument_Access_Array)
       return Typed_Rule;
 
    --  When_Contains_Requires: if value contains Substring, targets must be
    --  present.
    function When_Contains_Requires
-     (Option_Instance : Argument_Access; Substring : String_Type; Required_Args : Argument_Access_Array)
+     (Option_Instance : Argument_Access; Substring : Aclida.UTF_8.UTF_8_String; Required_Args : Argument_Access_Array)
       return Typed_Rule;
 
    --  When_Contains_Forbids: if value contains Substring, targets must be
    --  absent.
    function When_Contains_Forbids
-     (Option_Instance : Argument_Access; Substring : String_Type; Forbidden_Args : Argument_Access_Array)
+     (Option_Instance : Argument_Access; Substring : Aclida.UTF_8.UTF_8_String; Forbidden_Args : Argument_Access_Array)
       return Typed_Rule;
 
    ---------------------------------------------------------------------------
    --  Internal Typed Accessors (for constraint system)              @relation(FUNC-CS-010)
    ---------------------------------------------------------------------------
 
-   --  Returns True if the argument carries a typed String_Type value.
+   --  Returns True if the argument carries a typed Aclida.UTF_8.UTF_8_String value.
    --  Used internally by the constraint builder and relationship helpers.
    --
    --  @param Arg Captured Argument_Access handle
    function Has_Typed_Value (Arg : Argument_Access) return Boolean;
 
-   --  Returns the typed String_Type value for constraint evaluation.
+   --  Returns the typed Aclida.UTF_8.UTF_8_String value for constraint evaluation.
    --
    --  Calling this when Has_Typed_Value is False is a programming error caught
    --  by the precondition.
    --
    --  @param Arg Captured Argument_Access handle
    --  @return Typed string value stored on the argument
-   function Get_Typed_Value (Arg : Argument_Access) return String_Type
+   function Get_Typed_Value (Arg : Argument_Access) return Aclida.UTF_8.UTF_8_String
    with Pre => Has_Typed_Value (Arg);
 
 private
