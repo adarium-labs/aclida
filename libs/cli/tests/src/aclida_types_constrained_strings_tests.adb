@@ -22,6 +22,7 @@ with Aclida.Errors;
 with Aclida.UTF_8.Substitution;
 
 with Aclida_Value_Support;
+with Aclida_Occurrence_Test_Support;
 
 package body Aclida_Types_Constrained_Strings_Tests is
 
@@ -390,6 +391,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Typed_Constraint_Reads_Set_Environment_Variable (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Declared_Default_Is_Typed_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Bare_Occurrence_Binds_No_Declared_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Parsed_Bare_Occurrence_Binds_No_Declared_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    procedure Test_Argument_Access_Raw_Value_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -415,6 +417,10 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (T,
          (Test_Bare_Occurrence_Binds_No_Declared_Default'Access,
           AUnit.Format ("Bare occurrence without implicit value binds no default (ADR-0043 D16h)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Parsed_Bare_Occurrence_Binds_No_Declared_Default'Access,
+          AUnit.Format ("Parsed bare occurrence without implicit value binds no default (ADR-0043 D16h)")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Argument_Single_Default'Access, AUnit.Format ("Create_Argument with single default value")));
       AUnit.Test_Cases.Add_Routine
@@ -1527,7 +1533,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    end Test_Forbid_Characters_Distinguishes_Code_Points;
 
    procedure Test_Long_Multibyte_Description_Intact (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  @covers none: the text of a user-supplied description is not governed by a test-verified LLR
+      --@covers none: the text of a user-supplied description is not governed by a test-verified LLR
       --  One unit: U+00E9 (C3 A9), U+20AC (E2 82 AC), U+1F600 (F0 9F 98 80): 9 octets, 3 code points.
       pragma Unreferenced (T);
       Unit : constant String :=
@@ -2846,7 +2852,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  ADR-0043 D16h: an unset variable whose default is declared carries that default as its typed value.
    procedure Test_Declared_Default_Is_Typed_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.8
+      --@covers none: regression test of the typed accessors Has_Typed_Value/Get_Typed_Value (fix O-U5a-1)
       pragma Unreferenced (T);
       Mode : constant String_Args.Argument_Access :=
         String_Args.Create_Environment_Variable
@@ -2856,11 +2862,13 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Assert
         (String_Args.Get_Typed_Value (Mode) = "dev",
          "The typed value of an unset variable is its declared default");
+      Assert (String_Args.Has_Value (Mode), "An unset variable with a declared default has a value");
+      Assert (String_Args.Get_Value (Mode) = "dev", "Get_Value of an unset variable is its declared default");
    end Test_Declared_Default_Is_Typed_Value;
 
    --  ADR-0043 D16h: a bare occurrence without implicit value binds no declared default.
    procedure Test_Bare_Occurrence_Binds_No_Declared_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.46
+      --@covers none: unit regression of the typed accessors under the Bare state (fix O-U5a-1)
       pragma Unreferenced (T);
       Opt : constant String_Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "output", Default => "dev");
@@ -2871,6 +2879,42 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (not String_Args.Has_Typed_Value (Opt),
          "A bare occurrence without implicit value must not take the declared default");
    end Test_Bare_Occurrence_Binds_No_Declared_Default;
+
+   --  ADR-0043 D16h through the parser: --opt without value, no implicit value, declared default "d".
+   procedure Test_Parsed_Bare_Occurrence_Binds_No_Declared_Default
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_8_parse.46
+      pragma Unreferenced (T);
+      App : constant Aclida_Occurrence_Test_Support.Root.Root_Command_Access :=
+        Aclida_Occurrence_Test_Support.New_App;
+      Defaults : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
+
+      function Declared_Option return Aclida.CLI.Arguments.Argument_Access is
+      begin
+         String_Args.Value_Vectors.Append (Defaults, "d");
+         return
+           String_Args.Create_Optional_Value_Option
+             (Long_Name       => "opt",
+              Description     => "opt",
+              Implicit_Values => String_Args.No_Implicit_Values,
+              Defaults        => Defaults);
+      end Declared_Option;
+
+      Opt : constant Aclida.CLI.Arguments.Argument_Access := Declared_Option;
+   begin
+      Aclida_Occurrence_Test_Support.Root.Add_Option (App, Opt);
+      Assert
+        (Natural (Aclida_Occurrence_Test_Support.Root.Run (App, Aclida_Occurrence_Test_Support.Argv ("--opt")))
+         = Natural (Aclida_Occurrence_Test_Support.Root.Exit_Success),
+         "A bare occurrence parses");
+      Assert
+        (Aclida.CLI.Value_State."=" (Aclida.CLI.Arguments.State (Opt), Aclida.CLI.Value_State.Bare),
+         "The occurrence is bare");
+      Assert (String_Args.Value_Count (Opt) = 0, "A bare occurrence without implicit value binds nothing");
+      Assert
+        (not String_Args.Has_Typed_Value (Opt), "The declared default is not the typed value of a bare occurrence");
+   end Test_Parsed_Bare_Occurrence_Binds_No_Declared_Default;
 
    ---------------------------------------------------------------------------
    --  Suite Construction
