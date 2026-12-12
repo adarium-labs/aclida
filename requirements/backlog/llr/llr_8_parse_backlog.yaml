@@ -7,9 +7,13 @@
 # under a new id (README § Backlog).
 #
 # utf8-u3w (2026-12-12, decision A-U3w-1, A-U3w-2, A-U3w-5): statement 1 now follows the GNAT 16 run-time grammar
-# measured on a Windows host; statements 3 to 14 are the rules of that grammar, the no-expansion rule, the WTF-8
-# encoder and decoder, Is_WTF_8, From_UTF_16 and the round trip. None of them is implemented yet, so none moves
-# to the traced container (README § Backlog: a statement moves when its code lands).
+# measured on a Windows host; statements 3 to 13 are the rules of that grammar, the no-expansion rule and the
+# Windows value types. The WTF-8 conversion statements that this container held before its renumbering (commit
+# 7161d301, 2026-12-12: encoder, decoder, Is_WTF_8, the pair rule, From_UTF_16, the round trip) were implemented
+# by lot W1 and moved to llr_8_parse.71 to .75; the numbers in their meta.decision are the numbers before that
+# commit. Statement 14 was split by O-U3w-7 (2026-12-13): the UTF-16 walk moved to llr_8_parse.76, and the
+# delivery of the text to the handler stays here. Statements 3 to 14 are not implemented yet, so they do not
+# move to the traced container (README § Backlog: a statement moves when its code lands).
 context: |-
   Argument ingress: how a process command line becomes text values and raw
   values before tokenization, on POSIX and on Windows, and the return path of
@@ -266,23 +270,21 @@ description:
         (plan.md, W1). Encoding of an unpaired surrogate: ED A0 80 (D800), ED B0 80 (DC00).
   14:
     text: |-
-      When the framework gives the text value of a Windows value, it shall decode the UTF-16 code units directly,
-      replacing each unpaired surrogate by one U+FFFD, so that each text scalar corresponds to the raw octets it came
-      from: a surrogate pair is one scalar of four octets, an unpaired surrogate is one U+FFFD over its three raw
-      octets.
+      When the framework gives the text value of a Windows value to the handler, it shall give the text of the UTF-16
+      code units of that value as llr_8_parse.76 states it, so that the text and the native value come from the same
+      code units.
     parent_req:
       - hlr_2_cli_parsing_backlog.1
     verification:
       - method: test
       - method: proof
     implemented_by:
-      - Aclida.UTF_8.WTF_8
       - Aclida.OS_Ingress
     meta:
       priority: must
       status: approved
       origin: synthesized
       decision: >-
-        utf8-u3w O-U3w-2 2026-12-12: the text is decoded from the UTF-16 units, not from the WTF-8 octets (Algorithm R
-        would give three U+FFFD for one surrogate, ADR-0045 § 4.1). POSIX keeps Algorithm R. Per surrogate: 1 U+FFFD,
-        3 raw octets, 1 scalar.
+        utf8-u3w O-U3w-7 2026-12-13: residue of the former statement 14 (text of a Windows value, 1 U+FFFD per
+        unpaired surrogate, ADR-0045 § 4.1). The walk of the UTF-16 units that gives that text (private, W1) is
+        llr_8_parse.76; what stays here is the delivery of the text to the handler (lot W3).

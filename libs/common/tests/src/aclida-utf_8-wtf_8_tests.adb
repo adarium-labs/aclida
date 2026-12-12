@@ -152,6 +152,7 @@ package body Aclida.UTF_8.WTF_8_Tests is
    end Test_Round_Trip_Vectors;
 
    procedure Test_Walk_Text_And_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.76
       pragma Unreferenced (T);
       Mixed : constant Wide_String := Units ([16#0061#, 16#D800#, 16#0062#]);
       Pair  : constant Wide_String := Units ([16#D83D#, 16#DE00#]);

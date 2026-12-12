@@ -1393,7 +1393,9 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
-        utf8-u3w W1 promotion (2026-12-12, from backlog statement 3): utf8-u3w A-U3w-5 2026-12-12: contract of To_UTF_16 as in plan.md (first index 1, length at most Raw'Length,
+        utf8-u3w W1 promotion (2026-12-12,
+        from statement 3 of llr_8_parse_backlog before its renumbering of commit 7161d301):
+        utf8-u3w A-U3w-5 2026-12-12: contract of To_UTF_16 as in plan.md (first index 1, length at most Raw'Length,
         no terminator; Q-U3w-7 non-blocking). Previous text: the identity with the ingress encoder only.
         synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal
         ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4; utf8-string-type A3
@@ -1417,7 +1419,9 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
-        utf8-u3w W1 promotion (2026-12-12, from backlog statement 16): utf8-u3w W0 review r1 (F1): the exception of llr_8_parse.73 is stated here, so that the predicate and
+        utf8-u3w W1 promotion (2026-12-12,
+        from statement 16 of llr_8_parse_backlog before its renumbering of commit 7161d301):
+        utf8-u3w W0 review r1 (F1): the exception of llr_8_parse.73 is stated here, so that the predicate and
         the pair rule agree.
         utf8-u3w A-U3w-5 2026-12-12: public predicate of Aclida.UTF_8.WTF_8 with the signature of plan.md (expression
         function, Pure, SPARK, every platform).
@@ -1437,7 +1441,9 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
-        utf8-u3w W1 promotion (2026-12-12, from backlog statement 17): utf8-u3w A-U3w-5 2026-12-12 (accepted residue, A-U3w-5 option B): a pair encoded as two triplets is not
+        utf8-u3w W1 promotion (2026-12-12,
+        from statement 17 of llr_8_parse_backlog before its renumbering of commit 7161d301):
+        utf8-u3w A-U3w-5 2026-12-12 (accepted residue, A-U3w-5 option B): a pair encoded as two triplets is not
         WTF-8, so Is_WTF_8 is False for it.
   74:
     text: |-
@@ -1456,7 +1462,9 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
-        utf8-u3w W1 promotion (2026-12-12, from backlog statement 18): utf8-u3w A-U3w-5 2026-12-12: From_UTF_16 is public (option B of A-U3w-5) with the contract of plan.md; the
+        utf8-u3w W1 promotion (2026-12-12,
+        from statement 18 of llr_8_parse_backlog before its renumbering of commit 7161d301):
+        utf8-u3w A-U3w-5 2026-12-12: From_UTF_16 is public (option B of A-U3w-5) with the contract of plan.md; the
         precondition is the representability bound of Q-U3w-7 (non-blocking, no effect for a Windows command line of at
         most 32 767 units).
   75:
@@ -1474,5 +1482,28 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
-        utf8-u3w W1 promotion (2026-12-12, from backlog statement 19): utf8-u3w A-U3w-5 2026-12-12: round trip in this direction is proved on a private ghost lemma, not as a public
+        utf8-u3w W1 promotion (2026-12-12,
+        from statement 19 of llr_8_parse_backlog before its renumbering of commit 7161d301):
+        utf8-u3w A-U3w-5 2026-12-12: round trip in this direction is proved on a private ghost lemma, not as a public
         postcondition (plan.md, W1). The other direction is the public postcondition of From_UTF_16.
+  76:
+    text: |-
+      When the framework gives the text of a sequence of UTF-16 code units, it shall decode the code units one scalar
+      at a time, a valid surrogate pair as one scalar of four raw octets and each other code unit as one scalar, an
+      unpaired surrogate as one U+FFFD over its three raw octets, so that the text has the raw octets of each step.
+    parent_req:
+      - hlr_2_cli_parsing.13
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.UTF_8.WTF_8
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        utf8-u3w O-U3w-7 2026-12-13: the part of the former statement 14 of llr_8_parse_backlog that lot W1 delivers,
+        the private walk of the UTF-16 units (text with one U+FFFD per unpaired surrogate, number of scalars, raw
+        octets before a number of scalars). The delivery of the text to the handler stays in statement 14 of the
+        backlog (lot W3).
