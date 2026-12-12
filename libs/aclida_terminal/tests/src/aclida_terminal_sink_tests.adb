@@ -265,7 +265,7 @@ package body Aclida_Terminal_Sink_Tests is
    end Test_Stderr_Writes_Reach_Fd_2;
 
    procedure Test_Lost_Reader_Is_Quiet_And_Sticky (X : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_39_nfr.8
+      --@covers none: local state only (Broken_Pipe, Write_Failed); no quiet-run, no-op or status 141 of llr_39_nfr.8
       pragma Unreferenced (X);
       Guard : Fd_Guard;
    begin
@@ -288,7 +288,7 @@ package body Aclida_Terminal_Sink_Tests is
    end Test_Lost_Reader_Is_Quiet_And_Sticky;
 
    procedure Test_Closed_Descriptor_Is_Reported (X : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_39_nfr.9
+      --@covers none: local state only (EBADF, errno); no diagnostic naming stream and error, no status 1 (llr_39_nfr.9)
       pragma Unreferenced (X);
       Guard : Fd_Guard;
    begin

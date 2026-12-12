@@ -94,7 +94,7 @@ CODE_CRATES := \
 # some. Every test routine of a listed crate must carry a `--@covers` tag.
 TEST_CRATES := libs/cli/tests libs/docgen/tests libs/style/tests libs/reflow/tests libs/aclida_terminal/tests
 # Test crates `test` builds and runs.
-ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
+ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests
 
 .PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format format-all test-format-selection clean check-workflow pre-review test-pre-review test-prove-tools test-run-detached check-client check-readme-example check-unicode-version \
         ci-local-fast ci-local-full ci-local-plan remote-gate test-remote-gate \
