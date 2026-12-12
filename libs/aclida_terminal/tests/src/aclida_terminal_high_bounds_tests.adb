@@ -64,7 +64,7 @@ package body Aclida_Terminal_High_Bounds_Tests is
    end Test_Combinators;
 
    procedure Test_Emit_And_Render (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: asserts Captured'First = 1 and text; no LLR states the in-memory capture
+      --@covers none: asserts the in-memory capture clause of llr_39_nfr.4, whose verification is review, not test
       pragma Unreferenced (T);
       Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
    begin

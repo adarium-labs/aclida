@@ -326,7 +326,7 @@ package body Aclida_Terminal_Sink_Tests is
    end Test_New_Line_On_A_Failed_Stream;
 
    procedure Test_Platform_Classifies_The_Errno (X : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: asserts Write_All outcomes, saved errno; not .8/.9 diagnostic/status, .10 retries (llr_39_nfr)
+      --@covers llr_39_nfr.10
       pragma Unreferenced (X);
    begin
       Assert (Plat.Write_All (1, "") = Plat.Write_Ok, "an empty write is a no-op");
