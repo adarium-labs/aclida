@@ -425,10 +425,10 @@ package body Aclida.Reflow is
                   Pad      : constant Natural := Tab_Width - (Col mod Tab_Width);
                   Ws_Start : constant Positive := B_Last + 1;
                begin
-                   --  The pad is counted, not written: the token is empty and carries Pad.
-                   --  The column after the tab is a multiple of Tab_Width, so Col = 0.
-                   Col := 0;
-                   Push (Tk_Space, Ws_Start, B_Last, Pad);
+                  --  The pad is counted, not written: the token is empty and carries Pad.
+                  --  The column after the tab is a multiple of Tab_Width, so Col = 0.
+                  Col := 0;
+                  Push (Tk_Space, Ws_Start, B_Last, Pad);
                end;
                I := I + 1;
 
@@ -543,7 +543,8 @@ package body Aclida.Reflow is
    --  construction and the result is never allocated while measuring.
    ---------------------------------------------------------------------------
 
-   function Spaces (Count : Long_Long_Integer) return String is (1 .. Natural (Count) => ' ');
+   function Spaces (Count : Long_Long_Integer) return String
+   is (1 .. Natural (Count) => ' ');
 
    type Out_Sink is record
       Counting : Boolean := False;
@@ -601,9 +602,7 @@ package body Aclida.Reflow is
    --  @relation(FUNC-REFLOW-015)
    ---------------------------------------------------------------------------
 
-   procedure Wrap_Core
-     (Text : String; Options : Wrap_Options; Is_First_Paragraph : Boolean; Sink : in out Out_Sink)
-   is
+   procedure Wrap_Core (Text : String; Options : Wrap_Options; Is_First_Paragraph : Boolean; Sink : in out Out_Sink) is
       Init_Indent       : constant String := Octets (Options.Initial_Indent);
       Subs_Indent       : constant String := Octets (Options.Subsequent_Indent);
       First_Line_Indent : constant String := (if Is_First_Paragraph then Init_Indent else Subs_Indent);
@@ -634,10 +633,10 @@ package body Aclida.Reflow is
       --  True if we have at least one word already on the current line.
       Has_Word : Boolean;
 
-      Style          : Ansi_Stack;
-      Need_Replay    : Boolean;
-      Style_In_Line  : Boolean;
-      Indent_Emitted : Boolean;
+      Style               : Ansi_Stack;
+      Need_Replay         : Boolean;
+      Style_In_Line       : Boolean;
+      Indent_Emitted      : Boolean;
       Pending_Reset_Break : Boolean;
 
       function Current_Indent_Width return Natural is
@@ -706,7 +705,7 @@ package body Aclida.Reflow is
       --  Two tokenisations of the same text: the first measures the exact
       --  number of expanded octets, the second fills a buffer of that size.
       declare
-         No_Text        : String (1 .. 0);
+         No_Text       : String (1 .. 0);
          Count_Last    : Natural;
          Expanded_Peak : Natural;
          Expanded_Last : Natural;
@@ -715,14 +714,12 @@ package body Aclida.Reflow is
          --  The peak of the write cursor sizes the buffer: a rolled-back
          --  sequence is written before it is dropped (ESC left as text).
          Tokenise
-           (Raw, Options.Tab_Width, Options.Ambiguous_Wide, False, Toks, N_Tok, No_Text, Count_Last,
-            Expanded_Peak);
+           (Raw, Options.Tab_Width, Options.Ambiguous_Wide, False, Toks, N_Tok, No_Text, Count_Last, Expanded_Peak);
          declare
             Exp : String (1 .. Expanded_Peak);
          begin
             Tokenise
-              (Raw, Options.Tab_Width, Options.Ambiguous_Wide, True, Toks, N_Tok, Exp, Expanded_Last,
-               Write_Peak);
+              (Raw, Options.Tab_Width, Options.Ambiguous_Wide, True, Toks, N_Tok, Exp, Expanded_Last, Write_Peak);
 
             Is_First_Line := True;
             Line_Buf := To_Stored ("");
@@ -743,7 +740,7 @@ package body Aclida.Reflow is
                begin
                   case Tok.Kind is
 
-                     when Tk_Ansi =>
+                     when Tk_Ansi  =>
                         --  Update style stack.
                         if Options.Preserve_Ansi then
                            if Is_Sgr_Reset (Tok_Str) then
@@ -804,7 +801,7 @@ package body Aclida.Reflow is
                            end;
                         end if;
 
-                     when Tk_Word =>
+                     when Tk_Word  =>
                         --  Fire any deferred line break set by a full SGR reset.
                         if Pending_Reset_Break then
                            Pending_Reset_Break := False;
@@ -823,14 +820,14 @@ package body Aclida.Reflow is
                               Line_Width := Line_Width + Long_Long_Integer (W);
                               Has_Word := True;
                            elsif Long_Long_Integer (Line_Width) + Pend_Ws_N + Long_Long_Integer (W)
-                              <= Long_Long_Integer (Avail)
-                            then
-                               --  Word fits on current line.  Here the pending whitespace is at most
-                               --  Avail, so its octets are bounded by the width.
-                               Append
-                                 (Line_Buf, Concat (Spaces (Pend_Ws_N), Concat (Octets (Pend_Ansi_Str), (Tok_Str))));
-                               Line_Width := Line_Width + Pend_Ws_N + Long_Long_Integer (W);
-                               Pend_Ws_N := 0;
+                             <= Long_Long_Integer (Avail)
+                           then
+                              --  Word fits on current line.  Here the pending whitespace is at most
+                              --  Avail, so its octets are bounded by the width.
+                              Append
+                                (Line_Buf, Concat (Spaces (Pend_Ws_N), Concat (Octets (Pend_Ansi_Str), (Tok_Str))));
+                              Line_Width := Line_Width + Pend_Ws_N + Long_Long_Integer (W);
+                              Pend_Ws_N := 0;
                               Pend_Ansi_Str := To_Stored ("");
                            else
                               --  Does not fit: dispatch on Long_Word_Policy (FUNC-REFLOW-015).
@@ -845,9 +842,8 @@ package body Aclida.Reflow is
                                     Pos            : Positive := Tok_Str'First;
                                     On_Line_Budget : constant Natural :=
                                       Natural
-                                         (Long_Long_Integer'Max
-                                            (0,
-                                             Long_Long_Integer (Avail) - Long_Long_Integer (Line_Width) - Pend_Ws_N));
+                                        (Long_Long_Integer'Max
+                                           (0, Long_Long_Integer (Avail) - Long_Long_Integer (Line_Width) - Pend_Ws_N));
                                     First_Split    : constant Natural :=
                                       Cluster_Split (Tok_Str, On_Line_Budget, Word_Cfg);
                                  begin
@@ -856,14 +852,15 @@ package body Aclida.Reflow is
                                          (Line_Buf,
                                           Concat
                                             (Spaces (Pend_Ws_N),
-                                              Concat
-                                                (Octets (Pend_Ansi_Str), (Tok_Str (Tok_Str'First .. First_Split)))));
-                                        Line_Width :=
-                                           Line_Width + Pend_Ws_N
-                                           + Long_Long_Integer
-                                               (Visible_Width
-                                                  (Tok_Str (Tok_Str'First .. First_Split), Options.Ambiguous_Wide));
-                                        Pend_Ws_N := 0;
+                                             Concat
+                                               (Octets (Pend_Ansi_Str), (Tok_Str (Tok_Str'First .. First_Split)))));
+                                       Line_Width :=
+                                         Line_Width
+                                         + Pend_Ws_N
+                                         + Long_Long_Integer
+                                             (Visible_Width
+                                                (Tok_Str (Tok_Str'First .. First_Split), Options.Ambiguous_Wide));
+                                       Pend_Ws_N := 0;
                                        Pend_Ansi_Str := To_Stored ("");
                                        Pos := First_Split + 1;
                                     end if;
@@ -884,8 +881,8 @@ package body Aclida.Reflow is
                                           Emit_Indent_And_Replay;
                                           Line_Buf := To_Stored (Tok_Str (Pos .. Sub_Split));
                                           Line_Width :=
-                                             Long_Long_Integer
-                                               (Visible_Width (Tok_Str (Pos .. Sub_Split), Options.Ambiguous_Wide));
+                                            Long_Long_Integer
+                                              (Visible_Width (Tok_Str (Pos .. Sub_Split), Options.Ambiguous_Wide));
                                           Has_Word := True;
                                           Pos := Sub_Split + 1;
                                        end;
@@ -951,11 +948,11 @@ package body Aclida.Reflow is
    --  @relation(FUNC-REFLOW-017)
    ---------------------------------------------------------------------------
 
-   function Wrap_Fits (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Boolean is
-     (Measure_Wrap (Text, Options).Fits);
+   function Wrap_Fits (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Boolean
+   is (Measure_Wrap (Text, Options).Fits);
 
-   function Wrap_Bytes (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Natural is
-     (Measure_Wrap (Text, Options).Total);
+   function Wrap_Bytes (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Natural
+   is (Measure_Wrap (Text, Options).Total);
 
    function Wrap
      (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options) return Aclida.UTF_8.UTF_8_String
@@ -1105,11 +1102,11 @@ package body Aclida.Reflow is
    --  @relation(FUNC-REFLOW-024)
    ---------------------------------------------------------------------------
 
-   function Fill_Fits (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Boolean is
-     (Measure_Fill (Text, Options).Fits);
+   function Fill_Fits (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Boolean
+   is (Measure_Fill (Text, Options).Fits);
 
-   function Fill_Bytes (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Natural is
-     (Measure_Fill (Text, Options).Total);
+   function Fill_Bytes (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options) return Natural
+   is (Measure_Fill (Text, Options).Total);
 
    function Fill
      (Text : Aclida.UTF_8.UTF_8_String; Options : Wrap_Options := Make_Wrap_Options) return Aclida.UTF_8.UTF_8_String
@@ -1152,10 +1149,10 @@ package body Aclida.Reflow is
    function Indent
      (Text : Aclida.UTF_8.UTF_8_String; Prefix : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    is
-      Raw      : constant String (1 .. Text'Length) := Text;
-      Pfx_Raw  : constant String (1 .. Prefix'Length) := Prefix;
-      Result   : Stored_String;
-      I        : Positive := Raw'First;
+      Raw     : constant String (1 .. Text'Length) := Text;
+      Pfx_Raw : constant String (1 .. Prefix'Length) := Prefix;
+      Result  : Stored_String;
+      I       : Positive := Raw'First;
    begin
       if Raw'Length = 0 then
          return "";

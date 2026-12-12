@@ -832,13 +832,12 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Hyperlink_Length_Osc8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.10
       pragma Unreferenced (T);
-      URL   : constant UTF8 := "https://example.com";
-      Label : constant UTF8 := "example";
+      URL      : constant UTF8 := "https://example.com";
+      Label    : constant UTF8 := "example";
       Out_Text : constant UTF8 := Style.Hyperlink (URL, Label, Make_Supported_Caps);
    begin
       Assert
-        (Out_Text'Length = Label'Length + URL'Length + 14,
-         "Hyperlink length must be label + URL + 14 under OSC 8");
+        (Out_Text'Length = Label'Length + URL'Length + 14, "Hyperlink length must be label + URL + 14 under OSC 8");
    end Test_Hyperlink_Length_Osc8;
 
    procedure Test_Hyperlink_Length_Text_Then_URL (T : in out AUnit.Test_Cases.Test_Case'Class) is

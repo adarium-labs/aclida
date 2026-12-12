@@ -4,6 +4,7 @@
 --  Copyright (c) 2026 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
+
 package body Aclida_Test_Style
   with SPARK_Mode => On
 is

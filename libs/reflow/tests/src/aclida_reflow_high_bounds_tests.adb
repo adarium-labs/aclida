@@ -96,7 +96,7 @@ package body Aclida_Reflow_High_Bounds_Tests is
       pragma Unreferenced (T);
       Nine : constant UTF8 (1 .. 9) := [others => ' '];
 
-      Initial_Options : constant Reflow.Wrap_Options :=
+      Initial_Options    : constant Reflow.Wrap_Options :=
         Reflow.Make_Wrap_Options (Width => 10, Initial_Indent => Nine);
       Subsequent_Options : constant Reflow.Wrap_Options :=
         Reflow.Make_Wrap_Options (Width => 4, Subsequent_Indent => Nine);
@@ -121,8 +121,7 @@ package body Aclida_Reflow_High_Bounds_Tests is
       --@covers llr_32_reflow_wrap.9
       --@covers llr_33_reflow_fill.6
       pragma Unreferenced (T);
-      Options : constant Reflow.Wrap_Options :=
-        Reflow.Make_Wrap_Options (Tab_Width => Positive'Last - 2);
+      Options : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Tab_Width => Positive'Last - 2);
    begin
       Assert (Reflow.Wrap_Bytes ("x", Options) = 1, "Wrap_Bytes of x with a huge tab width is 1");
       Assert (Reflow.Wrap ("x", Options) = "x", "Wrap of x with a huge tab width is x");
@@ -145,17 +144,17 @@ package body Aclida_Reflow_High_Bounds_Tests is
       --@covers llr_32_reflow_wrap.9
       --@covers llr_33_reflow_fill.6
       pragma Unreferenced (T);
-      E_Acute : constant UTF8 := Character'Val (16#C3#) & Character'Val (16#A9#);
-      E_Euro  : constant UTF8 := Character'Val (16#E2#) & Character'Val (16#82#) & Character'Val (16#AC#);
-      ESC     : constant Character := Ada.Characters.Latin_1.ESC;
-      Red     : constant UTF8 := ESC & "[31m" & "red" & ESC & "[0m";
+      E_Acute     : constant UTF8 := Character'Val (16#C3#) & Character'Val (16#A9#);
+      E_Euro      : constant UTF8 := Character'Val (16#E2#) & Character'Val (16#82#) & Character'Val (16#AC#);
+      ESC         : constant Character := Ada.Characters.Latin_1.ESC;
+      Red         : constant UTF8 := ESC & "[31m" & "red" & ESC & "[0m";
       Blank_Lines : constant UTF8 := "p1 a" & LF & LF & LF & "p2 b" & LF;
-      Indents  : constant Reflow.Wrap_Options :=
+      Indents     : constant Reflow.Wrap_Options :=
         Reflow.Make_Wrap_Options (Width => 8, Initial_Indent => "> ", Subsequent_Indent => "  ");
-      Tabbed   : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 6, Tab_Width => 4);
-      Wide     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 5, Ambiguous_Wide => True);
-      Styled   : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 5, Preserve_Ansi => True);
-      Default  : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options;
+      Tabbed      : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 6, Tab_Width => 4);
+      Wide        : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 5, Ambiguous_Wide => True);
+      Styled      : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 5, Preserve_Ansi => True);
+      Default     : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options;
    begin
       Check_Measures ("tabs", "a" & Character'Val (9) & "bb" & Character'Val (9) & "ccc d", Tabbed);
       Check_Measures ("multi-octet", E_Acute & E_Euro & " ok " & E_Acute & E_Acute, Wide);
@@ -176,8 +175,7 @@ package body Aclida_Reflow_High_Bounds_Tests is
       Words   : constant := 16_000;
       Text    : UTF8 (1 .. 2 * Words - 1) := [others => ' '];
       Indent  : constant UTF8 (1 .. 150_000) := [others => ' '];
-      Options : constant Reflow.Wrap_Options :=
-        Reflow.Make_Wrap_Options (Width => 1, Subsequent_Indent => Indent);
+      Options : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 1, Subsequent_Indent => Indent);
    begin
       for I in 1 .. Words loop
          Text (2 * I - 1) := 'w';
@@ -192,8 +190,7 @@ package body Aclida_Reflow_High_Bounds_Tests is
       --@covers llr_34_reflow_indent_dedent.5
       pragma Unreferenced (T);
       Text     : constant UTF8 := "a" & LF & "  " & LF & " b" & LF & Character'Val (9) & Character'Val (13) & LF;
-      Expected : constant UTF8 :=
-        "> a" & LF & "  " & LF & ">  b" & LF & Character'Val (9) & Character'Val (13) & LF;
+      Expected : constant UTF8 := "> a" & LF & "  " & LF & ">  b" & LF & Character'Val (9) & Character'Val (13) & LF;
       Indented : constant UTF8 := Reflow.Indent (Text, "> ");
    begin
       Assert (Reflow.Nonblank_Count (Text) = 2, "two lines hold a character other than space, tab or CR");
@@ -406,8 +403,7 @@ package body Aclida_Reflow_High_Bounds_Tests is
         (T, (Test_Wrap_Fits_Rejects_Overlong_Output'Access, AUnit.Format ("Capacity: Wrap_Fits False when overlong")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Indent_Length_And_Nonblank_Count'Access,
-          AUnit.Format ("Capacity: Indent length and Nonblank_Count")));
+         (Test_Indent_Length_And_Nonblank_Count'Access, AUnit.Format ("Capacity: Indent length and Nonblank_Count")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Huge_Tab_Pads_Break_Line'Access, AUnit.Format ("Capacity: huge tab pads break the line")));
       AUnit.Test_Cases.Add_Routine
@@ -423,9 +419,7 @@ package body Aclida_Reflow_High_Bounds_Tests is
          (Test_Head_Tab_Pads_Fit_Exact_Length'Access,
           AUnit.Format ("Capacity: leading tab pads that fit have the exact length")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Fill_Blank_Run_Counted'Access,
-          AUnit.Format ("Capacity: Fill_Bytes over 1 048 576 line feeds")));
+        (T, (Test_Fill_Blank_Run_Counted'Access, AUnit.Format ("Capacity: Fill_Bytes over 1 048 576 line feeds")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Fill_Blank_Run_Built'Access, AUnit.Format ("Capacity: Fill builds a blank-line run")));
       AUnit.Test_Cases.Add_Routine

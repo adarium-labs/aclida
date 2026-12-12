@@ -705,13 +705,14 @@ package Aclida.Style is
    with
      Pre  =>
        Url_Text'Length <= Natural'Last - Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy)
-       and then
-         (Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) = 0
-          or else Label_Text'Length
-                  <= Natural'Last - Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) - Url_Text'Length),
+       and then (Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) = 0
+                 or else Label_Text'Length
+                         <= Natural'Last
+                            - Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy)
+                            - Url_Text'Length),
      Post =>
-       Hyperlink'Result'Length =
-         (if Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) = 0
+       Hyperlink'Result'Length
+       = (if Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) = 0
           then Label_Text'Length
           else Label_Text'Length + Url_Text'Length + Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy));
 
@@ -733,18 +734,19 @@ package Aclida.Style is
    with
      Pre  =>
        Url_Text'Length <= Natural'Last - Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy)
-       and then
-         (Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) = 0
-          or else Label_Text'Length
-                  <= Natural'Last - Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) - Url_Text'Length),
+       and then (Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) = 0
+                 or else Label_Text'Length
+                         <= Natural'Last
+                            - Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy)
+                            - Url_Text'Length),
      Post =>
        (if Is_Ok (Try_Hyperlink'Result)
         then
-          Get_Value (Try_Hyperlink'Result)'Length =
-            (if Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) = 0
+          Get_Value (Try_Hyperlink'Result)'Length
+          = (if Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy) = 0
              then Label_Text'Length
-             else Label_Text'Length + Url_Text'Length
-                   + Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy)));
+             else
+               Label_Text'Length + Url_Text'Length + Link_Reserve (Url_Text, Capabilities, Stream, Fallback_Policy)));
 
    ---------------------------------------------------------------------------
    --  Active Hyperlink Detection (FUNC-STYLE-032, llr_27_style_hyperlink.3)

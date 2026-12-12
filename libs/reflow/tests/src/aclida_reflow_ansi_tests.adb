@@ -610,8 +610,7 @@ package body Aclida_Reflow_Ansi_Tests is
       Assert
         (Reflow.Wrap (Lead, Opts_Off) = Lead,
          "Ansi-047: Wrap (Preserve_Ansi=False) must keep the SGR after the leading blanks");
-      Assert
-        (Reflow.Fill (Lead, Opts_On) = Lead, "Ansi-047: Fill must keep the SGR after the leading blanks");
+      Assert (Reflow.Fill (Lead, Opts_On) = Lead, "Ansi-047: Fill must keep the SGR after the leading blanks");
       Assert
         (Reflow.Wrap (Tab_Lead, Opts_On) = Pad & Red & "  x",
          "Ansi-047: a leading tab pad (8 columns) must be written before the SGR");

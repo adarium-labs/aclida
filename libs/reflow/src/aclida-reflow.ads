@@ -297,8 +297,7 @@ package Aclida.Reflow is
    function Indent
      (Text : Aclida.UTF_8.UTF_8_String; Prefix : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    with
-     Pre  =>
-       Prefix'Length = 0 or else Nonblank_Count (Text) <= (Natural'Last - Text'Length) / Prefix'Length,
+     Pre  => Prefix'Length = 0 or else Nonblank_Count (Text) <= (Natural'Last - Text'Length) / Prefix'Length,
      Post => Indent'Result'Length = Text'Length + Nonblank_Count (Text) * Prefix'Length;
 
    ---------------------------------------------------------------------------

@@ -45,8 +45,7 @@ is
       Capabilities : Termicap.Capabilities.Terminal_Capabilities) return String_Types.String_Type
    with
      Side_Effects,
-     Pre =>
-       Aclida.CLI.Terminal_Seam.To_Text (Text)'Length <= Natural'Last - Aclida.Style.Max_Render_Overhead;
+     Pre => Aclida.CLI.Terminal_Seam.To_Text (Text)'Length <= Natural'Last - Aclida.Style.Max_Render_Overhead;
 
    --  Aclida.Style.Strip_Ansi with the text converted by To_Text.
    function Strip_Ansi (Input_Text : String_Types.String_Type) return String_Types.String_Type;

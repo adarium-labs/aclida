@@ -232,9 +232,7 @@ is
    --  @param B The buffer to extend.
    --  @return B with one trailing LF code point appended.
    function Append_Newline (B : Terminal_Buffer) return Terminal_Buffer
-   with
-     Pre  => Byte_Length (B) < Natural'Last,
-     Post => Byte_Length (Append_Newline'Result) = Byte_Length (B) + 1;
+   with Pre => Byte_Length (B) < Natural'Last, Post => Byte_Length (Append_Newline'Result) = Byte_Length (B) + 1;
 
    --  Indent every line of B by N space characters. The leading indent
    --  is prepended; an indent is also inserted after every internal LF.
@@ -262,9 +260,7 @@ is
    function Repeat_Plain (C : Aclida.UTF_8.UTF_8_String; N : Natural) return Terminal_Buffer
    with
      Pre  =>
-       C'Length > 0
-       and then Aclida.UTF_8.Sequence_Width_At (C, 0) = C'Length
-       and then N <= Natural'Last / C'Length,
+       C'Length > 0 and then Aclida.UTF_8.Sequence_Width_At (C, 0) = C'Length and then N <= Natural'Last / C'Length,
      Post => Byte_Length (Repeat_Plain'Result) = N * C'Length;
 
    --  ================================================================
