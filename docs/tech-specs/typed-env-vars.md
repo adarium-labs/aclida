@@ -177,13 +177,13 @@ flag.
 Added to the Enumerations generic. Storage: a per-instance association from a
 case-folded alias string to an `Enum_Type` value, held on the concrete record
 (shared by the option-derived and env-derived concrete types). A SPARK formal
-ordered map keyed by a normalised (case-folded) `String_Type` is the natural fit.
+ordered map keyed by a normalised (case-folded) UTF-8 string is the natural fit.
 
 ```ada
 procedure Add_Alias_For
   (Entity : Aclida.CLI.Arguments.Argument_Access;   --  captured handle
    Value  : Enum_Type;
-   Alias  : String_Type);
+   Alias  : Aclida.UTF_8.UTF_8_String);
 --  Pre  (registration-time): Alias not already bound to a different value
 --                            in this instance (Risk R-5).
 ```

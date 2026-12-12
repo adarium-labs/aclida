@@ -48,7 +48,7 @@ minimal constrained-family constructor subset.
 * Full constructor coverage for base argument metadata.
 * Typed accessors: `Has_Value`, `Value_Count`, `Get_Value`, `Get_Values`,
   `Get_Value_At`.
-* Type-level and instance-level custom validators over `String_Type`.
+* Type-level and instance-level custom validators over `Aclida.UTF_8.UTF_8_String`.
 * Built-in mainstream string validation.
 * Constraint builder and strongly typed relationship helpers over captured
   handles.
@@ -265,7 +265,9 @@ all constructor fields.
 
 ## 6. Internal Representation
 
-The private representation mirrors numeric packages but stores `String_Type`:
+The private representation mirrors numeric packages but keeps each value as a private
+stored `Aclida.UTF_8.UTF_8_String` (the facade reads and appends
+`UTF_8_String`; the stored form is not part of the public surface):
 
 ```ada
 type String_Argument is new Aclida.CLI.Arguments.Argument with record
@@ -318,7 +320,7 @@ No built-in regex operation is allowed in this feature.  Examples and docs
 should show regex through `Add_Validator` or `Set_Type_Validator` only:
 
 ```ada
-function Matches_Email_Pattern (Value : String_Type) return Validation_Result is
+function Matches_Email_Pattern (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result is
 begin
    --  Application-owned regex engine/policy here.
 end Matches_Email_Pattern;

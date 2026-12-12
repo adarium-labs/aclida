@@ -395,7 +395,7 @@ FUNC-ENV-005 analogue of "Required excludes a default".
   `To_String_Type ("...")` ambiguous). `No_Hint` / `No_Delimiters` are functions, so `No_Hint`
   stays overloadable next to the `Value_Hint_Kind` literal `Completion.No_Hint`.
 - `Default_Hint` is the **last** parameter in every generic. The Strings exception (hint before
-  `Allow_Empty_Env`, to avoid a homograph of the `Default : String_Type` overload) is gone: the
+  `Allow_Empty_Env`, to avoid a homograph of the `Default : Aclida.UTF_8.UTF_8_String` overload) is gone: the
   types differ.
 - Storage and accessors (`Set_Delimiters`, `Get_Delimiters`, `Set_Default_Hint`,
   `Get_Default_Hint`, the parser's `Option_Def.Delimiters`) stay `String_Type`.

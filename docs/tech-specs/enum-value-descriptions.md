@@ -74,7 +74,7 @@ writes the bodies.
 
 | Package | Layer | Action | Description |
 | `Aclida.CLI.Arguments` (`.ads`/`.adb`) | 2 – Argument model | **Modify** | New value-detail record + bounded/formal vector type; new dispatching primitive `Get_Allowed_Values_Detailed` on `Abstract_Argument` with an empty default; no override on base `Argument`/`Option`/`Flag`. |
-| `Aclida.CLI.Types.Constrained.Enumerations` (`.ads`) | 3 – Constrained types | **Modify** | Add `Set_Value_Description` / `Clear_Value_Description` / `Description_Of`; add `Value_Description_Array` package-level state (private part); override `Get_Allowed_Values_Detailed` on the three entity types. |
+| `Aclida.CLI.Types.Constrained.Enumerations` (`.ads`) | 3 – Constrained types | **Modify** | Add `Set_Value_Description` / `Clear_Value_Description` / `Description_Of`; add `Value_Description_Array` package-level state (body-private); override `Get_Allowed_Values_Detailed` on the three entity types. |
 | `Aclida.CLI.Types.Constrained.Enumerations` (`.adb`) | 3 – Constrained types | **Modify** | `Value_Description_Array` state; bodies of the three new operations; extend `Reset_Representation_Configuration` handling; bodies of the three `Get_Allowed_Values_Detailed` overrides. |
 | `Aclida.CLI.Help.Builder` + `Aclida.CLI.Help.Renderer` (`.adb`) | 4 – Help rendering | **Modify** | The Builder emits the structured `Annot_Allowed_Values_Detailed` annotation into the Help IR (no pre-formatted string); `Help.Renderer.Render_Detailed_Block` / `Help.Layout` render the aligned per-value list, else keep the single-line `Allowed: ...` path unchanged. The legacy `Format_Argument` / `Format_Option_Or_Flag` path named below was deleted by W2-RL (A20) and is historical only. |
 
@@ -140,23 +140,22 @@ The representation facet stores its per-value state in a package-instantiation-
 level array in the body:
 
 ```ada
---  (existing, aclida-cli-types-constrained-enumerations.ads:502, private part)
-type Value_Representation_Array is array (T) of String_Type;
---  (existing, .adb:47)
-Explicit_Representations : Value_Representation_Array := (others => Empty_String);
+--  (existing, body-private storage of the UTF_8_String representation, .adb)
+type Value_Representation_Array is array (T) of <private stored UTF_8_String>;
+Explicit_Representations : Value_Representation_Array := (others => <empty>);
 ```
 
-The description facet follows the **identical** shape. Add to the **private
-part** of `aclida-cli-types-constrained-enumerations.ads`:
+The description facet follows the **identical** shape. Add to the **body**
+(`aclida-cli-types-constrained-enumerations.adb`, private storage; never exposed):
 
 ```ada
-type Value_Description_Array is array (T) of String_Type;
+type Value_Description_Array is array (T) of <private stored UTF_8_String>;
 ```
 
 and to the body (`.adb`), next to `Explicit_Representations`:
 
 ```ada
-Value_Descriptions : Value_Description_Array := (others => Empty_String);
+Value_Descriptions : Value_Description_Array := (others => <empty>);
 ```
 
 This state is:
@@ -169,8 +168,8 @@ This state is:
   read the same array (FUNC-CE-002, "Registration"). Descriptions are *not*
   stored on the entity record; the entity's `Get_Allowed_Values_Detailed`
   override (§5) reads the shared array.
-- Indexed directly by `T` (`array (T) of String_Type`), so lookup is O(1) and
-  every value has a slot; `Empty_String` means "no description".
+- Indexed directly by `T` (`array (T) of <private stored UTF_8_String>`), so lookup is O(1) and
+  every value has a slot; the empty string means "no description".
 
 ### 4.2 Public operations — parallel to the representation operations
 
@@ -197,7 +196,7 @@ section (so the trio representation → alias → description reads top to botto
    procedure Clear_Value_Description (Value : T);
 
    --  Returns the registered description for an enumeration value, or
-   --  Empty_String when none is registered.
+   --  the empty string when none is registered.
    --  @relation(FUNC-CE-002)
    function Description_Of (Value : T) return Aclida.UTF_8.UTF_8_String;
 ```
@@ -212,10 +211,10 @@ end Set_Value_Description;
 
 procedure Clear_Value_Description (Value : T) is
 begin
-   Value_Descriptions (Value) := Empty_String;
+   Value_Descriptions (Value) := <empty>;
 end Clear_Value_Description;
 
-function Description_Of (Value : T) return String_Type is
+function Description_Of (Value : T) return Aclida.UTF_8.UTF_8_String is
 begin
    return Value_Descriptions (Value);
 end Description_Of;
@@ -226,7 +225,7 @@ These are byte-for-byte parallel to `Set_Value_Representation` /
 
 **No precondition on `Description`.** Empty is legal and equivalent to
 "cleared"; unlike `Add_Alias_For` (which requires `Length (Alias) > 0`),
-`Set_Value_Description (V, Empty_String)` is a meaningful no-description state,
+`Set_Value_Description (V, "")` is a meaningful no-description state,
 not an error.
 
 ### 4.3 Reset semantics — **descriptions get their own reset**
@@ -263,7 +262,7 @@ Body:
 ```ada
 procedure Reset_Descriptions is
 begin
-   Value_Descriptions := (others => Empty_String);
+   Value_Descriptions := (others => <empty>);
 end Reset_Descriptions;
 ```
 
