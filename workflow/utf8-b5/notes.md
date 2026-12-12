@@ -244,3 +244,5 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   avec main ; test Ansi-047, échoue avant/passe après). Gate (libs sans -gnata en local) : reflow 110/110, style
   208/208, cli build 0, demo 0/0, prove reflow all proved, prove-diff 0, validate-reqs 0, trace-check-code 0.
   Revue reflow r2 Terra lancée (refus E5c = 1).
+- Revue reflow r2 c41d112b : DO NOT SHIP — refus E5c = 2 → ESCALADE Sonnet. P1 ESC seul → N_Tok = 0 → Positive (0)
+  CE (adb ~739) dans Wrap_Fits/Fill_Fits ; P2 llr_33:132 > 120. Refus précédents corrigés (confirmé). T10 Sonnet lancé.
