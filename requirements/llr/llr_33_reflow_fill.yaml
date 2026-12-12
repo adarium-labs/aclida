@@ -129,8 +129,9 @@ description:
       first-line indent, every later paragraph ``Subsequent_Indent``), plus one line feed per blank line,
       plus one line feed per paragraph that is followed by a blank line and whose wrapped form is not
       empty, plus one separator line feed before a paragraph whose wrapped form is not empty when the
-      output so far is not empty and does not end with a line feed. A blank line is a line whose characters are all space, horizontal tab or carriage return,
-      an empty line counting as blank, and the empty line following a final line feed counting as one.
+      output so far is not empty and does not end with a line feed. A blank line is a line whose characters
+      are all space, horizontal tab or carriage return, an empty line counting as blank, and the empty line
+      following a final line feed counting as one.
     parent_req:
       - hlr_12_reflow.3
     verification: test
