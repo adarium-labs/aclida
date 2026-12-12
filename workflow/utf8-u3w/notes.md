@@ -153,3 +153,28 @@
 - W1 r1 Terra 945b5360 : DO NOT SHIP, F1 P2 (filiation des LLR promus .71-.75 ambiguë après renumérotation du backlog ; commentaire backlog l.9 faux). Refus W1 = 0 (P2 seul). O-U3w-7 (scission énoncé 14 → llr_8_parse.76). Renvoyé au Sonnet bfa3d412.
 - Règle (parent 2026-12-13) : seuls P0/P1 bloquent ; un DNS avec seulement des P2 = SHIPS avec corrections, ne compte pas comme refus ; correction vérifiée par l'orchestrateur sans nouveau round sauf si elle touche du code.
 - W1 clos : F1 CONFIRMED ed0f3f9a + c1eafc1e (requirements + 1 ligne --@covers ; aucun code) ; vérifié : diff, git status propre ; pre-review 6 PASS (rapport codeur). Sonnet bfa3d412 archivé. W2 (découpeur) suivant.
+
+## HANDOFF (2026-12-13, orchestrateur Opus 5.5 n°1, contexte ~120k) — repartir de ce fichier seul
+État : HEAD 57ec883e (+ fichiers W2 NON suivis : libs/common/src/aclida-os_ingress_splitting{,-model}.ad[sb], build
+vert, preuve rouge 21 unproved sous --steps=11200). Aucun agent en vol (tous archivés). Aucun heartbeat. Rien poussé.
+- W0, W1 : oracle-passed (plan.md). Compteurs de refus : W0 = 0, W1 = 0, W2 = 0 (règle parent : seuls P0/P1 bloquent ;
+  un DNS à P2 seuls = SHIPS avec corrections vérifiées par l'orchestrateur, nouveau round seulement si du code change).
+- W2 : codeur Haiku 9076da85 (archivé) bloqué en preuve après 3 tentatives (comme W1) → PROCHAINE ACTION : codeur
+  Sonnet 5.5 NEUF sur W2, repartant des fichiers non suivis, avec les techniques W1 (unités ghost séparées,
+  quantificateurs dans les corps de lemmes, fonctions ordinaires à contrat plutôt qu'expressions en boucle, indices
+  relatifs / tests soustractifs, -f en développement). Écarts Haiku à reconsidérer : `MAX_LINE = 32 767` en Pre (le
+  corps Windows W3 ne pourra pas l'établir depuis une donnée OS sans garde : préférer un domaine sans borne arbitraire,
+  sinon question) ; Assertion_Policy Post restreinte. Q-U3w-W2-1 (budget de pas) : réponse orchestrateur à écrire =
+  « d'abord A (réduire le modèle, Sonnet) ; B (Proof_Switches par unité, précédent W1 aclida-utf_8_wtf8_predicate) seulement
+  après revue aveugle si A échoue ». Packet W2 initial : à recopier depuis l'historique de l'agent 9076da85 (ou réécrire :
+  GOAL/CONTEXT/SPEC/GATE comme W1, tests = 20 vecteurs win-probe sauf V12/V13 attendus littéraux `*.txt`, promotion
+  llr_8_parse_backlog 3-13 → llr_8_parse.77+ avec filiation datée).
+- Référence grammaire : ~/.cache/u3w-ref/rtinit.c (skip_quoted_string l.92-168, skip_argument l.169-241,
+  __gnat_get_argw l.242-290) ; jokers l.~420-465 exclus.
+- Ensuite : W3 (corps Windows + bindings Off + itération interne d'env + snapshot à provenance O-U3w-2 + noms O-U3w-5 +
+  boundaries.md, compile/preuve ALIRE_HOST_OS=windows), W3b (NO_COLOR style/terminal par la seam), W4 (tour, créneau à
+  demander au parent), W5 (CI, push = question), W6 (clôture : remote-gate tour closing + ci-local-fast VPS, report.md,
+  question CURL_INSECURE).
+- Règles : questions.md en tête de notes.md (Règles permanentes) ; commiter plan/notes AVANT chaque dispatch (pre-review
+  TREE) ; prove-unit rend RC 0 même avec findings ; versions seulement dans `alr exec -- bash -c` du crate ; max 2 agents.
+- Backlog outillage : ~/.alire/bin/gnatprove FSF 15 hors alr exec ; docgen SOURCE_DATE_EPOCH hors seam (A-U3w-4, report).
