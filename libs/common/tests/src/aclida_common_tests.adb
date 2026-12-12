@@ -20,6 +20,7 @@ with Aclida_UTF_8_Validation_Tests;
 with Aclida_UTF_8_Case_Mapping_Tests;
 with Aclida.UTF_8.SPARKlib_Bridge_Tests;
 with Aclida.OS_Ingress_Tests;
+with Aclida.UTF_8.WTF_8_Tests;
 
 use type AUnit.Status;
 
@@ -40,6 +41,7 @@ procedure Aclida_Common_Tests is
       Result.Add_Test (Aclida_UTF_8_Case_Mapping_Tests.Suite);
       Result.Add_Test (Aclida.UTF_8.SPARKlib_Bridge_Tests.Suite);
       Result.Add_Test (Aclida.OS_Ingress_Tests.Suite);
+      Result.Add_Test (Aclida.UTF_8.WTF_8_Tests.Suite);
       return Result;
    end All_Tests;
 
