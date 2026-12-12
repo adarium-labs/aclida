@@ -4,6 +4,8 @@
 # Authored by utf8-string-type sub-lot U-R: approved, not implemented; lives
 # outside the trace chain until its LLRs land (then it moves to
 # hlr_6_cli_env_config.yaml under a new id).
+#
+# utf8-u3w (2026-12-12, decision A-U3w-4): statement 2 is added for the NO_COLOR read through the seam.
 context: |-
   Given environment variables whose values may not be well formed in the
   platform's native encoding, including the variables the framework reads for
@@ -23,4 +25,26 @@ description:
       priority: must
       status: approved
       origin: synthesized
-      decision: "split: the POSIX part moved to hlr_6_cli_env_config.6 (utf8-u3 2026-12-05); this statement keeps the Windows part (U3w). synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4; utf8-string-type A5 2026-12-01: raw octets for argv and environment-sourced values; Aclida reads HOME and XDG_* raw; utf8-string-type A3 2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide environment), raw octets in WTF-8, UTF-16 return path for wide Windows calls"
+      decision: >-
+        split: the POSIX part moved to hlr_6_cli_env_config.6 (utf8-u3 2026-12-05); this statement keeps the Windows
+        part (U3w). synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal
+        ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4; utf8-string-type A5
+        2026-12-01: raw octets for argv and environment-sourced values; Aclida reads HOME and XDG_* raw;
+        utf8-string-type A3 2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide environment), raw
+        octets in WTF-8, UTF-16 return path for wide Windows calls
+  2:
+    text: |-
+      When the style library or the terminal library decides whether colour is disabled by the environment,
+      the framework shall read the variable `NO_COLOR` through the same ingress as the other environment
+      values, and disable colour only when the variable is present with a non-empty value.
+    source:
+      - CONOPS §3.5
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: >-
+        utf8-u3w A-U3w-4 2026-12-12 (decision A, consensus with Astra): one read of NO_COLOR through the seam for
+        libs/style and libs/aclida_terminal; the semantics stay present and non-empty. Placement: value sources
+        (hlr_6), not hlr_11_style, because the read is an environment read of the ingress; the style-domain
+        placement is open for the human (report.md of the lot).

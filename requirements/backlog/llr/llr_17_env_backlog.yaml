@@ -4,18 +4,25 @@
 # sub-lots U0, U3 and U3w write. They are approved, not implemented, and live
 # outside the trace chain until the code lands; then each moves to llr_17_env.yaml
 # under a new id (README § Backlog).
+#
+# utf8-u3w (2026-12-12, decisions A-U3w-3, A-U3w-4, O-U3w-5): statement 1 is amended (its iteration moved to
+# statements 5 and 6); statements 2 to 4 are the Windows environment-name rules; statement 7 is the NO_COLOR read
+# through the ingress seam. None is implemented yet, so none moves to the traced container.
 context: |-
   Environment values: the same text and raw treatment as argv, on every
   platform, including the variables the framework reads for its own use.
 description:
   1:
     text: |-
-      When the framework runs on Windows, it shall give environment-variable values the same text and raw treatment as command-line values, read with `GetEnvironmentVariableW` and `GetEnvironmentStringsW` and kept as WTF-8 raw octets, and build the paths of `HOME` and `XDG_*` from those raw octets when it reads them for its own use.
+      When the framework runs on Windows, it shall give environment-variable values the same text and raw treatment as
+      command-line values, read with `GetEnvironmentVariableW` and kept as WTF-8 raw octets (statements 2 to 4 of this
+      container), and build the paths of `HOME` and `XDG_*` from those raw octets when it reads them for its own use.
     parent_req:
       - hlr_6_cli_env_config_backlog.1
     verification:
       - method: test
-    # verification evidence: test with ACLIDA_X=$'\xff' (POSIX) and an unpaired surrogate value (Windows); completion install under a non-UTF-8 HOME (POSIX)
+    # verification evidence: test with ACLIDA_X=$'\xff' (POSIX) and an unpaired surrogate value (Windows); completion
+    # install under a non-UTF-8 HOME (POSIX)
     implemented_by:
       - Aclida.UTF_8
       - Aclida.CLI.Arguments
@@ -23,4 +30,121 @@ description:
       priority: must
       status: approved
       origin: synthesized
-      decision: "split: the POSIX part moved to llr_17_env.35 (utf8-u3 2026-12-05); this statement keeps the Windows part (U3w). synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4; utf8-string-type A5 2026-12-01: raw octets for argv and environment-sourced values; Aclida reads HOME and XDG_* raw; utf8-string-type A3 2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide environment), raw octets in WTF-8, UTF-16 return path for wide Windows calls"
+      decision: >-
+        utf8-u3w A-U3w-3 2026-12-12: the iteration through GetEnvironmentStringsW is no longer in this statement; it is
+        statements 5 and 6. Previous text: read with GetEnvironmentVariableW and GetEnvironmentStringsW. split: the
+        POSIX part moved to llr_17_env.35 (utf8-u3 2026-12-05); this statement keeps the Windows part (U3w). synthesized
+        (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal ill-formed subpart,
+        plus the exact native octets through Get_Raw_Value; ADR-0045 § 4; utf8-string-type A5 2026-12-01: raw
+        octets for
+        argv and environment-sourced values; Aclida reads HOME and XDG_* raw; utf8-string-type A3 2026-12-01: lossless
+        Windows ingress from 1.0 (GetCommandLineW, wide environment), raw octets in WTF-8, UTF-16 return path for wide
+        Windows calls
+  2:
+    text: |-
+      When the framework looks up an environment-variable name on Windows and the name is empty, is not well-formed
+      WTF-8, or contains a NUL octet or an `=`, it shall report the variable as absent without calling the operating
+      system.
+    parent_req:
+      - hlr_6_cli_env_config_backlog.1
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.OS_Ingress
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: >-
+        utf8-u3w O-U3w-5 2026-12-12 (consensus, A-U3w-3 area): such a name cannot name a variable of the Windows
+        environment block; the call is skipped. Presence of an empty value stays distinct from absence (statement 4).
+  3:
+    text: |-
+      When the framework reads a variable with an accepted name on Windows, it shall call
+      `GetEnvironmentVariableW` once, into a buffer of 32 767 units plus the terminator, and give the value
+      through the encoder of statement 14 of `llr_8_parse_backlog`.
+    parent_req:
+      - hlr_6_cli_env_config_backlog.1
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.OS_Ingress
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: >-
+        utf8-u3w O-U3w-5 2026-12-12 (consensus): one read in a buffer of the documented Win32 maximum (32 767 units
+        plus the terminator), so no second call is needed for a legal value.
+  4:
+    text: |-
+      When `GetEnvironmentVariableW` reports a variable present with an empty value, the framework shall report that
+      variable as present with an empty value, distinct from a variable reported as absent with
+      `ERROR_ENVVAR_NOT_FOUND`.
+    parent_req:
+      - hlr_6_cli_env_config_backlog.1
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.OS_Ingress
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: >-
+        utf8-u3w O-U3w-5 2026-12-12 (consensus): present-empty is not absent, as in the POSIX reader.
+  5:
+    text: |-
+      The framework shall provide an internal routine that enumerates the environment block through
+      `GetEnvironmentStringsW` and gives each name and value to its caller as WTF-8 raw octets.
+    parent_req:
+      - hlr_6_cli_env_config_backlog.1
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.OS_Ingress
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: >-
+        utf8-u3w A-U3w-3 2026-12-12 (human decision B): the binding is written now and exercised by a private routine,
+        tested under Windows in CI; no public API. Entries Off in docs/proof/boundaries.md.
+  6:
+    text: |-
+      When the internal routine has finished or stopped its enumeration, the framework shall release the block through
+      `FreeEnvironmentStringsW` on every path.
+    parent_req:
+      - hlr_6_cli_env_config_backlog.1
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.OS_Ingress
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: >-
+        utf8-u3w A-U3w-3 2026-12-12 (human decision B): the release is guaranteed on every exit path, so that the
+        enumeration leaks no block.
+  7:
+    text: |-
+      When the style library or the terminal library decides whether colour is disabled by `NO_COLOR`, the
+      framework shall read that variable once through `Aclida.OS_Ingress`, and disable colour only when the
+      variable is present with a non-empty value.
+    parent_req:
+      - hlr_6_cli_env_config_backlog.2
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.OS_Ingress
+      - Aclida.Style
+      - Aclida.Terminal
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: >-
+        utf8-u3w A-U3w-4 2026-12-12 (decision A, consensus with Astra): the reads of NO_COLOR in libs/style
+        (aclida-style.adb:109-115) and libs/aclida_terminal (aclida-terminal.adb:111-119) move to the seam; the
+        semantics (present and non-empty) are unchanged. docgen (SOURCE_DATE_EPOCH) is a follow-up outside this lot.
