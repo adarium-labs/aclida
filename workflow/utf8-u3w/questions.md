@@ -158,3 +158,35 @@ clause hors du texte de A-U3w-5) : `Pre => Units'Length <= Natural'Last / 3`, pl
 a demandé d'elle-même d'« établir la représentabilité du résultat » de l'encodeur : consensus.
 Sans réponse : W1 code avec cette précondition (réversible : clause seule).
 - A-U3w-7 (2026-12-12, consensus) : oui. From_UTF_16 reçoit `Pre => Units'Length <= Natural'Last / 3`.
+
+## Q-U3w-W1-1 — Post public de To_UTF_16 : sans caractérisation, le round trip est indémontrable (bloquant pour W1)
+
+Lot U3w, sous-lot W1 (`Aclida.UTF_8.WTF_8`). Constat de preuve : le Post public de `From_UTF_16`
+`To_UTF_16 (From_UTF_16'Result) = Units` (plan.md, A-U3w-5), et le lemme privé
+`From_UTF_16 (To_UTF_16 (Raw)) = Raw` (statement 19), portent sur le CONTENU de `To_UTF_16`. Or le Post public
+décidé de `To_UTF_16` ne dit que `Result'First = 1` et `Result'Length <= Raw'Length`. Aucune déclaration visible
+de l'interface ne dit quelles unités `To_UTF_16 (Raw)` rend : le prouveur ne peut donc pas établir l'égalité,
+quelle que soit la preuve interne du corps (un corps n'est pas utilisé par les appelants).
+
+Exemple : `From_UTF_16 ((1 => D800))` = `ED A0 80`, et `To_UTF_16 (ED A0 80)` doit valoir `(1 => D800)`. Le
+Post actuel accepte n'importe quel tableau de longueur 1 pour ce second appel.
+
+Décisions prises (ne pas rediscuter) : contrats de plan.md ; pas de Post public décrivant le modèle interne
+(ADR-0045 : aucun autre déclaré public sans question).
+
+Options :
+- A (recommandée) : une fonction publique ghost `Code_Units (Raw : String) return Wide_String` (aspect Ghost,
+  Post : `Code_Units'Result'First = 1` et `Code_Units'Result'Length <= Raw'Length`), définie dans le corps du
+  paquet public par le modèle privé (enfant privé fantôme). `To_UTF_16` reçoit le Post `To_UTF_16'Result =
+  Code_Units (Raw)`, `From_UTF_16` garde son Post actuel. Coût : une déclaration publique, sans effet à
+  l'exécution (ghost), retirable si l'API la refuse ; le round trip devient prouvable.
+- B : garder les Post de plan.md sans caractérisation. Les statements 18 (partie aller-retour) et 19 ne sont
+  alors pas prouvables : W1 ne peut pas passer le gate.
+- C : un Post public exprimé avec des fonctions déjà publiques (Is_WTF_8, Aclida.UTF_8, Sequence_Width_At) : à
+  ma connaissance impossible pour un résultat en UTF-16, à confirmer si tu vois une formulation.
+
+Effet sans réponse : W1 reste ouvert (commits de reprise, aucun gate vert) ; les autres parties (parcours UTF-16,
+Put, prédicat de Text) continuent dans la limite de leurs blocages propres.
+
+Réponse attendue : A, B ou C (ou une autre formulation).
+
