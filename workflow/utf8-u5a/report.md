@@ -14,3 +14,12 @@
   `Wide_Wide_Character`, domaine `Lu Ll Lt Lm Lo Nd` UCD 18.0.0), `-?` long seul, tests `-@`/`-=` négatifs,
   llr_8_parse.22, guide (`-W`, `-o=file`) ; défaut `Assign_Locations` (lexer.adb:345, 436, 636). Détail :
   workflow/utf8-string-type/migration-plan.md §6.
+
+## Backlog outillage
+- VPS paseo-agents (2026-12-12) : des `.ali` GNAT/SPARK 15 périmés (2026-12-01) dans les dossiers `gnatprove/` des
+  libs sœurs partagées faisaient échouer `prove` (« Corrupted ali file … inconsistent spark version ») ; gnatprove 16
+  ne les régénère pas. Cause PATH écartée pour l'env remote-gate (gnatprove Alire 16.1.0 seul). Purge manuelle
+  (14 dossiers → corbeille). Suivi proposé : détection/purge des caches gnatprove de version différente dans
+  `tools/remote_gate.sh` / `prove.sh`, ou caches de preuve des sœurs par worktree (non traité en U5a).
+- Effet de bord : `alr toolchain --select` dans un worktree slug avance l'index Alire partagé de l'hôte.
+- Règle (parent, 2026-12-12) : un runner ne doit pas lancer `alr toolchain --select` sur un hôte partagé.

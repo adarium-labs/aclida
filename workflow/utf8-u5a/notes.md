@@ -39,6 +39,10 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   gmake) ; (2) gates complets (gmake test, e2e, prove multi-unités) sur le VPS par `gmake remote-gate`, en local
   seulement compilation et tests ciblés ; (3) au plus 2 sous-agents vivants à la fois dans le lot ; archiver tout
   agent fini (libère son Serena/ALS).
+- 2026-12-12 (parent) — Tout packet codeur commence par la commande de build IMPOSÉE
+  `flock /tmp/aclida-heavy.lock alr build -- -j2` (ou le gmake équivalent sous flock) ; toute commande de build sans
+  flock = refus du livrable (cause des OOM et objets abîmés). Après un build hors flock : vérifier les obj/ et, au
+  moindre doute, recompiler propre sous flock.
 
 ## Session 1 (2026-12-11, orchestrateur Opus 5.5)
 - Lot B5 (worktree utf8-b5) merge AVANT U5a : rebase sur main après son merge (conflit probable :
@@ -163,3 +167,31 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   écrits. Écart rejeté : tableaux internes Value_Representation_Array/Value_Description_Array et clés Alias_Map
   gardés en String_Type → ADR-0045 §3 impose le stockage privé en Stored_String (type défini, utilisable en élément
   de tableau). Reprise par agent neuf, lot réduit : S4-1 = src compile + stockage ; S4-2 = appelants/tests/gate.
+- En vol : codeur S4-1 3ddd9446-bd27-44eb-8a9d-e3fc3ea5d277 (src + stockage Stored_String) ; runner prove 03154a0f.
+- S4-1 f31f384d (codeur 3ddd9446, archivé) : libs/cli compile (/tmp/u5a-s4/build-s4-1.log) ; Stored_String pour
+  stockage interne (Ordered_Maps + "<" local) ; défauts Constraint_Error (UTF_8_String réaffecté) corrigés.
+  Infraction : builds itératifs hors flock. Question du codeur (variante UTF-8 privée d'Enumerations non
+  redéfinissable par Boolean_Value_Env_Var → contournement possible des alias) → analyse d'atteignabilité confiée à
+  la revue Terra S4-1 bc8239d7-61ca-4f8b-9646-04beef57a53b avant toute question humaine.
+- En vol : revue S4-1 bc8239d7 ; runner prove 03154a0f. S4-2 (tests/exemples/docgen/gate VPS) après la revue.
+- Infraction flock de S4-1 → S4-2 commencera par une recompilation propre de libs/cli (obj/ du codeur S4-1 suspects).
+- Revue S4-1 r1 (Terra bc8239d7) : DO NOT SHIP — P1 alias booléens perdus (boolean_forms.adb:291/:313 redéfinissent
+  les variantes UTF-8 ; le framework dispatche en String_Type → Enum hérité → surcharge UTF-8 statique ; `--opt=yes`
+  non traduit). Question du codeur (Boolean_Value_Env_Var) : NON atteignable (root_command.adb:6058 → booleans.adb
+  :99-111). Refus S4 : 1/2 avant escalade Sonnet. Codeur S4-2 (fix P1 + appelants + gate VPS) : voir ligne suivante.
+  → codeur S4-2 c5e9e4fd-3ae6-4de0-8401-1dfd003c38f6 (étape 0 : trash obj/ cli + build propre sous flock). Vivants : c5e9e4fd + runner prove 03154a0f.
+- Preuve VPS (runner 03154a0f, archivé) : /tmp/u5a-prove3.log prove RC 0 (1437 s, all proved: common style reflow
+  layout aclida_terminal cli docgen) + prove-diff-cli RC 0 « no new finding in cli » (112/112 baseline), sur
+  907a4071fe62 → S3 preuve OK (NEW = 0). /tmp/u5a-prove2.log = run intermédiaire en échec (radix_literals non purgé).
+  CAUSE : `.ali` `V "GNAT Lib v15"` du 2026-12-01 05:46 dans les lib|obj/gnatprove des sœurs partagées ; l'env
+  remote-gate n'a AUCUN gnatprove dans le PATH (Alire gnatprove 16.1.0 seul) → piste « gnatprove 15 ambiant » écartée
+  pour ce run ; origine : un run GNAT 15 du 1er décembre (probable, binaire non identifié) ; gnatprove 16 refuse les
+  .ali v15 au lieu de les régénérer. 14 dossiers gnatprove/ (anystring ×6, functional, termicap, umwi,
+  radix_literals ×2 chacun) → corbeille XDG de l'hôte (trash-put). Effets de bord hôte : `alr toolchain --select`
+  a avancé l'index Alire partagé (stable-1.4.0) ; scratch ~/u5a-purge-radix.log. → backlog outillage du report.
+- Parent : preuve S3 acceptée. Au gate VPS S4-2 : vérifier gnat_native, gnatprove, sparklib résolus en 16.1.0 (logs hôte) ; si une version a bougé → STOP + parent.
+- S4-2 (codeur c5e9e4fd, archivé) : 59cf7c14 fix P1 (Boolean_Argument/Option redéfinissent les primitives String_Type
+  dispatchées), 9be06a96 tests (régressions yes/NO/1/0/on, APP_FLAG=yes/off ; 7 assertions échouent sur l'ancien
+  corps — vérifié par restauration temporaire), 991422f8 exemples, ba11560c docgen. Vérifié : /tmp/u5a-s4/vps.log
+  build-dev/test-cli/e2e RC 0 sur ba11560cb427 ; versions hôte gnat_native/gnatprove/sparklib 16.1.0 (rapport codeur).
+  Tous builds déclarés sous flock -j2 ; obj/ cli recompilé propre (trash). Revue S4 r2 + codeur S6 lancés.
