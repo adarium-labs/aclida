@@ -14,7 +14,7 @@ Lot B5 (décision humaine B5 = A, 2026-12-08) : capacité des opérations de tex
 | E5c reflow (Wrap/Fill_Fits/Bytes, Nonblank_Count ; tampons Q-B5-2 ; tabs O-B5-5) | oracle-passed — SHIPS r3 (b4101d76), escalade Sonnet |
 | E5e politique -gnata (Q-B5-5 = 1) + ADR-0046 | oracle-passed — d54c5175, ADR SHIPS r3 (9c044159) |
 | E5d régression cli (Received_Octets local ; 053 perf) | oracle-passed — VPS @eb343263 test-cli 0 / e2e 0 |
-| E6 tests de seuil (sans grosse allocation) | todo |
+| E6 tests de seuil (sans grosse allocation) | oracle-passed — dans chaque sous-lot |
 | E7 revue Terra | oracle-passed (par sous-lot) |
 | E8 gate clôture tour + ci-local-fast VPS (créneau parent) | blocked — attente créneau |
 | E9 report.md | todo |

@@ -267,3 +267,17 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   (3137/3137, 053 OK), e2e 0 ; versions gnat_native/gnatprove/sparklib 16.1.0 ; durées cli 7,8 s (run 2), reflow
   77 s ×2 = main ⇒ régression -gnata levée. obj/ et lib/ locaux (15 dossiers, non suivis) mis à la corbeille.
   Tous les sous-lots SHIPS (style, terminal, reflow, ADR). Prochaine étape : créneau tour (parent) → closing + VPS ci-local-fast.
+- Créneau tour accordé (parent). Runner clôture tour @0e14882d (preuve sans cache, sauvegarde ~/remote-gate/b5-proof-cache-backup/) : 477b034b-0b92-4f9f-9685-b80179f05df4. Brouillon report.md (non committé) : bfa7d0c0-0f91-4acb-99d9-6aab595e3a29.
+- Clôture tour @0e14882d (slug remote-gate-0e14882d3195, .rc vérifiés moi-même) : 17/20 verts ; ROUGES :
+  build-style-dev 1 (-gnatyl aclida-style.adb 1213/1223/1236), reqs 2 (E-TRACE-UNCOVERED llr_41.1-.5 : tests
+  terminal non inventoriés ?), pre-review 2 (FORMAT seul). Preuve fraîche (527 s, 7 crates all proved ; cache
+  déplacé : termicap/obj/gnatprove → ~/remote-gate/b5-proof-cache-backup/20261212-113918/ sur la tour), prove-diff 0
+  partout, test-cli 3137/3137, coverage OK 89,71 % (baseline 87,34), versions crates 16.1.0 ; ada_tracer gnat 15.1.2
+  = pin d'outil, identique au gate U4 (pas d'écart). Fix T14 Haiku 2a74bba2-53a6-4022-be00-293ce37e667c.
+- Parent : avant nouveau créneau tour, runner sur commit candidat : build-dev, build-release, build-style-dev, reqs, pre-review BASE=main (FORMAT), pot — tous verts (local flock ou VPS) ; tableau RC/HEAD au parent. Cache termicap sauvegardé sur la tour gardé jusqu'au merge.
+- T14 fini (archivé) : 76acb4ff (gnatyl Link_Reserve), fd231d03 (gnatformat 11 fichiers du diff). Local : style-dev 0,
+  cli build 0, terminal 55 / style 208, pre-review BASE=main 0, trace-check 2. Cause reqs = OUTILLAGE : Makefile:94
+  TEST_CRATES n'inclut pas libs/aclida_terminal/tests (commentaire l.91-93 : « stays out until it has [requirements] ;
+  every routine of a listed crate must carry a --@covers tag »). Tags terminal corrects. Revue aveugle Terra lancée
+  avant question Q-B5-6 au parent.
+- Revue aveugle e624ccbd : consensus → Q-B5-6 (Makefile TEST_CRATES + tags) envoyée au parent.

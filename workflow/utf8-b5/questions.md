@@ -100,3 +100,21 @@ A: 1 (humain, 2026-12-12, via parent ; consensus Terra a3ceab76). Retirer -gnata
    -gnata sur un projet qui compile common ; lot ultérieur pour cible d'assertions mesurée) ; vérifier que -gnata
    terminal (711eaa83) n'a pas le même effet (gpr compile-t-il common ? durée) ; gate VPS : test-cli (053) et reflow
    revenus aux durées de main ; report.md : suite à donner « common sans assertions sur main ».
+
+## Q-B5-6 (2026-12-12) — inventaire TEST du crate aclida_terminal (Makefile TEST_CRATES)
+Contexte : le gate de clôture tour @0e14882d échoue à `reqs` : E-TRACE-UNCOVERED sur llr_41_terminal_capacity.1-.5,
+alors que les tests de capacité terminal portent des `--@covers` exacts. Cause : Makefile:94, TEST_CRATES n'inclut pas
+libs/aclida_terminal/tests ; commentaire Makefile:91-93 : « A crate with no requirement yet (common, aclida_terminal)
+stays out until it has some: every routine of a listed crate must carry a `--@covers` tag. » B5 vient de créer les
+premières exigences du terminal (CONOPS §5.5, hlr_14_terminal, llr_41). Revue aveugle Terra e624ccbd : consensus.
+Options :
+- 1 (recommandée, consensus) : ajouter libs/aclida_terminal/tests à TEST_CRATES (+ commentaire) ; taguer les 28
+  routines terminal non taguées (capture 7, buffer 14, render 7) avec l'id LLR réellement vérifié, sinon
+  `--@covers none: <raison précise>` (forme acceptée par l'outil, engine/requirements/src/reqs/ada_tests.py:17-28) ;
+  revoir les 11 `none:` existants (ex. Test_Append_Newline couvre llr_41.2). Coût : ~1 h d'agent, tests seulement.
+- 2 : écrire aussi les LLR de composition terminal (promouvoir le HLR backlog) pour que ces routines citent des ids
+  réels. Plus rigoureux, élargit le périmètre B5 (nouvelles exigences fonctionnelles).
+- 3 : waiver de trace (signoff humain) : redondant (les LLR sont couvertes par des tests), retire une obligation réelle.
+Rejetées par la revue : retirer `test` des LLR, ou rendre TEST partial_coverage (masquerait une preuve existante).
+Sans réponse : gate reqs rouge, pas de nouveau créneau tour.
+A:
