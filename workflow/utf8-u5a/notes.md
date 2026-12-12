@@ -226,3 +226,10 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   Environment.Read ni binding. Analyse orchestrateur : le défaut O-U5a-1 est sur le chemin des contraintes typées
   (Has_Typed_Value), gouverné par llr_9_val.22 (membre env d'une règle typée), pas par llr_17_env.26 (validateurs en
   binding) — d'où la couverture « verte » malgré le défaut. ÉCHELLE ÉPUISÉE (Haiku 2, Sonnet 2, Opus 1) → parent.
+- A-U5a-8 = (1) consignée (1e045ce1). Codeur Sonnet neuf S6-fix5 512a0bce-b2b4-4125-8c06-d6da82fbab05 (rétablir llr_8_parse.46 + test d'intégration O-U5a-1 + preuve d'échec ancien corps). Ensuite UN round Terra, décision acquise.
+- S6-fix5 (Sonnet 512a0bce, archivé) : 8016c1c1 — llr_8_parse.46 rétabli ; Test_String_Env_Member_Of_Value_Rule (aclida_typed_env_vars_tests.adb, llr_9_val.22 llr_17_env.26). Vérifié : fix5-tests/tests2 3154/3154 ; ancien corps → 4 échecs (fix5-tests-old.log) ; trace-check 0 ; libs/cli/src propre. Revue finale Terra (un seul round, décision acquise) lancée.
+- Revue finale S6 (Terra a7aac8ec, round unique) : verdict DO NOT SHIP mais 1 seul finding P2 (non bloquant selon protocole) — clause « before the handler runs » de llr_9_val.22 non assertée (App sans handler). Reste confirmé (chemin réel, Get_Value_Source exact pour llr_17_env.26, échec avec l'ancien corps). Décision O-U5a-5 : appliquer le correctif (handler espion) sans nouveau round (consigne parent : un seul round) ; vérification mécanique par moi. Codeur Sonnet S6-fix6.
+- S6-fix6 (Sonnet a18beb96, archivé) : 043064c6 — handler espion, 3 assertions Handler_Calls (1 / 0 avant handler / 1).
+  Vérifié : fix6-run.log 3154/3154, trace-check 0, un seul fichier de test. S6 = oracle-passed (docs SHIPS r3 ;
+  traçabilité : A-U5a-8 + round unique, P2 appliqué). TOUT LE CODAGE U5a EST FAIT. Reste : merge B5 → rebase sur main
+  (fusion fab00963 dans 907a4071) → créneau tour (parent) → closing tour + ci-local-fast VPS → report.md.

@@ -60,7 +60,7 @@ Rayon : 11 unités src hors types-* (instanciations completion-shells-arguments.
 | S3 | strings : 1939aaa8 (O-U5a-1), 6ea54a15 (S3a), e515eff2..907a4071 (S3b) | gate VPS vert, SHIPS ×3 ; preuve en attente | oracle-passed (hors preuve) |
 | S4 | enumerations, boolean_forms, booleans (+ Separator A-U5a-2) : f31f384d..ba11560c | gate VPS vert, SHIPS r2 (1 refus r1) | oracle-passed (hors preuve) |
 | S5 | Short_Name : reporté à U5c (A-U5a-7) ; Separator/accesseurs/From_Array faits en S3a/S4 | — | retiré du lot |
-| S6 | docs/guide, LLR meta.decision, exemples, docgen | trace-check, validate-reqs | todo |
+| S6 | docs (guide, tech-specs, CHANGELOG), .pot, traçabilité : 36308ae0..043064c6 | reqs/pot VPS, validate-reqs, trace-check | oracle-passed |
 | Clôture | rebase après B5 ; tour closing (créneau parent) ; VPS ci-local-fast | tous .rc = 0 | todo |
 
 ## Suivi
