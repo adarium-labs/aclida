@@ -190,3 +190,12 @@ Put, prédicat de Text) continuent dans la limite de leurs blocages propres.
 
 Réponse attendue : A, B ou C (ou une autre formulation).
 
+
+## O-U3w-6 — réponse à Q-U3w-W1-1 (orchestrateur, 2026-12-12 ; revue aveugle Astra high e72dffc8 : option nouvelle (d), retenue)
+Aucune API publique ajoutée : modèle ghost PRIVÉ `Decode_Model (Raw)` (indépendant des conversions exécutables) et
+`Refined_Post` sur le CORPS de To_UTF_16 (bornes publiques + `To_UTF_16'Result = Decode_Model (Raw)`) ; le corps de
+From_UTF_16 (après celui de To_UTF_16) prouve son Post public par ce contrat raffiné. Options A (ghost publique
+Code_Units) et C (Post croisé) écartées : A coûte une API, C est invalide sur le domaine (ASCII de longueur
+Natural'Last / 3 + 1 viole la Pre de From_UTF_16) et crée un cycle de contrats. Le lemme inverse privé exige
+`Raw'Length <= Natural'Last / 3`. Constat Astra : débordement réel `Next := Next + 1` dans To_UTF_16 sur une entrée
+ASCII de longueur Natural'Last (aclida-utf_8-wtf_8.adb:55) → compteur d'unités écrites. Pas de question humaine.
