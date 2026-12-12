@@ -251,3 +251,7 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
 - Vérif terminal : aclida_terminal.gpr Source_Dirs ("src") seulement, ne compile pas common ; mesure : 9f21cd1a
   (contient 711eaa83 -gnata terminal + 834dbf7f) → suite cli 8 s ⇒ pas d'effet. Retrait -gnata style/reflow confié
   à T10 (commit séparé, gpr = main). ADR : après T10.
+- T10 Sonnet fini (archivé) : d4ee1dda fix(reflow) ESC seul (défaut préexistant sur main, corrigé), f384eb8f llr_33
+  replié, d54c5175 build retrait -gnata style/reflow (gpr = main, vérifié). Gate final : reflow 111/111, style 208/208,
+  cli build 0, demo 0/0, prove reflow 0, prove-diff 0, validate-reqs 0, trace-check-code 0.
+- Lancés : revue reflow r3 Terra b4101d76-1845-496b-992a-4964dcb89e37 ; ADR T11 Haiku 9652ec3d-c875-4a41-91ed-723dc6bb39a9.
