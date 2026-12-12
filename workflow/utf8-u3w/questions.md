@@ -199,3 +199,31 @@ Code_Units) et C (Post croisé) écartées : A coûte une API, C est invalide su
 Natural'Last / 3 + 1 viole la Pre de From_UTF_16) et crée un cycle de contrats. Le lemme inverse privé exige
 `Raw'Length <= Natural'Last / 3`. Constat Astra : débordement réel `Next := Next + 1` dans To_UTF_16 sur une entrée
 ASCII de longueur Natural'Last (aclida-utf_8-wtf_8.adb:55) → compteur d'unités écrites. Pas de question humaine.
+
+
+## Q-U3w-W1-2 — Test_Walk_Text_And_Octets sans exigence promue à citer (pre-review TESTS en échec, hérité du codeur Haiku)
+
+Lot U3w, sous-lot W1. `gmake pre-review BASE=main` exige que chaque procédure `Test_*` ajoutée porte `--@covers <id>`
+d'une exigence promue. `Test_Walk_Text_And_Octets` (libs/common/tests/src/aclida-utf_8-wtf_8_tests.adb:154) vérifie le
+texte du parcours UTF-16 (`Aclida.UTF_16_Walk.Text`, `Scalar_Count`, `Octets_Before` : un U+FFFD par surrogate isolée).
+Cette exigence est le backlog `requirements/backlog/llr/llr_8_parse_backlog.yaml` énoncé 14 (parent
+`hlr_2_cli_parsing_backlog.1`, qui couvre aussi la livraison au gestionnaire du texte ET de la valeur native : W3), non
+promue ; les énoncés promus 71-75 (parent `hlr_2_cli_parsing.13`, conversion WTF-8 seule) ne couvrent pas ce test.
+Exemple : `Text ([16#61#, 16#D800#, 16#62#])` = `61 EF BF BD 62`.
+
+Décisions prises (ne pas rediscuter) : preuves W1 closes (commit 468adc23) ; aucun `--@covers` faux, aucun renommage hors
+`Test_*` (masquage), aucune modification d'exigence sans accord.
+
+Options :
+- A (recommandée) : promouvoir l'énoncé 14 en `llr_8_parse.76` avec parent `hlr_2_cli_parsing.13`, dont le texte est
+  élargi à « et le texte de la valeur » ; `Aclida.OS_Ingress` reste implémenteur à W3. Coût : 2 éditions de
+  requirements/ + validate-reqs ; réversible (retour au backlog).
+- B : retirer le test du walk de W1 et le réintroduire en W3 avec la promotion de `hlr_2_cli_parsing_backlog.1`. Coût :
+  perte de couverture du walk jusqu'à W3 ; réversible.
+- C : promouvoir `hlr_2_cli_parsing_backlog.1` entière maintenant (HLR approuvé, non implémenté) : faux tant que W3 n'a
+  pas livré la valeur au gestionnaire. Écartée.
+
+Effet sans réponse : pre-review reste en échec sur TESTS (les 5 autres contrôles passent) ; W1 ne peut pas se
+clore ; le reste du lot W2 peut démarrer (common, SPARK) sans dépendre de ce test.
+
+Réponse attendue : A, B ou autre.
