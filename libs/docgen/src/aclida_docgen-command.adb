@@ -95,8 +95,8 @@ is
 
       Current.Format :=
         Format_Enum_Args.Create_Option
-          (Long_Name   => To_String_Type ("format"),
-           Description => To_String_Type ("output format"),
+          (Long_Name   => "format",
+           Description => "output format",
            Default     => Aclida_Docgen.Defaults.Default_Format);
 
       Current.Section :=
@@ -343,6 +343,6 @@ begin
    --  Instance-level representation derivation: Format_Man /
    --  Format_Markdown strip their Format_ prefix, giving the user-facing
    --  "man" / "markdown" spellings of the tool contract.
-   Format_Enum_Args.Configure_Representation (Prefix => To_String_Type ("Format_"));
+   Format_Enum_Args.Configure_Representation (Prefix => "Format_");
 
 end Aclida_Docgen.Command;
