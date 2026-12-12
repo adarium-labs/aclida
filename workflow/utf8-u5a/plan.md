@@ -57,8 +57,8 @@ Rayon : 11 unités src hors types-* (instanciations completion-shells-arguments.
 | S0 | preuve common puis style (obj/ absent) | prove-diff common, style | oracle-passed (NEW = 0) |
 | S1 | numeric_conversions, integers(+internal), modular(+internal) | build, test-cli, prove-unit | ebdc045b, gate vert, SHIPS r1 (oracle-passed) |
 | S2 | floats(+internal), fixed_point(+internal) | idem | 23b2d7ab..ffd2adb8, SHIPS r1, test-cli VPS RC 0 sur ffd2adb8 (oracle-passed) |
-| S3 | strings : O-U5a-1 (1939aaa8, test-cli VPS RC 0) ; S3a Value_Vectors A-U5a-3/4 ; S3b migration | gate VPS | in-progress |
-| S4 | enumerations, boolean_forms, booleans | idem | todo |
+| S3 | strings : 1939aaa8 (O-U5a-1), 6ea54a15 (S3a), e515eff2..907a4071 (S3b) | gate VPS vert, SHIPS ×3 ; preuve en attente | oracle-passed (hors preuve) |
+| S4 | enumerations, boolean_forms, booleans (+ Separator A-U5a-2) | gate VPS | in-progress |
 | S5 | Short_Name/Separator/accesseurs/From_Array selon Q-U5a-1..3 | idem | blocked (Q) |
 | S6 | docs/guide, LLR meta.decision, exemples, docgen | trace-check, validate-reqs | todo |
 | Clôture | rebase après B5 ; tour closing (créneau parent) ; VPS ci-local-fast | tous .rc = 0 | todo |

@@ -146,3 +146,20 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   Arguments.Set_Description, UTF_8_String interdisant le malformé) → soumise à la revue S3b ; (2) nettoyer les caches
   gnatprove des libs sœurs sur le VPS → remontée au parent (hôte partagé). Post de "&" renforcée (non prouvée, -gnata).
   fab00963 ne compile pas seul (complété par 907a4071) → à signaler en revue (bisectabilité).
+- En vol : revue S3b Terra f10b38cc-9307-4248-9dd5-ed61473e34d2 ; codeur S4 Haiku b38293ad-008d-4dab-8051-0167777c77e9 (sans prove VPS). Question parent : nettoyage caches gnatprove des libs sœurs sur le VPS.
+- 2026-12-12 (parent, décision d'exploitation) : purge caches gnatprove des sœurs sur le VPS = (a), conditions :
+  (1) après le mesureur B5 c7dd700c ou sous le verrou hôte ; (2) cause d'abord (which -a gnatprove, version dans
+  l'env remote-gate ; piste backlog : gnatprove 15 ambiant dans le PATH) → noter ici ; (3) déplacer les dossiers
+  gnatprove/ des sœurs avec trash, puis prove sous verrou ; (4) si cause = PATH : pas de correctif remote_gate.sh en
+  U5a → backlog outillage du report.md. Clôture tour = preuve qui fait foi. Runner à lancer dès qu'un slot d'agent se
+  libère (limite 2 : revue S3b + codeur S4 en vol).
+- Revue S3b r1 (Terra f10b38cc) : SHIPS ; assertion Malformed_Description jugée équivalente ; aucun autre littéral
+  altéré ; P3 doc Value_Vector dupliquée → codeur S4. S3 = oracle-passed (preuve en attente). À la clôture (rebase) :
+  fusionner fab00963 dans 907a4071 (bisectabilité ; branche non poussée).
+- Runner VPS prove 03154a0f-8735-4c8a-8103-1ca3fbdda771 (cause ali, purge trash, prove+prove-diff-cli sur 907a4071).
+  Vivants : codeur S4 b38293ad + runner 03154a0f.
+- Codeur S4 b38293ad : non fini (archivé). Livré 9ede4ca1 (P3 doc). WIP non commité dans l'arbre (7 fichiers src ;
+  patch /tmp/u5a-s4/wip-s4.patch) ; libs/cli ne compile pas (167 erreurs boolean_forms) ; test dry·run et seuils non
+  écrits. Écart rejeté : tableaux internes Value_Representation_Array/Value_Description_Array et clés Alias_Map
+  gardés en String_Type → ADR-0045 §3 impose le stockage privé en Stored_String (type défini, utilisable en élément
+  de tableau). Reprise par agent neuf, lot réduit : S4-1 = src compile + stockage ; S4-2 = appelants/tests/gate.
