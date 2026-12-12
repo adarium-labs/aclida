@@ -158,3 +158,9 @@ Sans réponse : rien n'est bloqué avant U5c (A-U5a-7) ; la décision est requis
 ## Q-U5a-8 (2026-12-12) — traçabilité des tests de régression U5a : échelle d'escalade épuisée
 Voir rapport au parent (même date) : interprétation de la couverture partielle (llr_8_parse.46) et trou de
 traçabilité du défaut O-U5a-1 (llr_9_val.22 non couverte sur une variable d'environnement chaîne).
+- A-U5a-8 (2026-12-12, humain via parent) : **(1)**. Interprétation humaine ACQUISE : `--@covers llr_8_parse.46` rétabli
+  sur Test_Parsed_Bare_Occurrence_Binds_No_Declared_Default (comptage d'occurrence non observable publiquement,
+  LLR couverte ailleurs). Ajouter un test d'intégration de la régression O-U5a-1 (Add_Constraint avec variable
+  d'environnement chaîne membre, env posé, Root.Run, évaluation de la règle + Get_Value_Source = Environment ;
+  tag llr_9_val.22, + llr_17_env.26 si clause exactement assertée ; doit échouer avec l'ancien Has_Typed_Value).
+  Agent neuf Sonnet/Opus ; UN SEUL round Terra, décision non rouvrable, findings limités à l'exactitude du nouveau test.
