@@ -102,14 +102,14 @@ The package should be generic for family consistency, even though Phase 1 has
 no type formal:
 
 ```ada
-with SPARK.Containers.Formal.Unbounded_Vectors;
+with Ada.Containers;
+with Aclida.UTF_8;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Effects;
-with String_Types; use String_Types;
 
 generic
 package Aclida.CLI.Types.Constrained.Strings
@@ -117,15 +117,31 @@ package Aclida.CLI.Types.Constrained.Strings
 is
    subtype Argument_Access is Aclida.CLI.Arguments.Argument_Access;
 
-   package Value_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors
-       (Index_Type => Positive, Element_Type => Aclida.UTF_8.UTF_8_String);
-   subtype Value_Vector is Value_Vectors.Vector;
+   --  Value_Vector is private: the package exposes a facade, not the
+   --  SPARK formal container. Elements are Aclida.UTF_8.UTF_8_String.
+   type Value_Vector is private;
+
+   package Value_Vectors is
+      subtype Vector is Value_Vector;
+      function Empty_Vector return Value_Vector;
+      function Length (Container : Value_Vector) return Ada.Containers.Count_Type;
+      function Is_Empty (Container : Value_Vector) return Boolean;
+      function Element (Container : Value_Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
+        with Pre => Index <= Natural (Length (Container));
+      function First_Element (Container : Value_Vector) return Aclida.UTF_8.UTF_8_String
+        with Pre => not Is_Empty (Container);
+      function Extended_Index (Index : Positive) return Positive is (Index);
+      procedure Append (Container : in out Value_Vector; Item : Aclida.UTF_8.UTF_8_String)
+        with Pre => Aclida.UTF_8.Is_Well_Formed (Item);
+      procedure Clear (Container : in out Value_Vector);
+   end Value_Vectors;
+
+   function "&" (Left : Value_Vector; Right : Aclida.UTF_8.UTF_8_String) return Value_Vector;
 
    type Type_Validator_Access is access function
-     (Value : String_Type) return Validation_Result;
+     (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result;
    type Validator_Function is access function
-     (Value : String_Type) return Validation_Result;
+     (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result;
 
    type String_Argument is new Aclida.CLI.Arguments.Argument with private;
    type String_Argument_Access is access all String_Argument'Class;
@@ -175,44 +191,44 @@ Recommended overload set:
 
 ```ada
 function Create_Argument
-  (Name                : String_Type;
-   Description         : String_Type := Empty_String;
+  (Name                : Aclida.UTF_8.UTF_8_String;
+   Description         : Aclida.UTF_8.UTF_8_String := "";
    Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
    Is_Deprecated       : Boolean := False;
-   Deprecation_Message : String_Type := Empty_String;
-   Group_ID            : String_Type := Empty_String;
-   Category            : String_Type := Empty_String;
+   Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+   Group_ID            : Aclida.UTF_8.UTF_8_String := "";
+   Category            : Aclida.CLI.Arguments.Category_Access := null;
    Hidden              : Boolean := False;
    Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
    Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-   Env_Name            : String_Type := Empty_String;
+   Env_Name            : Aclida.UTF_8.UTF_8_String := "";
    Env_Is_Explicit     : Boolean := False;
    Sensitive           : Boolean := False;
    Allow_Empty_Env     : Boolean := False) return Argument_Access;
 
-function Create_Argument (...; Default : String_Type) return Argument_Access;
+function Create_Argument (...; Default : Aclida.UTF_8.UTF_8_String) return Argument_Access;
 function Create_Argument (...; Defaults : Value_Vector) return Argument_Access;
 
 function Create_Option
-  (Long_Name           : String_Type := Empty_String;
+  (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
    Short_Name          : Character_Type := Character'Val (0);
-   Description         : String_Type := Empty_String;
+   Description         : Aclida.UTF_8.UTF_8_String := "";
    Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
    Is_Deprecated       : Boolean := False;
-   Deprecation_Message : String_Type := Empty_String;
-   Group_ID            : String_Type := Empty_String;
-   Category            : String_Type := Empty_String;
+   Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+   Group_ID            : Aclida.UTF_8.UTF_8_String := "";
+   Category            : Aclida.CLI.Arguments.Category_Access := null;
    Hidden              : Boolean := False;
    Inheritable         : Boolean := True;
    Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
    Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-   Env_Name            : String_Type := Empty_String;
+   Env_Name            : Aclida.UTF_8.UTF_8_String := "";
    Env_Is_Explicit     : Boolean := False;
    Sensitive           : Boolean := False;
    Allow_Empty_Env     : Boolean := False) return Argument_Access
-with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
+with Pre => Long_Name /= "" or else Short_Name /= Character'Val (0);
 
-function Create_Option (...; Default : String_Type) return Argument_Access;
+function Create_Option (...; Default : Aclida.UTF_8.UTF_8_String) return Argument_Access;
 function Create_Option (...; Defaults : Value_Vector) return Argument_Access;
 ```
 

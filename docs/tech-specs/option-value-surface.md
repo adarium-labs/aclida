@@ -288,9 +288,9 @@ ADR-0045, and the string vector for `Strings`). Common abbreviations below: `NUL
 **`Create_Option`, three overloads.** The parameter list becomes:
 
 ```ada
-(Long_Name           : String_Type := Empty_String;
+(Long_Name           : Aclida.UTF_8.UTF_8_String := "";
  Short_Name          : Character_Type := NUL;
- Description         : String_Type := Empty_String;
+ Description         : Aclida.UTF_8.UTF_8_String := "";
  Arity_In            : Ari.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;   --  type changed
  Delimiters          : Delimiter_Set := No_Delimiters;                                  --  new
  Word_Capture        : Ari.Word_Capture_Mode := Ari.One_Word;                           --  new
@@ -306,7 +306,7 @@ Preconditions (`Minimum_Required (Arity_In) >= 1` is **removed**; the type carri
 
 ```ada
 Pre =>
-  (Length (Long_Name) > 0 or else Short_Name /= NUL)
+  (Long_Name /= "" or else Short_Name /= NUL)
   and then (Is_Empty (Delimiters) or else Ari.Maximum_Allowed (Arity_In) > 1)       --  015 AC6
   and then (Word_Capture = Ari.One_Word or else not Is_Empty (Delimiters))          --  015 AC11
   --  overload 1:
@@ -327,15 +327,15 @@ breaks no call.
 
 ```ada
 function Create_Optional_Value_Option
-  (Long_Name           : String_Type := Empty_String;
+  (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
    Short_Name          : Character_Type := NUL;
-   Description         : String_Type := Empty_String;
+   Description         : Aclida.UTF_8.UTF_8_String := "";
    Arity_In            : Ari.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
    Delimiters          : Delimiter_Set := No_Delimiters;
    Implicit_Value      : T;                  --  overloads A, B  (Implicit_Values : Value_Vector in C, D)
    Is_Deprecated       : Boolean := False;
-   Deprecation_Message : String_Type := Empty_String;
-   Group_ID            : String_Type := Empty_String;
+   Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+   Group_ID            : Aclida.UTF_8.UTF_8_String := "";
    Category            : Aclida.CLI.Arguments.Category_Access := null;
    Hidden              : Boolean := False;
    Inheritable         : Boolean := True;
@@ -343,7 +343,7 @@ function Create_Optional_Value_Option
    Required            : Boolean := False;
    Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
    Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-   Env_Name            : String_Type := Empty_String;
+   Env_Name            : Aclida.UTF_8.UTF_8_String := "";
    Env_Is_Explicit     : Boolean := False;
    Sensitive           : Boolean := False;
    Allow_Empty_Env     : Boolean := False;
@@ -351,7 +351,7 @@ function Create_Optional_Value_Option
    return Argument_Access
 with
   Pre =>
-    (Length (Long_Name) > 0 or else Short_Name /= NUL)
+    (Long_Name /= "" or else Short_Name /= NUL)
     and then (Is_Empty (Delimiters) or else Ari.Maximum_Allowed (Arity_In) /= 1)           --  015 AC6
     and then (not Is_Empty (Delimiters) or else Ari.Maximum_Allowed (Arity_In) = 1)        --  029 AC10
     and then Ari.Satisfies_Arity (Arity_In, 1)                                              --  A, B

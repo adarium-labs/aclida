@@ -210,11 +210,11 @@ pattern:
 
 ```ada
 function Create_Environment_Variable
-  (Name            : String_Type;                       --  -> Set_Env_Name, Is_Env_Explicit => True
-   Description     : String_Type := Empty_String;
+  (Name            : Aclida.UTF_8.UTF_8_String;         --  -> Set_Env_Name, Is_Env_Explicit => True
+   Description     : Aclida.UTF_8.UTF_8_String := "";
    Arity_In        : Aclida.CLI.Arity.Arity := Optional_Single_Arity;
-   Group_ID        : String_Type := Empty_String;
-   Category        : String_Type := Empty_String;
+   Group_ID        : Aclida.UTF_8.UTF_8_String := "";
+   Category        : Aclida.CLI.Arguments.Category_Access := null;
    Hidden          : Boolean := False;
    Sensitive       : Boolean := False;
    Allow_Empty_Env : Boolean := False)
@@ -222,7 +222,7 @@ function Create_Environment_Variable
 
 --  typed-default overload (optional entities only):
 function Create_Environment_Variable
-  (Name : String_Type; Default : Constrained_Type; ... )
+  (Name : Aclida.UTF_8.UTF_8_String; Default : Constrained_Type; ... )
    return Aclida.CLI.Arguments.Argument_Access;
 ```
 
@@ -264,8 +264,8 @@ constructors (Risk R-3 covers the naming choice):
 ```ada
 --  Value-parsing mode (default): canonical true/false + toggleable alias groups
 function Create_Environment_Variable
-  (Name              : String_Type;
-   Description       : String_Type := Empty_String;
+  (Name              : Aclida.UTF_8.UTF_8_String;
+   Description       : Aclida.UTF_8.UTF_8_String := "";
    Arity_In          : Aclida.CLI.Arity.Arity := Optional_Single_Arity;
    Enable_Numeric    : Boolean := True;     --  1/0
    Enable_Yes_No     : Boolean := True;     --  yes/no
@@ -275,9 +275,9 @@ function Create_Environment_Variable
 
 --  Presence-based mode (opt-in): existence, not content, drives the value
 function Create_Presence_Environment_Variable
-  (Name                : String_Type;
+  (Name                : Aclida.UTF_8.UTF_8_String;
    Presence_Means : Boolean;            --  no default: caller must choose
-   Description         : String_Type := Empty_String;
+   Description         : Aclida.UTF_8.UTF_8_String := "";
    Allow_Empty_Env     : Boolean := False;
    ... common metadata ...)
    return Aclida.CLI.Arguments.Argument_Access;

@@ -143,13 +143,13 @@ procedure Add_Option
 ```ada
 --  Example: typed Integer option on a subcommand
 Port_Option : Argument_Access := Port_Args.Create_Option
-  (Long_Name => To_String_Type ("port"), Short_Name => 'p', Default => 8080);
+  (Long_Name => "port", Short_Name => 'p', Default => 8080);
 
 Root.Add_Option (App, Serve_Id, Port_Option);  --  On subcommand "serve"
 
 --  Example: typed Enum option on a subcommand
 Level_Option : Argument_Access := Log_Args.Create_Option
-  (Long_Name => To_String_Type ("log-level"), Default => Info);
+  (Long_Name => "log-level", Default => Info);
 
 Root.Add_Option (App, Serve_Id, Level_Option);  --  On subcommand "serve"
 

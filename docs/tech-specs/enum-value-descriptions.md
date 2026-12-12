@@ -27,8 +27,8 @@ output next to their corresponding allowed values. Given
 type Log_Level is (Debug, Info, Warning, Error);
 package Log_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Log_Level);
 
-Log_Args.Set_Value_Description (Debug,   To_String_Type ("Verbose diagnostic tracing"));
-Log_Args.Set_Value_Description (Warning, To_String_Type ("Recoverable problems only"));
+Log_Args.Set_Value_Description (Debug,   "Verbose diagnostic tracing");
+Log_Args.Set_Value_Description (Warning, "Recoverable problems only");
 ```
 
 the help block for a `--log-level` option changes from the single-line
@@ -190,7 +190,7 @@ section (so the trio representation → alias → description reads top to botto
    --  this instantiation.  Display-only: has no effect on parsing, conversion,
    --  validation, alias resolution, or representation resolution.
    --  @relation(FUNC-CE-002)
-   procedure Set_Value_Description (Value : T; Description : String_Type);
+   procedure Set_Value_Description (Value : T; Description : Aclida.UTF_8.UTF_8_String);
 
    --  Clears any description registered for a single enumeration value.
    --  @relation(FUNC-CE-002)
@@ -199,13 +199,13 @@ section (so the trio representation → alias → description reads top to botto
    --  Returns the registered description for an enumeration value, or
    --  Empty_String when none is registered.
    --  @relation(FUNC-CE-002)
-   function Description_Of (Value : T) return String_Type;
+   function Description_Of (Value : T) return Aclida.UTF_8.UTF_8_String;
 ```
 
 Body sketches (design only, not implementation):
 
 ```ada
-procedure Set_Value_Description (Value : T; Description : String_Type) is
+procedure Set_Value_Description (Value : T; Description : Aclida.UTF_8.UTF_8_String) is
 begin
    Value_Descriptions (Value) := Description;
 end Set_Value_Description;
