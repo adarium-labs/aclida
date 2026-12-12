@@ -6,7 +6,7 @@ Source : migration-plan.md:42 (ligne U3w), ADR-0045 §4.1 (0045:291-357). Faits 
 ## Statut des étapes de préparation
 | Étape | Statut |
 |---|---|
-| E0 reprouve common puis style (obj/ absent) | in-progress (O-U3w-1 corrigé : preuve locale saine) |
+| E0 reprouve common puis style (obj/ absent) | oracle-passed (prove + prove-diff common et style rc 0) |
 | E1 exploration lecture seule (2 passes) | oracle-passed |
 | E2 plan des sous-lots + delta API publique | oracle-passed (ce fichier) |
 | E3 avis aveugle Astra high (conception) | oracle-passed (notes.md § Avis Astra) |

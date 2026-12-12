@@ -135,3 +135,4 @@
 - Sonde Windows 0695a908 archivée ; tour nettoyée (C:\aclida-ci\u3w-probe absent, vérifié) et LIBÉRÉE ~21:58. Résultats copiés dans workflow/utf8-u3w/win-probe/.
 - Preuve common : rc 0, « all proved: common » (8 unproved = baseline), Summary logged in présent. Runner style + prove-diff Haiku `422a914b-59e2-4474-b38b-e609cb51368e` en vol.
 - Questions Q-U3w-1..6 et décisions O-U3w-2..5 dans questions.md. Prochaine action : réponses du parent ; W0 (exigences) et W1 (WTF_8) peuvent démarrer sur les hypothèses par défaut.
+- E0 fait (runner 422a914b archivé ; .rc vérifiés par l'orchestrateur) : prove style rc 0 (Summary logged in présent), prove-diff common rc 0, prove-diff style rc 0 ; 8 unproved = baseline dans chacun. Aucun agent en vol ; attente des réponses Q-U3w-1..6.
