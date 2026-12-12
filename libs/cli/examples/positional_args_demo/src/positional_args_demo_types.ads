@@ -90,7 +90,7 @@ package Positional_Args_Demo_Types is
    --    Format_Options.Get_Value (Format_Arg)
    Format_Arg : Args.Argument_Access :=
      Format_Options.Create_Argument
-       (Name => To_String_Type ("format"), Description => To_String_Type ("Output format"));
+       (Name => "format", Description => "Output format");
 
    --  4. Typed integer positional argument: [workers]
    --

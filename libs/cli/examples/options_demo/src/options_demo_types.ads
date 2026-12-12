@@ -78,18 +78,18 @@ package Options_Demo_Types is
    --  Help will show: "Output format (plain-text, json, xml-doc, pretty-json)"
    Format_Option : Aclida.CLI.Arguments.Argument_Access :=
      Format_Options.Create_Option
-       (Long_Name   => To_String_Type ("format"),
+       (Long_Name   => "format",
         Short_Name  => 'f',
-        Description => To_String_Type ("Output format"),
+        Description => "Output format",
         Default     => Format_Plain_Text_Enum);
 
    --  Typed enum option rendered with underscore-separated values.
    --  Help will show: "Output profile (fast_mode, safe_mode)"
    Profile_Option : Aclida.CLI.Arguments.Argument_Access :=
      Profile_Options.Create_Option
-       (Long_Name   => To_String_Type ("profile"),
+       (Long_Name   => "profile",
         Short_Name  => 'r',
-        Description => To_String_Type ("Output profile naming style"),
+        Description => "Output profile naming style",
         Default     => Profile_Fast_Mode_Enum);
 
    --  Repeatable, comma-delimited string option (FUNC-PARSE-015, ADR-0031).

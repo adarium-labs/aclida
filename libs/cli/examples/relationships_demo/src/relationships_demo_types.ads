@@ -57,18 +57,18 @@ package Relationships_Demo_Types is
    --  If --login-method=Basic, then --username and --password are required
    Login_Method_Option : Aclida.CLI.Arguments.Argument_Access :=
      Login_Method_Options.Create_Option
-       (Long_Name   => To_String_Type ("login-method"),
+       (Long_Name   => "login-method",
         Short_Name  => 'l',
-        Description => To_String_Type ("Authentication method"),
+        Description => "Authentication method",
         Default     => None);
 
    --  Mode option for Conflicts_If demo
    --  If --mode=Restricted, then --admin is forbidden
    Mode_Option : Aclida.CLI.Arguments.Argument_Access :=
      Access_Mode_Options.Create_Option
-       (Long_Name   => To_String_Type ("mode"),
+       (Long_Name   => "mode",
         Short_Name  => 'm',
-        Description => To_String_Type ("Access mode"),
+        Description => "Access mode",
         Default     => Normal);
 
    --  Age option for custom validator demo

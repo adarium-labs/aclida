@@ -76,9 +76,9 @@ package Validation_App_Types is
    --  Role option demonstrates trimmed and explicit enum representations.
    Role_Option : Aclida.CLI.Arguments.Argument_Access :=
      Role_Options.Create_Option
-       (Long_Name   => To_String_Type ("role"),
+       (Long_Name   => "role",
         Short_Name  => 'r',
-        Description => To_String_Type ("User role (custom enum representation demo)"),
+        Description => "User role (custom enum representation demo)",
         Default     => Role_Regular_User_Enum);
 
    ---------------------------------------------------------------------------

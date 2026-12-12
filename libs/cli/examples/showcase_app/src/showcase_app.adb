@@ -242,17 +242,17 @@ begin
    --     This is package-instantiation state, not a per-root framework
    --     setting — the framework defaults remain untouched.
    ---------------------------------------------------------------------------
-   Format_Enums.Configure_Representation (Prefix => Empty_String, Suffix => Empty_String, Separator => '-');
-   Format_Enums.Set_Value_Representation (T.Text, To_String_Type ("text"));
-   Format_Enums.Set_Value_Representation (T.Json, To_String_Type ("json"));
-   Format_Enums.Set_Value_Representation (T.Yaml, To_String_Type ("yaml"));
+   Format_Enums.Configure_Representation (Prefix => "", Suffix => "", Separator => "-");
+   Format_Enums.Set_Value_Representation (T.Text, "text");
+   Format_Enums.Set_Value_Representation (T.Json, "json");
+   Format_Enums.Set_Value_Representation (T.Yaml, "yaml");
    --  Also accept "yml" as an alias for the YAML value (FUNC-CE-001).
-   Format_Enums.Add_Alias_For (A.Install_Format_Opt, T.Yaml, To_String_Type ("yml"));
+   Format_Enums.Add_Alias_For (A.Install_Format_Opt, T.Yaml, "yml");
    --  Attach per-value help descriptions (FUNC-CE-002). These appear in --help
    --  as an aligned list under "Allowed:". 'Yaml' is left undescribed on purpose
    --  to show that undescribed values are still listed (empty description).
-   Format_Enums.Set_Value_Description (T.Text, To_String_Type ("Human-readable plain text"));
-   Format_Enums.Set_Value_Description (T.Json, To_String_Type ("Machine-readable JSON document"));
+   Format_Enums.Set_Value_Description (T.Text, "Human-readable plain text");
+   Format_Enums.Set_Value_Description (T.Json, "Machine-readable JSON document");
 
    ---------------------------------------------------------------------------
    --  4. Global (root) flags & options — inherited by every subcommand

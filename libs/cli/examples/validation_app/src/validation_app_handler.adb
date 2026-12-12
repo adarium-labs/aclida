@@ -13,7 +13,6 @@
 
 with Ada.Strings.Fixed; use Ada.Strings.Fixed;
 with Ada.Text_IO;
-with String_Types;      use String_Types;
 with Validation_App_Types;
 
 package body Validation_App_Handler is
@@ -32,7 +31,7 @@ package body Validation_App_Handler is
       Age_Value  : constant Types.Age_Type := Types.Age_Options.Get_Value (Types.Age_Option);
       Port_Value : constant Types.Port_Number := Types.Port_Options.Get_Value (Types.Port_Option);
       Role_Value : constant Types.User_Role := Types.Role_Options.Get_Value (Types.Role_Option);
-      Role_Str   : constant String := To_Latin_1 (Types.Role_Options.Representation_Of (Role_Value));
+      Role_Str   : constant String := Types.Role_Options.Representation_Of (Role_Value);
    begin
       IO.Put_Line ("All validations PASSED!");
       IO.New_Line;

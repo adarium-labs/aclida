@@ -69,8 +69,8 @@ package Completion_Demo_Handler is
 
    Color_Option : constant Args.Argument_Access :=
      Colors.Create_Optional_Value_Option
-       (Long_Name      => To_String_Type ("color"),
-        Description    => To_String_Type ("Colorize the build log (a bare --color means always)"),
+       (Long_Name      => "color",
+        Description    => "Colorize the build log (a bare --color means always)",
         Implicit_Value => Always);
 
    --  FUNC-SHELL-015: this option is registered on the 'project' (ancestor)

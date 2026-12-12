@@ -11,12 +11,10 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Context;
-with String_Types;
 
 package Options_Demo_Handler is
 
    package Ctx renames Aclida.CLI.Context;
-   use String_Types;
 
    --  Handler for the root command
    --  Displays the values of typed options (integer port, enum format)

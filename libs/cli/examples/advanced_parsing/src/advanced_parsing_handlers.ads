@@ -60,8 +60,8 @@ package Advanced_Parsing_Handlers is
 
    Build_Target_Arg : constant Args.Argument_Access :=
      Build_Opts.Create_Argument
-       (Name        => To_String_Type ("target"),
-        Description => To_String_Type ("Build target (application, docker, archive)"),
+       (Name        => "target",
+        Description => "Build target (application, docker, archive)",
         Arity_In    => Args.Optional_Single_Arity,
         Default     => Advanced_Parsing_Types.Application);
 

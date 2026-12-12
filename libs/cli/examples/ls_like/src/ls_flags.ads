@@ -78,8 +78,8 @@ package Ls_Flags is
    --  @relation(FUNC-HCAA-001) @relation(FUNC-PARSE-029)
    Color_Option : constant Args.Argument_Access :=
      Colors.Create_Optional_Value_Option
-       (Long_Name      => To_String_Type ("color"),
-        Description    => To_String_Type ("Colorize directory names (a bare --color means always)"),
+       (Long_Name      => "color",
+        Description    => "Colorize directory names (a bare --color means always)",
         Implicit_Value => Always,
         Default        => Auto);
 

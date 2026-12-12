@@ -88,7 +88,7 @@ package body Env_Vars_Handler is
 begin
    --  FUNC-CE-001: register an enum alias at package elaboration. "verbose"
    --  resolves to Debug at parse time, alongside canonical "debug".
-   Level_Enums.Add_Alias_For (Entity => LOG_LEVEL_Var, Value => Debug, Alias => To_String_Type ("verbose"));
+   Level_Enums.Add_Alias_For (Entity => LOG_LEVEL_Var, Value => Debug, Alias => "verbose");
 
    --  Reject a token shorter than 4 characters: the framework's sensitive
    --  path must not echo it.  @relation(FUNC-SHELL-002-G)

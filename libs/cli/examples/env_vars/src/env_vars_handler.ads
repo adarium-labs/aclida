@@ -51,8 +51,8 @@ package Env_Vars_Handler is
 
    LOG_LEVEL_Var : constant Aclida.CLI.Arguments.Argument_Access :=
      Level_Enums.Create_Environment_Variable
-       (Name        => To_String_Type ("LOG_LEVEL"),
-        Description => To_String_Type ("Logging verbosity"),
+       (Name        => "LOG_LEVEL",
+        Description => "Logging verbosity",
         Category    => Observability_Cat_Storage'Access);
 
    API_TOKEN_Var : constant Aclida.CLI.Arguments.Argument_Access :=
@@ -64,9 +64,9 @@ package Env_Vars_Handler is
 
    FORCE_COLOR_Var : constant Aclida.CLI.Arguments.Argument_Access :=
      Bools.Create_Presence_Environment_Variable
-       (Name           => To_String_Type ("FORCE_COLOR"),
+       (Name           => "FORCE_COLOR",
         Presence_Means => True,
-        Description    => To_String_Type ("Force colored output regardless of TTY"),
+        Description    => "Force colored output regardless of TTY",
         Category       => UI_Cat_Storage'Access);
 
    --  Value-mode boolean: parses the env var string as a Boolean.
@@ -74,8 +74,8 @@ package Env_Vars_Handler is
    --  enabled by default. Help shows: "true/yes/1/on, false/no/0/off".
    ENABLE_CACHE_Var : constant Aclida.CLI.Arguments.Argument_Access :=
      Bools.Create_Environment_Variable
-       (Name        => To_String_Type ("ENABLE_CACHE"),
-        Description => To_String_Type ("Enable response caching"),
+       (Name        => "ENABLE_CACHE",
+        Description => "Enable response caching",
         Category    => Performance_Cat_Storage'Access);
 
    --  Handler: prints one line per env var summarising Value_Source, the

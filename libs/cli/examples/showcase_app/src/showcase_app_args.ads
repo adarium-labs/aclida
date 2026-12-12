@@ -190,9 +190,9 @@ package Showcase_App_Args is
    --  renders YAML instead of failing on the repeated option.
    Install_Format_Opt : constant Args.Argument_Access :=
      T.Output_Format_Enums.Create_Option
-       (Long_Name   => To_String_Type ("format"),
+       (Long_Name   => "format",
         Short_Name  => 'f',
-        Description => To_String_Type ("Result output format"),
+        Description => "Result output format",
         Category    => Output_Cat,
         Occurrences => Args.Last_Wins,
         Default     => T.Text);
@@ -296,8 +296,8 @@ package Showcase_App_Args is
    --  Enumeration positional argument — exactly one of text|json|yaml.
    Tag_Format_Arg : constant Args.Argument_Access :=
      T.Output_Format_Enums.Create_Argument
-       (Name        => To_String_Type ("format"),
-        Description => To_String_Type ("Rendering format for the printed tag"),
+       (Name        => "format",
+        Description => "Rendering format for the printed tag",
         Category    => Output_Cat,
         Arity_In    => Args.Optional_Single_Arity,
         Default     => T.Text);
@@ -330,9 +330,9 @@ package Showcase_App_Args is
    --  (https://no-color.org) is declared as is.
    No_Color_Env : constant Args.Argument_Access :=
      Aclida.CLI.Types.Constrained.Booleans.Create_Presence_Environment_Variable
-       (Name           => To_String_Type ("NO_COLOR"),
+       (Name           => "NO_COLOR",
         Presence_Means => False,
-        Description    => To_String_Type ("If set (any value), disable coloured output"));
+        Description    => "If set (any value), disable coloured output");
 
    --  Command-scoped standalone env var (FUNC-ENV-014): declared on the
    --  `config` group, read by `config`, `config get` and `config set` only.

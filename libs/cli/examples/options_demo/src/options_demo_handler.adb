@@ -16,7 +16,6 @@
 
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
-with String_Types; use String_Types;
 with Options_Demo_Types;
 
 package body Options_Demo_Handler is
@@ -75,13 +74,13 @@ package body Options_Demo_Handler is
 
       IO.Put_Line ("Format (-f, --format):");
       IO.Put_Line ("  Ada literal: " & Types.Output_Format'Image (Format_Value));
-      IO.Put_Line ("  CLI value: " & To_Latin_1 (Types.Format_Options.Representation_Of (Format_Value)));
+      IO.Put_Line ("  CLI value: " & Types.Format_Options.Representation_Of (Format_Value));
       IO.Put_Line ("  Allowed: plain-text, json, xml-doc, pretty-json");
       IO.New_Line;
 
       IO.Put_Line ("Profile (-r, --profile):");
       IO.Put_Line ("  Ada literal: " & Types.Output_Profile'Image (Profile_Value));
-      IO.Put_Line ("  CLI value: " & To_Latin_1 (Types.Profile_Options.Representation_Of (Profile_Value)));
+      IO.Put_Line ("  CLI value: " & Types.Profile_Options.Representation_Of (Profile_Value));
       IO.Put_Line ("  Allowed: fast_mode, safe_mode");
       IO.New_Line;
 
