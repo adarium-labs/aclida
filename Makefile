@@ -88,10 +88,11 @@ CODE_CRATES := \
   libs/reflow/tests:../aclida_reflow.gpr:aclida_reflow \
   libs/common/tests:../aclida_common.gpr:aclida_common \
   libs/aclida_terminal/tests:../aclida_terminal.gpr:aclida_terminal
-# Test crates whose routines enter the TEST layer. A crate with no requirement
-# yet (common, aclida_terminal) stays out until it has some: every routine of
-# a listed crate must carry a `--@covers` tag.
-TEST_CRATES := libs/cli/tests libs/docgen/tests libs/style/tests libs/reflow/tests
+# Test crates whose routines enter the TEST layer. aclida_terminal has
+# requirements now (CONOPS §5.5, hlr_14_terminal, llr_41_terminal_capacity, and
+# llr_39_nfr for the standard-stream sink); only common stays out until it has
+# some. Every routine of a listed crate must carry a `--@covers` tag.
+TEST_CRATES := libs/cli/tests libs/docgen/tests libs/style/tests libs/reflow/tests libs/aclida_terminal/tests
 # Test crates `test` builds and runs.
 ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
 
