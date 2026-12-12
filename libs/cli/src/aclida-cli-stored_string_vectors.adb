@@ -22,11 +22,6 @@ is
       return Decode_Stored (Text_At (Container, Index));
    end Element;
 
-   function First_Element (Container : Vector) return String_Type is
-   begin
-      return Decode_Stored (Text_At (Container, 1));
-   end First_Element;
-
    function First_Text (Container : Vector) return Aclida.UTF_8.UTF_8_String is
    begin
       return Text_At (Container, 1);
@@ -53,11 +48,6 @@ is
    begin
       Append_Ingress (Container, Item, Item);
    end Append_Text;
-
-   procedure Append (Container : in out Vector; Item : String_Type) is
-   begin
-      Append_Text (Container, To_UTF_8 (Item));
-   end Append;
 
    function Rebase (Item : String) return String is
       subtype Result_Range is String (1 .. Item'Length);

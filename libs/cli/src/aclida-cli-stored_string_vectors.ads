@@ -17,10 +17,6 @@
 --  Text_At and First_Text return the text as Aclida.UTF_8.UTF_8_String with a
 --  proof of well-formedness (ADR-0045 section 4).
 --
---  Appending a String_Type value is a precondition: callers check
---  Aclida.UTF_8.Is_Well_Formed first and reject the value with a message
---  (no truncation, no replacement).
---
 --  The ingress seams append with Append_Ingress: the text, already replaced
 --  with Aclida.UTF_8.Substitution.To_Well_Formed, and the native octets. The
 --  received octets are kept, possibly ill-formed or empty, only when they differ from the
@@ -61,10 +57,6 @@ is
    function Element (Container : Vector; Index : Positive) return String_Type
    with Global => null, Pre => Index <= Natural (Length (Container));
 
-   --  First stored text as String_Type.
-   function First_Element (Container : Vector) return String_Type
-   with Global => null, Pre => not Is_Empty (Container);
-
    --  Stored text at Index as UTF-8 text (lower bound 1).
    function Text_At (Container : Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
    with Global => null, Pre => Index <= Natural (Length (Container)), Post => Text_At'Result'First = 1;
@@ -77,12 +69,6 @@ is
    --  else the stored text.
    function Raw_At (Container : Vector; Index : Positive) return String
    with Global => null, Pre => Index <= Natural (Length (Container)), Post => Raw_At'Result'First = 1;
-
-   --  Appends Item. Item must be well-formed UTF-8 (checked by the caller).
-   procedure Append (Container : in out Vector; Item : String_Type)
-   with
-     Global => null,
-     Pre    => Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Item)) and then Length (Container) < MAXIMUM_LENGTH;
 
    --  Appends Item, which is already well-formed UTF-8 (the seams substitute with
    --  Aclida.UTF_8.Substitution.To_Well_Formed first).
