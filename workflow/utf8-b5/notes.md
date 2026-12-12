@@ -295,3 +295,4 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
 - Q-B5-7 = 1 (humain). T20 (Sonnet neuf) : 2 corrections r5.
 - T20 Sonnet fini (archivé) : 685dad71 (sink:329 → llr_39_nfr.10 ; capture ×6 + high_bounds:67 → none: vrais car llr_39_nfr.4 verification: review → tag direct E-TRACE-METHOD). trace-check 0, pre-review 0. Revue bornée Terra lancée.
 - Revue bornée 80da2d7f : SHIPS (tags clos).
+- Étapes rapides VPS @0a09b82e (.rc vérifiés moi-même) : 7/7 RC 0. Demande de créneau tour envoyée.
