@@ -234,3 +234,9 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   traçabilité : A-U5a-8 + round unique, P2 appliqué). TOUT LE CODAGE U5a EST FAIT. Reste : merge B5 → rebase sur main
   (fusion fab00963 dans 907a4071) → créneau tour (parent) → closing tour + ci-local-fast VPS → report.md.
 - 2026-12-12 : B5 mergé (main = origin/main = b3bfe398 ; dépôts nus tour/VPS idem). Rebase confié à un agent Sonnet (voir notification) : fusion fab00963+907a4071, conflit attendu proof_baseline/cli.txt (version main fait foi), ADR-0046 (pas de -gnata sur gpr compilant common), puis VPS build-dev build-style-dev test-cli e2e reqs pot dco pre-review ci-local-fast. Ensuite : demande de créneau tour au parent avec tableau RC/HEAD.
+- Rebase fait (agent c724d5be) : 47448ad3 → c5e408cc (43 commits sur b3bfe398, sauvegarde backup/u5a-pre-rebase), 0 conflit (cli.txt inchangé), fab00963+907a4071 → bf2ec70c (compile seul, vérifié en worktree détaché). VPS c5e408cc (vérifié /tmp/u5a-rebase/vps.log) : tout RC 0 dont ci-local-fast (1969 s), SAUF pre-review RC 2 (FORMAT, ~20 exemples U5a). O-U5a-6 : reformatage gmake format limité aux fichiers U5a + commit style + VPS build-dev test-cli e2e pre-review ci-local-fast + toolchain par étape (des 15.x visibles sur l'hôte).
+- Parent : O-U5a-6 OK ; 15.1.2 = engine/ada_tracer, 15.2.1 = tools/i18n_extract (normaux) ; vérifier seulement 16.1.0 pour build/test-cli/e2e des crates libs/*.
+- 2026-12-13 : e3eb36a2 style(cli) (80 fichiers U5a, mise en page seule, 0 revert hors périmètre). VPS e3eb36a2
+  (vérifié /tmp/u5a-rebase/vps2.log) : build-dev, test-cli, e2e, pre-review(BASE=main), ci-local-fast RC 0 ;
+  build-dev/test-cli en gnat 16.1.0 (lignes hôte citées) ; e2e sans ligne toolchain (même résolution Alire).
+  Agent c724d5be archivé. Demande de créneau tour au parent.
