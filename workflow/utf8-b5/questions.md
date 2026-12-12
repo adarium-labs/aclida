@@ -95,4 +95,8 @@ Options :
 - 3 : garder -gnata et rendre linéaires les contrôles de common (Append sans rescanner). Touche common et la
   politique de vérification ; lot à part, coût élevé.
 Sans réponse : option 1 appliquée localement sans commit ; gate de clôture en attente.
-A:
+A: 1 (humain, 2026-12-12, via parent ; consensus Terra a3ceab76). Retirer -gnata des 4 gpr style/reflow (retour main),
+   O-B5-6 révisée ; ADR amendant ADR-0003 (politique effective : common sans assertions dans le binaire, jamais
+   -gnata sur un projet qui compile common ; lot ultérieur pour cible d'assertions mesurée) ; vérifier que -gnata
+   terminal (711eaa83) n'a pas le même effet (gpr compile-t-il common ? durée) ; gate VPS : test-cli (053) et reflow
+   revenus aux durées de main ; report.md : suite à donner « common sans assertions sur main ».

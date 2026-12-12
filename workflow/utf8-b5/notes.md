@@ -246,3 +246,8 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   Revue reflow r2 Terra lancée (refus E5c = 1).
 - Revue reflow r2 c41d112b : DO NOT SHIP — refus E5c = 2 → ESCALADE Sonnet. P1 ESC seul → N_Tok = 0 → Positive (0)
   CE (adb ~739) dans Wrap_Fits/Fill_Fits ; P2 llr_33:132 > 120. Refus précédents corrigés (confirmé). T10 Sonnet lancé.
+- Q-B5-5 = 1 (humain 2026-12-12). O-B5-6 révisée : -gnata retiré de style/reflow (après T10). À faire : ADR amendant
+  ADR-0003 ; vérif terminal ; gate VPS durées ; report.md suite à donner.
+- Vérif terminal : aclida_terminal.gpr Source_Dirs ("src") seulement, ne compile pas common ; mesure : 9f21cd1a
+  (contient 711eaa83 -gnata terminal + 834dbf7f) → suite cli 8 s ⇒ pas d'effet. Retrait -gnata style/reflow confié
+  à T10 (commit séparé, gpr = main). ADR : après T10.
