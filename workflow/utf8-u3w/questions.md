@@ -157,3 +157,4 @@ clause hors du texte de A-U3w-5) : `Pre => Units'Length <= Natural'Last / 3`, pl
 ≤ 32 767). Alternative : aucune ; une borne plus large n'est pas représentable. Revue aveugle : Astra high (df99f0d4)
 a demandé d'elle-même d'« établir la représentabilité du résultat » de l'encodeur : consensus.
 Sans réponse : W1 code avec cette précondition (réversible : clause seule).
+- A-U3w-7 (2026-12-12, consensus) : oui. From_UTF_16 reçoit `Pre => Units'Length <= Natural'Last / 3`.
