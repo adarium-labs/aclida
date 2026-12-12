@@ -3,6 +3,9 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.CLI.Ingress;
+with Aclida.CLI.Text_Seam;
+with Aclida.UTF_8_Storage;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms;
 
@@ -16,20 +19,23 @@ is
    --  slot 2 carries the per-entity allowed-values description AS-IS.
    --  Identity composes exactly today's bytes (FUNC-I18N-003).
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Seam renames Aclida.CLI.Text_Seam;
 
    --  The typed Boolean positional and option factories (llr_40_typed_booleans)
    --  are the Boolean_Forms child of the enumeration instance Bool_Enums.
    package Bool_Forms is new Bool_Enums.Boolean_Forms (False_Value => False, True_Value => True);
 
-   function Invalid_Enum_Message (Value : String_Type; Allowed : String_Type) return String_Type is
+   function Invalid_Enum_Message (Value : Aclida.UTF_8.UTF_8_String; Allowed : Aclida.UTF_8.UTF_8_String) return
+       Aclida.UTF_8.UTF_8_String is
    begin
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "value '{0}' is not one of the allowed values: {1}",
-           Ctxt    => "error",
-           Params  => [Value, Allowed],
-           Default =>
-             To_String_Type ("value '") & Value & To_String_Type ("' is not one of the allowed values: ") & Allowed);
+        Seam.To_UTF_8_Text
+          (I18n_Calls.Tr_Template
+             (Msgid   => "value '{0}' is not one of the allowed values: {1}",
+              Ctxt    => "error",
+              Params  => [To_String_Type (Value), To_String_Type (Allowed)],
+              Default =>
+                To_String_Type ("value '" & Value & "' is not one of the allowed values: " & Allowed)));
    end Invalid_Enum_Message;
 
    ---------------------------------------------------------------------------
@@ -38,92 +44,111 @@ is
 
    --  Replaces the generic-level global Alias_Map with per-entity Boolean flags,
    --  preventing alias state from leaking across independently-configured entities.
-   type Boolean_Value_Env_Var is new Bool_Enums.Enumeration_Environment_Variable with record
-      Numeric_Enabled : Boolean := False;
-      Yes_No_Enabled  : Boolean := False;
-      On_Off_Enabled  : Boolean := False;
-   end record;
+
+   --  One spelling of the typed Boolean: an alias (1, yes, on, ...) enabled for this entity is
+   --  translated to its canonical "true"/"false" text, then stored through the enumeration's
+   --  static entry (the view conversion keeps the call static). Raw is kept for Ingress only.
+   procedure Store_Spelling
+     (Arg     : in out Boolean_Value_Env_Var'Class;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Raw     : String;
+      Ingress : Boolean;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+      Lower      : constant Aclida.UTF_8.UTF_8_String :=
+        Seam.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Value)));
+      Translated : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored (Value);
+   begin
+      if Arg.Numeric_Enabled and then (Lower = "1" or else Lower = "0") then
+         Translated := Aclida.UTF_8_Storage.To_Stored (if Lower = "1" then "true" else "false");
+      elsif Arg.Yes_No_Enabled and then (Lower = "yes" or else Lower = "no") then
+         Translated := Aclida.UTF_8_Storage.To_Stored (if Lower = "yes" then "true" else "false");
+      elsif Arg.On_Off_Enabled and then (Lower = "on" or else Lower = "off") then
+         Translated := Aclida.UTF_8_Storage.To_Stored (if Lower = "on" then "true" else "false");
+      end if;
+
+      if Ingress then
+         Bool_Enums.Add_Value_From_Ingress
+           (Bool_Enums.Enumeration_Environment_Variable (Arg),
+            To_String_Type (Aclida.UTF_8_Storage.Value (Translated)), Raw, Outcome);
+      else
+         Bool_Enums.Add_Value_From_String
+           (Bool_Enums.Enumeration_Environment_Variable (Arg),
+            To_String_Type (Aclida.UTF_8_Storage.Value (Translated)), Outcome);
+      end if;
+      if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
+         Outcome :=
+           Aclida.CLI.Types.Validation_Failure
+             (To_String_Type (Invalid_Enum_Message (Value, Forms (Arg, Quoted => True))));
+      end if;
+   end Store_Spelling;
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Boolean_Value_Env_Var; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
+     (Arg : in out Boolean_Value_Env_Var; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+   begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+      else
+         Store_Spelling (Arg, Seam.To_UTF_8_Text (Value), "", False, Outcome);
+      end if;
+   end Add_Value_From_String;
 
    overriding
    procedure Add_Value_From_Ingress
      (Arg     : in out Boolean_Value_Env_Var;
       Value   : String_Type;
       Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result);
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+   begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+      else
+         Store_Spelling (Arg, Seam.To_UTF_8_Text (Value), Raw, True, Outcome);
+      end if;
+   end Add_Value_From_Ingress;
 
    --  Help description: emit canonical "true"/"false" grouped with any enabled
    --  alias forms, e.g. "true/yes/1/on, false/no/0/off" when all three alias
    --  groups are active. Disabled groups are omitted so the displayed values
    --  match what Add_Value_From_String will actually accept.
    --  @relation(FUNC-ENV-007) @relation(FUNC-HELP-007)
-   overriding
-   function Get_Allowed_Values_Description (Arg : Boolean_Value_Env_Var) return String_Type;
-
-   function Forms (Arg : Boolean_Value_Env_Var'Class; Quoted : Boolean) return String_Type;
 
    --  Typed-value facts: Kind_Boolean and the alias groups in effect.
    --  @relation(FUNC-ENV-007) @relation(FUNC-HELP-007)
-   overriding
-   function Get_Type_Info (Arg : Boolean_Value_Env_Var) return Aclida.CLI.Arguments.Type_Info;
 
    --  "true", "false" and the forms in effect (FUNC-DIAG-008).
-   overriding
-   function Get_Accepted_Values (Arg : Boolean_Value_Env_Var) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
-
-   overriding
-   procedure Add_Value_From_String
-     (Arg : in out Boolean_Value_Env_Var; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
-      Lower      : constant String_Type := Simple_To_Lower (Value);
-      Translated : String_Type := Value;
-   begin
-      if Arg.Numeric_Enabled and then (Lower = To_String_Type ("1") or else Lower = To_String_Type ("0")) then
-         Translated := (if Lower = To_String_Type ("1") then To_String_Type ("true") else To_String_Type ("false"));
-      elsif Arg.Yes_No_Enabled and then (Lower = To_String_Type ("yes") or else Lower = To_String_Type ("no")) then
-         Translated := (if Lower = To_String_Type ("yes") then To_String_Type ("true") else To_String_Type ("false"));
-      elsif Arg.On_Off_Enabled and then (Lower = To_String_Type ("on") or else Lower = To_String_Type ("off")) then
-         Translated := (if Lower = To_String_Type ("on") then To_String_Type ("true") else To_String_Type ("false"));
-      end if;
-
-      Bool_Enums.Add_Value_From_String (Bool_Enums.Enumeration_Environment_Variable (Arg), Translated, Outcome);
-      if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
-         --  Replace the parent's canonical-only "Valid values are: ..." with
-         --  one that reflects the per-entity alias groups actually in effect.
-         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Enum_Message (Value, Forms (Arg, Quoted => True)));
-      end if;
-   end Add_Value_From_String;
 
    --  The forms in effect, "true/yes/1/on, false/no/0/off"; with Quoted,
    --  each form is between single quotes, as in the diagnostics
    --  (FUNC-DIAG-010).
-   function Forms (Arg : Boolean_Value_Env_Var'Class; Quoted : Boolean) return String_Type is
-      function Q (S : String) return String_Type
-      is (if Quoted then To_String_Type ("'" & S & "'") else To_String_Type (S));
-      Slash       : constant String_Type := To_String_Type ("/");
-      True_Forms  : String_Type := Q ("true");
-      False_Forms : String_Type := Q ("false");
+   function Forms (Arg : Boolean_Value_Env_Var'Class; Quoted : Boolean) return Aclida.UTF_8.UTF_8_String is
+      function Q (S : String) return Aclida.UTF_8.UTF_8_String
+      is (if Quoted then ("'" & S & "'") else S);
+      Slash       : constant Aclida.UTF_8.UTF_8_String := ("/");
+      True_Forms  : Aclida.UTF_8_Storage.Stored_String;
+      False_Forms : Aclida.UTF_8_Storage.Stored_String;
    begin
+      Aclida.UTF_8_Storage.Append (True_Forms, Q ("true"));
+      Aclida.UTF_8_Storage.Append (False_Forms, Q ("false"));
       if Arg.Yes_No_Enabled then
-         True_Forms := True_Forms & Slash & Q ("yes");
-         False_Forms := False_Forms & Slash & Q ("no");
+         Aclida.UTF_8_Storage.Append (True_Forms, Slash & Q ("yes"));
+         Aclida.UTF_8_Storage.Append (False_Forms, Slash & Q ("no"));
       end if;
       if Arg.Numeric_Enabled then
-         True_Forms := True_Forms & Slash & Q ("1");
-         False_Forms := False_Forms & Slash & Q ("0");
+         Aclida.UTF_8_Storage.Append (True_Forms, Slash & Q ("1"));
+         Aclida.UTF_8_Storage.Append (False_Forms, Slash & Q ("0"));
       end if;
       if Arg.On_Off_Enabled then
-         True_Forms := True_Forms & Slash & Q ("on");
-         False_Forms := False_Forms & Slash & Q ("off");
+         Aclida.UTF_8_Storage.Append (True_Forms, Slash & Q ("on"));
+         Aclida.UTF_8_Storage.Append (False_Forms, Slash & Q ("off"));
       end if;
-      return True_Forms & To_String_Type (", ") & False_Forms;
+      return Aclida.UTF_8_Storage.Value (True_Forms) & (", ") & Aclida.UTF_8_Storage.Value (False_Forms);
    end Forms;
 
-   overriding
-   function Get_Allowed_Values_Description (Arg : Boolean_Value_Env_Var) return String_Type
+   function Get_Allowed_Values_Description_Text (Arg : Boolean_Value_Env_Var) return Aclida.UTF_8.UTF_8_String
    is (Forms (Arg, Quoted => False));
 
    overriding
@@ -182,30 +207,6 @@ is
    --  enumeration's ingress, with the received octets Raw as raw value (ADR-0045 section 4, decision A5). The call
    --  converts the view to the parent type: a static call to the enumeration's ingress, not a dispatching one.
    overriding
-   procedure Add_Value_From_Ingress
-     (Arg     : in out Boolean_Value_Env_Var;
-      Value   : String_Type;
-      Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
-      Lower      : constant String_Type := Simple_To_Lower (Value);
-      Translated : String_Type := Value;
-   begin
-      if Arg.Numeric_Enabled and then (Lower = To_String_Type ("1") or else Lower = To_String_Type ("0")) then
-         Translated := (if Lower = To_String_Type ("1") then To_String_Type ("true") else To_String_Type ("false"));
-      elsif Arg.Yes_No_Enabled and then (Lower = To_String_Type ("yes") or else Lower = To_String_Type ("no")) then
-         Translated := (if Lower = To_String_Type ("yes") then To_String_Type ("true") else To_String_Type ("false"));
-      elsif Arg.On_Off_Enabled and then (Lower = To_String_Type ("on") or else Lower = To_String_Type ("off")) then
-         Translated := (if Lower = To_String_Type ("on") then To_String_Type ("true") else To_String_Type ("false"));
-      end if;
-
-      Bool_Enums.Add_Value_From_Ingress (Bool_Enums.Enumeration_Environment_Variable (Arg), Translated, Raw, Outcome);
-      if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Enum_Message (Value, Forms (Arg, Quoted => True)));
-      end if;
-   end Add_Value_From_Ingress;
-
-   overriding
    function Get_Type_Info (Var : Boolean_Presence_Environment_Variable) return Aclida.CLI.Arguments.Type_Info is
       Info : Aclida.CLI.Arguments.Type_Info := Boolean_Type_Info (Var, Aclida.CLI.Arguments.Kind_Boolean_Presence);
    begin
@@ -218,29 +219,41 @@ is
       return Var.Presence_Means_Flag;
    end Get_Presence_Means;
 
-   overriding
-   function Get_Allowed_Values_Description (Var : Boolean_Presence_Environment_Variable) return String_Type is
+   function Get_Allowed_Values_Description_Text (Var : Boolean_Presence_Environment_Variable) return
+       Aclida.UTF_8.UTF_8_String is
       Presence    : constant Boolean := Var.Presence_Means_Flag;
       Allow_Empty : constant Boolean :=
         Aclida.CLI.Arguments.Has_Allow_Empty_Env (Aclida.CLI.Arguments.Abstract_Argument'Class (Var));
-      T_Val       : constant String_Type := (if Presence then To_String_Type ("true") else To_String_Type ("false"));
-      F_Val       : constant String_Type := (if Presence then To_String_Type ("false") else To_String_Type ("true"));
+      T_Val       : constant Aclida.UTF_8.UTF_8_String := (if Presence then "true" else "false");
+      F_Val       : constant Aclida.UTF_8.UTF_8_String := (if Presence then "false" else "true");
    begin
       if Allow_Empty then
-         return To_String_Type ("present => ") & T_Val & To_String_Type (", unset => ") & F_Val;
+         return "present => " & T_Val & (", unset => ") & F_Val;
       else
-         return To_String_Type ("non-empty => ") & T_Val & To_String_Type (", empty/unset => ") & F_Val;
+         return ("non-empty => ") & T_Val & (", empty/unset => ") & F_Val;
       end if;
+   end Get_Allowed_Values_Description_Text;
+
+   overriding
+   function Get_Allowed_Values_Description (Var : Boolean_Presence_Environment_Variable) return String_Type is
+   begin
+      return To_String_Type (Get_Allowed_Values_Description_Text (Var));
+   end Get_Allowed_Values_Description;
+
+   overriding
+   function Get_Allowed_Values_Description (Arg : Boolean_Value_Env_Var) return String_Type is
+   begin
+      return To_String_Type (Get_Allowed_Values_Description_Text (Arg));
    end Get_Allowed_Values_Description;
 
    function Create_Environment_Variable
-     (Name            : String_Type;
-      Description     : String_Type := Empty_String;
+     (Name            : Aclida.UTF_8.UTF_8_String;
+      Description     : Aclida.UTF_8.UTF_8_String := "";
       Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Enable_Numeric  : Boolean := True;
       Enable_Yes_No   : Boolean := True;
       Enable_On_Off   : Boolean := True;
-      Group_ID        : String_Type := Empty_String;
+      Group_ID        : Aclida.UTF_8.UTF_8_String := "";
       Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
@@ -252,11 +265,12 @@ is
       Boolean_Value_Env_Var (Result.all).Numeric_Enabled := Enable_Numeric;
       Boolean_Value_Env_Var (Result.all).Yes_No_Enabled := Enable_Yes_No;
       Boolean_Value_Env_Var (Result.all).On_Off_Enabled := Enable_On_Off;
-      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
@@ -267,11 +281,11 @@ is
    end Create_Environment_Variable;
 
    function Create_Presence_Environment_Variable
-     (Name            : String_Type;
+     (Name            : Aclida.UTF_8.UTF_8_String;
       Presence_Means  : Boolean;
-      Description     : String_Type := Empty_String;
+      Description     : Aclida.UTF_8.UTF_8_String := "";
       Allow_Empty_Env : Boolean := False;
-      Group_ID        : String_Type := Empty_String;
+      Group_ID        : Aclida.UTF_8.UTF_8_String := "";
       Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False) return Argument_Access
@@ -279,11 +293,12 @@ is
       Result : constant Argument_Access := new Boolean_Presence_Environment_Variable;
    begin
       Boolean_Presence_Environment_Variable (Result.all).Presence_Means_Flag := Presence_Means;
-      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arguments.Optional_Single_Arity);
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
@@ -297,20 +312,20 @@ is
    ---------------------------------------------------------------------------
 
    function Create_Argument
-     (Name                : String_Type;
-      Description         : String_Type := Empty_String;
+     (Name                : Aclida.UTF_8.UTF_8_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
       Enable_Numeric      : Boolean := True;
       Enable_Yes_No       : Boolean := True;
       Enable_On_Off       : Boolean := True;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False) return Argument_Access is
@@ -337,20 +352,20 @@ is
    end Create_Argument;
 
    function Create_Argument
-     (Name                : String_Type;
-      Description         : String_Type := Empty_String;
+     (Name                : Aclida.UTF_8.UTF_8_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
       Enable_Numeric      : Boolean := True;
       Enable_Yes_No       : Boolean := True;
       Enable_On_Off       : Boolean := True;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -379,20 +394,20 @@ is
    end Create_Argument;
 
    function Create_Argument
-     (Name                : String_Type;
-      Description         : String_Type := Empty_String;
+     (Name                : Aclida.UTF_8.UTF_8_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
       Enable_Numeric      : Boolean := True;
       Enable_Yes_No       : Boolean := True;
       Enable_On_Off       : Boolean := True;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -421,9 +436,9 @@ is
    end Create_Argument;
 
    function Create_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Enable_Numeric      : Boolean := True;
       Enable_Yes_No       : Boolean := True;
@@ -431,8 +446,8 @@ is
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -440,7 +455,7 @@ is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -475,9 +490,9 @@ is
    end Create_Option;
 
    function Create_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Enable_Numeric      : Boolean := True;
       Enable_Yes_No       : Boolean := True;
@@ -485,8 +500,8 @@ is
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -494,7 +509,7 @@ is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -529,9 +544,9 @@ is
    end Create_Option;
 
    function Create_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Enable_Numeric      : Boolean := True;
       Enable_Yes_No       : Boolean := True;
@@ -539,8 +554,8 @@ is
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -548,7 +563,7 @@ is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;

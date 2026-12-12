@@ -58,6 +58,8 @@
 
 pragma SPARK_Mode (Off);
 
+with Aclida.UTF_8;
+with String_Types;
 with Ada.Assertions;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
@@ -107,7 +109,8 @@ package Aclida.CLI.Types.Constrained.Booleans is
    --  enum-style "true, false" canonical list.
    --  @relation(FUNC-ENV-007) @relation(FUNC-HELP-007)
    overriding
-   function Get_Allowed_Values_Description (Var : Boolean_Presence_Environment_Variable) return String_Type;
+   function Get_Allowed_Values_Description (Var : Boolean_Presence_Environment_Variable) return
+       String_Type;
 
    --  Typed-value facts: Kind_Boolean_Presence and Presence_Means (the
    --  enumeration values are not listed).  @relation(FUNC-ENV-007) @relation(FUNC-HELP-007)
@@ -145,13 +148,13 @@ package Aclida.CLI.Types.Constrained.Booleans is
    --  @return Capturable Argument_Access handle
    --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-007) @relation(FUNC-CE-001) @relation(FUNC-HELP-020)
    function Create_Environment_Variable
-     (Name            : String_Type;
-      Description     : String_Type := Empty_String;
+     (Name            : Aclida.UTF_8.UTF_8_String;
+      Description     : Aclida.UTF_8.UTF_8_String := "";
       Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Enable_Numeric  : Boolean := True;
       Enable_Yes_No   : Boolean := True;
       Enable_On_Off   : Boolean := True;
-      Group_ID        : String_Type := Empty_String;
+      Group_ID        : Aclida.UTF_8.UTF_8_String := "";
       Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
@@ -204,11 +207,11 @@ package Aclida.CLI.Types.Constrained.Booleans is
    --  @return Capturable Argument_Access handle
    --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-007)
    function Create_Presence_Environment_Variable
-     (Name            : String_Type;
+     (Name            : Aclida.UTF_8.UTF_8_String;
       Presence_Means  : Boolean;
-      Description     : String_Type := Empty_String;
+      Description     : Aclida.UTF_8.UTF_8_String := "";
       Allow_Empty_Env : Boolean := False;
-      Group_ID        : String_Type := Empty_String;
+      Group_ID        : Aclida.UTF_8.UTF_8_String := "";
       Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False) return Argument_Access;
@@ -239,20 +242,20 @@ package Aclida.CLI.Types.Constrained.Booleans is
    --  @return Capturable Argument_Access handle
    --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
    function Create_Argument
-     (Name                : String_Type;
-      Description         : String_Type := Empty_String;
+     (Name                : Aclida.UTF_8.UTF_8_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
       Enable_Numeric      : Boolean := True;
       Enable_Yes_No       : Boolean := True;
       Enable_On_Off       : Boolean := True;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False) return Argument_Access;
@@ -266,20 +269,20 @@ package Aclida.CLI.Types.Constrained.Booleans is
    --  @return Capturable Argument_Access handle
    --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
    function Create_Argument
-     (Name                : String_Type;
-      Description         : String_Type := Empty_String;
+     (Name                : Aclida.UTF_8.UTF_8_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
       Enable_Numeric      : Boolean := True;
       Enable_Yes_No       : Boolean := True;
       Enable_On_Off       : Boolean := True;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -294,20 +297,20 @@ package Aclida.CLI.Types.Constrained.Booleans is
    --  @return Capturable Argument_Access handle
    --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
    function Create_Argument
-     (Name                : String_Type;
-      Description         : String_Type := Empty_String;
+     (Name                : Aclida.UTF_8.UTF_8_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
       Enable_Numeric      : Boolean := True;
       Enable_Yes_No       : Boolean := True;
       Enable_On_Off       : Boolean := True;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
@@ -325,9 +328,9 @@ package Aclida.CLI.Types.Constrained.Booleans is
    --  @return Capturable Argument_Access handle
    --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
    function Create_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Enable_Numeric      : Boolean := True;
       Enable_Yes_No       : Boolean := True;
@@ -335,8 +338,8 @@ package Aclida.CLI.Types.Constrained.Booleans is
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -344,14 +347,14 @@ package Aclida.CLI.Types.Constrained.Booleans is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    with
      Pre =>
-       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (To_String_Type (Long_Name), Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -381,9 +384,9 @@ package Aclida.CLI.Types.Constrained.Booleans is
    --  @return Capturable Argument_Access handle
    --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
    function Create_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Enable_Numeric      : Boolean := True;
       Enable_Yes_No       : Boolean := True;
@@ -391,8 +394,8 @@ package Aclida.CLI.Types.Constrained.Booleans is
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -400,14 +403,14 @@ package Aclida.CLI.Types.Constrained.Booleans is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Default             : Boolean) return Argument_Access
    with
      Pre =>
-       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (To_String_Type (Long_Name), Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -436,9 +439,9 @@ package Aclida.CLI.Types.Constrained.Booleans is
    --  @return Capturable Argument_Access handle
    --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
    function Create_Option
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Enable_Numeric      : Boolean := True;
       Enable_Yes_No       : Boolean := True;
@@ -446,8 +449,8 @@ package Aclida.CLI.Types.Constrained.Booleans is
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
@@ -455,14 +458,14 @@ package Aclida.CLI.Types.Constrained.Booleans is
       Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
-      Env_Name            : String_Type := Empty_String;
+      Env_Name            : Aclida.UTF_8.UTF_8_String := "";
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Defaults            : Bool_Enums.Value_Vector) return Argument_Access
    with
      Pre =>
-       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (To_String_Type (Long_Name), Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -484,6 +487,37 @@ private
    ---------------------------------------------------------------------------
    --  Boolean_Presence_Environment_Variable Private Part
    ---------------------------------------------------------------------------
+
+   --  Per-entity alias flags of the typed Boolean environment variable (FUNC-ENV-007).
+   type Boolean_Value_Env_Var is new Bool_Enums.Enumeration_Environment_Variable with record
+      Numeric_Enabled : Boolean := False;
+      Yes_No_Enabled  : Boolean := False;
+      On_Off_Enabled  : Boolean := False;
+   end record;
+
+   --  Primitive specifications: declared in the spec so the operations dispatch.
+   overriding
+   procedure Add_Value_From_String
+     (Arg : in out Boolean_Value_Env_Var; Value : String_Types.String_Type;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
+
+   overriding
+   procedure Add_Value_From_Ingress
+     (Arg : in out Boolean_Value_Env_Var; Value : String_Types.String_Type; Raw : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
+
+   overriding
+   function Get_Allowed_Values_Description (Arg : Boolean_Value_Env_Var) return String_Types.String_Type;
+
+   function Get_Allowed_Values_Description_Text (Arg : Boolean_Value_Env_Var) return Aclida.UTF_8.UTF_8_String;
+
+   function Forms (Arg : Boolean_Value_Env_Var'Class; Quoted : Boolean) return Aclida.UTF_8.UTF_8_String;
+
+   overriding
+   function Get_Type_Info (Arg : Boolean_Value_Env_Var) return Aclida.CLI.Arguments.Type_Info;
+
+   overriding
+   function Get_Accepted_Values (Arg : Boolean_Value_Env_Var) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
 
    type Boolean_Presence_Environment_Variable is new Bool_Enums.Enumeration_Environment_Variable with record
       Presence_Means_Flag : Boolean;

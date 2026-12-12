@@ -7,7 +7,11 @@
 --    @relation(FUNC-SHELL-004)
 --    @relation(FUNC-SHELL-009)
 
+with Aclida.CLI.Text_Seam;
+
 package body Aclida.CLI.Completion.Shells.Arguments is
+
+   package Seam renames Aclida.CLI.Text_Seam;
 
    ---------------------------------------------------------------------------
    --  Catalog Alias Registration (FUNC-SHELL-009)
@@ -17,7 +21,7 @@ package body Aclida.CLI.Completion.Shells.Arguments is
    begin
       for Kind in Shell_Kind loop
          for Alias of Kind_Aliases (Kind) loop
-            Shell_Enums.Add_Alias_For (Entity => Entity, Value => Kind, Alias => Alias);
+            Shell_Enums.Add_Alias_For (Entity => Entity, Value => Kind, Alias => Seam.To_UTF_8_Text (Alias));
          end loop;
       end loop;
    end Register_Catalog_Aliases;
@@ -29,7 +33,7 @@ begin
    --  help descriptions (Kind_Description).  Idempotent; runs once, before
    --  any shell entity is created.
    for Kind in Shell_Kind loop
-      Shell_Enums.Set_Value_Representation (Value => Kind, Representation => Kind_Name (Kind));
-      Shell_Enums.Set_Value_Description (Value => Kind, Description => Kind_Description (Kind));
+      Shell_Enums.Set_Value_Representation (Value => Kind, Representation => Seam.To_UTF_8_Text (Kind_Name (Kind)));
+      Shell_Enums.Set_Value_Description (Value => Kind, Description => Seam.To_UTF_8_Text (Kind_Description (Kind)));
    end loop;
 end Aclida.CLI.Completion.Shells.Arguments;
