@@ -1,4 +1,4 @@
-# Assertion Policy for the Common Sources: No `-gnata` on a Project That Compiles `common/src`
+# Assertion Policy for the Common Sources: No `-gnata` on a Project Whose Binary Ships `common/src`
 
 * Status: accepted
 * Deciders: the human maintainer (decision Q-B5-5, option 1, lot B5, 2026-12-12; see `workflow/utf8-b5/questions.md`)
@@ -20,6 +20,10 @@ Turning `-gnata` on for `style` was measured on the VPS (lot B5, 2026-12-11 and 
 * the `cli` suite goes from 8-10 s to 105-126 s, and one timing test turns red;
 * the `reflow` suite goes from 76-79 s to more than 300 s.
 
+A `pragma Assertion_Policy` placed in the body and in the spec of `Aclida.Style` (`Dynamic_Predicate`, then `Pre`/`Post`
+set to `Ignore`) changed nothing: the suite still took about 105 s. The costly checks are generated in the units of
+`common`, not in `Aclida.Style`.
+
 The cause is the cost of the contracts on text. The `Dynamic_Predicate` of `UTF_8_String`
 (`libs/common/src/aclida-utf_8.ads:104-115`) and the `Type_Invariant` of `Stored_String`
 (`libs/common/src/aclida-utf_8_storage.ads:65-68`) rescan the whole text at each `Append`. Building a text
@@ -39,19 +43,25 @@ that compiles that body.
 
 ## Considered Options
 
-* **Option 1: no `-gnata` on the projects that compile `common/src`.** The capacity contracts of `style` and
-  `reflow` are verified by proof at SPARK On callers and by tests that compare exact lengths.
-* **Option 2: `-gnata` on `style` and `reflow`.** Checks every contract of the common units, at a quadratic cost.
-* **Option 3: per-file switches.** `-gnata` on the common units only, through `Switches` attributes.
-* **Option 4: a local `Assertion_Policy` pragma.** `pragma Assertion_Policy (Check)` in the units.
+The options are those of the human decision Q-B5-5 (`workflow/utf8-b5/questions.md`, 2026-12-12).
+
+* **Option 1, chosen: remove `-gnata` from the `style` and `reflow` project files, plus this ADR and a later lot.**
+  The capacity contracts of `style` and `reflow` are verified by proof at SPARK On callers and by tests that compare
+  exact lengths. The later lot defines a measured assertion target for the common sources.
+* **Option 2, rejected: enable assertions per file only for `aclida-style.adb` and `aclida-reflow.adb`.** This option
+  was not measured. Its risk is a link failure on the ghost code of `common`: the inverse variant, per-file switches
+  without `-gnata` for `aclida-utf_8.adb`, failed at link.
+* **Option 3, rejected: keep `-gnata` and make the `common` controls linear.** This touches `common` and the
+  verification policy. It is a separate lot with a high cost.
 
 ## Decision Outcome
 
 Chosen option: **Option 1**, because it is the only option that keeps the test times and does not add a
 quadratic run-time cost, and because it states the gap openly instead of hiding it.
 
-1. **No project that compiles the sources of `libs/common/src` sets `-gnata`.** This covers `style`, and `reflow` and
-   `cli` through `style`.
+1. **No project whose binary embeds the objects of `libs/common/src` built for it sets `-gnata`.** This covers `style`,
+   and `reflow` and `cli` through `style`. `libs/common/aclida_common.gpr` keeps its `-gnata` (line 32): it compiles
+   `common/src` (`Source_Dirs`, lines 15-17), but that switch does not reach the objects that `style` embeds.
 2. **The capacity contracts of `style` and `reflow` (lot B5) are discharged by proof**, at the SPARK On callers, and by
    **tests that compare exact lengths**. They are not discharged by run-time checks.
 3. **`cli`, `common` (in its own project) and `aclida_terminal` keep their current switches.** `common` keeps
@@ -80,31 +90,23 @@ before it is accepted. Until that lot is accepted, this ADR is the reference for
 
 ## Pros and Cons of the Options
 
-### Option 1: no `-gnata` on the projects that compile `common/src`
+### Option 1, chosen: remove `-gnata` from the `style` and `reflow` project files
 
 * Good, because the `cli` and `reflow` suites keep their baseline times.
 * Good, because no quadratic check is added to the text operations.
 * Good, because the policy is a one-line rule on the project files.
 * Bad, because the contracts of `common` and `style` are not checked at run time in the shipped binary.
 
-### Option 2: `-gnata` on `style` and `reflow`
+### Option 2, rejected: per-file assertions for `aclida-style.adb` and `aclida-reflow.adb`
 
-* Good, because every contract of the common units is checked at run time.
-* Bad, because the cost is O(n²) per `Append`: the `cli` suite goes from 8-10 s to 105-126 s, and `reflow` goes past
-  300 s.
-* Bad, because a timing test fails on the VPS.
+* Good, because it would check the contracts of `style` and `reflow` at run time, without a switch on the whole project.
+* Bad, because it was not measured.
+* Bad, because its risk is a link failure on the ghost code of `common`. The inverse variant failed at link.
 
-### Option 3: per-file switches
+### Option 3, rejected: keep `-gnata` and make the `common` controls linear
 
-* Good, because the switch would apply to the common units only.
-* Bad, because the link of the ghost code of `common` fails with per-file switches. The rejected attempt is the reason
-  for this option being refused.
-
-### Option 4: a local `Assertion_Policy` pragma
-
-* Good, because the policy is written in the source.
-* Bad, because the pragma has no effect on the units of `common`: it does not change the checks that GNAT generates
-  in the callee body of those units.
+* Good, because it would check the contracts at run time without a quadratic cost.
+* Bad, because it touches `common` and the verification policy. It is a separate lot with a high cost.
 
 ## Links
 
