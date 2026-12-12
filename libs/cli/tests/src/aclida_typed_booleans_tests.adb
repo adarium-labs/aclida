@@ -819,7 +819,7 @@ package body Aclida_Typed_Booleans_Tests is
    --  An environment variable attached to a Boolean option ("APP_FLAG=yes") is an ingress of the framework:
    --  the Enum_Option String_Type ingress must not bypass the yes/no translation.
    procedure Test_Attached_Env_Yes_No_Translates (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_40_typed_booleans.3 llr_17_env.35
+      --@covers llr_40_typed_booleans.3
       pragma Unreferenced (T);
 
       procedure Check (Value : String; Expected : Boolean) is

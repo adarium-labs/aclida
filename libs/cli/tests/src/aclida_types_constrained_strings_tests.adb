@@ -2822,7 +2822,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    --  O-U5a-1: a typed constraint reads the value of a set environment variable;
    --  before the fix, Has_Typed_Value was False for every environment variable.
    procedure Test_Typed_Constraint_Reads_Set_Environment_Variable (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.9
+      --@covers llr_9_val.22
       pragma Unreferenced (T);
       Mode    : constant String_Args.Argument_Access :=
         String_Args.Create_Environment_Variable (Name => "APP_MODE");
@@ -2846,7 +2846,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  ADR-0043 D16h: an unset variable whose default is declared carries that default as its typed value.
    procedure Test_Declared_Default_Is_Typed_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.4
+      --@covers llr_17_env.8
       pragma Unreferenced (T);
       Mode : constant String_Args.Argument_Access :=
         String_Args.Create_Environment_Variable
@@ -2860,7 +2860,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  ADR-0043 D16h: a bare occurrence without implicit value binds no declared default.
    procedure Test_Bare_Occurrence_Binds_No_Declared_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1
+      --@covers llr_8_parse.46
       pragma Unreferenced (T);
       Opt : constant String_Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "output", Default => "dev");
