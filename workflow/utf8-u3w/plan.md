@@ -1,7 +1,8 @@
 # U3w — corps Windows d'Aclida.OS_Ingress (plan)
 
 Branche `feat/utf8-u3w-windows-ingress`, base main b3bfe398. Orchestrateur Opus 5.5.
-Source : migration-plan.md:42 (ligne U3w), ADR-0045 §4.1 (0045:291-357). Faits : `notes.md` § Faits d'exploration.
+Source : migration-plan.md:42 (ligne U3w), ADR-0045 §4.1 (0045:291-357). Faits : `notes.md` § Faits d'exploration ;
+mesures Windows : `questions.md` § Faits mesurés ; réponses humaines : `questions.md` § Réponses (A-U3w-1..6).
 
 ## Statut des étapes de préparation
 | Étape | Statut |
@@ -10,48 +11,57 @@ Source : migration-plan.md:42 (ligne U3w), ADR-0045 §4.1 (0045:291-357). Faits 
 | E1 exploration lecture seule (2 passes) | oracle-passed |
 | E2 plan des sous-lots + delta API publique | oracle-passed (ce fichier) |
 | E3 avis aveugle Astra high (conception) | oracle-passed (notes.md § Avis Astra) |
-| E4 rapport parent + questions | in-progress (Q-U3w-1..6 envoyées) |
+| E4 rapport parent + questions | oracle-passed (A-U3w-1..6 reçues 2026-12-12) |
 
-## Sous-lots (ordre ; un codeur Haiku neuf par tâche, relecteur Terra neuf par round)
+## Sous-lots (ordre ; un codeur Haiku neuf par tâche, relecteur Terra neuf par round, un seul écrivain)
 | Sous-lot | Contenu | Hôte | Oracle | Statut |
 |---|---|---|---|---|
-| W0 exigences | Remonter dans la chaîne tracée les exigences Windows approuvées du backlog (llr_8_parse_backlog 1-3, llr_17_env_backlog 1, hlr_2 backlog 1, hlr_6 backlog 1) ; LLR nouvelles : règles du découpeur, encodeur, décodeur, WTF_8, nom d'environnement non WTF-8 | dev | `gmake validate-reqs`, `trace-check` | todo |
-| W1 WTF-8 (common, SPARK) | `Aclida.UTF_8.WTF_8` public (`Is_WTF_8`, `To_UTF_16`) ; unité privée encodeur UTF-16 → WTF-8 et décodeur UTF-16 → texte (1 U+FFFD par surrogate isolée) ; aller-retour prouvé ; tests AUnit (tous hôtes) | dev | build + tests common, `prove-unit` sur les nouvelles unités, `prove-diff CRATE=common` | todo |
-| W2 découpeur (common, SPARK) | Fonction pure sur `Wide_String`, règles à trancher (Q-U3w-1/2) ; argv[0] sauté selon sa règle propre ; vecteurs AUnit (tous hôtes) | dev | idem W1 | todo |
-| W3 corps Windows (common) | `src/windows/aclida-os_ingress.adb` ; bindings `Off` GetCommandLineW, GetEnvironmentVariableW (+ GetEnvironmentStringsW/Free… selon Q-U3w-3) ; décodage du snapshot sur WTF-8 (1 U+FFFD par surrogate) sans casser Algorithm R POSIX ; `docs/proof/boundaries.md` (nouvelles entrées + correction de la dérive B-OS-2) ; compilation et preuve sur Linux avec `ALIRE_HOST_OS=windows` (compile-only, sans édition de liens) | dev | compile `-gnatc` scénario windows, `prove-unit`, `prove-diff CRATE=common` et `CRATE=cli` | todo |
-| W4 vérif Windows (tour, créneau) | build natif common + cli dans C:\aclida-ci (procédure CI-W) ; tests ingress ; test différentiel découpeur vs `Ada.Command_Line` ; e2e (non-BMP, surrogate isolée via CreateProcessW, argument vide, espaces entre guillemets, valeur d'env) ; encodage des noms de fichiers GNAT ; note de guide | tour (Windows) | journaux + RC vérifiés par l'orchestrateur | todo |
-| W5 CI | `windows.yml` (build natif common/cli, tests ingress, octets WTF-8 exacts, différentiel, enfant du harnais sur la seam, retrait des marques « en attente — U3w ») ; O-CIW-8 attente bornée ; CACHE_HIT « not run » ; ci.yml commentaire termicap l.34-36 ; suppression des 36 `alr-version:` | dev puis push (accord humain) | actionlint (via gmake) ; CI Windows verte après push autorisé | todo, **bloqué par question** (toute édition de ci.yml/ci_plan.sh/run-local.sh/Makefile) |
-| W6 clôture | rebase sur main ; `remote-gate pc-amd@pc-amd-wsl feat/utf8-u3w-windows-ingress closing` (créneau tour) ; `ci-local-fast` sur le VPS ; `report.md` ; rapport « prêt à merger » ; question CURL_INSECURE=1 | tour + VPS | chaque .rc vérifié | todo |
+| W0 exigences + ADR | Amender ADR-0045 §4.1 (A-U3w-1 grammaire GNAT 16 ; A-U3w-2 jokers littéraux, écart exclu du différentiel ; A-U3w-5 `From_UTF_16` public ; A-U3w-4 NO_COLOR par la seam) ; remonter dans la chaîne tracée les exigences Windows approuvées du backlog (llr_8_parse_backlog 1-3, llr_17_env_backlog 1, hlr_2 backlog 1, hlr_6 backlog 1) avec `meta.decision` ; LLR nouvelles : grammaire du découpeur, jokers littéraux, encodeur/décodeur, WTF_8 (3 fonctions), noms d'env (O-U3w-5), itération interne de l'environnement (A-U3w-3), NO_COLOR par la seam | dev | `gmake validate-reqs`, `gmake trace-check`, `gmake pre-review` | todo |
+| W1 WTF-8 (common, SPARK) | `Aclida.UTF_8.WTF_8` public (signatures ci-dessous) ; unité privée de parcours UTF-16 (O-U3w-2 : pas = paire valide ou unité seule → scalaire + largeur brute ; texte avec 1 U+FFFD par surrogate isolée) ; aller-retour prouvé ; tests AUnit (tous hôtes) | dev | build + tests common, `prove-unit` sur les nouvelles unités, `prove-diff common` | todo |
+| W2 découpeur (common, SPARK) | Fonction pure sur `Wide_String`, grammaire GNAT 16 (`rtinit.c` skip_argument/skip_quoted_string, mesurée), argv[0] consommé sans SearchPath, aucune expansion de jokers, apostrophes littérales ; mesure + remplissage (O-U3w-3) ; vecteurs AUnit (dont les 20 vecteurs mesurés, win-probe/) | dev | idem W1 | todo |
+| W3 corps Windows (common) | `src/windows/aclida-os_ingress.adb` ; bindings `Off` GetCommandLineW, GetEnvironmentVariableW, GetEnvironmentStringsW, FreeEnvironmentStringsW ; snapshot à provenance (O-U3w-2) ; noms d'env (O-U3w-5) ; routine INTERNE (privée) d'itération de l'environnement, corps POSIX et Windows (forme décidée au début de W3, revue aveugle) ; `docs/proof/boundaries.md` (nouvelles entrées Off + correction de la dérive B-OS-2) ; compilation et preuve sur Linux avec `ALIRE_HOST_OS=windows` (sans édition de liens) | dev | compile scénario windows, `prove-unit`, `prove-diff common` et `cli` | todo |
+| W3b NO_COLOR par la seam | `libs/style/src/aclida-style.adb:109-115` et `libs/aclida_terminal/src/aclida-terminal.adb:111-119` lisent NO_COLOR par `Aclida.OS_Ingress.Read_Environment` (snapshot unique, présence + non vide, sémantique ADR-0019 inchangée) ; terminal dépend déjà d'aclida_style qui compile common/src | dev | build + tests style, terminal ; prove-diff style | todo |
+| W4 vérif Windows (tour, créneau à demander) | build natif common + cli dans C:\aclida-ci (procédure CI-W) ; tests ingress ; différentiel découpeur vs `Ada.Command_Line` (écarts nommés : jokers, A-U3w-2) ; e2e via `Aclida.Ingress_Probe` (O-U3w-4 : non-BMP, surrogate isolée via CreateProcessW, argument vide, espaces entre guillemets, valeur d'env, itération d'env) ; encodage des noms de fichiers GNAT (CreateFileW non-BMP puis ouverture par l'API Ada étroite ; GNAT_CODE_PAGE absente puis CP_UTF8) ; note de guide | tour (Windows) | journaux + RC vérifiés par l'orchestrateur | todo |
+| W5 CI | `windows.yml` (build natif common/cli, tests ingress, octets WTF-8 exacts, différentiel, `Aclida.Ingress_Probe`, itération d'env, retrait des marques « en attente — U3w ») ; O-CIW-8 attente bornée ; CACHE_HIT « not run » ; ci.yml commentaire l.34-36 ; suppression des 36 `alr-version:` (A-U3w-6) | dev | actionlint et `act -l` (via gmake si allowlist) ; CI Windows verte après push (1 push = 1 question) | todo |
+| W6 clôture | rebase sur main ; `remote-gate pc-amd@pc-amd-wsl feat/utf8-u3w-windows-ingress closing` (créneau tour) ; `ci-local-fast` sur le VPS ; `report.md` (docgen SOURCE_DATE_EPOCH en suivi, A-U3w-4) ; rapport « prêt à merger » ; question CURL_INSECURE=1 | tour + VPS | chaque .rc vérifié | todo |
 
-W1 et W2 sont indépendants (même crate : séquentiels, un seul écrivain). W3 dépend de W1+W2. W4 dépend de W3. W5 peut
-s'écrire après W3, ne se pousse qu'avec accord.
+W0 → W1 → W2 → W3 → W3b séquentiels (même worktree). W4 après W3/W3b. W5 rédigeable après W3, push sur accord.
 
-## Delta d'API publique
-### Décidé (ADR-0045 §4.1, ne se rouvre pas)
-- Nouveau paquet public `Aclida.UTF_8.WTF_8` (libs/common, `Pure`, `SPARK_Mode`, compilé partout) :
-  - `function Is_WTF_8 (S : String) return Boolean` — fonction expression ;
-  - `function To_UTF_16 (Raw : String) return Wide_String with Pre => Is_WTF_8 (Raw)` — inverse de l'encodeur d'ingress.
-- Getter brut CLI inchangé : sous Windows il rend la forme WTF-8 (bijection UTF-16 ↔ WTF-8). Texte : 1 U+FFFD par
-  surrogate isolée. Aucun accesseur propre à Windows.
-- `Aclida.OS_Ingress` (paquet PRIVÉ) : spécification inchangée (« the same specification holds », os_ingress.ads:27-32).
+## Delta d'API publique (décidé : ADR-0045 §4.1 + A-U3w-5)
+Nouveau paquet public `Aclida.UTF_8.WTF_8` (libs/common/src/aclida-utf_8-wtf_8.ads, `Pure`, `SPARK_Mode`,
+`Always_Terminates`, compilé sur toutes les plateformes) :
 
-### Non décidé (à trancher, voir questions)
-- Contrats exacts de `To_UTF_16` (proposition : `Post => To_UTF_16'Result'First = 1 and then
-  To_UTF_16'Result'Length <= Raw'Length`) et définition précise de `Is_WTF_8` (UTF-8 généralisé aux surrogates
-  `ED A0 80`..`ED BF BF`, interdisant une surrogate haute encodée suivie d'une basse encodée, spec WTF-8).
-- Présence ou non d'un encodeur public `From_UTF_16` (Wide_String → WTF-8) : non prévu par l'ADR ; proposition :
-  le garder privé (unité `Aclida.UTF_8_*` privée) avec les lemmes d'aller-retour.
-- Aucune autre unité publique nouvelle prévue.
+```ada
+--  True for the empty string and for every sequence of minimal UTF-8 sequences and of
+--  generalized surrogate triplets ED A0 80 .. ED BF BF, except a high-surrogate triplet
+--  (ED A0..AF xx) immediately followed by a low-surrogate triplet (ED B0..BF xx).
+function Is_WTF_8 (S : String) return Boolean is (...);   --  expression function
 
-## Points de conception ouverts (pour avis aveugle Astra, puis questions)
-- P1 règles du découpeur : ADR = règles CRT Microsoft ET oracle = `Ada.Command_Line` ; or GNAT 16 (rtinit.c) a son
-  propre découpeur (`""` entre guillemets ≠ CRT) et expanse les jokers (même entre guillemets doubles).
-- P2 expansion des jokers : la reproduire (non pur, système de fichiers) ou non.
-- P3 décodage du snapshot (environnement et arguments) sous Windows : OS_Ingress_Value/Decoding appliquent
-  Algorithm R (3 U+FFFD pour `ED A0 80`) ; il faut 1 U+FFFD par surrogate sous Windows sans changer POSIX.
-- P4 arguments : instantané à l'élaboration (stockage) ou redécoupage sans état de GetCommandLineW à chaque appel.
-- P5 enfant du harnais branché sur la seam : OS_Ingress est privé (un exécutable externe ne peut pas le `with`).
-- P6 GetEnvironmentStringsW/FreeEnvironmentStringsW : aucun consommateur d'itération dans Aclida.
-- P7 lectures d'environnement hors seam (style.adb:109-115, aclida-terminal.adb:116-117, docgen main:68-69) : CRT
-  `getenv` étroit sous Windows.
-- P8 nom d'environnement non WTF-8 dans `Read_Environment` (pas de Pre).
+--  The UTF-16 code units of Raw (inverse of From_UTF_16).
+function To_UTF_16 (Raw : String) return Wide_String
+with
+  Pre  => Is_WTF_8 (Raw),
+  Post => To_UTF_16'Result'First = 1 and then To_UTF_16'Result'Length <= Raw'Length;
+
+--  The WTF-8 form of a sequence of UTF-16 code units (paired surrogates → 4 octets,
+--  unpaired surrogate → its 3-octet generalized form, other units → UTF-8).
+function From_UTF_16 (Units : Wide_String) return String
+with
+  Pre  => Units'Length <= Natural'Last / 3,
+  Post =>
+    From_UTF_16'Result'First = 1
+    and then From_UTF_16'Result'Length <= 3 * Units'Length
+    and then Is_WTF_8 (From_UTF_16'Result)
+    and then To_UTF_16 (From_UTF_16'Result) = Units;
+```
+
+- `=` sur tableaux compare longueurs et composants (pas les bornes) : `To_UTF_16 (From_UTF_16 (X)) = X` vaut pour tout
+  `X'First`.
+- La précondition `Units'Length <= Natural'Last / 3` (représentabilité du résultat, borne 3 octets par unité) est la
+  seule clause hors du texte de A-U3w-5 : conséquence AoRTE, sans effet pour une valeur réelle (une ligne de commande
+  Windows est limitée à 32 767 unités). Signalée au parent.
+- L'autre sens (`From_UTF_16 (To_UTF_16 (Raw)) = Raw` pour `Is_WTF_8 (Raw)`) est prouvé en lemme fantôme PRIVÉ (pas
+  de Post croisé, pour éviter des contrats mutuellement récursifs).
+- Getter brut CLI inchangé : sous Windows il rend la forme WTF-8. Texte : 1 U+FFFD par surrogate isolée.
+- `Aclida.OS_Ingress` (paquet PRIVÉ) : ajout d'une routine interne d'itération de l'environnement (A-U3w-3), sans
+  effet public. Toute API publique supplémentaire → question avant de coder.

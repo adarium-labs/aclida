@@ -129,3 +129,31 @@ ci_plan.sh, run-local.sh, Makefile : aucune modification prévue.
 - A (recommandée) : autoriser l'édition locale et les commits ; chaque push vers origin = question séparée.
 - B : différer W5.
 Sans réponse : W5 n'est pas commencé.
+
+## Réponses humaines (2026-12-12, relayées par le parent)
+- A-U3w-1 = A : grammaire GNAT 16 ; amender ADR-0045 §4.1 et la LLR backlog (meta.decision). Consensus.
+- A-U3w-2 = A : aucune expansion ; `*`, `?`, apostrophes littéraux ; amendement ADR + LLR ; l'écart est exclu du test
+  différentiel. Consensus.
+- A-U3w-3 = B (divergence avec orchestrateur et Astra) : écrire MAINTENANT GetEnvironmentStringsW /
+  FreeEnvironmentStringsW (exigence approuvée), testés : au moins une routine INTERNE d'itération de l'environnement,
+  testée sous Windows en CI ; entrées Off dans docs/proof/boundaries.md. Nouvelle API publique éventuelle → question
+  d'abord.
+- A-U3w-4 = A (avis Astra ; divergence avec orchestrateur) : style et terminal lisent NO_COLOR par la seam dans U3w ;
+  docgen suivi à part (à noter dans report.md).
+- A-U3w-5 = B : `From_UTF_16` public aussi dans Aclida.UTF_8.WTF_8 ; aller-retour prouvé dans les contrats publics
+  (Post de From_UTF_16 : Is_WTF_8 (Result) et To_UTF_16 (From_UTF_16 (X)) = X). Reste accepté : Is_WTF_8 faux pour une
+  paire encodée séparément ; To_UTF_16 Result'First = 1 et Length <= Raw'Length. Signatures exactes dans plan.md ;
+  hors de ce cadre → question.
+- A-U3w-6 = A : édition locale + commits autorisés (windows.yml, harnais, ci.yml l.34-36 et alr-version ×36), avec
+  actionlint et `act -l` ; chaque push vers origin = question séparée.
+
+## Q-U3w-7 — Précondition de représentabilité sur From_UTF_16 (non bloquante)
+Lot U3w (corps Windows de l'ingress Aclida). A-U3w-5 a fixé `From_UTF_16 (Units : Wide_String) return String` public,
+Post `Is_WTF_8 (Result)` et `To_UTF_16 (From_UTF_16 (X)) = X`. Un `Wide_String` arbitraire peut avoir jusqu'à
+Integer'Last unités ; son WTF-8 prend jusqu'à 3 octets par unité, et dépasserait alors la longueur maximale d'un
+`String` : sans précondition, la fonction ne peut pas être exempte d'erreur d'exécution (AoRTE). Proposition (seule
+clause hors du texte de A-U3w-5) : `Pre => Units'Length <= Natural'Last / 3`, plus `Post` `Result'First = 1` et
+`Result'Length <= 3 * Units'Length`. Sans effet réel (ligne de commande Windows ≤ 32 767 unités ; variable d'env
+≤ 32 767). Alternative : aucune ; une borne plus large n'est pas représentable. Revue aveugle : Astra high (df99f0d4)
+a demandé d'elle-même d'« établir la représentabilité du résultat » de l'encodeur : consensus.
+Sans réponse : W1 code avec cette précondition (réversible : clause seule).
