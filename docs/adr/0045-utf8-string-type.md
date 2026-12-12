@@ -322,18 +322,14 @@ lossless on Windows too.
   octets, because it would give three U+FFFD for one surrogate (`ED`, `A0`, `80` are each ill-formed in UTF-8).
 * **Ingress units.** The OS calls are a `SPARK_Mode Off` boundary of a few lines each; the rest is SPARK and proved.
   * `GetCommandLineW`: binding, `Off`.
-  * Argument splitting: a pure SPARK function on `Wide_String`, implementing the Microsoft C run-time rules
-    ([Parsing C command-line arguments](https://learn.microsoft.com/en-us/cpp/c-language/parsing-c-command-line-arguments)):
-    * white space separates arguments, and double quotes group;
-    * backslashes are literal except before a double quote: 2n backslashes then `"` give n backslashes and a
-      delimiter, 2n+1 give n backslashes and a literal `"`;
-    * the program name (argv[0]) has its own simpler rule.
+  * Argument splitting: a pure SPARK function on `Wide_String`, implementing the grammar of the GNAT 16 run-time
+    (`rtinit.c`), as measured on a Windows host (amendment 2026-12-12 below). The Microsoft C run-time rules of the
+    first version of this section are superseded: they differ from GNAT on `""` inside a quoted zone.
 
-    The documentation versions disagree on `""` inside a quoted argument (older MSDN pages make it a literal quote),
-    so the oracle is behavioural. On a Windows host, for a fixed set of well-formed command lines (quotes,
-    backslashes, `""`, empty arguments, non-BMP characters, wildcards such as `*.txt`), the split must equal what
-    `Ada.Command_Line` returns today with the same GNAT run-time. Any difference, including wildcard expansion, is a
-    test failure to resolve in the lot, not a silent change.
+    The oracle is behavioural. On a Windows host, for a fixed set of well-formed command lines without wildcards
+    (quotes, backslashes, `""`, empty arguments, non-BMP characters), the split must equal what `Ada.Command_Line`
+    returns with the same GNAT run-time. Wildcards are excluded from that test by decision (amendment below); any other
+    difference is a test failure to resolve in the lot, not a silent change.
   * UTF-16 → WTF-8 encoder and UTF-16 → text decoder: pure SPARK, total.
   * Environment: `GetEnvironmentVariableW` for lookups, `GetEnvironmentStringsW` / `FreeEnvironmentStringsW` for
     iteration (`Off` binding). Names and values go through the same encoder and decoder. Windows compares names
@@ -355,6 +351,45 @@ lossless on Windows too.
   `CreateProcessW`, empty argument, quoted spaces, a non-UTF-8-representable environment value. The CI scheme is
   decision A-W1: GitHub-hosted `windows-latest`, every pull request to `main` and every push to `main` plus weekly
   and dispatch, a required check from U3w on (migration plan, CI-W).
+
+#### 4.1 Amendment 2026-12-12 (lot utf8-u3w)
+
+Decided by the human maintainer on 2026-12-12 (A-U3w-1 to A-U3w-6; the decision texts are in the table at the end of
+this record). The status stays `accepted`.
+
+* **Splitter grammar (A-U3w-1).** Measured on a Windows host (GNAT 16.1.0, 20 vectors,
+  `workflow/utf8-u3w/win-probe/results.txt`):
+  * `prog "a b""c d"`: `Ada.Command_Line` gives one argument `a bc d`; the mingw CRT and `CommandLineToArgvW` give
+    `a b"c` and `d`. Rule kept: inside a quoted zone, two double quotes keep no character and the zone stays open.
+  * `prog """"`: one empty argument (the CRT gives `"`). Same pair rule.
+  * Backslashes before `"`: 2n give n backslashes and a quote that opens or closes a zone; 2n+1 give n backslashes
+    and a literal quote; other backslashes are literal. Measured identical on every parser.
+  * Spaces and tabs separate arguments; an unclosed quote takes the rest of the line; unpaired surrogates and non-BMP
+    characters reach the handler as their raw octets. Measured identical on every parser.
+  * `argv[0]` is consumed and not returned. Its SearchPath rule was not measured and is not promised.
+  * Consequence: on well-formed command lines without wildcards, the split equals `Ada.Command_Line`. The Microsoft C
+    run-time rules are not applied.
+* **No wildcard expansion (A-U3w-2).** `*`, `?` and the apostrophe are literal characters of an argument; the splitter
+  never reads the file system. Measured: `Ada.Command_Line` and the mingw CRT expand `*.txt` and `"*.txt"` to the names
+  of the current directory, while `'*.txt'` is kept as is. Aclida keeps `*.txt` under Windows: a visible change for
+  programs that relied on expansion, and a named exception of the differential test, not a silent change. The option
+  that reproduces the expansion was not chosen (cost, and a splitter that depends on the directory is not pure).
+* **Public `From_UTF_16` (A-U3w-5).** `Aclida.UTF_8.WTF_8` publishes `Is_WTF_8`, `To_UTF_16` and `From_UTF_16`, with the
+  contracts of `workflow/utf8-u3w/plan.md`. `From_UTF_16` carries the precondition `Units'Length <= Natural'Last / 3`
+  (representability of the result; Q-U3w-7; no effect for a Windows command line of at most 32 767 units). The round
+  trip in the other direction is proved on a private ghost lemma. `Is_WTF_8` is False for a surrogate pair encoded as
+  two separate triplets.
+* **Environment iteration (A-U3w-3).** `GetEnvironmentStringsW` and `FreeEnvironmentStringsW` are bound now (`Off`) and
+  exercised by a private routine of `Aclida.OS_Ingress` that enumerates the environment block, releasing it on every
+  path. The routine is tested under Windows in CI. No public API. The boundaries are recorded in
+  `docs/proof/boundaries.md`.
+* **Environment names (O-U3w-5).** A name that is empty, is not well-formed WTF-8, or contains NUL or `=` is reported
+  as absent without an OS call. Otherwise the value is read by one `GetEnvironmentVariableW` into a buffer of 32 767
+  units plus the terminator. A present empty value is distinct from an absent variable.
+* **NO_COLOR through the seam (A-U3w-4).** `libs/style` and `libs/aclida_terminal` read `NO_COLOR` once through
+  `Aclida.OS_Ingress`. The semantics stay: colour is disabled when the variable is present with a non-empty value.
+  `libs/docgen` reads `SOURCE_DATE_EPOCH` directly (`aclida_docgen_main.adb:68-69`); it cannot `with` the private seam,
+  so it is a follow-up outside this lot.
 
 ### 5. Terminal width
 
@@ -600,6 +635,12 @@ the stable `meta.decision` text that requirement yaml cites.
 | A8 | Forum reply | `utf8-string-type A8 2026-12-01: two forum messages, drafted by the parent with the human` | `forum-draft.md` (not edited by this lot) |
 | A9 | This record and the plan | `utf8-string-type A9 2026-12-01: ADR-0045 and the migration plan accepted in principle` | Status `accepted` 2026-12-01 after the delta review (r2 SHIPS) |
 | U3-A1 | Scope of the raw getters (lot utf8-u3) | `utf8-u3 A1 2026-12-04: every value getter has a raw mirror (Get_Raw_Value, Get_Raw_Value_At, Get_Raw_Values); the raw value is the received octets of the value's element by provenance, and the UTF-8 of its text when no octets were received` | § 4 (Scope), `llr_8_parse.58` to `llr_8_parse.62`, `llr_17_env.35`, `llr_17_env.37` to `llr_17_env.39` |
+| U3w-A1 | Windows splitter grammar (lot utf8-u3w) | `utf8-u3w A-U3w-1 2026-12-12: the Windows command line is split with the GNAT 16 run-time grammar, as measured on a Windows host (two double quotes inside a quoted zone keep no character and the zone stays open; backslash rules as measured; argv[0] consumed, not returned); the Microsoft C run-time rules are not applied` | § 4.1 amendment |
+| U3w-A2 | Wildcards | `utf8-u3w A-U3w-2 2026-12-12: no wildcard expansion; star, question mark and apostrophe are literal; the difference from Ada.Command_Line is a named exception of the differential test` | § 4.1 amendment |
+| U3w-A3 | Public UTF-16 round trip | `utf8-u3w A-U3w-5 2026-12-12: From_UTF_16 is public in Aclida.UTF_8.WTF_8 with the contracts of plan.md; the round trip in the other direction is a private ghost lemma` | § 4.1 amendment |
+| U3w-A4 | Environment iteration | `utf8-u3w A-U3w-3 2026-12-12: GetEnvironmentStringsW and FreeEnvironmentStringsW are bound now and exercised by a private routine, tested under Windows in CI` | § 4.1 amendment |
+| U3w-A5 | NO_COLOR and docgen | `utf8-u3w A-U3w-4 2026-12-12: style and terminal read NO_COLOR once through the seam; docgen (SOURCE_DATE_EPOCH) is a follow-up outside the lot` | § 4.1 amendment |
+| U3w-A6 | Environment names | `utf8-u3w O-U3w-5 2026-12-12: an empty, non-WTF-8, NUL-containing or equals-containing name is absent without an OS call; a present empty value is distinct from an absent one` | § 4.1 amendment |
 
 ## Open questions for the human
 
