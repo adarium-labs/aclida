@@ -1376,3 +1376,103 @@ description:
       status: implemented
       origin: synthesized
       decision: "utf8-u3 A10 (option 1) and A12 (2026-12-06, option (b): Native_Value in SPARK_Mode On and proved, the fallback root_command.adb:169-176 removed); the value's length is bounded by the ingress limit of llr_8_parse.61 (hlr_2_cli_parsing.12); the link between the token text and its element slice is llr_8_parse.67 (tested, not proved)"
+  71:
+    text: |-
+      The framework shall provide `Aclida.UTF_8.WTF_8.To_UTF_16 (Raw)`, with precondition `Is_WTF_8 (Raw)`, returning
+      the UTF-16 code units of `Raw` with first index 1 and a length at most `Raw'Length`, with no terminator, so that
+      `To_UTF_16` composed with the ingress encoder (statement 13 of llr_8_parse_backlog) is the identity.
+    parent_req:
+      - hlr_2_cli_parsing.13
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.UTF_8.WTF_8
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        utf8-u3w W1 promotion (2026-12-12, from backlog statement 3): utf8-u3w A-U3w-5 2026-12-12: contract of To_UTF_16 as in plan.md (first index 1, length at most Raw'Length,
+        no terminator; Q-U3w-7 non-blocking). Previous text: the identity with the ingress encoder only.
+        synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal
+        ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4; utf8-string-type A3
+        2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide environment), raw octets in WTF-8,
+        UTF-16 return path for wide Windows calls
+  72:
+    text: |-
+      The framework shall provide the function `Aclida.UTF_8.WTF_8.Is_WTF_8`, which is True for the empty
+      string and for every sequence of minimal UTF-8 sequences and generalized surrogate triplets `ED A0 80`
+      to `ED BF BF`, except a sequence in which a high-surrogate triplet `ED A0..AF xx` is immediately
+      followed by a low-surrogate triplet `ED B0..BF xx`.
+    parent_req:
+      - hlr_2_cli_parsing.13
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.UTF_8.WTF_8
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        utf8-u3w W1 promotion (2026-12-12, from backlog statement 16): utf8-u3w W0 review r1 (F1): the exception of llr_8_parse.73 is stated here, so that the predicate and
+        the pair rule agree.
+        utf8-u3w A-U3w-5 2026-12-12: public predicate of Aclida.UTF_8.WTF_8 with the signature of plan.md (expression
+        function, Pure, SPARK, every platform).
+  73:
+    text: |-
+      When a high-surrogate triplet `ED A0..AF xx` is immediately followed by a low-surrogate triplet `ED B0..BF xx`,
+      the framework shall make `Is_WTF_8` False, the pair having its canonical four-octet form.
+    parent_req:
+      - hlr_2_cli_parsing.13
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.UTF_8.WTF_8
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        utf8-u3w W1 promotion (2026-12-12, from backlog statement 17): utf8-u3w A-U3w-5 2026-12-12 (accepted residue, A-U3w-5 option B): a pair encoded as two triplets is not
+        WTF-8, so Is_WTF_8 is False for it.
+  74:
+    text: |-
+      The framework shall provide `Aclida.UTF_8.WTF_8.From_UTF_16 (Units)`, with precondition `Units'Length <=
+      Natural'Last / 3`, whose result has first index 1, has a length at most three times `Units'Length`, satisfies
+      `Is_WTF_8`, and gives `Units` back through `To_UTF_16`.
+    parent_req:
+      - hlr_2_cli_parsing.13
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.UTF_8.WTF_8
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        utf8-u3w W1 promotion (2026-12-12, from backlog statement 18): utf8-u3w A-U3w-5 2026-12-12: From_UTF_16 is public (option B of A-U3w-5) with the contract of plan.md; the
+        precondition is the representability bound of Q-U3w-7 (non-blocking, no effect for a Windows command line of at
+        most 32 767 units).
+  75:
+    text: |-
+      When `Is_WTF_8 (Raw)` holds, the framework shall make `From_UTF_16 (To_UTF_16 (Raw))` equal `Raw`.
+    parent_req:
+      - hlr_2_cli_parsing.13
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.UTF_8.WTF_8
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        utf8-u3w W1 promotion (2026-12-12, from backlog statement 19): utf8-u3w A-U3w-5 2026-12-12: round trip in this direction is proved on a private ghost lemma, not as a public
+        postcondition (plan.md, W1). The other direction is the public postcondition of From_UTF_16.

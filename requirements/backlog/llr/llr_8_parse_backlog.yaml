@@ -7,7 +7,7 @@
 # under a new id (README § Backlog).
 #
 # utf8-u3w (2026-12-12, decision A-U3w-1, A-U3w-2, A-U3w-5): statement 1 now follows the GNAT 16 run-time grammar
-# measured on a Windows host; statements 4 to 19 are the rules of that grammar, the no-expansion rule, the WTF-8
+# measured on a Windows host; statements 3 to 14 are the rules of that grammar, the no-expansion rule, the WTF-8
 # encoder and decoder, Is_WTF_8, From_UTF_16 and the round trip. None of them is implemented yet, so none moves
 # to the traced container (README § Backlog: a statement moves when its code lands).
 context: |-
@@ -18,7 +18,7 @@ description:
   1:
     text: |-
       When the framework runs on Windows, it shall read the command line with `GetCommandLineW` and split it into
-      arguments with the grammar of the GNAT 16 run-time (statements 4 to 13 of this container), so that for every
+      arguments with the grammar of the GNAT 16 run-time (statements 3 to 12 of this container), so that for every
       well-formed command line in which no argument contains `*` or `?`, the split equals the one `Ada.Command_Line`
       gives with the same run-time.
     parent_req:
@@ -70,29 +70,6 @@ description:
         for wide Windows calls
   3:
     text: |-
-      The framework shall provide `Aclida.UTF_8.WTF_8.To_UTF_16 (Raw)`, with precondition `Is_WTF_8 (Raw)`, returning
-      the UTF-16 code units of `Raw` with first index 1 and a length at most `Raw'Length`, with no terminator, so that
-      `To_UTF_16` composed with the ingress encoder (statement 14) is the identity.
-    parent_req:
-      - hlr_2_cli_parsing_backlog.1
-    verification:
-      - method: test
-      - method: proof
-    implemented_by:
-      - Aclida.UTF_8.WTF_8
-    meta:
-      priority: must
-      status: approved
-      origin: synthesized
-      decision: >-
-        utf8-u3w A-U3w-5 2026-12-12: contract of To_UTF_16 as in plan.md (first index 1, length at most Raw'Length,
-        no terminator; Q-U3w-7 non-blocking). Previous text: the identity with the ingress encoder only.
-        synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal
-        ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4; utf8-string-type A3
-        2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide environment), raw octets in WTF-8,
-        UTF-16 return path for wide Windows calls
-  4:
-    text: |-
       When the framework splits a Windows command line, the first argument shall be consumed as the program
       name and not returned.
     parent_req:
@@ -108,7 +85,7 @@ description:
       decision: >-
         utf8-u3w A-U3w-1 2026-12-12: argv[0] is consumed and not exposed (measured: the first argument never appears
         in the split, win-probe/results.txt vectors 1 to 4). The SearchPath rule is not measured and not promised.
-  5:
+  4:
     text: |-
       When the framework splits a Windows command line, it shall end the current argument at each space or tab
       outside a quoted zone; runs of such separators give no argument.
@@ -125,7 +102,7 @@ description:
       decision: >-
         utf8-u3w A-U3w-1 2026-12-12: space and tab separate arguments; leading and trailing separators give no
         argument (measured identical on every command-line parser in win-probe/results.txt).
-  6:
+  5:
     text: |-
       When the framework meets a double quote outside a quoted zone, it shall open a quoted zone in which
       spaces and tabs are kept; the quote itself is not kept.
@@ -142,7 +119,7 @@ description:
       decision: >-
         utf8-u3w A-U3w-1 2026-12-12: a quote opens or closes a zone and is never kept (measured: `prog "a b"` gives
         one argument `a b`; win-probe/results.txt vector 1).
-  7:
+  6:
     text: |-
       When a double quote inside a quoted zone is immediately followed by another double quote, the framework
       shall keep no character for the pair, and the quoted zone stays open.
@@ -160,7 +137,7 @@ description:
         utf8-u3w A-U3w-1 2026-12-12: GNAT 16 grammar, not the Microsoft C rule (which keeps one quote). Measured:
         `prog "a b""c d"` gives one argument `a bc d` (win-probe/results.txt vector 1, ADA column) where the CRT and
         CommandLineToArgvW give `a b"c` and `d`; `prog """"` gives one empty argument (vector 3, ADA column).
-  8:
+  7:
     text: |-
       When a double quote is preceded by an even number of backslashes, zero included, the framework
       shall keep half of these backslashes; the quote itself is not kept and toggles the quoted zone: it
@@ -177,10 +154,10 @@ description:
       origin: synthesized
       decision: >-
         utf8-u3w W0 review r1 (F2): zero backslashes is included; a bare quote toggles the zone, as the GNAT
-        16 model (win-probe/results.txt) requires; statement 7 is the pair of two toggles.
+        16 model (win-probe/results.txt) requires; statement 6 is the pair of two toggles.
         utf8-u3w A-U3w-1 2026-12-12: 2n backslashes before a quote give n backslashes and a delimiter (measured
         identical on every parser, win-probe/results.txt).
-  9:
+  8:
     text: |-
       When a run of backslashes is followed by a double quote and the run has an odd number of backslashes,
       the framework shall keep half of these backslashes, rounded down; the double quote is kept as a literal
@@ -198,7 +175,7 @@ description:
       decision: >-
         utf8-u3w A-U3w-1 2026-12-12: 2n+1 backslashes before a quote give n backslashes and a literal quote (measured
         identical on every parser, win-probe/results.txt).
-  10:
+  9:
     text: |-
       When the command line ends inside a quoted zone, the framework shall give the text after the opening quote as the
       last argument, without the opening quote.
@@ -215,10 +192,10 @@ description:
       decision: >-
         utf8-u3w A-U3w-1 2026-12-12: an unclosed quote takes the rest of the line (measured identical on every parser,
         win-probe/results.txt).
-  11:
+  10:
     text: |-
-      When a code unit has no role in statements 5 to 10 and 12 to 13 of this container, the framework shall keep it
-      unchanged, unpaired surrogates included, so that the encoder of statement 14 gives its raw octets.
+      When a code unit has no role in statements 4 to 9 and 11 to 12 of this container, the framework shall keep it
+      unchanged, unpaired surrogates included, so that the encoder of statement 13 gives its raw octets.
     parent_req:
       - hlr_2_cli_parsing_backlog.1
     verification:
@@ -232,7 +209,7 @@ description:
       decision: >-
         utf8-u3w A-U3w-1 2026-12-12 and O-U3w-2: other characters are literal; a lone surrogate reaches the handler
         as its raw octets (measured: CRT and CommandLineToArgvW keep D800 and DC00, win-probe/results.txt).
-  12:
+  11:
     text: |-
       When a command-line argument contains `*` or `?`, the framework shall keep these characters literally,
       without matching them against file names, whether or not a file matches.
@@ -250,7 +227,7 @@ description:
         utf8-u3w A-U3w-2 2026-12-12: no wildcard expansion (decision A, consensus with Astra). Measured: GNAT
         Ada.Command_Line and the mingw CRT expand `*.txt` and `"*.txt"` to the file names of the current directory
         (win-probe/results.txt), so this is a named exception to the differential test, not a silent change.
-  13:
+  12:
     text: |-
       When a command-line argument contains an apostrophe, the framework shall keep the apostrophe as an ordinary
       character.
@@ -267,7 +244,7 @@ description:
       decision: >-
         utf8-u3w A-U3w-2 2026-12-12: an apostrophe has no role in the grammar; measured `'*.txt'` gives `'*.txt'`
         on every parser (win-probe/results.txt).
-  14:
+  13:
     text: |-
       When the framework reads a Windows argument or environment value, it shall give its raw value the WTF-8 form of
       its UTF-16 code units, a high surrogate followed by a low surrogate giving the four octets of their scalar and
@@ -287,7 +264,7 @@ description:
       decision: >-
         utf8-u3w A-U3w-5 and O-U3w-2 2026-12-12: WTF-8 encoder of the UTF-16 units, private to Aclida.UTF_8.WTF_8
         (plan.md, W1). Encoding of an unpaired surrogate: ED A0 80 (D800), ED B0 80 (DC00).
-  15:
+  14:
     text: |-
       When the framework gives the text value of a Windows value, it shall decode the UTF-16 code units directly,
       replacing each unpaired surrogate by one U+FFFD, so that each text scalar corresponds to the raw octets it came
@@ -309,80 +286,3 @@ description:
         utf8-u3w O-U3w-2 2026-12-12: the text is decoded from the UTF-16 units, not from the WTF-8 octets (Algorithm R
         would give three U+FFFD for one surrogate, ADR-0045 § 4.1). POSIX keeps Algorithm R. Per surrogate: 1 U+FFFD,
         3 raw octets, 1 scalar.
-  16:
-    text: |-
-      The framework shall provide the function `Aclida.UTF_8.WTF_8.Is_WTF_8`, which is True for the empty
-      string and for every sequence of minimal UTF-8 sequences and generalized surrogate triplets `ED A0 80`
-      to `ED BF BF`, except a sequence in which a high-surrogate triplet `ED A0..AF xx` is immediately
-      followed by a low-surrogate triplet `ED B0..BF xx`.
-    parent_req:
-      - hlr_2_cli_parsing_backlog.1
-    verification:
-      - method: test
-      - method: proof
-    implemented_by:
-      - Aclida.UTF_8.WTF_8
-    meta:
-      priority: must
-      status: approved
-      origin: synthesized
-      decision: >-
-        utf8-u3w W0 review r1 (F1): the exception of statement 17 is stated here, so that the predicate and
-        the pair rule agree.
-        utf8-u3w A-U3w-5 2026-12-12: public predicate of Aclida.UTF_8.WTF_8 with the signature of plan.md (expression
-        function, Pure, SPARK, every platform).
-  17:
-    text: |-
-      When a high-surrogate triplet `ED A0..AF xx` is immediately followed by a low-surrogate triplet `ED B0..BF xx`,
-      the framework shall make `Is_WTF_8` False, the pair having its canonical four-octet form.
-    parent_req:
-      - hlr_2_cli_parsing_backlog.1
-    verification:
-      - method: test
-      - method: proof
-    implemented_by:
-      - Aclida.UTF_8.WTF_8
-    meta:
-      priority: must
-      status: approved
-      origin: synthesized
-      decision: >-
-        utf8-u3w A-U3w-5 2026-12-12 (accepted residue, A-U3w-5 option B): a pair encoded as two triplets is not
-        WTF-8, so Is_WTF_8 is False for it.
-  18:
-    text: |-
-      The framework shall provide `Aclida.UTF_8.WTF_8.From_UTF_16 (Units)`, with precondition `Units'Length <=
-      Natural'Last / 3`, whose result has first index 1, has a length at most three times `Units'Length`, satisfies
-      `Is_WTF_8`, and gives `Units` back through `To_UTF_16`.
-    parent_req:
-      - hlr_2_cli_parsing_backlog.1
-    verification:
-      - method: test
-      - method: proof
-    implemented_by:
-      - Aclida.UTF_8.WTF_8
-    meta:
-      priority: must
-      status: approved
-      origin: synthesized
-      decision: >-
-        utf8-u3w A-U3w-5 2026-12-12: From_UTF_16 is public (option B of A-U3w-5) with the contract of plan.md; the
-        precondition is the representability bound of Q-U3w-7 (non-blocking, no effect for a Windows command line of at
-        most 32 767 units).
-  19:
-    text: |-
-      When `Is_WTF_8 (Raw)` holds, the framework shall make `From_UTF_16 (To_UTF_16 (Raw))` equal `Raw`.
-    parent_req:
-      - hlr_2_cli_parsing_backlog.1
-    verification:
-      - method: test
-      - method: proof
-    implemented_by:
-      - Aclida.UTF_8.WTF_8
-    meta:
-      priority: must
-      status: approved
-      origin: synthesized
-      decision: >-
-        utf8-u3w A-U3w-5 2026-12-12: round trip in this direction is proved on a private ghost lemma, not as a public
-        postcondition (plan.md, W1). The other direction is the public postcondition of From_UTF_16.
