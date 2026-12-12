@@ -154,3 +154,7 @@ Sans réponse : rien n'est bloqué avant U5c (A-U5a-7) ; la décision est requis
   `-o=file` vs getopt.
 - A-U5a-4 (précision, 2026-12-11, validation humaine d'O-U5a-4) : le vecteur vide reste la fonction existante
   `Value_Vectors.Empty_Vector` ; pas d'`Empty`. Usage : `Value_Vectors.Empty_Vector & "x"`.
+
+## Q-U5a-8 (2026-12-12) — traçabilité des tests de régression U5a : échelle d'escalade épuisée
+Voir rapport au parent (même date) : interprétation de la couverture partielle (llr_8_parse.46) et trou de
+traçabilité du défaut O-U5a-1 (llr_9_val.22 non couverte sur une variable d'environnement chaîne).
