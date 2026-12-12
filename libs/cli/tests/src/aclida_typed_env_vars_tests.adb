@@ -1553,6 +1553,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Empty_Env_Unset_Or_Allow_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Boolean_Absence_Never_Environment_False (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Mandatory_If_Rule_Over_Env_Entities (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_String_Env_Member_Of_Value_Rule (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Non_Sensitive_Env_Error_Details (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Sensitive_Env_Error_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Sensitive_Variadic_Env_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -1831,6 +1832,65 @@ package body Aclida_Typed_Env_Vars_Tests is
       end;
       Aclida_Integration_Support.Clear_Env (ENV_RULE_TGT);
    end Test_Mandatory_If_Rule_Over_Env_Entities;
+
+   --  O-U5a-1: a constrained-string environment variable is a member of a value-based typed rule
+   --  declared through Add_Constraint (llr_9_val.22: a standalone environment entity is a valid rule
+   --  member, evaluated at validation time) and Environment is the recorded source of the value
+   --  (llr_17_env.26: the Set_Value_Source clause for a present value). Before the fix the string
+   --  Has_Typed_Value ignored the environment, so the rule never applied.
+   procedure Test_String_Env_Member_Of_Value_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.22 llr_17_env.26
+      pragma Unreferenced (T);
+      ENV_MODE   : constant String := "ACLIDA_U5A_RULE_MODE";
+      ENV_TARGET : constant String := "ACLIDA_U5A_RULE_TARGET";
+      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Mode       : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => ENV_MODE);
+      Target     : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => ENV_TARGET);
+   begin
+      RC.Add_Environment_Variable (App, Mode);
+      RC.Add_Environment_Variable (App, Target);
+      RC.Add_Constraint
+        (App, Str_Args.When_Value_Requires (Option_Instance => Mode, Expected => "json", Required_Args => [Target]));
+
+      --  Conforming value, target present: the rule is satisfied.
+      Aclida_Integration_Support.Clear_Env (ENV_TARGET);
+      Aclida_Integration_Support.Set_Env (ENV_MODE, "json");
+      Aclida_Integration_Support.Set_Env (ENV_TARGET, "out.txt");
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Success,
+            "llr_9_val.22: value json with its target SHALL satisfy the rule: " & Run.Stderr);
+         Assert
+           (Args.Get_Value_Source (Mode) = VS.Environment,
+            "llr_17_env.26: a present variable SHALL record Environment as its source");
+      end;
+
+      --  Triggering value, target missing: the rule is evaluated on the environment value and fails.
+      Aclida_Integration_Support.Clear_Env (ENV_TARGET);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Usage_Error,
+            "llr_9_val.22: value json without its target SHALL be a usage error, got" & Run.Code'Image);
+         Assert
+           (Args.Get_Value_Source (Mode) = VS.Environment,
+            "llr_17_env.26: the source SHALL stay Environment when the rule fails");
+      end;
+
+      --  Non-triggering value: the rule does not apply.
+      Aclida_Integration_Support.Set_Env (ENV_MODE, "text");
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Success, "llr_9_val.22: value text SHALL not trigger the rule: " & Run.Stderr);
+      end;
+
+      Aclida_Integration_Support.Clear_Env (ENV_MODE);
+      Aclida_Integration_Support.Clear_Env (ENV_TARGET);
+   end Test_String_Env_Member_Of_Value_Rule;
 
    --  llr_17_env.14: a non-sensitive binding error names the variable, the
    --  raw failing value and the rejection reason.
@@ -2738,6 +2798,10 @@ package body Aclida_Typed_Env_Vars_Tests is
         (T,
          (Test_Mandatory_If_Rule_Over_Env_Entities'Access,
           AUnit.Format ("Mandatory-if rule over env entities via Typed_Rules (FUNC-ENV-005)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_String_Env_Member_Of_Value_Rule'Access,
+          AUnit.Format ("Constrained-string env var is a value-rule member, source Environment (O-U5a-1)")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Non_Sensitive_Env_Error_Details'Access,

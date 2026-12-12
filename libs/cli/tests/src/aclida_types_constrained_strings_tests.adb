@@ -2885,7 +2885,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Parsed_Bare_Occurrence_Binds_No_Declared_Default
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
-      --@covers none: regression of the bare occurrence without implicit value only (fix O-U5a-1)
+      --@covers llr_8_parse.46
       pragma Unreferenced (T);
       App : constant Aclida_Occurrence_Test_Support.Root.Root_Command_Access :=
         Aclida_Occurrence_Test_Support.New_App;
