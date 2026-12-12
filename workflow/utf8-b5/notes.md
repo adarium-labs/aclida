@@ -292,3 +292,4 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
 - T19 Opus fini (archivé) : 80da2360 (42 tags revus, Concat_Empty_Empty → llr_41.1 ; tableau /tmp/b5-tags-final.md) ; trace-check 0, pre-review 0, terminal 55/55. Revue tags r5 Terra cb59b55d lancée. Runner be0512c4 (ecff1b84) encore en cours — commit dépassé ; repasser étapes rapides sur commit final.
 - Runner VPS @be0512c4 (archivé) : 7/7 RC 0 (reqs 55 files 0 error ; pre-review 6/6). Commit dépassé par 80da2360 (tags seuls) : à repasser après revue r5.
 - Revue tags r5 cb59b55d : DO NOT SHIP — échelle épuisée (Opus refusé) → Q-B5-7 au parent/humain.
+- Q-B5-7 = 1 (humain). T20 (Sonnet neuf) : 2 corrections r5.

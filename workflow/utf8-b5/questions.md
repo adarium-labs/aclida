@@ -136,4 +136,7 @@ Options :
 - 2 : l'humain tranche les tags lui-même (tableau /tmp/b5-tags-final.md + findings r5).
 - 3 : sortir les tags non-LLR du lot : tags none: génériques assumés + suite à donner (contredit Q-B5-6 « raison précise »).
 Sans réponse : rien ne bouge sur les tags ; gate de clôture en attente.
-A:
+A: 1 (humain, 2026-12-12, via parent). Agent neuf : (a) capture ×6 + high_bounds:67 → llr_39_nfr.4 si la capture en
+   mémoire est assertée, sinon raison exacte ; (b) Test_Platform_Classifies_The_Errno → llr_39_nfr.10. Puis UNE revue
+   Terra neuve bornée (2 points + non-régression des 53 autres, diff 80da2360..HEAD). SHIPS → étapes rapides VPS →
+   demande de créneau ; refus → parent.
