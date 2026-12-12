@@ -56,15 +56,13 @@ package body Aclida_Inherited_Help_Tests is
    begin
       Root.Clear_Translation_Function (App);
       Root.Add_Flag (App, Plain_Flag ("verbose", 'v', "Verbose"));
-      Root.Add_Option
-        (App, Strs.Create_Option (Long_Name => "root-only", Description => "Root", Inheritable => False));
+      Root.Add_Option (App, Strs.Create_Option (Long_Name => "root-only", Description => "Root", Inheritable => False));
       Root.Add_Option (App, Strs.Create_Option (Long_Name => "secret", Description => "Secret", Hidden => True));
       Root.Add_Subcommand (App, Project, Project_Id);
       Root.Add_Option
         (App, Project_Id, Strs.Create_Option (Long_Name => "project-dir", Description => "Project directory"));
       Root.Add_Subcommand (App, Project_Id, Build, Build_Id);
-      Root.Add_Option
-        (App, Build_Id, Strs.Create_Option (Long_Name => "tag", Short_Name => 't', Description => "Tag"));
+      Root.Add_Option (App, Build_Id, Strs.Create_Option (Long_Name => "tag", Short_Name => 't', Description => "Tag"));
       return App;
    end New_Tree;
 

@@ -149,9 +149,7 @@ package Doc_Producer_Demo_Args is
 
    Config_Set_Key_Arg : constant Args.Argument_Access :=
      Strings_Pkg.Create_Argument
-       (Name        => "key",
-        Description => "Configuration key to write",
-        Arity_In    => Args.Required_Single_Arity);
+       (Name => "key", Description => "Configuration key to write", Arity_In => Args.Required_Single_Arity);
 
    Config_Set_Value_Arg : constant Args.Argument_Access :=
      Strings_Pkg.Create_Argument
@@ -218,9 +216,7 @@ package Doc_Producer_Demo_Args is
 
    Collect_Paths_Arg : constant Args.Argument_Access :=
      Strings_Pkg.Create_Argument
-       (Name        => "paths",
-        Description => "Files or directories to gather (one or more)",
-        Arity_In    => Arity.One_Plus);
+       (Name => "paths", Description => "Files or directories to gather (one or more)", Arity_In => Arity.One_Plus);
 
    Collect_Exclude_Opt : constant Args.Argument_Access :=
      Strings_Pkg.Create_Option

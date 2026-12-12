@@ -93,8 +93,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    procedure Test_Modular_Raw_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
-      Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => "byte");
+      Arg     : constant Aclida.CLI.Arguments.Argument_Access := Bytes.Create_Argument (Name => "byte");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("007"), "007", Outcome);
@@ -108,8 +107,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    procedure Test_Modular_Raw_At_Index (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
-      Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => "bytes");
+      Arg     : constant Aclida.CLI.Arguments.Argument_Access := Bytes.Create_Argument (Name => "bytes");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("007"), "007", Outcome);
@@ -122,8 +120,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    procedure Test_Modular_Default_Raw_Is_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
-      Opt : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Option (Long_Name => "level", Default => 9);
+      Opt : constant Aclida.CLI.Arguments.Argument_Access := Bytes.Create_Option (Long_Name => "level", Default => 9);
    begin
       Assert (Bytes.Get_Value (Opt) = 9, "the default must bind 9");
       Assert (Bytes.Get_Raw_Value (Opt) = "9", "a default's raw value is the text of Get_Value");
@@ -132,8 +129,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    procedure Test_Float_Raw_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
-      Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Ratios.Create_Argument (Name => "ratio");
+      Arg     : constant Aclida.CLI.Arguments.Argument_Access := Ratios.Create_Argument (Name => "ratio");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("1.50"), "1.50", Outcome);
@@ -144,8 +140,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    procedure Test_Fixed_Raw_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
-      Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Steps.Create_Argument (Name => "step");
+      Arg     : constant Aclida.CLI.Arguments.Argument_Access := Steps.Create_Argument (Name => "step");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("2.50"), "2.50", Outcome);
@@ -156,8 +151,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    procedure Test_Enum_Raw_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
-      Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Shades.Create_Argument (Name => "shade");
+      Arg     : constant Aclida.CLI.Arguments.Argument_Access := Shades.Create_Argument (Name => "shade");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("Dark"), "Dark", Outcome);
@@ -169,8 +163,7 @@ package body Aclida_Types_Constrained_Raw_Tests is
    procedure Test_Enum_Env_Raw_Keeps_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.35
       pragma Unreferenced (T);
-      Env     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Shades.Create_Environment_Variable (Name => "SHADE");
+      Env     : constant Aclida.CLI.Arguments.Argument_Access := Shades.Create_Environment_Variable (Name => "SHADE");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("Dark"), "Dark", Outcome);
@@ -184,12 +177,9 @@ package body Aclida_Types_Constrained_Raw_Tests is
    procedure Test_Argument_Level_Raw_Matches_Instance (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
-      Byte_Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => "byte");
-      Shade_Arg    : constant Aclida.CLI.Arguments.Argument_Access :=
-        Shades.Create_Argument (Name => "shade");
-      Byte_Prov    : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => "provided");
+      Byte_Arg     : constant Aclida.CLI.Arguments.Argument_Access := Bytes.Create_Argument (Name => "byte");
+      Shade_Arg    : constant Aclida.CLI.Arguments.Argument_Access := Shades.Create_Argument (Name => "shade");
+      Byte_Prov    : constant Aclida.CLI.Arguments.Argument_Access := Bytes.Create_Argument (Name => "provided");
       Byte_Default : constant Aclida.CLI.Arguments.Argument_Access :=
         Bytes.Create_Option (Long_Name => "level", Default => 9);
       Outcome      : Aclida.CLI.Types.Validation_Result;
@@ -227,14 +217,11 @@ package body Aclida_Types_Constrained_Raw_Tests is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Outcome : Aclida.CLI.Types.Validation_Result;
-      Byte_P  : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => "provided");
+      Byte_P  : constant Aclida.CLI.Arguments.Argument_Access := Bytes.Create_Argument (Name => "provided");
       Byte_D  : constant Aclida.CLI.Arguments.Argument_Access :=
         Bytes.Create_Option (Long_Name => "level", Default => 7);
-      Shade_P : constant Aclida.CLI.Arguments.Argument_Access :=
-        Shades.Create_Argument (Name => "shade");
-      Multi   : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => "bytes");
+      Shade_P : constant Aclida.CLI.Arguments.Argument_Access := Shades.Create_Argument (Name => "shade");
+      Multi   : constant Aclida.CLI.Arguments.Argument_Access := Bytes.Create_Argument (Name => "bytes");
    begin
       --  A canonical provider string has the same raw value as the default of the same value.
       Aclida.CLI.Arguments.Add_Value_From_String (Byte_P.all, To_String_Type ("7"), Outcome);
@@ -263,14 +250,10 @@ package body Aclida_Types_Constrained_Raw_Tests is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Outcome : Aclida.CLI.Types.Validation_Result;
-      Byte    : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => "byte");
-      Ratio   : constant Aclida.CLI.Arguments.Argument_Access :=
-        Ratios.Create_Argument (Name => "ratio");
-      Step    : constant Aclida.CLI.Arguments.Argument_Access :=
-        Steps.Create_Argument (Name => "step");
-      Shade   : constant Aclida.CLI.Arguments.Argument_Access :=
-        Shades.Create_Argument (Name => "shade");
+      Byte    : constant Aclida.CLI.Arguments.Argument_Access := Bytes.Create_Argument (Name => "byte");
+      Ratio   : constant Aclida.CLI.Arguments.Argument_Access := Ratios.Create_Argument (Name => "ratio");
+      Step    : constant Aclida.CLI.Arguments.Argument_Access := Steps.Create_Argument (Name => "step");
+      Shade   : constant Aclida.CLI.Arguments.Argument_Access := Shades.Create_Argument (Name => "shade");
       Flag    : constant Aclida.CLI.Arguments.Argument_Access :=
         Aclida.CLI.Types.Constrained.Booleans.Create_Argument (Name => "flag");
    begin

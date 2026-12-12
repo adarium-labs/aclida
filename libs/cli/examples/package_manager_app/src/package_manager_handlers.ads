@@ -58,35 +58,24 @@ package Package_Manager_Handlers is
 
    Install_Package_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => "package",
-        Description => "Package name to install",
-        Arity_In    => Args.Required_Single_Arity);
+       (Name => "package", Description => "Package name to install", Arity_In => Args.Required_Single_Arity);
 
    Install_Version_Option : constant Args.Argument_Access :=
-     Strings.Create_Option
-       (Long_Name => "version", Description => "Specific version to install");
+     Strings.Create_Option (Long_Name => "version", Description => "Specific version to install");
 
    Install_Dev_Flag : constant Args.Flag_Access :=
      Args.New_Flag (Long_Name => To_String_Type ("dev"), Description => To_String_Type ("Install as dev dependency"));
 
    Remove_Package_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => "package",
-        Description => "Package name to remove",
-        Arity_In    => Args.Required_Single_Arity);
+       (Name => "package", Description => "Package name to remove", Arity_In => Args.Required_Single_Arity);
 
    Search_Query_Arg : constant Args.Argument_Access :=
-     Strings.Create_Argument
-       (Name        => "query",
-        Description => "Search query",
-        Arity_In    => Args.Required_Single_Arity);
+     Strings.Create_Argument (Name => "query", Description => "Search query", Arity_In => Args.Required_Single_Arity);
 
    Search_Limit_Option : constant Args.Argument_Access :=
      Limit_Options.Create_Option
-       (Long_Name   => "limit",
-        Short_Name  => 'l',
-        Description => "Maximum results to show",
-        Default     => 10);
+       (Long_Name => "limit", Short_Name => 'l', Description => "Maximum results to show", Default => 10);
 
    List_Installed_Flag : constant Args.Flag_Access :=
      Args.New_Flag
@@ -102,9 +91,7 @@ package Package_Manager_Handlers is
 
    Info_Package_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => "package",
-        Description => "Package name to show info for",
-        Arity_In    => Args.Required_Single_Arity);
+       (Name => "package", Description => "Package name to show info for", Arity_In => Args.Required_Single_Arity);
 
    procedure Handle_Root (Context : in out Ctx.Execution_Context);
    procedure Handle_Install (Context : in out Ctx.Execution_Context);

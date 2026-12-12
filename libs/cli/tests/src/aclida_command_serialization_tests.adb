@@ -2372,8 +2372,7 @@ package body Aclida_Command_Serialization_Tests is
         String_Args.Create_Option
           (Long_Name => "single", Description => "Single", Arity_In => Aclida.CLI.Arity.One_Plus, Delimiters => ",");
       Plain  : constant Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "plain", Description => "Plain", Arity_In => Aclida.CLI.Arity.One_Plus);
+        String_Args.Create_Option (Long_Name => "plain", Description => "Plain", Arity_In => Aclida.CLI.Arity.One_Plus);
       Text   : constant String := Dump_Of (Tag, Single, Plain);
       Tag_O  : constant String := Option_Object (Text, "--tag");
       Sgl_O  : constant String := Option_Object (Text, "--single");
@@ -2784,8 +2783,7 @@ package body Aclida_Command_Serialization_Tests is
    procedure Test_Allowed_With_Details (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
-      Shade : constant Args.Argument_Access :=
-        Shade_Enums.Create_Option (Long_Name => "shade", Description => "Shade");
+      Shade : constant Args.Argument_Access := Shade_Enums.Create_Option (Long_Name => "shade", Description => "Shade");
    begin
       Shade_Enums.Set_Value_Description (Dark, "Dark mode");
       declare

@@ -938,10 +938,7 @@ package body Aclida_Help_Pipeline_Tests is
           (Name => To_String_Type ("options_demo"), Description => To_String_Type ("Test annotated option fixture"));
       Port   : constant Args.Argument_Access :=
         Port_Options.Create_Option
-          (Long_Name   => "port",
-           Short_Name  => 'p',
-           Description => "TCP port to listen on",
-           Default     => 8080);
+          (Long_Name => "port", Short_Name => 'p', Description => "TCP port to listen on", Default => 8080);
       Legacy : constant Args.Flag_Access :=
         Args.New_Flag
           (Long_Name           => To_String_Type ("legacy-flag"),
@@ -961,24 +958,16 @@ package body Aclida_Help_Pipeline_Tests is
         Root.New_Root_Command
           (Name => To_String_Type ("converter"), Description => To_String_Type ("Test positional fixture"));
       Input   : constant Args.Argument_Access :=
-        String_Args.Create_Argument
-          (Name => "input", Description => "Input file path");
+        String_Args.Create_Argument (Name => "input", Description => "Input file path");
       Output  : constant Args.Argument_Access :=
-        String_Args.Create_Argument
-          (Name => "output", Description => "Output file path");
+        String_Args.Create_Argument (Name => "output", Description => "Output file path");
       Format  : constant Args.Argument_Access :=
-        String_Args.Create_Argument
-          (Name => "format", Description => "Output format");
+        String_Args.Create_Argument (Name => "format", Description => "Output format");
       Workers : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name        => "workers",
-           Description => "Number of worker threads",
-           Arity_In    => Ari.Optional);
+          (Name => "workers", Description => "Number of worker threads", Arity_In => Ari.Optional);
       Sources : constant Args.Argument_Access :=
-        String_Args.Create_Argument
-          (Name        => "sources",
-           Description => "Source inputs",
-           Arity_In    => Ari.One_Plus);
+        String_Args.Create_Argument (Name => "sources", Description => "Source inputs", Arity_In => Ari.One_Plus);
       Verbose : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => To_String_Type ("verbose"), Description => To_String_Type ("Enable verbose mode"));
    begin
@@ -1003,11 +992,9 @@ package body Aclida_Help_Pipeline_Tests is
         Root.New_Root_Command
           (Name => To_String_Type ("archive"), Description => To_String_Type ("Test optional-variadic fixture"));
       Dest : constant Args.Argument_Access :=
-        String_Args.Create_Argument
-          (Name => "output", Description => "Destination path");
+        String_Args.Create_Argument (Name => "output", Description => "Destination path");
       Tags : constant Args.Argument_Access :=
-        String_Args.Create_Argument
-          (Name => "tags", Description => "Optional tags", Arity_In => Ari.Any_Count);
+        String_Args.Create_Argument (Name => "tags", Description => "Optional tags", Arity_In => Ari.Any_Count);
    begin
       Root.Set_Direct_Mode (R);
       Root.Add_Option (R, Dest);
@@ -1027,10 +1014,7 @@ package body Aclida_Help_Pipeline_Tests is
           (Name => To_String_Type ("filetool"), Description => To_String_Type ("Test variadic option fixture"));
       Files : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name   => "files",
-           Short_Name  => 'f',
-           Description => "Files to process",
-           Arity_In    => Ari.One_Plus);
+          (Long_Name => "files", Short_Name => 'f', Description => "Files to process", Arity_In => Ari.One_Plus);
    begin
       Root.Add_Option (R, Files);
       return R;
@@ -1713,13 +1697,9 @@ package body Aclida_Help_Pipeline_Tests is
         Root.New_Root_Command
           (Name => To_String_Type ("grouped_app"), Description => To_String_Type ("Test grouped options fixture"));
       Opt1 : constant Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name   => "host",
-           Short_Name  => 'H',
-           Description => "Hostname to connect to");
+        String_Args.Create_Option (Long_Name => "host", Short_Name => 'H', Description => "Hostname to connect to");
       Opt2 : constant Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "quiet", Short_Name => 'q', Description => "Suppress output");
+        String_Args.Create_Option (Long_Name => "quiet", Short_Name => 'q', Description => "Suppress output");
    begin
       Args.Set_Category (Opt1.all, Connection_Cat'Access);
       Args.Set_Category (Opt2.all, Output_Cat'Access);

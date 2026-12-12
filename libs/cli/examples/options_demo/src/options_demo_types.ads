@@ -69,19 +69,13 @@ package Options_Demo_Types is
    --  Help will show: "Port number (0 .. 65_535)"
    Port_Option : Aclida.CLI.Arguments.Argument_Access :=
      Port_Options.Create_Option
-       (Long_Name   => "port",
-        Short_Name  => 'p',
-        Description => "Server port number",
-        Default     => 8080);
+       (Long_Name => "port", Short_Name => 'p', Description => "Server port number", Default => 8080);
 
    --  Typed enum option with configurable values in help
    --  Help will show: "Output format (plain-text, json, xml-doc, pretty-json)"
    Format_Option : Aclida.CLI.Arguments.Argument_Access :=
      Format_Options.Create_Option
-       (Long_Name   => "format",
-        Short_Name  => 'f',
-        Description => "Output format",
-        Default     => Format_Plain_Text_Enum);
+       (Long_Name => "format", Short_Name => 'f', Description => "Output format", Default => Format_Plain_Text_Enum);
 
    --  Typed enum option rendered with underscore-separated values.
    --  Help will show: "Output profile (fast_mode, safe_mode)"
@@ -128,8 +122,6 @@ package Options_Demo_Types is
    --  Help left column will show: --workers <WORKERS>
    Workers_Option : Args.Argument_Access :=
      Worker_Options.Create_Option
-       (Long_Name    => "workers",
-        Description  => "Number of worker threads",
-        Default_Hint => "number of CPUs");
+       (Long_Name => "workers", Description => "Number of worker threads", Default_Hint => "number of CPUs");
 
 end Options_Demo_Types;

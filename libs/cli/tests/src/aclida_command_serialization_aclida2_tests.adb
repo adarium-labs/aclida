@@ -901,14 +901,11 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
 
    --  Shared fixtures of the facet tests below (library level: the handles
    --  and the function access values must outlive every test).
-   Ops_Category : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Ops"), Description => +"");
+   Ops_Category : aliased constant Args.Category_Description := (Name => To_String_Type ("Ops"), Description => +"");
 
    --  A completion provider with no candidate (the provider marker is what
    --  the dump carries).
-   function No_Completion
-     (Incomplete : String_Type) return Aclida.CLI.Completion.Completion_Result
-   is
+   function No_Completion (Incomplete : String_Type) return Aclida.CLI.Completion.Completion_Result is
       pragma Unreferenced (Incomplete);
       Result : Aclida.CLI.Completion.Completion_Result;
    begin
@@ -932,8 +929,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Short_Only_Option_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.17 llr_21_command_ir_json_dump.24
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Root.New_Root_Command (+"shortapp", +"Short-only fixture");
-      Pick : constant Args.Argument_Access :=
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"shortapp", +"Short-only fixture");
+      Pick  : constant Args.Argument_Access :=
         Strs.Create_Option
           (Short_Name          => 'p',
            Description         => "Port by short name",
@@ -949,13 +946,13 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       --  A reference to a short-only option is named by its short spelling.
       Root.Add_Constraint (App, TR.Requires (Pick, Quiet));
       declare
-         Text   : constant String := Dump (App);
+         Text      : constant String := Dump (App);
          --  The value holder of a short-only option is named "-p" too: the
          --  option object runs to the next flag, not to the holder.
-         Pick_O  : constant String := Slice (Text, """name"": ""-p""", """name"": ""-q""");
+         Pick_O    : constant String := Slice (Text, """name"": ""-p""", """name"": ""-q""");
          --  The option's own members precede its value holder ("arguments").
          Pick_Head : constant String := Slice (Pick_O, """name"": ""-p""", """arguments""");
-         Quiet_O : constant String := Option_Object (Text, "-q");
+         Quiet_O   : constant String := Option_Object (Text, "-q");
       begin
          Assert
            (Has (Pick_O, """name"": ""-p""") and then not Has (Pick_O, """aliases"""),
@@ -971,9 +968,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
             and then Has (Pick_O, """group"": ""net""")
             and then Has (Pick_O, """x-aclida-completion-provider"": true"),
             "sensitive, group and the completion provider marker: " & Pick_O);
-         Assert
-           (Has (Quiet_O, """name"": ""-q"""),
-            "a short-only flag is named by its short spelling: " & Quiet_O);
+         Assert (Has (Quiet_O, """name"": ""-q"""), "a short-only flag is named by its short spelling: " & Quiet_O);
          Assert
            (not Has (Quiet_O, """required""") and then not Has (Quiet_O, """x-aclida-occurrences"""),
             "a flag object carries neither required nor a multi-occurrence policy: " & Quiet_O);
@@ -989,8 +984,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Dashed_Long_Name_Normalized (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.17
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Root.New_Root_Command (+"dashapp", +"Dash fixture");
-      Opt  : constant Args.Argument_Access :=
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"dashapp", +"Dash fixture");
+      Opt : constant Args.Argument_Access :=
         Strs.Create_Option
           (Long_Name   => "--dashed-opt",
            Description => "Dashed",
@@ -999,8 +994,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    begin
       Root.Add_Option (App, Opt);
       declare
-         Text  : constant String := Dump (App);
-         Opt_O : constant String := Option_Object (Text, "--dashed-opt");
+         Text     : constant String := Dump (App);
+         Opt_O    : constant String := Option_Object (Text, "--dashed-opt");
          Opt_Head : constant String := Slice (Opt_O, """name"": ""--dashed-opt""", """arguments""");
       begin
          Assert (Has (Opt_O, """name"": ""--dashed-opt"""), "the dashes are kept once: " & Opt_O);
@@ -1018,7 +1013,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_String_Facets_One_Bound_At_A_Time (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
-      App     : constant Root.Root_Command_Access := Root.New_Root_Command (+"strapp", +"String facets");
+      App      : constant Root.Root_Command_Access := Root.New_Root_Command (+"strapp", +"String facets");
       Min_Only : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "min-only", Description => "Min");
       Max_Only : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "max-only", Description => "Max");
       Suffixed : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "suffixed", Description => "Suf");
@@ -1096,8 +1091,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"boolapp", +"Boolean fixture");
       Trace : constant Args.Argument_Access :=
         Bools.Create_Environment_Variable (Name => "TRACE", Description => "Trace switch");
-      Bare  : constant Args.Argument_Access :=
-        Strs.Create_Argument (Name => "bare", Category => Ops_Category'Access);
+      Bare  : constant Args.Argument_Access := Strs.Create_Argument (Name => "bare", Category => Ops_Category'Access);
       --  Only the true/false spelling pair: every other form switched off.
       Quiet : constant Args.Argument_Access :=
         Bools.Create_Environment_Variable
@@ -1129,8 +1123,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
          --  Both positionals are bound to their environment variable: the
          --  effective name and the always-emitted allow-empty toggle (llr_21.8).
          Assert
-           (Has (Trace_O, """x-aclida-env"": ""TRACE""")
-            and then Has (Trace_O, """x-aclida-env-allow-empty"": false"),
+           (Has (Trace_O, """x-aclida-env"": ""TRACE""") and then Has (Trace_O, """x-aclida-env-allow-empty"": false"),
             "a positional bound to an environment variable carries its name and toggle: " & Trace_O);
          --  QUIET is the last positional: its members follow its name, after
          --  every TRACE member, so the check cannot be met by TRACE's toggle.
@@ -1252,49 +1245,66 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
          Text : constant String := Dump (App);
          --  One object per prerequisite: its lowercase kind, then only its own
          --  payload members, then its message when one is declared (llr_21.5).
-         MK  : constant String := Prerequisite_Object (Text, "metadata_key_present");
-         MKE : constant String := Prerequisite_Object (Text, "metadata_key_equals");
-         FE  : constant String := Prerequisite_Object (Text, "file_exists");
-         DE  : constant String := Prerequisite_Object (Text, "directory_exists");
-         EP  : constant String := Prerequisite_Object (Text, "environment_variable_present");
-         EE  : constant String := Prerequisite_Object (Text, "environment_variable_equals");
-         CP  : constant String := Prerequisite_Object (Text, "custom_predicate");
+         MK   : constant String := Prerequisite_Object (Text, "metadata_key_present");
+         MKE  : constant String := Prerequisite_Object (Text, "metadata_key_equals");
+         FE   : constant String := Prerequisite_Object (Text, "file_exists");
+         DE   : constant String := Prerequisite_Object (Text, "directory_exists");
+         EP   : constant String := Prerequisite_Object (Text, "environment_variable_present");
+         EE   : constant String := Prerequisite_Object (Text, "environment_variable_equals");
+         CP   : constant String := Prerequisite_Object (Text, "custom_predicate");
       begin
          Assert
-           (Has (MK, """key"": ""ready-key""") and then not Has (MK, """value""")
-            and then not Has (MK, """path""") and then not Has (MK, """variable""")
-            and then not Has (MK, """predicate""") and then not Has (MK, """message"""),
+           (Has (MK, """key"": ""ready-key""")
+            and then not Has (MK, """value""")
+            and then not Has (MK, """path""")
+            and then not Has (MK, """variable""")
+            and then not Has (MK, """predicate""")
+            and then not Has (MK, """message"""),
             "metadata presence: its key only: " & MK);
          Assert
-           (Has (MKE, """key"": ""mode-key""") and then Has (MKE, """value"": ""fast""")
-            and then not Has (MKE, """path""") and then not Has (MKE, """variable""")
-            and then not Has (MKE, """predicate""") and then not Has (MKE, """message"""),
+           (Has (MKE, """key"": ""mode-key""")
+            and then Has (MKE, """value"": ""fast""")
+            and then not Has (MKE, """path""")
+            and then not Has (MKE, """variable""")
+            and then not Has (MKE, """predicate""")
+            and then not Has (MKE, """message"""),
             "metadata equality: its key and value only: " & MKE);
          Assert
-           (Has (FE, """path"": ""/etc/aclida.toml""") and then not Has (FE, """key""")
-            and then not Has (FE, """value""") and then not Has (FE, """variable""")
+           (Has (FE, """path"": ""/etc/aclida.toml""")
+            and then not Has (FE, """key""")
+            and then not Has (FE, """value""")
+            and then not Has (FE, """variable""")
             and then not Has (FE, """message"""),
             "file existence: its path only: " & FE);
          Assert
-           (Has (DE, """path"": ""/var/cache/aclida""") and then not Has (DE, """key""")
-            and then not Has (DE, """value""") and then not Has (DE, """variable""")
+           (Has (DE, """path"": ""/var/cache/aclida""")
+            and then not Has (DE, """key""")
+            and then not Has (DE, """value""")
+            and then not Has (DE, """variable""")
             and then not Has (DE, """message"""),
             "directory existence: its path only: " & DE);
          Assert
-           (Has (EP, """variable"": ""ACLIDA_HOME_X""") and then not Has (EP, """value""")
-            and then not Has (EP, """path""") and then not Has (EP, """key""")
+           (Has (EP, """variable"": ""ACLIDA_HOME_X""")
+            and then not Has (EP, """value""")
+            and then not Has (EP, """path""")
+            and then not Has (EP, """key""")
             and then not Has (EP, """predicate"""),
             "environment presence: its variable only: " & EP);
          Assert
-           (Has (EE, """variable"": ""ACLIDA_MODE_X""") and then Has (EE, """value"": ""live""")
-            and then not Has (EE, """path""") and then not Has (EE, """key""")
-            and then not Has (EE, """predicate""") and then not Has (EE, """message"""),
+           (Has (EE, """variable"": ""ACLIDA_MODE_X""")
+            and then Has (EE, """value"": ""live""")
+            and then not Has (EE, """path""")
+            and then not Has (EE, """key""")
+            and then not Has (EE, """predicate""")
+            and then not Has (EE, """message"""),
             "environment equality: its variable and value only: " & EE);
          Assert
            (Has (CP, """predicate"": ""ready-check""")
             and then Has (CP, """message"": ""the service is not ready""")
-            and then not Has (CP, """value""") and then not Has (CP, """path""")
-            and then not Has (CP, """variable""") and then not Has (CP, """key"""),
+            and then not Has (CP, """value""")
+            and then not Has (CP, """path""")
+            and then not Has (CP, """variable""")
+            and then not Has (CP, """key"""),
             "custom predicate: its name and message only: " & CP);
       end;
    end Test_Prerequisite_Kinds;
@@ -1323,16 +1333,14 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
          Ports.When_In_Range_Requires
            (Option_Instance => Port, Min_Value => 1, Max_Value => 1024, Required_Args => [Host]));
       Root.Add_Constraint
-        (App,
-         Strs.When_One_Of_Requires (Option_Instance => Text, Candidates => Picks, Required_Args => [Extra]));
+        (App, Strs.When_One_Of_Requires (Option_Instance => Text, Candidates => Picks, Required_Args => [Extra]));
       Root.Add_Constraint
         (App,
          Strs.When_Length_In_Range_Forbids
            (Option_Instance => Text, Min_Length => 2, Max_Length => 5, Forbidden_Args => [Extra]));
-      Root.Add_Constraint
-        (App, Rules.Rule (Cond.Present (Host), Eff.Fail_With_Message (+""), +"bare failure"));
+      Root.Add_Constraint (App, Rules.Rule (Cond.Present (Host), Eff.Fail_With_Message (+""), +"bare failure"));
       declare
-         Dump_Text : constant String := Dump (App);
+         Dump_Text  : constant String := Dump (App);
          --  The constraint entries, in registration order: the in-range,
          --  one-of and length-range value rules, then the generic rule.
          Block      : constant String := From_Anchor (Dump_Text, """x-aclida-constraints""");
@@ -1358,7 +1366,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
             "four entries: three value rules then one generic rule: " & Block);
          --  Every entry is an error-severity rule without an id.
          Assert
-           (Has (Range_E, """severity"": ""error""") and then Has (Rule_E, """severity"": ""error""")
+           (Has (Range_E, """severity"": ""error""")
+            and then Has (Rule_E, """severity"": ""error""")
             and then not Has (Range_E, """id"""),
             "the default severity is error and an unnamed rule has no id: " & Range_E);
 
@@ -1407,9 +1416,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
                and then not Has (Values, """minimum""")
                and then not Has (Values, """maximum"""),
                "one-of node: text in the set alpha, beta in order, no bounds: " & Values);
-            Assert
-              (Has (Effect, """name"": ""--extra"""),
-               "one-of effect: must-have(extra): " & Effect);
+            Assert (Has (Effect, """name"": ""--extra"""), "one-of effect: must-have(extra): " & Effect);
          end;
 
          --  Length range (value rule, forbidding): and(present(text),
@@ -1422,19 +1429,14 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
             Bounds : constant String := Op_Node (Len_When, "length-in-range");
             Effect : constant String := Op_Node (Len_Then, "must-not-have");
          begin
-            Assert
-              (Has (Guard, """name"": ""--text"""), "length guard: present(text): " & Guard);
-            Assert
-              (Has (Bounds, """name"": ""--text"""),
-               "length node: on the text argument: " & Bounds);
+            Assert (Has (Guard, """name"": ""--text"""), "length guard: present(text): " & Guard);
+            Assert (Has (Bounds, """name"": ""--text"""), "length node: on the text argument: " & Bounds);
             Assert
               (Has (Bounds, """minimum"": ""2""")
                and then Has (Bounds, """maximum"": ""5""")
                and then not Has (Bounds, """values"""),
                "length node: exactly the bounds 2 and 5: " & Bounds);
-            Assert
-              (Has (Effect, """name"": ""--extra"""),
-               "length effect: must-not-have(extra): " & Effect);
+            Assert (Has (Effect, """name"": ""--extra"""), "length effect: must-not-have(extra): " & Effect);
          end;
 
          --  Generic rule: no members, a present(host) condition, a fail effect
@@ -1497,8 +1499,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    begin
       Cmd.Add_Option (Root_C, Par.Def_Option (Short => 'q', Long => +"", Requires_Value => True));
       Cmd.Add_Option (Root_C, Par.Def_Option (Short => 'p', Long => +"", Requires_Value => True));
-      Cmd.Add_Option
-        (Root_C, Par.With_Level (Par.Def_Flag (Short => 'z', Long => +"zed"), 0, Inherited => False));
+      Cmd.Add_Option (Root_C, Par.With_Level (Par.Def_Flag (Short => 'z', Long => +"zed"), 0, Inherited => False));
       Cmd.Add_Option
         (Root_C,
          Par.With_Level
@@ -1514,9 +1515,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
         Ser.Make_Dump_Input
           (Reg,
            Root_Id,
-           (Help_Long_Name      => +"help",
-            Default_Occurrences => Aclida.CLI.Occurrences.Repeatable,
-            others              => <>));
+           (Help_Long_Name => +"help", Default_Occurrences => Aclida.CLI.Occurrences.Repeatable, others => <>));
       Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.Command_Id_Extended (Root_Id), Merged);
       --  A captured "help" on the sub-command: its registry help definition
       --  merges with it (emitted there, unlike the unmatched one).
@@ -1532,12 +1531,10 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
          --  One option object (name and description of the handle) plus its
          --  value holder, which is named by the same short spelling.
          Assert
-           (Count (Text, """description"": ""Merged short""") = 1
-            and then Count (Text, """name"": ""-p""") = 2,
+           (Count (Text, """description"": ""Merged short""") = 1 and then Count (Text, """name"": ""-p""") = 2,
             "the registered short definition merges with its handle (one entry): " & Text);
          Assert (Has (Text, """name"": ""-q"""), "a short-only value definition: " & Text);
-         Assert
-           (Has (Text, """name"": ""--zed"""), "a non-inherited flag definition: " & Text);
+         Assert (Has (Text, """name"": ""--zed"""), "a non-inherited flag definition: " & Text);
          --  llr_21.20: an absent recursive member means not inherited; an
          --  inherited definition carries recursive true; the built-in help
          --  definition (inherited by default) carries it too.
@@ -1569,42 +1566,36 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    --  usage example without description, and a standalone environment entity
    --  with an allowed-value set and a default (ADR-0035, ADR-0033 §6).
    --  @relation(REQ-IRJSON-016) @relation(REQ-IRJSON-013) @relation(REQ-IRJSON-022)
-   procedure Test_Doc_Facts_Examples_And_Standalone_Environment
-     (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Doc_Facts_Examples_And_Standalone_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.25 llr_21_command_ir_json_dump.19 llr_21_command_ir_json_dump.16
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"docapp", +"Docs fixture");
       Root_Id    : Cmd.Command_Id;
-      Left       : constant Args.Argument_Access :=
-        Strs.Create_Option (Long_Name => "left-x", Description => "L");
-      Right      : constant Args.Argument_Access :=
-        Strs.Create_Option (Long_Name => "right-x", Description => "R");
+      Left       : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "left-x", Description => "L");
+      Right      : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "right-x", Description => "R");
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
       Outcome    : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
-      Input :=
-        Ser.Make_Dump_Input
-          (Reg, Root_Id, (Info_Docs => (Man_Title => +"Aclida", others => <>), others => <>));
+      Input := Ser.Make_Dump_Input (Reg, Root_Id, (Info_Docs => (Man_Title => +"Aclida", others => <>), others => <>));
       --  A constraint with no declaring command is the root's.
       Ser.Add_Dump_Constraint (Input, TR.Requires (Left, Right));
       Ser.Add_Doc_Fact
-        (Input,
-         (Command_Id => Root_Id, Kind => Ser.Fact_File, Text => +"app.conf", Detail => +"", Section => 0));
+        (Input, (Command_Id => Root_Id, Kind => Ser.Fact_File, Text => +"app.conf", Detail => +"", Section => 0));
       Ser.Add_Dump_Example (Input, Root_Id, +"docapp run", +"");
       Ser.Add_Environment_Entity
         (Input,
-         (Name        => +"STANDALONE_MODE",
-          Description => +"",
-          Default     => +"",
-          Allowed     => +"fast|slow",
+         (Name         => +"STANDALONE_MODE",
+          Description  => +"",
+          Default      => +"",
+          Allowed      => +"fast|slow",
           Default_Hint => +"fast",
-          Command_Id  => Cmd.No_Command,
-          Inheritable => True,
-          Handle      => null));
+          Command_Id   => Cmd.No_Command,
+          Inheritable  => True,
+          Handle       => null));
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
 
@@ -1723,8 +1714,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
            (Input, Root_Ext, Strs.Create_Option (Short_Name => 'w', Description => "Short w"));
          Aclida_Dump_Feed_Support.Add_Arg
            (Input, Root_Ext, Strs.Create_Option (Short_Name => 'u', Description => "Short u"));
-         Aclida_Dump_Feed_Support.Add_Arg
-           (Input, Root_Ext, Args.Argument_Access (Args.New_Flag (Long_Name => +"zed")));
+         Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Ext, Args.Argument_Access (Args.New_Flag (Long_Name => +"zed")));
       end;
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
@@ -1829,8 +1819,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Deep_Id     : Cmd.Command_Id;
       Sibling_Id  : Cmd.Command_Id;
       Deep_Opt    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "deep-opt", Description => "D");
-      Inner_Opt   : constant Args.Argument_Access :=
-        Strs.Create_Option (Long_Name => "inner-opt", Description => "I");
+      Inner_Opt   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "inner-opt", Description => "I");
       Input       : Ser.Dump_Input;
       Hook_Status : Ser.Feed_Result;
       Doc         : String_Type;
@@ -1846,11 +1835,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.Command_Id_Extended (Deep_Id), Deep_Opt);
       Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.Command_Id_Extended (Inner_Id), Inner_Opt);
       Ser.Add_Dump_Constraint (Input, TR.Requires (Deep_Opt, Inner_Opt));
-      Aclida_Dump_Feed_Support.Add_Hook
-        (Input, Aclida.CLI.Hooks.On_Pre_Handler, 3, Cmd.Command_Id_Extended (Deep_Id));
+      Aclida_Dump_Feed_Support.Add_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 3, Cmd.Command_Id_Extended (Deep_Id));
       --  A hook owned by the sibling, outside the dump's tree, is refused (llr_21.28).
-      Ser.Add_Dump_Hook
-        (Input, Aclida.CLI.Hooks.On_Pre_Handler, 4, Cmd.Command_Id_Extended (Sibling_Id), Hook_Status);
+      Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 4, Cmd.Command_Id_Extended (Sibling_Id), Hook_Status);
       Assert (not Ser.Feed_Results.Is_Ok (Hook_Status), "a hook owner outside the dump tree is refused");
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
@@ -1894,13 +1881,11 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Root.Add_Option (App, Text);
       Root.Add_Option (App, Host);
       Root.Add_Option (App, Extra);
-      Root.Add_Constraint
-        (App, Rules.Rule (Strs.Constraints (Text).Equals (""), Eff.Must_Have ([Host])));
+      Root.Add_Constraint (App, Rules.Rule (Strs.Constraints (Text).Equals (""), Eff.Must_Have ([Host])));
       Root.Add_Constraint
         (App,
          Rules.Rule
-           (Cond.Make_And_Condition (Cond.Present (Host), Cond.Make_Not_Condition (Cond.Absent (Extra))),
-            Eff.Fail));
+           (Cond.Make_And_Condition (Cond.Present (Host), Cond.Make_Not_Condition (Cond.Absent (Extra))), Eff.Fail));
       Root.Add_Constraint (App, Rules.Rule (Cond.Always, Eff.Fail_With_Message (+"boom")));
       declare
          Dump_Text  : constant String := Dump (App);
@@ -1919,12 +1904,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
             and then Has (Empty_When, """name"": ""--text""")
             and then Has (Empty_When, """value"": """""),
             "an empty comparison value is emitted as an empty string: " & Empty_When);
+         Assert (First_Op (Empty_Then) = "must-have", "the empty comparison keeps its must-have effect: " & Empty_Then);
          Assert
-           (First_Op (Empty_Then) = "must-have",
-            "the empty comparison keeps its must-have effect: " & Empty_Then);
-         Assert
-           (First_Op (Bare_When) = "and"
-            and then Has (Bare_When, """op"": ""not"""),
+           (First_Op (Bare_When) = "and" and then Has (Bare_When, """op"": ""not"""),
             "the conjunction keeps its not node: " & Bare_When);
          Assert
            (First_Op (Bare_Then) = "fail" and then not Has (Bare_Then, """message"""),
@@ -1932,9 +1914,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
          Assert
            (First_Op (Msg_E) = "always" or else Has (Msg_E, """op"": ""always"""),
             "the always condition is emitted: " & Msg_E);
-         Assert
-           (Has (Msg_Then, """message"": ""boom"""),
-            "a fail with a message keeps it: " & Msg_Then);
+         Assert (Has (Msg_Then, """message"": ""boom"""), "a fail with a message keeps it: " & Msg_Then);
       end;
    end Test_Rule_Node_Shapes_Characterized;
 
@@ -2060,7 +2040,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       begin
          Assert (First_Op (Tree) = "and", "the composition is the root: " & Tree);
          Assert
-           (Has (Tree, """op"": ""or""") and then Has (Tree, """op"": ""not""")
+           (Has (Tree, """op"": ""or""")
+            and then Has (Tree, """op"": ""not""")
             and then Has (Tree, """op"": ""unknown"""),
             "the or, the not and the unknown child are written: " & Tree);
          Assert
@@ -2120,9 +2101,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Add (Test_Info_Doc_Members_Alone'Access, "each contact and man member alone shows its block");
       Add (Test_Deep_Chain_Path_Is_Complete'Access, "a chain deeper than the depth cap: walk capped, paths complete");
       Add (Test_Path_Is_Relative_To_Dump_Root'Access, "paths below an inner dump root are relative to it");
-      Add
-        (Test_Registry_Key_Matching'Access,
-         "registry definitions match handles by long name or by short character");
+      Add (Test_Registry_Key_Matching'Access, "registry definitions match handles by long name or by short character");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

@@ -115,8 +115,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    --  @relation(FUNC-ECN-008)
    procedure Test_Argument_Values_Via_Captured_Handle is
       --  Arrange: register handle at "registration time"
-      Handle : constant Args.Argument_Access :=
-        String_Args.Create_Argument ("source", "Source file");
+      Handle : constant Args.Argument_Access := String_Args.Create_Argument ("source", "Source file");
    begin
       --  Pre-condition
       Assert (not Handle.Is_Set, "Handle SHALL report Is_Set = False before population");
@@ -140,8 +139,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    procedure Test_Option_Values_Via_Captured_Handle is
       --  Arrange
       Handle : constant Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "output", Short_Name => 'o', Description => "Output file");
+        String_Args.Create_Option (Long_Name => "output", Short_Name => 'o', Description => "Output file");
    begin
       Assert (not Handle.Is_Set, "Option handle SHALL report Is_Set = False before population");
 
@@ -361,8 +359,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       --  3. Read in handler via captured handle
       --  This is the post-ECN equivalent of the former Add_Option → Get_Option(Name) path.
       Handle   : constant Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "port", Short_Name => 'p', Description => "Server port");
+        String_Args.Create_Option (Long_Name => "port", Short_Name => 'p', Description => "Server port");
       Expected : constant String := "8080";
    begin
       --  Act: simulate parser population
@@ -487,11 +484,8 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Equivalence_Opt_Seen := Empty_String;
       Equivalence_Flag_Seen := False;
 
-      Equivalence_Pos :=
-        String_Args.Create_Argument (Name => "input", Description => "Input file");
-      Equivalence_Opt :=
-        String_Args.Create_Option
-          (Long_Name => "port", Short_Name => 'p', Description => "Port");
+      Equivalence_Pos := String_Args.Create_Argument (Name => "input", Description => "Input file");
+      Equivalence_Opt := String_Args.Create_Option (Long_Name => "port", Short_Name => 'p', Description => "Port");
       Equivalence_Flag :=
         Args.New_Flag
           (Long_Name => To_String_Type ("verbose"), Short_Name => 'v', Description => To_String_Type ("Verbose"));

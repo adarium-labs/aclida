@@ -50,8 +50,9 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Boolean_Argument; Value : Aclida.UTF_8.UTF_8_String; Outcome : out
-         Aclida.CLI.Types.Validation_Result);
+     (Arg     : in out Boolean_Argument;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Add_Value_From_Ingress
@@ -68,8 +69,10 @@ is
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Boolean_Argument; Value : String_Type; Raw : String; Outcome : out
-         Aclida.CLI.Types.Validation_Result);
+     (Arg     : in out Boolean_Argument;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    function Get_Allowed_Values_Description (Arg : Boolean_Argument) return String_Type;
@@ -92,8 +95,10 @@ is
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Boolean_Option; Value : Aclida.UTF_8.UTF_8_String; Raw : String; Outcome : out
-         Aclida.CLI.Types.Validation_Result);
+     (Arg     : in out Boolean_Option;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
    --  String_Type primitives, as for Boolean_Argument above.
    overriding
@@ -102,8 +107,7 @@ is
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Boolean_Option; Value : String_Type; Raw : String; Outcome : out
-         Aclida.CLI.Types.Validation_Result);
+     (Arg : in out Boolean_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    function Get_Allowed_Values_Description (Arg : Boolean_Option) return String_Type;
@@ -199,8 +203,8 @@ is
    end Spellings;
 
    --  The words joined as "a/b/c", each single-quoted when Quoted.
-   function Joined (Words : Aclida.CLI.Arguments.String_Type_Vectors.Vector; Quoted : Boolean) return
-     Aclida.UTF_8.UTF_8_String
+   function Joined
+     (Words : Aclida.CLI.Arguments.String_Type_Vectors.Vector; Quoted : Boolean) return Aclida.UTF_8.UTF_8_String
    is
       Result : Aclida_Storage.Stored_String;
       First  : Boolean := True;
@@ -240,9 +244,8 @@ is
       return Words;
    end Built_In_Words;
 
-   function Contains_Word (Words : Aclida.CLI.Arguments.String_Type_Vectors.Vector; Word : Aclida.UTF_8.UTF_8_String)
-       return Boolean
-   is
+   function Contains_Word
+     (Words : Aclida.CLI.Arguments.String_Type_Vectors.Vector; Word : Aclida.UTF_8.UTF_8_String) return Boolean is
    begin
       for Item of Words loop
          if To_UTF_8 (Item) = Word then
@@ -268,8 +271,8 @@ is
       return Words;
    end Accepted_Words;
 
-   function Invalid_Message (Value : Aclida.UTF_8.UTF_8_String; Allowed : Aclida.UTF_8.UTF_8_String) return
-       Aclida.UTF_8.UTF_8_String is
+   function Invalid_Message
+     (Value : Aclida.UTF_8.UTF_8_String; Allowed : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       return
         Seam.To_UTF_8_Text
@@ -277,8 +280,7 @@ is
              (Msgid   => "value '{0}' is not one of the allowed values: {1}",
               Ctxt    => "error",
               Params  => [To_String_Type (Value), To_String_Type (Allowed)],
-              Default =>
-                To_String_Type ("value '" & Value & "' is not one of the allowed values: " & Allowed)));
+              Default => To_String_Type ("value '" & Value & "' is not one of the allowed values: " & Allowed)));
    end Invalid_Message;
 
    ---------------------------------------------------------------------------
@@ -297,7 +299,7 @@ is
       if not Parse_Form (Value, Toggles, Parsed) then
          Outcome :=
            Aclida.CLI.Types.Validation_Failure
-              (To_String_Type (Invalid_Message (Value, Forms (Toggles, Quoted => True, With_Aliases => True))));
+             (To_String_Type (Invalid_Message (Value, Forms (Toggles, Quoted => True, With_Aliases => True))));
          return;
       end if;
       if Value'Length > Limit then
@@ -311,8 +313,9 @@ is
    --  rejection names the effective set, registered aliases included.
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Boolean_Argument; Value : Aclida.UTF_8.UTF_8_String; Outcome : out
-         Aclida.CLI.Types.Validation_Result)
+     (Arg     : in out Boolean_Argument;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       Parsed : T;
    begin
@@ -356,8 +359,7 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Boolean_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg : in out Boolean_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
@@ -368,9 +370,10 @@ is
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Boolean_Argument; Value : String_Type; Raw : String; Outcome : out
-         Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg     : in out Boolean_Argument;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
@@ -440,8 +443,10 @@ is
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Boolean_Option; Value : Aclida.UTF_8.UTF_8_String; Raw : String; Outcome : out
-         Aclida.CLI.Types.Validation_Result)
+     (Arg     : in out Boolean_Option;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       Parsed : T;
    begin
@@ -461,8 +466,7 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Boolean_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg : in out Boolean_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
@@ -473,8 +477,7 @@ is
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Boolean_Option; Value : String_Type; Raw : String; Outcome : out
-         Aclida.CLI.Types.Validation_Result)
+     (Arg : in out Boolean_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
    begin
       if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then

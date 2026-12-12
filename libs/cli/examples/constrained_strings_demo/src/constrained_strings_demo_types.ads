@@ -60,27 +60,20 @@ package Constrained_Strings_Demo_Types is
    --    • length 3..32 (FUNC-CS-005: inclusive length range)
    --    • only alphanumeric chars + '-' (FUNC-CS-005: allowed character set)
    --  Note: Built-in constraints are registered in Register_All below.
-   Username_Arg : Argument_Access :=
-     Strings.Create_Argument (Name => "username", Description => "Account username");
+   Username_Arg : Argument_Access := Strings.Create_Argument (Name => "username", Description => "Account username");
 
    --  Option --email / -e: email address
    --    • custom validator attached via Add_Validator (regex-like check)
    --    • demonstrates FUNC-CS-006: no built-in regex, validator provides it
    Email_Option : Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => "email",
-        Short_Name  => 'e',
-        Description => "Account e-mail address",
-        Sensitive   => False);
+       (Long_Name => "email", Short_Name => 'e', Description => "Account e-mail address", Sensitive => False);
 
    --  Option --format / -f: output format with default "text"
    --    • allowed values: json, yaml, text (FUNC-CS-005: allowed value set)
    Format_Option : Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => "format",
-        Short_Name  => 'f',
-        Description => "Output format",
-        Default     => "text");
+       (Long_Name => "format", Short_Name => 'f', Description => "Output format", Default => "text");
 
    ---------------------------------------------------------------------------
    --  Scenario B — "tag" command handles                           @relation(FUNC-CS-003)
@@ -90,17 +83,14 @@ package Constrained_Strings_Demo_Types is
    --    • must start with "svc-" (FUNC-CS-005: required prefix)
    --    • non-empty enforced (FUNC-CS-005: Require_Non_Empty)
    Tag_Name_Arg : Argument_Access :=
-     Strings.Create_Argument
-       (Name => "name", Description => "Service tag name (must begin with 'svc-')");
+     Strings.Create_Argument (Name => "name", Description => "Service tag name (must begin with 'svc-')");
 
    --  Option --output / -o: log file path
    --    • must end with ".log" (FUNC-CS-005: required suffix)
    --    • must contain a directory separator "/" (FUNC-CS-005: substring)
    Output_Option : Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => "output",
-        Short_Name  => 'o',
-        Description => "Output log file path (e.g., /tmp/run.log)");
+       (Long_Name => "output", Short_Name => 'o', Description => "Output log file path (e.g., /tmp/run.log)");
 
    ---------------------------------------------------------------------------
    --  Custom Validators                                            @relation(FUNC-CS-007)

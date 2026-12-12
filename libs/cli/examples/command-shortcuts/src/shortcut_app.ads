@@ -35,15 +35,11 @@ package Shortcut_App is
    --  Positionals of `remote add <name> <url>` (the target of `radd`).
    Remote_Name_Arg : constant Aclida.CLI.Arguments.Argument_Access :=
      Strings.Create_Argument
-       (Name        => "name",
-        Description => "Remote name",
-        Arity_In    => Aclida.CLI.Arguments.Required_Single_Arity);
+       (Name => "name", Description => "Remote name", Arity_In => Aclida.CLI.Arguments.Required_Single_Arity);
 
    Remote_URL_Arg : constant Aclida.CLI.Arguments.Argument_Access :=
      Strings.Create_Argument
-       (Name        => "url",
-        Description => "Repository URL",
-        Arity_In    => Aclida.CLI.Arguments.Required_Single_Arity);
+       (Name => "url", Description => "Repository URL", Arity_In => Aclida.CLI.Arguments.Required_Single_Arity);
 
    --  `remote add <name> <url>`
    procedure Handle_Remote_Add (Context : in out Aclida.CLI.Context.Execution_Context);

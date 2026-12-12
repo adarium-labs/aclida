@@ -20,8 +20,7 @@ package body Aclida.CLI.Types.Constrained.Floats.Internal is
      (Arg     : in out Float_Option;
       Value   : Aclida.UTF_8.UTF_8_String;
       Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       Aclida.CLI.Types.Constrained.Floats.Add_Value_From_String (Arg, Value, Limit, Outcome);
    end Add_Value_From_String;

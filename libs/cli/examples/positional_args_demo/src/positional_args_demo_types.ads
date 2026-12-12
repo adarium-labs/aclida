@@ -71,15 +71,13 @@ package Positional_Args_Demo_Types is
    --
    --  Future extension point: add a custom validator that checks whether
    --  the value is a valid file path, URL, regex pattern, etc.
-   Input_Arg : Args.Argument_Access :=
-     Strings.Create_Argument (Name => "input", Description => "Input file path");
+   Input_Arg : Args.Argument_Access := Strings.Create_Argument (Name => "input", Description => "Input file path");
 
    --  2. Typed string positional argument: <output>
    --
    --  Same typed string pattern as Input_Arg. Both demonstrate that string
    --  positional args should now be created through Constrained.Strings.
-   Output_Arg : Args.Argument_Access :=
-     Strings.Create_Argument (Name => "output", Description => "Output file path");
+   Output_Arg : Args.Argument_Access := Strings.Create_Argument (Name => "output", Description => "Output file path");
 
    --  3. Typed enum positional argument: <format>
    --
@@ -89,8 +87,7 @@ package Positional_Args_Demo_Types is
    --  Handler accesses it via:
    --    Format_Options.Get_Value (Format_Arg)
    Format_Arg : Args.Argument_Access :=
-     Format_Options.Create_Argument
-       (Name => "format", Description => "Output format");
+     Format_Options.Create_Argument (Name => "format", Description => "Output format");
 
    --  4. Typed integer positional argument: [workers]
    --
@@ -111,8 +108,7 @@ package Positional_Args_Demo_Types is
    --  Required single string positional for the archive subcommand.
    --  Demonstrates per-subcommand argument registration.
    Archive_Output_Arg : Args.Argument_Access :=
-     Strings.Create_Argument
-       (Name => "output", Description => "Output archive file path");
+     Strings.Create_Argument (Name => "output", Description => "Output archive file path");
 
    --  6. Archive sources positional argument: <source>...
    --
@@ -121,9 +117,6 @@ package Positional_Args_Demo_Types is
    --  In help this renders as <sources…> (or <sources...> on ASCII backends).
    --  Handler accesses all values via Strings.Get_Values (Archive_Sources_Arg).
    Archive_Sources_Arg : Args.Argument_Access :=
-     Strings.Create_Argument
-       (Name        => "sources",
-        Description => "Source files to archive",
-        Arity_In    => Ari.One_Plus);
+     Strings.Create_Argument (Name => "sources", Description => "Source files to archive", Arity_In => Ari.One_Plus);
 
 end Positional_Args_Demo_Types;

@@ -6,8 +6,7 @@
 -------------------------------------------------------------------------------
 
 with Aclida.UTF_8;
-with Aclida_UTF8_Test_Text;
-use Aclida_UTF8_Test_Text;
+with Aclida_UTF8_Test_Text; use Aclida_UTF8_Test_Text;
 with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
@@ -525,8 +524,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    procedure Test_Reset_Clears_Raw_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.62
       pragma Unreferenced (T);
-      Argument_Value    : constant Byte_Args.Argument_Access :=
-        Byte_Args.Create_Argument (Name => "byte");
+      Argument_Value    : constant Byte_Args.Argument_Access := Byte_Args.Create_Argument (Name => "byte");
       Environment_Value : constant Byte_Args.Argument_Access :=
         Byte_Args.Create_Environment_Variable (Name => To_String_Type ("BYTE"));
       Outcome           : Aclida.CLI.Types.Validation_Result;
@@ -592,8 +590,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    procedure Test_Unset_Environment_Uses_Default_Or_Absence (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.4
       pragma Unreferenced (T);
-      Absent_Env  : constant Byte_Args.Argument_Access :=
-        Byte_Args.Create_Environment_Variable (Name => "BYTE");
+      Absent_Env  : constant Byte_Args.Argument_Access := Byte_Args.Create_Environment_Variable (Name => "BYTE");
       Default_Env : constant Byte_Args.Argument_Access :=
         Byte_Args.Create_Environment_Variable (Name => To_String_Type ("BYTE"), Default => Byte'(16));
       Outcome     : Aclida.CLI.Types.Validation_Result;

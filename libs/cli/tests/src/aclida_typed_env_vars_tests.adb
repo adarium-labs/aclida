@@ -1521,9 +1521,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    --  typed value, i.e. the raw string for a string entity/option).
    function Reject_Embedding_Value (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
    begin
-      return
-        Aclida.CLI.Types.Validation_Failure
-          (To_String_Type ("REJECT-MARKER value '" & Value & "' is rejected"));
+      return Aclida.CLI.Types.Validation_Failure (To_String_Type ("REJECT-MARKER value '" & Value & "' is rejected"));
    end Reject_Embedding_Value;
 
    --  A spy validator: counts its calls and embeds both the value and a
@@ -1533,9 +1531,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    function Reject_With_Marker (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
    begin
       Validator_Calls := Validator_Calls + 1;
-      return
-        Aclida.CLI.Types.Validation_Failure
-          (To_String_Type ("REJECT-MARKER value '" & Value & "' is rejected"));
+      return Aclida.CLI.Types.Validation_Failure (To_String_Type ("REJECT-MARKER value '" & Value & "' is rejected"));
    end Reject_With_Marker;
 
    type Statement_Coverage_Test is new AUnit.Test_Cases.Test_Case with null record;
@@ -1608,8 +1604,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       App    : constant RC.Root_Command_Access :=
         RC.New_Root_Command (Name => +"app", Handler => Captured_Handle_Handler'Access);
       Extra  : constant Args.Argument_Access :=
-        Str_Args.Create_Argument
-          (Name => "extra", Description => "positional", Arity_In => Args.Optional_Single_Arity);
+        Str_Args.Create_Argument (Name => "extra", Description => "positional", Arity_In => Args.Optional_Single_Arity);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_ONE, Description => "Standalone port", Default => 8_080);
    begin
@@ -1991,8 +1986,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.23
       pragma Unreferenced (T);
       App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
-      Opt : constant Args.Argument_Access :=
-        Port_Ints.Create_Option (Long_Name => "workers", Description => "Workers");
+      Opt : constant Args.Argument_Access := Port_Ints.Create_Option (Long_Name => "workers", Description => "Workers");
    begin
       Args.Set_Env_Name (Opt.all, +ENV_SENS_OPT);
       Args.Set_Sensitive (Opt.all, True);
@@ -2248,8 +2242,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       ENV_FREE_VALID  : constant String := "ACLIDA_R2T2_FREE_VALID";
       Plain_App       : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Sens_App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
-      Plain           : constant Args.Argument_Access :=
-        Str_Args.Create_Environment_Variable (Name => ENV_STAND_VALID);
+      Plain           : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => ENV_STAND_VALID);
       Secret          : constant Args.Argument_Access :=
         Str_Args.Create_Environment_Variable (Name => ENV_SENS_VALID, Sensitive => True);
    begin

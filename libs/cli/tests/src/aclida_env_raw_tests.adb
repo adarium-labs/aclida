@@ -69,9 +69,7 @@ package body Aclida_Env_Raw_Tests is
               Env_Is_Explicit => True,
               Arity_In        => Args.One_Plus,
               Occurrences     => Args.Repeatable)
-         else
-           Occ.String_Args.Create_Option
-             (Long_Name => "name", Env_Name => Env_Name, Env_Is_Explicit => True));
+         else Occ.String_Args.Create_Option (Long_Name => "name", Env_Name => Env_Name, Env_Is_Explicit => True));
    begin
       Root.Add_Option (App, Handle);
       return Handle;
@@ -143,10 +141,7 @@ package body Aclida_Env_Raw_Tests is
       App    : constant Root.Root_Command_Access := Occ.New_App;
       Handle : constant Args.Argument_Access :=
         Occ.String_Args.Create_Argument
-          (Name            => "target",
-           Env_Name        => Env_Arg,
-           Env_Is_Explicit => True,
-           Arity_In        => Aclida.CLI.Arity.One_Plus);
+          (Name => "target", Env_Name => Env_Arg, Env_Is_Explicit => True, Arity_In => Aclida.CLI.Arity.One_Plus);
       Value  : constant String := ":" & FF & ":" & E2_82 & ":";
    begin
       Root.Add_Argument (App, Handle);
@@ -166,8 +161,7 @@ package body Aclida_Env_Raw_Tests is
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Occ.New_App;
       Handle : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Argument
-          (Name => "target", Env_Name => Env_Text, Env_Is_Explicit => True);
+        Occ.String_Args.Create_Argument (Name => "target", Env_Name => Env_Text, Env_Is_Explicit => True);
    begin
       Root.Add_Argument (App, Handle);
       Run_With_Env (App, Env_Text, C3_28);

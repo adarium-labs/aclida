@@ -2228,32 +2228,32 @@ is
      (Self : Constraint_Builder; Value : Aclida.UTF_8.UTF_8_String)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return new String_Equals_Condition'(Option_Ref => Self.Option_Ref,
-          Expected => To_String_Type (Value), Negated => False);
+      return
+        new String_Equals_Condition'
+          (Option_Ref => Self.Option_Ref, Expected => To_String_Type (Value), Negated => False);
    end Equals;
 
    function Not_Equals
      (Self : Constraint_Builder; Value : Aclida.UTF_8.UTF_8_String)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return new String_Equals_Condition'(Option_Ref => Self.Option_Ref,
-          Expected => To_String_Type (Value), Negated => True);
+      return
+        new String_Equals_Condition'
+          (Option_Ref => Self.Option_Ref, Expected => To_String_Type (Value), Negated => True);
    end Not_Equals;
 
    function One_Of
      (Self : Constraint_Builder; Allowed : Value_Vector)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return new String_One_Of_Condition'(Option_Ref => Self.Option_Ref,
-          Allowed => Allowed, Negated => False);
+      return new String_One_Of_Condition'(Option_Ref => Self.Option_Ref, Allowed => Allowed, Negated => False);
    end One_Of;
 
    function Not_One_Of
      (Self : Constraint_Builder; Forbidden : Value_Vector)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return new String_One_Of_Condition'(Option_Ref => Self.Option_Ref,
-          Allowed => Forbidden, Negated => True);
+      return new String_One_Of_Condition'(Option_Ref => Self.Option_Ref, Allowed => Forbidden, Negated => True);
    end Not_One_Of;
 
    function Length_Less_Than
@@ -2262,8 +2262,7 @@ is
    begin
       return
         new String_Length_Condition'
-          (Option_Ref => Self.Option_Ref,
-          Kind => Lt, Threshold => Max_Length, Max_Threshold => Max_Length);
+          (Option_Ref => Self.Option_Ref, Kind => Lt, Threshold => Max_Length, Max_Threshold => Max_Length);
    end Length_Less_Than;
 
    function Length_Less_Or_Equal
@@ -2272,8 +2271,7 @@ is
    begin
       return
         new String_Length_Condition'
-          (Option_Ref => Self.Option_Ref,
-          Kind => Le, Threshold => Max_Length, Max_Threshold => Max_Length);
+          (Option_Ref => Self.Option_Ref, Kind => Le, Threshold => Max_Length, Max_Threshold => Max_Length);
    end Length_Less_Or_Equal;
 
    function Length_Greater_Than
@@ -2282,8 +2280,7 @@ is
    begin
       return
         new String_Length_Condition'
-          (Option_Ref => Self.Option_Ref,
-          Kind => Gt, Threshold => Min_Length, Max_Threshold => Min_Length);
+          (Option_Ref => Self.Option_Ref, Kind => Gt, Threshold => Min_Length, Max_Threshold => Min_Length);
    end Length_Greater_Than;
 
    function Length_Greater_Or_Equal
@@ -2292,8 +2289,7 @@ is
    begin
       return
         new String_Length_Condition'
-          (Option_Ref => Self.Option_Ref,
-          Kind => Ge, Threshold => Min_Length, Max_Threshold => Min_Length);
+          (Option_Ref => Self.Option_Ref, Kind => Ge, Threshold => Min_Length, Max_Threshold => Min_Length);
    end Length_Greater_Or_Equal;
 
    function Length_In_Range
@@ -2302,32 +2298,34 @@ is
    begin
       return
         new String_Length_Condition'
-          (Option_Ref => Self.Option_Ref,
-          Kind => In_Range_Kind, Threshold => Min_Len, Max_Threshold => Max_Len);
+          (Option_Ref => Self.Option_Ref, Kind => In_Range_Kind, Threshold => Min_Len, Max_Threshold => Max_Len);
    end Length_In_Range;
 
    function Starts_With
      (Self : Constraint_Builder; Prefix : Aclida.UTF_8.UTF_8_String)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return new String_Pattern_Condition'(Option_Ref => Self.Option_Ref,
-          Kind => Starts_With_Kind, Pattern => To_String_Type (Prefix));
+      return
+        new String_Pattern_Condition'
+          (Option_Ref => Self.Option_Ref, Kind => Starts_With_Kind, Pattern => To_String_Type (Prefix));
    end Starts_With;
 
    function Ends_With
      (Self : Constraint_Builder; Suffix : Aclida.UTF_8.UTF_8_String)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return new String_Pattern_Condition'(Option_Ref => Self.Option_Ref,
-          Kind => Ends_With_Kind, Pattern => To_String_Type (Suffix));
+      return
+        new String_Pattern_Condition'
+          (Option_Ref => Self.Option_Ref, Kind => Ends_With_Kind, Pattern => To_String_Type (Suffix));
    end Ends_With;
 
    function Contains
      (Self : Constraint_Builder; Substring : Aclida.UTF_8.UTF_8_String)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return new String_Pattern_Condition'(Option_Ref => Self.Option_Ref,
-          Kind => Contains_Kind, Pattern => To_String_Type (Substring));
+      return
+        new String_Pattern_Condition'
+          (Option_Ref => Self.Option_Ref, Kind => Contains_Kind, Pattern => To_String_Type (Substring));
    end Contains;
 
    function Only_Characters
@@ -2336,8 +2334,7 @@ is
    begin
       return
         new String_Char_Set_Condition'
-          (Option_Ref => Self.Option_Ref,
-          Kind => Only_Chars_Kind, Char_Set => To_String_Type (Allowed_Characters));
+          (Option_Ref => Self.Option_Ref, Kind => Only_Chars_Kind, Char_Set => To_String_Type (Allowed_Characters));
    end Only_Characters;
 
    function Without_Characters
@@ -2347,7 +2344,8 @@ is
       return
         new String_Char_Set_Condition'
           (Option_Ref => Self.Option_Ref,
-          Kind => Without_Chars_Kind, Char_Set => To_String_Type (Forbidden_Characters));
+           Kind       => Without_Chars_Kind,
+           Char_Set   => To_String_Type (Forbidden_Characters));
    end Without_Characters;
 
    ---------------------------------------------------------------------------
@@ -2549,8 +2547,8 @@ is
    end When_Length_In_Range_Forbids;
 
    function When_Starts_With_Requires
-     (Option_Instance : Argument_Access; Prefix : Aclida.UTF_8.UTF_8_String;
-      Required_Args : Argument_Access_Array) return Typed_Rule
+     (Option_Instance : Argument_Access; Prefix : Aclida.UTF_8.UTF_8_String; Required_Args : Argument_Access_Array)
+      return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;
@@ -2565,8 +2563,8 @@ is
    end When_Starts_With_Requires;
 
    function When_Starts_With_Forbids
-     (Option_Instance : Argument_Access; Prefix : Aclida.UTF_8.UTF_8_String;
-      Forbidden_Args : Argument_Access_Array) return Typed_Rule
+     (Option_Instance : Argument_Access; Prefix : Aclida.UTF_8.UTF_8_String; Forbidden_Args : Argument_Access_Array)
+      return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;
@@ -2581,8 +2579,8 @@ is
    end When_Starts_With_Forbids;
 
    function When_Ends_With_Requires
-     (Option_Instance : Argument_Access; Suffix : Aclida.UTF_8.UTF_8_String;
-      Required_Args : Argument_Access_Array) return Typed_Rule
+     (Option_Instance : Argument_Access; Suffix : Aclida.UTF_8.UTF_8_String; Required_Args : Argument_Access_Array)
+      return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;
@@ -2597,8 +2595,8 @@ is
    end When_Ends_With_Requires;
 
    function When_Ends_With_Forbids
-     (Option_Instance : Argument_Access; Suffix : Aclida.UTF_8.UTF_8_String;
-      Forbidden_Args : Argument_Access_Array) return Typed_Rule
+     (Option_Instance : Argument_Access; Suffix : Aclida.UTF_8.UTF_8_String; Forbidden_Args : Argument_Access_Array)
+      return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;
@@ -3165,7 +3163,7 @@ is
    begin
       for I in 1 .. Natural (Value_Vectors.Length (Implicit_Values)) loop
          Aclida.CLI.Arguments.String_Type_Vectors.Append
-            (Images, To_String_Type (Value_Vectors.Element (Implicit_Values, I)));
+           (Images, To_String_Type (Value_Vectors.Element (Implicit_Values, I)));
       end loop;
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
@@ -3221,7 +3219,7 @@ is
    begin
       for I in 1 .. Natural (Value_Vectors.Length (Implicit_Values)) loop
          Aclida.CLI.Arguments.String_Type_Vectors.Append
-            (Images, To_String_Type (Value_Vectors.Element (Implicit_Values, I)));
+           (Images, To_String_Type (Value_Vectors.Element (Implicit_Values, I)));
       end loop;
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;

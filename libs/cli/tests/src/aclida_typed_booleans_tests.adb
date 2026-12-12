@@ -726,10 +726,7 @@ package body Aclida_Typed_Booleans_Tests is
       is
          Env     : constant Args.Argument_Access :=
            Bools.Create_Environment_Variable
-             (Name           => "FLAG",
-              Enable_Numeric => Numeric,
-              Enable_Yes_No  => Yes_No,
-              Enable_On_Off  => On_Off);
+             (Name => "FLAG", Enable_Numeric => Numeric, Enable_Yes_No => Yes_No, Enable_On_Off => On_Off);
          Outcome : Aclida.CLI.Types.Validation_Result;
       begin
          Args.Add_Value_From_Ingress (Env.all, To_String_Type (Token), Token, Outcome);
@@ -783,7 +780,7 @@ package body Aclida_Typed_Booleans_Tests is
    begin
       for I in 1 .. 60_000 loop
          Big (2 * I - 1) := Character'Val (16#C3#);
-         Big (2 * I)     := Character'Val (16#A9#);
+         Big (2 * I) := Character'Val (16#A9#);
       end loop;
       Bool_Enums.Set_Value_Description (True, Big);
       Assert

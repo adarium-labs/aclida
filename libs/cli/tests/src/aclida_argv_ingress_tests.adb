@@ -253,8 +253,7 @@ package body Aclida_Argv_Ingress_Tests is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle   : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Option
-          (Long_Name => "name", Arity_In => Args.One_Plus, Occurrences => Args.Repeatable);
+        Occ.String_Args.Create_Option (Long_Name => "name", Arity_In => Args.One_Plus, Occurrences => Args.Repeatable);
       Argv     : Native.Vector;
       Third    : constant String := "plain";
    begin
@@ -336,8 +335,7 @@ package body Aclida_Argv_Ingress_Tests is
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Handle   : constant Args.Argument_Access :=
-        Occ.String_Args.Create_Option (Long_Name => "n" & E_ACUTE & "me");
+      Handle   : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => "n" & E_ACUTE & "me");
       Argv     : Native.Vector;
    begin
       Root.Add_Option (App, Handle);
@@ -357,10 +355,7 @@ package body Aclida_Argv_Ingress_Tests is
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle   : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option
-          (Long_Name   => "list",
-           Arity_In    => Args.One_Plus,
-           Delimiters  => ",",
-           Occurrences => Args.Repeatable);
+          (Long_Name => "list", Arity_In => Args.One_Plus, Delimiters => ",", Occurrences => Args.Repeatable);
       Argv     : Native.Vector;
    begin
       Root.Add_Option (App, Handle);
@@ -381,10 +376,7 @@ package body Aclida_Argv_Ingress_Tests is
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle   : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option
-          (Long_Name   => "list",
-           Arity_In    => Args.One_Plus,
-           Delimiters  => ",",
-           Occurrences => Args.Repeatable);
+          (Long_Name => "list", Arity_In => Args.One_Plus, Delimiters => ",", Occurrences => Args.Repeatable);
       Argv     : Native.Vector;
    begin
       Root.Add_Option (App, Handle);
@@ -412,10 +404,7 @@ package body Aclida_Argv_Ingress_Tests is
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle   : constant Args.Argument_Access :=
         Occ.String_Args.Create_Option
-          (Long_Name   => "list",
-           Arity_In    => Args.One_Plus,
-           Delimiters  => ",",
-           Occurrences => Args.Repeatable);
+          (Long_Name => "list", Arity_In => Args.One_Plus, Delimiters => ",", Occurrences => Args.Repeatable);
       Argv     : Native.Vector;
    begin
       Root.Add_Option (App, Handle);

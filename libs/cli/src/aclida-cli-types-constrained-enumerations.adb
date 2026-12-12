@@ -29,11 +29,11 @@ is
 
    Default_Alias_Capacity : constant := 64;
 
-   function "<" (Left, Right : Storage.Stored_String) return Boolean is
-      (Storage.Value (Left) < Storage.Value (Right));
+   function "<" (Left, Right : Storage.Stored_String) return Boolean
+   is (Storage.Value (Left) < Storage.Value (Right));
 
-   package Alias_Maps is new SPARK.Containers.Formal.Ordered_Maps (Key_Type => Storage.Stored_String,
-       Element_Type => T);
+   package Alias_Maps is new
+     SPARK.Containers.Formal.Ordered_Maps (Key_Type => Storage.Stored_String, Element_Type => T);
 
    Alias_Map : Alias_Maps.Map (Default_Alias_Capacity);
 
@@ -73,8 +73,8 @@ is
       return Text (Text'Last - Suffix'Length + 1 .. Text'Last) = Suffix;
    end Has_Suffix;
 
-   function Slice_String (Text : Aclida.UTF_8.UTF_8_String; First : Positive; Last : Natural) return
-       Aclida.UTF_8.UTF_8_String is
+   function Slice_String
+     (Text : Aclida.UTF_8.UTF_8_String; First : Positive; Last : Natural) return Aclida.UTF_8.UTF_8_String is
    begin
       if Last < First then
          return "";
@@ -88,9 +88,8 @@ is
    --  octet, never part of a multi-octet sequence: the pieces between two
    --  occurrences are well formed, and so is the result.
    function Replace_Character
-     (Input    : Aclida.UTF_8.UTF_8_String;
-      Old_Char : Character;
-      New_Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+     (Input : Aclida.UTF_8.UTF_8_String; Old_Char : Character; New_Text : Aclida.UTF_8.UTF_8_String)
+      return Aclida.UTF_8.UTF_8_String
    is
       Result : Storage.Stored_String;
       Start  : Positive := Input'First;
@@ -108,10 +107,10 @@ is
    function Derived_Representation (Value : T) return Aclida.UTF_8.UTF_8_String is
       Base      : constant Aclida.UTF_8.UTF_8_String :=
         Seam.To_UTF_8_Text (Simple_To_Lower (From_Wide_Wide_String (T'Wide_Wide_Image (Value))));
-      Prefix    : constant Aclida.UTF_8.UTF_8_String := Seam.To_UTF_8_Text (Simple_To_Lower (To_String_Type (
-          Storage.Value (Representation_Prefix))));
-      Suffix    : constant Aclida.UTF_8.UTF_8_String := Seam.To_UTF_8_Text (Simple_To_Lower (To_String_Type (
-          Storage.Value (Representation_Suffix))));
+      Prefix    : constant Aclida.UTF_8.UTF_8_String :=
+        Seam.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Storage.Value (Representation_Prefix))));
+      Suffix    : constant Aclida.UTF_8.UTF_8_String :=
+        Seam.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Storage.Value (Representation_Suffix))));
       First_Idx : Positive := 1;
       Last_Idx  : Natural := Base'Length;
    begin
@@ -230,8 +229,8 @@ is
    begin
       while Alias_Maps.Has_Element (Alias_Map, Cursor) loop
          if Alias_Maps.Element (Alias_Map, Cursor) = Target then
-            Aclida.CLI.Arguments.String_Type_Vectors.Append (Result,
-                To_String_Type (Storage.Value (Alias_Maps.Key (Alias_Map, Cursor))));
+            Aclida.CLI.Arguments.String_Type_Vectors.Append
+              (Result, To_String_Type (Storage.Value (Alias_Maps.Key (Alias_Map, Cursor))));
          end if;
          Alias_Maps.Next (Alias_Map, Cursor);
       end loop;
@@ -261,8 +260,8 @@ is
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
       Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all),
-          To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
@@ -306,8 +305,8 @@ is
       Aclida.CLI.Arguments.Set_Word_Capture (Result.all, Word_Capture);  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
       Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all),
-          To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Inheritable (Argument_Access (Result), Inheritable);
@@ -934,8 +933,9 @@ is
 
       for E in T'First .. T'Last loop
          Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Append
-           (Details, (Label => To_String_Type (Representation_Of (E)),
-               Description => To_String_Type (Storage.Value (Value_Descriptions (E)))));
+           (Details,
+            (Label       => To_String_Type (Representation_Of (E)),
+             Description => To_String_Type (Storage.Value (Value_Descriptions (E)))));
       end loop;
 
       return Details;
@@ -958,8 +958,8 @@ is
       Cursor : Alias_Maps.Cursor := Alias_Maps.First (Alias_Map);
    begin
       while Alias_Maps.Has_Element (Alias_Map, Cursor) loop
-         Aclida.CLI.Arguments.String_Type_Vectors.Append (Values,
-             To_String_Type (Storage.Value (Alias_Maps.Key (Alias_Map, Cursor))));
+         Aclida.CLI.Arguments.String_Type_Vectors.Append
+           (Values, To_String_Type (Storage.Value (Alias_Maps.Key (Alias_Map, Cursor))));
          Alias_Maps.Next (Alias_Map, Cursor);
       end loop;
       return Values;
@@ -1077,8 +1077,9 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (To_String_Type (Validation_Failed_Message (Seam.To_UTF_8_Text (Seam.Error_Text (
-                          Validation_Results.Get_Error (Result))))));
+                      (To_String_Type
+                         (Validation_Failed_Message
+                            (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result))))));
                   return;
                end if;
             end if;
@@ -1098,8 +1099,9 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (To_String_Type (Validation_Failed_Message (Seam.To_UTF_8_Text (Seam.Error_Text (
-                          Validation_Results.Get_Error (Result))))));
+                      (To_String_Type
+                         (Validation_Failed_Message
+                            (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result))))));
                   return;
                end if;
             end loop;
@@ -1117,12 +1119,12 @@ is
           (I18n_Calls.Tr_Template
              (Msgid   => "value '{0}' is not one of the allowed values: {1}",
               Ctxt    => "error",
-              Params  =>
-                [To_String_Type (Input),
-                 To_String_Type (Valid_Values_Description (Quoted => True))],
+              Params  => [To_String_Type (Input), To_String_Type (Valid_Values_Description (Quoted => True))],
               Default =>
                 To_String_Type
-                  ("value '" & Input & "' is not one of the allowed values: "
+                  ("value '"
+                   & Input
+                   & "' is not one of the allowed values: "
                    & Valid_Values_Description (Quoted => True))));
    end Format_Invalid_Value_Error;
 
@@ -1162,8 +1164,8 @@ is
         then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), To_String_Type (Text), Raw,
-          Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress
+        (Aclida.CLI.Arguments.Argument (Arg), To_String_Type (Text), Raw, Outcome);
       if Validation_Results.Is_Ok (Outcome) then
          Value_Vectors.Append (Arg.Typed_Values, Parsed);
          Raw_Strings.Append (Arg.Raws, Raw);
@@ -1182,8 +1184,8 @@ is
         then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), To_String_Type (Text), Raw,
-          Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress
+        (Aclida.CLI.Arguments.Argument (Arg), To_String_Type (Text), Raw, Outcome);
       if Validation_Results.Is_Ok (Outcome) then
          Value_Vectors.Append (Arg.Typed_Values, Parsed);
          Raw_Strings.Append (Arg.Raws, Raw);
@@ -1211,8 +1213,7 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Enum_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg : in out Enum_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
@@ -1323,8 +1324,7 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Enum_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg : in out Enum_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
@@ -1456,7 +1456,8 @@ is
       return False;  --  Not meaningful for enums
    end Enum_Greater_Or_Equal;
 
-   function Image_Text (Value : T) return String_Type is (To_String_Type (Image (Value)));
+   function Image_Text (Value : T) return String_Type
+   is (To_String_Type (Image (Value)));
 
    package Enum_Typed_Constraints is new
      Aclida.CLI.Validation.Typed_Constraints
@@ -1525,15 +1526,14 @@ is
    ---------------------------------------------------------------------------
 
    procedure Add_Alias_For (Entity : Aclida.CLI.Arguments.Argument_Access; Value : T; Alias : Aclida.UTF_8.UTF_8_String)
-       is
+   is
       pragma Unreferenced (Entity);
       Key : constant Aclida.UTF_8.UTF_8_String := Seam.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Alias)));
    begin
       if Alias_Maps.Contains (Alias_Map, Storage.To_Stored (Key)) then
          if Alias_Maps.Element (Alias_Map, Storage.To_Stored (Key)) /= Value then
             raise Ada.Assertions.Assertion_Error
-              with
-                ("Alias '" & Alias & "' already registered for a different value");
+              with ("Alias '" & Alias & "' already registered for a different value");
          end if;
       else
          Alias_Maps.Include (Alias_Map, Storage.To_Stored (Key), Value);
@@ -1561,8 +1561,8 @@ is
       Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all),
-          To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
@@ -1589,8 +1589,8 @@ is
       Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all),
-          To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
@@ -1616,8 +1616,8 @@ is
       Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
-      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all),
-          To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Group_ID
+        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
@@ -1640,8 +1640,7 @@ is
    procedure Add_Value_From_String
      (Arg     : in out Enumeration_Environment_Variable;
       Value   : String_Type;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
@@ -1685,8 +1684,9 @@ is
       Check_Values (Arg.Type_Validator, Arg.Validators, Arg.Typed_Values, Result, Outcome);
    end Check_Validators;
 
-   function Get_Allowed_Values_Description_Text (
-       Arg : Enumeration_Environment_Variable) return Aclida.UTF_8.UTF_8_String is
+   function Get_Allowed_Values_Description_Text
+     (Arg : Enumeration_Environment_Variable) return Aclida.UTF_8.UTF_8_String
+   is
       pragma Unreferenced (Arg);
    begin
       return Valid_Values_Description;
@@ -1707,9 +1707,8 @@ is
       return Build_Allowed_Value_Details;
    end Get_Allowed_Values_Detailed;
 
-   function Get_Default_Value_As_String_Text (
-       Arg : access Enumeration_Environment_Variable) return Aclida.UTF_8.UTF_8_String
-       is
+   function Get_Default_Value_As_String_Text
+     (Arg : access Enumeration_Environment_Variable) return Aclida.UTF_8.UTF_8_String is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
          return Representation_Of (Value_Vectors.First_Element (Arg.Default_Values));
@@ -1730,8 +1729,8 @@ is
       return Natural (Value_Vectors.Length (Arg.Default_Values));
    end Default_Count;
 
-   function Get_Default_Value_Text (Arg : access Enumeration_Environment_Variable; Index : Positive) return
-       Aclida.UTF_8.UTF_8_String is
+   function Get_Default_Value_Text
+     (Arg : access Enumeration_Environment_Variable; Index : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
       return Representation_Of (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value_Text;
@@ -2021,7 +2020,7 @@ is
             while Alias_Maps.Has_Element (Alias_Map, Cursor) loop
                if Alias_Maps.Element (Alias_Map, Cursor) = E then
                   Aclida.CLI.Arguments.String_Type_Vectors.Append
-                  (Item.Aliases, To_String_Type (Storage.Value (Alias_Maps.Key (Alias_Map, Cursor))));
+                    (Item.Aliases, To_String_Type (Storage.Value (Alias_Maps.Key (Alias_Map, Cursor))));
                end if;
                Alias_Maps.Next (Alias_Map, Cursor);
             end loop;
@@ -2111,8 +2110,10 @@ is
    end Add_Value_From_Ingress;
 
    procedure Add_Value_From_Ingress
-     (Arg : in out Enum_Argument; Value : Aclida.UTF_8.UTF_8_String; Raw : String; Outcome : out
-         Aclida.CLI.Types.Validation_Result)
+     (Arg     : in out Enum_Argument;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       Parsed_Value : T;
    begin
@@ -2125,8 +2126,7 @@ is
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Enum_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg : in out Enum_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
@@ -2136,8 +2136,10 @@ is
    end Add_Value_From_Ingress;
 
    procedure Add_Value_From_Ingress
-     (Arg : in out Enum_Option; Value : Aclida.UTF_8.UTF_8_String; Raw : String; Outcome : out
-         Aclida.CLI.Types.Validation_Result)
+     (Arg     : in out Enum_Option;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       Parsed_Value : T;
    begin
@@ -2153,8 +2155,7 @@ is
      (Arg     : in out Enumeration_Environment_Variable;
       Value   : String_Type;
       Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));

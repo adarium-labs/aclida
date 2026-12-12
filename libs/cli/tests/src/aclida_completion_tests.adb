@@ -509,9 +509,7 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Positional : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name                => "format",
-           Description         => "Output format",
-           Completion_Provider => Static_Completion_Provider'Access);
+          (Name => "format", Description => "Output format", Completion_Provider => Static_Completion_Provider'Access);
    begin
       Assert
         (Args.Get_Completion_Provider (Positional) = Static_Completion_Provider'Access,

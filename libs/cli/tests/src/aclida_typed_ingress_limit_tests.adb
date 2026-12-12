@@ -24,9 +24,8 @@ with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms.Ingress_Access;
 with Aclida.CLI.Types.Constrained.Strings.Ingress_Access;
 with Aclida.Errors;
-with Aclida_UTF8_Test_Text;
-use Aclida_UTF8_Test_Text;
-with String_Types; use String_Types;
+with Aclida_UTF8_Test_Text; use Aclida_UTF8_Test_Text;
+with String_Types;          use String_Types;
 
 package body Aclida_Typed_Ingress_Limit_Tests is
 
@@ -124,8 +123,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       pragma Unreferenced (T);
       Arg_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => "count");
       Opt_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "count");
-      Env_Ref : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Environment_Variable (Name => "COUNT");
+      Env_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Environment_Variable (Name => "COUNT");
       Arg     : constant Port_Args.Integer_Argument_Access := Port_Args.Integer_Argument_Access (Arg_Ref);
       Opt     : constant Port_Args.Integer_Option_Access := Port_Args.Integer_Option_Access (Opt_Ref);
       Env     : constant Port_Env_Access := Port_Env_Access (Env_Ref);
@@ -143,11 +141,9 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       Port_Int.Add_Value_From_String (Port_Args.Integer_Option (Opt.all), "8080", 4, Outcome);
       Assert_Accepted (Outcome, "integer option");
 
-      Port_Int.Add_Value_From_String
-        (Port_Args.Integer_Environment_Variable (Env.all), "12345", 4, Outcome);
+      Port_Int.Add_Value_From_String (Port_Args.Integer_Environment_Variable (Env.all), "12345", 4, Outcome);
       Assert_Rejected (Outcome, "integer environment variable");
-      Port_Int.Add_Value_From_String
-        (Port_Args.Integer_Environment_Variable (Env.all), "8080", 4, Outcome);
+      Port_Int.Add_Value_From_String (Port_Args.Integer_Environment_Variable (Env.all), "8080", 4, Outcome);
       Assert_Accepted (Outcome, "integer environment variable");
    end Test_Integer_Oversized_Rejected;
 
@@ -218,8 +214,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       pragma Unreferenced (T);
       Arg_Ref : constant Byte_Args.Argument_Access := Byte_Args.Create_Argument (Name => "level");
       Opt_Ref : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => "level");
-      Env_Ref : constant Byte_Args.Argument_Access :=
-        Byte_Args.Create_Environment_Variable (Name => "LEVEL");
+      Env_Ref : constant Byte_Args.Argument_Access := Byte_Args.Create_Environment_Variable (Name => "LEVEL");
       Arg     : constant Byte_Args.Modular_Argument_Access := Byte_Args.Modular_Argument_Access (Arg_Ref);
       Opt     : constant Byte_Args.Modular_Option_Access := Byte_Args.Modular_Option_Access (Opt_Ref);
       Env     : constant Byte_Env_Access := Byte_Env_Access (Env_Ref);
@@ -237,11 +232,9 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       Byte_Int.Add_Value_From_String (Byte_Args.Modular_Option (Opt.all), "7", 1, Outcome);
       Assert_Accepted (Outcome, "modular option");
 
-      Byte_Int.Add_Value_From_String
-        (Byte_Args.Modular_Environment_Variable (Env.all), "77", 1, Outcome);
+      Byte_Int.Add_Value_From_String (Byte_Args.Modular_Environment_Variable (Env.all), "77", 1, Outcome);
       Assert_Rejected (Outcome, "modular environment variable");
-      Byte_Int.Add_Value_From_String
-        (Byte_Args.Modular_Environment_Variable (Env.all), "7", 1, Outcome);
+      Byte_Int.Add_Value_From_String (Byte_Args.Modular_Environment_Variable (Env.all), "7", 1, Outcome);
       Assert_Accepted (Outcome, "modular environment variable");
    end Test_Modular_Oversized_Rejected;
 
@@ -338,8 +331,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       pragma Unreferenced (T);
       Arg_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => "count");
       Opt_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "count");
-      Env_Ref : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Environment_Variable (Name => "COUNT");
+      Env_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Environment_Variable (Name => "COUNT");
       Arg     : constant Port_Args.Integer_Argument_Access := Port_Args.Integer_Argument_Access (Arg_Ref);
       Opt     : constant Port_Args.Integer_Option_Access := Port_Args.Integer_Option_Access (Opt_Ref);
       Env     : constant Port_Env_Access := Port_Env_Access (Env_Ref);
@@ -357,11 +349,9 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       Port_Ingress.Store (Port_Args.Integer_Option (Opt.all), "8080", "8080", 4, Outcome);
       Assert_Accepted (Outcome, "integer option");
 
-      Port_Ingress.Store
-        (Port_Args.Integer_Environment_Variable (Env.all), "12345", "12345", 4, Outcome);
+      Port_Ingress.Store (Port_Args.Integer_Environment_Variable (Env.all), "12345", "12345", 4, Outcome);
       Assert_Rejected (Outcome, "integer environment variable");
-      Port_Ingress.Store
-        (Port_Args.Integer_Environment_Variable (Env.all), "8080", "8080", 4, Outcome);
+      Port_Ingress.Store (Port_Args.Integer_Environment_Variable (Env.all), "8080", "8080", 4, Outcome);
       Assert_Accepted (Outcome, "integer environment variable");
    end Test_Integer_Store_Length_Boundary;
 

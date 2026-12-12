@@ -1232,21 +1232,20 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  When_Starts_With_Requires: if value begins with Prefix, targets must be
    --  present.
    function When_Starts_With_Requires
-     (Option_Instance : Argument_Access; Prefix : Aclida.UTF_8.UTF_8_String;
-      Required_Args : Argument_Access_Array) return Typed_Rule;
+     (Option_Instance : Argument_Access; Prefix : Aclida.UTF_8.UTF_8_String; Required_Args : Argument_Access_Array)
+      return Typed_Rule;
 
    --  When_Starts_With_Forbids: if value begins with Prefix, targets must be
    --  absent.
    function When_Starts_With_Forbids
-     (Option_Instance : Argument_Access; Prefix : Aclida.UTF_8.UTF_8_String;
-      Forbidden_Args : Argument_Access_Array)
+     (Option_Instance : Argument_Access; Prefix : Aclida.UTF_8.UTF_8_String; Forbidden_Args : Argument_Access_Array)
       return Typed_Rule;
 
    --  When_Ends_With_Requires: if value ends with Suffix, targets must be
    --  present.
    function When_Ends_With_Requires
-     (Option_Instance : Argument_Access; Suffix : Aclida.UTF_8.UTF_8_String;
-      Required_Args : Argument_Access_Array) return Typed_Rule;
+     (Option_Instance : Argument_Access; Suffix : Aclida.UTF_8.UTF_8_String; Required_Args : Argument_Access_Array)
+      return Typed_Rule;
 
    --  When_Ends_With_Forbids: if value ends with Suffix, targets must be absent.
    function When_Ends_With_Forbids

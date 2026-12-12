@@ -50,10 +50,7 @@ package Dotenv_App is
    --  redacted even if the application had not declared the option sensitive.
    --  @relation(FUNC-SHELL-003-E)
    Db_Pass_Opt : constant Args.Argument_Access :=
-     Strings.Create_Option
-       (Long_Name   => "db-pass",
-        Description => "Database password (sensitive)",
-        Sensitive   => True);
+     Strings.Create_Option (Long_Name => "db-pass", Description => "Database password (sensitive)", Sensitive => True);
 
    ---------------------------------------------------------------------------
    --  Inline sample `.env` document and the provider over it.

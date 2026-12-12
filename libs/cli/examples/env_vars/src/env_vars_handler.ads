@@ -45,15 +45,11 @@ package Env_Vars_Handler is
    --  standalone env vars.
    PORT_Var : constant Aclida.CLI.Arguments.Argument_Access :=
      Port_Ints.Create_Environment_Variable
-       (Name        => "PORT",
-        Description => "HTTP server port",
-        Category    => Network_Cat_Storage'Access);
+       (Name => "PORT", Description => "HTTP server port", Category => Network_Cat_Storage'Access);
 
    LOG_LEVEL_Var : constant Aclida.CLI.Arguments.Argument_Access :=
      Level_Enums.Create_Environment_Variable
-       (Name        => "LOG_LEVEL",
-        Description => "Logging verbosity",
-        Category    => Observability_Cat_Storage'Access);
+       (Name => "LOG_LEVEL", Description => "Logging verbosity", Category => Observability_Cat_Storage'Access);
 
    API_TOKEN_Var : constant Aclida.CLI.Arguments.Argument_Access :=
      Strs.Create_Environment_Variable
@@ -74,9 +70,7 @@ package Env_Vars_Handler is
    --  enabled by default. Help shows: "true/yes/1/on, false/no/0/off".
    ENABLE_CACHE_Var : constant Aclida.CLI.Arguments.Argument_Access :=
      Bools.Create_Environment_Variable
-       (Name        => "ENABLE_CACHE",
-        Description => "Enable response caching",
-        Category    => Performance_Cat_Storage'Access);
+       (Name => "ENABLE_CACHE", Description => "Enable response caching", Category => Performance_Cat_Storage'Access);
 
    --  Handler: prints one line per env var summarising Value_Source, the
    --  typed value (Has_Value / Get_Value) and the Is_Sensitive redaction policy.

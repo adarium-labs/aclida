@@ -53,10 +53,7 @@ package Advanced_Parsing_Handlers is
 
    Port_Option : constant Args.Argument_Access :=
      Port_Opts.Create_Option
-       (Long_Name   => "port",
-        Short_Name  => 'p',
-        Description => "Server port number",
-        Default     => 8080);
+       (Long_Name => "port", Short_Name => 'p', Description => "Server port number", Default => 8080);
 
    Build_Target_Arg : constant Args.Argument_Access :=
      Build_Opts.Create_Argument

@@ -6,8 +6,7 @@
 -------------------------------------------------------------------------------
 
 with Aclida.UTF_8;
-with Aclida_UTF8_Test_Text;
-use Aclida_UTF8_Test_Text;
+with Aclida_UTF8_Test_Text; use Aclida_UTF8_Test_Text;
 with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
@@ -331,8 +330,14 @@ package body Aclida_Types_Constrained_Integers_Tests is
       pragma Unreferenced (T);
       --  One unit: U+00E9 (C3 A9), U+20AC (E2 82 AC), U+1F600 (F0 9F 98 80): 9 octets, 3 code points.
       Unit : constant String :=
-        Character'Val (16#C3#) & Character'Val (16#A9#) & Character'Val (16#E2#) & Character'Val (16#82#)
-        & Character'Val (16#AC#) & Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#)
+        Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & Character'Val (16#E2#)
+        & Character'Val (16#82#)
+        & Character'Val (16#AC#)
+        & Character'Val (16#F0#)
+        & Character'Val (16#9F#)
+        & Character'Val (16#98#)
         & Character'Val (16#80#);
       Desc : String (1 .. 9 * 20_000);
    begin

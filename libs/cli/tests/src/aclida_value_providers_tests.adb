@@ -380,19 +380,19 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Register_Three_Providers (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.3
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt  : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "name", Description => "A name", Default => "declared-default");
       P1   : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 1, Match_Name => To_String_Type ("name"),
-            Canned_Value => To_String_Type ("first"), others => <>);
+        (VP.Value_Provider
+         with Id => 1, Match_Name => To_String_Type ("name"), Canned_Value => To_String_Type ("first"), others => <>);
       P2   : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 2, Match_Name => To_String_Type ("name"),
-            Canned_Value => To_String_Type ("second"), others => <>);
+        (VP.Value_Provider
+         with Id => 2, Match_Name => To_String_Type ("name"), Canned_Value => To_String_Type ("second"), others => <>);
       P3   : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 3, Match_Name => To_String_Type ("name"),
-            Canned_Value => To_String_Type ("third"), others => <>);
+        (VP.Value_Provider
+         with Id => 3, Match_Name => To_String_Type ("name"), Canned_Value => To_String_Type ("third"), others => <>);
       Code : Root.Exit_Code;
    begin
       --  Registration is observable through the binding phase: three providers
@@ -427,8 +427,8 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Stub_Provider_Lookup_Found (T : in out Value_Providers_Test) is
       --@covers none: the provider Lookup primitive is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
-      P : constant Stub_Provider := (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type ("hello"),
-          others => <>);
+      P : constant Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type ("hello"), others => <>);
       R : constant VP.Lookup_Result := VP.Value_Provider'Class (P).Lookup (To_String_Type ("anything"), VP.Empty_Path);
    begin
       Assert (VP.Is_Found (R), "Default stub Lookup must return Found");
@@ -471,8 +471,7 @@ package body Aclida_Value_Providers_Tests is
       --  llr_21_command_ir_json_dump.22)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
-        Enum_Args.Create_Option (Long_Name => "level", Description => "Log level",
-            Default => Info);
+        Enum_Args.Create_Option (Long_Name => "level", Description => "Log level", Default => Info);
    begin
       Assert (Args.Default_Count (Opt) = 1, "Enumeration option with a default must report Default_Count = 1");
       Assert
@@ -503,12 +502,12 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Provider_Value_When_Otherwise_Unset (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.3
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt  : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Auth token");
-      P    : aliased Stub_Provider := (VP.Value_Provider with Id => 1,
-          Canned_Value => To_String_Type ("from-provider"), others => <>);
+      P    : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type ("from-provider"), others => <>);
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (R, Opt);
@@ -526,12 +525,12 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Provider_Beats_Default (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.3
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt  : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "name", Description => "A name", Default => "default-name");
-      P    : aliased Stub_Provider := (VP.Value_Provider with Id => 1,
-          Canned_Value => To_String_Type ("provider-name"), others => <>);
+      P    : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type ("provider-name"), others => <>);
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (R, Opt);
@@ -548,8 +547,8 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Skipped_And_Absent_Fall_Through (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.3
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R      : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt    : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "name", Description => "A name", Default => "the-default");
       P_Skip : aliased Stub_Provider := (VP.Value_Provider with Id => 1, Outcome => VP.Skipped, others => <>);
@@ -575,10 +574,10 @@ package body Aclida_Value_Providers_Tests is
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt      : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "name", Description => "A name");
-      P_First  : aliased Stub_Provider := (VP.Value_Provider with Id => 1,
-          Canned_Value => To_String_Type ("winner"), others => <>);
-      P_Second : aliased Stub_Provider := (VP.Value_Provider with Id => 2, Canned_Value => To_String_Type ("loser"),
-          others => <>);
+      P_First  : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type ("winner"), others => <>);
+      P_Second : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 2, Canned_Value => To_String_Type ("loser"), others => <>);
       Code     : Root.Exit_Code;
    begin
       Root.Add_Option (R, Opt);
@@ -602,8 +601,8 @@ package body Aclida_Value_Providers_Tests is
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "name", Description => "A name");
       P_Fail  : aliased Stub_Provider := (VP.Value_Provider with Id => 1, Outcome => VP.Failed, others => <>);
-      P_Found : aliased Stub_Provider := (VP.Value_Provider with Id => 2,
-          Canned_Value => To_String_Type ("recovered"), others => <>);
+      P_Found : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 2, Canned_Value => To_String_Type ("recovered"), others => <>);
       Code    : Root.Exit_Code;
    begin
       Root.Add_Option (R, Opt);
@@ -627,13 +626,17 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_CLI_Value_Beats_Provider (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.3
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Auth token");
       P   : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 1, Match_Name => To_String_Type ("token"),
-            Canned_Value => To_String_Type ("from-provider"), others => <>);
+        (VP.Value_Provider
+         with
+           Id           => 1,
+           Match_Name   => To_String_Type ("token"),
+           Canned_Value => To_String_Type ("from-provider"),
+           others       => <>);
    begin
       Root.Add_Option (R, Opt);
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
@@ -652,13 +655,17 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Environment_Value_Beats_Provider (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.3
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt  : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Auth token");
       P    : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 1, Match_Name => To_String_Type ("token"),
-            Canned_Value => To_String_Type ("from-provider"), others => <>);
+        (VP.Value_Provider
+         with
+           Id           => 1,
+           Match_Name   => To_String_Type ("token"),
+           Canned_Value => To_String_Type ("from-provider"),
+           others       => <>);
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (R, Opt);
@@ -687,12 +694,16 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Provider_Value_Conversion_Failure_Named (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P   : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 1, Match_Name => To_String_Type ("port"),
-            Canned_Value => To_String_Type ("not-a-number"), others => <>);
+        (VP.Value_Provider
+         with
+           Id           => 1,
+           Match_Name   => To_String_Type ("port"),
+           Canned_Value => To_String_Type ("not-a-number"),
+           others       => <>);
    begin
       Root.Add_Option (R, Opt);
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
@@ -715,12 +726,12 @@ package body Aclida_Value_Providers_Tests is
       --@covers llr_20_shell.15
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""),
-            Handler => Port_Handler'Access);
+        Root.New_Root_Command
+          (Name => To_String_Type ("app"), Description => To_String_Type (""), Handler => Port_Handler'Access);
       Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P   : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 1, Match_Name => To_String_Type ("port"),
-            Canned_Value => To_String_Type ("12345"), others => <>);
+        (VP.Value_Provider
+         with Id => 1, Match_Name => To_String_Type ("port"), Canned_Value => To_String_Type ("12345"), others => <>);
    begin
       Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
       Port_Handler_Runs := 0;
@@ -747,12 +758,12 @@ package body Aclida_Value_Providers_Tests is
       --@covers llr_20_shell.15
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""),
-            Handler => Port_Handler'Access);
+        Root.New_Root_Command
+          (Name => To_String_Type ("app"), Description => To_String_Type (""), Handler => Port_Handler'Access);
       Opt  : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P    : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 1, Match_Name => To_String_Type ("port"),
-            Canned_Value => To_String_Type ("8080"), others => <>);
+        (VP.Value_Provider
+         with Id => 1, Match_Name => To_String_Type ("port"), Canned_Value => To_String_Type ("8080"), others => <>);
       Code : Root.Exit_Code;
    begin
       Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
@@ -776,13 +787,17 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Provider_Sensitive_Conversion_Masked (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P   : aliased Stub_Provider :=
         (VP.Value_Provider
-         with Id => 1, Match_Name => To_String_Type ("port"),
-             Canned_Value => To_String_Type ("s3cr3t-not-a-number"), Sensitive => True, others => <>);
+         with
+           Id           => 1,
+           Match_Name   => To_String_Type ("port"),
+           Canned_Value => To_String_Type ("s3cr3t-not-a-number"),
+           Sensitive    => True,
+           others       => <>);
    begin
       Root.Add_Option (R, Opt);
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
@@ -811,13 +826,17 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Provider_Sensitive_Validator_Masked (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P   : aliased Stub_Provider :=
         (VP.Value_Provider
-         with Id => 1, Match_Name => To_String_Type ("port"), Canned_Value => To_String_Type ("12345"),
-             Sensitive => True, others => <>);
+         with
+           Id           => 1,
+           Match_Name   => To_String_Type ("port"),
+           Canned_Value => To_String_Type ("12345"),
+           Sensitive    => True,
+           others       => <>);
    begin
       Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
       Root.Add_Option (R, Opt);
@@ -846,8 +865,8 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Provider_Empty_Name_Validator_Masked (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P   : aliased Stub_Provider :=
         (VP.Value_Provider
@@ -884,13 +903,17 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Provider_Sensitivity_Is_Run_Scoped (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P   : aliased Stub_Provider :=
         (VP.Value_Provider
-         with Id => 1, Match_Name => To_String_Type ("port"), Canned_Value => To_String_Type ("12345"),
-             Sensitive => True, others => <>);
+         with
+           Id           => 1,
+           Match_Name   => To_String_Type ("port"),
+           Canned_Value => To_String_Type ("12345"),
+           Sensitive    => True,
+           others       => <>);
    begin
       Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
       Root.Add_Option (R, Opt);
@@ -929,14 +952,18 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Declared_Sensitivity_Survives_Reset (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access :=
         Int_Args.Create_Option (Long_Name => "port", Description => "A port", Sensitive => True);
       P   : aliased Stub_Provider :=
         (VP.Value_Provider
-         with Id => 1, Match_Name => To_String_Type ("port"), Canned_Value => To_String_Type ("12345"),
-             Sensitive => False, others => <>);
+         with
+           Id           => 1,
+           Match_Name   => To_String_Type ("port"),
+           Canned_Value => To_String_Type ("12345"),
+           Sensitive    => False,
+           others       => <>);
    begin
       Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
       Args.Set_Env_Name (Opt.all, To_String_Type ("ACLIDA_A83_PORT"));
@@ -992,7 +1019,7 @@ package body Aclida_Value_Providers_Tests is
       Failed_Sensitive : constant VP.Lookup_Result :=
         VP.Make_Failed
           (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (To_String_Type ("boom")))),
-              Sensitive => True);
+           Sensitive => True);
       Failed_Plain     : constant VP.Lookup_Result :=
         VP.Make_Failed (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed ("boom")));
       Absent_Result    : constant VP.Lookup_Result := VP.Make_Absent;
@@ -1013,8 +1040,8 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Provider_Sensitive_Failed_Masked (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Auth token");
       P   : aliased Stub_Provider :=
@@ -1047,8 +1074,8 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Provider_Failed_Note_Verbatim (T : in out Value_Providers_Test) is
       --@covers none: the non-sensitive Failed note is stated by review-verified llr_20_shell.13
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Auth token");
       P   : aliased Stub_Provider :=
@@ -1149,8 +1176,8 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Found_Provider_Name_Call_Order (T : in out Value_Providers_Test) is
       --@covers none: call-order pin of the binding (T3-5 review P1); no LLR states the Name call count
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Auth token");
       P   : aliased Counting_Provider := (VP.Value_Provider with Outcome => VP.Found);
@@ -1171,8 +1198,8 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Failed_Provider_Name_Call_Order (T : in out Value_Providers_Test) is
       --@covers none: call-order pin of the binding (T3-5 review P1); no LLR states the Name call count
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Auth token");
       P   : aliased Counting_Provider := (VP.Value_Provider with Outcome => VP.Failed);
@@ -1353,8 +1380,8 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Raising_Lookup_Exits_3 (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.54 llr_20_shell.57
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Auth token");
       P   : aliased Raising_Lookup_Provider;
@@ -1387,8 +1414,8 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Raising_Name_On_Found_Path_Exits_3 (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.54
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Auth token");
       P   : aliased Name_Raising_Provider := (VP.Value_Provider with Found_On_Token => True);
@@ -1478,8 +1505,8 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Raising_Name_During_Dump_Exits_3 (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.60
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       P : aliased Name_Raising_Provider;
    begin
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
@@ -1535,8 +1562,8 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"),
-          To_String_Type ("Test application"));
+      Root_C     : constant Cmd.Command :=
+        Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Test application"));
       Root_Id    : Cmd.Command_Id;
       P          : aliased Name_Raising_Provider;
       Input      : Ser.Dump_Input;
@@ -1563,8 +1590,8 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"),
-          To_String_Type ("Test application"));
+      Root_C     : constant Cmd.Command :=
+        Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Test application"));
       Root_Id    : Cmd.Command_Id;
       P          : aliased List_Raising_Static := (SC.Make (To_String_Type ("list.static")) with null record);
       Input      : Ser.Dump_Input;
@@ -1590,8 +1617,8 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"),
-          To_String_Type ("Test application"));
+      Root_C     : constant Cmd.Command :=
+        Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Test application"));
       Root_Id    : Cmd.Command_Id;
       Raiser     : aliased Name_Raising_Provider;
       Input      : Ser.Dump_Input;
@@ -1648,8 +1675,8 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"),
-          To_String_Type ("Test application"));
+      Root_C     : constant Cmd.Command :=
+        Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Test application"));
       Root_Id    : Cmd.Command_Id;
       Raiser     : aliased Name_Raising_Provider;
       Counter    : aliased Name_Counting_Provider;
@@ -1683,8 +1710,8 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"),
-          To_String_Type ("Test application"));
+      Root_C     : constant Cmd.Command :=
+        Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Test application"));
       Root_Id    : Cmd.Command_Id;
       P          : aliased Name_Raising_Static := (SC.Make (To_String_Type ("name.static")) with null record);
       Input      : Ser.Dump_Input;
@@ -1741,8 +1768,8 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       Reg_Holder  : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg         : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C      : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"),
-          To_String_Type ("Test application"));
+      Root_C      : constant Cmd.Command :=
+        Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Test application"));
       Root_Id     : Cmd.Command_Id;
       Name_Raiser : aliased Name_Raising_Static := (SC.Make (To_String_Type ("name.static")) with null record);
       Counted     : aliased Shortcut_Counting_Static := (SC.Make (To_String_Type ("counting.static")) with null record);
@@ -1776,8 +1803,8 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"),
-          To_String_Type ("Test application"));
+      Root_C     : constant Cmd.Command :=
+        Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Test application"));
       Root_Id    : Cmd.Command_Id;
       P          : aliased Raising_Shortcut_Provider;
       Input      : Ser.Dump_Input;
@@ -1858,8 +1885,8 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"),
-          To_String_Type ("Test application"));
+      Root_C     : constant Cmd.Command :=
+        Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Test application"));
       Root_Id    : Cmd.Command_Id;
       Plain      : aliased Plain_Named_Provider;
       Nested     : aliased Nested_Dumping_Provider;
@@ -2010,14 +2037,18 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Provider_Value_Masked_When_Argument_Declared_Sensitive (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access :=
         Int_Args.Create_Option (Long_Name => "port", Description => "A port", Sensitive => True);
       P   : aliased Stub_Provider :=
         (VP.Value_Provider
-         with Id => 1, Match_Name => To_String_Type ("port"), Canned_Value => To_String_Type ("12345"),
-             Sensitive => False, others => <>);
+         with
+           Id           => 1,
+           Match_Name   => To_String_Type ("port"),
+           Canned_Value => To_String_Type ("12345"),
+           Sensitive    => False,
+           others       => <>);
    begin
       Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
       Root.Add_Option (R, Opt);
@@ -2043,8 +2074,8 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Declared_Sensitive_CLI_Validator_Masked (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access :=
         Int_Args.Create_Option (Long_Name => "port", Description => "A port", Sensitive => True);
    begin
@@ -2070,8 +2101,8 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Declared_Sensitive_CLI_Conversion_Masked (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access :=
         Int_Args.Create_Option (Long_Name => "port", Description => "A port", Sensitive => True);
    begin
@@ -2096,8 +2127,8 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Declared_Sensitive_CLI_Arity_Masked (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access :=
         Int_Args.Create_Option
           (Long_Name => "pair", Description => "A pair", Arity_In => Aclida.CLI.Arity.Exactly (2), Sensitive => True);
@@ -2121,14 +2152,18 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Provider_Sensitive_Declared_Already (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Opt : constant Args.Argument_Access :=
         Int_Args.Create_Option (Long_Name => "port", Description => "A port", Sensitive => True);
       P   : aliased Stub_Provider :=
         (VP.Value_Provider
-         with Id => 1, Match_Name => To_String_Type ("port"), Canned_Value => To_String_Type ("12345"),
-             Sensitive => True, others => <>);
+         with
+           Id           => 1,
+           Match_Name   => To_String_Type ("port"),
+           Canned_Value => To_String_Type ("12345"),
+           Sensitive    => True,
+           others       => <>);
    begin
       Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
       Root.Add_Option (R, Opt);
@@ -2151,11 +2186,10 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Non_Sensitive_CLI_Messages_Verbatim (T : in out Value_Providers_Test) is
       --@covers none: the non-sensitive verbatim branch is a regression guard, not a sensitive clause
       pragma Unreferenced (T);
-      R     : constant Root.Root_Command_Access := Root.New_Root_Command (Name => To_String_Type ("app"),
-          Description => To_String_Type (""));
+      R     : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
       Port  : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
-      Count : constant Args.Argument_Access :=
-        Int_Args.Create_Option (Long_Name => "count", Description => "A count");
+      Count : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "count", Description => "A count");
    begin
       Int_Args.Add_Validator (Port, Reject_Port_12345'Access);
       Root.Add_Option (R, Port);
@@ -2247,8 +2281,9 @@ package body Aclida_Value_Providers_Tests is
    function New_Delimited_Root return Root.Root_Command_Access is
    begin
       Delimited_Handler_Runs := 0;
-      return Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("app"),
-          Handler => Delimited_Handler'Access);
+      return
+        Root.New_Root_Command
+          (Name => To_String_Type ("app"), Description => To_String_Type ("app"), Handler => Delimited_Handler'Access);
    end New_Delimited_Root;
 
    --  The values bound to a string handle joined with ", ".

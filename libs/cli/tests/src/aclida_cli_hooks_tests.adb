@@ -399,8 +399,8 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  F3: an Event hook that fails; a later hook at the same point must still
    --  run and the run's exit code must not change.
-   Event_Error_Count     : Natural := 0;
-   Event_Follow_Up_Count : Natural := 0;
+   Event_Error_Count        : Natural := 0;
+   Event_Follow_Up_Count    : Natural := 0;
    Second_Event_Error_Count : Natural := 0;
 
    procedure Event_Error_Hook
@@ -1141,8 +1141,7 @@ package body Aclida_CLI_Hooks_Tests is
    begin
       Hks.Register_Legacy_Pre_Hook_In_Vector
         (Hooks => Hooks, Hook => Legacy_Pre_Run_Hook'Access, Command_Id => Cmd.No_Command);
-      Assert
-        (Hks.Hook_Total_Count (Hooks) = 1, "the legacy pre entry must be registered");
+      Assert (Hks.Hook_Total_Count (Hooks) = 1, "the legacy pre entry must be registered");
       Assert
         (not Hks.Is_Global_Hook_Registered_In_Vector (Hooks, Hks.On_Pre_Handler, Continue_Hook'Access),
          "a legacy pre entry must not be reported as a global named hook");
@@ -1811,8 +1810,7 @@ package body Aclida_CLI_Hooks_Tests is
       Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert
-        (Result.Status = Exec.Exec_Callback_Error,
-         "a raising legacy pre hook shall report the callback-error outcome");
+        (Result.Status = Exec.Exec_Callback_Error, "a raising legacy pre hook shall report the callback-error outcome");
       --  llr_3_hooks.18: exit code 3, the callback-error diagnostic names the point, the exception and its
       --  message; the hook's own exit code 7 is discarded with the raise.
       Assert
@@ -1931,9 +1929,7 @@ package body Aclida_CLI_Hooks_Tests is
 
       Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
-      Assert
-        (Result.Status = Exec.Exec_Callback_Error,
-         "a raising named hook shall report the callback-error outcome");
+      Assert (Result.Status = Exec.Exec_Callback_Error, "a raising named hook shall report the callback-error outcome");
       Assert
         (Exec.Exit_Code_Of (Result) = Integer (Root.Exit_Internal),
          "a raising named hook shall exit with the callback-error code 3");
@@ -2343,7 +2339,7 @@ package body Aclida_CLI_Hooks_Tests is
    procedure Test_Event_Error_Without_Message_Warns_With_Point (T : in out Hooks_Test) is
       --@covers llr_3_hooks.12
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := New_Rejection_App;
+      App    : constant Root.Root_Command_Access := New_Rejection_App;
       --  The unknown-command check needs a user subcommand to be in effect.
       Deploy : constant Cmd.Command_Id := Occ.Add_Sub (App, "deploy");
       pragma Unreferenced (Deploy);
@@ -2409,8 +2405,7 @@ package body Aclida_CLI_Hooks_Tests is
            (Second_Event_Error_Count = 1,
             "the second failing event hook still runs, got" & Second_Event_Error_Count'Image);
          Assert
-           (Run.Code = Root.Exit_Usage_Error,
-            "event Errors do not change the usage-error code, got" & Run.Code'Image);
+           (Run.Code = Root.Exit_Usage_Error, "event Errors do not change the usage-error code, got" & Run.Code'Image);
          Assert
            (Stderr_Contains (Run.Stderr, "a hook at On_Parse_Error reported an error: event hook failure"),
             "the warning names the point and the hook's message; got " & Run.Stderr);
@@ -2762,8 +2757,7 @@ package body Aclida_CLI_Hooks_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Legacy_Global_Entry_Is_Not_Named_Global", Test_Legacy_Global_Entry_Is_Not_Named_Global'Access));
-      S.Add_Test
-        (Caller.Create ("Test_Entry_Handle_Selected_By_Kind", Test_Entry_Handle_Selected_By_Kind'Access));
+      S.Add_Test (Caller.Create ("Test_Entry_Handle_Selected_By_Kind", Test_Entry_Handle_Selected_By_Kind'Access));
       S.Add_Test (Caller.Create ("Test_Hook_Vector_Is_Formal_Container", Test_Hook_Vector_Is_Formal_Container'Access));
       S.Add_Test
         (Caller.Create ("Test_Hook_Context_Is_Formal_Container", Test_Hook_Context_Is_Formal_Container'Access));
@@ -2822,14 +2816,12 @@ package body Aclida_CLI_Hooks_Tests is
         (Caller.Create
            ("Test_Named_Short_Circuit_Stops_Merged_Chain", Test_Named_Short_Circuit_Stops_Merged_Chain'Access));
       S.Add_Test (Caller.Create ("Test_Mixed_Priorities_Stable", Test_Mixed_Priorities_Stable'Access));
-      S.Add_Test
-        (Caller.Create ("Test_Legacy_Pre_Hook_Raise_Fails_Run", Test_Legacy_Pre_Hook_Raise_Fails_Run'Access));
+      S.Add_Test (Caller.Create ("Test_Legacy_Pre_Hook_Raise_Fails_Run", Test_Legacy_Pre_Hook_Raise_Fails_Run'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Raising_Hook_Keeps_Exit_Code_Set_Before", Test_Raising_Hook_Keeps_Exit_Code_Set_Before'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Named_Hook_Raise_Is_Callback_Error", Test_Named_Hook_Raise_Is_Callback_Error'Access));
+        (Caller.Create ("Test_Named_Hook_Raise_Is_Callback_Error", Test_Named_Hook_Raise_Is_Callback_Error'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Raising_Hook_Does_Not_Leak_Error_State", Test_Raising_Hook_Does_Not_Leak_Error_State'Access));
@@ -2870,13 +2862,10 @@ package body Aclida_CLI_Hooks_Tests is
         (Caller.Create
            ("Test_Event_Error_Without_Message_Warns_With_Point",
             Test_Event_Error_Without_Message_Warns_With_Point'Access));
+      S.Add_Test (Caller.Create ("Test_Event_Errors_Run_Every_Hook", Test_Event_Errors_Run_Every_Hook'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Event_Errors_Run_Every_Hook", Test_Event_Errors_Run_Every_Hook'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Validation_Failure_Event_Warns_With_Point",
-            Test_Validation_Failure_Event_Warns_With_Point'Access));
+           ("Test_Validation_Failure_Event_Warns_With_Point", Test_Validation_Failure_Event_Warns_With_Point'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Global_Registration_Needs_Point_And_Unscoped",

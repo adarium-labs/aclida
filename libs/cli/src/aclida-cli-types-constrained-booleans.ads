@@ -109,8 +109,7 @@ package Aclida.CLI.Types.Constrained.Booleans is
    --  enum-style "true, false" canonical list.
    --  @relation(FUNC-ENV-007) @relation(FUNC-HELP-007)
    overriding
-   function Get_Allowed_Values_Description (Var : Boolean_Presence_Environment_Variable) return
-       String_Type;
+   function Get_Allowed_Values_Description (Var : Boolean_Presence_Environment_Variable) return String_Type;
 
    --  Typed-value facts: Kind_Boolean_Presence and Presence_Means (the
    --  enumeration values are not listed).  @relation(FUNC-ENV-007) @relation(FUNC-HELP-007)
@@ -498,12 +497,15 @@ private
    --  Primitive specifications: declared in the spec so the operations dispatch.
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Boolean_Value_Env_Var; Value : String_Types.String_Type;
+     (Arg     : in out Boolean_Value_Env_Var;
+      Value   : String_Types.String_Type;
       Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Boolean_Value_Env_Var; Value : String_Types.String_Type; Raw : String;
+     (Arg     : in out Boolean_Value_Env_Var;
+      Value   : String_Types.String_Type;
+      Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding

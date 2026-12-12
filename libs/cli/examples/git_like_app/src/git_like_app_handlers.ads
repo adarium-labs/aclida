@@ -34,9 +34,7 @@ package Git_Like_App_Handlers is
 
    Commit_Message_Option : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => "message",
-        Short_Name  => 'm',
-        Description => "Use the given message as the commit message");
+       (Long_Name => "message", Short_Name => 'm', Description => "Use the given message as the commit message");
 
    Commit_All_Flag : constant Args.Flag_Access :=
      Args.New_Flag
@@ -70,30 +68,21 @@ package Git_Like_App_Handlers is
         Description => To_String_Type ("Show remote URL after name"));
 
    Remote_Add_Name_Arg : constant Args.Argument_Access :=
-     Strings.Create_Argument
-       (Name        => "name",
-        Description => "Remote name",
-        Arity_In    => Args.Required_Single_Arity);
+     Strings.Create_Argument (Name => "name", Description => "Remote name", Arity_In => Args.Required_Single_Arity);
 
    Remote_Add_URL_Arg : constant Args.Argument_Access :=
-     Strings.Create_Argument
-       (Name        => "url",
-        Description => "Repository URL",
-        Arity_In    => Args.Required_Single_Arity);
+     Strings.Create_Argument (Name => "url", Description => "Repository URL", Arity_In => Args.Required_Single_Arity);
 
    Remote_Remove_Name_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => "name",
-        Description => "Remote name to remove",
-        Arity_In    => Args.Required_Single_Arity);
+       (Name => "name", Description => "Remote name to remove", Arity_In => Args.Required_Single_Arity);
 
    Remote_List_Verbose_Flag : constant Args.Flag_Access :=
      Args.New_Flag
        (Long_Name => To_String_Type ("verbose"), Short_Name => 'v', Description => To_String_Type ("Show remote URLs"));
 
    Stash_Push_Message_Option : constant Args.Argument_Access :=
-     Strings.Create_Option
-       (Long_Name => "message", Short_Name => 'm', Description => "Stash message");
+     Strings.Create_Option (Long_Name => "message", Short_Name => 'm', Description => "Stash message");
 
    Stash_Push_Keep_Index_Flag : constant Args.Flag_Access :=
      Args.New_Flag

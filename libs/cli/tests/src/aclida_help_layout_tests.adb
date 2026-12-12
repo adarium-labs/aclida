@@ -125,45 +125,26 @@ package body Aclida_Help_Layout_Tests is
    --  Nine distinct categories, carried by long-lived aliased constants
    --  (Category_Access must point at constants).  More than the pre-fix
    --  Max_Groups_Per_Section default (8) to reproduce C12.
-   Cat_1             : aliased constant Args.Category_Description :=
-     (Name => +"Category 1:", Description => +"");
-   Cat_2             : aliased constant Args.Category_Description :=
-     (Name => +"Category 2:", Description => +"");
-   Cat_3             : aliased constant Args.Category_Description :=
-     (Name => +"Category 3:", Description => +"");
-   Cat_4             : aliased constant Args.Category_Description :=
-     (Name => +"Category 4:", Description => +"");
-   Cat_5             : aliased constant Args.Category_Description :=
-     (Name => +"Category 5:", Description => +"");
-   Cat_6             : aliased constant Args.Category_Description :=
-     (Name => +"Category 6:", Description => +"");
-   Cat_7             : aliased constant Args.Category_Description :=
-     (Name => +"Category 7:", Description => +"");
-   Cat_8             : aliased constant Args.Category_Description :=
-     (Name => +"Category 8:", Description => +"");
-   Cat_9             : aliased constant Args.Category_Description :=
-     (Name => +"Category 9:", Description => +"");
-   Cat_10            : aliased constant Args.Category_Description :=
-     (Name => +"Category 10:", Description => +"");
-   Cat_11            : aliased constant Args.Category_Description :=
-     (Name => +"Category 11:", Description => +"");
-   Cat_12            : aliased constant Args.Category_Description :=
-     (Name => +"Category 12:", Description => +"");
-   Cat_13            : aliased constant Args.Category_Description :=
-     (Name => +"Category 13:", Description => +"");
-   Cat_14            : aliased constant Args.Category_Description :=
-     (Name => +"Category 14:", Description => +"");
-   Cat_15            : aliased constant Args.Category_Description :=
-     (Name => +"Category 15:", Description => +"");
-   Cat_16            : aliased constant Args.Category_Description :=
-     (Name => +"Category 16:", Description => +"");
-   Cat_17            : aliased constant Args.Category_Description :=
-     (Name => +"Category 17:", Description => +"");
-   Cat_18            : aliased constant Args.Category_Description :=
-     (Name => +"Category 18:", Description => +"");
+   Cat_1             : aliased constant Args.Category_Description := (Name => +"Category 1:", Description => +"");
+   Cat_2             : aliased constant Args.Category_Description := (Name => +"Category 2:", Description => +"");
+   Cat_3             : aliased constant Args.Category_Description := (Name => +"Category 3:", Description => +"");
+   Cat_4             : aliased constant Args.Category_Description := (Name => +"Category 4:", Description => +"");
+   Cat_5             : aliased constant Args.Category_Description := (Name => +"Category 5:", Description => +"");
+   Cat_6             : aliased constant Args.Category_Description := (Name => +"Category 6:", Description => +"");
+   Cat_7             : aliased constant Args.Category_Description := (Name => +"Category 7:", Description => +"");
+   Cat_8             : aliased constant Args.Category_Description := (Name => +"Category 8:", Description => +"");
+   Cat_9             : aliased constant Args.Category_Description := (Name => +"Category 9:", Description => +"");
+   Cat_10            : aliased constant Args.Category_Description := (Name => +"Category 10:", Description => +"");
+   Cat_11            : aliased constant Args.Category_Description := (Name => +"Category 11:", Description => +"");
+   Cat_12            : aliased constant Args.Category_Description := (Name => +"Category 12:", Description => +"");
+   Cat_13            : aliased constant Args.Category_Description := (Name => +"Category 13:", Description => +"");
+   Cat_14            : aliased constant Args.Category_Description := (Name => +"Category 14:", Description => +"");
+   Cat_15            : aliased constant Args.Category_Description := (Name => +"Category 15:", Description => +"");
+   Cat_16            : aliased constant Args.Category_Description := (Name => +"Category 16:", Description => +"");
+   Cat_17            : aliased constant Args.Category_Description := (Name => +"Category 17:", Description => +"");
+   Cat_18            : aliased constant Args.Category_Description := (Name => +"Category 18:", Description => +"");
    --  Application category whose title is exactly the overflow title (Q13).
-   Cat_Other_Options : aliased constant Args.Category_Description :=
-     (Name => +"Other options", Description => +"");
+   Cat_Other_Options : aliased constant Args.Category_Description := (Name => +"Other options", Description => +"");
    --  Application category whose host translation is the overflow title (Q13).
    Cat_Weird         : aliased constant Args.Category_Description := (Name => +"Weird", Description => +"");
 

@@ -241,8 +241,7 @@ package body Aclida_Raw_Values_Tests is
    procedure Test_Integer_Raw_Values_Keep_Each_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
-      Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Counts.Create_Argument (Name => "count");
+      Arg     : constant Aclida.CLI.Arguments.Argument_Access := Counts.Create_Argument (Name => "count");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("007"), "007", Outcome);
@@ -268,8 +267,7 @@ package body Aclida_Raw_Values_Tests is
    procedure Test_Modular_Raw_Values_Keep_Each_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
-      Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Argument (Name => "bytes");
+      Arg     : constant Aclida.CLI.Arguments.Argument_Access := Bytes.Create_Argument (Name => "bytes");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("007"), "007", Outcome);
@@ -292,8 +290,7 @@ package body Aclida_Raw_Values_Tests is
    procedure Test_Modular_Raw_Values_Default_Is_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
-      Opt : constant Aclida.CLI.Arguments.Argument_Access :=
-        Bytes.Create_Option (Long_Name => "level", Default => 9);
+      Opt : constant Aclida.CLI.Arguments.Argument_Access := Bytes.Create_Option (Long_Name => "level", Default => 9);
       V   : constant Native.Vector := Bytes.Get_Raw_Values (Opt);
    begin
       Assert (Native.Length (V) = Ada.Containers.Count_Type (Bytes.Value_Count (Opt)), "length must be Value_Count");
@@ -313,8 +310,7 @@ package body Aclida_Raw_Values_Tests is
    procedure Test_Float_Raw_Values_Keep_Each_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
-      Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Ratios.Create_Argument (Name => "ratio");
+      Arg     : constant Aclida.CLI.Arguments.Argument_Access := Ratios.Create_Argument (Name => "ratio");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("1.50"), "1.50", Outcome);
@@ -331,8 +327,7 @@ package body Aclida_Raw_Values_Tests is
    procedure Test_Fixed_Raw_Values_Keep_Each_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
-      Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Steps.Create_Argument (Name => "step");
+      Arg     : constant Aclida.CLI.Arguments.Argument_Access := Steps.Create_Argument (Name => "step");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("2.50"), "2.50", Outcome);
@@ -349,8 +344,7 @@ package body Aclida_Raw_Values_Tests is
    procedure Test_Enum_Raw_Values_Keep_Each_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
-      Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Shades.Create_Argument (Name => "shade");
+      Arg     : constant Aclida.CLI.Arguments.Argument_Access := Shades.Create_Argument (Name => "shade");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("Dark"), "Dark", Outcome);
@@ -370,8 +364,7 @@ package body Aclida_Raw_Values_Tests is
       pragma Unreferenced (T);
       Bad     : constant String := "caf" & Character'Val (16#E9#) & ".txt";
       Input   : constant String_Type := To_String_Type (Bad);
-      Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Texts.Create_Argument (Name => "name");
+      Arg     : constant Aclida.CLI.Arguments.Argument_Access := Texts.Create_Argument (Name => "name");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, Input, Bad, Outcome);

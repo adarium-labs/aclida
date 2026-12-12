@@ -317,8 +317,7 @@ package body Aclida_Constraint_Shapes_Tests is
    begin
       Root.Add_Flag (App, Vip_F);
       Root.Add_Option (App, Age);
-      Root.Add_Constraint
-        (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"VIP members must be adults"));
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"VIP members must be adults"));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--age 17 --vip"),
          "error: VIP members must be adults"

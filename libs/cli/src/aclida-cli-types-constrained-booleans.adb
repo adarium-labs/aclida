@@ -25,8 +25,8 @@ is
    --  are the Boolean_Forms child of the enumeration instance Bool_Enums.
    package Bool_Forms is new Bool_Enums.Boolean_Forms (False_Value => False, True_Value => True);
 
-   function Invalid_Enum_Message (Value : Aclida.UTF_8.UTF_8_String; Allowed : Aclida.UTF_8.UTF_8_String) return
-       Aclida.UTF_8.UTF_8_String is
+   function Invalid_Enum_Message
+     (Value : Aclida.UTF_8.UTF_8_String; Allowed : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       return
         Seam.To_UTF_8_Text
@@ -34,8 +34,7 @@ is
              (Msgid   => "value '{0}' is not one of the allowed values: {1}",
               Ctxt    => "error",
               Params  => [To_String_Type (Value), To_String_Type (Allowed)],
-              Default =>
-                To_String_Type ("value '" & Value & "' is not one of the allowed values: " & Allowed)));
+              Default => To_String_Type ("value '" & Value & "' is not one of the allowed values: " & Allowed)));
    end Invalid_Enum_Message;
 
    ---------------------------------------------------------------------------
@@ -55,8 +54,7 @@ is
       Ingress : Boolean;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    is
-      Lower      : constant Aclida.UTF_8.UTF_8_String :=
-        Seam.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Value)));
+      Lower      : constant Aclida.UTF_8.UTF_8_String := Seam.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Value)));
       Translated : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored (Value);
    begin
       if Arg.Numeric_Enabled and then (Lower = "1" or else Lower = "0") then
@@ -70,11 +68,14 @@ is
       if Ingress then
          Bool_Enums.Add_Value_From_Ingress
            (Bool_Enums.Enumeration_Environment_Variable (Arg),
-            To_String_Type (Aclida.UTF_8_Storage.Value (Translated)), Raw, Outcome);
+            To_String_Type (Aclida.UTF_8_Storage.Value (Translated)),
+            Raw,
+            Outcome);
       else
          Bool_Enums.Add_Value_From_String
            (Bool_Enums.Enumeration_Environment_Variable (Arg),
-            To_String_Type (Aclida.UTF_8_Storage.Value (Translated)), Outcome);
+            To_String_Type (Aclida.UTF_8_Storage.Value (Translated)),
+            Outcome);
       end if;
       if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
          Outcome :=
@@ -85,8 +86,7 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Boolean_Value_Env_Var; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg : in out Boolean_Value_Env_Var; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
@@ -100,8 +100,7 @@ is
      (Arg     : in out Boolean_Value_Env_Var;
       Value   : String_Type;
       Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
@@ -219,8 +218,9 @@ is
       return Var.Presence_Means_Flag;
    end Get_Presence_Means;
 
-   function Get_Allowed_Values_Description_Text (Var : Boolean_Presence_Environment_Variable) return
-       Aclida.UTF_8.UTF_8_String is
+   function Get_Allowed_Values_Description_Text
+     (Var : Boolean_Presence_Environment_Variable) return Aclida.UTF_8.UTF_8_String
+   is
       Presence    : constant Boolean := Var.Presence_Means_Flag;
       Allow_Empty : constant Boolean :=
         Aclida.CLI.Arguments.Has_Allow_Empty_Env (Aclida.CLI.Arguments.Abstract_Argument'Class (Var));

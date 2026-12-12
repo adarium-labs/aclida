@@ -2325,8 +2325,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Token : constant Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "token", Short_Name => 't', Description => "token", Sensitive => True);
+        String_Args.Create_Option (Long_Name => "token", Short_Name => 't', Description => "token", Sensitive => True);
       Yaml  : constant Args.Flag_Access := Switch ("yaml");
    begin
       Root.Add_Option (App, Token);
@@ -2385,8 +2384,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Token : constant Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "token", Short_Name => 't', Description => "token", Sensitive => True);
+        String_Args.Create_Option (Long_Name => "token", Short_Name => 't', Description => "token", Sensitive => True);
       Yaml  : constant Args.Flag_Access := Switch ("yaml");
    begin
       Root.Add_Option (App, Token);
@@ -2651,8 +2649,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Token : constant Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "token", Short_Name => 't', Description => "token", Sensitive => True);
+        String_Args.Create_Option (Long_Name => "token", Short_Name => 't', Description => "token", Sensitive => True);
    begin
       Root.Add_Option (App, Token);
       declare
@@ -2795,8 +2792,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
         String_Args.Create_Argument (Name => "secret", Description => "secret", Sensitive => True);
       Status    : Cmd.Command := Cmd.Make_Command (+"status", +"Status");
       Status_Id : Cmd.Command_Id;
-      Name      : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => "name", Description => "name");
+      Name      : constant Args.Argument_Access := String_Args.Create_Argument (Name => "name", Description => "name");
    begin
       Root.Add_Subcommand (App, Deploy, Deploy_Id);
       Root.Add_Argument (App, Deploy_Id, Secret);
@@ -2868,8 +2864,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Deploy_Id : Cmd.Command_Id;
       Secret    : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "secret", Description => "secret", Sensitive => True);
-      Name      : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => "name", Description => "name");
+      Name      : constant Args.Argument_Access := String_Args.Create_Argument (Name => "name", Description => "name");
    begin
       Root.Add_Subcommand (App, Deploy, Deploy_Id);
       Root.Add_Argument (App, Secret);

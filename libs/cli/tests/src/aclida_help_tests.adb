@@ -177,14 +177,11 @@ package body Aclida_Help_Tests is
       pragma Unreferenced (T);
       --  Create options and assign categories via Set_Category
       Conn_Opt : constant Arg.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "host", Short_Name => 'H', Description => "Server host");
+        String_Args.Create_Option (Long_Name => "host", Short_Name => 'H', Description => "Server host");
       Port_Opt : constant Arg.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "port", Short_Name => 'p', Description => "Server port");
+        String_Args.Create_Option (Long_Name => "port", Short_Name => 'p', Description => "Server port");
       Out_Opt  : constant Arg.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "format", Short_Name => 'f', Description => "Output format");
+        String_Args.Create_Option (Long_Name => "format", Short_Name => 'f', Description => "Output format");
    begin
       --  Assign categories via Set_Category
       Arg.Set_Category (Conn_Opt.all, Connection_Options_Cat'Access);
@@ -218,13 +215,9 @@ package body Aclida_Help_Tests is
       pragma Unreferenced (T);
       --  Create a mix of categorized and uncategorized options
       Categorized_Opt   : constant Arg.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "host", Short_Name => 'H', Description => "Server host");
+        String_Args.Create_Option (Long_Name => "host", Short_Name => 'H', Description => "Server host");
       Uncategorized_Opt : constant Arg.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name   => "verbose",
-           Short_Name  => 'v',
-           Description => "Enable verbose output");
+        String_Args.Create_Option (Long_Name => "verbose", Short_Name => 'v', Description => "Enable verbose output");
       Uncategorized_Flg : constant Arg.Flag_Access :=
         Arg.New_Flag
           (Long_Name   => To_String_Type ("debug"),
@@ -259,8 +252,7 @@ package body Aclida_Help_Tests is
       --@covers llr_12_help.8
       pragma Unreferenced (T);
       Opt_1 : constant Arg.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "host", Short_Name => 'H', Description => "Server host");
+        String_Args.Create_Option (Long_Name => "host", Short_Name => 'H', Description => "Server host");
    begin
       --  Initially no category
       Assert (not Arg.Has_Category (Opt_1), "Option should start without category");
@@ -350,8 +342,7 @@ package body Aclida_Help_Tests is
       App       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Token_Opt : constant Arg.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "token", Description => "Authentication token");
+        String_Args.Create_Option (Long_Name => "token", Description => "Authentication token");
    begin
       Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
       Arg.Set_Sensitive (Token_Opt.all, True);
@@ -375,8 +366,7 @@ package body Aclida_Help_Tests is
       App        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Output_Opt : constant Arg.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "output-dir", Description => "Output directory");
+        String_Args.Create_Option (Long_Name => "output-dir", Description => "Output directory");
    begin
       Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));
       Root.Add_Option (App, Output_Opt);
@@ -401,8 +391,7 @@ package body Aclida_Help_Tests is
       App           : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Secret_Opt    : constant Arg.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "secret-token", Description => "Secret authentication token");
+        String_Args.Create_Option (Long_Name => "secret-token", Description => "Secret authentication token");
    begin
       Arg.Set_Env_Name (Secret_Opt.all, To_String_Type (Env_Var_Name));
       Arg.Set_Sensitive (Secret_Opt.all, True);
@@ -433,8 +422,7 @@ package body Aclida_Help_Tests is
       App       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Token_Opt : constant Arg.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "token", Description => "Authentication token");
+        String_Args.Create_Option (Long_Name => "token", Description => "Authentication token");
    begin
       Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
       Root.Add_Option (App, Token_Opt);
@@ -455,8 +443,7 @@ package body Aclida_Help_Tests is
       App       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Token_Opt : constant Arg.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "token", Description => "Authentication token");
+        String_Args.Create_Option (Long_Name => "token", Description => "Authentication token");
    begin
       Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
       Root.Add_Option (App, Token_Opt);
@@ -635,9 +622,7 @@ package body Aclida_Help_Tests is
              (Name => To_String_Type ("demo"), Description => To_String_Type ("Defaults preservation"));
          Opt      : constant Arg.Argument_Access :=
            String_Args.Create_Option
-             (Long_Name   => "suffix",
-              Description => "Trailing suffix",
-              Default     => String_Types.To_UTF_8 (Default));
+             (Long_Name => "suffix", Description => "Trailing suffix", Default => String_Types.To_UTF_8 (Default));
       begin
          Root.Add_Option (App, Opt);
          declare

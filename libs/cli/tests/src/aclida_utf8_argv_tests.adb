@@ -6,7 +6,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with String_Types; use String_Types;
+with String_Types;     use String_Types;
 with Aclida.CLI.Native_Vectors;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -119,7 +119,7 @@ package body Aclida_Utf8_Argv_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Concat_Order_Length_And_Bytes'Access,
-           AUnit.Format ("the ""&"" operator appends in order and keeps multi-byte text")));
+          AUnit.Format ("the ""&"" operator appends in order and keeps multi-byte text")));
    end Register_Tests;
 
    procedure Test_Stored_Values_Compare (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -130,8 +130,8 @@ package body Aclida_Utf8_Argv_Tests is
       Other : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
       use type String_Args.Value_Vector;
    begin
-      Left  := Left & Cafe_UTF_8;
-      Same  := Same & Cafe_UTF_8;
+      Left := Left & Cafe_UTF_8;
+      Same := Same & Cafe_UTF_8;
       Other := Other & "Cafe";
 
       Assert (String_Args."=" (Left, Same), "vectors holding the same stored text are equal");
@@ -146,12 +146,8 @@ package body Aclida_Utf8_Argv_Tests is
       Empty_Text : constant String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector & "";
    begin
       Assert (Natural (String_Args.Value_Vectors.Length (Built)) = 2, "the operator adds one element per call");
-      Assert
-        (String_Args.Value_Vectors.Element (Built, 1) = "*.tmp",
-         "the first element is the left-most text");
-      Assert
-        (String_Args.Value_Vectors.Element (Built, 2) = Cafe_UTF_8,
-         "the multi-byte text is kept octet for octet");
+      Assert (String_Args.Value_Vectors.Element (Built, 1) = "*.tmp", "the first element is the left-most text");
+      Assert (String_Args.Value_Vectors.Element (Built, 2) = Cafe_UTF_8, "the multi-byte text is kept octet for octet");
       Assert (Natural (String_Args.Value_Vectors.Length (Empty_Text)) = 1, "the empty text is admitted as one element");
    end Test_Concat_Order_Length_And_Bytes;
 
@@ -159,8 +155,7 @@ package body Aclida_Utf8_Argv_Tests is
       --@covers none: non-ASCII argv binding has no dedicated test-verified LLR
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Make_Root;
-      Opt  : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "name", Description => "A name");
+      Opt  : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "name", Description => "A name");
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (App, Opt);
@@ -182,8 +177,7 @@ package body Aclida_Utf8_Argv_Tests is
       --@covers none: non-ASCII attached-value binding has no dedicated test-verified LLR
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Make_Root;
-      Opt  : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "name", Description => "A name");
+      Opt  : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "name", Description => "A name");
       Argv : Aclida.CLI.Native_Vectors.Vector;
       Code : Root.Exit_Code;
    begin

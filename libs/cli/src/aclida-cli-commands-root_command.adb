@@ -3288,9 +3288,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Register captured variadic command-path argument for the built-in handler.
       Root.Builtins.Help_Command_Path_Arg :=
         String_Args.Create_Argument
-          (Name        => "command",
-           Description => "Command path to show help for",
-           Arity_In    => Ari.Any_Count);
+          (Name => "command", Description => "Command path to show help for", Arity_In => Ari.Any_Count);
 
       --  One built-in slot, claimed once: the Pre keeps the built-in count
       --  within BUILTIN_DECLARATIONS (llr_8_parse.43, KI-048 P7e-15a).
@@ -9723,10 +9721,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       Root.Builtins.Complete_Words_Arg :=
         String_Args.Create_Argument
-          (Name        => "words",
-           Description => "Command-line words to complete",
-           Arity_In    => Ari.Any_Count,
-           Hidden      => True);
+          (Name => "words", Description => "Command-line words to complete", Arity_In => Ari.Any_Count, Hidden => True);
 
       Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
       Root.Custom_Args.Args (Root.Custom_Args.Count) :=
@@ -10564,9 +10559,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Exec.Attach_Handler (Self.Engine, Add_Id, Handle_Shortcut_Add'Access);
       Self.Builtins.Shortcut_Add_Args_Arg :=
         String_Args.Create_Argument
-          (Name        => "arguments",
-           Description => "Token followed by expansion tokens",
-           Arity_In    => Ari.Any_Count);
+          (Name => "arguments", Description => "Token followed by expansion tokens", Arity_In => Ari.Any_Count);
       Self.Custom_Args.Count := Self.Custom_Args.Count + 1;
       Self.Custom_Args.Args (Self.Custom_Args.Count) :=
         (Arg => Self.Builtins.Shortcut_Add_Args_Arg, Command_Id => Cmd.Command_Id_Extended (Add_Id));
@@ -10576,10 +10569,7 @@ package body Aclida.CLI.Commands.Root_Command is
         (Registry => Self.Registry, Parent_Id => Shortcut_Id, Cmd => Remove_Cmd, Child_Id => Remove_Id);
       Exec.Attach_Handler (Self.Engine, Remove_Id, Handle_Shortcut_Remove'Access);
       Self.Builtins.Shortcut_Remove_Token_Arg :=
-        String_Args.Create_Argument
-          (Name        => "token",
-           Description => "Token to unregister",
-           Arity_In    => Ari.Any_Count);
+        String_Args.Create_Argument (Name => "token", Description => "Token to unregister", Arity_In => Ari.Any_Count);
       Self.Custom_Args.Count := Self.Custom_Args.Count + 1;
       Self.Custom_Args.Args (Self.Custom_Args.Count) :=
         (Arg => Self.Builtins.Shortcut_Remove_Token_Arg, Command_Id => Cmd.Command_Id_Extended (Remove_Id));

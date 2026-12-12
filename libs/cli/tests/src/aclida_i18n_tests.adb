@@ -1718,8 +1718,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Constrained_String_Not_In_Allowed_Identity (T : in out I18n_Test) is
       --@covers llr_16_i18n.1
       pragma Unreferenced (T);
-      Arg     : constant Format_Args.Argument_Access :=
-        Format_Args.Create_Option (Long_Name => "format");
+      Arg     : constant Format_Args.Argument_Access := Format_Args.Create_Option (Long_Name => "format");
       Allowed : Format_Args.Value_Vector := Format_Args.Value_Vectors.Empty_Vector;
    begin
       I18n.Deactivate;

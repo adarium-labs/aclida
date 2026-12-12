@@ -98,8 +98,7 @@ package body Aclida_Env_Tests is
       --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source
       --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
-      Handle : constant Args.Argument_Access :=
-        Int_Envs.Create_Environment_Variable (Name => "INT_VAR");
+      Handle : constant Args.Argument_Access := Int_Envs.Create_Environment_Variable (Name => "INT_VAR");
    begin
       Assert (Handle /= null, "Integer Create_Environment_Variable must return a non-null handle");
    end Test_Integer_Env_Factory_Returns_Handle;
@@ -109,8 +108,7 @@ package body Aclida_Env_Tests is
       --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source
       --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
-      Handle : constant Args.Argument_Access :=
-        Float_Envs.Create_Environment_Variable (Name => "FLOAT_VAR");
+      Handle : constant Args.Argument_Access := Float_Envs.Create_Environment_Variable (Name => "FLOAT_VAR");
    begin
       Assert (Handle /= null, "Float Create_Environment_Variable must return a non-null handle");
    end Test_Float_Env_Factory_Returns_Handle;
@@ -120,8 +118,7 @@ package body Aclida_Env_Tests is
       --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source
       --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
-      Handle : constant Args.Argument_Access :=
-        Fixed_Envs.Create_Environment_Variable (Name => "FIXED_VAR");
+      Handle : constant Args.Argument_Access := Fixed_Envs.Create_Environment_Variable (Name => "FIXED_VAR");
    begin
       Assert (Handle /= null, "Fixed_Point Create_Environment_Variable must return a non-null handle");
    end Test_Fixed_Point_Env_Factory_Returns_Handle;
@@ -131,8 +128,7 @@ package body Aclida_Env_Tests is
       --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source
       --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
-      Handle : constant Args.Argument_Access :=
-        Mod_Envs.Create_Environment_Variable (Name => "MOD_VAR");
+      Handle : constant Args.Argument_Access := Mod_Envs.Create_Environment_Variable (Name => "MOD_VAR");
    begin
       Assert (Handle /= null, "Modular Create_Environment_Variable must return a non-null handle");
    end Test_Modular_Env_Factory_Returns_Handle;
@@ -142,8 +138,7 @@ package body Aclida_Env_Tests is
       --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source
       --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
-      Handle : constant Args.Argument_Access :=
-        Color_Envs.Create_Environment_Variable (Name => "COLOR_VAR");
+      Handle : constant Args.Argument_Access := Color_Envs.Create_Environment_Variable (Name => "COLOR_VAR");
    begin
       Assert (Handle /= null, "Enumeration Create_Environment_Variable must return a non-null handle");
    end Test_Enumeration_Env_Factory_Returns_Handle;
@@ -153,8 +148,7 @@ package body Aclida_Env_Tests is
       --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source
       --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
-      Handle : constant Args.Argument_Access :=
-        Str_Envs.Create_Environment_Variable (Name => "STR_VAR");
+      Handle : constant Args.Argument_Access := Str_Envs.Create_Environment_Variable (Name => "STR_VAR");
    begin
       Assert (Handle /= null, "String Create_Environment_Variable must return a non-null handle");
    end Test_String_Env_Factory_Returns_Handle;
@@ -189,8 +183,7 @@ package body Aclida_Env_Tests is
       --@covers none: class membership establishes only one part of the dedicated-type clause; the CLI-name absence,
       --  Set_Env_Name/Env_Is_Explicit and distinct registration path of llr_17_env.2 are not asserted
       pragma Unreferenced (T);
-      Handle : constant Args.Argument_Access :=
-        Int_Envs.Create_Environment_Variable (Name => "CLASS_TEST_VAR");
+      Handle : constant Args.Argument_Access := Int_Envs.Create_Environment_Variable (Name => "CLASS_TEST_VAR");
    begin
       Assert
         (Handle /= null and then Handle.all in Args.Environment_Variable'Class,
@@ -215,8 +208,7 @@ package body Aclida_Env_Tests is
    procedure Test_Env_Var_Factory_Sets_Env_Explicit (T : in out Env_Test) is
       --@covers llr_17_env.2
       pragma Unreferenced (T);
-      Handle : constant Args.Argument_Access :=
-        Int_Envs.Create_Environment_Variable (Name => "EXPLICIT_VAR");
+      Handle : constant Args.Argument_Access := Int_Envs.Create_Environment_Variable (Name => "EXPLICIT_VAR");
    begin
       Assert (Handle /= null, "Factory must return non-null handle");
       Assert
@@ -234,8 +226,7 @@ package body Aclida_Env_Tests is
       --  llr_17_env.7 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Int_Envs.Create_Environment_Variable
-          (Name => "REQUIRED_VAR", Arity_In => Args.Required_Single_Arity);
+        Int_Envs.Create_Environment_Variable (Name => "REQUIRED_VAR", Arity_In => Args.Required_Single_Arity);
    begin
       Assert (Handle /= null, "Required_Single_Arity registration must succeed and return non-null");
       Assert
@@ -249,8 +240,7 @@ package body Aclida_Env_Tests is
       --  llr_17_env.7 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Str_Envs.Create_Environment_Variable
-          (Name => "OPTIONAL_VAR", Arity_In => Args.Optional_Single_Arity);
+        Str_Envs.Create_Environment_Variable (Name => "OPTIONAL_VAR", Arity_In => Args.Optional_Single_Arity);
    begin
       Assert (Handle /= null, "Optional_Single_Arity registration must succeed and return non-null");
       Assert
@@ -264,8 +254,7 @@ package body Aclida_Env_Tests is
       --  llr_17_env.7 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Str_Envs.Create_Environment_Variable
-          (Name => "ONE_OR_MORE_VAR", Arity_In => (Kind => CLI_Arity.One_Or_More));
+        Str_Envs.Create_Environment_Variable (Name => "ONE_OR_MORE_VAR", Arity_In => (Kind => CLI_Arity.One_Or_More));
    begin
       Assert (Handle /= null, "One_Or_More arity registration must succeed and return non-null");
       Assert
@@ -278,8 +267,7 @@ package body Aclida_Env_Tests is
       --  llr_17_env.7 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Str_Envs.Create_Environment_Variable
-          (Name => "ZERO_OR_MORE_VAR", Arity_In => (Kind => CLI_Arity.Zero_Or_More));
+        Str_Envs.Create_Environment_Variable (Name => "ZERO_OR_MORE_VAR", Arity_In => (Kind => CLI_Arity.Zero_Or_More));
    begin
       Assert (Handle /= null, "Zero_Or_More arity registration must succeed and return non-null");
       Assert
@@ -292,8 +280,7 @@ package body Aclida_Env_Tests is
       --  llr_17_env.7 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Str_Envs.Create_Environment_Variable
-          (Name => "RANGE_VAR", Arity_In => CLI_Arity.In_Range (1, 3));
+        Str_Envs.Create_Environment_Variable (Name => "RANGE_VAR", Arity_In => CLI_Arity.In_Range (1, 3));
    begin
       Assert (Handle /= null, "In_Range (1, 3) arity registration must succeed and return non-null");
       Assert
@@ -314,9 +301,7 @@ package body Aclida_Env_Tests is
          declare
             Dummy : constant Args.Argument_Access :=
               Int_Envs.Create_Environment_Variable
-                (Name     => "BAD_MANDATORY_WITH_DEFAULT",
-                 Arity_In => Args.Required_Single_Arity,
-                 Default  => 42);
+                (Name => "BAD_MANDATORY_WITH_DEFAULT", Arity_In => Args.Required_Single_Arity, Default => 42);
             pragma Unreferenced (Dummy);
          begin
             null;
@@ -340,8 +325,7 @@ package body Aclida_Env_Tests is
       Root   : constant Root_Cmd.Root_Command_Access :=
         Root_Cmd.New_Root_Command
           (Name => To_String_Type ("test-app"), Description => To_String_Type ("Test application"));
-      Handle : constant Args.Argument_Access :=
-        Str_Envs.Create_Environment_Variable (Name => "MY_ENV_VAR");
+      Handle : constant Args.Argument_Access := Str_Envs.Create_Environment_Variable (Name => "MY_ENV_VAR");
    begin
       Root_Cmd.Add_Environment_Variable (Root, Handle);
       Assert
@@ -411,8 +395,7 @@ package body Aclida_Env_Tests is
    procedure Test_Alias_Registration_Accepted (T : in out Env_Test) is
       --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
-      Handle : constant Args.Argument_Access :=
-        Color_Envs.Create_Environment_Variable (Name => "COLOR_ENV");
+      Handle : constant Args.Argument_Access := Color_Envs.Create_Environment_Variable (Name => "COLOR_ENV");
    begin
       Color_Envs.Add_Alias_For (Handle, Red, "rouge");
       Color_Envs.Add_Alias_For (Handle, Green, "vert");
@@ -433,8 +416,7 @@ package body Aclida_Env_Tests is
    procedure Test_Case_Differing_Alias_Same_Value_Is_No_Op (T : in out Env_Test) is
       --@covers llr_11_constrained_enumerations.1
       pragma Unreferenced (T);
-      Handle : constant Args.Argument_Access :=
-        Color_Envs.Create_Environment_Variable (Name => "COLOR_ENV2");
+      Handle : constant Args.Argument_Access := Color_Envs.Create_Environment_Variable (Name => "COLOR_ENV2");
    begin
       Color_Envs.Add_Alias_For (Handle, Red, "rouge");
       --  Same alias text, different case, same target value must be a no-op.
@@ -482,10 +464,8 @@ package body Aclida_Env_Tests is
       pragma Unreferenced (T);
       Arg      : constant Args.Argument_Access := Color_Envs.Create_Argument (Name => "color");
       Opt      : constant Args.Argument_Access := Color_Envs.Create_Option (Long_Name => "color");
-      Env_Var  : constant Args.Argument_Access :=
-        Color_Envs.Create_Environment_Variable (Name => "COLOR_SHARED");
-      Bool_Var : constant Args.Argument_Access :=
-        Bools.Create_Environment_Variable (Name => "BOOL_SHARED");
+      Env_Var  : constant Args.Argument_Access := Color_Envs.Create_Environment_Variable (Name => "COLOR_SHARED");
+      Bool_Var : constant Args.Argument_Access := Bools.Create_Environment_Variable (Name => "BOOL_SHARED");
    begin
       --  Registered on one entity of the instantiation, the alias is shared by
       --  every entity category of that instantiation.
@@ -510,8 +490,7 @@ package body Aclida_Env_Tests is
       --  Per FUNC-CE-001 spec: "An alias that would bind to a DIFFERENT value
       --  than an existing registration violates the precondition."
       --  The body is expected to enforce this with pragma Assert or equivalent.
-      Handle           : constant Args.Argument_Access :=
-        Color_Envs.Create_Environment_Variable (Name => "COLOR_ENV3");
+      Handle           : constant Args.Argument_Access := Color_Envs.Create_Environment_Variable (Name => "COLOR_ENV3");
       Assertion_Raised : Boolean := False;
    begin
       Color_Envs.Add_Alias_For (Handle, Red, "primary");

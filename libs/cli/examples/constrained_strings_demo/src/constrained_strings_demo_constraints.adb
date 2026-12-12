@@ -5,7 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-
 package body Constrained_Strings_Demo_Constraints is
 
    package Types renames Constrained_Strings_Demo_Types;

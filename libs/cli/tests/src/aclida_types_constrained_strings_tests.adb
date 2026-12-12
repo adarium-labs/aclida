@@ -5,7 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with String_Types; use String_Types;
+with String_Types;     use String_Types;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Containers;
@@ -316,8 +316,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --@covers llr_10_constrained_strings.3
       pragma Unreferenced (T);
       Opt : constant String_Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "output", Short_Name => 'o', Description => "Output file");
+        String_Args.Create_Option (Long_Name => "output", Short_Name => 'o', Description => "Output file");
    begin
       Assert (Opt /= null, "Handle must be non-null");
       Assert (Aclida.CLI.Arguments.Get_Short_Name (Opt) = 'o', "Short name must be 'o'");
@@ -327,8 +326,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Create_Option_Short_Name_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.3
       pragma Unreferenced (T);
-      Opt : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "", Short_Name => 'x');
+      Opt : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "", Short_Name => 'x');
    begin
       --  Pre-condition allows long name empty if short name is set
       Assert (Opt /= null, "Short-name-only option handle must be non-null");
@@ -408,8 +406,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       AUnit.Test_Cases.Add_Routine
         (T,
-          (Test_Typed_Constraint_Reads_Set_Environment_Variable'Access,
-           AUnit.Format ("Typed constraint reads a set environment variable (O-U5a-1)")));
+         (Test_Typed_Constraint_Reads_Set_Environment_Variable'Access,
+          AUnit.Format ("Typed constraint reads a set environment variable (O-U5a-1)")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Declared_Default_Is_Typed_Value'Access,
@@ -581,8 +579,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --@covers none: backlog llr_39_nfr_backlog.12 (stored value round trip)
       pragma Unreferenced (T);
       Cafe_UTF_8 : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
-      Arg        : constant String_Args.Argument_Access :=
-        String_Args.Create_Argument (Name => "city");
+      Arg        : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "city");
    begin
       Aclida_Value_Support.Add_Accepted (Arg.all, Text_Of (Cafe_UTF_8));
       Assert (String_Args.Get_Value (Arg) = Cafe_UTF_8, "a non-ASCII value must round-trip exactly");
@@ -635,8 +632,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
          "Get_Raw_Value on an Argument_Access must return the native octets");
       Assert (Aclida.CLI.Arguments.Get_Raw_Value (Handle)'First = 1, "Get_Raw_Value must have lower bound 1");
       declare
-         Str_Handle : constant Aclida.CLI.Arguments.Argument_Access :=
-           String_Args.Create_Argument (Name => "name");
+         Str_Handle : constant Aclida.CLI.Arguments.Argument_Access := String_Args.Create_Argument (Name => "name");
       begin
          --  A string handle: the argument-level raw is the octets received, the same as its instance.
          Aclida.CLI.Arguments.Add_Value_From_Ingress (Str_Handle.all, Input, Bad, Outcome);
@@ -683,8 +679,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Cafe_UTF_8 : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
-      Arg        : constant String_Args.Argument_Access :=
-        String_Args.Create_Argument (Name => "city");
+      Arg        : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "city");
    begin
       Aclida_Value_Support.Add_Accepted (Arg.all, Text_Of (Cafe_UTF_8));
       Assert (String_Args.Get_Raw_Value (Arg) = Cafe_UTF_8, "a well-formed value's raw value is its text");
@@ -763,8 +758,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Reset_Clears_Typed_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.4
       pragma Unreferenced (T);
-      Arg : constant String_Args.Argument_Access :=
-        String_Args.Create_Argument (Name => "env", Default => "staging");
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "env", Default => "staging");
    begin
       --  Default is present before reset
       Assert (String_Args.Has_Value (Arg), "Should have default before reset");
@@ -779,8 +773,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Absent_Option_Get_Values_Shows_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.4 llr_4_handler_captured_arg_access.2
       pragma Unreferenced (T);
-      Opt : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "opt", Default => "d");
+      Opt : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "opt", Default => "d");
    begin
       declare
          V : constant String_Args.Value_Vector := String_Args.Get_Values (Opt);
@@ -982,8 +975,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
           AUnit.Format ("Forbid_Characters: the forbidden set holds code points, not lead octets")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Long_Multibyte_Description_Intact'Access,
-          AUnit.Format ("Long multibyte description comes out intact")));
+         (Test_Long_Multibyte_Description_Intact'Access, AUnit.Format ("Long multibyte description comes out intact")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Alphabetic_Helper_Default_Is_Case_Insensitive'Access,
@@ -1423,8 +1415,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Allow_Values_Accepts_Member (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
-      Arg     : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "format");
+      Arg     : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "format");
       Allowed : constant String_Args.Value_Vector :=
         Make_Vector_3 (To_String_Type ("json"), To_String_Type ("yaml"), To_String_Type ("toml"));
    begin
@@ -1437,8 +1428,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Allow_Values_Rejects_Non_Member (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
-      Arg     : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "format");
+      Arg     : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "format");
       Allowed : constant String_Args.Value_Vector :=
         Make_Vector_3 (To_String_Type ("json"), To_String_Type ("yaml"), To_String_Type ("toml"));
    begin
@@ -1451,8 +1441,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Forbid_Values_Accepts_Non_Member (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
-      Arg       : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "env");
+      Arg       : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "env");
       Forbidden : constant String_Args.Value_Vector :=
         Make_Vector (To_String_Type ("prod"), To_String_Type ("production"));
    begin
@@ -1465,8 +1454,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Forbid_Values_Rejects_Member (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
-      Arg       : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "env");
+      Arg       : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "env");
       Forbidden : constant String_Args.Value_Vector :=
         Make_Vector (To_String_Type ("prod"), To_String_Type ("production"));
    begin
@@ -1538,8 +1526,14 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --  One unit: U+00E9 (C3 A9), U+20AC (E2 82 AC), U+1F600 (F0 9F 98 80): 9 octets, 3 code points.
       pragma Unreferenced (T);
       Unit : constant String :=
-        Character'Val (16#C3#) & Character'Val (16#A9#) & Character'Val (16#E2#) & Character'Val (16#82#)
-        & Character'Val (16#AC#) & Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#)
+        Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & Character'Val (16#E2#)
+        & Character'Val (16#82#)
+        & Character'Val (16#AC#)
+        & Character'Val (16#F0#)
+        & Character'Val (16#9F#)
+        & Character'Val (16#98#)
         & Character'Val (16#80#);
       Desc : String (1 .. 9 * 20_000);
    begin
@@ -1573,8 +1567,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    is
       --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
-      Allowed : constant String :=
-        String_Args.Alphanumeric_Characters (Case_Sensitive => String_Args.Lowercase);
+      Allowed : constant String := String_Args.Alphanumeric_Characters (Case_Sensitive => String_Args.Lowercase);
    begin
       Assert (Contains (Allowed, "abc"), "Case-sensitive alphanumeric helper must include lowercase letters");
       Assert (Contains (Allowed, "012"), "Case-sensitive alphanumeric helper must include digits");
@@ -1607,8 +1600,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Allow_Values_Error_Displays_Allowed_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
-      Arg     : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "format");
+      Arg     : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "format");
       Allowed : constant String_Args.Value_Vector :=
         Make_Vector_3 (To_String_Type ("json"), To_String_Type ("yaml"), To_String_Type ("toml"));
    begin
@@ -1673,8 +1665,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       pragma Unreferenced (T);
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "identifier");
    begin
-      String_Args.Allow_Only_Characters
-        (Arg, Allowed_Characters => String_Args.Alphanumeric_Characters & "-_");
+      String_Args.Allow_Only_Characters (Arg, Allowed_Characters => String_Args.Alphanumeric_Characters & "-_");
       Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("bad!"));
 
       declare
@@ -1707,8 +1698,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Require_Prefix_Accepts_Correct (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
-      Arg : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "service-name");
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "service-name");
    begin
       String_Args.Require_Prefix (Arg, Prefix => "svc-");
       Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("svc-auth"));
@@ -1719,8 +1709,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Require_Prefix_Rejects_Wrong (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
-      Arg : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "service-name");
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "service-name");
    begin
       String_Args.Require_Prefix (Arg, Prefix => "svc-");
       Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("auth-service"));
@@ -1731,8 +1720,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Require_Suffix_Accepts_Correct (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
-      Arg : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "filename");
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "filename");
    begin
       String_Args.Require_Suffix (Arg, Suffix => ".json");
       Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("config.json"));
@@ -1743,8 +1731,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Require_Suffix_Rejects_Wrong (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
-      Arg : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "filename");
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "filename");
    begin
       String_Args.Require_Suffix (Arg, Suffix => ".json");
       Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("config.yaml"));
@@ -1933,8 +1920,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Instance_Validator_Accepts_Valid (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.7
       pragma Unreferenced (T);
-      Arg : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "username");
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "username");
    begin
       String_Args.Add_Validator (Arg, Reject_Admin'Access);
       Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("alice"));
@@ -1945,8 +1931,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Instance_Validator_Rejects_Invalid (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.7
       pragma Unreferenced (T);
-      Arg : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "username");
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "username");
    begin
       String_Args.Add_Validator (Arg, Reject_Admin'Access);
       Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("admin"));
@@ -1957,8 +1942,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Multiple_Instance_Validators_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.7
       pragma Unreferenced (T);
-      Arg : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "username");
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "username");
    begin
       String_Args.Add_Validator (Arg, Reject_Admin'Access);
       String_Args.Add_Validator (Arg, Reject_Root'Access);
@@ -2000,8 +1984,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Instance_Validator_Raise_Is_Callback_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.33
       pragma Unreferenced (T);
-      Arg : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "username");
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "username");
    begin
       String_Args.Add_Validator (Arg, Raise_On_Admin'Access);
       Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("admin"));
@@ -2045,8 +2028,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Raise_Stops_Later_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.33
       pragma Unreferenced (T);
-      Arg     : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "username");
+      Arg     : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "username");
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
       String_Args.Add_Validator (Arg, Raise_On_Admin'Access);
@@ -2067,8 +2049,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Copy_Of_Validated_Argument_Finalizes_Cleanly (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.33
       pragma Unreferenced (T);
-      Arg : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "username");
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "username");
    begin
       String_Args.Add_Validator (Arg, Reject_Admin'Access);
       declare
@@ -2404,8 +2385,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Target  : constant String_Args.Argument_Access := Make_Option ("output");
       Targets : constant String_Args.Argument_Access_Array := [1 => Target];
       Rule    : constant String_Args.Typed_Rule :=
-        String_Args.When_Value_Requires
-          (Option_Instance => Source, Expected => "json", Required_Args => Targets);
+        String_Args.When_Value_Requires (Option_Instance => Source, Expected => "json", Required_Args => Targets);
    begin
       Set_Value (Source, To_String_Type ("json"));
       Set_Value (Target, To_String_Type ("out.txt"));
@@ -2424,8 +2404,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Target  : constant String_Args.Argument_Access := Make_Option ("output");
       Targets : constant String_Args.Argument_Access_Array := [1 => Target];
       Rule    : constant String_Args.Typed_Rule :=
-        String_Args.When_Value_Forbids
-          (Option_Instance => Source, Expected => "dry-run", Forbidden_Args => Targets);
+        String_Args.When_Value_Forbids (Option_Instance => Source, Expected => "dry-run", Forbidden_Args => Targets);
    begin
       Set_Value (Source, To_String_Type ("dry-run"));
       Clear_Value (Target);
@@ -2444,11 +2423,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Target  : constant String_Args.Argument_Access := Make_Option ("other");
       Targets : constant String_Args.Argument_Access_Array := [1 => Target];
       R1      : constant String_Args.Typed_Rule :=
-        String_Args.When_Not_Value_Requires
-          (Option_Instance => Source, Expected => "none", Required_Args => Targets);
+        String_Args.When_Not_Value_Requires (Option_Instance => Source, Expected => "none", Required_Args => Targets);
       R2      : constant String_Args.Typed_Rule :=
-        String_Args.When_Not_Value_Forbids
-          (Option_Instance => Source, Expected => "none", Forbidden_Args => Targets);
+        String_Args.When_Not_Value_Forbids (Option_Instance => Source, Expected => "none", Forbidden_Args => Targets);
    begin
       Set_Value (Source, To_String_Type ("custom"));
       Clear_Value (Target);
@@ -2539,10 +2516,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Source  : constant String_Args.Argument_Access := Make_Option ("service");
       Target  : constant String_Args.Argument_Access := Make_Option ("ns");
       Targets : constant String_Args.Argument_Access_Array := [1 => Target];
-      R1      : constant String_Args.Typed_Rule :=
-        String_Args.When_Starts_With_Requires (Source, "svc-", Targets);
-      R2      : constant String_Args.Typed_Rule :=
-        String_Args.When_Starts_With_Forbids (Source, "svc-", Targets);
+      R1      : constant String_Args.Typed_Rule := String_Args.When_Starts_With_Requires (Source, "svc-", Targets);
+      R2      : constant String_Args.Typed_Rule := String_Args.When_Starts_With_Forbids (Source, "svc-", Targets);
    begin
       Set_Value (Source, To_String_Type ("svc-auth"));
       Set_Value (Target, To_String_Type ("ns"));
@@ -2564,10 +2539,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Source  : constant String_Args.Argument_Access := Make_Option ("file");
       Target  : constant String_Args.Argument_Access := Make_Option ("compress");
       Targets : constant String_Args.Argument_Access_Array := [1 => Target];
-      R1      : constant String_Args.Typed_Rule :=
-        String_Args.When_Ends_With_Requires (Source, ".json", Targets);
-      R2      : constant String_Args.Typed_Rule :=
-        String_Args.When_Ends_With_Forbids (Source, ".json", Targets);
+      R1      : constant String_Args.Typed_Rule := String_Args.When_Ends_With_Requires (Source, ".json", Targets);
+      R2      : constant String_Args.Typed_Rule := String_Args.When_Ends_With_Forbids (Source, ".json", Targets);
    begin
       Set_Value (Source, To_String_Type ("config.json"));
       Set_Value (Target, To_String_Type ("out.txt"));
@@ -2589,10 +2562,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Source  : constant String_Args.Argument_Access := Make_Option ("url");
       Target  : constant String_Args.Argument_Access := Make_Option ("tls");
       Targets : constant String_Args.Argument_Access_Array := [1 => Target];
-      R1      : constant String_Args.Typed_Rule :=
-        String_Args.When_Contains_Requires (Source, "://", Targets);
-      R2      : constant String_Args.Typed_Rule :=
-        String_Args.When_Contains_Forbids (Source, "://", Targets);
+      R1      : constant String_Args.Typed_Rule := String_Args.When_Contains_Requires (Source, "://", Targets);
+      R2      : constant String_Args.Typed_Rule := String_Args.When_Contains_Forbids (Source, "://", Targets);
    begin
       Set_Value (Source, To_String_Type ("https://example.com"));
       Set_Value (Target, To_String_Type ("tls"));
@@ -2763,8 +2734,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Allowed_Character_Description_Uses_Semantic_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.11
       pragma Unreferenced (T);
-      Arg : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "identifier");
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "identifier");
    begin
       String_Args.Allow_Only_Characters (Arg, String_Args.Alphanumeric_Characters);
 
@@ -2784,8 +2754,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    is
       --@covers llr_10_constrained_strings.11
       pragma Unreferenced (T);
-      Arg : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "identifier");
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "identifier");
    begin
       String_Args.Allow_Only_Characters (Arg, String_Args.Alphanumeric_Characters & "-_");
 
@@ -2831,13 +2800,11 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Typed_Constraint_Reads_Set_Environment_Variable (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: unit regression of typed-constraint evaluation on an environment-variable member (fix O-U5a-1)
       pragma Unreferenced (T);
-      Mode    : constant String_Args.Argument_Access :=
-        String_Args.Create_Environment_Variable (Name => "APP_MODE");
+      Mode    : constant String_Args.Argument_Access := String_Args.Create_Environment_Variable (Name => "APP_MODE");
       Target  : constant String_Args.Argument_Access := Make_Option ("output");
       Targets : constant String_Args.Argument_Access_Array := [1 => Target];
       Rule    : constant String_Args.Typed_Rule :=
-        String_Args.When_Value_Requires
-          (Option_Instance => Mode, Expected => "json", Required_Args => Targets);
+        String_Args.When_Value_Requires (Option_Instance => Mode, Expected => "json", Required_Args => Targets);
    begin
       Set_Value (Mode, To_String_Type ("json"));
       Assert (String_Args.Has_Typed_Value (Mode), "A set environment variable carries a typed value");
@@ -2845,8 +2812,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (String_Args.Get_Typed_Value (Mode) = "json",
          "The typed value of a set environment variable is its ingress value");
       Clear_Value (Target);
-      Assert
-        (Rule_Fails (Rule), "When_Value_Requires applies to a set environment variable and its target is missing");
+      Assert (Rule_Fails (Rule), "When_Value_Requires applies to a set environment variable and its target is missing");
       Set_Value (Target, To_String_Type ("out.txt"));
       Assert (Rule_Succeeds (Rule), "When_Value_Requires is satisfied once the target is present");
    end Test_Typed_Constraint_Reads_Set_Environment_Variable;
@@ -2856,13 +2822,11 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --@covers none: regression test of the typed accessors Has_Typed_Value/Get_Typed_Value (fix O-U5a-1)
       pragma Unreferenced (T);
       Mode : constant String_Args.Argument_Access :=
-        String_Args.Create_Environment_Variable
-          (Name => "APP_MODE", Default => "dev");
+        String_Args.Create_Environment_Variable (Name => "APP_MODE", Default => "dev");
    begin
       Assert (String_Args.Has_Typed_Value (Mode), "An unset variable with a declared default is typed");
       Assert
-        (String_Args.Get_Typed_Value (Mode) = "dev",
-         "The typed value of an unset variable is its declared default");
+        (String_Args.Get_Typed_Value (Mode) = "dev", "The typed value of an unset variable is its declared default");
       Assert (String_Args.Has_Value (Mode), "An unset variable with a declared default has a value");
       Assert (String_Args.Get_Value (Mode) = "dev", "Get_Value of an unset variable is its declared default");
    end Test_Declared_Default_Is_Typed_Value;
@@ -2871,8 +2835,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Bare_Occurrence_Binds_No_Declared_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: unit regression of the typed accessors under the Bare state (fix O-U5a-1)
       pragma Unreferenced (T);
-      Opt : constant String_Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "output", Default => "dev");
+      Opt : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "output", Default => "dev");
    begin
       Assert (String_Args.Has_Typed_Value (Opt), "Before any occurrence the declared default is the typed value");
       Aclida.CLI.Arguments.Set_Value_State (Opt.all, Aclida.CLI.Value_State.Bare);
@@ -2882,12 +2845,10 @@ package body Aclida_Types_Constrained_Strings_Tests is
    end Test_Bare_Occurrence_Binds_No_Declared_Default;
 
    --  ADR-0043 D16h through the parser: --opt without value, no implicit value, declared default "d".
-   procedure Test_Parsed_Bare_Occurrence_Binds_No_Declared_Default
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Parsed_Bare_Occurrence_Binds_No_Declared_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.46
       pragma Unreferenced (T);
-      App : constant Aclida_Occurrence_Test_Support.Root.Root_Command_Access :=
+      App      : constant Aclida_Occurrence_Test_Support.Root.Root_Command_Access :=
         Aclida_Occurrence_Test_Support.New_App;
       Defaults : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
 
@@ -2913,8 +2874,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (Aclida.CLI.Value_State."=" (Aclida.CLI.Arguments.State (Opt), Aclida.CLI.Value_State.Bare),
          "The occurrence is bare");
       Assert
-        (Aclida.CLI.Value_Source."="
-           (Aclida.CLI.Arguments.Get_Value_Source (Opt), Aclida.CLI.Value_Source.CLI),
+        (Aclida.CLI.Value_Source."=" (Aclida.CLI.Arguments.Get_Value_Source (Opt), Aclida.CLI.Value_Source.CLI),
          "The value source of a bare occurrence is the command line");
       Assert (String_Args.Value_Count (Opt) = 0, "A bare occurrence without implicit value binds nothing");
       Assert

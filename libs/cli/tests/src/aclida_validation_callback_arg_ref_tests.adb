@@ -77,8 +77,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
 
    --  Argument with a known value — used for value-retrieval callback tests
    Value_Arg : constant Args.Argument_Access :=
-     String_Args.Create_Option
-       (Long_Name => "value-arg", Description => "Mock option with a value");
+     String_Args.Create_Option (Long_Name => "value-arg", Description => "Mock option with a value");
 
    ---------------------------------------------------------------------------
    --  Mock callbacks — Argument_Access-based (new contract, FUNC-VCAR-001)

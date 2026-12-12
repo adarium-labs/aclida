@@ -189,8 +189,7 @@ package body Aclida_Conflict_Resolution_Tests is
       App      : Root.Root_Command_Access;
       Child_Id : Cmd.Command_Id;
       Output   : constant Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "output", Short_Name => 'o', Description => "Output file");
+        String_Args.Create_Option (Long_Name => "output", Short_Name => 'o', Description => "Output file");
    begin
       Make_App_With_Sub (App, Child_Id);
       Root.Add_Option (App, Child_Id, Output);
@@ -208,8 +207,7 @@ package body Aclida_Conflict_Resolution_Tests is
       --  is the same). This verifies the per-command Add_Option accepts any
       --  Argument_Access.
       Port     : constant Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "port", Short_Name => 'p', Description => "Server port");
+        String_Args.Create_Option (Long_Name => "port", Short_Name => 'p', Description => "Server port");
    begin
       Make_App_With_Sub (App, Child_Id);
       Root.Add_Option (App, Child_Id, Port);
@@ -647,8 +645,7 @@ package body Aclida_Conflict_Resolution_Tests is
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Make_Test_App;
       Output : constant Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "output", Short_Name => 'o', Description => "Output file");
+        String_Args.Create_Option (Long_Name => "output", Short_Name => 'o', Description => "Output file");
    begin
       --  Existing API: Add_Option(Root, Opt) without Command_Id
       Root.Add_Option (App, Output);

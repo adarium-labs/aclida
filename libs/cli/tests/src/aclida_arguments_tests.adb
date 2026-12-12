@@ -132,8 +132,7 @@ package body Aclida_Arguments_Tests is
       --@covers none: Set_Group_ID/Get_Group_ID have no test-verified requirement (FUNC-ENV-012 Group_ID part dropped,
       --  ADR-0033)
       pragma Unreferenced (T);
-      Arg : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => "test", Group_ID => "mygroup");
+      Arg : constant Args.Argument_Access := String_Args.Create_Argument (Name => "test", Group_ID => "mygroup");
    begin
       Assert (To_Latin_1 (Args.Get_Group_ID (Arg)) = "mygroup", "Group ID should be 'mygroup'");
 
@@ -386,8 +385,7 @@ package body Aclida_Arguments_Tests is
       --  Test uniform handling with constrained string positional arguments
       --  and boolean flags, which cover the main hierarchy branches.
       Positional : constant Args.Argument_Access :=
-        String_Args.Create_Argument
-          (Name => "source", Description => "Source file path");
+        String_Args.Create_Argument (Name => "source", Description => "Source file path");
       Flag_1     : constant Args.Flag_Access :=
         Args.New_Flag
           (Long_Name => To_String_Type ("force"), Short_Name => 'f', Description => To_String_Type ("Force overwrite"));
@@ -429,8 +427,7 @@ package body Aclida_Arguments_Tests is
    procedure Test_Environment_Received_Raw (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.35
       pragma Unreferenced (T);
-      Env     : constant Args.Argument_Access :=
-        String_Args.Create_Environment_Variable (Name => "MODE");
+      Env     : constant Args.Argument_Access := String_Args.Create_Environment_Variable (Name => "MODE");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       --  Text (U+FFFD, EF BF BD) and received octets (FF) differ: the raw value must be the octets.
@@ -471,8 +468,7 @@ package body Aclida_Arguments_Tests is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Env : constant Args.Argument_Access :=
-        String_Args.Create_Environment_Variable
-          (Name => "MODE", Default => "fallback");
+        String_Args.Create_Environment_Variable (Name => "MODE", Default => "fallback");
    begin
       Assert (Args.Get_Raw_Value (Env) = "fallback", "The raw value of a default must be its rendered text");
       Assert

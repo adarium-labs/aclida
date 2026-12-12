@@ -782,8 +782,7 @@ package Aclida.CLI.Types.Constrained.Enumerations with SPARK_Mode => On is
      (Prefix    : Aclida.UTF_8.UTF_8_String := "";
       Suffix    : Aclida.UTF_8.UTF_8_String := "";
       Separator : Aclida.UTF_8.UTF_8_String := DEFAULT_SEPARATOR)
-   with Pre => Separator'Length > 0
-     and then Aclida.UTF_8.Sequence_Width_At (Separator, 0) = Separator'Length;
+   with Pre => Separator'Length > 0 and then Aclida.UTF_8.Sequence_Width_At (Separator, 0) = Separator'Length;
 
    --  Sets an explicit user-facing representation for a single enum value.
    --  Explicit representations override prefix/suffix/separator derivation.
@@ -1173,15 +1172,13 @@ private
      (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.Allowed_Value_Details;
 
    overriding
-   function Get_Default_Value_As_String (Arg : access Enumeration_Environment_Variable) return
-       String_Type;
+   function Get_Default_Value_As_String (Arg : access Enumeration_Environment_Variable) return String_Type;
 
    overriding
    function Default_Count (Arg : access Enumeration_Environment_Variable) return Natural;
 
    overriding
-   function Get_Default_Value (Arg : access Enumeration_Environment_Variable; Index : Positive) return
-       String_Type;
+   function Get_Default_Value (Arg : access Enumeration_Environment_Variable; Index : Positive) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Child-Unit Support (Boolean_Forms; not part of the public interface)
@@ -1241,21 +1238,23 @@ private
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Enum_Argument; Value : String_Type; Raw : String; Outcome : out
-         Aclida.CLI.Types.Validation_Result);
+     (Arg : in out Enum_Argument; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    procedure Add_Value_From_Ingress
-     (Arg : in out Enum_Argument; Value : Aclida.UTF_8.UTF_8_String; Raw : String; Outcome : out
-         Aclida.CLI.Types.Validation_Result);
+     (Arg     : in out Enum_Argument;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Enum_Option; Value : String_Type; Raw : String; Outcome : out
-         Aclida.CLI.Types.Validation_Result);
+     (Arg : in out Enum_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    procedure Add_Value_From_Ingress
-     (Arg : in out Enum_Option; Value : Aclida.UTF_8.UTF_8_String; Raw : String; Outcome : out
-         Aclida.CLI.Types.Validation_Result);
+     (Arg     : in out Enum_Option;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Add_Value_From_Ingress

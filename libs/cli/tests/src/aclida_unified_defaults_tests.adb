@@ -148,7 +148,7 @@ package body Aclida_Unified_Defaults_Tests is
           (Long_Name   => "verbose",
            Description =>
              ("A deliberately long option description that wraps at different column widths so the"
-                & " rendered help text is not byte-identical between the narrow and the wide render"));
+              & " rendered help text is not byte-identical between the narrow and the wide render"));
       Saved        : constant Aclida.Defaults.Terminal_Width_Config := Aclida.Defaults.Terminal_Width;
       Default_Help : String_Type;
    begin
@@ -176,8 +176,7 @@ package body Aclida_Unified_Defaults_Tests is
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Completion"));
-      Opt  : constant Arg.Argument_Access :=
-        String_Args.Create_Option (Long_Name => "many", Description => "Many");
+      Opt  : constant Arg.Argument_Access := String_Args.Create_Option (Long_Name => "many", Description => "Many");
       Argv : Occ.Native.Vector := Occ.Argv ("__complete -- --many");
    begin
       Arg.Set_Completion_Provider (Opt.all, Many_Candidates'Access);

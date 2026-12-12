@@ -75,8 +75,7 @@ is
       Current.App :=
         Root.New_Root_Command
           (Name        => To_String_Type ("aclida-doc"),
-           Description =>
-             To_String_Type ("render reference documentation from the Command IR JSON dump"),
+           Description => To_String_Type ("render reference documentation from the Command IR JSON dump"),
            Handler     => Handlers.Handle_Parse'Access);
 
       Root.Set_Version (Current.App, To_String_Type ("0.1.0-dev"));
@@ -90,14 +89,11 @@ is
 
       Current.Input_Path :=
         Strings.Create_Option
-          (Long_Name   => String'("input"),
-           Description => String'("read the dump from FILE instead of standard input"));
+          (Long_Name => String'("input"), Description => String'("read the dump from FILE instead of standard input"));
 
       Current.Format :=
         Format_Enum_Args.Create_Option
-          (Long_Name   => "format",
-           Description => "output format",
-           Default     => Aclida_Docgen.Defaults.Default_Format);
+          (Long_Name => "format", Description => "output format", Default => Aclida_Docgen.Defaults.Default_Format);
 
       Current.Section :=
         Section_Int_Args.Create_Option
@@ -108,8 +104,7 @@ is
       Current.Separator :=
         Strings.Create_Option
           (Long_Name   => String'("separator"),
-           Description =>
-             String'("filename/reference separator (shared by both formats)"),
+           Description => String'("filename/reference separator (shared by both formats)"),
            Default     => String'(Aclida_Docgen.Defaults.Default_Separator));
 
       Current.Date :=
@@ -120,8 +115,7 @@ is
 
       Current.Title :=
         Strings.Create_Option
-          (Long_Name   => String'("title"),
-           Description => String'("override the .TH title on the root page"));
+          (Long_Name => String'("title"), Description => String'("override the .TH title on the root page"));
 
       Current.Source :=
         Strings.Create_Option
@@ -143,8 +137,7 @@ is
       Current.See_Also :=
         Strings.Create_Option
           (Long_Name   => String'("see-also"),
-           Description =>
-             String'("caller-supplied SEE ALSO entry NAME(S)" & " (omitted section binds to --section)"),
+           Description => String'("caller-supplied SEE ALSO entry NAME(S)" & " (omitted section binds to --section)"),
            Occurrences => Aclida.CLI.Arguments.Repeatable);
 
       Current.No_Section :=

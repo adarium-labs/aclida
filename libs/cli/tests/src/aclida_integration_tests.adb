@@ -426,8 +426,7 @@ package body Aclida_Integration_Tests is
          Ctx_Obj : Ctx.Execution_Context := Ctx.Create_Context (Cmd.Path_Leaf (Resolve_Res.Path), Resolve_Res.Path);
       begin
          --  Use captured handle to simulate parser writing the argument value
-         Shared_File_Arg :=
-           String_Args.Create_Argument (Name => "file", Description => "Input file");
+         Shared_File_Arg := String_Args.Create_Argument (Name => "file", Description => "Input file");
          Aclida_Value_Support.Add_Accepted (Shared_File_Arg.all, To_String_Type ("input.txt"));
 
          Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path), Arg_Checking_Handler'Access);

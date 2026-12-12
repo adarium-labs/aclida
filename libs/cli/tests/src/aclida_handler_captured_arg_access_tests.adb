@@ -144,8 +144,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
    procedure Test_Create_Argument_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_4_handler_captured_arg_access.1
       pragma Unreferenced (T);
-      Handle : constant Args.Argument_Access :=
-        String_Args.Create_Argument ("filename", "Input file name");
+      Handle : constant Args.Argument_Access := String_Args.Create_Argument ("filename", "Input file name");
    begin
       Assert (Handle /= null, "Create_Argument SHALL return a non-null capturable Argument_Access");
    end Test_Create_Argument_Returns_Capturable_Handle;
@@ -155,8 +154,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       --@covers llr_4_handler_captured_arg_access.1
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "port", Short_Name => 'p', Description => "Server port");
+        String_Args.Create_Option (Long_Name => "port", Short_Name => 'p', Description => "Server port");
    begin
       Assert (Handle /= null, "Create_Option SHALL return a non-null capturable Argument_Access");
    end Test_Create_Option_Returns_Capturable_Handle;
@@ -178,8 +176,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
    procedure Test_Captured_Argument_Value_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_4_handler_captured_arg_access.2
       pragma Unreferenced (T);
-      Handle : constant Args.Argument_Access :=
-        String_Args.Create_Argument ("src", "Source path");
+      Handle : constant Args.Argument_Access := String_Args.Create_Argument ("src", "Source path");
    begin
       --  Pre-condition: not yet populated
       Assert (not Handle.Is_Set, "Captured argument handle SHALL report Is_Set = False before population");
@@ -199,8 +196,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       --@covers llr_4_handler_captured_arg_access.2
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "output", Short_Name => 'o', Description => "Output file");
+        String_Args.Create_Option (Long_Name => "output", Short_Name => 'o', Description => "Output file");
    begin
       Assert (not Handle.Is_Set, "Captured option handle SHALL report Is_Set = False before population");
 
@@ -235,8 +231,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       --@covers llr_4_handler_captured_arg_access.4
       pragma Unreferenced (T);
       --  Capture the handle at "registration time"
-      Handle : constant Args.Argument_Access :=
-        String_Args.Create_Argument ("target", "Build target");
+      Handle : constant Args.Argument_Access := String_Args.Create_Argument ("target", "Build target");
    begin
       --  Populate at "execution time" — same object, same reference
       Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("release"));
@@ -263,8 +258,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       --  Register fresh handles (as application code would at startup)
       Shared_Name_Arg := String_Args.Create_Argument ("name", "Entity name");
       Shared_Port_Option :=
-        String_Args.Create_Option
-          (Long_Name => "port", Short_Name => 'p', Description => "Port number");
+        String_Args.Create_Option (Long_Name => "port", Short_Name => 'p', Description => "Port number");
       Shared_Verbose_Flag :=
         Args.New_Flag
           (Long_Name => To_String_Type ("verbose"), Short_Name => 'v', Description => To_String_Type ("Verbose mode"));

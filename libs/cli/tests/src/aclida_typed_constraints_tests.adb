@@ -109,18 +109,24 @@ package body Aclida_Typed_Constraints_Tests is
       pragma Unreferenced (T);
       Option : constant Age_Args.Argument_Access := Age_Option;
    begin
-      Assert (Outcome_Of (Age_Args.Constraints (Option).Less_Or_Equal (25)) = Cond_If.Condition_True,
-              "the outcome of 25 <= 25 shall be True");
-      Assert (Outcome_Of (Age_Args.Constraints (Option).Less_Or_Equal (24)) = Cond_If.Condition_False,
-              "the outcome of 25 <= 24 shall be False");
-      Assert (Outcome_Of (Age_Args.Constraints (Option).Greater_Or_Equal (24)) = Cond_If.Condition_True,
-              "the outcome of 25 >= 24 shall be True");
-      Assert (Outcome_Of (Age_Args.Constraints (Option).Greater_Or_Equal (26)) = Cond_If.Condition_False,
-              "the outcome of 25 >= 26 shall be False");
-      Assert (Outcome_Of (Age_Args.Constraints (Option).Not_Equals (24)) = Cond_If.Condition_True,
-              "the outcome of 25 /= 24 shall be True");
-      Assert (Outcome_Of (Age_Args.Constraints (Option).Not_Equals (25)) = Cond_If.Condition_False,
-              "the outcome of 25 /= 25 shall be False");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).Less_Or_Equal (25)) = Cond_If.Condition_True,
+         "the outcome of 25 <= 25 shall be True");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).Less_Or_Equal (24)) = Cond_If.Condition_False,
+         "the outcome of 25 <= 24 shall be False");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).Greater_Or_Equal (24)) = Cond_If.Condition_True,
+         "the outcome of 25 >= 24 shall be True");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).Greater_Or_Equal (26)) = Cond_If.Condition_False,
+         "the outcome of 25 >= 26 shall be False");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).Not_Equals (24)) = Cond_If.Condition_True,
+         "the outcome of 25 /= 24 shall be True");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).Not_Equals (25)) = Cond_If.Condition_False,
+         "the outcome of 25 /= 25 shall be False");
    end Test_Outcome_Le_Ge_Ne_On_Present_Option;
 
    --  llr_9_val.12: an in-range condition is true inside its bounds and false
@@ -168,14 +174,12 @@ package body Aclida_Typed_Constraints_Tests is
       Option : constant Age_Args.Argument_Access := Age_Args.Create_Argument (Name => "age");
    begin
       Assert
-        (not Holds (Age_Args.Constraints (Option).Less_Than (30)),
-         "present without typed value: 'age' < 30 is False");
+        (not Holds (Age_Args.Constraints (Option).Less_Than (30)), "present without typed value: 'age' < 30 is False");
       Assert
         (Outcome_Of (Age_Args.Constraints (Option).Less_Than (30)) = Cond_If.Condition_False,
          "present without typed value: the outcome of 'age' < 30 is False");
       Assert
-        (not Holds (Age_Args.Constraints (Option).Less_Or_Equal (30)),
-         "present without typed value: '<=' is False");
+        (not Holds (Age_Args.Constraints (Option).Less_Or_Equal (30)), "present without typed value: '<=' is False");
       Assert
         (Outcome_Of (Age_Args.Constraints (Option).Less_Or_Equal (30)) = Cond_If.Condition_False,
          "present without typed value: the outcome of '<=' is False");
@@ -184,8 +188,7 @@ package body Aclida_Typed_Constraints_Tests is
         (Outcome_Of (Age_Args.Constraints (Option).Greater_Than (0)) = Cond_If.Condition_False,
          "present without typed value: the outcome of '>' is False");
       Assert
-        (not Holds (Age_Args.Constraints (Option).Greater_Or_Equal (0)),
-         "present without typed value: '>=' is False");
+        (not Holds (Age_Args.Constraints (Option).Greater_Or_Equal (0)), "present without typed value: '>=' is False");
       Assert
         (Outcome_Of (Age_Args.Constraints (Option).Greater_Or_Equal (0)) = Cond_If.Condition_False,
          "present without typed value: the outcome of '>=' is False");
@@ -259,8 +262,7 @@ package body Aclida_Typed_Constraints_Tests is
         (T, (Test_Condition_Primary_Option_Name'Access, AUnit.Format ("Condition primary option name")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Boolean_Comparisons_On_Present_Option'Access,
-          AUnit.Format ("Boolean comparisons on a present option")));
+         (Test_Boolean_Comparisons_On_Present_Option'Access, AUnit.Format ("Boolean comparisons on a present option")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Outcome_Le_Ge_Ne_On_Present_Option'Access, AUnit.Format ("Outcome of le, ge and ne comparisons")));
       AUnit.Test_Cases.Add_Routine
@@ -482,8 +484,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Temp_Option : constant Temp_Args.Argument_Access :=
-        Temp_Args.Create_Option
-          (Long_Name => "temperature", Description => "Temperature");
+        Temp_Args.Create_Option (Long_Name => "temperature", Description => "Temperature");
       Cond_Lt     : Cond_If.Condition_Interface_Ref;
       Cond_Gt     : Cond_If.Condition_Interface_Ref;
    begin
@@ -496,8 +497,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Temp_Option : constant Temp_Args.Argument_Access :=
-        Temp_Args.Create_Option
-          (Long_Name => "temperature", Description => "Temperature");
+        Temp_Args.Create_Option (Long_Name => "temperature", Description => "Temperature");
       Condition   : Cond_If.Condition_Interface_Ref;
    begin
       Condition := Temp_Args.Constraints (Temp_Option).In_Range (-10.0, 40.0);

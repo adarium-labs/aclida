@@ -33,6 +33,7 @@
 
 package Aclida_UTF8_Test_Text is
 
-   function To_String_Type (Item : String) return String is (Item);
+   function To_String_Type (Item : String) return String
+   is (Item);
 
 end Aclida_UTF8_Test_Text;

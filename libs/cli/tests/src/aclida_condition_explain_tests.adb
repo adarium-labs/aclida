@@ -57,8 +57,8 @@ package body Aclida_Condition_Explain_Tests is
    procedure Reset is
    begin
       Evaluate_Calls := 0;
-      Outcome_Calls  := 0;
-      Collect_Calls  := 0;
+      Outcome_Calls := 0;
+      Collect_Calls := 0;
    end Reset;
 
    --  An extension that overrides only Evaluate.  When it holds, its
@@ -161,21 +161,16 @@ package body Aclida_Condition_Explain_Tests is
    end Make_Eval;
 
    function Make_Outcome
-     (Outcome : Cond_If.Condition_Outcome;
-      Witness : Args.Flag_Access) return Cond_If.Condition_Interface_Ref
-   is
+     (Outcome : Cond_If.Condition_Outcome; Witness : Args.Flag_Access) return Cond_If.Condition_Interface_Ref is
    begin
       return
-        new Counting_Outcome'
-          (Verdict => False, Witness => Args.Nullable_Argument_Access (Witness), Outcome => Outcome);
+        new Counting_Outcome'(Verdict => False, Witness => Args.Nullable_Argument_Access (Witness), Outcome => Outcome);
    end Make_Outcome;
 
    --  True when the Index-th involvement of List names Arg with Role.
    function Is_Entry
-     (List  : Cond_If.Involvement_List;
-      Index : Positive;
-      Arg   : Args.Flag_Access;
-      Role  : Cond_If.Involvement_Role) return Boolean
+     (List : Cond_If.Involvement_List; Index : Positive; Arg : Args.Flag_Access; Role : Cond_If.Involvement_Role)
+      return Boolean
    is (Cond_If.Element (List, Index).Arg = Args.Nullable_Argument_Access (Arg)
        and then Cond_If.Element (List, Index).Role = Role);
 
@@ -405,7 +400,7 @@ package body Aclida_Condition_Explain_Tests is
       Outcome : Cond_If.Condition_Outcome;
    begin
       Present_Target := Args.Nullable_Argument_Access (X);
-      Outcome        := Cond_If.Explain (Cond.all, Target_Present'Access, Into => Into);
+      Outcome := Cond_If.Explain (Cond.all, Target_Present'Access, Into => Into);
       Present_Target := null;
       Assert (Outcome = Cond_If.Condition_False, "a present option makes Absent false");
       Assert
@@ -425,7 +420,7 @@ package body Aclida_Condition_Explain_Tests is
       Outcome : Cond_If.Condition_Outcome;
    begin
       Present_Target := null;
-      Outcome        :=
+      Outcome :=
         Cond_If.Explain (Cond.all, Target_Present'Access, Conversion_Failed => Always_Failed'Access, Into => Into);
       Assert (Outcome = Cond_If.Condition_Unknown, "an unknown operand with a false one is unknown");
       Assert (Cond_If.Length (Into) = 0, "an unknown outcome names no witness");
@@ -443,7 +438,7 @@ package body Aclida_Condition_Explain_Tests is
       Outcome : Cond_If.Condition_Outcome;
    begin
       Present_Target := Args.Nullable_Argument_Access (Flag);
-      Outcome        :=
+      Outcome :=
         Cond_If.Explain (Cond.all, Target_Present'Access, Conversion_Failed => Always_Failed'Access, Into => Into);
       Present_Target := null;
       Assert (Outcome = Cond_If.Condition_True, "an unknown operand with a true one is true");
@@ -462,7 +457,7 @@ package body Aclida_Condition_Explain_Tests is
       Outcome : Cond_If.Condition_Outcome;
    begin
       Present_Target := null;
-      Outcome        :=
+      Outcome :=
         Cond_If.Explain (Cond.all, Target_Present'Access, Conversion_Failed => Always_Failed'Access, Into => Into);
       Assert (Outcome = Cond_If.Condition_Unknown, "the negation of an unknown operand is unknown");
       Assert (Cond_If.Length (Into) = 0, "an unknown outcome names no witness");
@@ -516,8 +511,7 @@ package body Aclida_Condition_Explain_Tests is
    end Test_Rule_Text_Or_Joins_Parts_And_Parenthesizes_Group;
 
    --  A presence test on the right of a value test on the left is implied by it
-   procedure Test_Rule_Text_Presence_On_Right_Implied_By_Value_On_Left
-     (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Rule_Text_Presence_On_Right_Implied_By_Value_On_Left (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7
       pragma Unreferenced (T);
       Age  : constant Args.Argument_Access := Age_Option;
@@ -649,8 +643,7 @@ package body Aclida_Condition_Explain_Tests is
          "Explain Or unknown and true is true, right witness kept");
       Register_Routine
         (T, Test_Explain_Library_Not_Unknown_Is_Unknown'Access, "Explain Not unknown is unknown, no witness");
-      Register_Routine
-        (T, Test_Rule_Text_Negated_Presence_Is_Absence'Access, "Rule_Text not present reads as absent");
+      Register_Routine (T, Test_Rule_Text_Negated_Presence_Is_Absence'Access, "Rule_Text not present reads as absent");
       Register_Routine
         (T, Test_Rule_Text_Double_Negation_Reads_As_Operand'Access, "Rule_Text double negation reads as operand");
       Register_Routine
@@ -662,9 +655,7 @@ package body Aclida_Condition_Explain_Tests is
          Test_Rule_Text_Presence_On_Right_Implied_By_Value_On_Left'Access,
          "Rule_Text presence on the right implied by the value on the left");
       Register_Routine
-        (T,
-         Test_Rule_Text_Implied_Decides_On_Each_Atom'Access,
-         "Rule_Text implied presence decides on each atom");
+        (T, Test_Rule_Text_Implied_Decides_On_Each_Atom'Access, "Rule_Text implied presence decides on each atom");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

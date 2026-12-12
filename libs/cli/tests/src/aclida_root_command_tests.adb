@@ -554,8 +554,7 @@ package body Aclida_Root_Command_Tests is
       Sub_Id   : Cmd.Command_Id;
       Path     : Cmd.Command_Path (Cmd.Max_Path_Depth);
       User_Arg : constant Args.Argument_Access :=
-        String_Args.Create_Argument
-          (Name => "username", Description => "Account username");
+        String_Args.Create_Argument (Name => "username", Description => "Account username");
    begin
       Root.Add_Subcommand (R, Sub, Sub_Id);
       Root.Add_Argument (R, Sub_Id, User_Arg);
@@ -1238,8 +1237,7 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       --  Test that category can be set on an option after creation
       Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "host", Short_Name => 'H', Description => "Server hostname");
+        String_Args.Create_Option (Long_Name => "host", Short_Name => 'H', Description => "Server hostname");
    begin
       --  Set category after creation
       Args.Set_Category (Opt.all, Connection_Options_Cat'Access);
@@ -1253,8 +1251,7 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       --  Test that category can be set via Set_Category procedure
       Opt : constant Args.Argument_Access :=
-        String_Args.Create_Option
-          (Long_Name => "port", Short_Name => 'p', Description => "Server port");
+        String_Args.Create_Option (Long_Name => "port", Short_Name => 'p', Description => "Server port");
    begin
       --  Initially no category
       Assert (not Args.Has_Category (Opt), "Has_Category should return False initially");

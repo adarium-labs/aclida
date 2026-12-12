@@ -957,8 +957,7 @@ is
      (Arg     : in out Fixed_Option;
       Value   : Aclida.UTF_8.UTF_8_String;
       Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       --  No ingress: the value received its own text, so the raw value is that text. Add_Raw refuses an
       --  oversized text itself (Length_OK, Limit <= MAX_INPUT_LENGTH / 3): no length guard here.

@@ -630,8 +630,10 @@ is
            Ctxt    => "error",
            Params  => [To_String_Type (Value), To_String_Type (Range_Description)],
            Default =>
-             To_String_Type ("value '") & To_String_Type (Value)
-             & To_String_Type ("' is not in the range ") & To_String_Type (Range_Description));
+             To_String_Type ("value '")
+             & To_String_Type (Value)
+             & To_String_Type ("' is not in the range ")
+             & To_String_Type (Range_Description));
    end Float_Out_Of_Range_Message;
 
    --  A custom validator failure is reported with the validator's own text
@@ -949,8 +951,7 @@ is
      (Arg     : in out Float_Option;
       Value   : Aclida.UTF_8.UTF_8_String;
       Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       declare
          Text : constant String := Value;

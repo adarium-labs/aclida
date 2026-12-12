@@ -141,8 +141,7 @@ package body Aclida_Help_Configuration_Tests is
           (Long_Name => +"the-thirty-column-option-name", Description => +"ZDESCRIPTION", No_Negation => True);
       Input   : constant Arg.Argument_Access :=
         String_Args.Create_Argument (Name => "input", Description => "Input file", Arity_In => Ari.Exactly (1));
-      Cat     : constant Arg.Category_Access :=
-        new Arg.Category_Description'(Name => +"Group:", Description => +"");
+      Cat     : constant Arg.Category_Access := new Arg.Category_Description'(Name => +"Group:", Description => +"");
       Sub     : Cmd.Command := Cmd.Make_Command (+"run", +"Run it");
       Sub_Id  : Cmd.Command_Id;
       Values  : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;

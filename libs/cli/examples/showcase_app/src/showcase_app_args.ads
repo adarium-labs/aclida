@@ -149,18 +149,12 @@ package Showcase_App_Args is
    --  Required positional argument: the package name.
    Install_Package_Arg : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Argument
-       (Name        => "package",
-        Description => "Package name to install",
-        Arity_In    => Args.Required_Single_Arity);
+       (Name => "package", Description => "Package name to install", Arity_In => Args.Required_Single_Arity);
 
    --  Integer option with custom validator and Output category for help grouping.
    Install_Port_Opt : constant Args.Argument_Access :=
      T.Port_Numbers.Create_Option
-       (Long_Name   => "port",
-        Short_Name  => 'p',
-        Description => "Server port",
-        Category    => Network_Cat,
-        Default     => 8443);
+       (Long_Name => "port", Short_Name => 'p', Description => "Server port", Category => Network_Cat, Default => 8443);
 
    --  Float option with full range constraint advertised in help.
    Install_Timeout_Opt : constant Args.Argument_Access :=
@@ -222,9 +216,7 @@ package Showcase_App_Args is
 
    Remove_Packages_Arg : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Argument
-       (Name        => "packages",
-        Description => "One or more packages to remove",
-        Arity_In    => Arity.One_Plus);
+       (Name => "packages", Description => "One or more packages to remove", Arity_In => Arity.One_Plus);
 
    Remove_Force_Flag : constant Args.Flag_Access :=
      Args.New_Flag
@@ -244,15 +236,11 @@ package Showcase_App_Args is
 
    Config_Get_Key_Arg : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Argument
-       (Name        => "key",
-        Description => "Configuration key",
-        Arity_In    => Args.Required_Single_Arity);
+       (Name => "key", Description => "Configuration key", Arity_In => Args.Required_Single_Arity);
 
    Config_Set_Key_Arg : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Argument
-       (Name        => "key",
-        Description => "Configuration key",
-        Arity_In    => Args.Required_Single_Arity);
+       (Name => "key", Description => "Configuration key", Arity_In => Args.Required_Single_Arity);
 
    Config_Set_Value_Arg : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Argument
@@ -308,9 +296,7 @@ package Showcase_App_Args is
 
    Stats_Paths_Arg : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Argument
-       (Name        => "paths",
-        Description => "File-system paths to inspect (one or more)",
-        Arity_In    => Arity.One_Plus);
+       (Name => "paths", Description => "File-system paths to inspect (one or more)", Arity_In => Arity.One_Plus);
 
    ---------------------------------------------------------------------------
    --  8. Standalone environment-variable entities (Add_Environment_Variable)
@@ -330,9 +316,7 @@ package Showcase_App_Args is
    --  (https://no-color.org) is declared as is.
    No_Color_Env : constant Args.Argument_Access :=
      Aclida.CLI.Types.Constrained.Booleans.Create_Presence_Environment_Variable
-       (Name           => "NO_COLOR",
-        Presence_Means => False,
-        Description    => "If set (any value), disable coloured output");
+       (Name => "NO_COLOR", Presence_Means => False, Description => "If set (any value), disable coloured output");
 
    --  Command-scoped standalone env var (FUNC-ENV-014): declared on the
    --  `config` group, read by `config`, `config get` and `config set` only.
@@ -346,8 +330,7 @@ package Showcase_App_Args is
    --  the `config` group alone, not on `config get` / `config set`.
    Config_Home_Env : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Environment_Variable
-       (Name        => "SHOWCASE_CONFIG_HOME",
-        Description => "Directory holding the configuration files of the config group");
+       (Name => "SHOWCASE_CONFIG_HOME", Description => "Directory holding the configuration files of the config group");
 
    ---------------------------------------------------------------------------
    --  9. Command shortcuts (FUNC-SHELL-011)

@@ -1420,8 +1420,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         Env.Resolve_Effective_Name
           (Long_Name => +"output-dir", Prefix => +"", Env_Name => +"", Env_Is_Explicit => False);
    begin
-      Assert
-        (Length (Result) = 0, "With an empty prefix and no explicit mapping the effective name must be """);
+      Assert (Length (Result) = 0, "With an empty prefix and no explicit mapping the effective name must be """);
    end Test_Resolve_Empty_Prefix_Disabled_Unit;
 
    --  -------------------------------------------------------------------------
@@ -1430,11 +1429,9 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Result : constant String_Type :=
-        Env.Resolve_Effective_Name
-          (Long_Name => +"", Prefix => +App_Prefix, Env_Name => +"", Env_Is_Explicit => False);
+        Env.Resolve_Effective_Name (Long_Name => +"", Prefix => +App_Prefix, Env_Name => +"", Env_Is_Explicit => False);
    begin
-      Assert
-        (Length (Result) = 0, "An entity without a long name cannot be derived: effective name must be """);
+      Assert (Length (Result) = 0, "An entity without a long name cannot be derived: effective name must be """);
    end Test_Resolve_Empty_Long_Name_Disabled_Unit;
 
    --  -------------------------------------------------------------------------

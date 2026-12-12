@@ -102,10 +102,7 @@ package body Help_Demo_Scenarios is
       declare
          Port_Option : constant Args.Argument_Access :=
            Port_Options.Create_Option
-             (Long_Name   => "port",
-              Short_Name  => 'p',
-              Description => "TCP port to listen on",
-              Default     => 8080);
+             (Long_Name => "port", Short_Name => 'p', Description => "TCP port to listen on", Default => 8080);
       begin
          Args.Set_Category (Port_Option.all, Connection_Cat_Storage'Access);
          Root.Add_Option (App, Port_Option);
@@ -127,10 +124,7 @@ package body Help_Demo_Scenarios is
       declare
          Log_Level_Option : constant Args.Argument_Access :=
            Log_Level_Options.Create_Option
-             (Long_Name   => "log-level",
-              Short_Name  => 'L',
-              Description => "Log level",
-              Default     => Info);
+             (Long_Name => "log-level", Short_Name => 'L', Description => "Log level", Default => Info);
       begin
          Args.Set_Category (Log_Level_Option.all, Output_Cat_Storage'Access);
          Root.Add_Option (App, Log_Level_Option);

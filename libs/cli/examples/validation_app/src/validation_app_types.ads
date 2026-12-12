@@ -59,17 +59,11 @@ package Validation_App_Types is
 
    Age_Option : Aclida.CLI.Arguments.Argument_Access :=
      Age_Options.Create_Option
-       (Long_Name   => "age",
-        Short_Name  => 'a',
-        Description => "User age (must be 18+)",
-        Required    => True);
+       (Long_Name => "age", Short_Name => 'a', Description => "User age (must be 18+)", Required => True);
 
    Port_Option : Aclida.CLI.Arguments.Argument_Access :=
      Port_Options.Create_Option
-       (Long_Name   => "port",
-        Short_Name  => 'p',
-        Description => "Server port (non-privileged)",
-        Default     => 8080);
+       (Long_Name => "port", Short_Name => 'p', Description => "Server port (non-privileged)", Default => 8080);
 
    procedure Register_Validators;
 

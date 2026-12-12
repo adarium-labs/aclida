@@ -18,15 +18,11 @@ package Subcommands_App_Handlers is
 
    Key_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => "key",
-        Description => "Configuration key",
-        Arity_In    => Args.Required_Single_Arity);
+       (Name => "key", Description => "Configuration key", Arity_In => Args.Required_Single_Arity);
 
    Value_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => "value",
-        Description => "Configuration value",
-        Arity_In    => Args.Required_Single_Arity);
+       (Name => "value", Description => "Configuration value", Arity_In => Args.Required_Single_Arity);
 
    All_Flag : constant Args.Flag_Access :=
      Args.New_Flag

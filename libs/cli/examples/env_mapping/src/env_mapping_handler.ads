@@ -19,19 +19,14 @@ package Env_Mapping_Handler is
 
    Token_Option : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => "token",
-        Short_Name  => 't',
-        Description => "API token used for authentication.");
+       (Long_Name => "token", Short_Name => 't', Description => "API token used for authentication.");
 
    Output_Dir_Option : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => "output-dir",
-        Short_Name  => 'o',
-        Description => "Output directory for build artifacts.");
+       (Long_Name => "output-dir", Short_Name => 'o', Description => "Output directory for build artifacts.");
 
    Log_Level_Option : constant Args.Argument_Access :=
-     Strings.Create_Option
-       (Long_Name => "log-level", Description => "Log verbosity level.");
+     Strings.Create_Option (Long_Name => "log-level", Description => "Log verbosity level.");
 
    --  Repeatable: one directory per --search-path occurrence; a
    --  colon-delimited environment value decodes to one value per entry.

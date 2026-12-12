@@ -203,8 +203,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
          "Precondition: description must be set before clearing");
       Log_Enums.Clear_Value_Description (Info);
       Assert
-        (Log_Enums.Description_Of (Info) = "",
-         "Clear_Value_Description must reset Description_Of to Empty_String");
+        (Log_Enums.Description_Of (Info) = "", "Clear_Value_Description must reset Description_Of to Empty_String");
    end Test_Clear_Value_Description_Removes;
 
    ---------------------------------------------------------------------------

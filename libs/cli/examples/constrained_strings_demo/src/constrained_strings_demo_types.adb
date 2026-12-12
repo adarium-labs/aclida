@@ -102,8 +102,7 @@ package body Constrained_Strings_Demo_Types is
       Strings.Length_In_Range (Username_Arg, Min => 3, Max => 32);
       Strings.Allow_Only_Characters
         (Username_Arg,
-         Allowed_Characters =>
-           "abcdefghijklmnopqrstuvwxyz" & "ABCDEFGHIJKLMNOPQRSTUVWXYZ" & "0123456789-");
+         Allowed_Characters => "abcdefghijklmnopqrstuvwxyz" & "ABCDEFGHIJKLMNOPQRSTUVWXYZ" & "0123456789-");
 
       --  Email: non-empty, plus custom validator for pattern  (FUNC-CS-005 / FUNC-CS-007)
       Strings.Require_Non_Empty (Email_Option);
