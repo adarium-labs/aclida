@@ -177,8 +177,7 @@ is
      Pre                =>
        Offset <= Old_Part'Length
        and then Old_Part'Length < New_Part'Length
-       and then (for all Index in 0 .. Old_Part'Length - 1 =>
-                   Octet_At (Old_Part, Index) = Octet_At (New_Part, Index))
+       and then (for all Index in 0 .. Old_Part'Length - 1 => Octet_At (Old_Part, Index) = Octet_At (New_Part, Index))
        and then Walk_Valid (Old_Part, Offset)
        and then Width (New_Part, Old_Part'Length) = New_Part'Length - Old_Part'Length,
      Post               =>
@@ -217,13 +216,12 @@ is
       pragma
         Assert
           (if Scalar_Units (Value) = 2
-           then Wide_Character'Pos (Units (Units'First + Count + 1)) = Scalar_Unit (Value, 1));
+             then Wide_Character'Pos (Units (Units'First + Count + 1)) = Scalar_Unit (Value, 1));
       Lemma_Atom (Value);
       pragma Assert (for all Index in 0 .. Kept - 1 => Octet_At (Old_Part, Index) = Octet_At (New_Part, Index));
       pragma
         Assert
-          (for all Index in 0 .. Written - Kept - 1 =>
-             Octet_At (New_Part, Kept + Index) = Octet_At (Octets, Index));
+          (for all Index in 0 .. Written - Kept - 1 => Octet_At (New_Part, Kept + Index) = Octet_At (Octets, Index));
       Lemma_Step_Local (Octets, 0, New_Part, Kept);
       Lemma_Extend_At (Old_Part, New_Part, 0);
       pragma Assert (Step_Width (New_Part, Kept) = Written - Kept);
@@ -241,8 +239,7 @@ is
                pragma Assert (Step_Unit (New_Part, Kept, Index) = Scalar_Unit (Value, Index));
                pragma Assert (Count_From (Old_Part, 0) = Count);
                pragma
-                 Assert
-                   (Unit_From (New_Part, 0, Count_From (Old_Part, 0) + Index) = Step_Unit (New_Part, Kept, Index));
+                 Assert (Unit_From (New_Part, 0, Count_From (Old_Part, 0) + Index) = Step_Unit (New_Part, Kept, Index));
                if Index = 0 then
                   pragma Assert (Wide_Character'Pos (Units (Units'First + Rank)) = Scalar_Unit (Value, 0));
                else
@@ -281,9 +278,7 @@ is
         Assert
           (for all Index in 0 .. Left'Length - 1 =>
              Wide_Character'Pos (Left (Left'First + Index)) = Wide_Character'Pos (Right (Right'First + Index)));
-      pragma
-        Assert
-          (for all Index in 0 .. Left'Length - 1 => Left (Left'First + Index) = Right (Right'First + Index));
+      pragma Assert (for all Index in 0 .. Left'Length - 1 => Left (Left'First + Index) = Right (Right'First + Index));
    end Lemma_Decodes_Equal;
 
 end Aclida.UTF_8_WTF8_Model;

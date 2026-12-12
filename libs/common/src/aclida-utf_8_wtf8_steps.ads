@@ -68,21 +68,22 @@ is
        elsif Step_Width (S, Offset) = 2
        then (Aclida.UTF_8.Octet_At (S, Offset) mod 32) * 64 + Aclida.UTF_8.Octet_At (S, Offset + 1) mod 64
        elsif Step_Width (S, Offset) = 3
-       then (Aclida.UTF_8.Octet_At (S, Offset) mod 16) * 4096
-            + (Aclida.UTF_8.Octet_At (S, Offset + 1) mod 64) * 64
-            + Aclida.UTF_8.Octet_At (S, Offset + 2) mod 64
-       else (Aclida.UTF_8.Octet_At (S, Offset) mod 8) * 262_144
-            + (Aclida.UTF_8.Octet_At (S, Offset + 1) mod 64) * 4096
-            + (Aclida.UTF_8.Octet_At (S, Offset + 2) mod 64) * 64
-            + Aclida.UTF_8.Octet_At (S, Offset + 3) mod 64)
+       then
+         (Aclida.UTF_8.Octet_At (S, Offset) mod 16)
+         * 4096
+         + (Aclida.UTF_8.Octet_At (S, Offset + 1) mod 64) * 64
+         + Aclida.UTF_8.Octet_At (S, Offset + 2) mod 64
+       else
+         (Aclida.UTF_8.Octet_At (S, Offset) mod 8)
+         * 262_144
+         + (Aclida.UTF_8.Octet_At (S, Offset + 1) mod 64) * 4096
+         + (Aclida.UTF_8.Octet_At (S, Offset + 2) mod 64) * 64
+         + Aclida.UTF_8.Octet_At (S, Offset + 3) mod 64)
    with Global => null, Pre => Offset < S'Length;
 
    --  The number of octets that the code point Value takes in the WTF-8 form.
    function Encoded_Length (Value : Natural) return Positive
-   is (if Value < 16#80# then 1
-       elsif Value < 16#800# then 2
-       elsif Value < 16#1_0000# then 3
-       else 4);
+   is (if Value < 16#80# then 1 elsif Value < 16#800# then 2 elsif Value < 16#1_0000# then 3 else 4);
 
    --  A high-surrogate triplet ED A0..AF 80..BF starts at Offset.
    function Is_High_Triplet (S : String; Offset : Natural) return Boolean

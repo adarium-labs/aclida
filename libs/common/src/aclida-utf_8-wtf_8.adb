@@ -19,13 +19,13 @@ is
    --  so far would make each conversion quadratic).
    pragma
      Assertion_Policy
-       (Ghost          => Ignore,
-        Pre            => Ignore,
-        Post           => Ignore,
-        Refined_Post   => Ignore,
-        Assert         => Ignore,
+       (Ghost => Ignore,
+        Pre => Ignore,
+        Post => Ignore,
+        Refined_Post => Ignore,
+        Assert => Ignore,
         Loop_Invariant => Ignore,
-        Loop_Variant   => Ignore);
+        Loop_Variant => Ignore);
    pragma Unevaluated_Use_Of_Old (Allow);
 
    use Aclida.UTF_8_WTF8_Encode;
@@ -56,10 +56,11 @@ is
        and then Is_Aligned (Raw, Offset, Done)
        and then Written_Match (Raw, Result, Done);
 
-   procedure Append_Step (Raw : String; Offset : in out Natural; Result : in out Wide_String; Done : in out Natural)
-   is
-      Before : constant Wide_String := Result with Ghost;
-      Kept   : constant Natural := Done with Ghost;
+   procedure Append_Step (Raw : String; Offset : in out Natural; Result : in out Wide_String; Done : in out Natural) is
+      Before : constant Wide_String := Result
+      with Ghost;
+      Kept   : constant Natural := Done
+      with Ghost;
       Width  : constant Positive := Step_Width (Raw, Offset);
       Value  : constant Natural := Code_Point (Raw, Offset);
    begin
@@ -134,8 +135,7 @@ is
    --  units consumed, the octets satisfy Is_WTF_8, and when they end with a
    --  high-surrogate triplet the next code unit is not a low surrogate (it would
    --  have been paired). The loop of From_UTF_16 sees this contract only.
-   procedure Append_Unit
-     (Units : Wide_String; Index : in out Natural; Result : in out String; Written : in out Natural)
+   procedure Append_Unit (Units : Wide_String; Index : in out Natural; Result : in out String; Written : in out Natural)
    with
      Global => null,
      Pre    =>
@@ -161,12 +161,14 @@ is
        and then (if Ends_With_High (Result, Written) and then Index < Units'Length
                  then Unit_At (Units, Index) not in 16#DC00# .. 16#DFFF#);
 
-   procedure Append_Unit
-     (Units : Wide_String; Index : in out Natural; Result : in out String; Written : in out Natural)
+   procedure Append_Unit (Units : Wide_String; Index : in out Natural; Result : in out String; Written : in out Natural)
    is
-      Before : constant String := Result with Ghost;
-      Kept   : constant Natural := Written with Ghost;
-      Start  : constant Natural := Index with Ghost;
+      Before : constant String := Result
+      with Ghost;
+      Kept   : constant Natural := Written
+      with Ghost;
+      Start  : constant Natural := Index
+      with Ghost;
       Value  : constant Natural := Value_Of (Units, Index);
    begin
       Aclida.UTF_8_WTF8_Encode.Lemma_Unfold (Units, Index);
@@ -214,14 +216,15 @@ is
             pragma
               Loop_Invariant
                 (if Ends_With_High (Result, Written) and then Index < Units'Length
-                 then Unit_At (Units, Index) not in 16#DC00# .. 16#DFFF#);
+                   then Unit_At (Units, Index) not in 16#DC00# .. 16#DFFF#);
             pragma Loop_Variant (Increases => Index);
             Append_Unit (Units, Index, Result, Written);
          end loop;
          Lemma_Prefix_Full (Result, Units);
          Lemma_Full (Result);
          declare
-            Back : constant Wide_String := To_UTF_16 (Result) with Ghost;
+            Back : constant Wide_String := To_UTF_16 (Result)
+            with Ghost;
          begin
             Lemma_Decodes_Equal (Result, Back, Units);
          end;

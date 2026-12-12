@@ -45,10 +45,7 @@ is
    --  The number of code units of the step at Index (one or two).
    function Units_Of (Units : Wide_String; Index : Natural) return Positive
    is (if Is_Pair (Units, Index) then 2 else 1)
-   with
-     Global => null,
-     Pre    => Index < Units'Length,
-     Post   => Index + Units_Of'Result <= Units'Length;
+   with Global => null, Pre => Index < Units'Length, Post => Index + Units_Of'Result <= Units'Length;
 
    --  The scalar value of the step at Index: a pair's code point, else the code
    --  unit itself (a surrogate stays a surrogate).
@@ -79,7 +76,6 @@ is
      Global => null,
      Pre    => Units'Length <= MAX_UNITS and then Index < Units'Length,
      Post   =>
-       Octets_From (Units, Index)
-       = Octets_Of (Units, Index) + Octets_From (Units, Index + Units_Of (Units, Index));
+       Octets_From (Units, Index) = Octets_Of (Units, Index) + Octets_From (Units, Index + Units_Of (Units, Index));
 
 end Aclida.UTF_8_WTF8_Encode;

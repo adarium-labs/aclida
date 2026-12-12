@@ -32,32 +32,28 @@ is
    --  low-surrogate triplet (ED B0..BF xx).
    function Is_WTF_8 (S : String) return Boolean
    is (S'Length = 0
-       or else
-         ((for all Offset in Natural range 0 .. S'Length - 1 =>
-             Is_Covered (S, Offset)
-             or else (for some Back in Natural range 0 .. 2 =>
-                        Back <= Offset
-                        and then Offset - Back <= S'Length - 3
-                        and then Octet_At (S, Offset - Back) = 16#ED#
-                        and then Octet_At (S, Offset - Back + 1) in 16#A0# .. 16#BF#
-                        and then Octet_At (S, Offset - Back + 2) in 16#80# .. 16#BF#))
-          and then
-            (for all Offset in Natural range 0 .. S'Length - 1 =>
-               not (S'Length >= 6
-                    and then Offset <= S'Length - 6
-                    and then Octet_At (S, Offset) = 16#ED#
-                    and then Octet_At (S, Offset + 1) in 16#A0# .. 16#AF#
-                    and then Octet_At (S, Offset + 2) in 16#80# .. 16#BF#
-                    and then Octet_At (S, Offset + 3) = 16#ED#
-                    and then Octet_At (S, Offset + 4) in 16#B0# .. 16#BF#
-                    and then Octet_At (S, Offset + 5) in 16#80# .. 16#BF#))));
+       or else ((for all Offset in Natural range 0 .. S'Length - 1 =>
+                   Is_Covered (S, Offset)
+                   or else (for some Back in Natural range 0 .. 2 =>
+                              Back <= Offset
+                              and then Offset - Back <= S'Length - 3
+                              and then Octet_At (S, Offset - Back) = 16#ED#
+                              and then Octet_At (S, Offset - Back + 1) in 16#A0# .. 16#BF#
+                              and then Octet_At (S, Offset - Back + 2) in 16#80# .. 16#BF#))
+                and then (for all Offset in Natural range 0 .. S'Length - 1 =>
+                            not (S'Length >= 6
+                                 and then Offset <= S'Length - 6
+                                 and then Octet_At (S, Offset) = 16#ED#
+                                 and then Octet_At (S, Offset + 1) in 16#A0# .. 16#AF#
+                                 and then Octet_At (S, Offset + 2) in 16#80# .. 16#BF#
+                                 and then Octet_At (S, Offset + 3) = 16#ED#
+                                 and then Octet_At (S, Offset + 4) in 16#B0# .. 16#BF#
+                                 and then Octet_At (S, Offset + 5) in 16#80# .. 16#BF#))));
 
    --  The UTF-16 code units of Raw (inverse of From_UTF_16): a four-octet form
    --  gives a high and a low surrogate, each other form one code unit.
    function To_UTF_16 (Raw : String) return Wide_String
-   with
-     Pre  => Is_WTF_8 (Raw),
-     Post => To_UTF_16'Result'First = 1 and then To_UTF_16'Result'Length <= Raw'Length;
+   with Pre => Is_WTF_8 (Raw), Post => To_UTF_16'Result'First = 1 and then To_UTF_16'Result'Length <= Raw'Length;
 
    --  The WTF-8 form of a sequence of UTF-16 code units (paired surrogates give
    --  four octets, an unpaired surrogate its three-octet generalized form, the

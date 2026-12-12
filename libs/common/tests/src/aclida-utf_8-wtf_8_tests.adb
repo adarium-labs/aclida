@@ -49,9 +49,7 @@ package body Aclida.UTF_8.WTF_8_Tests is
    begin
       Assert (Encoded = Octets (Expected), Label & ": the WTF-8 octets");
       Assert (Aclida.UTF_8.WTF_8.Is_WTF_8 (Encoded), Label & ": the result is WTF-8");
-      Assert
-        (Aclida.UTF_8.WTF_8.To_UTF_16 (Encoded) = Units (Code_Units),
-         Label & ": To_UTF_16 gives the units back");
+      Assert (Aclida.UTF_8.WTF_8.To_UTF_16 (Encoded) = Units (Code_Units), Label & ": To_UTF_16 gives the units back");
    end Check_Encoding;
 
    type WTF_8_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
@@ -96,8 +94,7 @@ package body Aclida.UTF_8.WTF_8_Tests is
       Check_Encoding ([], [], "empty");
       Check_Encoding ([16#0061#, 16#D800#], [16#61#, 16#ED#, 16#A0#, 16#80#], "high isolated at end");
       Check_Encoding ([16#DC00#, 16#0062#], [16#ED#, 16#B0#, 16#80#, 16#62#], "low isolated at head");
-      Check_Encoding
-        ([16#D800#, 16#D800#], [16#ED#, 16#A0#, 16#80#, 16#ED#, 16#A0#, 16#80#], "high followed by high");
+      Check_Encoding ([16#D800#, 16#D800#], [16#ED#, 16#A0#, 16#80#, 16#ED#, 16#A0#, 16#80#], "high followed by high");
    end Test_Encoding_Exact_Octets;
 
    procedure Test_Is_WTF_8_Cases (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -110,9 +107,7 @@ package body Aclida.UTF_8.WTF_8_Tests is
       Assert (Is_WTF_8 (Octets ([16#ED#, 16#A0#, 16#80#])), "a high surrogate triplet is WTF-8");
       Assert (Is_WTF_8 (Octets ([16#ED#, 16#BF#, 16#BF#])), "the last surrogate triplet is WTF-8");
       Assert (Is_WTF_8 (Octets ([16#C3#, 16#A9#, 16#41#])), "valid UTF-8 is WTF-8");
-      Assert
-        (Is_WTF_8 (Octets ([16#F0#, 16#9F#, 16#98#, 16#80#])),
-         "a pair in its four-octet form is WTF-8");
+      Assert (Is_WTF_8 (Octets ([16#F0#, 16#9F#, 16#98#, 16#80#])), "a pair in its four-octet form is WTF-8");
       Assert
         (not Is_WTF_8 (Octets ([16#ED#, 16#A0#, 16#80#, 16#ED#, 16#B0#, 16#80#])),
          "a pair written as two triplets is not WTF-8");
@@ -141,14 +136,19 @@ package body Aclida.UTF_8.WTF_8_Tests is
       pragma Unreferenced (T);
       use Aclida.UTF_8.WTF_8;
    begin
-      Assert (From_UTF_16 (To_UTF_16 (Octets ([16#ED#, 16#A0#, 16#80#]))) = Octets ([16#ED#, 16#A0#, 16#80#]),
-              "ED A0 80 round trip");
-      Assert (From_UTF_16 (To_UTF_16 (Octets ([16#F0#, 16#9F#, 16#98#, 16#80#])))
-              = Octets ([16#F0#, 16#9F#, 16#98#, 16#80#]), "F0 9F 98 80 round trip");
-      Assert (From_UTF_16 (To_UTF_16 (Octets ([16#C3#, 16#A9#, 16#41#]))) = Octets ([16#C3#, 16#A9#, 16#41#]),
-              "C3 A9 41 round trip");
-      Assert (From_UTF_16 (To_UTF_16 (Octets ([16#ED#, 16#BF#, 16#BF#]))) = Octets ([16#ED#, 16#BF#, 16#BF#]),
-              "ED BF BF round trip");
+      Assert
+        (From_UTF_16 (To_UTF_16 (Octets ([16#ED#, 16#A0#, 16#80#]))) = Octets ([16#ED#, 16#A0#, 16#80#]),
+         "ED A0 80 round trip");
+      Assert
+        (From_UTF_16 (To_UTF_16 (Octets ([16#F0#, 16#9F#, 16#98#, 16#80#])))
+         = Octets ([16#F0#, 16#9F#, 16#98#, 16#80#]),
+         "F0 9F 98 80 round trip");
+      Assert
+        (From_UTF_16 (To_UTF_16 (Octets ([16#C3#, 16#A9#, 16#41#]))) = Octets ([16#C3#, 16#A9#, 16#41#]),
+         "C3 A9 41 round trip");
+      Assert
+        (From_UTF_16 (To_UTF_16 (Octets ([16#ED#, 16#BF#, 16#BF#]))) = Octets ([16#ED#, 16#BF#, 16#BF#]),
+         "ED BF BF round trip");
    end Test_Round_Trip_Vectors;
 
    procedure Test_Walk_Text_And_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -165,8 +165,7 @@ package body Aclida.UTF_8.WTF_8_Tests is
       Assert (Aclida.UTF_16_Walk.Octets_Before (Mixed, 2) = 4, "a and the lone surrogate are four octets");
       Assert (Aclida.UTF_16_Walk.Octets_Before (Mixed, 3) = 5, "the raw length of the units");
       Assert
-        (Aclida.UTF_16_Walk.Text (Pair) = Octets ([16#F0#, 16#9F#, 16#98#, 16#80#]),
-         "a pair is its four-octet text");
+        (Aclida.UTF_16_Walk.Text (Pair) = Octets ([16#F0#, 16#9F#, 16#98#, 16#80#]), "a pair is its four-octet text");
       Assert (Aclida.UTF_16_Walk.Scalar_Count (Pair) = 1, "a pair is one scalar");
       Assert (Aclida.UTF_16_Walk.Octets_Before (Pair, 1) = 4, "a pair is four raw octets");
    end Test_Walk_Text_And_Octets;

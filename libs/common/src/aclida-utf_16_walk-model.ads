@@ -38,7 +38,6 @@ is
      Global => null,
      Pre    => Units'Length <= MAX_UNITS and then Index < Units'Length,
      Post   =>
-       Raw_From (Units, Index)
-       = Octets_Of_Step (Units, Index) + Raw_From (Units, Index + Units_Of_Step (Units, Index));
+       Raw_From (Units, Index) = Octets_Of_Step (Units, Index) + Raw_From (Units, Index + Units_Of_Step (Units, Index));
 
 end Aclida.UTF_16_Walk.Model;

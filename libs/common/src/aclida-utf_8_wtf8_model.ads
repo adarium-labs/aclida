@@ -72,11 +72,7 @@ is
    --  Every step of the walk of S from Offset is a well-formed sequence or a
    --  surrogate triplet.
    function Walk_Valid (S : String; Offset : Natural) return Boolean
-   with
-     Ghost,
-     Global             => null,
-     Pre                => Offset <= S'Length,
-     Subprogram_Variant => (Decreases => S'Length - Offset);
+   with Ghost, Global => null, Pre => Offset <= S'Length, Subprogram_Variant => (Decreases => S'Length - Offset);
 
    --  One step of Count_From, Unit_From and Walk_Valid: the step at Offset, then
    --  the walk from the next one.
@@ -177,10 +173,7 @@ is
    --  The code unit of rank Index of the scalar Value.
    function Scalar_Unit (Value, Index : Natural) return Natural
    is (if Value >= 16#1_0000#
-       then
-         (if Index = 0
-          then 16#D800# + (Value - 16#1_0000#) / 1024
-          else 16#DC00# + (Value - 16#1_0000#) mod 1024)
+       then (if Index = 0 then 16#D800# + (Value - 16#1_0000#) / 1024 else 16#DC00# + (Value - 16#1_0000#) mod 1024)
        else Value)
    with Pre => Index < Scalar_Units (Value);
 
@@ -191,18 +184,11 @@ is
    --  The walk of the first Length octets of S has Count code units, which are
    --  the first Count of Units.
    function Prefix_Decodes (S : String; Length : Natural; Units : Wide_String; Count : Natural) return Boolean
-   with
-     Ghost,
-     Global => null,
-     Pre    => S'First = 1 and then Length <= S'Length and then Count <= Units'Length;
+   with Ghost, Global => null, Pre => S'First = 1 and then Length <= S'Length and then Count <= Units'Length;
 
    --  No octet written, no code unit consumed.
    procedure Lemma_Prefix_Empty (S : String; Units : Wide_String)
-   with
-     Ghost,
-     Global => null,
-     Pre    => S'First = 1,
-     Post   => Prefix_Valid (S, 0) and then Prefix_Decodes (S, 0, Units, 0);
+   with Ghost, Global => null, Pre => S'First = 1, Post => Prefix_Valid (S, 0) and then Prefix_Decodes (S, 0, Units, 0);
 
    --  The octets of the atom of Value, written after the Kept first octets of
    --  Old_Buffer, are one step more of the walk, which has the code units of

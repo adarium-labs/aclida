@@ -19,12 +19,12 @@ is
    --  step (a quadratic Text).
    pragma
      Assertion_Policy
-       (Ghost          => Ignore,
-        Pre            => Ignore,
-        Post           => Ignore,
-        Assert         => Ignore,
+       (Ghost => Ignore,
+        Pre => Ignore,
+        Post => Ignore,
+        Assert => Ignore,
         Loop_Invariant => Ignore,
-        Loop_Variant   => Ignore);
+        Loop_Variant => Ignore);
 
    pragma Unevaluated_Use_Of_Old (Allow);
 
@@ -120,8 +120,10 @@ is
    procedure Append_Scalar
      (Units : Wide_String; Index : in out Natural; Result : in out String; Written : in out Natural)
    is
-      Before : constant String := Result with Ghost;
-      Kept   : constant Natural := Written with Ghost;
+      Before : constant String := Result
+      with Ghost;
+      Kept   : constant Natural := Written
+      with Ghost;
       Value  : constant Natural := Scalar_Of_Step (Units, Index);
    begin
       Lemma_Unfold (Units, Index);
@@ -134,7 +136,6 @@ is
    ----------
    -- Text --
    ----------
-
 
    function Text (Units : Wide_String) return Aclida.UTF_8.UTF_8_String is
       Total : Natural := 0;

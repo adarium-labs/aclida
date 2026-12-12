@@ -52,14 +52,16 @@ is
      Global => null,
      Pre    => Index < Units'Length,
      Post   =>
-       Index + Units_Of_Step'Result <= Units'Length
-       and then (Units_Of_Step'Result = 2) = Is_Pair (Units, Index);
+       Index + Units_Of_Step'Result <= Units'Length and then (Units_Of_Step'Result = 2) = Is_Pair (Units, Index);
 
    --  The number of raw WTF-8 octets of the step at Index (at most four).
    function Octets_Of_Step (Units : Wide_String; Index : Natural) return Positive
-   is (if Is_Pair (Units, Index) then 4
-       elsif Unit_At (Units, Index) < 16#80# then 1
-       elsif Unit_At (Units, Index) < 16#800# then 2
+   is (if Is_Pair (Units, Index)
+       then 4
+       elsif Unit_At (Units, Index) < 16#80#
+       then 1
+       elsif Unit_At (Units, Index) < 16#800#
+       then 2
        else 3)
    with Global => null, Pre => Index < Units'Length, Post => Octets_Of_Step'Result <= 4;
 
@@ -82,15 +84,11 @@ is
      Ghost,
      Global => null,
      Pre    => Index < Units'Length,
-     Post   =>
-       Aclida.UTF_8_WTF8_Steps.Encoded_Length (Scalar_Of_Step (Units, Index)) = Octets_Of_Step (Units, Index);
+     Post   => Aclida.UTF_8_WTF8_Steps.Encoded_Length (Scalar_Of_Step (Units, Index)) = Octets_Of_Step (Units, Index);
 
    --  The number of scalars of the walk of Units (a pair counts once).
    function Scalar_Count (Units : Wide_String) return Natural
-   with
-     Global => null,
-     Pre    => Units'Length <= MAX_UNITS,
-     Post   => Scalar_Count'Result <= Units'Length;
+   with Global => null, Pre => Units'Length <= MAX_UNITS, Post => Scalar_Count'Result <= Units'Length;
 
    --  The number of raw WTF-8 octets consumed by the first Scalars scalars
    --  of Units. It is zero for no scalar, and the raw length of the units
@@ -99,9 +97,7 @@ is
    with
      Global => null,
      Pre    => Units'Length <= MAX_UNITS,
-     Post   =>
-       Octets_Before'Result <= 3 * Units'Length
-       and then (if Scalars = 0 then Octets_Before'Result = 0);
+     Post   => Octets_Before'Result <= 3 * Units'Length and then (if Scalars = 0 then Octets_Before'Result = 0);
 
    --  The UTF-8 text of Units: one scalar per walk step, an unpaired
    --  surrogate as U+FFFD. Its length is the raw length of Units.

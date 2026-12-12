@@ -60,9 +60,7 @@ is
      Ghost,
      Global => null,
      Pre    =>
-       Is_Prefix_Of (Old_Part, New_Part)
-       and then Offset < Old_Part'Length
-       and then Is_Accounted (Old_Part, Offset),
+       Is_Prefix_Of (Old_Part, New_Part) and then Offset < Old_Part'Length and then Is_Accounted (Old_Part, Offset),
      Post   => Is_Accounted (New_Part, Offset);
 
    procedure Lemma_Old_Accounted (Old_Part, New_Part : String; Offset : Natural) is
@@ -88,10 +86,7 @@ is
    with
      Ghost,
      Global => null,
-     Pre    =>
-       Ends_With_Atom (New_Part, Kept, Value)
-       and then Offset >= Kept
-       and then Offset < New_Part'Length,
+     Pre    => Ends_With_Atom (New_Part, Kept, Value) and then Offset >= Kept and then Offset < New_Part'Length,
      Post   => Is_Accounted (New_Part, Offset);
 
    procedure Lemma_Atom_Accounted (New_Part : String; Kept, Value, Offset : Natural) is

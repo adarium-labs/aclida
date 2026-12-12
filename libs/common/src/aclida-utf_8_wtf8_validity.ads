@@ -71,8 +71,7 @@ is
                    After (Kept + Index) = Aclida.UTF_8_WTF8_Steps.Atom (Value) (Index))
        and then (if Ends_With_High (Before, Kept) then Value not in 16#DC00# .. 16#DFFF#),
      Post   =>
-       Is_WTF_8_Prefix (After, Written)
-       and then Ends_With_High (After, Written) = (Value in 16#D800# .. 16#DBFF#);
+       Is_WTF_8_Prefix (After, Written) and then Ends_With_High (After, Written) = (Value in 16#D800# .. 16#DBFF#);
 
    --  A prefix as long as the buffer is the whole buffer.
    procedure Lemma_Full (Buffer : String)
