@@ -56,15 +56,15 @@ package Help_Categories_Args is
    --  from the root prefix (DEMO_HOST).
    Host_Opt : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("host"),
-        Description => To_String_Type ("Address to bind"),
+       (Long_Name   => "host",
+        Description => "Address to bind",
         Category    => Network_Cat);
 
    --  A standalone environment variable, not bound to an option.
    Token_Var : constant Args.Argument_Access :=
      Strings.Create_Environment_Variable
-       (Name        => To_String_Type ("DEMO_TOKEN"),
-        Description => To_String_Type ("API token"),
+       (Name        => "DEMO_TOKEN",
+        Description => "API token",
         Category    => Network_Cat);
 
 end Help_Categories_Args;

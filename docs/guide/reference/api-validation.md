@@ -21,7 +21,7 @@ Aclida validates in three layers, all after parsing and before the handler:
    `Enumerations`, `Floats`, ...) converts the text and checks the range of
    the Ada type. Constrained strings also check length, character set,
    prefix and suffix. Length bounds (`Min_Length`, `Max_Length`, the length
-   range) count Unicode code points, so `été` has length 3 on every back end.
+   range) count Unicode code points, so `été` has length 3.
 2. **Value validators.** A function attached to one argument with
    `Add_Validator` checks one value.
 3. **Rules.** A `Typed_Rule`, built from captured handles and registered with
@@ -48,7 +48,7 @@ type Validator_Function is access function (Value : T) return Validation_Result;
 procedure Add_Validator (Arg : Argument_Access; Validator : not null Validator_Function);
 ```
 
-The `Strings` instance takes `access function (Value : String_Type)`. The
+The `Strings` instance takes `access function (Value : Aclida.UTF_8.UTF_8_String)`. The
 message of a failure is application text: it is shown as the error message
 and goes through the translation seam.
 
@@ -60,7 +60,7 @@ and goes through the translation seam.
 and unit tests. A chain is not attached to an argument: arguments take
 validators through `Add_Validator`.
 
-Lengths count Unicode code points, on every string back end. In
+Lengths count Unicode code points. In
 `Matches_Pattern`, `*` matches any sequence of code points and `?` matches
 exactly one code point, so `é` and `😀` each match `?`. Literal letters match
 without regard to ASCII case.
@@ -184,7 +184,7 @@ package Strings is new Aclida.CLI.Types.Constrained.Strings;
 
 Tag : constant Args.Argument_Access :=
   Strings.Create_Option
-    (Long_Name    => To_String_Type ("tag"),
+    (Long_Name    => "tag",
      Arity_In     => Args.One_Plus,          --  no "with Aclida.CLI.Arity" needed
      Delimiters   => ",;",                   --  a literal: --tag a,b;c
      Default_Hint => "all tags");            --  shown as [default: all tags]

@@ -69,6 +69,7 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.UTF_8;
 with String_Types; use String_Types;
 
 package Validate_Input_Args is
@@ -83,15 +84,15 @@ package Validate_Input_Args is
    --  Typed option: the parser checks the range 1 .. 65_535.
    Port_Opt : constant Args.Argument_Access :=
      Ports.Create_Option
-       (Long_Name   => To_String_Type ("port"),
-        Description => To_String_Type ("Port to listen on"),
+       (Long_Name   => "port",
+        Description => "Port to listen on",
         Default     => 8080);
 
    --  Sensitive option: its value never appears in a diagnostic.
    Token_Opt : constant Args.Argument_Access :=
      Strings.Create_Option
-       (Long_Name   => To_String_Type ("token"),
-        Description => To_String_Type ("Deployment token"),
+       (Long_Name   => "token",
+        Description => "Deployment token",
         Sensitive   => True);
 
    Json_Flag    : constant Args.Flag_Access :=
@@ -111,7 +112,7 @@ package Validate_Input_Args is
    function Unprivileged
      (Value : Port_Number) return Aclida.CLI.Types.Validation_Result;
    function Long_Enough
-     (Value : String_Type) return Aclida.CLI.Types.Validation_Result;
+     (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result;
 
    procedure Deploy (Context : in out Aclida.CLI.Context.Execution_Context);
 
@@ -138,9 +139,9 @@ package body Validate_Input_Args is
    end Unprivileged;
 
    function Long_Enough
-     (Value : String_Type) return Types.Validation_Result is
+     (Value : Aclida.UTF_8.UTF_8_String) return Types.Validation_Result is
    begin
-      if Code_Point_Length (Value) < 8 then  --  characters, not bytes (Length counts bytes on standard)
+      if Code_Point_Length (To_String_Type (Value)) < 8 then  --  code points, not octets
          return Types.Validation_Failure
            (To_String_Type ("the token is too short"));
       end if;

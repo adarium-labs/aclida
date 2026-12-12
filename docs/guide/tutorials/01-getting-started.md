@@ -109,16 +109,16 @@ package Hello_CLI_Handles is
    --  Positional argument: [name], optional (0 or 1 value).
    Name_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
-       (Name        => To_String_Type ("name"),
-        Description => To_String_Type ("Name to greet"),
+       (Name        => "name",
+        Description => "Name to greet",
         Arity_In    => Args.Optional_Single_Arity);
 
    --  Typed option: --times / -t, an integer in 1 .. 5, default 1.
    Times_Opt : constant Args.Argument_Access :=
      Counts.Create_Option
-       (Long_Name   => To_String_Type ("times"),
+       (Long_Name   => "times",
         Short_Name  => 't',
-        Description => To_String_Type ("How many times to greet"),
+        Description => "How many times to greet",
         Default     => 1);
 
    --  Boolean flag: --shout / -s (also accepts --no-shout).
@@ -134,8 +134,10 @@ package Hello_CLI_Handles is
 end Hello_CLI_Handles;
 ```
 
-- `String_Type` is the string type of the `anystrings` crate (ADR-0006).
-  Every public Aclida API takes it; `To_String_Type` converts a literal.
+- The text of the typed generics (`Aclida.CLI.Types.Constrained.*`) is
+  `Aclida.UTF_8.UTF_8_String` (ADR-0045): a string literal is passed as is.
+  The other APIs still take `String_Type` of the `anystrings` crate (ADR-0006),
+  and `To_String_Type` converts a literal for them.
 - `Aclida.CLI.Types.Constrained.Strings` and `...Integers` are generics.
   Their factories (`Create_Argument`, `Create_Option`) return an
   `Argument_Access`, and their accessors (`Has_Value`, `Get_Value`) return
@@ -162,7 +164,7 @@ package body Hello_CLI_Handles is
       --  Read every value through its captured handle (ADR-0015).
       Name  : constant String :=
         (if Strings.Has_Value (Name_Arg)
-         then To_Latin_1 (Strings.Get_Value (Name_Arg))
+         then Strings.Get_Value (Name_Arg)
          else "World");
       Times : constant Repeat_Count := Counts.Get_Value (Times_Opt);
       Text  : constant String := "Hello, " & Name & "!";
