@@ -265,7 +265,7 @@ package body Aclida_Terminal_Sink_Tests is
    end Test_Stderr_Writes_Reach_Fd_2;
 
    procedure Test_Lost_Reader_Is_Quiet_And_Sticky (X : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: local state only (Broken_Pipe, Write_Failed); no quiet-run, no-op or status 141 of llr_39_nfr.8
+      --@covers none: asserts Broken_Pipe, Write_Failed, reset; not stop, no-diagnostic, no-op, 141 of llr_39_nfr.8
       pragma Unreferenced (X);
       Guard : Fd_Guard;
    begin
@@ -288,7 +288,7 @@ package body Aclida_Terminal_Sink_Tests is
    end Test_Lost_Reader_Is_Quiet_And_Sticky;
 
    procedure Test_Closed_Descriptor_Is_Reported (X : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: local state only (EBADF, errno); no diagnostic naming stream and error, no status 1 (llr_39_nfr.9)
+      --@covers none: asserts Write_Failed, errno, text, reset; not diagnostic, stop or status 1 of llr_39_nfr.9
       pragma Unreferenced (X);
       Guard : Fd_Guard;
    begin
@@ -310,7 +310,7 @@ package body Aclida_Terminal_Sink_Tests is
    end Test_Closed_Descriptor_Is_Reported;
 
    procedure Test_New_Line_On_A_Failed_Stream (X : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: EBADF on New_Line sets Write_Failed only; no diagnostic or exit status of llr_39_nfr.9 asserted
+      --@covers none: asserts New_Line on a closed fd sets Write_Failed; not diagnostic or status of llr_39_nfr.9
       pragma Unreferenced (X);
       Guard : Fd_Guard;
    begin
@@ -326,7 +326,7 @@ package body Aclida_Terminal_Sink_Tests is
    end Test_New_Line_On_A_Failed_Stream;
 
    procedure Test_Platform_Classifies_The_Errno (X : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Write_All classifies errnos only; no diagnostic, exit status or 141 of llr_39_nfr.8/.9 asserted
+      --@covers none: asserts Write_All outcomes, saved errno; not .8/.9 diagnostic/status, .10 retries (llr_39_nfr)
       pragma Unreferenced (X);
    begin
       Assert (Plat.Write_All (1, "") = Plat.Write_Ok, "an empty write is a no-op");
@@ -349,7 +349,7 @@ package body Aclida_Terminal_Sink_Tests is
    end Test_Platform_Classifies_The_Errno;
 
    procedure Test_Flush_Faults (X : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: flush loss on Text_IO is buffer loss, not a non-EPIPE write failure of llr_39_nfr.9
+      --@covers none: asserts flush-loss flags on forced faults; not diagnostic or status of llr_39_nfr.9
       pragma Unreferenced (X);
       Guard : Fd_Guard;
    begin

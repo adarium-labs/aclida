@@ -74,7 +74,7 @@ package body Aclida_Terminal_Capture_Tests is
    ----------------------------------------------------------------------------
 
    procedure Test_Open_Capture_Has_Kind_Capture (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Open of an in-memory capture reports its kind (hlr_14_terminal_backlog.1, no LLR yet)
+      --@covers none: asserts Kind_Of (Open (Capture)) = Capture; no LLR states the in-memory capture
       pragma Unreferenced (T);
       Term : Aclida.Terminal.Terminal :=
         Aclida.Terminal.Open (Kind => Aclida.Terminal.Capture, Color => Aclida.Terminal.Never);
@@ -84,7 +84,7 @@ package body Aclida_Terminal_Capture_Tests is
    end Test_Open_Capture_Has_Kind_Capture;
 
    procedure Test_Empty_Capture_Starts_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: a new capture holds no text (hlr_14_terminal_backlog.1, no LLR yet)
+      --@covers none: asserts a new capture holds no text; no LLR states the in-memory capture
       pragma Unreferenced (T);
       Term : Aclida.Terminal.Terminal :=
         Aclida.Terminal.Open (Kind => Aclida.Terminal.Capture, Color => Aclida.Terminal.Never);
@@ -93,7 +93,7 @@ package body Aclida_Terminal_Capture_Tests is
    end Test_Empty_Capture_Starts_Empty;
 
    procedure Test_Emit_Plain_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Emit of plain text kept by the capture (hlr_14_terminal_backlog.1, no LLR yet)
+      --@covers none: asserts Emit of plain text is captured as is; no LLR states the in-memory capture
       pragma Unreferenced (T);
       Term  : Aclida.Terminal.Terminal :=
         Aclida.Terminal.Open (Kind => Aclida.Terminal.Capture, Color => Aclida.Terminal.Never);
@@ -104,7 +104,7 @@ package body Aclida_Terminal_Capture_Tests is
    end Test_Emit_Plain_Round_Trip;
 
    procedure Test_Emit_Line_Appends_LF (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Emit_Line appends one LF to the capture (hlr_14_terminal_backlog.1, no LLR yet)
+      --@covers none: asserts Emit_Line capture is 3 octets ending in LF; no LLR states the in-memory capture
       pragma Unreferenced (T);
       Term : Aclida.Terminal.Terminal :=
         Aclida.Terminal.Open (Kind => Aclida.Terminal.Capture, Color => Aclida.Terminal.Never);
@@ -119,7 +119,7 @@ package body Aclida_Terminal_Capture_Tests is
    end Test_Emit_Line_Appends_LF;
 
    procedure Test_Emit_Styled_With_Never_Is_Plain (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: styling not materialized at Color Never (hlr_14_terminal_backlog.1, no LLR yet)
+      --@covers none: asserts styled text is captured plain at Color Never; no LLR states the capture
       pragma Unreferenced (T);
       Term  : Aclida.Terminal.Terminal :=
         Aclida.Terminal.Open (Kind => Aclida.Terminal.Capture, Color => Aclida.Terminal.Never);
@@ -131,7 +131,7 @@ package body Aclida_Terminal_Capture_Tests is
    end Test_Emit_Styled_With_Never_Is_Plain;
 
    procedure Test_New_Line_Multi (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: New_Line (T, Count) appends Count LF (hlr_14_terminal_backlog.1, no LLR yet)
+      --@covers none: asserts New_Line (T, 3) adds 3 octets to the capture; no LLR states the in-memory capture
       pragma Unreferenced (T);
       Term : Aclida.Terminal.Terminal :=
         Aclida.Terminal.Open (Kind => Aclida.Terminal.Capture, Color => Aclida.Terminal.Never);
@@ -141,7 +141,7 @@ package body Aclida_Terminal_Capture_Tests is
    end Test_New_Line_Multi;
 
    procedure Test_Width_Has_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: terminal width snapshot is at least 1; no LLR covers it
+      --@covers none: asserts Width >= 1 on a capture; no LLR states Aclida.Terminal.Width
       pragma Unreferenced (T);
       Term  : Aclida.Terminal.Terminal :=
         Aclida.Terminal.Open (Kind => Aclida.Terminal.Capture, Color => Aclida.Terminal.Never);

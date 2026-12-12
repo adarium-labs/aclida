@@ -30,7 +30,7 @@ package body Aclida_Terminal_High_Bounds_Tests is
    High : constant UTF8 (Positive'Last .. Positive'Last) := "a";
 
    procedure Test_Plain_And_Styled (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: lower bound 1 of Text (ADR-0045 string type); composition, hlr_14_terminal_backlog.1, no LLR yet
+      --@covers none: asserts Text'First = 1 and text of Plain, Styled; no LLR states Plain or Styled
       pragma Unreferenced (T);
       Plain_Text  : constant UTF8 := Term.Text (Term.Plain (High));
       Styled_Text : constant UTF8 := Term.Text (Term.Styled (Aclida.Style.New_Style.With_Bold, High));
@@ -42,7 +42,7 @@ package body Aclida_Terminal_High_Bounds_Tests is
    end Test_Plain_And_Styled;
 
    procedure Test_Repeat_And_Width (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: lower bound 1 of Text (ADR-0045); Repeat_Plain and Display_Width, no LLR covers them
+      --@covers none: asserts 'First = 1, text and width, no Byte_Length/'Length check (llr_41_terminal_capacity.4)
       pragma Unreferenced (T);
       Repeated : constant UTF8 := Term.Text (Term.Repeat_Plain (High, 2));
    begin
@@ -52,7 +52,7 @@ package body Aclida_Terminal_High_Bounds_Tests is
    end Test_Repeat_And_Width;
 
    procedure Test_Combinators (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: lower bound 1 of Text (ADR-0045); composition, hlr_14_terminal_backlog.1, no LLR yet
+      --@covers none: asserts 'First = 1, Concat, Indent text; no Byte_Length/'Length (llr_41_terminal_capacity.1, .3)
       pragma Unreferenced (T);
       Joined   : constant UTF8 := Term.Text (Term.Concat (Term.Plain (High), Term.Plain (High)));
       Indented : constant UTF8 := Term.Text (Term.Indent (Term.Plain (High), 2));
@@ -64,7 +64,7 @@ package body Aclida_Terminal_High_Bounds_Tests is
    end Test_Combinators;
 
    procedure Test_Emit_And_Render (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: lower bound 1 of Captured (ADR-0045); in-memory capture, hlr_14_terminal_backlog.1, no LLR yet
+      --@covers none: asserts Captured'First = 1 and text; no LLR states the in-memory capture
       pragma Unreferenced (T);
       Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
    begin
