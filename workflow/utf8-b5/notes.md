@@ -296,3 +296,17 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
 - T20 Sonnet fini (archivé) : 685dad71 (sink:329 → llr_39_nfr.10 ; capture ×6 + high_bounds:67 → none: vrais car llr_39_nfr.4 verification: review → tag direct E-TRACE-METHOD). trace-check 0, pre-review 0. Revue bornée Terra lancée.
 - Revue bornée 80da2d7f : SHIPS (tags clos).
 - Étapes rapides VPS @0a09b82e (.rc vérifiés moi-même) : 7/7 RC 0. Demande de créneau tour envoyée.
+- Créneau tour #2 accordé. Runner clôture #2 @387c1bd2 : 1a0e2bd4-9633-4a45-a6d9-75ac4cb8ed0c (notes non committées tant qu'il tourne : HEAD figé pour la vérification).
+- CLOTURE TOUR #2 @387c1bd2 (slug remote-gate-387c1bd2e483) : 20/20 RC 0, verifie moi-meme (20 .rc). prove 764 s,
+  7 crates all proved, prove-diff aucun nouveau (common 8/8, style 8/8, cli 112/112, autres 0) ; test-cli 3137/3137
+  (053 OK) ; coverage 89,71 % (baseline 87,34) ; reqs 55 files 0 error ; pre-review PASS. Versions lues dans prove.log :
+  prouveur 16.1.0, sparklib 16.1.0 ; gnat_native 16.1.0. Cache deplace : 7 obj/<prouveur> des soeurs vers
+  ~/remote-gate/b5-proof-cache-backup/20261212-165816/ (tour). Tour libre (parent prevenu). ci-local-fast VPS lance.
+- ci-local-fast VPS @387c1bd2 : RC 2 (vérifié) — job act « build every crate (dev + release) » : aclida-reflow.adb warnings -gnatwj (547, 589 agrégats ()) et -gnatwr (822, 846 conversions redondantes) traités en erreur. La clôture tour ne construit pas reflow seul. Fix T21 Haiku lancé.
+- Parent : pas de 3e clôture complète (précédent B6 U4). Sur commit corrigé : VPS ci-local-fast + test-cli + e2e + étapes rapides + coverage ; tour : build-dev, build-release, prove sans cache, prove-diff-reflow, prove-diff-cli. report.md : diff --stat + diff exact 387c1bd2..HEAD ; backlog outillage : closing ne compile pas reflow seul en -gnatwe.
+- T21 fini (archivé) : 972dfcab, diff 387c1bd2..972dfcab = aclida-reflow.adb 4+/7- (2 agrégats () → [], 2 conversions redondantes retirées + reformat) — syntaxe seule, vérifié. build_all_crates dev/release 7 crates 0, reflow 111/111. Runners gate partiel lancés : VPS (11 étapes dont ci-local-fast) + tour (build-dev/release, prove sans cache, prove-diff reflow/cli).
+- Tour partiel @972dfcab (slug remote-gate-972dfcab0e95, .rc vérifiés) : build-dev 0, build-release 0, prove 0 (565 s, sans cache ; backup 20261212-175012), prove-diff-reflow 0 (0/0), prove-diff-cli 0 (112/112). Versions 16.1.0. « all proved » = verdict relatif aux baselines (même lecture qu'aux clôtures #1/#2). Tour libre.
+- VPS partiel @972dfcab (slug remote-gate-972dfcab0e95, 11 .rc vérifiés moi-même) : build-dev/release,
+  build-style-dev/release, test-cli (3137/3137, 053 « huge delimited value » OK — vérifié dans le log, le runner
+  s'était trompé), e2e, coverage (89,71 % / 87,34), reqs (55 files 0 error), pre-review PASS, pot, ci-local-fast
+  (workflow-push PASS) = 0. Gate partiel complet ⇒ finalisation report.md.
