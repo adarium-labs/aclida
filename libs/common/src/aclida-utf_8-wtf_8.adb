@@ -8,6 +8,7 @@
 with Aclida.UTF_8_WTF8_Encode;
 with Aclida.UTF_8_WTF8_Model;
 with Aclida.UTF_8_WTF8_Steps;
+with Aclida.UTF_8_WTF8_Unique;
 with Aclida.UTF_8_WTF8_Validity;
 
 package body Aclida.UTF_8.WTF_8
@@ -231,5 +232,33 @@ is
          return Result;
       end;
    end From_UTF_16;
+
+   ------------------------------------------------------------------------
+   --  The round trip from the octets
+   ------------------------------------------------------------------------
+
+   --  The WTF-8 form of the code units of Raw is Raw (llr_8_parse.75): the code
+   --  units of Raw decode the walk of Raw and of From_UTF_16's result, and two
+   --  WTF-8 strings that decode the same code units are the same string. The
+   --  bound is the precondition of From_UTF_16, which To_UTF_16 meets since it
+   --  gives at most one code unit per octet. Private: not a public postcondition
+   --  (it would make the contracts of the two functions depend on each other).
+   procedure Lemma_Round_Trip (Raw : String)
+   with
+     Ghost,
+     Global => null,
+     Pre    => Is_WTF_8 (Raw) and then Raw'Length <= Natural'Last / 3,
+     Post   => From_UTF_16 (To_UTF_16 (Raw)) = Raw;
+
+   pragma Unreferenced (Lemma_Round_Trip);
+
+   procedure Lemma_Round_Trip (Raw : String) is
+      Units : constant Wide_String := To_UTF_16 (Raw);
+      Back  : constant String := From_UTF_16 (Units);
+      Again : constant Wide_String := To_UTF_16 (Back);
+   begin
+      Lemma_Decodes_Of_Equal (Back, Again, Units);
+      Aclida.UTF_8_WTF8_Unique.Lemma_Unique (Raw, Back, Units);
+   end Lemma_Round_Trip;
 
 end Aclida.UTF_8.WTF_8;

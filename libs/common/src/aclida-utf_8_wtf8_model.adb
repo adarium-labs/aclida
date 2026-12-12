@@ -281,4 +281,19 @@ is
       pragma Assert (for all Index in 0 .. Left'Length - 1 => Left (Left'First + Index) = Right (Right'First + Index));
    end Lemma_Decodes_Equal;
 
+   ----------------------------
+   -- Lemma_Decodes_Of_Equal --
+   ----------------------------
+
+   procedure Lemma_Decodes_Of_Equal (S : String; Left, Right : Wide_String) is
+   begin
+      pragma Assert (Left'Length = Right'Length);
+      for Index in 0 .. Left'Length - 1 loop
+         pragma Assert (Left (Left'First + Index) = Right (Right'First + Index));
+         pragma
+           Loop_Invariant
+             (for all Rank in 0 .. Index => Wide_Character'Pos (Right (Right'First + Rank)) = Unit_From (S, 0, Rank));
+      end loop;
+   end Lemma_Decodes_Of_Equal;
+
 end Aclida.UTF_8_WTF8_Model;

@@ -78,6 +78,19 @@ is
       end if;
    end Lemma_Atom_Well_Formed;
 
+   procedure Lemma_Atom_Value (Value : Natural) is
+   begin
+      if Value < 16#80# then
+         null;
+      elsif Value < 16#800# then
+         null;
+      elsif Value < 16#1_0000# then
+         null;
+      else
+         null;
+      end if;
+   end Lemma_Atom_Value;
+
    procedure Lemma_Atom_Bytes (Value : Natural) is
    begin
       if Value < 16#80# then

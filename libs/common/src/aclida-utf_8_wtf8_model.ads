@@ -72,7 +72,12 @@ is
    --  Every step of the walk of S from Offset is a well-formed sequence or a
    --  surrogate triplet.
    function Walk_Valid (S : String; Offset : Natural) return Boolean
-   with Ghost, Global => null, Pre => Offset <= S'Length, Subprogram_Variant => (Decreases => S'Length - Offset);
+   with
+     Ghost,
+     Global             => null,
+     Pre                => Offset <= S'Length,
+     Post               => (if Offset = S'Length then Walk_Valid'Result),
+     Subprogram_Variant => (Decreases => S'Length - Offset);
 
    --  One step of Count_From, Unit_From and Walk_Valid: the step at Offset, then
    --  the walk from the next one.
@@ -229,5 +234,9 @@ is
    --  A walk has one decoding.
    procedure Lemma_Decodes_Equal (S : String; Left, Right : Wide_String)
    with Ghost, Global => null, Pre => Decodes (S, Left) and then Decodes (S, Right), Post => Left = Right;
+
+   --  A decoding that is equal to a Wide_String decodes the same walk.
+   procedure Lemma_Decodes_Of_Equal (S : String; Left, Right : Wide_String)
+   with Ghost, Global => null, Pre => Decodes (S, Left) and then Left = Right, Post => Decodes (S, Right);
 
 end Aclida.UTF_8_WTF8_Model;

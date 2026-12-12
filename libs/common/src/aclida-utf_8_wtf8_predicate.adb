@@ -33,4 +33,16 @@ is
       end if;
    end Lemma_Satisfies;
 
+   procedure Lemma_Accounted_Offset (S : String; Offset : Natural) is null;
+
+   procedure Lemma_Of_Is_WTF_8 (S : String) is
+   begin
+      if S'Length > 0 then
+         for Offset in Natural range 0 .. S'Length - 1 loop
+            Lemma_Accounted_Offset (S, Offset);
+            pragma Loop_Invariant (for all Index in Natural range 0 .. Offset => Is_Accounted (S, Index));
+         end loop;
+      end if;
+   end Lemma_Of_Is_WTF_8;
+
 end Aclida.UTF_8_WTF8_Predicate;

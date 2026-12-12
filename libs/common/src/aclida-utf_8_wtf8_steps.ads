@@ -141,6 +141,30 @@ is
        and then (for all Index in 1 .. Encoded_Length (Value) - 1 =>
                    Aclida.UTF_8.Octet_At (Atom (Value), Index) in 16#80# .. 16#BF#);
 
+   --  The octets of Atom (Value): the minimal UTF-8 form of the code point.
+   procedure Lemma_Atom_Value (Value : Natural)
+   with
+     Ghost,
+     Global => null,
+     Pre    => Value <= 16#10_FFFF#,
+     Post   =>
+       (if Value < 16#80#
+        then Aclida.UTF_8.Octet_At (Atom (Value), 0) = Value
+        elsif Value < 16#800#
+        then
+          Aclida.UTF_8.Octet_At (Atom (Value), 0) = 16#C0# + Value / 64
+          and then Aclida.UTF_8.Octet_At (Atom (Value), 1) = 16#80# + Value mod 64
+        elsif Value < 16#1_0000#
+        then
+          Aclida.UTF_8.Octet_At (Atom (Value), 0) = 16#E0# + Value / 4096
+          and then Aclida.UTF_8.Octet_At (Atom (Value), 1) = 16#80# + (Value / 64) mod 64
+          and then Aclida.UTF_8.Octet_At (Atom (Value), 2) = 16#80# + Value mod 64
+        else
+          Aclida.UTF_8.Octet_At (Atom (Value), 0) = 16#F0# + Value / 262_144
+          and then Aclida.UTF_8.Octet_At (Atom (Value), 1) = 16#80# + (Value / 4096) mod 64
+          and then Aclida.UTF_8.Octet_At (Atom (Value), 2) = 16#80# + (Value / 64) mod 64
+          and then Aclida.UTF_8.Octet_At (Atom (Value), 3) = 16#80# + Value mod 64);
+
    --  Appends the octets of Value to the first Written octets of Buffer, which
    --  keeps them and takes Encoded_Length (Value) more. The room is stated in
    --  subtractive form, so no sum overflows.

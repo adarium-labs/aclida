@@ -87,4 +87,24 @@ is
    procedure Lemma_Satisfies (S : String)
    with Ghost, Global => null, Pre => Satisfies (S), Post => Aclida.UTF_8.WTF_8.Is_WTF_8 (S);
 
+   --  The existential of Is_WTF_8 gives the three offsets written out (one offset).
+   procedure Lemma_Accounted_Offset (S : String; Offset : Natural)
+   with
+     Ghost,
+     Global => null,
+     Pre    =>
+       Offset < S'Length
+       and then (Aclida.UTF_8.Is_Covered (S, Offset)
+                 or else (for some Back in Natural range 0 .. 2 =>
+                            Back <= Offset
+                            and then Offset - Back <= S'Length - 3
+                            and then Aclida.UTF_8.Octet_At (S, Offset - Back) = 16#ED#
+                            and then Aclida.UTF_8.Octet_At (S, Offset - Back + 1) in 16#A0# .. 16#BF#
+                            and then Aclida.UTF_8.Octet_At (S, Offset - Back + 2) in 16#80# .. 16#BF#)),
+     Post   => Is_Accounted (S, Offset);
+
+   --  The three offsets written out hold when Is_WTF_8 does.
+   procedure Lemma_Of_Is_WTF_8 (S : String)
+   with Ghost, Global => null, Pre => Aclida.UTF_8.WTF_8.Is_WTF_8 (S), Post => Satisfies (S);
+
 end Aclida.UTF_8_WTF8_Predicate;

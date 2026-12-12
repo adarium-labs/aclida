@@ -73,4 +73,20 @@ is
           or else (Offset >= 2 and then Aclida.UTF_8.Sequence_Width_At (S, Offset - 2) > 2)
           or else (Offset >= 3 and then Aclida.UTF_8.Sequence_Width_At (S, Offset - 3) > 3));
 
+   --  A step of WTF-8 is the minimal encoding of its code point: it has the
+   --  width of the encoded length and the octets of the atom.
+   procedure Lemma_Step_Is_Atom (S : String; Offset : Natural)
+   with
+     Ghost,
+     Global => null,
+     Pre    => Offset < S'Length and then Aclida.UTF_8_WTF8_Steps.Width (S, Offset) > 0,
+     Post   =>
+       Aclida.UTF_8_WTF8_Steps.Code_Point (S, Offset) <= 16#10_FFFF#
+       and then Aclida.UTF_8_WTF8_Steps.Width (S, Offset)
+                = Aclida.UTF_8_WTF8_Steps.Encoded_Length (Aclida.UTF_8_WTF8_Steps.Code_Point (S, Offset))
+       and then (for all Index in 0 .. Aclida.UTF_8_WTF8_Steps.Width (S, Offset) - 1 =>
+                   Aclida.UTF_8.Octet_At (S, Offset + Index)
+                   = Aclida.UTF_8.Octet_At
+                       (Aclida.UTF_8_WTF8_Steps.Atom (Aclida.UTF_8_WTF8_Steps.Code_Point (S, Offset)), Index));
+
 end Aclida.UTF_8_Width_Lemmas;
