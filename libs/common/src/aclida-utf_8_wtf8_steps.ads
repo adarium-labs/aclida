@@ -82,16 +82,19 @@ is
 
    --  Writes the octets of Value at Position, which is advanced past them. A
    --  surrogate code point gives its three-octet surrogate triplet.
+   --  Writes the octets of Value at Position, which is advanced past them. A
+   --  code point that is not a surrogate is written in its well-formed UTF-8
+   --  form, a surrogate in its surrogate triplet (WTF-8). The room is stated
+   --  in subtractive form (Buffer'Last - Position), so no sum overflows.
    procedure Put (Value : Natural; Buffer : in out String; Position : in out Natural)
    with
      Global => null,
      Pre    =>
        Value <= 16#10_FFFF#
-       and then Buffer'Length > 0
-       and then Buffer'Last <= Natural'Last - 4
+       and then Buffer'Last < Natural'Last
        and then Position >= Buffer'First
        and then Position <= Buffer'Last
-       and then Position + Encoded_Length (Value) <= Buffer'Last + 1,
+       and then Buffer'Last - Position >= Encoded_Length (Value) - 1,
      Post   => Position = Position'Old + Encoded_Length (Value);
 
 end Aclida.UTF_8_WTF8_Steps;
