@@ -71,3 +71,28 @@ A (orchestrateur, O-B5-5, 2026-12-11) : option (a), interne au corps, sans API �
    Col + Pad ; refonte : courses de tabulations/blancs par compte et colonne modulo Tab_Width, comparaisons avant
    additions, matérialiser après mesure). Divergence : Terra propose aussi de lever Max_Tokens ; non retenu (humain :
    Q-B5-2 = 1, Max_Tokens reporté à U5). Relève du périmètre capacité B5 (Q-B5-2 = 1), pas une question humaine.
+
+## Q-B5-5 (2026-12-12) — contrôle à l'exécution des contrats de capacité de style et reflow (switch -gnata)
+Contexte : lot B5, contrats de capacité (Pre/Post de longueur) ajoutés à Style.Render/Hyperlink et Reflow.Wrap/Fill/
+Indent. Le commit 16b9ad55 (décision orchestrateur O-B5-6) a ajouté -gnata aux gpr de bibliothèque et de tests de
+style et reflow pour que ces contrats soient contrôlés. Mesures VPS (même hôte, charge basse) : suite cli 8-10 s sans,
+105-126 s avec (test chronométré 053 rouge) ; suite reflow 76-79 s sans, > 300 s avec. Cause (mesurée + revue aveugle
+Terra a3ceab76) : aclida_style.gpr compile lui-même libs/common/src ; avec -gnata, le Dynamic_Predicate de
+UTF_8_String et le Type_Invariant de Stored_String rescannent tout le texte à chaque Append → O(n²). Sur main, les
+unités common du binaire cli tournent donc SANS assertions, malgré -gnata dans aclida_common.gpr. Les contrats B5
+eux-mêmes ne coûtent presque rien (Pre/Post ignorées dans Aclida.Style : toujours ~105 s). Mesure V8 (-gnata dans
+les gpr de tests seulement) : 10 s / 76 s, tout vert, mais ni la Pre ni la Post de Reflow.Indent ne sont contrôlées
+(GNAT génère le contrôle dans le corps appelé).
+Options :
+- 1 (recommandée, consensus Terra) : revenir à l'état de main (retirer -gnata des 4 gpr style/reflow). Les contrats B5
+  de style/reflow ne sont plus contrôlés à l'exécution ; ils restent vérifiés par les tests qui assertent les longueurs
+  exactes (Bytes = Length) et par la preuve chez les appelants SPARK On. Écrire une ADR (amendant ADR-0003) qui
+  constate la politique effective (common sans assertions dans le binaire, jamais -gnata sur un projet qui compile
+  common) et ouvre un lot ultérieur pour une cible d'assertions mesurée. Coût : faible, réversible.
+- 2 : n'activer les assertions que pour aclida-style.adb / aclida-reflow.adb (switches par fichier dans les gpr).
+  Non mesuré ; risque d'édition de liens sur le code ghost de common (la variante inverse a échoué ainsi). Coût : une
+  mesure + un correctif, peut échouer.
+- 3 : garder -gnata et rendre linéaires les contrôles de common (Append sans rescanner). Touche common et la
+  politique de vérification ; lot à part, coût élevé.
+Sans réponse : option 1 appliquée localement sans commit ; gate de clôture en attente.
+A:

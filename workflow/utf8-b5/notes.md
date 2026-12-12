@@ -236,3 +236,6 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   (Source_Dirs), son -gnata propre ne s'applique pas ; sur main common tourne sans assertions. Reco : retirer -gnata
   des gpr de libs style/reflow ; ADR amendant ADR-0003 (politique d'assertions d'exécution) ; jamais -gnata sur une
   lib qui compile common. Attente V8 avant Q-B5-5.
+- Parent : index Alire VPS avancé par U5a (stable-1.4.0, gnatprove/ des sœurs à la corbeille) → vérifier dans tout log de gate VPS gnat_native/gnatprove/sparklib = 16.1.0, sinon arrêt + parent. Transmis au mesureur V8.
+- Mesure V8 442a9713 (archivé ; versions 16.1.0 vérifiées) : V0 cli 106-126 s FAIL 053, reflow > 300 s ; V8 cli 8-11 s
+  vert, reflow 76 s 111/111, style 208/208 ; en V8 ni Pre ni Post de Reflow.Indent contrôlées. Q-B5-5 écrite et envoyée.
