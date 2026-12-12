@@ -233,3 +233,24 @@ Scinder l'énoncé 14 du backlog llr_8_parse : la partie livrée en W1 (parcours
 surrogate isolée, nombre de scalaires, octets bruts avant N scalaires) est promue sous un nouvel id tracé
 (llr_8_parse.76, parent hlr_2_cli_parsing.13 élargi au texte de la valeur) ; la livraison du texte au gestionnaire (W3)
 reste au backlog. Test_Walk_Text_And_Octets cite llr_8_parse.76. Pas d'effet d'API.
+
+## Q-U3w-W2-1 — Budget de preuve du découpeur d'arguments (lot W2)
+Lot W2 : unité privée SPARK `Aclida.OS_Ingress_Splitting` (libs/common/src/aclida-os_ingress_splitting.ads/.adb et
+-model.ads/.adb) qui découpe la ligne de commande Windows (UTF-16) selon la grammaire GNAT 16 mesurée, en deux passes
+de tailles exactes. But : prouver AoRTE, terminaison, égalité mesure/remplissage, bornes de chaque argument.
+Build libs/common : vert (RC 0). Preuve `prove-unit` : 21 checks non prouvés après trois tentatives (18, 28, puis 21),
+presque tous « provers reached step limit » sous `--steps=11200` (libs/common/aclida_common.gpr). Ce budget est un
+choix du projet (note de contexte de preuve dans ce même fichier) : je ne l'ai pas touché.
+Décisions déjà prises (non rouvertes) : grammaire GNAT 16 (A-U3w-1), pas d'expansion des jokers (A-U3w-2), bornes
+MAX_LINE = 32 767 unités, tableaux et lignes 1-basés en précondition, program name consommé par `Program_End`.
+Exemple de cause : `Total + Units_From (Line, Index, S)` et les invariants quantifiés de `Split` (Starts/Lengths).
+
+Options :
+- A (défaut si pas de réponse) : garder 11 200 et continuer à réduire le modèle (lemmes par mode, bornes intermédiaires).
+  Coût : plusieurs itérations de 2 à 3 min, sans garantie de clore. Réversible.
+- B : relever le budget de pas pour ce seul fichier (`--steps` plus élevé, par unité). Coût : une décision de projet à
+  prendre ; contredit la discipline 11 200 ; réversible (retirer l'exception).
+- C : affaiblir le contrat (ne prouver que le remplissage, ou retirer la preuve des bornes d'argument). Coût : contredit
+  l'exigence du lot ; non recommandé.
+
+Effet sans réponse : W2 reste non commité (rien d'approuvé ni poussé), W3 bloqué, les tests AUnit ne sont pas écrits.
