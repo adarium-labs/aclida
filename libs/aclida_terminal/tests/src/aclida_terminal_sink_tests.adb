@@ -231,7 +231,7 @@ package body Aclida_Terminal_Sink_Tests is
    end Test_Stdout_Writes_Reach_The_Pipe;
 
    procedure Test_Large_Emit_Is_Chunked_In_Order (X : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: 5000 bytes fit the pipe in one write; no partial write forced (llr_39_nfr.10 unasserted)
+      --@covers none: 5000-byte happy path; no partial write, EINTR or errno case forced (llr_39_nfr.10 unasserted)
       pragma Unreferenced (X);
       Guard : Fd_Guard;
       Count : constant := 5000;
