@@ -189,6 +189,7 @@ package body Aclida_Reflow_Ansi_Tests is
    procedure Test_Ansi_Osc_Wrap_Not_Split (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Ansi_Dcs_Zero_Width (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Ansi_Osc_Unterminated_Drops_Esc (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ansi_Leading_Whitespace_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    ---------------------------------------------------------------------------
    --  Name and Registration
@@ -267,6 +268,10 @@ package body Aclida_Reflow_Ansi_Tests is
         (T,
          (Test_Ansi_Osc_Unterminated_Drops_Esc'Access,
           AUnit.Format ("Ansi-osc-unterminated: unterminated OSC drops only ESC, like a CSI")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Ansi_Leading_Whitespace_Order'Access,
+          AUnit.Format ("Ansi-047: an SGR after leading blanks keeps its place, before the first word")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -582,6 +587,42 @@ package body Aclida_Reflow_Ansi_Tests is
         (Raw = "ab]8;;url",
          "Ansi-osc-unterminated: ESC must be dropped and the remaining bytes kept, like an unterminated CSI");
    end Test_Ansi_Osc_Unterminated_Drops_Esc;
+
+   procedure Test_Ansi_Leading_Whitespace_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_36_reflow_ansi.1 llr_36_reflow_ansi.2
+      pragma Unreferenced (T);
+      --  Leading blanks (tab pads included) are written where they were seen: an SGR
+      --  that follows them stays after them, ahead of the first word, with or without
+      --  Preserve_Ansi.  Expected values are the output of main d81296ab for the same input.
+      Red      : constant String := ESC & "[31m";
+      Reset    : constant String := ESC & "[0m";
+      LF       : constant Character := Character'Val (16#0A#);
+      Pad      : constant String (1 .. 8) := [others => ' '];
+      Lead     : constant String := "  " & Red & "  x";
+      Tab_Lead : constant String := Character'Val (9) & Red & "  x";
+      Multi    : constant String := "  " & Red & "  alpha beta gamma delta epsilon";
+      Opts_On  : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 10, Preserve_Ansi => True);
+      Opts_Off : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options (Width => 10, Preserve_Ansi => False);
+   begin
+      Assert
+        (Reflow.Wrap (Lead, Opts_On) = Lead,
+         "Ansi-047: Wrap (Preserve_Ansi=True) must keep the SGR after the leading blanks");
+      Assert
+        (Reflow.Wrap (Lead, Opts_Off) = Lead,
+         "Ansi-047: Wrap (Preserve_Ansi=False) must keep the SGR after the leading blanks");
+      Assert
+        (Reflow.Fill (Lead, Opts_On) = Lead, "Ansi-047: Fill must keep the SGR after the leading blanks");
+      Assert
+        (Reflow.Wrap (Tab_Lead, Opts_On) = Pad & Red & "  x",
+         "Ansi-047: a leading tab pad (8 columns) must be written before the SGR");
+      Assert
+        (Reflow.Fill (Tab_Lead, Opts_On) = Pad & Red & "  x",
+         "Ansi-047: Fill must write the leading tab pad before the SGR");
+      Assert
+        (Reflow.Wrap (Multi, Opts_On)
+         = "  " & Red & "  alpha" & Reset & LF & Red & "beta gamma" & LF & Red & "delta" & LF & Red & "epsilon",
+         "Ansi-047: wrapped lines after an SGR placed after leading blanks must replay the SGR");
+   end Test_Ansi_Leading_Whitespace_Order;
 
    ---------------------------------------------------------------------------
    --  Suite Function

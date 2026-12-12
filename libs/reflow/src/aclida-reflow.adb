@@ -626,13 +626,7 @@ package body Aclida.Reflow is
 
       --  Pending whitespace between the last word and the next word: a count of
       --  spaces (tab pads included), written only when the next word is placed.
-      --  Before the first word it is the leading whitespace of the line.
       Pend_Ws_N : Long_Long_Integer;
-
-      --  Leading part of the line, placed before the first word: the ANSI tokens
-      --  seen before the leading whitespace, then that whitespace as a count.
-      Head_Buf  : Stored_String;
-      Head_Ws_N : Long_Long_Integer;
 
       --  Pending ANSI sequences that arrived after the last whitespace token.
       Pend_Ansi_Str : Stored_String;
@@ -678,8 +672,6 @@ package body Aclida.Reflow is
       procedure Flush_Line is
       begin
          Emit_Indent_And_Replay;
-         Emit (Sink, Octets (Head_Buf));
-         Emit_Run (Sink, ' ', Head_Ws_N);
          Emit (Sink, Octets (Line_Buf));
          Emit_Run (Sink, ' ', Pend_Ws_N);
          Emit (Sink, Octets (Pend_Ansi_Str));
@@ -689,8 +681,6 @@ package body Aclida.Reflow is
       procedure Break_Line is
       begin
          Emit_Indent_And_Replay;
-         Emit (Sink, Octets (Head_Buf));
-         Emit_Run (Sink, ' ', Head_Ws_N);
          Emit (Sink, Octets (Line_Buf));
          if Options.Preserve_Ansi and then Style_In_Line then
             Emit (Sink, SGR_RESET);
@@ -702,8 +692,6 @@ package body Aclida.Reflow is
          Has_Word := False;
          Pend_Ws_N := 0;
          Pend_Ansi_Str := To_Stored ("");
-         Head_Buf := To_Stored ("");
-         Head_Ws_N := 0;
          Need_Replay := True;
          Style_In_Line := False;
          Indent_Emitted := False;
@@ -742,8 +730,6 @@ package body Aclida.Reflow is
             Has_Word := False;
             Pend_Ws_N := 0;
             Pend_Ansi_Str := To_Stored ("");
-            Head_Buf := To_Stored ("");
-            Head_Ws_N := 0;
             Need_Replay := False;
             Style_In_Line := False;
             Indent_Emitted := False;
@@ -766,11 +752,15 @@ package body Aclida.Reflow is
                               Push_Style (Style, Tok_Str);
                            end if;
                         end if;
-                        --  If we already have a pending whitespace (leading whitespace
-                        --  included), this ANSI token goes into the pending-ANSI buffer
-                        --  (it travels with the next word).  Otherwise, append directly
-                        --  to Line_Buf.
-                        if Pend_Ws_N > 0 then
+                        --  Before the first word the token is written at its place in the
+                        --  leading part of the line, after the whitespace seen so far.
+                        --  Otherwise, if there is a pending whitespace, the token goes into
+                        --  the pending-ANSI buffer (it travels with the next word); else it
+                        --  is appended directly to Line_Buf.
+                        if not Has_Word then
+                           Emit_Indent_And_Replay;
+                           Emit (Sink, Tok_Str);
+                        elsif Pend_Ws_N > 0 then
                            Append (Pend_Ansi_Str, (Tok_Str));
                         else
                            Append (Line_Buf, (Tok_Str));
@@ -801,14 +791,17 @@ package body Aclida.Reflow is
                         --  Record pending whitespace for the next word.
                         if Has_Word then
                            Pend_Ws_N := Pend_Ws_N + Long_Long_Integer (Tok_Str'Length) + Long_Long_Integer (Tok.Pad);
-                        elsif Pending_Reset_Break then
-                           --  Leading whitespace right after a deferred reset-break:
-                           --  discard (it was the separator before the next word).
-                           null;
                         else
-                           --  No word yet on this line and no deferred break: leading whitespace (tab pads
-                           --  included) is counted as pending whitespace; it is written ahead of the first word.
-                           Pend_Ws_N := Pend_Ws_N + Long_Long_Integer (Tok_Str'Length) + Long_Long_Integer (Tok.Pad);
+                           --  Leading whitespace (tab pads included) is counted, not stored, and
+                           --  written at its place, ahead of the first word.
+                           declare
+                              Lead_N : constant Long_Long_Integer :=
+                                Long_Long_Integer (Tok_Str'Length) + Long_Long_Integer (Tok.Pad);
+                           begin
+                              Emit_Indent_And_Replay;
+                              Emit_Run (Sink, ' ', Lead_N);
+                              Line_Width := Line_Width + Lead_N;
+                           end;
                         end if;
 
                      when Tk_Word =>
@@ -824,14 +817,10 @@ package body Aclida.Reflow is
                              (if Options.Width > Indent_W then Options.Width - Indent_W else 0);
                         begin
                            if not Has_Word then
-                              --  First word on this line.  The ANSI tokens before the leading whitespace and the
-                              --  whitespace itself (a count) go to Head_Buf and Head_Ws_N, written ahead of the word.
-                              Head_Buf := Line_Buf;
-                              Head_Ws_N := Pend_Ws_N;
-                              Line_Buf := To_Stored (Concat (Octets (Pend_Ansi_Str), (Tok_Str)));
-                              Pend_Ws_N := 0;
-                              Pend_Ansi_Str := To_Stored ("");
-                              Line_Width := Head_Ws_N + Long_Long_Integer (W);
+                              --  First word on this line: the leading part is already written and
+                              --  Line_Width holds its width.
+                              Line_Buf := To_Stored (Tok_Str);
+                              Line_Width := Line_Width + Long_Long_Integer (W);
                               Has_Word := True;
                            elsif Long_Long_Integer (Line_Width) + Pend_Ws_N + Long_Long_Integer (W)
                               <= Long_Long_Integer (Avail)
