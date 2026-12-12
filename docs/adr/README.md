@@ -4,7 +4,8 @@ This directory contains Architecture Decision Records (ADRs) for the Aclida CLI 
 
 ## What is an ADR?
 
-An Architecture Decision Record captures an important architectural decision made along with its context and consequences.
+An Architecture Decision Record captures an important architectural decision made along with its context
+and consequences.
 
 ## Format
 
@@ -83,3 +84,4 @@ An ADR amended in place records the date in its `* Date:` line (`2026-09-28; ame
 | [0043](0043-option-occurrence-state-and-registry-queries.md) | Option Occurrence State, Value Source and the No-Copy Registry Queries | accepted |
 | [0044](0044-root-ownership-argument-arena-opaque-handles.md) | Root Ownership, Argument Arena and Opaque Handles | accepted |
 | [0045](0045-utf8-string-type.md) | One UTF-8 String Type at the Public API: `UTF_8_String`, Private Owned Storage, Text and Raw Argument Values | accepted |
+| [0046](0046-assertion-policy-for-common-sources.md) | Assertion Policy for the Common Sources: No `-gnata` on a Project That Compiles `common/src` | accepted |

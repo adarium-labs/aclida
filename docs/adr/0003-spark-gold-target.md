@@ -2,11 +2,14 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2025-12-03; amended 2026-10-06 (verification ladder)
+* Date: 2025-12-03; amended 2026-10-06 (verification ladder), 2026-12-12 (run-time assertions)
+* Amended by: ADR-0046 (run-time assertions of the common and style sources: no `-gnata` on a project
+  that compiles `common/src`)
 
 ## Context and Problem Statement
 
-Ada/SPARK supports different levels of formal verification. Should we target formal verification for Aclida, and if so, what level?
+Ada/SPARK supports different levels of formal verification. Should we target formal verification for Aclida,
+and if so, what level?
 
 SPARK levels:
 - Stone: Valid SPARK syntax
@@ -55,6 +58,11 @@ above; the title is kept.
 **Hygiene rule.** No proof obligation is discharged with `pragma Assume` or
 `pragma Annotate (..., Assume, ...)`, nor by suppressing checks. Unproved
 checks are reported as proof debt (Track 3, point 4, of the plan above).
+
+**Run-time assertions (amended 2026-12-12, ADR-0046).** The common and style sources are not built with `-gnata`:
+the run-time cost of their text contracts is quadratic, so the contracts of `common` and `style` are discharged by
+proof at the SPARK On callers and by tests, not by run-time checks. This leaves a visible, unassumed debt, recorded in
+ADR-0046. Nothing in this section relaxes the hygiene rule above.
 
 ### Positive Consequences
 
