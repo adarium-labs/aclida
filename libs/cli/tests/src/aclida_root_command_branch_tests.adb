@@ -557,7 +557,7 @@ package body Aclida_Root_Command_Branch_Tests is
       Env_Name     : constant String := "ACLIDA_P7D_PRESENCE_REFUSED";
       App          : constant Root.Root_Command_Access := New_Plain_App;
       Base         : constant Args.Argument_Access :=
-        Booleans.Create_Presence_Environment_Variable (Name => +Env_Name, Presence_Means => True);
+        Booleans.Create_Presence_Environment_Variable (Name => Env_Name, Presence_Means => True);
       Refusing_Ptr : constant Refusing_Access :=
         new Refusing_Presence'(Booleans.Boolean_Presence_Environment_Variable (Base.all) with null record);
       Refusing     : constant Args.Argument_Access := Args.Argument_Access (Refusing_Ptr);

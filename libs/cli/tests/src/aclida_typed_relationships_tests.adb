@@ -472,7 +472,7 @@ package body Aclida_Typed_Relationships_Tests is
       pragma Unreferenced (T);
       App         : constant Root.Root_Command_Access := New_App;
       Auth_Option : constant Args.Argument_Access :=
-        Auth_Options.Create_Option (Long_Name => +"auth-method", Description => +"Authentication method");
+        Auth_Options.Create_Option (Long_Name => "auth-method", Description => "Authentication method");
       Username    : constant Args.Flag_Access := Switch ("username");
       Password    : constant Args.Flag_Access := Switch ("password");
    begin
@@ -496,7 +496,7 @@ package body Aclida_Typed_Relationships_Tests is
       pragma Unreferenced (T);
       App         : constant Root.Root_Command_Access := New_App;
       Auth_Option : constant Args.Argument_Access :=
-        Auth_Options.Create_Option (Long_Name => +"auth-method", Description => +"Authentication method");
+        Auth_Options.Create_Option (Long_Name => "auth-method", Description => "Authentication method");
       Admin       : constant Args.Flag_Access := Switch ("admin");
    begin
       Root.Add_Option (App, Auth_Option);

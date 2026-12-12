@@ -574,7 +574,7 @@ package body Aclida_Parse_Diagnostics_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
-      Root.Add_Option (App, Mode_Args.Create_Option (Long_Name => +"mode", Description => +"mode"));
+      Root.Add_Option (App, Mode_Args.Create_Option (Long_Name => "mode", Description => "mode"));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--mode stat"),
          "error: value 'stat' is not one of the allowed values: 'start', 'stop'"

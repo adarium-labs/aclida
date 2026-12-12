@@ -197,14 +197,14 @@ package body Aclida_Type_Info_Tests is
       --@covers none: Get_Type_Info enumeration values, images, aliases and descriptions read in memory; no Command IR
       --  is serialized (llr_21_command_ir_json_dump.22 states the JSON members)
       pragma Unreferenced (T);
-      F : constant Args.Argument_Access := Format_Args.Create_Option (Long_Name => +"format");
+      F : constant Args.Argument_Access := Format_Args.Create_Option (Long_Name => "format");
       I : Args.Type_Info;
 
       function Value (Index : Positive) return Args.Enumeration_Value_Info
       is (Args.Enumeration_Value_Info_Vectors.Element (I.Values, Index));
    begin
-      Format_Args.Add_Alias_For (F, Yaml, +"YML");
-      Format_Args.Set_Value_Description (Json, +"JavaScript Object Notation");
+      Format_Args.Add_Alias_For (F, Yaml, "YML");
+      Format_Args.Set_Value_Description (Json, "JavaScript Object Notation");
       I := Info (F);
       Assert (I.Kind = Args.Kind_Enumeration and then I.Case_Insensitive, "enumeration, case-insensitive");
       Assert (Natural (Args.Enumeration_Value_Info_Vectors.Length (I.Values)) = 3, "three values");
@@ -219,7 +219,7 @@ package body Aclida_Type_Info_Tests is
       Assert
         (Natural
            (Args.Enumeration_Value_Info_Vectors.Length
-              (Info (Format_Args.Create_Environment_Variable (Name => +"FMT")).Values))
+              (Info (Format_Args.Create_Environment_Variable (Name => "FMT")).Values))
          = 3,
          "environment variable values");
       Format_Args.Reset_Descriptions;
@@ -282,13 +282,13 @@ package body Aclida_Type_Info_Tests is
       --@covers none: Get_Type_Info boolean forms and presence semantics read in memory; no Command IR is serialized
       --  (llr_21_command_ir_json_dump.22 states the JSON members)
       pragma Unreferenced (T);
-      All_Forms : constant Args.Argument_Access := Bools.Create_Environment_Variable (Name => +"DEBUG");
+      All_Forms : constant Args.Argument_Access := Bools.Create_Environment_Variable (Name => "DEBUG");
       No_Digits : constant Args.Argument_Access :=
-        Bools.Create_Environment_Variable (Name => +"TRACE", Enable_Numeric => False, Enable_On_Off => False);
+        Bools.Create_Environment_Variable (Name => "TRACE", Enable_Numeric => False, Enable_On_Off => False);
       Force     : constant Args.Argument_Access :=
-        Bools.Create_Presence_Environment_Variable (Name => +"FORCE_COLOR", Presence_Means => True);
+        Bools.Create_Presence_Environment_Variable (Name => "FORCE_COLOR", Presence_Means => True);
       No_Color  : constant Args.Argument_Access :=
-        Bools.Create_Presence_Environment_Variable (Name => +"NO_COLOR", Presence_Means => False);
+        Bools.Create_Presence_Environment_Variable (Name => "NO_COLOR", Presence_Means => False);
       I         : Args.Type_Info := Info (All_Forms);
    begin
       Assert (I.Kind = Args.Kind_Boolean and then I.Case_Insensitive, "boolean, case-insensitive");

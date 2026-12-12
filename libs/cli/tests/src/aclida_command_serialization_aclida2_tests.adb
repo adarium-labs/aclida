@@ -520,15 +520,15 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Byte   : constant Args.Argument_Access := Bytes.Create_Option (Long_Name => "byte", Description => "Byte");
       Ratio  : constant Args.Argument_Access := Ratios.Create_Option (Long_Name => "ratio", Description => "Ratio");
       Step   : constant Args.Argument_Access := Steps.Create_Option (Long_Name => "step", Description => "Step");
-      Color  : constant Args.Argument_Access := Shades.Create_Option (Long_Name => +"color", Description => +"Color");
+      Color  : constant Args.Argument_Access := Shades.Create_Option (Long_Name => "color", Description => "Color");
       Word   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "word", Description => "Word");
       Mode   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "mode", Description => "Mode");
       Quiet  : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"quiet", Description => +"Quiet");
       Allow  : Strs.Value_Vector;
       Banned : Strs.Value_Vector;
    begin
-      Shades.Set_Value_Description (Green, +"The green one");
-      Shades.Add_Alias_For (Color, Blue, +"azure");
+      Shades.Set_Value_Description (Green, "The green one");
+      Shades.Add_Alias_For (Color, Blue, "azure");
       Strs.Length_In_Range (Word, 2, 8);
       Strs.Require_Non_Empty (Word);
       Strs.Require_Prefix (Word, "w-");
@@ -547,9 +547,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Root.Add_Option (App, Mode);
       Root.Add_Flag (App, Quiet);
       Root.Add_Environment_Variable
-        (App, Bools.Create_Environment_Variable (Name => +"T_BOOL", Enable_Numeric => False));
+        (App, Bools.Create_Environment_Variable (Name => "T_BOOL", Enable_Numeric => False));
       Root.Add_Environment_Variable
-        (App, Bools.Create_Presence_Environment_Variable (Name => +"T_FORCE", Presence_Means => True));
+        (App, Bools.Create_Presence_Environment_Variable (Name => "T_FORCE", Presence_Means => True));
       declare
          Text    : constant String := Dump (App);
          Port_O  : constant String := Option_Object (Text, "--port");
@@ -764,7 +764,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Quiet   : constant Args.Argument_Access := Args.Argument_Access (Args.New_Flag (Long_Name => +"quiet"));
       Port    : constant Args.Argument_Access := Ports.Create_Option (Long_Name => "port", Description => "Port");
       Host    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "host", Description => "Host");
-      Color   : constant Args.Argument_Access := Shades.Create_Option (Long_Name => +"color", Description => +"Color");
+      Color   : constant Args.Argument_Access := Shades.Create_Option (Long_Name => "color", Description => "Color");
       Link    : constant Args.Argument_Access := Strs.Create_Argument (Name => "link", Description => "Link");
    begin
       Root.Add_Subcommand (App, Net, Net_Id);
@@ -1095,13 +1095,13 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"boolapp", +"Boolean fixture");
       Trace : constant Args.Argument_Access :=
-        Bools.Create_Environment_Variable (Name => +"TRACE", Description => +"Trace switch");
+        Bools.Create_Environment_Variable (Name => "TRACE", Description => "Trace switch");
       Bare  : constant Args.Argument_Access :=
         Strs.Create_Argument (Name => "bare", Category => Ops_Category'Access);
       --  Only the true/false spelling pair: every other form switched off.
       Quiet : constant Args.Argument_Access :=
         Bools.Create_Environment_Variable
-          (Name => +"QUIET", Enable_Numeric => False, Enable_Yes_No => False, Enable_On_Off => False);
+          (Name => "QUIET", Enable_Numeric => False, Enable_Yes_No => False, Enable_On_Off => False);
    begin
       Root.Add_Argument (App, Trace);
       Root.Add_Argument (App, Bare);

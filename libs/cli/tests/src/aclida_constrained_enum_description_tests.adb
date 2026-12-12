@@ -8,6 +8,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-CE-002)
 
+with Aclida.UTF_8;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
@@ -153,9 +154,9 @@ package body Aclida_Constrained_Enum_Description_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Log_Enums.Description_Of (Debug) = Empty_String,
+        (Log_Enums.Description_Of (Debug) = "",
          "Description_Of must return Empty_String for a value with no description");
-      Assert (Length (Log_Enums.Description_Of (Error)) = 0, "Unregistered description length must be 0");
+      Assert (Log_Enums.Description_Of (Error)'Length = 0, "Unregistered description length must be 0");
    end Test_Description_Of_Empty_Baseline;
 
    ---------------------------------------------------------------------------
@@ -165,7 +166,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
    procedure Test_Set_Then_Description_Of_Returns_Exact (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.5
       pragma Unreferenced (T);
-      Text : constant String_Type := +"Verbose diagnostic tracing";
+      Text : constant Aclida.UTF_8.UTF_8_String := "Verbose diagnostic tracing";
    begin
       Log_Enums.Set_Value_Description (Debug, Text);
       Assert
@@ -181,10 +182,10 @@ package body Aclida_Constrained_Enum_Description_Tests is
       --@covers llr_11_constrained_enumerations.5
       pragma Unreferenced (T);
    begin
-      Log_Enums.Set_Value_Description (Warning, +"first text");
-      Log_Enums.Set_Value_Description (Warning, +"second text");
+      Log_Enums.Set_Value_Description (Warning, "first text");
+      Log_Enums.Set_Value_Description (Warning, "second text");
       Assert
-        (Log_Enums.Description_Of (Warning) = +"second text",
+        (Log_Enums.Description_Of (Warning) = "second text",
          "A later Set_Value_Description call must replace the previous description");
    end Test_Reset_Same_Value_Replaces;
 
@@ -196,13 +197,13 @@ package body Aclida_Constrained_Enum_Description_Tests is
       --@covers llr_11_constrained_enumerations.5
       pragma Unreferenced (T);
    begin
-      Log_Enums.Set_Value_Description (Info, +"Informational messages");
+      Log_Enums.Set_Value_Description (Info, "Informational messages");
       Assert
-        (Log_Enums.Description_Of (Info) = +"Informational messages",
+        (Log_Enums.Description_Of (Info) = "Informational messages",
          "Precondition: description must be set before clearing");
       Log_Enums.Clear_Value_Description (Info);
       Assert
-        (Log_Enums.Description_Of (Info) = Empty_String,
+        (Log_Enums.Description_Of (Info) = "",
          "Clear_Value_Description must reset Description_Of to Empty_String");
    end Test_Clear_Value_Description_Removes;
 
@@ -214,17 +215,17 @@ package body Aclida_Constrained_Enum_Description_Tests is
       --@covers none: the Reset_Descriptions test-isolation helper is not governed by a test-verified LLR
       pragma Unreferenced (T);
    begin
-      Log_Enums.Set_Value_Description (Debug, +"d");
-      Log_Enums.Set_Value_Description (Info, +"i");
-      Log_Enums.Set_Value_Description (Warning, +"w");
-      Log_Enums.Set_Value_Description (Error, +"e");
+      Log_Enums.Set_Value_Description (Debug, "d");
+      Log_Enums.Set_Value_Description (Info, "i");
+      Log_Enums.Set_Value_Description (Warning, "w");
+      Log_Enums.Set_Value_Description (Error, "e");
 
       Log_Enums.Reset_Descriptions;
 
-      Assert (Log_Enums.Description_Of (Debug) = Empty_String, "Reset must clear Debug description");
-      Assert (Log_Enums.Description_Of (Info) = Empty_String, "Reset must clear Info description");
-      Assert (Log_Enums.Description_Of (Warning) = Empty_String, "Reset must clear Warning description");
-      Assert (Log_Enums.Description_Of (Error) = Empty_String, "Reset must clear Error description");
+      Assert (Log_Enums.Description_Of (Debug) = "", "Reset must clear Debug description");
+      Assert (Log_Enums.Description_Of (Info) = "", "Reset must clear Info description");
+      Assert (Log_Enums.Description_Of (Warning) = "", "Reset must clear Warning description");
+      Assert (Log_Enums.Description_Of (Error) = "", "Reset must clear Error description");
    end Test_Reset_Descriptions_Clears_All;
 
    ---------------------------------------------------------------------------
@@ -235,9 +236,9 @@ package body Aclida_Constrained_Enum_Description_Tests is
       --@covers llr_11_constrained_enumerations.8
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Log_Enums.Create_Option (Long_Name => +"log-level", Description => +"Logging verbosity level");
+        Log_Enums.Create_Option (Long_Name => "log-level", Description => "Logging verbosity level");
    begin
-      Log_Enums.Set_Value_Description (Warning, +"Recoverable problems only");
+      Log_Enums.Set_Value_Description (Warning, "Recoverable problems only");
 
       --  A registered canonical image still resolves normally, and the parsed
       --  typed value is exactly the value whose description was set.
@@ -249,7 +250,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
 
       --  A value without any description parses just the same.
       declare
-         Other : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => +"other-level");
+         Other : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => "other-level");
       begin
          Aclida_Value_Support.Add_Accepted (Other.all, +"debug");
          Assert
@@ -265,20 +266,20 @@ package body Aclida_Constrained_Enum_Description_Tests is
    procedure Test_Facets_Are_Independent (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.8
       pragma Unreferenced (T);
-      Rep_Before : constant String_Type := Log_Enums.Representation_Of (Debug);
+      Rep_Before : constant Aclida.UTF_8.UTF_8_String := Log_Enums.Representation_Of (Debug);
    begin
       --  Setting a description does NOT change the representation.
-      Log_Enums.Set_Value_Description (Debug, +"Verbose diagnostic tracing");
+      Log_Enums.Set_Value_Description (Debug, "Verbose diagnostic tracing");
       Assert
         (Log_Enums.Representation_Of (Debug) = Rep_Before, "Set_Value_Description must not alter Representation_Of");
 
       --  Setting a representation does NOT change the description.
-      Log_Enums.Set_Value_Representation (Debug, +"trace-mode");
+      Log_Enums.Set_Value_Representation (Debug, "trace-mode");
       Assert
-        (Log_Enums.Description_Of (Debug) = +"Verbose diagnostic tracing",
+        (Log_Enums.Description_Of (Debug) = "Verbose diagnostic tracing",
          "Set_Value_Representation must not alter Description_Of");
       Assert
-        (Log_Enums.Representation_Of (Debug) = +"trace-mode",
+        (Log_Enums.Representation_Of (Debug) = "trace-mode",
          "Representation_Of must reflect the explicitly set representation");
    end Test_Facets_Are_Independent;
 
@@ -290,7 +291,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
       --@covers none: Get_Allowed_Values_Detailed data only; no help output (llr_11_constrained_enumerations.7) is
       --  rendered
       pragma Unreferenced (T);
-      Entity  : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => +"log-level");
+      Entity  : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => "log-level");
       Details : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Entity.all);
    begin
       Assert
@@ -309,14 +310,14 @@ package body Aclida_Constrained_Enum_Description_Tests is
       --@covers none: Get_Allowed_Values_Detailed data only; no help output (llr_11_constrained_enumerations.7) is
       --  rendered
       pragma Unreferenced (T);
-      Entity  : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => +"log-level");
+      Entity  : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => "log-level");
       Details : Args.Allowed_Value_Details;
       Count   : Natural;
    begin
       --  Custom representation on one value; descriptions on a subset.
-      Log_Enums.Set_Value_Representation (Warning, +"warn");
-      Log_Enums.Set_Value_Description (Debug, +"Verbose diagnostic tracing");
-      Log_Enums.Set_Value_Description (Warning, +"Recoverable problems only");
+      Log_Enums.Set_Value_Representation (Warning, "warn");
+      Log_Enums.Set_Value_Description (Debug, "Verbose diagnostic tracing");
+      Log_Enums.Set_Value_Description (Warning, "Recoverable problems only");
 
       Details := Args.Get_Allowed_Values_Detailed (Entity.all);
       Count := Natural (Args.Allowed_Value_Detail_Vectors.Length (Details));
@@ -336,10 +337,10 @@ package body Aclida_Constrained_Enum_Description_Tests is
                Detail : constant Args.Allowed_Value_Detail := Args.Allowed_Value_Detail_Vectors.Element (Details, Idx);
             begin
                Assert
-                 (Detail.Label = Log_Enums.Representation_Of (V),
+                 (Detail.Label = To_String_Type (Log_Enums.Representation_Of (V)),
                   "Entry" & Positive'Image (Idx) & " Label must equal Representation_Of of the value in order");
                Assert
-                 (Detail.Description = Log_Enums.Description_Of (V),
+                 (Detail.Description = To_String_Type (Log_Enums.Description_Of (V)),
                   "Entry" & Positive'Image (Idx) & " Description must equal Description_Of of the value");
             end;
             Idx := Idx + 1;
@@ -364,11 +365,11 @@ package body Aclida_Constrained_Enum_Description_Tests is
    procedure Test_Descriptions_Shared_Across_Entity_Types (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.5
       pragma Unreferenced (T);
-      Opt_Entity : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => +"log-level");
-      Arg_Entity : constant Args.Argument_Access := Log_Enums.Create_Argument (Name => +"level");
+      Opt_Entity : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => "log-level");
+      Arg_Entity : constant Args.Argument_Access := Log_Enums.Create_Argument (Name => "level");
    begin
       --  Set the description once (on the package instantiation, not an entity).
-      Log_Enums.Set_Value_Description (Error, +"Unrecoverable failures");
+      Log_Enums.Set_Value_Description (Error, "Unrecoverable failures");
 
       declare
          Opt_Details : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Opt_Entity.all);

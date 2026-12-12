@@ -350,7 +350,7 @@ package body Aclida_Raw_Values_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access :=
-        Shades.Create_Argument (Name => To_String_Type ("shade"));
+        Shades.Create_Argument (Name => "shade");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("Dark"), "Dark", Outcome);

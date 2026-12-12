@@ -160,7 +160,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Enum_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.2
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Level_Enums.Create_Environment_Variable (Name => +"LOG_LEVEL");
+      Entity : constant Args.Argument_Access := Level_Enums.Create_Environment_Variable (Name => "LOG_LEVEL");
    begin
       Assert (Entity /= null, "Enumeration factory must return non-null handle");
       Assert
@@ -204,7 +204,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Bool_Value_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.2
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"DEBUG_MODE");
+      Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => "DEBUG_MODE");
    begin
       Assert (Entity /= null, "Boolean value-mode factory must return non-null handle");
       Assert
@@ -216,7 +216,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.2
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Booleans.Create_Presence_Environment_Variable (Name => +"FORCE_COLOR", Presence_Means => True);
+        Booleans.Create_Presence_Environment_Variable (Name => "FORCE_COLOR", Presence_Means => True);
    begin
       Assert (Entity /= null, "Boolean presence-mode factory must return non-null handle");
       Assert
@@ -698,7 +698,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Bool_Value_Mode_Is_Env_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.2
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"FEAT_FLAG");
+      Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => "FEAT_FLAG");
    begin
       Assert
         (Entity.all in Args.Environment_Variable'Class,
@@ -709,7 +709,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.10
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Booleans.Create_Presence_Environment_Variable (Name => +"NO_COLOR", Presence_Means => False);
+        Booleans.Create_Presence_Environment_Variable (Name => "NO_COLOR", Presence_Means => False);
    begin
       Assert
         (Entity.all in Booleans.Boolean_Presence_Environment_Variable'Class,
@@ -720,7 +720,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers none: Presence_Means constructor round-trip; no presence-based synthesis or binding (llr_17_env.12/.13)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Booleans.Create_Presence_Environment_Variable (Name => +"FORCE_COLOR", Presence_Means => True);
+        Booleans.Create_Presence_Environment_Variable (Name => "FORCE_COLOR", Presence_Means => True);
    begin
       Assert
         (Booleans.Get_Presence_Means (Booleans.Boolean_Presence_Environment_Variable (Entity.all)),
@@ -731,7 +731,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers none: Presence_Means constructor round-trip; no presence-based synthesis or binding (llr_17_env.12/.13)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Booleans.Create_Presence_Environment_Variable (Name => +"NO_COLOR_2", Presence_Means => False);
+        Booleans.Create_Presence_Environment_Variable (Name => "NO_COLOR_2", Presence_Means => False);
    begin
       Assert
         (not Booleans.Get_Presence_Means (Booleans.Boolean_Presence_Environment_Variable (Entity.all)),
@@ -741,7 +741,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Bool_True_Parsed_From_String_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.11
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"PARSE_TRUE");
+      Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => "PARSE_TRUE");
    begin
       Aclida_Value_Support.Add_Accepted (Entity.all, +"true");
       Assert (Bool_Enums.Has_Value (Entity), "Has_Value must be True after binding 'true'");
@@ -752,7 +752,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.11
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Booleans.Create_Environment_Variable (Name => +"PARSE_ONE", Enable_Numeric => True);
+        Booleans.Create_Environment_Variable (Name => "PARSE_ONE", Enable_Numeric => True);
    begin
       Aclida_Value_Support.Add_Accepted (Entity.all, +"1");
       Assert (Bool_Enums.Has_Value (Entity), "Has_Value must be True after binding '1' with numeric aliases enabled");
@@ -765,7 +765,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.11
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Booleans.Create_Environment_Variable (Name => +"PARSE_YES", Enable_Yes_No => True);
+        Booleans.Create_Environment_Variable (Name => "PARSE_YES", Enable_Yes_No => True);
    begin
       Aclida_Value_Support.Add_Accepted (Entity.all, +"yes");
       Assert (Bool_Enums.Has_Value (Entity), "Has_Value must be True after binding 'yes' with yes-no aliases enabled");
@@ -776,7 +776,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.11
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Booleans.Create_Environment_Variable (Name => +"PARSE_ZERO", Enable_Numeric => True);
+        Booleans.Create_Environment_Variable (Name => "PARSE_ZERO", Enable_Numeric => True);
    begin
       Aclida_Value_Support.Add_Accepted (Entity.all, +"0");
       Assert (Bool_Enums.Has_Value (Entity), "Has_Value must be True after binding '0' with numeric aliases enabled");
@@ -787,7 +787,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.11
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
-        Booleans.Create_Environment_Variable (Name => +"NO_NUMERIC", Enable_Numeric => False);
+        Booleans.Create_Environment_Variable (Name => "NO_NUMERIC", Enable_Numeric => False);
    begin
       Assert
         (Aclida_Value_Support.Rejection_Message (Entity, +"1")
@@ -857,7 +857,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Level_Enums.Create_Environment_Variable
-          (Name => +"MULTI_LEVELS", Arity_In => (Kind => Aclida.CLI.Arity.One_Or_More));
+          (Name => "MULTI_LEVELS", Arity_In => (Kind => Aclida.CLI.Arity.One_Or_More));
    begin
       Aclida_Value_Support.Add_Accepted (Entity.all, +"info");
       Aclida_Value_Support.Add_Accepted (Entity.all, +"warn");
@@ -1171,8 +1171,8 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       Root    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-4");
       Entity1 : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "FIRST_PORT");
-      Entity2 : constant Args.Argument_Access := Level_Enums.Create_Environment_Variable (Name => +"SECOND_LEVEL");
-      Entity3 : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"THIRD_FLAG");
+      Entity2 : constant Args.Argument_Access := Level_Enums.Create_Environment_Variable (Name => "SECOND_LEVEL");
+      Entity3 : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => "THIRD_FLAG");
    begin
       RC.Add_Environment_Variable (Root, Entity1);
       RC.Add_Environment_Variable (Root, Entity2);
@@ -1268,7 +1268,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Entity : constant Args.Argument_Access :=
-        Booleans.Create_Presence_Environment_Variable (Name => +ENV_PRESENCE, Presence_Means => True);
+        Booleans.Create_Presence_Environment_Variable (Name => ENV_PRESENCE, Presence_Means => True);
    begin
       RC.Add_Environment_Variable (App, Entity);
       Aclida_Integration_Support.Set_Env (ENV_PRESENCE, "1");
@@ -1306,7 +1306,7 @@ package body Aclida_Typed_Env_Vars_Tests is
          App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
          Entity : constant Args.Argument_Access :=
            Booleans.Create_Presence_Environment_Variable
-             (Name => +ENV_PRESENCE, Presence_Means => Presence_Means, Allow_Empty_Env => Allow_Empty);
+             (Name => ENV_PRESENCE, Presence_Means => Presence_Means, Allow_Empty_Env => Allow_Empty);
       begin
          RC.Add_Environment_Variable (App, Entity);
          if Set_Var then
@@ -1736,12 +1736,12 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.6
       pragma Unreferenced (T);
       App       : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
-      Plain     : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +ENV_BOOL_PLAIN);
+      Plain     : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => ENV_BOOL_PLAIN);
       Defaulted : constant Args.Argument_Access :=
-        Bool_Enums.Create_Environment_Variable (Name => +ENV_BOOL_DEF, Default => False);
-      Empty     : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +ENV_BOOL_EMPTY);
+        Bool_Enums.Create_Environment_Variable (Name => ENV_BOOL_DEF, Default => False);
+      Empty     : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => ENV_BOOL_EMPTY);
       Empty_Def : constant Args.Argument_Access :=
-        Bool_Enums.Create_Environment_Variable (Name => +ENV_BOOL_EMPTY_D, Default => False);
+        Bool_Enums.Create_Environment_Variable (Name => ENV_BOOL_EMPTY_D, Default => False);
    begin
       RC.Add_Environment_Variable (App, Plain);
       RC.Add_Environment_Variable (App, Defaulted);
@@ -2265,7 +2265,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       App               : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Secret_Enum       : constant Args.Argument_Access :=
         Level_Enums.Create_Environment_Variable
-          (Name => +ENV_SENS_ANN, Description => +"Secret level", Sensitive => True);
+          (Name => ENV_SENS_ANN, Description => "Secret level", Sensitive => True);
       Deprecated_Secret : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_SENS_DEP, Description => "Secret port", Sensitive => True);
       --  A delimiter can only be declared on an Option; an option-bound

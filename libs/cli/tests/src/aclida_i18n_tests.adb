@@ -1684,7 +1684,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Constrained_Enum_Suggestion_Identity (T : in out I18n_Test) is
       --@covers llr_16_i18n.1
       pragma Unreferenced (T);
-      Arg     : constant Mode_Args.Argument_Access := Mode_Args.Create_Option (Long_Name => To_String_Type ("mode"));
+      Arg     : constant Mode_Args.Argument_Access := Mode_Args.Create_Option (Long_Name => "mode");
       Message : constant String := Add_Value_Raised_Message (Arg, "stat");
    begin
       I18n.Deactivate;
@@ -1700,7 +1700,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Constrained_Enum_No_Suggestion_Identity (T : in out I18n_Test) is
       --@covers llr_16_i18n.1
       pragma Unreferenced (T);
-      Arg     : constant Mode_Args.Argument_Access := Mode_Args.Create_Option (Long_Name => To_String_Type ("mode"));
+      Arg     : constant Mode_Args.Argument_Access := Mode_Args.Create_Option (Long_Name => "mode");
       Message : constant String := Add_Value_Raised_Message (Arg, "zzz");
    begin
       I18n.Deactivate;

@@ -2785,9 +2785,9 @@ package body Aclida_Command_Serialization_Tests is
       --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       Shade : constant Args.Argument_Access :=
-        Shade_Enums.Create_Option (Long_Name => +"shade", Description => +"Shade");
+        Shade_Enums.Create_Option (Long_Name => "shade", Description => "Shade");
    begin
-      Shade_Enums.Set_Value_Description (Dark, +"Dark mode");
+      Shade_Enums.Set_Value_Description (Dark, "Dark mode");
       declare
          Text    : constant String := Dump_Of (Shade);
          Shade_O : constant String := Option_Object (Text, "--shade");

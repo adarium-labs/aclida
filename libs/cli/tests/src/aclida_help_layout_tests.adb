@@ -16,6 +16,7 @@
 with Aclida_Registry_Test_Support;
 with Ada.Strings;
 with Ada.Strings.Fixed;
+with Aclida.UTF_8;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -602,16 +603,16 @@ package body Aclida_Help_Layout_Tests is
       --@covers llr_12_help.15
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
-      Opt : constant Args.Argument_Access := Axis_Enums.Create_Option (Long_Name => +"axis");
+      Opt : constant Args.Argument_Access := Axis_Enums.Create_Option (Long_Name => Aclida.UTF_8.UTF_8_String'("axis"));
    begin
       Axis_Enums.Reset_Descriptions;
       Axis_Enums.Reset_Representation_Configuration;
-      Axis_Enums.Set_Value_Representation (Horizontal, U8 ("a"));
-      Axis_Enums.Set_Value_Representation (Vertical, U8 (CJK_WIDE));
-      Axis_Enums.Set_Value_Representation (Diagonal, U8 (COMBINING));
-      Axis_Enums.Set_Value_Description (Horizontal, +"desc-one");
-      Axis_Enums.Set_Value_Description (Vertical, +"desc-two");
-      Axis_Enums.Set_Value_Description (Diagonal, +"desc-three");
+      Axis_Enums.Set_Value_Representation (Horizontal, Aclida.UTF_8.UTF_8_String'("a"));
+      Axis_Enums.Set_Value_Representation (Vertical, CJK_WIDE);
+      Axis_Enums.Set_Value_Representation (Diagonal, COMBINING);
+      Axis_Enums.Set_Value_Description (Horizontal, Aclida.UTF_8.UTF_8_String'("desc-one"));
+      Axis_Enums.Set_Value_Description (Vertical, Aclida.UTF_8.UTF_8_String'("desc-two"));
+      Axis_Enums.Set_Value_Description (Diagonal, Aclida.UTF_8.UTF_8_String'("desc-three"));
       Root.Add_Option (App, Opt);
 
       declare

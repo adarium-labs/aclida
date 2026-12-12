@@ -544,7 +544,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Level_Option : constant Log_Args.Argument_Access :=
-        Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Description => To_String_Type ("Log level"));
+        Log_Args.Create_Option (Long_Name => "level", Description => "Log level");
       Condition    : Cond_If.Condition_Interface_Ref;
    begin
       Condition := Log_Args.Constraints (Level_Option).Equals (Error);
@@ -555,7 +555,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Level_Option : constant Log_Args.Argument_Access :=
-        Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Description => To_String_Type ("Log level"));
+        Log_Args.Create_Option (Long_Name => "level", Description => "Log level");
       Condition    : Cond_If.Condition_Interface_Ref;
    begin
       Condition := Log_Args.Constraints (Level_Option).Not_Equals (Debug);
@@ -566,7 +566,7 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Level_Option : constant Log_Args.Argument_Access :=
-        Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Description => To_String_Type ("Log level"));
+        Log_Args.Create_Option (Long_Name => "level", Description => "Log level");
    begin
       --  Test each enum value can be used in a constraint
       for Level in Log_Level loop
@@ -582,10 +582,10 @@ package body Aclida_Typed_Constraints_Tests is
       --@covers llr_9_val.12
       pragma Unreferenced (T);
       Level_Option : constant Log_Args.Argument_Access :=
-        Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Description => To_String_Type ("Log level"));
+        Log_Args.Create_Option (Long_Name => "level", Description => "Log level");
    begin
       Log_Args.Reset_Representation_Configuration;
-      Log_Args.Set_Value_Representation (Fatal, To_String_Type ("fatal-error"));
+      Log_Args.Set_Value_Representation (Fatal, "fatal-error");
 
       declare
          Condition   : constant Cond_If.Condition_Interface_Ref := Log_Args.Constraints (Level_Option).Equals (Fatal);

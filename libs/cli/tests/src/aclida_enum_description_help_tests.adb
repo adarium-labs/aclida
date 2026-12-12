@@ -50,15 +50,15 @@ package body Aclida_Enum_Description_Help_Tests is
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"desctool", Description => +"Enum description pipeline fixture");
    begin
-      Described_Enums.Set_Value_Representation (Warn, +"warning");
-      Described_Enums.Set_Value_Description (Debug, +Debug_Desc);
-      Described_Enums.Set_Value_Description (Warn, +Warn_Desc);
-      Described_Enums.Set_Value_Description (Error, +Error_Desc);
+      Described_Enums.Set_Value_Representation (Warn, "warning");
+      Described_Enums.Set_Value_Description (Debug, Debug_Desc);
+      Described_Enums.Set_Value_Description (Warn, Warn_Desc);
+      Described_Enums.Set_Value_Description (Error, Error_Desc);
       --  Info intentionally left without a description.
 
       declare
          Level_Option : constant Args.Argument_Access :=
-           Described_Enums.Create_Option (Long_Name => +"level", Description => +"Log level");
+           Described_Enums.Create_Option (Long_Name => "level", Description => "Log level");
       begin
          Root.Add_Option (R, Level_Option);
       end;
@@ -72,7 +72,7 @@ package body Aclida_Enum_Description_Help_Tests is
    begin
       declare
          Mode_Option : constant Args.Argument_Access :=
-           Plain_Enums.Create_Option (Long_Name => +"mode", Description => +"Operating mode");
+           Plain_Enums.Create_Option (Long_Name => "mode", Description => "Operating mode");
       begin
          Root.Add_Option (R, Mode_Option);
       end;

@@ -3424,22 +3424,22 @@ package body Aclida_Completion_Tests is
       --@covers none: representation and description text of the shell enumeration derived from the static catalog; no
       --  additional backend is registered (llr_20_shell.32)
       pragma Unreferenced (T);
-      Arg : constant Shell_Args.Shell_Enums.Argument_Access := Shell_Args.Shell_Enums.Create_Argument (+"shell");
+      Arg : constant Shell_Args.Shell_Enums.Argument_Access := Shell_Args.Shell_Enums.Create_Argument ("shell");
    begin
       Assert
-        (To_Latin_1 (Shell_Args.Shell_Enums.Representation_Of (Shells.Bash)) = "bash",
+        (Shell_Args.Shell_Enums.Representation_Of (Shells.Bash) = "bash",
          "Canonical representation must mirror Kind_Name, not the enum image");
       Assert
-        (To_Latin_1 (Shell_Args.Shell_Enums.Description_Of (Shells.Zsh)) = "Zsh completion script",
+        (Shell_Args.Shell_Enums.Description_Of (Shells.Zsh) = "Zsh completion script",
          "Per-value help descriptions must come from Kind_Description");
 
       Shell_Args.Register_Catalog_Aliases (Arg);
 
       Assert
-        (Contains (To_Latin_1 (Shell_Args.Shell_Enums.Valid_Values_Description), "bash"),
+        (Contains (Shell_Args.Shell_Enums.Valid_Values_Description, "bash"),
          "Valid-values listing must expose canonical names");
       Assert
-        (Contains (To_Latin_1 (Shell_Args.Shell_Enums.Valid_Values_Description), "powershell/pwsh"),
+        (Contains (Shell_Args.Shell_Enums.Valid_Values_Description, "powershell/pwsh"),
          "Valid-values listing must expose catalog aliases next to canonical names");
    end Test_Typed_Shell_Catalog_Text;
 
@@ -3609,7 +3609,7 @@ package body Aclida_Completion_Tests is
           (Long_Name => "tag", Description => "Tags", Arity_In => Aclida.CLI.Arity.At_Least (1), Delimiters => ",;");
       Color     : constant Args.Argument_Access :=
         Color_Args.Create_Optional_Value_Option
-          (Long_Name => +"color", Description => +"Colour mode", Implicit_Value => Always);
+          (Long_Name => "color", Description => "Colour mode", Implicit_Value => Always);
       Name_Opt  : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "name", Description => "Name");
       Label_Opt : constant Args.Argument_Access :=
@@ -3622,9 +3622,9 @@ package body Aclida_Completion_Tests is
       Target    : constant Args.Argument_Access := String_Args.Create_Argument ("target", "Target");
       Extra     : constant Args.Argument_Access := String_Args.Create_Argument ("extra", "Extra");
    begin
-      Color_Args.Set_Value_Representation (Always, +"always");
-      Color_Args.Set_Value_Representation (Never, +"never");
-      Color_Args.Set_Value_Representation (Auto, +"auto");
+      Color_Args.Set_Value_Representation (Always, "always");
+      Color_Args.Set_Value_Representation (Never, "never");
+      Color_Args.Set_Value_Representation (Auto, "auto");
       String_Args.Allow_Values (Tag, Values_Of ("quick", "slow", "debug"));
       String_Args.Allow_Values (Name_Opt, Values_Of ("a,b", "a,bc", "x"));
       String_Args.Allow_Values (Target, Values_Of ("alpha", "beta"));

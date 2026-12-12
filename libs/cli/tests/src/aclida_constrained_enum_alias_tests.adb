@@ -120,11 +120,11 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    procedure Test_Add_Alias_For_Does_Not_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.1
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_NOOP");
+      Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_NOOP");
       Raised : Boolean := False;
    begin
       begin
-         Enum_A.Add_Alias_For (Entity, Debug, +"dbg");
+         Enum_A.Add_Alias_For (Entity, Debug, "dbg");
       exception
          when others =>
             Raised := True;
@@ -135,9 +135,9 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    procedure Test_Single_Alias_Resolved_In_Parse (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_SINGLE");
+      Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_SINGLE");
    begin
-      Enum_A.Add_Alias_For (Entity, Info, +"information");
+      Enum_A.Add_Alias_For (Entity, Info, "information");
       Aclida_Value_Support.Add_Accepted (Entity.all, +"information");
       Assert (Enum_A.Has_Value (Entity), "Has_Value must be True after binding a registered alias");
       Assert (Enum_A.Get_Value (Entity) = Info, "Get_Value must return Info when alias 'information' is bound");
@@ -146,11 +146,11 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    procedure Test_Multiple_Aliases_For_Same_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.1
       pragma Unreferenced (T);
-      Entity_1 : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_MULTI_1");
-      Entity_2 : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_MULTI_2");
+      Entity_1 : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_MULTI_1");
+      Entity_2 : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_MULTI_2");
    begin
-      Enum_A.Add_Alias_For (Entity_1, Warn, +"warning");
-      Enum_A.Add_Alias_For (Entity_2, Warn, +"w");
+      Enum_A.Add_Alias_For (Entity_1, Warn, "warning");
+      Enum_A.Add_Alias_For (Entity_2, Warn, "w");
 
       Aclida_Value_Support.Add_Accepted (Entity_1.all, +"warning");
       Aclida_Value_Support.Add_Accepted (Entity_2.all, +"w");
@@ -166,9 +166,9 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    procedure Test_Alias_Lookup_Is_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.1
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_CASE");
+      Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_CASE");
    begin
-      Enum_A.Add_Alias_For (Entity, Err, +"error");
+      Enum_A.Add_Alias_For (Entity, Err, "error");
       Aclida_Value_Support.Add_Accepted (Entity.all, +"ERROR");
       Assert (Enum_A.Has_Value (Entity), "Has_Value must be True when alias is bound in different case");
       Assert
@@ -183,9 +183,9 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       pragma Unreferenced (T);
       E_Acute : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#E9#);
       C_Acute : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#C9#);
-      Entity  : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_NON_ASCII_CASE");
+      Entity  : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_NON_ASCII_CASE");
    begin
-      Enum_A.Add_Alias_For (Entity, Err, From_Wide_Wide_String (Wide_Wide_String'(E_Acute & "t" & E_Acute)));
+      Enum_A.Add_Alias_For (Entity, Err, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'(E_Acute & "t" & E_Acute))));
       Aclida_Value_Support.Add_Accepted
         (Entity.all, From_Wide_Wide_String (Wide_Wide_String'(C_Acute & "T" & C_Acute)));
       Assert (Enum_A.Has_Value (Entity), "the capitals of a non-ASCII alias shall resolve to it");
@@ -198,13 +198,13 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       --@covers llr_11_constrained_enumerations.1
       pragma Unreferenced (T);
       Sharp_S : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#DF#);
-      Kept    : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_SHARP_S_KEPT");
-      Doubled : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_SHARP_S_DOUBLED");
-      Mixed   : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_SHARP_S_MIXED");
+      Kept    : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_SHARP_S_KEPT");
+      Doubled : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_SHARP_S_DOUBLED");
+      Mixed   : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_SHARP_S_MIXED");
    begin
-      Enum_A.Add_Alias_For (Kept, Err, From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e")));
-      Enum_A.Add_Alias_For (Doubled, Err, From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e")));
-      Enum_A.Add_Alias_For (Mixed, Err, From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e")));
+      Enum_A.Add_Alias_For (Kept, Err, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e"))));
+      Enum_A.Add_Alias_For (Doubled, Err, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e"))));
+      Enum_A.Add_Alias_For (Mixed, Err, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e"))));
       Aclida_Value_Support.Add_Accepted (Kept.all, From_Wide_Wide_String (Wide_Wide_String'("STRA" & Sharp_S & "E")));
       Assert (Enum_A.Get_Value (Kept) = Err, "the capitals with the sharp s kept shall resolve to the alias");
       Aclida_Value_Support.Add_Accepted
@@ -219,9 +219,9 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    procedure Test_Canonical_Image_Still_Resolves_With_Alias_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_CANONICAL");
+      Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_CANONICAL");
    begin
-      Enum_A.Add_Alias_For (Entity, Fatal, +"crit");
+      Enum_A.Add_Alias_For (Entity, Fatal, "crit");
       Aclida_Value_Support.Add_Accepted (Entity.all, +"fatal");
       Assert
         (Enum_A.Has_Value (Entity), "Has_Value must be True when binding canonical image 'fatal' alongside an alias");
@@ -231,10 +231,10 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    procedure Test_Alias_Does_Not_Leak_Into_Other_Instantiation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
-      Entity_A : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"LEAK_A");
-      Entity_B : constant Args.Argument_Access := Enum_B.Create_Environment_Variable (Name => +"LEAK_B");
+      Entity_A : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "LEAK_A");
+      Entity_B : constant Args.Argument_Access := Enum_B.Create_Environment_Variable (Name => "LEAK_B");
    begin
-      Enum_A.Add_Alias_For (Entity_A, Trace, +"trc");
+      Enum_A.Add_Alias_For (Entity_A, Trace, "trc");
 
       Assert
         (Aclida_Value_Support.Rejection_Message (Entity_B.all'Access, +"trc")
@@ -246,9 +246,9 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    procedure Test_Bool_Custom_Alias_Resolved_Via_Bool_Enums (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.4 llr_17_env.11
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"BOOL_CUSTOM_ALIAS");
+      Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => "BOOL_CUSTOM_ALIAS");
    begin
-      Bool_Enums.Add_Alias_For (Entity, True, +"enabled");
+      Bool_Enums.Add_Alias_For (Entity, True, "enabled");
       Aclida_Value_Support.Add_Accepted (Entity.all, +"enabled");
       Assert
         (Bool_Enums.Has_Value (Entity), "Has_Value must be True after binding custom alias 'enabled' on Bool_Enums");
@@ -258,9 +258,9 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    procedure Test_Env_Var_Entity_Participates_In_Alias_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.4
       pragma Unreferenced (T);
-      Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_ENV_ENTITY");
+      Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_ENV_ENTITY");
    begin
-      Enum_A.Add_Alias_For (Entity, Debug, +"verbose-debug");
+      Enum_A.Add_Alias_For (Entity, Debug, "verbose-debug");
       Aclida_Value_Support.Add_Accepted (Entity.all, +"verbose-debug");
       Assert
         (Enum_A.Has_Value (Entity), "Env var entity must participate in alias resolution like other argument types");

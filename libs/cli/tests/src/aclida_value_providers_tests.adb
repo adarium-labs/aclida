@@ -471,7 +471,7 @@ package body Aclida_Value_Providers_Tests is
       --  llr_21_command_ir_json_dump.22)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
-        Enum_Args.Create_Option (Long_Name => To_String_Type ("level"), Description => To_String_Type ("Log level"),
+        Enum_Args.Create_Option (Long_Name => "level", Description => "Log level",
             Default => Info);
    begin
       Assert (Args.Default_Count (Opt) = 1, "Enumeration option with a default must report Default_Count = 1");

@@ -166,8 +166,8 @@ package body Aclida_Typed_Booleans_Tests is
          when Positional_Shape =>
             Watched :=
               Bools.Create_Argument
-                (Name           => +"level",
-                 Description    => +"Level",
+                (Name           => "level",
+                 Description    => "Level",
                  Enable_Numeric => Numeric,
                  Enable_Yes_No  => Yes_No,
                  Enable_On_Off  => On_Off);
@@ -176,8 +176,8 @@ package body Aclida_Typed_Booleans_Tests is
          when Option_Shape     =>
             Watched :=
               Bools.Create_Option
-                (Long_Name      => +"mode",
-                 Description    => +"Mode",
+                (Long_Name      => "mode",
+                 Description    => "Mode",
                  Enable_Numeric => Numeric,
                  Enable_Yes_No  => Yes_No,
                  Enable_On_Off  => On_Off);
@@ -265,6 +265,9 @@ package body Aclida_Typed_Booleans_Tests is
    procedure Test_Env_Boolean_Pairs_Translate (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Env_Boolean_Rejects_Unknown_Token (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Rejected_Token_Leaves_Argument_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Large_Description_Round_Trips (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Equals_Form_Translates (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Attached_Env_Yes_No_Translates (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Typed_Boolean_Test) return AUnit.Message_String is
@@ -346,6 +349,16 @@ package body Aclida_Typed_Booleans_Tests is
         (T,
          (Test_Rejected_Token_Leaves_Argument_Unchanged'Access,
           AUnit.Format ("Typed Boolean: a rejected token leaves the argument unchanged")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Equals_Form_Translates'Access,
+          AUnit.Format ("Typed Boolean: --opt=yes, --opt=NO, --opt=1 translate to their literal")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Large_Description_Round_Trips'Access, AUnit.Format ("Boolean description above 100 000 octets")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Attached_Env_Yes_No_Translates'Access,
+          AUnit.Format ("Typed Boolean: an attached env variable APP_FLAG=yes translates to true")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -408,7 +421,7 @@ package body Aclida_Typed_Booleans_Tests is
       App : constant Root.Root_Command_Access := Build_App (Positional_Shape);
    begin
       --  An alias registered on the declaration joins the effective set.
-      Bool_Enums.Add_Alias_For (Watched, True, +"enabled");
+      Bool_Enums.Add_Alias_For (Watched, True, "enabled");
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "maybe");
       begin
@@ -457,7 +470,7 @@ package body Aclida_Typed_Booleans_Tests is
       declare
          App : constant Root.Root_Command_Access := Build_App (Positional_Shape);
       begin
-         Bool_Enums.Add_Alias_For (Watched, True, +Probe);
+         Bool_Enums.Add_Alias_For (Watched, True, Probe);
          declare
             Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Probe);
          begin
@@ -473,7 +486,7 @@ package body Aclida_Typed_Booleans_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Build_App (Option_Shape);
    begin
-      Bool_Enums.Add_Alias_For (Watched, False, +"reversed-probe");
+      Bool_Enums.Add_Alias_For (Watched, False, "reversed-probe");
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--mode reversed-probe");
       begin
@@ -489,7 +502,7 @@ package body Aclida_Typed_Booleans_Tests is
       App : constant Root.Root_Command_Access := Build_App (Positional_Shape);
    begin
       --  The alias is registered, yet must stay out of the help.
-      Bool_Enums.Add_Alias_For (Watched, True, +"enabled");
+      Bool_Enums.Add_Alias_For (Watched, True, "enabled");
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--help");
       begin
@@ -519,7 +532,7 @@ package body Aclida_Typed_Booleans_Tests is
       App  : constant Root.Root_Command_Access := Build_App (Option_Shape, On_Off => False);
       Argv : Occ.Native.Vector := Occ.Argv ("__complete -- --mode");
    begin
-      Bool_Enums.Add_Alias_For (Watched, True, +"enabled");
+      Bool_Enums.Add_Alias_For (Watched, True, "enabled");
       Occ.Native.Append (Argv, "");
       declare
          Run      : constant Integ.Captured_Run := Integ.Run_Captured (App, Argv);
@@ -576,13 +589,13 @@ package body Aclida_Typed_Booleans_Tests is
    begin
       Root.Clear_Translation_Function (App);
       declare
-         Level : constant Args.Argument_Access := Bools.Create_Argument (Name => +"level", Description => +"Level");
+         Level : constant Args.Argument_Access := Bools.Create_Argument (Name => "level", Description => "Level");
          Mode  : constant Args.Argument_Access :=
-           Bools.Create_Option (Long_Name => +"mode", Description => +"Mode", Enable_Yes_No => False);
+           Bools.Create_Option (Long_Name => "mode", Description => "Mode", Enable_Yes_No => False);
       begin
          Root.Add_Argument (App, Level);
          Root.Add_Option (App, Mode);
-         Bool_Enums.Add_Alias_For (Level, True, +"enabled");
+         Bool_Enums.Add_Alias_For (Level, True, "enabled");
 
          declare
             Run          : constant Integ.Captured_Run := Integ.Run_Captured (App, Ser.Dump_Command_Name);
@@ -633,15 +646,15 @@ package body Aclida_Typed_Booleans_Tests is
       App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
    begin
       Root.Clear_Translation_Function (App);
-      Watched := Bools.Create_Argument (Name => +"level", Description => +"Level");
-      Watched_Two := Bools.Create_Option (Long_Name => +"mode", Description => +"Mode");
+      Watched := Bools.Create_Argument (Name => "level", Description => "Level");
+      Watched_Two := Bools.Create_Option (Long_Name => "mode", Description => "Mode");
       Root.Add_Argument (App, Watched);
       Root.Add_Option (App, Watched_Two);
       Root.Set_Handler (App, Capture'Access);
       Reset_Seen;
 
       --  Registered once, on the first declaration of the instantiation.
-      Bool_Enums.Add_Alias_For (Watched, True, +"affirmative");
+      Bool_Enums.Add_Alias_For (Watched, True, "affirmative");
 
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "affirmative --mode affirmative");
@@ -661,8 +674,8 @@ package body Aclida_Typed_Booleans_Tests is
       Root.Clear_Translation_Function (App);
       Watched :=
         Bools.Create_Argument
-          (Name => +"level", Description => +"Level", Arity_In => Args.Optional_Single_Arity, Default => True);
-      Watched_Two := Bools.Create_Option (Long_Name => +"mode", Description => +"Mode", Default => True);
+          (Name => "level", Description => "Level", Arity_In => Args.Optional_Single_Arity, Default => True);
+      Watched_Two := Bools.Create_Option (Long_Name => "mode", Description => "Mode", Default => True);
       Root.Add_Argument (App, Watched);
       Root.Add_Option (App, Watched_Two);
       Root.Set_Handler (App, Capture'Access);
@@ -685,7 +698,7 @@ package body Aclida_Typed_Booleans_Tests is
       pragma Unreferenced (T);
 
       procedure Check_Env (Token : String; Expected : Boolean; Label : String) is
-         Env     : constant Args.Argument_Access := Bools.Create_Environment_Variable (Name => To_String_Type ("FLAG"));
+         Env     : constant Args.Argument_Access := Bools.Create_Environment_Variable (Name => "FLAG");
          Outcome : Aclida.CLI.Types.Validation_Result;
       begin
          Args.Add_Value_From_Ingress (Env.all, To_String_Type (Token), Token, Outcome);
@@ -713,7 +726,7 @@ package body Aclida_Typed_Booleans_Tests is
       is
          Env     : constant Args.Argument_Access :=
            Bools.Create_Environment_Variable
-             (Name           => To_String_Type ("FLAG"),
+             (Name           => "FLAG",
               Enable_Numeric => Numeric,
               Enable_Yes_No  => Yes_No,
               Enable_On_Off  => On_Off);
@@ -756,9 +769,90 @@ package body Aclida_Typed_Booleans_Tests is
          Assert (Args.Get_Raw_Value (Arg) = "yes", Label & ": raw value must be yes");
       end Check_Argument;
    begin
-      Check_Argument (Bools.Create_Argument (Name => +"level"), "positional");
-      Check_Argument (Bools.Create_Option (Long_Name => +"mode"), "option");
+      Check_Argument (Bools.Create_Argument (Name => "level"), "positional");
+      Check_Argument (Bools.Create_Option (Long_Name => "mode"), "option");
    end Test_Rejected_Token_Leaves_Argument_Unchanged;
+
+   --  The argv "--opt=VALUE" form of a Boolean option translates its aliases like the separate-word form:
+   --  the framework dispatches the String_Type primitives, which must reach Boolean_Option's translation.
+   --  A description above the 100 000-octet threshold is stored and returned byte for byte.
+   procedure Test_Large_Description_Round_Trips (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: Boolean description storage is not governed by a test-verified LLR
+      pragma Unreferenced (T);
+      Big : String (1 .. 120_000);
+   begin
+      for I in 1 .. 60_000 loop
+         Big (2 * I - 1) := Character'Val (16#C3#);
+         Big (2 * I)     := Character'Val (16#A9#);
+      end loop;
+      Bool_Enums.Set_Value_Description (True, Big);
+      Assert
+        (Bool_Enums.Description_Of (True) = Big,
+         "a Boolean description above 100 000 octets must come back byte for byte");
+      Bool_Enums.Clear_Value_Description (True);
+   end Test_Large_Description_Round_Trips;
+
+   procedure Test_Equals_Form_Translates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.3
+      pragma Unreferenced (T);
+
+      procedure Check (Line : String; Expected : Boolean) is
+         App : constant Root.Root_Command_Access := Build_App (Option_Shape);
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Line);
+      begin
+         Assert
+           (Run.Code = Root.Exit_Success,
+            Line & ": must be accepted, got" & Run.Code'Image & " stderr [" & Run.Stderr & "]");
+         Assert (Handler_Calls = 1, Line & ": the handler must run once");
+         Assert
+           (Seen_One_Set and then Seen_One = Expected,
+            Line & ": expected " & Boolean'Image (Expected) & " through the handle");
+      end Check;
+   begin
+      Check ("--mode=yes", True);
+      Check ("--mode=NO", False);
+      Check ("--mode=1", True);
+      Check ("--mode=0", False);
+      Check ("--mode=on", True);
+   end Test_Equals_Form_Translates;
+
+   --  An environment variable attached to a Boolean option ("APP_FLAG=yes") is an ingress of the framework:
+   --  the Enum_Option String_Type ingress must not bypass the yes/no translation.
+   procedure Test_Attached_Env_Yes_No_Translates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.3 llr_17_env.35
+      pragma Unreferenced (T);
+
+      procedure Check (Value : String; Expected : Boolean) is
+         App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      begin
+         Root.Clear_Translation_Function (App);
+         Watched :=
+           Bools.Create_Option
+             (Long_Name       => "mode",
+              Description     => "Mode",
+              Env_Name        => "APP_FLAG",
+              Env_Is_Explicit => True,
+              Default         => not Expected);
+         Root.Add_Option (App, Watched);
+         Root.Set_Handler (App, Capture'Access);
+         Reset_Seen;
+         Integ.Set_Env ("APP_FLAG", Value);
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+         begin
+            Assert
+              (Run.Code = Root.Exit_Success,
+               "APP_FLAG=" & Value & " must be accepted, got" & Run.Code'Image & " stderr [" & Run.Stderr & "]");
+            Assert (Handler_Calls = 1, "APP_FLAG=" & Value & ": the handler must run once");
+            Assert
+              (Seen_One_Set and then Seen_One = Expected,
+               "APP_FLAG=" & Value & ": expected " & Boolean'Image (Expected) & " through the handle");
+         end;
+      end Check;
+   begin
+      Check ("yes", True);
+      Check ("off", False);
+   end Test_Attached_Env_Yes_No_Translates;
 
    ---------------------------------------------------------------------------
    --  Suite

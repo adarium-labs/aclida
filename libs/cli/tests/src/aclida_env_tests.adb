@@ -143,7 +143,7 @@ package body Aclida_Env_Tests is
       --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Color_Envs.Create_Environment_Variable (Name => To_String_Type ("COLOR_VAR"));
+        Color_Envs.Create_Environment_Variable (Name => "COLOR_VAR");
    begin
       Assert (Handle /= null, "Enumeration Create_Environment_Variable must return a non-null handle");
    end Test_Enumeration_Env_Factory_Returns_Handle;
@@ -164,7 +164,7 @@ package body Aclida_Env_Tests is
       --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source
       --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
-      Handle : constant Args.Argument_Access := Bools.Create_Environment_Variable (Name => To_String_Type ("BOOL_VAR"));
+      Handle : constant Args.Argument_Access := Bools.Create_Environment_Variable (Name => "BOOL_VAR");
    begin
       Assert (Handle /= null, "Boolean value-mode Create_Environment_Variable must return a non-null handle");
    end Test_Boolean_Value_Mode_Factory_Returns_Handle;
@@ -175,7 +175,7 @@ package body Aclida_Env_Tests is
       --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Bools.Create_Presence_Environment_Variable (Name => To_String_Type ("FORCE_COLOR"), Presence_Means => True);
+        Bools.Create_Presence_Environment_Variable (Name => "FORCE_COLOR", Presence_Means => True);
    begin
       Assert (Handle /= null, "Boolean presence-mode factory must return a non-null handle");
    end Test_Boolean_Presence_Mode_Factory_Returns_Handle;
@@ -412,11 +412,11 @@ package body Aclida_Env_Tests is
       --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Color_Envs.Create_Environment_Variable (Name => To_String_Type ("COLOR_ENV"));
+        Color_Envs.Create_Environment_Variable (Name => "COLOR_ENV");
    begin
-      Color_Envs.Add_Alias_For (Handle, Red, To_String_Type ("rouge"));
-      Color_Envs.Add_Alias_For (Handle, Green, To_String_Type ("vert"));
-      Color_Envs.Add_Alias_For (Handle, Blue, To_String_Type ("bleu"));
+      Color_Envs.Add_Alias_For (Handle, Red, "rouge");
+      Color_Envs.Add_Alias_For (Handle, Green, "vert");
+      Color_Envs.Add_Alias_For (Handle, Blue, "bleu");
 
       --  Registration is observable only through resolution: every alias
       --  registered for a value must convert back to that same value.
@@ -434,12 +434,12 @@ package body Aclida_Env_Tests is
       --@covers llr_11_constrained_enumerations.1
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Color_Envs.Create_Environment_Variable (Name => To_String_Type ("COLOR_ENV2"));
+        Color_Envs.Create_Environment_Variable (Name => "COLOR_ENV2");
    begin
-      Color_Envs.Add_Alias_For (Handle, Red, To_String_Type ("rouge"));
+      Color_Envs.Add_Alias_For (Handle, Red, "rouge");
       --  Same alias text, different case, same target value must be a no-op.
-      Color_Envs.Add_Alias_For (Handle, Red, To_String_Type ("ROUGE"));
-      Color_Envs.Add_Alias_For (Handle, Red, To_String_Type ("Rouge"));
+      Color_Envs.Add_Alias_For (Handle, Red, "ROUGE");
+      Color_Envs.Add_Alias_For (Handle, Red, "Rouge");
 
       --  Observable: the duplicate case-variants kept binding to the single
       --  value Red (no rebinding, no conflicting registration).
@@ -454,9 +454,9 @@ package body Aclida_Env_Tests is
    procedure Test_Alias_Conversion_Pipeline_Resolves_Typed_Value (T : in out Env_Test) is
       --@covers llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Color_Envs.Create_Option (Long_Name => To_String_Type ("color"));
+      Opt : constant Args.Argument_Access := Color_Envs.Create_Option (Long_Name => "color");
    begin
-      Color_Envs.Add_Alias_For (Opt, Red, To_String_Type ("rouge"));
+      Color_Envs.Add_Alias_For (Opt, Red, "rouge");
       Color_Envs.Add_Validator (Opt, Accept_Red_Only'Access);
       Aclida_Value_Support.Add_Accepted (Opt.all, To_String_Type ("rouge"));
       --  The validator accepts exactly Red; it can only pass if it received the
@@ -480,16 +480,16 @@ package body Aclida_Env_Tests is
    procedure Test_Alias_Shared_Across_Entity_Categories (T : in out Env_Test) is
       --@covers llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.4
       pragma Unreferenced (T);
-      Arg      : constant Args.Argument_Access := Color_Envs.Create_Argument (Name => To_String_Type ("color"));
-      Opt      : constant Args.Argument_Access := Color_Envs.Create_Option (Long_Name => To_String_Type ("color"));
+      Arg      : constant Args.Argument_Access := Color_Envs.Create_Argument (Name => "color");
+      Opt      : constant Args.Argument_Access := Color_Envs.Create_Option (Long_Name => "color");
       Env_Var  : constant Args.Argument_Access :=
-        Color_Envs.Create_Environment_Variable (Name => To_String_Type ("COLOR_SHARED"));
+        Color_Envs.Create_Environment_Variable (Name => "COLOR_SHARED");
       Bool_Var : constant Args.Argument_Access :=
-        Bools.Create_Environment_Variable (Name => To_String_Type ("BOOL_SHARED"));
+        Bools.Create_Environment_Variable (Name => "BOOL_SHARED");
    begin
       --  Registered on one entity of the instantiation, the alias is shared by
       --  every entity category of that instantiation.
-      Color_Envs.Add_Alias_For (Arg, Blue, To_String_Type ("bleu"));
+      Color_Envs.Add_Alias_For (Arg, Blue, "bleu");
       Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("bleu"));
       Assert (Color_Envs.Get_Value (Arg) = Blue, "the positional argument itself resolves the alias");
       Aclida_Value_Support.Add_Accepted (Opt.all, To_String_Type ("bleu"));
@@ -498,7 +498,7 @@ package body Aclida_Env_Tests is
       Assert (Color_Envs.Get_Value (Env_Var) = Blue, "a standalone env var resolves the shared alias");
 
       --  Boolean environment variables are enumerations instantiations too.
-      Bool_Enums.Add_Alias_For (Bool_Var, True, To_String_Type ("enabled"));
+      Bool_Enums.Add_Alias_For (Bool_Var, True, "enabled");
       Aclida_Value_Support.Add_Accepted (Bool_Var.all, To_String_Type ("enabled"));
       Assert (Bool_Enums.Get_Value (Bool_Var) = True, "a Boolean env var resolves its alias");
    end Test_Alias_Shared_Across_Entity_Categories;
@@ -511,13 +511,13 @@ package body Aclida_Env_Tests is
       --  than an existing registration violates the precondition."
       --  The body is expected to enforce this with pragma Assert or equivalent.
       Handle           : constant Args.Argument_Access :=
-        Color_Envs.Create_Environment_Variable (Name => To_String_Type ("COLOR_ENV3"));
+        Color_Envs.Create_Environment_Variable (Name => "COLOR_ENV3");
       Assertion_Raised : Boolean := False;
    begin
-      Color_Envs.Add_Alias_For (Handle, Red, To_String_Type ("primary"));
+      Color_Envs.Add_Alias_For (Handle, Red, "primary");
       begin
          --  "primary" is already bound to Red; binding it to Green must violate the precondition.
-         Color_Envs.Add_Alias_For (Handle, Green, To_String_Type ("primary"));
+         Color_Envs.Add_Alias_For (Handle, Green, "primary");
       exception
          when Ada.Assertions.Assertion_Error =>
             Assertion_Raised := True;

@@ -41,6 +41,12 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    package Format_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Output_Format);
    package Comp_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Compression);
 
+   type Run_Mode is (Dry_Run, Full_Run);
+   package Run_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Run_Mode);
+
+   --  Two-octet code point U+00B7 (MIDDLE DOT): the multi-octet separator of the tests below.
+   Middle_Dot : constant String := Character'Val (16#C2#) & Character'Val (16#B7#);
+
    type Letter is ('a', 'B', 'c');
    package Letter_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Letter);
 
@@ -298,7 +304,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
             Attribute    : E := E'First;
             By_Attribute : Boolean := True;
             By_Rep       : Boolean := False;
-            Option       : constant Args.Argument_Access := Args.Create_Option (Long_Name => To_String_Type ("x"));
+            Option       : constant Args.Argument_Access := Args.Create_Option (Long_Name => "x");
             Message      : constant String :=
               Aclida_Value_Support.Rejection_Message (Option.all'Access, From_Wide_Wide_String (Text));
          begin
@@ -341,9 +347,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       pragma Unreferenced (T);
       Log_Opt : constant Log_Args.Argument_Access :=
         Log_Args.Create_Option
-          (Long_Name   => To_String_Type ("log-level"),
+          (Long_Name   => "log-level",
            Short_Name  => 'l',
-           Description => To_String_Type ("Logging verbosity"));
+           Description => "Logging verbosity");
    begin
       Assert (not Log_Args.Has_Value (Log_Opt), "Option without default should have no value");
       Assert (Log_Args.Value_Count (Log_Opt) = 0, "Value count should be 0");
@@ -357,9 +363,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       pragma Unreferenced (T);
       Log_Opt : constant Log_Args.Argument_Access :=
         Log_Args.Create_Option
-          (Long_Name   => To_String_Type ("log-level"),
+          (Long_Name   => "log-level",
            Short_Name  => 'l',
-           Description => To_String_Type ("Logging verbosity"),
+           Description => "Logging verbosity",
            Default     => Info);
    begin
       Assert (Log_Args.Has_Value (Log_Opt), "Option with default should have a value");
@@ -370,7 +376,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Parse_Valid_Enum (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
-      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
+      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => "log-level");
    begin
       Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("Warning"));
       Assert (Log_Args.Has_Value (Log_Opt), "Should have a value after successful parse");
@@ -380,7 +386,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Parse_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
-      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
+      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => "log-level");
    begin
       --  Test lowercase
       Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("debug"));
@@ -405,8 +411,8 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       pragma Unreferenced (T);
       K_Sign : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#212A#);
       Kelvin : constant String_Type := From_Wide_Wide_String (Wide_Wide_String'(K_Sign & "ILO"));
-      Upper  : constant Scale_Args.Argument_Access := Scale_Args.Create_Option (Long_Name => To_String_Type ("upper"));
-      Folded : constant Scale_Args.Argument_Access := Scale_Args.Create_Option (Long_Name => To_String_Type ("folded"));
+      Upper  : constant Scale_Args.Argument_Access := Scale_Args.Create_Option (Long_Name => "upper");
+      Folded : constant Scale_Args.Argument_Access := Scale_Args.Create_Option (Long_Name => "folded");
    begin
       Aclida_Value_Support.Add_Accepted (Upper.all, To_String_Type ("KILO"));
       Assert (Scale_Args.Get_Value (Upper) = Kilo, "the ASCII spelling shall parse to Kilo");
@@ -424,7 +430,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Parse_Invalid_Enum (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
-      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
+      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => "log-level");
    begin
       Assert
         (Aclida_Value_Support.Rejection_Message (Log_Opt.all'Access, To_String_Type ("verbose"))
@@ -435,7 +441,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: multi-value storage on the constrained enumeration package is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
+      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => "log-level");
    begin
       Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("debug"));
       Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("info"));
@@ -452,18 +458,18 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       pragma Unreferenced (T);
       Log_Opt : constant Log_Args.Argument_Access :=
         Log_Args.Create_Option
-          (Long_Name           => To_String_Type ("log-level"),
+          (Long_Name           => "log-level",
            Short_Name          => 'l',
-           Description         => To_String_Type ("Logging verbosity"),
+           Description         => "Logging verbosity",
            Is_Deprecated       => True,
-           Deprecation_Message => To_String_Type ("Use --verbosity instead"),
-           Group_ID            => To_String_Type ("logging"),
+           Deprecation_Message => "Use --verbosity instead",
+           Group_ID            => "logging",
            Category            => Logging_Options_Cat'Access,
            Hidden              => True,
            Inheritable         => False,
            Value_Hint          => File_Path,
            Completion_Provider => Static_Completion_Provider'Access,
-           Env_Name            => To_String_Type ("APP_LOG_LEVEL"),
+           Env_Name            => "APP_LOG_LEVEL",
            Env_Is_Explicit     => True,
            Sensitive           => True,
            Allow_Empty_Env     => True,
@@ -495,7 +501,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       pragma Unreferenced (T);
       Defaults : constant Log_Args.Value_Vector := Make_Log_Vector (Debug, Info);
       Log_Arg  : constant Log_Args.Argument_Access :=
-        Log_Args.Create_Argument (Name => To_String_Type ("levels"), Defaults => Defaults);
+        Log_Args.Create_Argument (Name => "levels", Defaults => Defaults);
    begin
       Assert (Log_Args.Has_Value (Log_Arg), "Argument with defaults should have value");
       Assert (Log_Args.Value_Count (Log_Arg) = 2, "Argument should expose both default values");
@@ -509,7 +515,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       pragma Unreferenced (T);
       Defaults : constant Log_Args.Value_Vector := Make_Log_Vector (Debug, Info);
       Log_Opt  : constant Log_Args.Argument_Access :=
-        Log_Args.Create_Option (Long_Name => To_String_Type ("levels"), Defaults => Defaults);
+        Log_Args.Create_Option (Long_Name => "levels", Defaults => Defaults);
    begin
       Assert (Log_Args.Has_Value (Log_Opt), "Option with defaults should have value");
       Assert (Log_Args.Value_Count (Log_Opt) = 2, "Option should expose both default values");
@@ -522,11 +528,11 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       pragma Unreferenced (T);
       Defaults : constant Comp_Args.Value_Vector := Make_Compression_Vector (Gzip, Bzip2);
       Comp_Opt : constant Comp_Args.Argument_Access :=
-        Comp_Args.Create_Option (Long_Name => To_String_Type ("compression"), Defaults => Defaults);
+        Comp_Args.Create_Option (Long_Name => "compression", Defaults => Defaults);
    begin
       Comp_Args.Reset_Representation_Configuration;
-      Comp_Args.Set_Value_Representation (Gzip, To_String_Type ("gz"));
-      Comp_Args.Set_Value_Representation (Bzip2, To_String_Type ("bz2"));
+      Comp_Args.Set_Value_Representation (Gzip, "gz");
+      Comp_Args.Set_Value_Representation (Bzip2, "bz2");
       Assert
         (Aclida.CLI.Arguments.Get_Default_Value_As_String (Comp_Opt) = To_String_Type ("gz"),
          "Default string should continue to use enum representation");
@@ -580,7 +586,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
+      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => "log-level");
    begin
       Log_Args.Add_Validator (Log_Opt, Validate_Production_Safe'Access);
       Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("info"));
@@ -593,7 +599,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
+      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => "log-level");
       Result  : Validation_Result;
    begin
       Log_Args.Add_Validator (Log_Opt, Validate_Production_Safe'Access);
@@ -620,7 +626,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Raising_Validator_Is_Callback_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.33
       pragma Unreferenced (T);
-      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
+      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => "log-level");
    begin
       Log_Args.Add_Validator (Log_Opt, Raise_On_Debug'Access);
       Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("debug"));
@@ -653,6 +659,8 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Underscore_Enum (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Prefix_And_Suffix_Are_Removed (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Separator_Is_Configurable (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Multibyte_Separator_Is_Configurable (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Large_Description_Round_Trips (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Explicit_Value_Representation_Is_Used (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
@@ -673,13 +681,19 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Separator_Is_Configurable'Access, AUnit.Format ("Configure enum separator")));
       AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Multibyte_Separator_Is_Configurable'Access,
+          AUnit.Format ("Configure a multi-octet enum separator (dry" & Middle_Dot & "run)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Large_Description_Round_Trips'Access, AUnit.Format ("Enum description above 100 000 octets")));
+      AUnit.Test_Cases.Add_Routine
         (T, (Test_Explicit_Value_Representation_Is_Used'Access, AUnit.Format ("Use explicit enum representations")));
    end Register_Tests;
 
    procedure Test_Valid_Values_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Valid_Values_Description is non-empty; no help output (llr_12_help.5) is rendered
       pragma Unreferenced (T);
-      Desc : constant String_Type := Format_Args.Valid_Values_Description;
+      Desc : constant String_Type := To_String_Type (Format_Args.Valid_Values_Description);
    begin
       Assert (Length (Desc) > 0, "Valid values description should not be empty");
    end Test_Valid_Values_Description;
@@ -688,7 +702,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
       Format_Opt : constant Format_Args.Argument_Access :=
-        Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
+        Format_Args.Create_Option (Long_Name => "format");
    begin
       --  Test parsing enum with underscore
       Aclida_Value_Support.Add_Accepted (Format_Opt.all, To_String_Type ("plain_text"));
@@ -706,17 +720,17 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       --@covers none: representation prefix/suffix configuration is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Protocol_Opt : constant Protocol_Args.Argument_Access :=
-        Protocol_Args.Create_Option (Long_Name => To_String_Type ("protocol"));
+        Protocol_Args.Create_Option (Long_Name => "protocol");
       Desc         : String_Type;
    begin
       Protocol_Args.Reset_Representation_Configuration;
       Protocol_Args.Configure_Representation
-        (Prefix => To_String_Type ("proto_"), Suffix => To_String_Type ("_enum_t"));
+        (Prefix => "proto_", Suffix => "_enum_t");
 
       Aclida_Value_Support.Add_Accepted (Protocol_Opt.all, To_String_Type ("grpc"));
       Assert (Protocol_Args.Get_Value (Protocol_Opt) = Proto_GRPC_Enum_T, "Should parse trimmed representation");
 
-      Desc := Protocol_Args.Valid_Values_Description;
+      Desc := To_String_Type (Protocol_Args.Valid_Values_Description);
       Assert (Desc = To_String_Type ("http, grpc, udp"), "Description should use trimmed representations");
 
       Protocol_Args.Reset_Representation_Configuration;
@@ -726,32 +740,66 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       --@covers none: representation separator configuration is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Format_Opt : constant Format_Args.Argument_Access :=
-        Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
+        Format_Args.Create_Option (Long_Name => "format");
    begin
       Format_Args.Reset_Representation_Configuration;
-      Format_Args.Configure_Representation (Separator => '_');
+      Format_Args.Configure_Representation (Separator => "_");
 
       Aclida_Value_Support.Add_Accepted (Format_Opt.all, To_String_Type ("plain_text"));
       Assert
         (Format_Args.Get_Value (Format_Opt) = Plain_Text, "Underscore separator should be accepted when configured");
       Assert
-        (Format_Args.Valid_Values_Description = To_String_Type ("json, xml, csv, plain_text"),
+        (To_String_Type (Format_Args.Valid_Values_Description) = To_String_Type ("json, xml, csv, plain_text"),
          "Description should preserve underscore separator when configured");
 
       Format_Args.Reset_Representation_Configuration;
    end Test_Separator_Is_Configurable;
 
+   procedure Test_Multibyte_Separator_Is_Configurable (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: representation separator configuration is not governed by a test-verified LLR
+      pragma Unreferenced (T);
+      Mode_Opt : constant Run_Args.Argument_Access := Run_Args.Create_Option (Long_Name => "mode");
+   begin
+      Run_Args.Reset_Representation_Configuration;
+      Run_Args.Configure_Representation (Separator => Middle_Dot);
+      Assert
+        (Run_Args.Representation_Of (Dry_Run) = "dry" & Middle_Dot & "run",
+         "the separator is a code point: Dry_Run must be represented dry" & Middle_Dot & "run");
+      Aclida_Value_Support.Add_Accepted (Mode_Opt.all, To_String_Type ("dry" & Middle_Dot & "run"));
+      Assert
+        (Run_Args.Get_Value (Mode_Opt) = Dry_Run,
+         "dry" & Middle_Dot & "run must be accepted when the multi-octet separator is configured");
+      Run_Args.Reset_Representation_Configuration;
+   end Test_Multibyte_Separator_Is_Configurable;
+
+   --  A description above the 100 000-octet threshold is stored and returned byte for byte.
+   procedure Test_Large_Description_Round_Trips (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: enumeration description storage is not governed by a test-verified LLR
+      pragma Unreferenced (T);
+      Big : String (1 .. 120_000);
+   begin
+      for I in 1 .. 60_000 loop
+         Big (2 * I - 1) := Character'Val (16#C3#);
+         Big (2 * I)     := Character'Val (16#A9#);
+      end loop;
+      Log_Args.Set_Value_Description (Debug, Big);
+      Assert
+        (Log_Args.Description_Of (Debug) = Big,
+         "a description above 100 000 octets must come back byte for byte");
+      Log_Args.Clear_Value_Description (Debug);
+   end Test_Large_Description_Round_Trips;
+
    procedure Test_Explicit_Value_Representation_Is_Used (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: explicit value representations (Set_Value_Representation) are not governed by a test-verified LLR
       pragma Unreferenced (T);
       Comp_Opt : constant Comp_Args.Argument_Access :=
-        Comp_Args.Create_Option (Long_Name => To_String_Type ("compression"), Default => Gzip);
+        Comp_Args.Create_Option (Long_Name => "compression", Default => Gzip);
    begin
       Comp_Args.Reset_Representation_Configuration;
-      Comp_Args.Set_Value_Representation (None, To_String_Type ("off"));
-      Comp_Args.Set_Value_Representation (Gzip, To_String_Type ("gz"));
-      Comp_Args.Set_Value_Representation (Bzip2, To_String_Type ("bz2"));
-      Comp_Args.Set_Value_Representation (Lzma, To_String_Type ("lzma2"));
+      Comp_Args.Set_Value_Representation (None, "off");
+      Comp_Args.Set_Value_Representation (Gzip, "gz");
+      Comp_Args.Set_Value_Representation (Bzip2, "bz2");
+      Comp_Args.Set_Value_Representation (Lzma, "lzma2");
 
       Aclida_Value_Support.Add_Accepted (Comp_Opt.all, To_String_Type ("bz2"));
       Assert (Comp_Args.Get_Value_At (Comp_Opt, 1) = Bzip2, "Explicit representation should parse to enum value");
@@ -759,7 +807,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
         (Aclida.CLI.Arguments.Get_Default_Value_As_String (Comp_Opt) = To_String_Type ("gz"),
          "Default string should use explicit representation");
       Assert
-        (Comp_Args.Valid_Values_Description = To_String_Type ("off, gz, bz2, lzma2"),
+        (To_String_Type (Comp_Args.Valid_Values_Description) = To_String_Type ("off, gz, bz2, lzma2"),
          "Allowed values should use explicit representations");
 
       Comp_Args.Reset_Representation_Configuration;
@@ -809,9 +857,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       --@covers none: the positional Enum_Argument factory, default, reset and value accessors are generic
       --  enum plumbing; no test-verified LLR governs these accessors
       pragma Unreferenced (T);
-      Arg     : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => To_String_Type ("level"));
+      Arg     : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => "level");
       Default : constant Log_Args.Argument_Access :=
-        Log_Args.Create_Argument (Name => To_String_Type ("level"), Default => Info);
+        Log_Args.Create_Argument (Name => "level", Default => Info);
    begin
       Assert (not Log_Args.Has_Value (Arg), "A fresh argument must have no value");
       Assert (not Aclida.CLI.Arguments.Is_Set (Arg), "A fresh argument must be unset");
@@ -863,7 +911,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Argument_Invalid_Value_Raises (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
-      Arg : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => To_String_Type ("level"));
+      Arg : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => "level");
    begin
       Assert
         (Aclida_Value_Support.Rejection_Message (Arg.all'Access, To_String_Type ("verbose"))
@@ -875,9 +923,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
       Instance_Only : constant Log_Args.Argument_Access :=
-        Log_Args.Create_Argument (Name => To_String_Type ("instance"));
-      Unvalidated   : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => To_String_Type ("plain"));
-      Typed         : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => To_String_Type ("typed"));
+        Log_Args.Create_Argument (Name => "instance");
+      Unvalidated   : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => "plain");
+      Typed         : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => "typed");
       Result        : Validation_Result;
    begin
       --  Instance validator only: the type-validator branch is skipped.
@@ -959,9 +1007,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Raw_Values_By_Kind (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.58 llr_17_env.35
       pragma Unreferenced (T);
-      Opt     : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("level"));
+      Opt     : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => "level");
       Env     : constant Log_Args.Argument_Access :=
-        Log_Args.Create_Environment_Variable (Name => To_String_Type ("LEVEL"));
+        Log_Args.Create_Environment_Variable (Name => "LEVEL");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("error"), "Error", Outcome);
@@ -986,7 +1034,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Opt : constant Log_Args.Argument_Access :=
-        Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Default => Info);
+        Log_Args.Create_Option (Long_Name => "level", Default => Info);
    begin
       Assert (Log_Args.Get_Raw_Value (Opt) = "info", "The raw value of a default must be its rendered text");
    end Test_Raw_Value_Defaults_To_Rendered_Text;
@@ -995,7 +1043,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Ingress_Rejects_Unknown_Literal (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
-      Arg     : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => To_String_Type ("level"));
+      Arg     : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => "level");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("verbose"), "verbose", Outcome);
@@ -1008,7 +1056,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Option_Arg : constant Log_Args.Argument_Access :=
-        Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Default => Info);
+        Log_Args.Create_Option (Long_Name => "level", Default => Info);
       Outcome    : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, To_String_Type ("error"), "", Outcome);

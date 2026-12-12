@@ -338,16 +338,16 @@ package body Aclida_Optional_Value_Tests is
    begin
       Assert (Args.Is_Optional_Value (A) and then Args.Implicit_Count (A) = 1, "029 A (enum): one implicit value");
       Assert
-        (Args.Get_Implicit_Value (A, 1) = Color_Args.Representation_Of (Always),
+        (Args.Get_Implicit_Value (A, 1) = To_String_Type (Color_Args.Representation_Of (Always)),
          "029 A (enum): the implicit value is the representation of Always");
       Assert (Args.Get_Default_Hint (A) = +"terminal-dependent", "029 A (enum): the hint is stored");
       Assert (Args.Is_Optional_Value (B) and then Args.Implicit_Count (B) = 1, "029 B (enum): one implicit value");
       Assert
-        (Args.Get_Default_Value_As_String (B) = Color_Args.Representation_Of (Auto),
+        (Args.Get_Default_Value_As_String (B) = To_String_Type (Color_Args.Representation_Of (Auto)),
          "029 B (enum): the default is Auto, independent of the implicit value");
       Assert (Args.Is_Optional_Value (C) and then Args.Implicit_Count (C) = 2, "029 C (enum): two implicit values");
       Assert
-        (Args.Get_Implicit_Value (C, 2) = Color_Args.Representation_Of (Never),
+        (Args.Get_Implicit_Value (C, 2) = To_String_Type (Color_Args.Representation_Of (Never)),
          "029 C (enum): the second implicit value is Never");
       Assert (Args.Get_Default_Hint (C) = +"none", "029 C (enum): the hint is stored");
       Assert (Args.Is_Optional_Value (D) and then Args.Implicit_Count (D) = 2, "029 D (enum): two implicit values");
@@ -459,7 +459,9 @@ package body Aclida_Optional_Value_Tests is
       Plain : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"plain");
       Pos   : constant Args.Argument_Access := New_Pos ("word");
    begin
-      Assert (Args.Get_Implicit_Value_As_String (New_Color) = Color_Args.Representation_Of (Always), "one value");
+      Assert
+        (Args.Get_Implicit_Value_As_String (New_Color) = To_String_Type (Color_Args.Representation_Of (Always)),
+         "one value");
       Assert (Args.Get_Implicit_Value_As_String (Tags) = +"a,b", "two values joined with ','");
       Assert (Args.Get_Implicit_Value_As_String (Multi) = +"a;b", "joined with the canonical delimiter ';'");
       Assert (not Args.Is_Optional_Value (Plain), "Create_Option is not an optional-value option");

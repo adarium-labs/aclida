@@ -121,14 +121,14 @@ package body Aclida_Completion_Runtime_Tests is
           (Long_Name => "tag", Description => "Tags", Arity_In => Aclida.CLI.Arity.At_Least (1), Delimiters => ",;");
       Color      : constant Args.Argument_Access :=
         Color_Args.Create_Optional_Value_Option
-          (Long_Name => +"color", Description => +"Colour mode", Implicit_Value => Always);
+          (Long_Name => "color", Description => "Colour mode", Implicit_Value => Always);
       Target     : constant Args.Argument_Access := Strs.Create_Argument ("target", "Target");
       Tags       : Strs.Value_Vector := Strs.Value_Vectors.Empty_Vector;
       Targets    : Strs.Value_Vector := Strs.Value_Vectors.Empty_Vector;
    begin
-      Color_Args.Set_Value_Representation (Always, +"always");
-      Color_Args.Set_Value_Representation (Never, +"never");
-      Color_Args.Set_Value_Representation (Auto, +"auto");
+      Color_Args.Set_Value_Representation (Always, "always");
+      Color_Args.Set_Value_Representation (Never, "never");
+      Color_Args.Set_Value_Representation (Auto, "auto");
       Root.Clear_Translation_Function (App);
       Root.Add_Subcommand (App, Project, Project_Id);
       Root.Add_Option
