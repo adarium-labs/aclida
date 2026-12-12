@@ -144,6 +144,7 @@ package body Aclida_Terminal_Buffer_Tests is
    ----------------------------------------------------------------------------
 
    procedure Test_Plain_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: composition, Plain of empty text has no text and no span (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain ("");
    begin
@@ -152,6 +153,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Plain_Empty;
 
    procedure Test_Plain_NonEmpty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: composition, Plain keeps its text and has no span (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       Input : constant Aclida.UTF_8.UTF_8_String := "hello";
       B     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain (Input);
@@ -161,6 +163,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Plain_NonEmpty;
 
    procedure Test_Styled_Empty_Drops_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: composition, Styled of empty text drops its span (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Red);
       B     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Styled (Style, "");
@@ -170,6 +173,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Styled_Empty_Drops_Span;
 
    procedure Test_Styled_NonEmpty_Has_One_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: composition, Styled of text yields one span over the text (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Red);
       Input : constant Aclida.UTF_8.UTF_8_String := "ERROR";
@@ -186,6 +190,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Styled_NonEmpty_Has_One_Span;
 
    procedure Test_Concat_Empty_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: composition, Concat of two empty buffers stays empty (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       C : constant Aclida.Terminal.Terminal_Buffer :=
         Aclida.Terminal.Concat (Aclida.Terminal.Empty_Buffer, Aclida.Terminal.Empty_Buffer);
@@ -195,6 +200,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Concat_Empty_Empty;
 
    procedure Test_Concat_Shifts_Right_Spans (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: composition, Concat span shift by left length (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Cyan);
       L     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain ("hello ");
@@ -214,7 +220,7 @@ package body Aclida_Terminal_Buffer_Tests is
    --  Regression (O-U4-2): the offsets are code points, not octets. E_ACUTE is
    --  two octets and one code point; ARROW is three octets and one code point.
    procedure Test_Concat_Multi_Octet_Shifts_In_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, code-point offsets of Concat are stated by ADR-0019 (O-U4-2), not by an LLR
+      --@covers none: composition, Concat code-point spans (ADR-0019 O-U4-2; hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Cyan);
       L     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain (E_ACUTE & LF);
@@ -233,7 +239,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Concat_Multi_Octet_Shifts_In_Code_Points;
 
    procedure Test_Append_Newline (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, Append_Newline adds one LF octet as stated by ADR-0019, not by an LLR
+      --@covers llr_41_terminal_capacity.2
       pragma Unreferenced (T);
       B0     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain ("hi");
       B1     : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Append_Newline (B0);
@@ -244,6 +250,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Append_Newline;
 
    procedure Test_Indent_Zero_Is_Identity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: composition, Indent by zero keeps the text (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       B0 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain ("abc");
       B1 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (B0, 0);
@@ -252,6 +259,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Indent_Zero_Is_Identity;
 
    procedure Test_Indent_Single_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: composition, Indent prefixes the line with spaces (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       B0 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain ("abc");
       B1 : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (B0, 4);
@@ -260,6 +268,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Indent_Single_Line;
 
    procedure Test_Indent_Multi_Line_Shifts_Spans (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: composition, Indent after each LF and span shift (ADR-0019; hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Bold;
       --  Two-line buffer with a styled span on the second line.
@@ -286,7 +295,7 @@ package body Aclida_Terminal_Buffer_Tests is
    --  Regression (O-U4-2): the LF follows a two-octet code point, so the
    --  shift is counted in code points.
    procedure Test_Indent_Multi_Octet_Shifts_In_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, code-point span shift of Indent is stated by ADR-0019 (O-U4-2), not by an LLR
+      --@covers none: composition, Indent code-point span shift (ADR-0019 O-U4-2; hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Bold;
       B0    : constant Aclida.Terminal.Terminal_Buffer :=
@@ -318,7 +327,7 @@ package body Aclida_Terminal_Buffer_Tests is
    is (Aclida.Terminal.Styled (Aclida.Style.New_Style.With_Bold, S));
 
    procedure Test_Indent_Cuts_Span_At_LF (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, a span cut at its LF by Indent is stated by ADR-0019, not by an LLR
+      --@covers none: composition, Indent cuts a span at LF (ADR-0019; hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (Bold_Of ("a" & LF & "b"), 2);
    begin
@@ -334,7 +343,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Indent_Cuts_Span_At_LF;
 
    procedure Test_Indent_Cuts_Span_At_LF_Multi_Octet (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, a multi-octet span cut at its LF by Indent is stated by ADR-0019, not by an LLR
+      --@covers none: composition, Indent cuts multi-octet span at LF (ADR-0019; hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (Bold_Of (E_ACUTE & LF & ARROW), 2);
    begin
@@ -347,7 +356,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Indent_Cuts_Span_At_LF_Multi_Octet;
 
    procedure Test_Indent_Span_Over_Two_LFs (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, a span cut at two LFs by Indent is stated by ADR-0019, not by an LLR
+      --@covers none: composition, span cut at two LFs by Indent (ADR-0019; hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Indent (Bold_Of ("a" & LF & "b" & LF & "c"), 1);
    begin
@@ -360,7 +369,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Indent_Span_Over_Two_LFs;
 
    procedure Test_Indent_Span_After_LF (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, a span placed after an LF by Indent is stated by ADR-0019, not by an LLR
+      --@covers none: composition, Indent keeps span after LF whole (ADR-0019; hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Bold;
       B     : constant Aclida.Terminal.Terminal_Buffer :=
@@ -375,6 +384,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Indent_Span_After_LF;
 
    procedure Test_Repeat_Plain_Zero (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_41_terminal_capacity.4
       pragma Unreferenced (T);
       B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Repeat_Plain ("-", 0);
    begin
@@ -382,6 +392,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Repeat_Plain_Zero;
 
    procedure Test_Repeat_Plain_N (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: composition, Repeat_Plain repeats the text without spans (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Repeat_Plain ("-", 5);
    begin
@@ -390,6 +401,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Repeat_Plain_N;
 
    procedure Test_Display_Width_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: Display_Width is the code-point count, v1 approximation (KI-046 H); no LLR covers width
       pragma Unreferenced (T);
    begin
       Assert (Aclida.Terminal.Display_Width ("hello") = 5, "Display_Width (""hello"") should be 5");
@@ -398,6 +410,7 @@ package body Aclida_Terminal_Buffer_Tests is
    --  v1 width is the code-point count (KI-046 H, 2026-11-18): U+00E9 is 2
    --  octets, U+1F600 is 4 octets, each one code point.
    procedure Test_Display_Width_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: Display_Width counts code points, not octets (KI-046 H); no LLR covers width
       pragma Unreferenced (T);
       S : constant Aclida.UTF_8.UTF_8_String :=
         "a"
@@ -415,6 +428,7 @@ package body Aclida_Terminal_Buffer_Tests is
    end Test_Display_Width_Code_Points;
 
    procedure Test_Display_Width_Buffer (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: Display_Width of a buffer is that of its text, v1 approximation (KI-046 H); no LLR covers width
       pragma Unreferenced (T);
       Style : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Green);
       B     : constant Aclida.Terminal.Terminal_Buffer :=

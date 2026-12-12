@@ -231,7 +231,7 @@ package body Aclida_Terminal_Sink_Tests is
    end Test_Stdout_Writes_Reach_The_Pipe;
 
    procedure Test_Large_Emit_Is_Chunked_In_Order (X : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_39_nfr.8
+      --@covers llr_39_nfr.10
       pragma Unreferenced (X);
       Guard : Fd_Guard;
       Count : constant := 5000;

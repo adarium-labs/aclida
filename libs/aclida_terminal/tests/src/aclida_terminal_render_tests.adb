@@ -90,6 +90,7 @@ package body Aclida_Terminal_Render_Tests is
    ----------------------------------------------------------------------------
 
    procedure Test_Render_Empty_Buffer (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: render of the empty buffer is empty (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities :=
         Aclida_Terminal_Test_Support.Make_Caps (Color_Level => Termicap.Color.True_Color);
@@ -100,6 +101,7 @@ package body Aclida_Terminal_Render_Tests is
    end Test_Render_Empty_Buffer;
 
    procedure Test_Render_Plain_No_Color (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: render of plain text at Color None (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities :=
         Aclida_Terminal_Test_Support.Make_Caps (Color_Level => Termicap.Color.None);
@@ -111,6 +113,7 @@ package body Aclida_Terminal_Render_Tests is
    end Test_Render_Plain_No_Color;
 
    procedure Test_Render_Styled_No_Color_Strips_ANSI (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: no escape byte written at Color None (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities :=
         Aclida_Terminal_Test_Support.Make_Caps (Color_Level => Termicap.Color.None);
@@ -124,6 +127,7 @@ package body Aclida_Terminal_Render_Tests is
    end Test_Render_Styled_No_Color_Strips_ANSI;
 
    procedure Test_Render_Styled_With_Color_Wraps_ANSI (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: styling materialized as SGR at Color True_Color (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities :=
         Aclida_Terminal_Test_Support.Make_Caps (Color_Level => Termicap.Color.True_Color);
@@ -141,6 +145,7 @@ package body Aclida_Terminal_Render_Tests is
    end Test_Render_Styled_With_Color_Wraps_ANSI;
 
    procedure Test_Render_Mixed_Plain_And_Styled (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: plain runs around spans render unchanged at Color None (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities :=
         Aclida_Terminal_Test_Support.Make_Caps (Color_Level => Termicap.Color.None);
@@ -156,6 +161,7 @@ package body Aclida_Terminal_Render_Tests is
    end Test_Render_Mixed_Plain_And_Styled;
 
    procedure Test_Render_Preserves_NonLatin1 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: non-Latin-1 octets render unchanged (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities :=
         Aclida_Terminal_Test_Support.Make_Caps (Color_Level => Termicap.Color.None);
@@ -170,6 +176,7 @@ package body Aclida_Terminal_Render_Tests is
    end Test_Render_Preserves_NonLatin1;
 
    procedure Test_Render_Adaptive_Uses_Background (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: adaptive colour resolved from the Background argument (hlr_14_terminal_backlog.1, no LLR yet)
       pragma Unreferenced (T);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities :=
         Aclida_Terminal_Test_Support.Make_Caps (Color_Level => Termicap.Color.Extended_256);
