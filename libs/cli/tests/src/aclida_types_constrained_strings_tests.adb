@@ -1491,6 +1491,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    end Test_Allow_Only_Characters_Rejects_Invalid;
 
    procedure Test_Allow_Only_Characters_Distinguishes_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       --  U+00E9 (C3 A9) and U+00E8 (C3 A8) share their lead octet: the allowed set holds code points.
       pragma Unreferenced (T);
       E_Acute : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
@@ -1508,6 +1509,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    end Test_Allow_Only_Characters_Distinguishes_Code_Points;
 
    procedure Test_Forbid_Characters_Distinguishes_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       --  The forbidden set is compared per code point: forbidding e-acute leaves e-grave allowed.
       pragma Unreferenced (T);
       E_Acute : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
@@ -2820,6 +2822,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    --  O-U5a-1: a typed constraint reads the value of a set environment variable;
    --  before the fix, Has_Typed_Value was False for every environment variable.
    procedure Test_Typed_Constraint_Reads_Set_Environment_Variable (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.9
       pragma Unreferenced (T);
       Mode    : constant String_Args.Argument_Access :=
         String_Args.Create_Environment_Variable (Name => "APP_MODE");
@@ -2843,6 +2846,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  ADR-0043 D16h: an unset variable whose default is declared carries that default as its typed value.
    procedure Test_Declared_Default_Is_Typed_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.4
       pragma Unreferenced (T);
       Mode : constant String_Args.Argument_Access :=
         String_Args.Create_Environment_Variable
@@ -2856,6 +2860,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  ADR-0043 D16h: a bare occurrence without implicit value binds no declared default.
    procedure Test_Bare_Occurrence_Binds_No_Declared_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_18_env_prefix_binding.1
       pragma Unreferenced (T);
       Opt : constant String_Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "output", Default => "dev");
