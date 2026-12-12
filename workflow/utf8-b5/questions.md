@@ -117,4 +117,6 @@ Options :
 - 3 : waiver de trace (signoff humain) : redondant (les LLR sont couvertes par des tests), retire une obligation réelle.
 Rejetées par la revue : retirer `test` des LLR, ou rendre TEST partial_coverage (masquerait une preuve existante).
 Sans réponse : gate reqs rouge, pas de nouveau créneau tour.
-A:
+A: 1 (humain, 2026-12-12, via parent ; consensus Terra e624ccbd). TEST_CRATES + commentaire Makefile:91-93 ;
+   28 routines taguées (LLR réellement vérifiée, règle de couverture partielle, sinon `none: <raison précise>`) ;
+   revoir les 11 none: existants ; relecture Terra neuve à l'aveugle ; puis étapes rapides → tableau au parent.

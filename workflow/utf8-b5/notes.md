@@ -281,3 +281,8 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   every routine of a listed crate must carry a --@covers tag »). Tags terminal corrects. Revue aveugle Terra lancée
   avant question Q-B5-6 au parent.
 - Revue aveugle e624ccbd : consensus → Q-B5-6 (Makefile TEST_CRATES + tags) envoyée au parent.
+- Q-B5-6 = 1 (humain). T15 Haiku : Makefile + tags terminal.
+- T15 fini (archivé) : 8b6e5366 build (TEST_CRATES + commentaire), 9f5a1bb5 test(terminal) tags (2 LLR nouvelles :
+  Append_Newline → llr_41.2, Repeat_Plain_Zero → llr_41.4 ; sink chunked .8 → .10 ; 37 none précis). Local :
+  trace-check 0, validate-reqs 0, terminal 55/55, pre-review 0. Point humain : 37 routines composition sans LLR
+  (HLR backlog) — à mettre en suite à donner du report.
