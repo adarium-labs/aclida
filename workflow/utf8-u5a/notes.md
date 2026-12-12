@@ -233,3 +233,4 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   Vérifié : fix6-run.log 3154/3154, trace-check 0, un seul fichier de test. S6 = oracle-passed (docs SHIPS r3 ;
   traçabilité : A-U5a-8 + round unique, P2 appliqué). TOUT LE CODAGE U5a EST FAIT. Reste : merge B5 → rebase sur main
   (fusion fab00963 dans 907a4071) → créneau tour (parent) → closing tour + ci-local-fast VPS → report.md.
+- 2026-12-12 : B5 mergé (main = origin/main = b3bfe398 ; dépôts nus tour/VPS idem). Rebase confié à un agent Sonnet (voir notification) : fusion fab00963+907a4071, conflit attendu proof_baseline/cli.txt (version main fait foi), ADR-0046 (pas de -gnata sur gpr compilant common), puis VPS build-dev build-style-dev test-cli e2e reqs pot dco pre-review ci-local-fast. Ensuite : demande de créneau tour au parent avec tableau RC/HEAD.
