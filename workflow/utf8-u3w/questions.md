@@ -1,0 +1,131 @@
+# U3w — questions (ajout seul)
+
+Format : `Q-U3w-n` (question), `A-U3w-n` (réponse humaine relayée par le parent), `O-U3w-n` (décision orchestrateur).
+
+## O-U3w-1 — pas de reprouve locale de common/style (2026-12-12)
+Constat (runner 3f167017, vérifié par l'orchestrateur) : sur `dev`, `alr exec -- gnat --version` = GNAT 15.2.0
+(toolchain par défaut gnat_native_15.2.1 ; 16.1.0 installé mais non sélectionné) et `gnatprove` résolu dans le PATH =
+`~/.alire/bin/gnatprove` FSF 15.0, qui masque la dépendance de crate `gnatprove=16.1.0`. Même résultat dans le worktree
+utf8-u5a. `.proof-cache/FSF_16.1.0…` date du 2026-12-07 : les preuves locales 16.1.0 ont fonctionné jusque-là.
+`alr toolchain --select` interdit sur hôte partagé. Décision : aucune preuve locale ; preuves (prove, prove-diff-<crate>)
+sur le VPS par `gmake remote-gate`, après le premier sous-lot SPARK. Signalé au parent (environnement à réparer par
+l'humain si la preuve locale doit revenir). Pas de revue aveugle : constat d'environnement, aucune option de conception.
+
+## O-U3w-1 (correction, 2026-12-12, parent) — constat FAUX
+Le constat ci-dessus est faux. Dans l'environnement Alire du crate
+(`cd libs/common && alr exec -- bash -c 'command -v gnat gnatprove; gnat --version; gnatprove --version'`), on obtient
+gnat_native_16.1.0 et gnatprove_16.1.0 (GNAT 16.1.0, FSF 16.1.0) : chaque crate résout GNAT 16 par sparklib ^16.1.0,
+même si la sélection globale reste en 15.2.1. `~/.alire/bin/gnatprove` (FSF 15.0) n'est visible qu'HORS de `alr exec`,
+et tools/prove.sh passe par `alr exec` (prove.sh:51). La preuve locale est donc saine. Nouvelle décision : preuve locale
+autorisée (`tools/prove.sh` ou `gmake prove-unit`, sous flock, -j2) ; le gate complet reste sur le VPS. Règle runners :
+toute vérification de version se fait DANS `alr exec -- bash -c '…'` depuis le dossier du crate.
+
+## Faits mesurés — sonde Windows de la tour (2026-12-12 21:52-21:58, GNAT 16.1.0, agent 0695a908)
+Résultats : workflow/utf8-u3w/win-probe/results.txt ; sources : win-probe/src/. Lancement CreateProcessW, ligne brute.
+ADA = Ada.Command_Line (GNAT 16) ; CRT = argv mingw-w64 `-municode` ; SHELL = CommandLineToArgvW.
+- `probe "a b""c d"` → ADA `a bc d` (1 arg) ; CRT = SHELL `a b"c`, `d`.
+- `probe a"b"" c d` → ADA `ab c d` (1) ; CRT = SHELL `ab"`, `c`, `d`.
+- `probe """"` → ADA `` ; CRT = SHELL `"`.
+- `""` seul, `"" x`, antislashs devant `"`, guillemet non fermé, espaces/tab en tête et fin, `é` : identiques partout.
+- `probe *.txt` et `probe "*.txt"` (dossier avec 1.txt, 2.txt) → ADA ET CRT mingw : `1.txt`, `2.txt` ; SHELL : `*.txt`.
+  `'*.txt'` → `'*.txt'` partout (apostrophes gardées, pas d'expansion). Sans correspondance : motif tel quel.
+- Surrogate isolée `a\uD800b`, `\uDC00` → ADA `a` EF BF BD `b`, EF BF BD ; CRT = SHELL gardent D800 / DC00.
+- Command_Name (ADA) vide sur les 20 vecteurs (SearchPath non vérifié dans rtinit.c, programme hors du dossier
+  courant) ; hors de la seam (qui n'expose pas le nom du programme).
+- Fichier créé par Ada.Text_IO.Create avec les octets UTF-8 de `é.txt` → `é.txt` (U+00E9) sur NTFS, sans
+  GNAT_CODE_PAGE. CP_ACP non mesuré.
+
+## Décisions orchestrateur (après revue aveugle Astra high df99f0d4)
+- O-U3w-2 (texte ; consensus sur l'option nouvelle du relecteur) : parcours SPARK privé des unités UTF-16, partagé
+  argv et env ; le snapshot garde sa provenance (constructeurs Windows depuis l'UTF-16 ; Of_Octets/Algorithm R pour
+  POSIX) ; lemme d'induction : texte direct = parcours WTF-8 avec triplet surrogate → 1 scalaire (même compte, mêmes
+  décalages). Aucun effet public.
+- O-U3w-3 (arguments ; consensus) : copie de GetCommandLineW à l'élaboration, deux passes mesure/remplissage dans des
+  tableaux de taille exacte, pas d'Unbounded_String. Aucun effet public.
+- O-U3w-4 (harnais ; consensus) : enfant `Aclida.Ingress_Probe` dans un projet de test lié à aclida_common (son corps
+  `with` la seam privée) ; lanceur CreateProcessW de CI-W inchangé ; attendus argv et env fournis par le lanceur.
+- O-U3w-5 (noms d'env ; consensus) : nom vide, non WTF-8, contenant NUL ou `=` → Absent sans appel OS ; lecture unique
+  dans un tampon dimensionné au maximum Win32 documenté (32 767 unités + terminateur) ; présent-vide distinct de
+  ERROR_ENVVAR_NOT_FOUND. POSIX inchangé (écart documenté : NUL tronque sous POSIX).
+
+## Q-U3w-1 — Grammaire du découpeur d'arguments Windows (guillemets doubles répétés)
+Projet Aclida (framework CLI Ada/SPARK), lot U3w : sous Windows, Aclida lit lui-même la ligne de commande en UTF-16
+(GetCommandLineW) et la découpe en arguments par une fonction SPARK prouvée, pour rendre les arguments sans perte
+(WTF-8). Il faut fixer les règles de découpage.
+Problème : l'ADR-0045 §4.1 exige à la fois « les règles du run-time C Microsoft » et l'égalité avec ce que rend
+`Ada.Command_Line`. Mesuré sous Windows, les deux diffèrent sur `""` dans une zone entre guillemets :
+`prog "a b""c d"` → GNAT/Ada.Command_Line : 1 argument `a bc d` ; CRT Microsoft et CommandLineToArgvW : 2 arguments
+`a b"c` et `d`. `prog """"` → GNAT : `` ; CRT : `"`. Tous les autres cas mesurés (antislashs, vides, guillemet non
+fermé, espaces) sont identiques.
+Déjà décidé, non rouvert : lecture UTF-16 par Aclida, WTF-8 dans le getter brut, aucun accesseur propre à Windows.
+- A (recommandée) : grammaire GNAT 16 (`""` dans une zone ferme puis rouvre la zone et ne produit rien). Identique à
+  Ada.Command_Line, donc aux applications Aclida actuelles sous Windows ; oracle différentiel exact sur toute ligne bien
+  formée (hors jokers, Q-U3w-2). Coût : amender « Microsoft C run-time rules » dans ADR-0045 §4.1 et la LLR backlog
+  llr_8_parse_backlog l.14-20. Réversible (fonction pure).
+- B : règles CRT Microsoft (`""` dans une zone → `"` littéral), comme C/C++, Rust std, Python. L'oracle différentiel
+  exclut ces vecteurs (écarts nommés) ; changement visible pour qui passe `""` entre guillemets ; amender « égal à
+  Ada.Command_Line » dans l'ADR.
+Avis : Astra high (aveugle) → A ; orchestrateur avant mesure → B, après mesure → A : consensus sur A.
+Références : clap passe par Rust std (règles CRT) ; les autres frameworks reçoivent l'argv de leur run-time.
+Sans réponse : W0-W1 (exigences, WTF_8, encodeur/décodeur) avancent ; le découpeur (W2) attend.
+
+## Q-U3w-2 — Jokers (`*`, `?`) dans les arguments Windows
+Même lot. Mesuré : GNAT (Ada.Command_Line) ET le CRT mingw développent `*.txt` en noms du dossier courant, y compris
+entre guillemets doubles (`"*.txt"` → `1.txt`, `2.txt`) ; seules des apostrophes évitent l'expansion, et elles restent
+dans l'argument (`'*.txt'` → `'*.txt'`). CommandLineToArgvW, Rust std, Python : aucune expansion. Une application
+Aclida reçoit donc aujourd'hui des noms développés sous Windows et ne peut pas recevoir un `*` littéral nu.
+- A (recommandée) : aucune expansion ; `*`, `?`, apostrophes littéraux. Découpeur pur et prouvable, indépendant du
+  dossier courant, comme sous Unix où le shell développe. Changement sous Windows (`*.txt` reste `*.txt`). Coût :
+  amender ADR-0045 §4.1 (« y compris l'expansion des jokers ») et la LLR backlog ; tests 0/1/n correspondances,
+  nu/guillemets/apostrophes, écarts nommés dans le différentiel. Réversible.
+- B : reproduire l'expansion GNAT (FindFirstFileW/FindNextFileW/FindClose en binding Off ; préfixe, ordre natif, règle
+  des apostrophes), figée à l'élaboration. Comportement actuel conservé ; partie non pure dépendant du système de
+  fichiers ; ~1 j de plus ; tests dépendants du dossier courant.
+Avis : Astra → A ; orchestrateur → A : consensus. Sans réponse : W2 attend ; le reste avance.
+
+## Q-U3w-3 — Bindings d'itération de l'environnement (GetEnvironmentStringsW / FreeEnvironmentStringsW)
+Même lot. Le plan, l'ADR-0045 §4.1 (l.338-340) et l'exigence approuvée backlog llr_17_env_backlog l.13 prévoient ces deux
+bindings pour parcourir tout l'environnement. Aucun code d'Aclida ne parcourt l'environnement (vérifié dans libs/*/src) ;
+seule la lecture par nom existe (GetEnvironmentVariableW).
+- A (recommandée) : les reporter jusqu'au premier consommateur ; amender plan, ADR §4.1 et LLR backlog. Réversible.
+- B : les ajouter sans appelant ; corps Off non exercé (ni parcours ni libération testés).
+Avis : Astra → A ; orchestrateur → A : consensus. Sans réponse : hypothèse A, W3 avance sans eux.
+
+## Q-U3w-4 — Lectures d'environnement qui contournent la seam d'ingress
+Même lot. La seam privée Aclida.OS_Ingress doit porter toutes les lectures d'environnement d'Aclida (header de sa spec).
+Trois endroits lisent encore par Ada.Environment_Variables (sous Windows : getenv étroit du CRT, page ANSI) :
+libs/style/src/aclida-style.adb:109-115 et libs/aclida_terminal/src/aclida-terminal.adb:116-117 (NO_COLOR) ;
+libs/docgen/src/aclida_docgen_main.adb:68-69 (SOURCE_DATE_EPOCH ; docgen est un exécutable hors de la hiérarchie
+Aclida, il ne peut pas `with` la seam privée). Valeurs ASCII en pratique ; défaut préexistant, pas une régression.
+- A : style et terminal dans U3w (snapshot unique, supprime la course Exists/Value) ; docgen en suivi distinct.
+  +0,5 j ; deux crates de plus (tests, traces).
+- B (recommandée par l'orchestrateur) : les trois en suivi distinct (petit lot après U3w) ; U3w reste centré sur le
+  corps Windows (déjà L, 5 j).
+- C : les trois dans U3w, avec une façade publique pour docgen (nouvelle API publique).
+Avis : Astra → A ; orchestrateur → B : DIVERGENCE (portée et calendrier seulement). Sans réponse : hypothèse B, noté au
+backlog.
+
+## Q-U3w-5 — API publique Aclida.UTF_8.WTF_8 : contrats exacts
+Même lot. L'ADR-0045 §4.1 a décidé le paquet public `Aclida.UTF_8.WTF_8` (libs/common, Pure, SPARK, toutes
+plateformes) avec `Is_WTF_8` et `To_UTF_16 (Raw) return Wide_String with Pre => Is_WTF_8 (Raw)`. À fixer :
+- `Is_WTF_8 (S)` (fonction expression) : vrai pour le vide et pour toute suite de séquences UTF-8 minimales ou de
+  triplets surrogate `ED A0 80`..`ED BF BF` ; FAUX si un triplet de surrogate haute est immédiatement suivi d'un
+  triplet de surrogate basse (la paire a sa forme canonique sur 4 octets ; spécification WTF-8) ;
+- `To_UTF_16` : `Post => To_UTF_16'Result'First = 1 and then To_UTF_16'Result'Length <= Raw'Length` ; aucun
+  terminateur ajouté ; NUL de données préservé ;
+- l'encodeur inverse (UTF-16 → WTF-8) et les lemmes d'aller-retour restent PRIVÉS.
+- A (recommandée) : tel quel. B : publier aussi `From_UTF_16` (pour remonter un nom lu par un appel *W d'une
+  application) : API publique en plus, non prévue par l'ADR.
+Avis : Astra → A ; orchestrateur → A : consensus. Sans réponse : W1 démarre sur A (B ajouterait seulement une
+fonction publique).
+
+## Q-U3w-6 — Autorisation d'éditer la CI (sans push)
+Même lot, sous-lot W5. À modifier : .github/workflows/windows.yml (build natif libs/common et libs/cli, tests
+d'ingress, octets WTF-8 exacts, test différentiel, enfant Aclida.Ingress_Probe, retrait des marques « en attente —
+U3w ») ; tools/ci/windows_ingress_harness (attente bornée de l'enfant, O-CIW-8) ; affichage CACHE_HIT « not run » sur
+cache manquant ; .github/workflows/ci.yml (commentaire périmé l.34-36 « termicap unpublished » ; suppression des 36
+lignes `alr-version:` ignorées — setup-alire@v4 n'a pas cet input, l'input `version` déjà présent fixe alr 2.1.1).
+ci_plan.sh, run-local.sh, Makefile : aucune modification prévue.
+- A (recommandée) : autoriser l'édition locale et les commits ; chaque push vers origin = question séparée.
+- B : différer W5.
+Sans réponse : W5 n'est pas commencé.

@@ -1,0 +1,137 @@
+# U3w — notes (orchestrateur)
+
+## Règles permanentes (humain) — s'appliquent à toutes les sessions
+- 2026-12-06 — Revue aveugle préalable de TOUT questionnement : question humaine ET arbitrage O-U4 tranché par
+  l'orchestrateur (refus/acceptation d'écart, réfutation de finding, choix de représentation ; aucune exception pour les
+  petits arbitrages). D'abord, revue indépendante de la problématique : Codex Astra high (choix de conception) ou Terra
+  (classification, atteignabilité). Le problème lui est donné À L'AVEUGLE (code + faits, sans options ni
+  recommandation). Puis comparer ; la décision ou la question indique « consensus » ou « divergence » et cite toute
+  option nouvelle proposée par le relecteur.
+- 2026-12-06 — Jamais `Ada.Strings.Unbounded` (ni appel ni nom) dans le code Aclida pour stocker des données (seule
+  exception : la vue complète privée de `Aclida.UTF_8_Storage`, ADR-0045 §3). Si une preuve l'exige → le codeur
+  s'arrête, question humaine.
+- 2026-12-06 — (parent) Tout packet codeur exige, AVANT chaque commit et chaque gate : `awk 'length > 120'` sur les
+  fichiers modifiés (sortie vide) et compilation des tests (build côté tests). Un gate complet ne sert jamais à trouver
+  une ligne trop longue.
+- 2026-12-07 — (parent) Le démon Paseo collecte l'exécution d'un agent resté IDLE : un agent qui rend la main pendant
+  qu'un gate détaché tourne n'est jamais réveillé. Tout packet codeur/runner : ne JAMAIS rendre la main pendant un
+  gate ; attendre au premier plan en boucle courte bornée (`tail --pid` ou `for i in $(seq 1 N); do test -f <étape>.rc
+  && break; …; done`, chaque appel < 10 min, répété jusqu'au .rc), puis rapporter. Orchestrateur : agent sans
+  notification dans le délai attendu → vérifier .rc/git log et relancer par send_agent_prompt.
+- 2026-12-08 (parent, lancement U4) — Toute modif d'API Ada publique NON déjà décidée (plan, ADR-0045) → question
+  avant de coder. Aucune modification de baseline preuve/couverture ni d'exemption sans accord humain explicite (diff
+  exact). Ni code défensif, ni Assume, ni Annotate ; code inatteignable → humain. Codeurs : gates via
+  `gmake local-gate LOCAL_ARGS="…"` uniquement. Clôture : `gmake remote-gate REMOTE_ARGS="pc-amd@pc-amd-wsl
+  feat/utf8-u3w-windows-ingress closing"` (preuve sans cache) puis `ci-local-fast` sur le VPS ; vérifier chaque .rc
+  soi-même. Un seul agent écrivain par worktree ; codeur Haiku 5.5 neuf par tâche ; relecteur Terra neuf par round,
+  à l'aveugle ; escalade 2 refus → Sonnet 5.5 → 2 refus → Opus 5.5 → parent. Serena dans chaque prompt.
+  Commits Conventional `git commit -s`, sans Co-Authored-By, sans marqueur breaking, ajout fichier par fichier.
+  Ni merge ni push. Handoff à ~120k tokens. Coordination jobs lourds : `flock /tmp/aclida-heavy.lock` (lot CI-W
+  en parallèle).
+- 2026-12-11 (parent) — Mémoire locale (16 Gio, ~14 pris ; gnat1 tué par OOM), valable pour tous les lots :
+  (1) tout build/test local sous `flock /tmp/aclida-heavy.lock` et limité à `-j2` (`alr build -- -j2` ou équivalent
+  gmake) ; (2) gates complets (gmake test, e2e, prove multi-unités) sur le VPS par `gmake remote-gate`, en local
+  seulement compilation et tests ciblés ; (3) au plus 2 sous-agents vivants à la fois dans le lot ; archiver tout
+  agent fini (libère son Serena/ALS).
+- 2026-12-12 (parent) — Tout packet codeur commence par la commande de build IMPOSÉE
+  `flock /tmp/aclida-heavy.lock alr build -- -j2` (ou le gmake équivalent sous flock) ; toute commande de build sans
+  flock = refus du livrable (cause des OOM et objets abîmés). Après un build hors flock : vérifier les obj/ et, au
+  moindre doute, recompiler propre sous flock.
+
+
+## Journal
+- 2026-12-12 — Lancement. Base main b3bfe398. Agents en vol : explorer lecture seule Haiku `436c8985-2734-429e-8b37-5fd14b9ea2dd` ; runner preuve common puis style Haiku `3f167017-ede8-4851-b33c-7a1b632010d0` (local, flock, -j2, logs /tmp/u3w-prove-{common,style}.{log,rc}).
+- Runner preuve (2) Haiku `b24a00a4-ec5e-4cdc-b80c-e70eff89d0da` (remplace 3f167017, archivé).
+- Prochaine action : rapport explorer → plan.md (sous-lots, delta API) → avis aveugle Astra high → rapport parent.
+- Tour : tout usage de la tour (Linux ou Windows) = créneau à demander au parent ; U5a passe avant.
+- O-U3w-1 corrigé par le parent : versions vérifiées DANS `alr exec -- bash -c …` depuis le crate (16.1.0). Preuve locale autorisée sous flock -j2 ; gate complet sur VPS.
+
+## Backlog outillage
+- `~/.alire/bin/gnatprove` (FSF 15.0) est dans le PATH hors `alr exec` : il masque le gnatprove 16.1.0 des crates pour
+  toute commande lancée hors `alr exec` et est probablement à l'origine des .ali GNAT 15 dans les dossiers partagés des
+  libs sœurs. À traiter par l'humain (retrait du PATH ou désinstallation).
+
+## Faits d'exploration 1 (agent 436c8985, archivé)
+- Plan U3w = migration-plan.md:42 ; dépend U3 + CI-W ; risques §5 l.152-154. ADR-0045 §4.1 = 0045:291-357 : déjà
+  DÉCIDÉ : WTF-8 dans le même raw getter (pas d'accesseur Windows), texte = décodage UTF-16 direct (1 U+FFFD par
+  surrogate isolée, PAS Algorithm R sur WTF-8), unités pures SPARK + bindings Off, `Aclida.UTF_8.WTF_8` public
+  (`Is_WTF_8` expression function, `To_UTF_16 (Raw) return Wide_String with Pre => Is_WTF_8 (Raw)`), compilé partout ;
+  oracle différentiel = Ada.Command_Line du même run-time GNAT, toute différence (jokers compris) = échec à résoudre.
+- OS_Ingress : spec privée libs/common/src/aclida-os_ingress.ads (header l.27-32 prévoit déjà le corps Windows,
+  « same specification holds ») ; corps POSIX src/posix/ (Off, __gnat_getenv + Ada.Command_Line) ; sélection
+  aclida_common.gpr:7-17 (`ALIRE_HOST_OS` windows → src/windows, absent). Marques U3w : os_ingress.ads:31,
+  os_ingress_value.ads:18. Tests libs/common/tests/src/aclida-os_ingress_tests.adb (13 routines).
+- Aclida.UTF_8 : pas de `Is_UTF_8`, prédicat = `Is_Well_Formed` ; pas de WTF_8 nulle part.
+- boundaries.md : format l.17-26 ; B-OS-2 (l.226-243) dérive (dit Ada.Environment_Variables, corps réel __gnat_getenv ;
+  pas de champ Evidence ; « Owner » au lieu de « Owner ADR »).
+- windows.yml : job `windows-ingress` ; marques U3w l.15-16, 24, 219-227 ; harnais tools/ci/windows_ingress_harness ;
+  O-CIW-8 = harness_launch.adb:214-247 (ReadFile, WaitForSingleObject INFINITE) ; CACHE_HIT windows.yml:199/213.
+- ci.yml : commentaire termicap périmé l.34-36 ; `alr-version` 36× dans setup-alire@v4 (raison à confirmer).
+- Repro tour : utf8-ciw report.md:80-96, notes.md:144-182 (C:\aclida-ci, msys2 extrait, curl System32 copié,
+  CURL_* neutralisés, CRLF via core.autocrlf false). CURL_INSECURE=1 dans HKCU humain (fin de lot : question).
+- B5 backlog : closing ne compile pas reflow seul en -gnatwe (report.md:231-235).
+- Guide : aucune page Windows ; voisins docs/guide/reference/api-command.md:65-76.
+- Survey : aucun framework n'a d'accesseur brut spécifique Windows ; clap OsStr/WTF-8 (déjà dans ADR).
+- Explorer 2 Haiku `faeb9551-2571-4b9a-af4b-255a202912af` : rtinit.c GNAT 16 (jokers, CommandLineToArgvW, page de
+  code), règles CRT vs CommandLineToArgvW, itération env, corps POSIX, exigences existantes, harnais, setup-alire inputs.
+
+## Faits d'exploration 2 (agent faeb9551, archivé ; sources GCC 16 dans /tmp/u3w-gcc)
+- GNAT 16 rtinit.c : argv = découpeur maison `__gnat_get_argw (GetCommandLineW ())` (rtinit.c:242, 424), ni
+  CommandLineToArgvW ni __wargv. Jokers `*`/`?` expansés par FindFirstFile (440-461) sauf argument entouré
+  d'APOSTROPHES ; `"*.txt"` EST expansé (guillemets déjà retirés). Pas de correspondance → argument tel quel.
+  Conversion WS2SC = WideCharToMultiByte(__gnat_current_codepage, 0) (mingw32.h:74-76), défaut CP_UTF8, env
+  GNAT_CODE_PAGE (rtinit.c:366-376) → surrogate isolée = U+FFFD avant Ada. argv[0] = SearchPath (434).
+  `""` dans zone entre guillemets : ferme puis rouvre (déduit, non exécuté) ≠ CRT (`""` → `"` littéral).
+- Noms de fichiers : __gnat_os_filename (adaint.c ~746-760) WS2SC + encoding=utf8 ; côté Ada non vérifié.
+- env : __gnat_getenv = getenv CRT étroit (env.c:88-90).
+- Aucune itération d'environnement dans libs/*/src → aucun consommateur de GetEnvironmentStringsW.
+- Contournements de la seam (lecture env directe Ada.Environment_Variables) : style.adb:109-115,
+  aclida-terminal.adb:116-117 (NO_COLOR), aclida_docgen_main.adb:68-69 (SOURCE_DATE_EPOCH).
+- OS_Ingress_Value : Environment_Value = Present + Raw Unbounded_String (existant) ; Text/Scalar_Count/Octets_Before
+  calculés par Algorithm R (UTF_8_Steps.Second_Allowed refuse ED A0 → 3 U+FFFD pour ED A0 80). Donc un corps
+  Windows qui remplit Raw en WTF-8 viole le header (1 U+FFFD par surrogate) si Value/Decoding restent tels quels.
+- Exigences Windows déjà approuvées mais en backlog (hors chaîne tracée) : backlog/llr/llr_8_parse_backlog.yaml
+  desc 1-3, backlog/llr/llr_17_env_backlog.yaml desc 1, backlog/hlr/hlr_2_cli_parsing_backlog.yaml desc 1,
+  backlog/hlr/hlr_6_cli_env_config_backlog.yaml desc 1.
+- Harnais CI-W : 9 vecteurs, l'enfant harness_probe lit GetCommandLineW/GetEnvironmentVariableW en hexa ; ne dépend
+  d'aucune lib Aclida (gpr). OS_Ingress est un paquet PRIVÉ : un enfant externe ne peut pas le `with`.
+- setup-alire@v4 inputs : version, branch, toolchain, msys2, cache ; PAS `alr-version` (« Unexpected input »), donc
+  les 36 lignes `alr-version:` de ci.yml sont à supprimer ; alr installée = `version` 2.1.1.
+- Tests common : tests/aclida_common_tests.gpr, enregistrement aclida_common_tests.adb:42.
+- Astra high aveugle `df99f0d4-0fc8-432f-b0f6-a72569928f05` lancé sur P1-P8 (faits F1-F9 donnés sans options).
+- 2026-12-12 ~21:55 — Parent : créneau Windows tour 45 min max pour confirmer par exécution les constats rtinit.c
+  (`""`, jokers, U+FFFD) avant les questions. Runner preuve b24a00a4 archivé pour rester à 2 agents ; son job détaché
+  `tools/prove.sh common` (pid 687479) attend le flock (log vide) → vérifier /tmp/u3w-prove-common.rc plus tard ; style
+  à relancer. Sonde Windows Haiku `0695a908-5a28-41d2-a8e1-7424b093676f` (20 vecteurs, ADA/CRT/CommandLineToArgvW,
+  résultats /tmp/u3w-win-probe/, nettoyage C:\aclida-ci\u3w-probe\). Libérer la tour sur demande du parent.
+
+## Avis aveugle Astra high (df99f0d4, archivé) — résumé, comparé au plan (P1-P8)
+- P1 découpeur : Astra = reproduire la grammaire GNAT 16 (`skip_argument` sur UTF-16, `""` → GNAT, consommer argv[0]
+  sans SearchPath ; espace en tête → argv[0] vide, 1er mot = argument 1) ; oracle = nombre/ordre/octets de
+  Argument(I) sur UTF-16 bien formé en CP_UTF8 ; arbitrage humain (amende ADR §4.1 « CRT rules »). Orchestrateur
+  (plan) penchait CRT → DIVERGENCE, à trancher sur faits mesurés (sonde 0695a908).
+- P2 jokers : littéraux (pas d'expansion, apostrophes littérales) ; décision humaine + amendement ADR et LLR
+  backlog l.14-20 ; tester 0/1/n correspondances. CONSENSUS.
+- P3 texte : parcours SPARK privé des unités UTF-16 partagé argv/env (un pas = paire valide ou unité seule → scalaire
+  + largeur brute) ; l'instantané garde sa PROVENANCE (constructeurs Windows depuis UTF-16 ; Of_Octets garde
+  Algorithm R) ; ne pas déduire la provenance du contenu. Lemme par induction : WTF-8 du préfixe parcouru avec
+  triplet surrogate → 1 scalaire = texte direct, même compte, même décalage. Option nouvelle du relecteur (le plan
+  envisageait une marche WTF-8 choisie par OS) → retenue.
+- P4 arguments : copie de GetCommandLineW à l'élaboration ; deux passes (mesure puis remplissage) dans des tableaux
+  de taille exacte ; prouver progression, égalité mesure/remplissage, représentabilité ; pas d'Unbounded. Retenu.
+- P5 WTF_8 public : Is_WTF_8 (vide OK ; séquences UTF-8 minimales ou triplets surrogate ; interdit triplet haut suivi
+  de triplet bas) ; To_UTF_16 Pre Is_WTF_8, Result'First = 1, Length <= Raw'Length, NUL préservé ; encodeur + lemmes
+  privés ; représentabilité de l'encodeur (Wide_String long → String trop long). CONSENSUS avec la proposition.
+- P6 harnais : enfant `Aclida.Ingress_Probe` (corps qui `with` la seam) dans un projet de test lié à aclida_common ;
+  lanceur CreateProcessW indépendant inchangé ; attendus fournis par le parent (argv ET env). Retenu.
+- P7 GetEnvironmentStringsW/Free : reporter jusqu'au 1er consommateur ; accord humain (exigence approuvée
+  llr_17_env_backlog l.13, ADR 0045:337-340). CONSENSUS.
+- P8 hors seam : style + terminal DANS le lot ; docgen (hors hiérarchie Aclida) → décision de périmètre, suivi
+  distinct recommandé. À poser.
+- P9 noms : vide / non WTF-8 / NUL / `=` → absent sans appel OS ; tampon dimensionné au max Win32 documenté
+  (32767 + terminateur) pour lecture unique ; distinguer présent-vide et ERROR_ENVVAR_NOT_FOUND. CONSENSUS (absent).
+- P10 : CI : fichier non-BMP créé par CreateFileW puis ouvert par l'API Ada étroite, GNAT_CODE_PAGE absente puis
+  CP_UTF8 ; documenter CP_ACP ; épingler le run-time de l'oracle ; prove en ALIRE_HOST_OS=windows sous Linux.
+- Sonde Windows 0695a908 archivée ; tour nettoyée (C:\aclida-ci\u3w-probe absent, vérifié) et LIBÉRÉE ~21:58. Résultats copiés dans workflow/utf8-u3w/win-probe/.
+- Preuve common : rc 0, « all proved: common » (8 unproved = baseline), Summary logged in présent. Runner style + prove-diff Haiku `422a914b-59e2-4474-b38b-e609cb51368e` en vol.
+- Questions Q-U3w-1..6 et décisions O-U3w-2..5 dans questions.md. Prochaine action : réponses du parent ; W0 (exigences) et W1 (WTF_8) peuvent démarrer sur les hypothèses par défaut.
