@@ -1210,7 +1210,7 @@ package body Aclida.Style is
    --  @relation(FUNC-STYLE-031..036)
    ---------------------------------------------------------------------------
 
-function Link_Reserve
+   function Link_Reserve
      (Url_Text        : Aclida.UTF_8.UTF_8_String;
       Capabilities    : Termicap.Capabilities.Terminal_Capabilities;
       Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout;
