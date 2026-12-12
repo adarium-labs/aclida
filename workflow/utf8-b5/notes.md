@@ -222,3 +222,11 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   visible → question humaine après revue aveugle ; sinon restaurer l'ancien comportement (défaut retenu). (3) Remède
   -gnata touchant common (Ghost/Loop_Invariant Ignore, switches par fichier) = question humaine, sauf remède local
   style/reflow.
+- Mesure VPS c7dd700c (archivé) : cli V0 ~105 s FAIL 053 ; V1 -gnata retiré de style lib → 8-13 s, 3137/3137 ; V2
+  (reflow) no-op pour cli ; V3B Dynamic_Predicate Ignore dans corps style → ~105 s ; V4B Pre/Post Ignore style → ~105 s ;
+  V5bis Lemma_Concatenation 10 appels, ≤ 60 octets (pas la cause) ; Run_Captured 053 ≈ 34 s ; V6 link KO (ghost) ;
+  V7 KO (politiques ghost incompatibles). reflow : 8a02994a 78,6 s 102/102 ; 16b9ad55 et 2aaf4f6b > 300 s.
+  Lecture : coût hors contrats B5 et hors corps style : assertions des sources common/src compilées par le projet
+  style (aclida_style.gpr Source_Dirs) — sur main, common tourne donc SANS assertions malgré -gnata dans
+  aclida_common.gpr. Remède = politique d'assertions → question humaine (Q-B5-5) après revue aveugle + mesure de
+  l'option « -gnata dans les gpr de tests seulement ».
