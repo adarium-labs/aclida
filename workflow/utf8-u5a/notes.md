@@ -136,3 +136,13 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
 - O-U5a-4 : revue aveugle Terra 089de00f → CONSENSUS (garder la fonction Empty_Vector existante, 25 usages ; pas d'Empty ; pas de constante différée). Note Terra : façade Value_Vectors en SPARK_Mode Off. Agent archivé.
 - A-U5a-4 précisée (Empty_Vector validé). report.md ouvert (points ouverts : Value_Vectors SPARK Off ; reportés U5b/U5c).
 - S3a 6ea54a15 (codeur 495cc146) : VPS build-dev/test-cli/e2e RC 0 sur 6ea54a157bd2 (/tmp/u5a-s3a-vps.log, vérifié). "&" primitive de l'externe → `use type` requis à l'appel ; Post Length seule ; Element/First_Element/Append encore String_Type (S3b). Revue S3a(+1939aaa8) + codeur S3b lancés.
+- En vol : revue Terra S3a+fix 8f13369a-cd1c-4cd4-82db-af69cfc0c449 ; codeur S3b Haiku 9bb8cb89-29c5-498d-bf97-892a2d1c5a9a. Refus revue : S1 0, S2 0, S3 0. Reste après S3b : S4 (enumerations, boolean_forms, booleans + Separator A-U5a-2), S6 (docs/LLR), rebase B5, clôture tour (créneau parent).
+- Revue Terra 8f13369a : 1939aaa8 SHIPS (tests échoueraient sur l'ancien code : vérifié par raisonnement) ; 6ea54a15 SHIPS, 1 P2 (Post de "&" incomplète) → confié au codeur S3b. S3a = oracle-passed.
+- 2026-12-12 : tour orchestrateur coupé (ECONNREFUSED), repris. S3b (codeur 9bb8cb89, fini) : e515eff2, fab00963,
+  f7353f21, 13f7646d, 907a4071. Vérifié : /tmp/s3b-remote-gate.log build-dev/test-cli/e2e RC 0 sur 907a4071fe62 ;
+  /tmp/s3b-prove-gate.log prove RC 1 (env VPS : 112 « Corrupted ali file … inconsistent spark version » dans les
+  caches gnatprove des libs sœurs anystring/functional/termicap/umwi, aussi sur common/style) → NEW/FIXED non établi.
+  Questions du codeur : (1) assertion réécrite Test_Help_Malformed_Description_Renders (injection via
+  Arguments.Set_Description, UTF_8_String interdisant le malformé) → soumise à la revue S3b ; (2) nettoyer les caches
+  gnatprove des libs sœurs sur le VPS → remontée au parent (hôte partagé). Post de "&" renforcée (non prouvée, -gnata).
+  fab00963 ne compile pas seul (complété par 907a4071) → à signaler en revue (bisectabilité).
