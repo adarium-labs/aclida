@@ -111,11 +111,9 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    ---------------------------------------------------------------------------
 
    --  Vector of string values for multi-value storage (D-T2, A-T2-1). The
-   --  elements are kept as Stored_String; the operations below keep the
-   --  Aclida.UTF_8.UTF_8_String reading API of the callers (ADR-0045 section 4).
-    --  Typed string values (D-T2, A-T2-1): the elements are kept as Stored_String
-    --  (see the private part). The facade reads and appends them as Aclida.UTF_8.UTF_8_String;
-    --  UTF-8 text is appended with the "&" operator below.
+   --  elements are kept as Stored_String (see the private part). The facade
+   --  reads and appends them as Aclida.UTF_8.UTF_8_String (ADR-0045 section 4);
+   --  UTF-8 text is appended with the "&" operator below.
    type Value_Vector is private;
 
    package Value_Vectors is
