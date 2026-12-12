@@ -257,3 +257,13 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
 - Lancés : revue reflow r3 Terra b4101d76-1845-496b-992a-4964dcb89e37 ; ADR T11 Haiku 9652ec3d-c875-4a41-91ed-723dc6bb39a9.
 - T11 fini (archivé) : 4dee500c ADR-0046 (assertion policy common), Amended by sur 0003, index. Revue ADR Terra lancée.
 - Revue reflow r3 b4101d76 : SHIPS (E5c clos après escalade Sonnet).
+- Runner VPS @eb343263 (test-cli, e2e, durées cli/reflow, versions) : 066693c8-825b-484b-98ba-fdf5b13c490d. origin/main = main = d81296ab (pas de rebase nécessaire à ce jour).
+- Revue ADR 37f2a6cc : DO NOT SHIP (refus ADR = 1) P1-a règle -gnata absolue contradictoire avec aclida_common.gpr ; P1-b alternatives ≠ options Q-B5-5. Fix Haiku T12 lancé.
+- T12 fini (archivé) : b98e73b0 ADR-0046 corrigée (P1-a/P1-b CONFIRMÉS). Revue ADR r2 Terra lancée.
+- Revue ADR r2 070318f2 : DO NOT SHIP (refus ADR = 2) options ≠ Q-B5-5 → ESCALADE Sonnet T13 (texte des options fourni).
+- T13 Sonnet fini (archivé) : bb5db465 options = Q-B5-5. Revue ADR r3 Terra lancée.
+- Revue ADR r3 9c044159 : SHIPS. P2 non bloquant : ligne d'index README 166 car. — convention existante (25 lignes > 120 déjà), laissé tel quel.
+- Runner VPS 066693c8 @eb343263 (.rc vérifiés moi-même, ~/remote-gate/remote-gate-eb34326313c8) : test-cli 0
+  (3137/3137, 053 OK), e2e 0 ; versions gnat_native/gnatprove/sparklib 16.1.0 ; durées cli 7,8 s (run 2), reflow
+  77 s ×2 = main ⇒ régression -gnata levée. obj/ et lib/ locaux (15 dossiers, non suivis) mis à la corbeille.
+  Tous les sous-lots SHIPS (style, terminal, reflow, ADR). Prochaine étape : créneau tour (parent) → closing + VPS ci-local-fast.

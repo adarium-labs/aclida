@@ -8,14 +8,15 @@ Lot B5 (décision humaine B5 = A, 2026-12-08) : capacité des opérations de tex
 | E1 exploration (lecture seule) : delta API + appelants | oracle-passed (rapports A, B) |
 | E2 avis aveugle Astra high sur la forme des Pre | oracle-passed (88594abe) |
 | E3 questions : Q-B5-1 = A ; Q-B5-2, Q-B5-3 en attente humain | in-progress |
-| E4 LLR (meta.decision) | in-progress — 0210ddee style/reflow ; revue Terra r1 dc335b4b ; terminal bloqué Q-B5-3 |
+| E4 LLR + CONOPS §5.5 + hlr_14 + llr_41 | oracle-passed |
 | E5a style + Style_Seam | oracle-passed — SHIPS r3 (a02336a1) |
 | E5b terminal (Byte_Length, Concat, Append_Newline, Repeat_Plain, Indent) | oracle-passed — SHIPS r3 (cd09f052), escalade Sonnet |
-| E5c reflow (Wrap/Fill_Fits/Bytes, Nonblank_Count ; tampons Q-B5-2 ; tabs O-B5-5 ; -gnata O-B5-6) | in-progress — 8a02994a/3303b5c3 ; reste O-B5-5/6 |
-| E5d régression cli Test_Context_Get_Raw_Value_Of_Received_Octets | in-progress — bisection |
+| E5c reflow (Wrap/Fill_Fits/Bytes, Nonblank_Count ; tampons Q-B5-2 ; tabs O-B5-5) | oracle-passed — SHIPS r3 (b4101d76), escalade Sonnet |
+| E5e politique -gnata (Q-B5-5 = 1) + ADR-0046 | oracle-passed — d54c5175, ADR SHIPS r3 (9c044159) |
+| E5d régression cli (Received_Octets local ; 053 perf) | oracle-passed — VPS @eb343263 test-cli 0 / e2e 0 |
 | E6 tests de seuil (sans grosse allocation) | todo |
-| E7 revue Terra | todo |
-| E8 gate clôture tour + ci-local-fast VPS (créneau parent) | todo |
+| E7 revue Terra | oracle-passed (par sous-lot) |
+| E8 gate clôture tour + ci-local-fast VPS (créneau parent) | blocked — attente créneau |
 | E9 report.md | todo |
 
 ## Faits (état main d81296ab)
