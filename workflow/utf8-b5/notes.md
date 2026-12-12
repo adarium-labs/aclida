@@ -230,3 +230,9 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   style (aclida_style.gpr Source_Dirs) — sur main, common tourne donc SANS assertions malgré -gnata dans
   aclida_common.gpr. Remède = politique d'assertions → question humaine (Q-B5-5) après revue aveugle + mesure de
   l'option « -gnata dans les gpr de tests seulement ».
+- Lancés : revue aveugle Terra a3ceab76-bb7a-4078-a720-a8b9aa20c907 (mesures + code, sans options) ; mesure V8 (-gnata tests seulement) Haiku 442a9713-fea5-43bf-8eb1-d9008bdcca06.
+- Terra a3ceab76 (aveugle, archivé) : mécanisme = Dynamic_Predicate UTF_8_String (utf_8.ads:104-115) + Type_Invariant
+  Stored_String (utf_8_storage.ads:65-68) rescannés à chaque Append → O(n²) ; common embarqué via aclida_style.gpr
+  (Source_Dirs), son -gnata propre ne s'applique pas ; sur main common tourne sans assertions. Reco : retirer -gnata
+  des gpr de libs style/reflow ; ADR amendant ADR-0003 (politique d'assertions d'exécution) ; jamais -gnata sur une
+  lib qui compile common. Attente V8 avant Q-B5-5.
