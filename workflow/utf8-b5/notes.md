@@ -286,3 +286,9 @@ Concurrence : lot U5a en parallèle (worktree utf8-u5a) ; B5 merge EN PREMIER. .
   Append_Newline → llr_41.2, Repeat_Plain_Zero → llr_41.4 ; sink chunked .8 → .10 ; 37 none précis). Local :
   trace-check 0, validate-reqs 0, terminal 55/55, pre-review 0. Point humain : 37 routines composition sans LLR
   (HLR backlog) — à mettre en suite à donner du report.
+- Runner VPS @e2d4de2c (.rc vérifiés moi-même) : build-dev/release, build-style-dev/release, reqs (55 files 0 error), pre-review (tous PASS), pot = 0. Versions crates 16.1.0 ; outils ada_tracer 15.1.2 / i18n_extract 15.2.1 (épinglés). Reste : commentaire sink:234 (T18) → à repasser pre-review/reqs sur le commit final.
+- T18 Sonnet fini (archivé) : be0512c4 raison none: sink:234 corrigée (Write_Chunk_Size 4096). Lancés : revue tags r4 Terra + runner VPS étapes rapides @be0512c4.
+- Revue tags r4 f87de89a : DO NOT SHIP (2e refus niveau Sonnet) : raisons none: « no LLR yet » fausses (llr_41.1/.3/.4 gouvernent Concat/Indent/Repeat_Plain) buffer + high_bounds. ESCALADE Opus 5.5 T19 (dernière tentative ; ensuite humain).
+- T19 Opus fini (archivé) : 80da2360 (42 tags revus, Concat_Empty_Empty → llr_41.1 ; tableau /tmp/b5-tags-final.md) ; trace-check 0, pre-review 0, terminal 55/55. Revue tags r5 Terra cb59b55d lancée. Runner be0512c4 (ecff1b84) encore en cours — commit dépassé ; repasser étapes rapides sur commit final.
+- Runner VPS @be0512c4 (archivé) : 7/7 RC 0 (reqs 55 files 0 error ; pre-review 6/6). Commit dépassé par 80da2360 (tags seuls) : à repasser après revue r5.
+- Revue tags r5 cb59b55d : DO NOT SHIP — échelle épuisée (Opus refusé) → Q-B5-7 au parent/humain.

@@ -120,3 +120,20 @@ Sans réponse : gate reqs rouge, pas de nouveau créneau tour.
 A: 1 (humain, 2026-12-12, via parent ; consensus Terra e624ccbd). TEST_CRATES + commentaire Makefile:91-93 ;
    28 routines taguées (LLR réellement vérifiée, règle de couverture partielle, sinon `none: <raison précise>`) ;
    revoir les 11 none: existants ; relecture Terra neuve à l'aveugle ; puis étapes rapides → tableau au parent.
+
+## Q-B5-7 (2026-12-12) — fin d'échelle d'escalade sur les tags --@covers des tests terminal
+Contexte : Q-B5-6 = 1 a fait entrer libs/aclida_terminal/tests dans l'inventaire TEST ; chaque routine (55) doit porter
+`--@covers <llr>` (clause exactement assertée) ou `none: <raison vraie>`. Cinq revues Terra neuves ont refusé
+successivement (Haiku ×2, Sonnet ×2, Opus ×1 : échelle épuisée), chaque round trouvant d'autres raisons inexactes.
+Dernier refus (r5 cb59b55d), 2 P1 : (a) raisons « no LLR states the in-memory capture » fausses (llr_39_nfr.4, l.82,
+exige la capture) — 6 tests capture + high_bounds:67 ; (b) Test_Platform_Classifies_The_Errno (sink:328) asserte
+l'OS_Error sauvegardée après EPIPE/EBADF → doit citer llr_39_nfr.10 (r2 l'avait jugé hors .8/.9, sans statuer sur .10).
+r5 valide tout le reste (55 tags placés, Makefile, Text'Length = clause de longueur, égalités de texte en none:).
+Gates verts sur be0512c4 (VPS 7/7) et en local sur 80da2360 (trace-check 0, pre-review 0).
+Options :
+- 1 (recommandée) : appliquer exactement les 2 corrections r5 (Opus ou Sonnet neuf), puis une revue Terra neuve
+  bornée à vérifier ces 2 points et la non-régression des 53 autres ; si SHIPS → étapes rapides VPS → créneau tour.
+- 2 : l'humain tranche les tags lui-même (tableau /tmp/b5-tags-final.md + findings r5).
+- 3 : sortir les tags non-LLR du lot : tags none: génériques assumés + suite à donner (contredit Q-B5-6 « raison précise »).
+Sans réponse : rien ne bouge sur les tags ; gate de clôture en attente.
+A:
