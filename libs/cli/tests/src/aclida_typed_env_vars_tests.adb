@@ -1843,7 +1843,8 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       ENV_MODE   : constant String := "ACLIDA_U5A_RULE_MODE";
       ENV_TARGET : constant String := "ACLIDA_U5A_RULE_TARGET";
-      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App        : constant RC.Root_Command_Access :=
+        RC.New_Root_Command (Name => +"app", Handler => Captured_Handle_Handler'Access);
       Mode       : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => ENV_MODE);
       Target     : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => ENV_TARGET);
    begin
@@ -1852,7 +1853,10 @@ package body Aclida_Typed_Env_Vars_Tests is
       RC.Add_Constraint
         (App, Str_Args.When_Value_Requires (Option_Instance => Mode, Expected => "json", Required_Args => [Target]));
 
+      Handler_Entity := null;
+
       --  Conforming value, target present: the rule is satisfied.
+      Handler_Calls := 0;
       Aclida_Integration_Support.Clear_Env (ENV_TARGET);
       Aclida_Integration_Support.Set_Env (ENV_MODE, "json");
       Aclida_Integration_Support.Set_Env (ENV_TARGET, "out.txt");
@@ -1865,9 +1869,11 @@ package body Aclida_Typed_Env_Vars_Tests is
          Assert
            (Args.Get_Value_Source (Mode) = VS.Environment,
             "llr_17_env.26: a present variable SHALL record Environment as its source");
+         Assert (Handler_Calls = 1, "llr_9_val.22: the handler SHALL run for json with its target");
       end;
 
       --  Triggering value, target missing: the rule is evaluated on the environment value and fails.
+      Handler_Calls := 0;
       Aclida_Integration_Support.Clear_Env (ENV_TARGET);
       declare
          Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
@@ -1878,14 +1884,17 @@ package body Aclida_Typed_Env_Vars_Tests is
          Assert
            (Args.Get_Value_Source (Mode) = VS.Environment,
             "llr_17_env.26: the source SHALL stay Environment when the rule fails");
+         Assert (Handler_Calls = 0, "llr_9_val.22: the rule SHALL be evaluated before the handler runs");
       end;
 
       --  Non-triggering value: the rule does not apply.
+      Handler_Calls := 0;
       Aclida_Integration_Support.Set_Env (ENV_MODE, "text");
       declare
          Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
       begin
          Assert (Run.Code = RC.Exit_Success, "llr_9_val.22: value text SHALL not trigger the rule: " & Run.Stderr);
+         Assert (Handler_Calls = 1, "llr_9_val.22: the handler SHALL run for value text");
       end;
 
       Aclida_Integration_Support.Clear_Env (ENV_MODE);
