@@ -281,8 +281,8 @@ non-options.
 
 ### 4.3 Typed factories (the six generics)
 
-`T`, `Value_Vector` and `Argument_Access` are the generic's own names (`String_Type` and the
-string vector for `Strings`). Common abbreviations below: `NUL = Character_Type'Val (0)`,
+`T`, `Value_Vector` and `Argument_Access` are the generic's own names (`Aclida.UTF_8.UTF_8_String`,
+ADR-0045, and the string vector for `Strings`). Common abbreviations below: `NUL = Character_Type'Val (0)`,
 `Ari = Aclida.CLI.Arity`.
 
 **`Create_Option`, three overloads.** The parameter list becomes:

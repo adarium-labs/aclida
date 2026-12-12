@@ -42,7 +42,8 @@ minimal constrained-family constructor subset.
   * `libs/cli/src/aclida-cli-types-constrained-strings.adb`
 * Empty generic package shell, matching constrained-family naming.
 * Derived `String_Argument` and `String_Option` types.
-* `Value_Vector` of `String_Type` values.
+* `Value_Vector` of `Aclida.UTF_8.UTF_8_String` values (ADR-0045: the facade reads and appends UTF-8 text;
+  storage is private).
 * `Create_Argument` and `Create_Option` overloads returning `Argument_Access`.
 * Full constructor coverage for base argument metadata.
 * Typed accessors: `Has_Value`, `Value_Count`, `Get_Value`, `Get_Values`,
@@ -118,7 +119,7 @@ is
 
    package Value_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors
-       (Index_Type => Positive, Element_Type => String_Type);
+       (Index_Type => Positive, Element_Type => Aclida.UTF_8.UTF_8_String);
    subtype Value_Vector is Value_Vectors.Vector;
 
    type Type_Validator_Access is access function
@@ -334,12 +335,12 @@ The value access API mirrors the family:
 function Has_Value (Arg : Argument_Access) return Boolean;
 function Value_Count (Arg : Argument_Access) return Natural;
 
-function Get_Value (Arg : Argument_Access) return String_Type
+function Get_Value (Arg : Argument_Access) return Aclida.UTF_8.UTF_8_String
   with Pre => Has_Value (Arg);
 
 function Get_Values (Arg : Argument_Access) return Value_Vector;
 
-function Get_Value_At (Arg : Argument_Access; Index : Positive) return String_Type
+function Get_Value_At (Arg : Argument_Access; Index : Positive) return Aclida.UTF_8.UTF_8_String
   with Pre => Index <= Value_Count (Arg);
 ```
 
