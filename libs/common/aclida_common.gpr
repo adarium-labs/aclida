@@ -65,6 +65,15 @@ project Aclida_Common is
         ("--steps=100000", "--prover=cvc5,z3,altergo");
       for Proof_Switches ("aclida-utf_8-vendored_sparklib-unicode-utf_8.ads") use
         ("--steps=100000", "--prover=cvc5,z3,altergo");
+
+      --  Is_WTF_8 holds iff its three offsets written out hold: the proof
+      --  introduces and eliminates an existential over three offsets, which
+      --  Alt-Ergo proves and cvc5 and Z3 do not (workflow/utf8-u3w/notes.md,
+      --  W1). Still a step budget. Two lemmas, nothing else in this unit.
+      for Proof_Switches ("aclida-utf_8_wtf8_predicate.adb") use
+        ("--steps=100000", "--prover=cvc5,z3,altergo");
+      for Proof_Switches ("aclida-utf_8_wtf8_predicate.ads") use
+        ("--steps=100000", "--prover=cvc5,z3,altergo");
    end Prove;
 
    package Format is

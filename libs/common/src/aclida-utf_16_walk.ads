@@ -31,9 +31,8 @@ private package Aclida.UTF_16_Walk
 is
    pragma Assertion_Policy (Ghost => Ignore);
 
-   --  The longest run of code units: three times it, plus the room of a
-   --  Put, is a Natural.
-   MAX_UNITS : constant Natural := Natural'Last / 4;
+   --  The longest run of code units: three times it is a Natural.
+   MAX_UNITS : constant Natural := Natural'Last / 3;
 
    --  The code unit at zero-based Index.
    function Unit_At (Units : Wide_String; Index : Natural) return Natural
@@ -72,7 +71,10 @@ is
        elsif Unit_At (Units, Index) in 16#D800# .. 16#DFFF#
        then 16#FFFD#
        else Unit_At (Units, Index))
-   with Global => null, Pre => Index < Units'Length, Post => Scalar_Of_Step'Result <= 16#10_FFFF#;
+   with
+     Global => null,
+     Pre    => Index < Units'Length,
+     Post   => Scalar_Of_Step'Result <= 16#10_FFFF# and then Scalar_Of_Step'Result not in 16#D800# .. 16#DFFF#;
 
    --  The encoded length of the scalar of a step is the raw octets of the step.
    procedure Lemma_Scalar_Octets (Units : Wide_String; Index : Natural)

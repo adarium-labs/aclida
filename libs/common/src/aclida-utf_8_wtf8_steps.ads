@@ -25,6 +25,10 @@ with Aclida.UTF_8;
 private package Aclida.UTF_8_WTF8_Steps
   with SPARK_Mode, Pure, Always_Terminates
 is
+   --  Put's postcondition compares the buffer with its value on entry; it is
+   --  proved, not evaluated, so that no call copies the whole buffer.
+   pragma Assertion_Policy (Post => Ignore);
+   pragma Unevaluated_Use_Of_Old (Allow);
 
    --  A surrogate triplet ED A0..BF 80..BF starts at Offset.
    function Is_Surrogate_Triplet (S : String; Offset : Natural) return Boolean
@@ -80,21 +84,78 @@ is
        elsif Value < 16#1_0000# then 3
        else 4);
 
-   --  Writes the octets of Value at Position, which is advanced past them. A
-   --  surrogate code point gives its three-octet surrogate triplet.
-   --  Writes the octets of Value at Position, which is advanced past them. A
-   --  code point that is not a surrogate is written in its well-formed UTF-8
-   --  form, a surrogate in its surrogate triplet (WTF-8). The room is stated
-   --  in subtractive form (Buffer'Last - Position), so no sum overflows.
-   procedure Put (Value : Natural; Buffer : in out String; Position : in out Natural)
+   --  A high-surrogate triplet ED A0..AF 80..BF starts at Offset.
+   function Is_High_Triplet (S : String; Offset : Natural) return Boolean
+   is (Is_Surrogate_Triplet (S, Offset) and then Aclida.UTF_8.Octet_At (S, Offset + 1) in 16#A0# .. 16#AF#)
+   with Global => null;
+
+   --  A low-surrogate triplet ED B0..BF 80..BF starts at Offset.
+   function Is_Low_Triplet (S : String; Offset : Natural) return Boolean
+   is (Is_Surrogate_Triplet (S, Offset) and then Aclida.UTF_8.Octet_At (S, Offset + 1) in 16#B0# .. 16#BF#)
+   with Global => null;
+
+   --  The octets of the code point Value: its well-formed UTF-8 form, or its
+   --  surrogate triplet when Value is a surrogate (WTF-8). Lemma_Atom states
+   --  what they are as a step.
+   function Atom (Value : Natural) return String
+   with
+     Global => null,
+     Pre    => Value <= 16#10_FFFF#,
+     Post   => Atom'Result'First = 1 and then Atom'Result'Length = Encoded_Length (Value);
+
+   --  The octets of Atom (Value) are one step of their own: its width is the
+   --  encoded length, its code point is Value, and it is a surrogate triplet
+   --  exactly when Value is a surrogate (high or low as Value is).
+   procedure Lemma_Atom (Value : Natural)
+   with
+     Ghost,
+     Global => null,
+     Pre    => Value <= 16#10_FFFF#,
+     Post   =>
+       Width (Atom (Value), 0) = Encoded_Length (Value)
+       and then Code_Point (Atom (Value), 0) = Value
+       and then Is_High_Triplet (Atom (Value), 0) = (Value in 16#D800# .. 16#DBFF#)
+       and then Is_Low_Triplet (Atom (Value), 0) = (Value in 16#DC00# .. 16#DFFF#);
+
+   --  The octets of the atom of a code point that is not a surrogate are one
+   --  well-formed UTF-8 sequence.
+   procedure Lemma_Atom_Well_Formed (Value : Natural)
+   with
+     Ghost,
+     Global => null,
+     Pre    => Value <= 16#10_FFFF# and then Value not in 16#D800# .. 16#DFFF#,
+     Post   =>
+       Aclida.UTF_8.Is_Well_Formed (Atom (Value))
+       and then Aclida.UTF_8.Sequence_Width_At (Atom (Value), 0) = Encoded_Length (Value);
+
+   --  The first octet of an atom is not a continuation octet (nor a lead that
+   --  no sequence has), and its other octets are continuation octets.
+   procedure Lemma_Atom_Bytes (Value : Natural)
+   with
+     Ghost,
+     Global => null,
+     Pre    => Value <= 16#10_FFFF#,
+     Post   =>
+       Aclida.UTF_8.Octet_At (Atom (Value), 0) not in 16#80# .. 16#C1#
+       and then (for all Index in 1 .. Encoded_Length (Value) - 1 =>
+                   Aclida.UTF_8.Octet_At (Atom (Value), Index) in 16#80# .. 16#BF#);
+
+   --  Appends the octets of Value to the first Written octets of Buffer, which
+   --  keeps them and takes Encoded_Length (Value) more. The room is stated in
+   --  subtractive form, so no sum overflows.
+   procedure Put (Value : Natural; Buffer : in out String; Written : in out Natural)
    with
      Global => null,
      Pre    =>
        Value <= 16#10_FFFF#
-       and then Buffer'Last < Natural'Last
-       and then Position >= Buffer'First
-       and then Position <= Buffer'Last
-       and then Buffer'Last - Position >= Encoded_Length (Value) - 1,
-     Post   => Position = Position'Old + Encoded_Length (Value);
+       and then Buffer'First = 1
+       and then Written <= Buffer'Length
+       and then Encoded_Length (Value) <= Buffer'Length - Written,
+     Post   =>
+       Buffer'First = 1
+       and then Buffer'Last = Buffer'Last'Old
+       and then Written = Written'Old + Encoded_Length (Value)
+       and then (for all Index in 1 .. Written'Old => Buffer (Index) = Buffer'Old (Index))
+       and then (for all Index in 1 .. Encoded_Length (Value) => Buffer (Written'Old + Index) = Atom (Value) (Index));
 
 end Aclida.UTF_8_WTF8_Steps;
