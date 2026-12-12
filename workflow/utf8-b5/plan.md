@@ -7,7 +7,7 @@ Lot B5 (décision humaine B5 = A, 2026-12-08) : capacité des opérations de tex
 |---|---|
 | E1 exploration (lecture seule) : delta API + appelants | oracle-passed (rapports A, B) |
 | E2 avis aveugle Astra high sur la forme des Pre | oracle-passed (88594abe) |
-| E3 questions : Q-B5-1 = A ; Q-B5-2, Q-B5-3 en attente humain | in-progress |
+| E3 questions humaines Q-B5-1..7 | oracle-passed (toutes répondues) |
 | E4 LLR + CONOPS §5.5 + hlr_14 + llr_41 | oracle-passed |
 | E5a style + Style_Seam | oracle-passed (SHIPS r3, a02336a1) |
 | E5b terminal | oracle-passed (SHIPS r3, cd09f052 ; escalade Sonnet) |
