@@ -56,6 +56,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   changes asynchronously (`Aclida.OS_State`). SPARK callers may call it only where a volatile function is allowed.
 - API: `Aclida.CLI.Environment.Derive_Env_Name`, `Decode_Multi_Value` and `Resolve_Effective_Name` have a precondition
   that bounds the length of their inputs, so that the length arithmetic does not overflow. SPARK callers must prove it.
+- API: the typed generics `Aclida.CLI.Types.Constrained.Strings`, `Enumerations`, `Integers`, `Modular`, `Floats`,
+  `Fixed_Point`, `Booleans` and `Boolean_Forms` take their text as `Aclida.UTF_8.UTF_8_String` (ADR-0045): names,
+  descriptions, defaults, aliases and representations. A string literal is passed as is, without `To_String_Type`.
+  `Get_Raw_Value` returns the octets the argument received, as `String`. String length bounds count code points.
+- API: `Strings.Value_Vector` is read with `Element` and `First_Element` and extended with `Append`, on
+  `UTF_8_String`. `Text_At`, `First_Text` and `Append_Text` leave the facade, and `From_Array` is removed: a list of
+  default values is built with the `&` operator, as in `Empty_Vector & "*.tmp" & "*.bak"` (`use type` on
+  `Value_Vector` makes the operator visible).
+- API: `Enumerations.Configure_Representation` takes `Separator` as a `UTF_8_String` of exactly one code point, which
+  replaces the underscores of a derived representation. The default is `"-"`; `"·"` is accepted, and a string of two
+  code points fails the precondition.
 - Build: the library crates require GNAT 16 with GNATprove 16.1.0 and SPARKlib
   16.1.0 (`gnat_native 16.1.0` validated; the GNAT 15 floor is withdrawn).
   The tracer and the i18n extractor keep their GNAT 15 pins, because
@@ -466,6 +477,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   public API is unchanged; each bound stays a precondition of its `Add_*` operation.
 
 ### Fixed
+- Typed string values read from an environment variable: `Strings.Has_Typed_Value` and `Get_Typed_Value` now see the
+  environment value and the declared default, as the other typed families do. The constraints of the type (range,
+  lengths, character sets, validators) apply to them (ADR-0043 D16h, `llr_17_env.26`).
 - `Aclida.Reflow` no longer converts text to Latin-1 before it wraps, fills, indents or truncates it: non-Latin-1
   code points keep their UTF-8 octets, and their width is measured on the UTF-8 text.
 - Flag given as `--no-x` (a defect already on `main`, 4f6f6f2c): `Context.Get_Local_Option` read `true`, as text and as raw
