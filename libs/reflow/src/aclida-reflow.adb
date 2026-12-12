@@ -736,7 +736,7 @@ package body Aclida.Reflow is
             Pending_Reset_Break := False;
             Style := (Data => [others => (Bytes => [others => ' '], Len => 0)], Top => 0);
 
-            for Ti in 1 .. Positive (N_Tok) loop
+            for Ti in 1 .. Natural (N_Tok) loop
                declare
                   Tok     : constant Token := Toks (Ti);
                   Tok_Str : constant String := (if Tok.Stop >= Tok.Start then Exp (Tok.Start .. Tok.Stop) else "");

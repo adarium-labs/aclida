@@ -328,6 +328,56 @@ package body Aclida_Reflow_High_Bounds_Tests is
       Assert (Reflow.Fill_Bytes (Text, Options) = 13, "Fill_Bytes of the blank-line panel is 13");
    end Test_Fill_Blank_Lines_Semantics;
 
+   procedure Check_Degenerate
+     (Label : String; Text : UTF8; Options : Reflow.Wrap_Options; Wrapped : UTF8; Filled : UTF8) is
+   begin
+      Assert (Reflow.Wrap_Fits (Text, Options), "Wrap_Fits is True: " & Label);
+      Assert (Reflow.Fill_Fits (Text, Options), "Fill_Fits is True: " & Label);
+      Assert (Reflow.Wrap_Bytes (Text, Options) = Wrapped'Length, "Wrap_Bytes: " & Label);
+      Assert (Reflow.Fill_Bytes (Text, Options) = Filled'Length, "Fill_Bytes: " & Label);
+      Assert (Reflow.Wrap (Text, Options) = Wrapped, "Wrap result: " & Label);
+      Assert (Reflow.Fill (Text, Options) = Filled, "Fill result: " & Label);
+   end Check_Degenerate;
+
+   --  Degenerate inputs: an isolated ESC is dropped by the tokenizer, which leaves no token.
+   --  Wrap_Fits, Fill_Fits, Wrap and Fill are total on them.  Expected values are the output
+   --  of main d81296ab, which raised Constraint_Error on an input reduced to ESC characters,
+   --  and on Fill of ESC LF; the values for those inputs follow the same rules as the others.
+   procedure Test_Degenerate_Inputs (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.9
+      --@covers llr_33_reflow_fill.6
+      pragma Unreferenced (T);
+      ESC  : constant Character := Ada.Characters.Latin_1.ESC;
+      HT   : constant Character := Ada.Characters.Latin_1.HT;
+      Dflt : constant Reflow.Wrap_Options := Reflow.Make_Wrap_Options;
+      Brk  : constant Reflow.Wrap_Options :=
+        Reflow.Make_Wrap_Options (Width => 3, Long_Word_Policy => Reflow.Break_Anywhere);
+      Ind  : constant Reflow.Wrap_Options :=
+        Reflow.Make_Wrap_Options (Initial_Indent => "> ", Subsequent_Indent => "  ");
+   begin
+      Check_Degenerate ("ESC", "" & ESC, Dflt, "", "");
+      Check_Degenerate ("ESC ESC ESC", ESC & ESC & ESC, Dflt, "", "");
+      Check_Degenerate ("ESC with indents", "" & ESC, Ind, "", "");
+      Check_Degenerate ("ESC ESC with Break_Anywhere", ESC & ESC, Brk, "", "");
+      Check_Degenerate ("ESC LF", ESC & LF, Dflt, " ", "" & LF);
+      Check_Degenerate ("unterminated CSI", ESC & "[", Dflt, "[", "[");
+      Check_Degenerate
+        ("two unterminated CSI", ESC & "[" & ESC & "[", Dflt, ESC & "[" & ESC & "[", ESC & "[" & ESC & "[");
+      Check_Degenerate ("unterminated OSC", ESC & "]8;;", Dflt, "]8;;", "]8;;");
+      Check_Degenerate ("ESC and blank", ESC & " ", Dflt, " ", " ");
+      Check_Degenerate ("blank and ESC", " " & ESC, Dflt, " ", " ");
+      Check_Degenerate ("ESC and a word", ESC & "x", Dflt, "x", "x");
+      Check_Degenerate ("a word and ESC", "x" & ESC, Dflt, "x", "x");
+      Check_Degenerate ("ESC and a long word", ESC & "abcdefg", Brk, "abcdefg", "abcdefg");
+      Check_Degenerate ("empty", "", Ind, "", "");
+      Check_Degenerate ("LF", "" & LF, Dflt, " ", LF & LF);
+      Check_Degenerate ("two LF", LF & LF, Dflt, "  ", LF & LF & LF);
+      Check_Degenerate ("blanks", "   ", Dflt, "   ", "" & LF);
+      Check_Degenerate ("tab", "" & HT, Dflt, [1 .. 8 => ' '], "" & LF);
+      Check_Degenerate ("blanks with indents", "   ", Ind, "> " & "   ", "" & LF);
+      Check_Degenerate ("LF with indents", "" & LF, Ind, ">  ", LF & LF);
+   end Test_Degenerate_Inputs;
+
    overriding
    function Name (T : High_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -338,6 +388,8 @@ package body Aclida_Reflow_High_Bounds_Tests is
    overriding
    procedure Register_Tests (T : in out High_Test) is
    begin
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Degenerate_Inputs'Access, AUnit.Format ("Capacity: degenerate inputs are total")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Wrap_And_Fill'Access, AUnit.Format ("High bounds: Wrap and Fill")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Wrap_With_High_Indents'Access, AUnit.Format ("High bounds: Wrap options indents")));
