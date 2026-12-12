@@ -227,3 +227,9 @@ Effet sans réponse : pre-review reste en échec sur TESTS (les 5 autres contrô
 clore ; le reste du lot W2 peut démarrer (common, SPARK) sans dépendre de ce test.
 
 Réponse attendue : A, B ou autre.
+
+## O-U3w-7 — réponse à Q-U3w-W1-2 (orchestrateur, 2026-12-13 ; revue aveugle Terra 945b5360 : consensus avec l'option A)
+Scinder l'énoncé 14 du backlog llr_8_parse : la partie livrée en W1 (parcours UTF-16 privé : texte avec 1 U+FFFD par
+surrogate isolée, nombre de scalaires, octets bruts avant N scalaires) est promue sous un nouvel id tracé
+(llr_8_parse.76, parent hlr_2_cli_parsing.13 élargi au texte de la valeur) ; la livraison du texte au gestionnaire (W3)
+reste au backlog. Test_Walk_Text_And_Octets cite llr_8_parse.76. Pas d'effet d'API.
