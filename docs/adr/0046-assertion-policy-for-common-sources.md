@@ -29,6 +29,9 @@ The cause is the cost of the contracts on text. The `Dynamic_Predicate` of `UTF_
 (`libs/common/src/aclida-utf_8_storage.ads:65-68`) rescan the whole text at each `Append`. Building a text
 of n octets then costs O(n²) run-time checks.
 
+A measured fact bears on the per-file route (B5 measurements, 2026-12-12): per-file switches without `-gnata` for
+`aclida-utf_8.adb` failed at link, on the ghost symbol `Lemma_Concatenation`.
+
 A second fact shapes the choice. A `-gnata` in a test project alone checks neither the `Pre` nor the `Post` of a
 library unit: GNAT generates these checks in the body of the called unit, so the switch must be set on the project
 that compiles that body.
@@ -45,14 +48,23 @@ that compiles that body.
 
 The options are those of the human decision Q-B5-5 (`workflow/utf8-b5/questions.md`, 2026-12-12).
 
-* **Option 1, chosen: remove `-gnata` from the `style` and `reflow` project files, plus this ADR and a later lot.**
-  The capacity contracts of `style` and `reflow` are verified by proof at SPARK On callers and by tests that compare
-  exact lengths. The later lot defines a measured assertion target for the common sources.
-* **Option 2, rejected: enable assertions per file only for `aclida-style.adb` and `aclida-reflow.adb`.** This option
-  was not measured. Its risk is a link failure on the ghost code of `common`: the inverse variant, per-file switches
-  without `-gnata` for `aclida-utf_8.adb`, failed at link.
-* **Option 3, rejected: keep `-gnata` and make the `common` controls linear.** This touches `common` and the
-  verification policy. It is a separate lot with a high cost.
+* **Option 1, chosen: return to the state of `main`.** Remove `-gnata` from the 4 style/reflow GPR files
+  (`libs/style/aclida_style.gpr`, `libs/style/tests/aclida_style_tests.gpr`, `libs/reflow/aclida_reflow.gpr`,
+  `libs/reflow/tests/aclida_reflow_tests.gpr`). The B5 contracts of `style` and `reflow` are no longer checked at run
+  time. They remain verified by the tests that assert the exact lengths (`Bytes = Length`) and by proof at the SPARK On
+  call sites. Write an ADR (amending ADR-0003) that records the effective policy (`common` without assertions in the
+  binary, never `-gnata` on a project that compiles `common` for the delivered binaries) and opens a later lot for a
+  measured assertion target.
+  * Pro: low cost, reversible, restores the baseline test times, no new risk.
+  * Con: the B5 contracts are not checked at run time.
+* **Option 2, rejected: enable assertions only for `aclida-style.adb` and `aclida-reflow.adb`** (per-file switches in
+  the GPR files).
+  * Pro: the B5 contracts would be checked at run time in the two bodies.
+  * Con: not measured; risk of a link failure on the ghost code of `common`; cost of one measurement plus a fix, which
+    may fail.
+* **Option 3, rejected: keep `-gnata` and make the checks of `common` linear** (`Append` without rescanning).
+  * Pro: the checks stay enabled and their cost becomes linear.
+  * Con: touches `common` and the verification policy; a separate lot, high cost.
 
 ## Decision Outcome
 
