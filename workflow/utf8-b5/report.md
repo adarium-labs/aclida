@@ -1,14 +1,17 @@
 # Lot B5 — rapport de clôture (capacité en octets des opérations de texte)
 
+**Prêt à merger : oui, gate partiel @972dfcab (B5 HEAD = 972dfcab + commits workflow seulement).**
+
 Lot : préconditions de longueur en octets (décision B5 = A, U4 § e), branche `feat/utf8-b5-capacity`.
-Statut : code et revues terminés ; gate de clôture à compléter (§ g) ; ne pas merger avant.
+Statut : code, revues et gate de clôture terminés (§ g). Le merge reste une décision humaine ; l'humain peut
+exiger une clôture complète supplémentaire (§ g.3).
 
 ## a. Périmètre et résumé
 
-- Base : `d81296ab` (main). Commit de tête : `0e14882d`. Commits du lot : 52 (`git log --oneline d81296ab..HEAD`).
-- Diffstat : 39 fichiers, +2958 / -417 (`git diff --stat d81296ab..HEAD`).
-- main inchangé (pas de rebase, pas de push, pas de merge). Le commit de ce rapport ne touche que
-  `workflow/utf8-b5/`.
+- Base : `d81296ab` (main). Code final : `972dfcab`. Commits du lot : 69 jusqu'à `1063239a`
+  (`git rev-list --count d81296ab..1063239a`). Le commit de ce rapport ne touche que `workflow/utf8-b5/`.
+- Diffstat : 46 fichiers, +3373 / -432 (`git diff --stat d81296ab..1063239a`).
+- main inchangé (pas de rebase, pas de push, pas de merge).
 - Périmètre : B5 = A (2026-12-08). Décision Q-B5-1 = A (2026-12-11) : Pre exacte par opération, Post de
   longueur, constantes et prédicats publics, extension à `Repeat_Plain`, `Append_Newline`, `Reflow.Indent`.
 - Hors périmètre (reporté, § f) : `Max_Tokens` (troncature silencieuse), défauts classés au registre U5.
@@ -35,7 +38,8 @@ Statut : code et revues terminés ; gate de clôture à compléter (§ g) ; ne p
   dédié ; ni exemption ni symbole public ajouté (O-B5-3).
 - `-gnata` reste dans `aclida_terminal.gpr` et ses tests (711eaa83). Le projet ne compile pas `common`
   (`Source_Dirs` = `src`), donc la politique ADR-0046 est respectée ; suite cli mesurée à 8 s (9f21cd1a).
-- Tests : terminal 55/55.
+- Tests : terminal 55/55 (`aclida_terminal_capacity_tests` : Pre de `Repeat_Plain` testée par
+  `Assertion_Error`, `Test_Repeat_Plain_Pre_Violated`).
 
 ### a.3 reflow (`libs/reflow`)
 
@@ -49,6 +53,7 @@ Statut : code et revues terminés ; gate de clôture à compléter (§ g) ; ne p
 - ESC seul : `N_Tok = 0` menait à `Positive (0)` ; corrigé (d4ee1dda).
 - Ordre ANSI après blancs de tête restauré (15ec54dc, test Ansi-047) ; 2aaf4f6b avait changé ce
   comportement, rétabli après revue.
+- Lint du gate (clôtures #1 et #2) : `-gnatwj` et `-gnatwr` corrigés dans 972dfcab (§ g.2, § g.3).
 - Tests : reflow 111/111.
 
 ### a.4 build (`-gnata`)
@@ -62,7 +67,7 @@ Statut : code et revues terminés ; gate de clôture à compléter (§ g) ; ne p
 ### a.5 exigences
 
 - CONOPS § 5.5 « sortie terminal composée » (`requirements/conops.md`, 8c530ddf). Validé tel quel par
-  l'humain (2026-12-11). Digest modifié : re-signature humaine requise (§ f).
+  l'humain (2026-12-11). Digest modifié : re-signature humaine requise (§ f.3).
 - `hlr_14_terminal` : item .1 (capacité, 4c3d1f7b). Backlog `hlr_14_terminal_backlog` : item .1
   (composition, draft, sans LLR ; O-B5-4).
 - `llr_41_terminal_capacity` : items 41.1 à 41.5 (`Byte_Length` = 41.5, ajouté après revue, ed8ef834).
@@ -70,20 +75,22 @@ Statut : code et revues terminés ; gate de clôture à compléter (§ g) ; ne p
   (27.7, 27.9, 27.10), `llr_32.9`, `llr_33.6`, `llr_34.5`.
 - `llr_27` item 7 « no length cap » révisé ; `llr_27` ramené à moins de 120 colonnes (ba2aa9a9).
 - Carte de migration régénérée (06c8b721, c215640e, 5724702e) ; `validate-reqs` RC 0.
+- Tags `--@covers` des tests terminal : 55 routines, 37 en `none:` précis (§ f.2, Q-B5-6/7).
 
 ### a.6 ADR-0046
 
 - `docs/adr/0046-assertion-policy-for-common-sources.md` : accepted, 2026-12-12, décideur humain
   (Q-B5-5 option 1). Amende ADR-0003 (+11 / -2 lignes, 0003 § « Amended by »). Index `docs/adr/README.md`.
-- Politique effective : `common` sans assertions dans le binaire ; jamais `-gnata` sur un projet qui
-  compile `common`. Lot ultérieur pour une cible d'assertions mesurée (§ f).
+- Politique effective : `common` sans assertions dans le binaire ; jamais `-gnata` sur un projet qui compile
+  `common`. Lot ultérieur pour une cible d'assertions mesurée (§ f).
 
 ## b. Contrats publics (delta B5, `d81296ab..HEAD`)
 
-Lignes à HEAD (`0e14882d`). Seuls les symboles ajoutés ou dont le contrat change pendant B5 sont listés.
-Les changements U4 (B1–B4, String_Type → UTF_8_String) sont dans `workflow/utf8-u4/report.md` § b.
+Lignes vérifiées au commit `972dfcab` par sondage (`Max_Render_Overhead`, `Link_Reserve`, `Byte_Length`,
+`Indent_Count`, `Repeat_Plain`, `Wrap_Fits`, `Nonblank_Count`). Seuls les symboles ajoutés ou dont le contrat
+change pendant B5 sont listés.
 
-| Symbole | Fichier:ligne (HEAD) | Contrat |
+| Symbole | Fichier:ligne | Contrat |
 |---|---|---|
 | `Style.Max_Render_Overhead` | `libs/style/src/aclida-style.ads:551` | constante 58 |
 | `Style.Link_Reserve` | `aclida-style.ads:682` | Post `in 0 \| 3 \| 14` (l. 687) |
@@ -137,13 +144,15 @@ Ces adaptateurs sont à reprendre en U5 comme ceux de U4 (à confirmer). Les app
 | Q-B5-3 = 1 | Feuille CONOPS § 5.5 ; hlr_14_terminal ; llr_41 | consensus Terra cb1da841 | `questions.md` |
 | Q-B5-4 | Non humaine (question agent), tranchée par O-B5-5 | voir d.2 | `questions.md` |
 | Q-B5-5 = 1 | Retrait de `-gnata` style/reflow ; ADR amendant ADR-0003 | consensus Terra a3ceab76 | `questions.md` |
+| Q-B5-6 = 1 | Tests terminal dans TEST_CRATES ; tags `--@covers` ou `none:` précis | Terra e624ccbd | `questions.md` |
+| Q-B5-7 = 1 | Fin d'échelle tags : 2 corrections r5 (Sonnet neuf) | bornée 80da2d7f SHIPS | `questions.md` |
 | CONOPS § 5.5 | Texte validé tel quel (2026-12-11) | aveugle Terra e799ce7c : P1 corrigé | `notes.md` |
 
 ### d.2 Décisions de l'orchestrateur
 
 | Décision | Sens | Revue | Référence |
 |---|---|---|---|
-| O-B5-1 | Items LLR `implemented` dans le commit de code | pas de revue aveugle consignée (voir note) | `notes.md` |
+| O-B5-1 | Items LLR `implemented` dans le commit de code | revue r2 style+LLR 22d3609f : sans objection | `notes.md` |
 | O-B5-2 | `-gnata` sur le gpr terminal et ses tests | consensus Terra c8594811 (revue r1 terminal) | `notes.md` |
 | O-B5-3 | Pre `Concat` / `Append_Newline` par analyse, sans test | consensus Terra fd2d571f (aveugle) | `notes.md` |
 | O-B5-4 | HLR de composition terminal en backlog draft | consensus Terra a02336a1 (aveugle) | `notes.md` |
@@ -151,16 +160,18 @@ Ces adaptateurs sont à reprendre en U5 comme ceux de U4 (à confirmer). Les app
 | O-B5-6 | `-gnata` sur les 4 gpr style/reflow, puis révisée | consensus 4cc700d3 ; révision a3ceab76 | `notes.md` |
 | O-B5-7 | Lignes > 120 de la carte générée : réfutation | consensus cd09f052 ; idem 9c044159 | `notes.md` |
 
-Note : O-B5-1 n'a pas de revue aveugle consignée. Le journal la rattache à la revue r2 LLR, qui ne la juge
-pas explicitement. À confirmer si l'humain veut un avis séparé.
+Note O-B5-1 : la revue r2 style+LLR (22d3609f, DO NOT SHIP sur le style) a examiné les LLR, dont les statuts
+`implemented` introduits par le commit de code, sans objection ; seul P3 (`llr_27`, lignes > 120 colonnes) a été
+relevé, puis corrigé (ba2aa9a9).
 
-### d.3 Escalades (refus de l'agent Haiku, puis Sonnet 5.5)
+### d.3 Escalades (refus de l'agent Haiku, puis Sonnet 5.5, puis Opus 5.5)
 
 | Sous-lot | Refus avant escalade | Escalade | Agent | Résultat |
 |---|---|---|---|---|
 | E5b terminal (P1 Byte_Length, Pre Concat) | 2 | Sonnet 5.5 | a2c15fc8 (T6) | ed8ef834 ; revue r3 SHIPS |
 | E5c reflow (ESC seul, tampons) | 2 | Sonnet 5.5 | T10 | d4ee1dda, f384eb8f, d54c5175 ; revue r3 SHIPS |
 | E5e ADR-0046 (options ≠ Q-B5-5) | 2 | Sonnet 5.5 | T13 (bb5db465) | options reproduites ; revue r3 SHIPS |
+| Tags terminal (Q-B5-6/7) | Haiku ×2 → Sonnet ×2 → Opus ×1 | humain (Q-B5-7) | T15-T20 | 80da2d7f SHIPS |
 
 Pas d'escalade pour E4 (LLR, 1 refus), E5a (style, 1 refus) : corrections par Haiku neuf.
 
@@ -182,11 +193,14 @@ Une revue = un relecteur Terra neuf par round, à l'aveugle (code et faits, sans
 | ADR-0046 (E5e) | r1 | Terra 37f2a6cc | DO NOT SHIP | P1-a règle `-gnata` absolue ; P1-b alternatives ≠ options |
 | ADR-0046 (E5e) | r2 | Terra 070318f2 | DO NOT SHIP | options ≠ Q-B5-5 → escalade Sonnet |
 | ADR-0046 (E5e) | r3 | Terra 9c044159 | SHIPS | P2 index README, 166 car. (non bloquant) |
+| Tags terminal (Q-B5-6) | r4 | Terra f87de89a | DO NOT SHIP | raisons « no LLR yet » fausses (llr_41.1/.3/.4) |
+| Tags terminal (Q-B5-6/7) | r5 | Terra cb59b55d | DO NOT SHIP | P1 : capture (llr_39_nfr.4) ; errno (.10) |
+| Tags terminal (Q-B5-7) | bornée | Terra 80da2d7f | SHIPS | 2 corrections r5 (685dad71) ; 53 autres OK |
 | Build -gnata | aveugle | Terra a3ceab76 | consensus | retrait (Q-B5-5) |
 | Décision Max_Tokens | aveugle | Terra 668d916b | consensus | U5 (Q-B5-2 = 1) |
 
 Revues non réalisées : la sonde 81daff6c (Terra sur -gnata) a été annulée car non aveugle (voies listées) ;
-elle n'est pas comptée.
+elle n'est pas comptée. Les tours r1 à r3 de revue des tags ne sont pas consignés par identifiant dans `notes.md`.
 
 ## f. Défauts reportés, suites à donner, actions humaines
 
@@ -214,14 +228,19 @@ elle n'est pas comptée.
 - **Documentation double** : `libs/aclida_terminal/src/aclida-terminal.ads:253-261`, deux blocs
   `@param C` pour `Repeat_Plain` (un ancien, un nouveau). À nettoyer.
 
-### f.2 Outillage (backlog)
+### f.2 Outillage et suites à donner (backlog)
 
-- L'allowlist lean-ctx bloque `env`, `setsid`, `timeout` et `prove_diff` direct : les gates passent par
-  `gmake remote-gate` / `local-gate` uniquement.
+- La ligne `closing` ne compile pas `reflow` seul avec ses warnings-as-errors ; seul `ci-local-fast` le fait
+  (cause de la clôture #2 rouge sur `ci-local-fast`, § g.2).
+- L'allowlist lean-ctx bloque `env`, `setsid`, `timeout` et `prove_diff` direct ; le mot « gnatprove » est
+  bloqué par un hook. Les gates passent par `gmake remote-gate` / `local-gate` uniquement.
 - Le runner AUnit n'a pas de filtre : une suite entière tourne même pour un test ciblé.
 - Le binaire cli doit être lancé depuis `libs/cli/tests` (golden KI-046).
 - Les objets locaux sont corrompus par les builds tués par OOM (échec local `Received_Octets`, 15 dossiers
   `obj/` et `lib/` mis à la corbeille avant le gate VPS 066693c8).
+- Des agents runners rendent la main avec un moniteur en arrière-plan.
+- 37 routines terminal en `none:` faute de LLR de composition (HLR backlog `hlr_14_terminal_backlog.1`).
+- `llr_39_nfr.4` en verification review : les tests de capture ne peuvent pas la citer (E-TRACE-METHOD).
 
 ### f.3 Actions humaines post-merge
 
@@ -229,51 +248,145 @@ elle n'est pas comptée.
    Ne pas signer depuis un agent.
 2. **Validation de l'ADR-0046** (statut `accepted` dans le fichier ; décideur humain, Q-B5-5 option 1) :
    relecture et acceptation formelle.
-3. **Report au registre et aux lots suivants** : `Max_Tokens` (U5), « common sans assertions » (lot
-   d'assertions mesurée).
-4. **Backlog outillage** (§ f.2).
-5. **Resynchronisation de `.proof-cache`** après le merge, depuis la branche reprouvée.
-6. **Remise en place du cache de preuve** sauvegardé sur la tour dans `~/remote-gate/b5-proof-cache-backup/`
-   (sauvegarde faite avant la preuve sans cache du runner de clôture 477b034b).
+3. **`Max_Tokens` vers U5** : troncature silencieuse à 65 536 tokens (§ f.1).
+4. **« common sans assertions » vers un lot ultérieur** : cible d'assertions mesurée (ADR-0046).
+5. **`Fill` sur une entrée blanche non vide** : contredit llr_33.5 (§ f.1) ; à trancher.
+6. **`Push_Style` tronque l'ANSI au-delà de 64 octets** : à confirmer par exécution (§ f.1).
+7. **Backlog outillage** (§ f.2).
+8. **Resynchronisation de `.proof-cache`** après le merge, depuis la branche reprouvée.
+9. **Remise en place ou suppression des 3 backups de cache sur la tour** :
+   `~/remote-gate/b5-proof-cache-backup/20261212-113918`, `20261212-165816`, `20261212-175012`.
+10. **LLR de composition terminal** : 37 routines en `none:` (`hlr_14_terminal_backlog.1`, § f.2).
 
 ## g. Gate de clôture
 
-Gate tour `closing` sur `0e14882d` (preuve sans cache), à compléter par l'orchestrateur. Le runner
-`477b034b-0b92-4f9f-9685-b80179f05df4` est lancé ; `RC`, durée, hôte et HEAD à saisir après vérification
-des `.rc` (ne pas se fier au résumé de l'agent).
+Trois gates sur trois commits de code. Chaque `.rc` a été relu par l'orchestrateur, pas seulement le résumé
+des agents.
 
-| Étape | RC | durée | hôte | HEAD |
-|---|---|---|---|---|
-| build-dev | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| build-style-dev | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| build-style-release | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| build-release | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| test-cli | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| e2e | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| prove | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| prove-diff-common | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| prove-diff-style | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| prove-diff-reflow | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| prove-diff-layout | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| prove-diff-aclida-terminal | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| prove-diff-cli | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| prove-diff-docgen | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| flow | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| coverage | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| reqs | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| pot | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| dco | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| pre-review BASE=main | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| ci-local-fast (VPS) | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
+### g.1 Clôture #1, tour @0e14882d (slug remote-gate-0e14882d3195)
 
-Attendus à vérifier une fois complété : `prove-diff` sans nouvelle finding ; baseline inchangée (aucune
-mise à jour de `tools/proof_baseline/` ni de `tools/coverage_baseline.json` dans ce lot) ; versions
-`gnat_native`, `gnatprove`, `sparklib` = 16.1.0 dans chaque log.
+17/20 verts. Trois rouges, tous corrigés avant la clôture #2 :
+
+- `build-style-dev` : `-gnatyl` sur `aclida-style.adb` (lignes 1213, 1223, 1236), corrigé par 76acb4ff.
+- `reqs` : E-TRACE-UNCOVERED llr_41.1 à llr_41.5. Cause : `TEST_CRATES` (Makefile:94) n'incluait pas
+  `libs/aclida_terminal/tests`. Corrigé par Q-B5-6 (8b6e5366 et suivants).
+- `pre-review` : FORMAT seul (11 fichiers du diff), corrigé par fd231d03.
+
+Preuve fraîche (527 s, 7 crates prouvées) ; prove-diff sans nouvelle finding ; test-cli 3137/3137 ; coverage
+89,71 % contre 87,34 % ; versions crates 16.1.0. `ada_tracer` gnat 15.1.2 = pin d'outil, identique au gate U4.
+
+### g.2 Clôture #2, tour @387c1bd2 (slug remote-gate-387c1bd2e483)
+
+20/20 RC 0.
+
+| Étape | RC | durée |
+|---|---|---|
+| build-dev | 0 | 20 s |
+| build-style-dev | 0 | 3 s |
+| build-style-release | 0 | 2 s |
+| build-release | 0 | 40 s |
+| test-cli | 0 | 95 s |
+| e2e | 0 | 237 s |
+| prove | 0 | 764 s |
+| prove-diff-* (7 crates) | 0 | 0-1 s |
+| flow | 0 | 14 s |
+| coverage | 0 | 251 s |
+| reqs | 0 | 61 s |
+| pot | 0 | 45 s |
+| dco | 0 | 1 s |
+| pre-review | 0 | 6 s |
+
+- Preuve sans cache (backup `~/remote-gate/b5-proof-cache-backup/20261212-165816`), 7 crates prouvés.
+- prove-diff : common 8/8, style 8/8, cli 112/112, autres 0.
+- test-cli 3137/3137 (test 053 OK) ; coverage 89,71 % contre 87,34 % ; versions 16.1.0.
+
+Puis `ci-local-fast` VPS @387c1bd2 : RC 2. Les warnings `-gnatwj` (lignes 547, 589 : agrégats `()`) et
+`-gnatwr` (lignes 822, 846 : conversions redondantes) dans `aclida-reflow.adb` sont traités en erreur par le
+job « build every crate (dev + release) ». La clôture tour ne construit pas `reflow` seul : angle mort (§ f.2).
+
+### g.3 Gate partiel @972dfcab (slug remote-gate-972dfcab0e95)
+
+Décision du parent, selon le précédent B6 de U4 : pas de troisième clôture complète. La seule modification
+depuis 387c1bd2 est syntaxique (T21, 972dfcab) : `[]` à la place de `()` pour les agrégats, deux conversions
+redondantes retirées, reformatage. Vérifié : `build_all_crates` dev/release, 7 crates, RC 0 ; reflow 111/111.
+
+```diff
+ libs/reflow/src/aclida-reflow.adb | 11 ++++-------
+ 1 file changed, 4 insertions(+), 7 deletions(-)
+```
+
+Diff exact (`git diff 387c1bd2 972dfcab`) :
+
+```diff
+diff --git a/libs/reflow/src/aclida-reflow.adb b/libs/reflow/src/aclida-reflow.adb
+index 5eee12e6..02199e9c 100644
+--- a/libs/reflow/src/aclida-reflow.adb
++++ b/libs/reflow/src/aclida-reflow.adb
+@@ -544,7 +544,7 @@ package body Aclida.Reflow is
+    ---------------------------------------------------------------------------
+    function Spaces (Count : Long_Long_Integer) return String
+-   is (1 .. Natural (Count) => ' ');
++   is [1 .. Natural (Count) => ' '];
+    type Out_Sink is record
+       Counting : Boolean := False;
+@@ -586,7 +586,7 @@ package body Aclida.Reflow is
+             return;
+          end if;
+-         Append (Sink.Buf, (1 .. Natural (Count) => C));
++         Append (Sink.Buf, [1 .. Natural (Count) => C]);
+       end if;
+       Sink.Total := Sink.Total + Natural (Count);
+       Sink.Last := C;
+@@ -819,9 +819,7 @@ package body Aclida.Reflow is
+                               Line_Buf := To_Stored (Tok_Str);
+                               Line_Width := Line_Width + Long_Long_Integer (W);
+                               Has_Word := True;
+-                           elsif Long_Long_Integer (Line_Width) + Pend_Ws_N + Long_Long_Integer (W)
++                           elsif Line_Width + Pend_Ws_N + Long_Long_Integer (W) <= Long_Long_Integer (Avail) then
+                               --  Word fits on current line.  Here the pending whitespace is at most
+                               --  Avail, so its octets are bounded by the width.
+@@ -842,8 +840,7 @@ package body Aclida.Reflow is
+                                     Pos            : Positive := Tok_Str'First;
+                                     On_Line_Budget : constant Natural :=
+                                       Natural
+-                                           (0, Long_Long_Integer (Avail) - Long_Long_Integer (Line_Width) - Pend_Ws_N));
++                                        (Long_Long_Integer'Max (0, Long_Long_Integer (Avail) - Line_Width - Pend_Ws_N));
+                                     First_Split    : constant Natural :=
+                                       Cluster_Split (Tok_Str, On_Line_Budget, Word_Cfg);
+```
+
+Tour (slug remote-gate-972dfcab0e95) :
+
+- build-dev 0 (21 s), build-release 0 (38 s).
+- prove 0 (565 s, sans cache, backup `20261212-175012`).
+- prove-diff-reflow 0 (0/0), prove-diff-cli 0 (112/112).
+
+VPS (slug remote-gate-972dfcab0e95, 11 étapes, RC 0 chacune) :
+
+| Étape | RC | durée | Valeur |
+|---|---|---|---|
+| build-dev | 0 | 74 s | — |
+| build-release | 0 | 123 s | — |
+| build-style-dev | 0 | 13 s | — |
+| build-style-release | 0 | 8 s | — |
+| test-cli | 0 | 357 s | 3137/3137, 053 OK |
+| e2e | 0 | 662 s | — |
+| coverage | 0 | 732 s | 89,71 % |
+| reqs | 0 | 146 s | 55 fichiers, 0 erreur |
+| pre-review | 0 | 22 s | 6 PASS |
+| pot | 0 | 77 s | — |
+| ci-local-fast | 0 | 2031 s | workflow-push PASS |
+
+Versions : 16.1.0 ; outils épinglés `ada_tracer` 15.1.2 et `i18n_extract` 15.2.1.
+
+Attendus : `prove-diff` sans nouvelle finding ; aucune mise à jour de `tools/proof_baseline/` ni de
+`tools/coverage_baseline.json` dans ce lot.
 
 ## g bis. Gate intermédiaire VPS (commit `eb343263`, runner `066693c8`)
 
-Gate de code sur `eb343263`. Les commits suivants (`b98e73b0`, `bb5db465`, `0e14882d`) ne touchent que
-`docs/adr/` et `workflow/utf8-b5/` (`git diff --stat eb343263..HEAD`) : le code testé est celui de HEAD.
+Gate de code sur `eb343263`. Les commits suivants ne touchent que `docs/adr/` et `workflow/utf8-b5/`
+(`git diff --stat eb343263..HEAD`) : le code testé est celui de HEAD, à l'exception de la syntaxe de
+972dfcab (§ g.3).
 
 | Étape | RC | Valeur | Référence |
 |---|---|---|---|
@@ -281,26 +394,19 @@ Gate de code sur `eb343263`. Les commits suivants (`b98e73b0`, `bb5db465`, `0e14
 | e2e | 0 | — | même runner |
 | durée cli (suite) | — | 7,8 s (run 2) ; main : 8-10 s | comparée à main d81296ab |
 | durée reflow (suite) | — | 77 s × 2 ; main : 76-79 s | comparée à main d81296ab |
+| test Overlong (`Wrap_Fits_Rejects_Overlong_Output`) | — | reflow 111/111 en 77 s au VPS | même runner |
 | versions gnat_native / gnatprove / sparklib | — | 16.1.0 | vérifiées dans les logs |
 
 Ce gate vérifie la levée de la régression de durée liée à `-gnata` (Q-B5-5 = 1). Il ne remplace pas le gate
-de clôture (§ g). `ci-local-fast` VPS : à compléter (§ g).
+de clôture (§ g.1, § g.2, § g.3).
 
 ## Points incertains
 
 - Q-B5-4 est une question de l'agent reflow (non humaine, 2026-12-11) : tranchée par O-B5-5, et non par
   l'humain. Le tableau § d.1 la range en « non humaine » pour éviter une fausse décision humaine.
-- O-B5-1 n'a pas de revue aveugle consignée (§ d.2).
-- Le journal ne dit pas si la Pre de `Repeat_Plain` (l. 264-267) est couverte par un test : seul son
-  contrat est vérifié par analyse et par la revue.
-- Le plan (E6, tests de seuil) indique « todo », mais `aclida_reflow_high_bounds_tests.adb` (329 lignes)
-  et `aclida_terminal_capacity_tests.adb` (198 lignes) existent. Couverture à confirmer au gate.
-- Le test `Test_Wrap_Fits_Rejects_Overlong_Output` (indent 150 000) bloquait à 100 % CPU pendant le travail
-  reflow ; le journal l'attribue à `-gnata` sur `common` (retiré en d54c5175). Reflow 111/111 au commit
-  `eb343263` ; à confirmer au gate de clôture.
-- `-gnata` reste sur `aclida_terminal.gpr` et ses tests, et sur `aclida_cli.gpr`. Le journal conclut à une
-  absence d'effet sur les durées (suite cli 8 s avec le gpr terminal, 9f21cd1a), sans mesure sur HEAD exact.
-- Le worktree contient une modification non commitée de `workflow/utf8-b5/notes.md` (orchestrateur) :
-  hors de ce rapport, non commitée ici.
-- Durées VPS (runner 066693c8, charge ~1) : cli 7,8 s (run 2), reflow 77 s × 2 ; main : cli 8-10 s,
-  reflow 76-79 s. Échantillon réduit : ce ne sont pas des bornes.
+- `-gnata` reste sur `aclida_terminal.gpr` et ses tests, et sur `aclida_cli.gpr` (O-B5-2). Durées VPS
+  @972dfcab : étape `test-cli` 357 s, `e2e` 662 s, `coverage` 732 s (étapes complètes). Durées VPS
+  @eb343263 (runner 066693c8, charge ~1) : suite cli 7,8 s (run 2), reflow 77 s × 2 ; main : cli 8-10 s,
+  reflow 76-79 s. Échantillon réduit : ce ne sont pas des bornes. Aucune mesure isolée de l'effet du gpr
+  terminal.
+- `notes.md` : modification non commitée du journal de l'orchestrateur, hors de ce commit.
