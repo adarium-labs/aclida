@@ -162,8 +162,9 @@ description:
         CommandLineToArgvW give `a b"c` and `d`; `prog """"` gives one empty argument (vector 3, ADA column).
   8:
     text: |-
-      When a run of backslashes is followed by a double quote and the run has an even number of backslashes,
-      the framework shall keep half of these backslashes; the double quote opens or closes a quoted zone.
+      When a double quote is preceded by an even number of backslashes, zero included, the framework
+      shall keep half of these backslashes; the quote itself is not kept and toggles the quoted zone: it
+      opens a zone outside one and closes a zone inside one.
     parent_req:
       - hlr_2_cli_parsing_backlog.1
     verification:
@@ -175,6 +176,8 @@ description:
       status: approved
       origin: synthesized
       decision: >-
+        utf8-u3w W0 review r1 (F2): zero backslashes is included; a bare quote toggles the zone, as the GNAT
+        16 model (win-probe/results.txt) requires; statement 7 is the pair of two toggles.
         utf8-u3w A-U3w-1 2026-12-12: 2n backslashes before a quote give n backslashes and a delimiter (measured
         identical on every parser, win-probe/results.txt).
   9:
@@ -308,8 +311,10 @@ description:
         3 raw octets, 1 scalar.
   16:
     text: |-
-      The framework shall provide the function `Aclida.UTF_8.WTF_8.Is_WTF_8`, which is True for the empty string and for
-      every sequence of minimal UTF-8 sequences and generalized surrogate triplets `ED A0 80` to `ED BF BF`.
+      The framework shall provide the function `Aclida.UTF_8.WTF_8.Is_WTF_8`, which is True for the empty
+      string and for every sequence of minimal UTF-8 sequences and generalized surrogate triplets `ED A0 80`
+      to `ED BF BF`, except a sequence in which a high-surrogate triplet `ED A0..AF xx` is immediately
+      followed by a low-surrogate triplet `ED B0..BF xx`.
     parent_req:
       - hlr_2_cli_parsing_backlog.1
     verification:
@@ -322,6 +327,8 @@ description:
       status: approved
       origin: synthesized
       decision: >-
+        utf8-u3w W0 review r1 (F1): the exception of statement 17 is stated here, so that the predicate and
+        the pair rule agree.
         utf8-u3w A-U3w-5 2026-12-12: public predicate of Aclida.UTF_8.WTF_8 with the signature of plan.md (expression
         function, Pure, SPARK, every platform).
   17:
