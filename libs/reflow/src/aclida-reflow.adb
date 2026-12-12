@@ -544,7 +544,7 @@ package body Aclida.Reflow is
    ---------------------------------------------------------------------------
 
    function Spaces (Count : Long_Long_Integer) return String
-   is (1 .. Natural (Count) => ' ');
+   is [1 .. Natural (Count) => ' '];
 
    type Out_Sink is record
       Counting : Boolean := False;
@@ -586,7 +586,7 @@ package body Aclida.Reflow is
             return;
          end if;
       else
-         Append (Sink.Buf, (1 .. Natural (Count) => C));
+         Append (Sink.Buf, [1 .. Natural (Count) => C]);
       end if;
       Sink.Total := Sink.Total + Natural (Count);
       Sink.Last := C;
@@ -819,9 +819,7 @@ package body Aclida.Reflow is
                               Line_Buf := To_Stored (Tok_Str);
                               Line_Width := Line_Width + Long_Long_Integer (W);
                               Has_Word := True;
-                           elsif Long_Long_Integer (Line_Width) + Pend_Ws_N + Long_Long_Integer (W)
-                             <= Long_Long_Integer (Avail)
-                           then
+                           elsif Line_Width + Pend_Ws_N + Long_Long_Integer (W) <= Long_Long_Integer (Avail) then
                               --  Word fits on current line.  Here the pending whitespace is at most
                               --  Avail, so its octets are bounded by the width.
                               Append
@@ -842,8 +840,7 @@ package body Aclida.Reflow is
                                     Pos            : Positive := Tok_Str'First;
                                     On_Line_Budget : constant Natural :=
                                       Natural
-                                        (Long_Long_Integer'Max
-                                           (0, Long_Long_Integer (Avail) - Long_Long_Integer (Line_Width) - Pend_Ws_N));
+                                        (Long_Long_Integer'Max (0, Long_Long_Integer (Avail) - Line_Width - Pend_Ws_N));
                                     First_Split    : constant Natural :=
                                       Cluster_Split (Tok_Str, On_Line_Budget, Word_Cfg);
                                  begin
