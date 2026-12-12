@@ -23,3 +23,12 @@
   `tools/remote_gate.sh` / `prove.sh`, ou caches de preuve des sœurs par worktree (non traité en U5a).
 - Effet de bord : `alr toolchain --select` dans un worktree slug avance l'index Alire partagé de l'hôte.
 - Règle (parent, 2026-12-12) : un runner ne doit pas lancer `alr toolchain --select` sur un hôte partagé.
+- `tools/prove.sh` : la ligne « all proved: … cli … » s'affiche alors que cli garde 112 checks non prouvés (égaux à la
+  baseline) — libellé trompeur ; distinguer « 0 non prouvé » de « = baseline ».
+
+## Hors périmètre signalé
+- docs/guide/reference/api-validation.md l. 166-173 décrit encore le « standard back end » (matrice de backends
+  supprimée par U1, ADR-0045) ; non modifié en U5a.
+- docs/guide/how-to/customize-help.md l. ~203 : `Term.Plain (To_String_Type (...))`, à revoir en U5d.
+- `tools/i18n_extract/scripts/regen_pot.sh` construit l'extracteur avec gprbuild `-j0` interne : OOM sur la machine
+  locale 16 Gio ; contourné par `alr build -- -j2` de l'extracteur puis `--no-build`.

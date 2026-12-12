@@ -195,3 +195,22 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   corps — vérifié par restauration temporaire), 991422f8 exemples, ba11560c docgen. Vérifié : /tmp/u5a-s4/vps.log
   build-dev/test-cli/e2e RC 0 sur ba11560cb427 ; versions hôte gnat_native/gnatprove/sparklib 16.1.0 (rapport codeur).
   Tous builds déclarés sous flock -j2 ; obj/ cli recompilé propre (trash). Revue S4 r2 + codeur S6 lancés.
+- En vol : revue S4 r2 Terra 60e9b1f5-48a3-42e4-9af3-c8a545978223 ; codeur S6 docs/LLR/CHANGELOG 38558e03-44fd-4a76-905a-b73be755b2d5. S5 (Short_Name) supprimé du lot (A-U5a-7 → U5c). Ensuite : rebase après B5 (+ fusion fab00963→907a4071), créneau tour (parent), closing + ci-local-fast VPS, report.md.
+- Revue S4 r2 (Terra neuf 60e9b1f5) : SHIPS, 0 finding ; P1 corrigé sur tous les chemins (argv, =, env attachée, providers, défauts). Versions hôte vérifiées par moi (ssh, ~/remote-gate/remote-gate-ba11560cb427/*.log) : gnat_native, gnatprove, sparklib = 16.1.0. S4 = oracle-passed (refus S4 : 1). Preuve de S4 non mesurée (sera faite au gate de clôture ; option : prove VPS avant).
+- En vol : runner prove VPS ba11560c 008541e8-8318-4818-9636-f10ffb75be3a ; codeur S6 38558e03.
+- Preuve S4 (runner 008541e8, archivé) : vérifié par moi sur l'hôte (~/remote-gate/remote-gate-ba11560cb427 : prove.rc 0, prove-diff-cli.rc 0, « 112 now, 112 in the baseline, no new finding in cli ») ; versions 16.1.0 ; 0 Corrupted ali. S4 accepté (preuve NEW = 0). Note outillage : « all proved » du log prove est trompeur pour cli (112 non prouvés = baseline) → backlog.
+- S6 (codeur 38558e03, archivé) : 36308ae0 guide, d4838811 tech-specs, 9ce72d3d CHANGELOG ; LLR amendées : aucune
+  (llr_17_env.26 déjà conforme au correctif O-U5a-1). VPS 9ce72d3d : reqs RC 2 (5× E-TRACE-UNTRACED, tests strings
+  S3b sans --@covers), pot RC 1 (dérive des positions du .pot). Corrections confiées au codeur S6-fix (voir ligne
+  suivante) : --@covers vers LLR existantes (règle couverture partielle) + regen_pot. Hors périmètre signalé :
+  reference/api-validation.md l. 166-173 décrit encore le « standard back end » (matrice supprimée par U1) → report.
+  → codeur S6-fix d4702d75-a7bf-4ea4-9362-46ade9749e3e ; revue S6 docs Terra (2e agent, id dans la notification).
+- Revue S6 docs r1 (Terra 90ba6707) : DO NOT SHIP — 2 P1 (tech-specs constrained-strings.md:120-128 et option-value-surface.md:291-350 encore en String_Type/vecteur public) + P2 (conflict-resolution-strategy.md, enum-value-descriptions.md). « Aucune LLR à amender » CONFIRMÉ. Refus S6 : 1/2. Corrections mises en file pour le codeur d4702d75 après sa partie trace/pot.
+- S6-fix (codeur d4702d75, archivé) : dc3ffcb4 (--@covers), 1d23e4f9 (.pot : 24± lignes #: seules), 9ffdd0c4 (tech-specs
+  P1/P2 + typed-env-vars.md). Vérifié : /tmp/u5a-s6/vps2.log reqs RC 0, pot RC 0 sur 1d23e4f9c7c8. Doutes : 2 mappings
+  --@covers « proches, pas exacts » (llr_17_env.9, llr_18_env_prefix_binding.1) contraires à la règle de couverture
+  partielle ; tag `--  @covers none:` mal formé (strings_tests ~1530). → revue S6 r2 Terra (docs + traçabilité).
+  regen_pot.sh a été tué par OOM (gprbuild -j0 interne) puis relancé en --no-build après build -j2 → backlog outillage.
+- En vol : revue S6 r2 Terra de3fa8a8-986f-469b-a1ae-003b94e2f50a.
+- Revue S6 r2 (Terra de3fa8a8) : DO NOT SHIP — 4 P1 traçabilité (llr_9_val.22, llr_17_env.8, llr_8_parse.46, llr_40_typed_booleans.3 proposés) + P2 tech-specs (constrained-strings.md:51/268/321, enum-value-descriptions.md:144-218). Tag `--  @covers none:` reconnu (indentation retirée). .pot OK. Refus S6 : 2 → ESCALADE Sonnet 5.5 (agent neuf, voir notification).
+- S6-fix2 (Sonnet 2dea191e, archivé) : 9c3a2020 (4 tags --@covers corrigés, CONFIRMED), e2aa4b71 (tech-specs P2 + balayage typed-env-vars, option-value-surface:398). Vérifié : /tmp/u5a-s6/vr.log validate-reqs 0, /tmp/u5a-s6/tc.log trace-check 0 (53 fichiers, 0 erreur). Revue S6 r3 (Terra neuf) lancée.
