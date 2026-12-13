@@ -398,3 +398,10 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
 - Ne pas affirmer dans un prompt de revue une règle d'outil non vérifiée (cas « parseur lit les ids des raisons none: »).
 - La formulation d'une décision (O-U3w-10 « une entrée par argument ») a créé le P1 r4 : relire le texte d'exigence
   proposé contre le Post exact avant d'émettre.
+- (parent, 2026-12-13) U5a MERGÉ et poussé : main = origin/main = 9525732d (dépôts nus tour et VPS compris),
+  .proof-cache principal resynchronisé (re-seeder les worktrees U3w : cp -a). Rebase des DEUX branches U3w sur
+  9525732d APRÈS W2 r5 et AVANT tout gate VPS/tour. U5a a touché libs/cli (types-*, arguments, tests, exemples,
+  docgen), Makefile (pas TEST_CRATES), LLR llr_8/9/17/40, CHANGELOG : conflits possibles dans
+  requirements/llr/llr_8_parse.yaml (U5a : tags de tests seulement, à vérifier), docs/requirements-migration-map.md
+  (à régénérer), CHANGELOG. Rebase confié à un codeur (un écrivain par worktree), gate après rebase : build, tests,
+  validate-reqs, migration-check, pre-review. La tour est libre (créneau toujours à demander au parent).
