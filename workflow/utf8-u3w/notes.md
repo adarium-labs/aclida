@@ -351,3 +351,9 @@ W5 (CI, push = question) ; W6 (clôture : remote-gate tour closing + ci-local-fa
   Wide_String adressable/aligné, windows/aclida-os_ingress.adb:61) à ajouter à B-OS-3 avec le correctif Q-U3w-10.
   W3 reste ouvert : Program_Error (Q-U3w-10), puis fusion dans la branche principale.
 - Tâche tags common (A-U3w-9) lancée dans le worktree principal (aucun autre écrivain).
+- Haiku dd24511a (archivé) : A-U3w-9 e78410bf..7dfe84af (TEST_CRATES + 52 tags : 51 none:, 1 llr_9_val.29 ; .68/.69
+  → none:) ; 165 tests, validate-reqs 0, pre-review 0 ; trace-check RC 2 : 6 E-TRACE-UNCOVERED .71-.76 (ancres
+  PROOF, tâche suivante) + 1 E-TRACE-METHOD Test_Bounds_Predicates:342 (le parseur lit `.88` dans la ligne de
+  commentaire qui suit le tag `.87` → réglé par le correctif W2 r4 : tag none: + commentaire). Points : tags
+  préexistants `none: backlog llr_39_nfr_backlog.13` ; llr_9_val.18 écartée (jugement) → soumis à la revue.
+- Terra tags `07069466-7973-4b28-ae9d-380722c0175d` en vol (aveugle).
