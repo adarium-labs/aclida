@@ -80,14 +80,13 @@ is
      Post   =>
        Fits (Starts, Lengths, Count)
        and then Within (Starts, Lengths, Count, Limit)
-       and then
-         (if Lengths'Old (Count) >= 2
-            and then Units (Starts'Old (Count) + 1) = '''
-            and then Units (Starts'Old (Count) + Lengths'Old (Count)) = '''
-          then
-            Starts = (Starts'Old with delta Count => Starts'Old (Count) + 1)
-            and then Lengths = (Lengths'Old with delta Count => Lengths'Old (Count) - 2)
-          else Starts = Starts'Old and then Lengths = Lengths'Old);
+       and then (if Lengths'Old (Count) >= 2
+                   and then Units (Starts'Old (Count) + 1) = '''
+                   and then Units (Starts'Old (Count) + Lengths'Old (Count)) = '''
+                 then
+                   Starts = (Starts'Old with delta Count => Starts'Old (Count) + 1)
+                   and then Lengths = (Lengths'Old with delta Count => Lengths'Old (Count) - 2)
+                 else Starts = Starts'Old and then Lengths = Lengths'Old);
 
    --  The lemmas are proved and never compiled.
    pragma Assertion_Policy (Ghost => Ignore);
