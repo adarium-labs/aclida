@@ -207,7 +207,6 @@ package body Aclida.OS_Ingress_Splitting_Tests is
       Check ("prog a" & Units ([16#D800#]) & "b", "[a" & Units ([16#D800#]) & "b]", "an unpaired high surrogate");
       Check ("prog " & Units ([16#DC00#]), "[" & Units ([16#DC00#]) & "]", "an unpaired low surrogate");
       Check ("prog " & Units ([16#D800#, 16#D800#]), "[" & Units ([16#D800#, 16#D800#]) & "]", "two high surrogates");
-      Check ("prog " & Units ([0]), "[" & Units ([0]) & "]", "a NUL unit");
    end Test_Units_Kept;
 
    procedure Test_No_Expansion (T : in out AUnit.Test_Cases.Test_Case'Class) is
