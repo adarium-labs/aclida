@@ -1731,9 +1731,10 @@ description:
   87:
     text: |-
       When the framework splits a Windows command line, it shall write the units that the splitting produces back to back
-      in a buffer of exactly the total number of these units and give one start and one length per argument, so that
-      the measure of the first pass and the fill of the second pass agree; the two apostrophes that llr_8_parse.86
-      removes from an argument stay in the buffer, outside every argument.
+      in a buffer of exactly the total number of these units, and give tables of starts and of lengths that hold
+      exactly one entry per argument, the tables being of the number of arguments, so that the measure of the first
+      pass and the fill of the second pass agree; the two apostrophes that llr_8_parse.86 removes from an argument
+      stay in the buffer, outside every argument.
     parent_req:
       - hlr_2_cli_parsing.14
     verification:
@@ -1754,12 +1755,13 @@ description:
         the bounds of the arguments only, not the content of the buffer): this statement keeps the observable
         behaviour (the exact buffer, the slices, the agreement of the two passes, the apostrophes outside the
         arguments) and is verified by the AUnit tests; the bounds of the arguments, verified by proof, became
-        llr_8_parse.88.
+        llr_8_parse.88. Human decision 2026-12-13 (W2, after O-U3w-10; questions.md section "Décision humaine sur W2"):
+        the cardinality clause (one entry per argument, tables of the number of arguments) is part of this statement
+        and is verified by the AUnit test Test_Trimmed_Neighbours, which asserts the exact tables of two arguments.
   88:
     text: |-
-      When the framework splits a Windows command line, it shall give tables of starts and of lengths that hold exactly
-      one entry per argument, each argument ending at most at the last unit of the buffer, so that every argument lies
-      in the buffer.
+      When the framework splits a Windows command line, every entry of the tables of starts and of lengths shall lie
+      in the buffer: the start plus the length of each entry is at most the number of units of the buffer.
     parent_req:
       - hlr_2_cli_parsing.14
     verification:
@@ -1773,9 +1775,10 @@ description:
       origin: synthesized
       decision: >-
         split: from llr_8_parse.87 by utf8-u3w O-U3w-10 2026-12-13 (review W2 r3, consensus with Astra): the part of
-        llr_8_parse.87 that the proof establishes. The tables have the sizes of the first pass by the precondition of
-        Split, which the refined postconditions of Total_Units and Argument_Count (body) make exact, and every argument
-        lies in the buffer by the postcondition of Split (Aclida.OS_Ingress_Bounds.Is_Bounded), with the ghost counts
+        llr_8_parse.87 that the proof establishes, the bounding alone. Human decision 2026-12-13 (W2, after O-U3w-10;
+        questions.md section "Décision humaine sur W2"): the cardinality clause (one entry per argument) stays in
+        llr_8_parse.87, verified by test; this statement keeps only the bounding. Every entry lies in the buffer by the
+        postcondition of Split (Aclida.OS_Ingress_Bounds.Is_Bounded, with the buffer as limit), with the ghost counts
         of Aclida.OS_Ingress_Automaton, the progress of Aclida.OS_Ingress_Progress and the bounds of
         Aclida.OS_Ingress_Bounds (Trim_Argument keeps each entry within after the removal of llr_8_parse.86); the proof
         carries no Assume, no Annotate and no exemption.
