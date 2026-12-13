@@ -203,3 +203,8 @@ vert, preuve rouge 21 unproved sous --steps=11200). Aucun agent en vol (tous arc
   l.290-320, quoted → copie value+1 sans le dernier caractère). Donc GNAT retire les apostrophes extrêmes de TOUT
   argument `'…'` (avec ou sans joker), sauf si l'expansion est désactivée (__gnat_do_argv_expansion = 0).
   questions.md « Faits mesurés » disait `'*.txt'` → `'*.txt'` partout : FAUX pour ADA.
+- W2 revue Terra r1 (d2cbacc7, archivé) : SHIPS, 0 finding (grammaire = rtinit.c, préconditions établissables par W3
+  sans garde, politiques Ghost/Refined_Post Ignore jugées saines). W2 reste ouvert : questions vecteur 14 et
+  trace-check common. Refus W2 = 0.
+- Avis aveugle Astra high vecteur 14 `97f8dae1-b371-404c-a7db-6d2f54c4ce4e` (faits seuls). En vol aussi : Haiku
+  trace-check 59e0b08f.
