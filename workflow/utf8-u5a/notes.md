@@ -291,3 +291,13 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   des HEAD antérieurs de la branche (eb34, e3eb, 972d, c5e4, ba8e, 44032d91) — non demandé, à signaler au parent ;
   restent 907a4071, ba11560c. Revue Terra neuve aveugle lancée (voir notification). HEAD branche = 2e19d7c9 (docs).
 - Revue Terra ad5e3f3b : DO NOT SHIP, 1 P1 (tags llr_8_parse.61 / llr_17_env.36 sur des tests de seam non exacts) ; tout le reste confirmé (API publique inchangée, Pre suffisante, comportement et formes booléennes préservés). Corrigé par l'orchestrateur (3 lignes de commentaire) : tags → none:, trace-check rc 0 (/tmp/u5a-cov/trace-none.log). Commit de commentaires seuls : pas de nouveau gate VPS (couverture et build inchangés) ; la clôture tour #2 couvrira.
+
+## HANDOFF — ÉTAT FINAL SESSION 1 (2026-12-13) — la session 2 repart d'ici
+- HEAD branche 7519aac3 ; arbre propre ; aucun agent vivant (tous archivés).
+- Code final = 20621cb9 + fdd72882 (3 tags --@covers → none:, commentaires seuls, trace-check rc 0).
+- VPS 20621cb903d6 : 13/13 RC 0 (build-dev, build-release, build-style-dev, build-style-release, test-cli, e2e,
+  coverage, reqs, pot, pre-review, ci-local-fast, prove, prove-diff-cli) — vérifié /tmp/u5a-cov/vps3.log.
+- Revue Terra aveugle ad5e3f3b de la correction A-U5a-9 : seul P1 (tags) corrigé en fdd72882 ; reste confirmé.
+- Les étapes 1-3 du HANDOFF précédent sont FAITES. RESTE : (4) créneau tour demandé au parent (clôture #2 sur
+  7519aac3) ; (5) clôture tour #2 (caches de preuve déplacés par mv, preset closing complet, .rc et versions 16.1.0
+  vérifiés soi-même ; ci-local-fast déjà vert sur 20621cb9) ; (6) report.md final + rapport « prêt à merger ».
