@@ -357,3 +357,9 @@ W5 (CI, push = question) ; W6 (clôture : remote-gate tour closing + ci-local-fa
   commentaire qui suit le tag `.87` → réglé par le correctif W2 r4 : tag none: + commentaire). Points : tags
   préexistants `none: backlog llr_39_nfr_backlog.13` ; llr_9_val.18 écartée (jugement) → soumis à la revue.
 - Terra tags `07069466-7973-4b28-ae9d-380722c0175d` en vol (aveugle).
+- Tags r1 Terra 07069466 (archivé) = DO NOT SHIP (12 none: masquaient llr_9_val.18/.20/.27/.28/.29 ; raisons backlog
+  et inexactes). Refus tags = 1 (Haiku). Haiku 0b539a19 (archivé) : tout CONFIRMED, 950d5d8f..fd0bee87 (+ hors liste
+  conversion 85, 403-459, containers 63) ; 165 tests, trace-check = 7 erreurs connues seulement, validate-reqs 0,
+  pre-review 0. Restes signalés : ingress_tests:230 nomme .69 dans un none:, ids backlog dans utf_8 case_mapping (4)
+  et validation:171, Test_Long_Float_Precision (conversion:261) candidat .29.
+- Terra tags r2 en vol (aveugle, 7e7eaeea..fd0bee87 + restes).
