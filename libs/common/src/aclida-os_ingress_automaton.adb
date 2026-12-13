@@ -8,6 +8,8 @@
 package body Aclida.OS_Ingress_Automaton
   with SPARK_Mode
 is
+   pragma Assertion_Policy (Ghost => Ignore);
+
    ------------
    -- Opened --
    ------------

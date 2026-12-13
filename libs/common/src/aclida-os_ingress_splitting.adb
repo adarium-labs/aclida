@@ -5,18 +5,24 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.OS_Ingress_Automaton;
 with Aclida.OS_Ingress_Progress;
 with Aclida.OS_Ingress_Writer;
 
 package body Aclida.OS_Ingress_Splitting
   with SPARK_Mode
 is
-   --  The loops keep their invariants and call the ghost lemmas; all of it is
+   --  The loops keep their invariants, call the ghost lemmas and the refined
+   --  postconditions of the two counts name the ghost counts; all of it is
    --  proved and none of it is evaluated. An invariant that calls Units_From or
    --  Args_From walks the rest of the line, so an evaluated one would make each
-   --  pass quadratic; the lemma calls would do the same.
-   pragma Assertion_Policy (Ghost => Ignore, Loop_Invariant => Ignore, Loop_Variant => Ignore, Assert => Ignore);
+   --  pass quadratic; the lemma calls would do the same. The postconditions of
+   --  the specification are enabled.
+   pragma
+     Assertion_Policy
+       (Ghost => Ignore, Refined_Post => Ignore, Assert => Ignore, Loop_Invariant => Ignore, Loop_Variant => Ignore);
 
+   use Aclida.OS_Ingress_Automaton;
    use Aclida.OS_Ingress_Bounds;
    use Aclida.OS_Ingress_Progress;
    use Aclida.OS_Ingress_Writer;
@@ -43,7 +49,9 @@ is
    -- Total_Units --
    -----------------
 
-   function Total_Units (Line : Wide_String) return Natural is
+   function Total_Units (Line : Wide_String) return Natural
+   with Refined_Post => Total_Units'Result = Units_From (Line, Program_End (Line), Between)
+   is
       Start : constant Natural := Program_End (Line);
       S     : State_Type := Between;
       Index : Natural := Start;
@@ -68,7 +76,9 @@ is
    -- Argument_Count --
    --------------------
 
-   function Argument_Count (Line : Wide_String) return Natural is
+   function Argument_Count (Line : Wide_String) return Natural
+   with Refined_Post => Argument_Count'Result = Args_From (Line, Program_End (Line), Between)
+   is
       Start : constant Natural := Program_End (Line);
       S     : State_Type := Between;
       Index : Natural := Start;

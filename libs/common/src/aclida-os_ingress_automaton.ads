@@ -34,6 +34,10 @@
 private package Aclida.OS_Ingress_Automaton
   with SPARK_Mode, Always_Terminates
 is
+   --  The ghost counts and lemmas below are proved and never compiled: the contracts that name them
+   --  are the refined ones of the body of Aclida.OS_Ingress_Splitting.
+   pragma Assertion_Policy (Ghost => Ignore);
+
    --  Between arguments, in an unquoted argument, or in a quoted zone.
    type Mode_Type is (Separator, Word, Quoted);
 

@@ -6,56 +6,38 @@
 -------------------------------------------------------------------------------
 
 --  @summary
---  The ghost bounds of the argument tables of the command-line splitter
---  (private, SPARK, lot utf8-u3w W2).
+--  The tables of the arguments of the command-line splitter and the bounds of
+--  their entries (private, SPARK, lot utf8-u3w W2).
 --
 --  @description
 --  An argument is the slice of the units of the split that starts after
---  Starts (K) units and holds Lengths (K) units. Within (Starts, Lengths, Count,
---  Limit) says that each of the first Count arguments lies in the first Limit
---  units. Its definition is in the body only: the loop of
---  Aclida.OS_Ingress_Splitting carries this one atom and reaches the quantifier
---  through the lemmas and the two writes below (the same structure as
---  Aclida.UTF_16_Walk.Model).
+--  Starts (K) units and holds Lengths (K) units. Is_Bounded says that every
+--  argument lies in the first Limit units; Within says it of the first Count
+--  ones. Their definitions are in the body only: the loop of
+--  Aclida.OS_Ingress_Splitting carries Within as one atom and reaches the
+--  quantifier through the two writes and the lemmas below (the same structure
+--  as Aclida.UTF_16_Walk.Model). The predicates are ordinary functions, the
+--  lemmas are ghost and never compiled; the predicates run only when a
+--  contract is enabled, and the tests call them on arrays that break each
+--  clause.
 
 private package Aclida.OS_Ingress_Bounds
   with SPARK_Mode, Always_Terminates
 is
    type Natural_Array is array (Positive range <>) of Natural;
 
-   --  Every argument of the tables lies in the first Limit units. The
-   --  definition is in the body: Lemma_Bounded_At gives it at one argument.
+   --  Every argument of the tables lies in the first Limit units.
    function Is_Bounded (Starts, Lengths : Natural_Array; Limit : Natural) return Boolean
    with Global => null;
-
-   --  What Is_Bounded says of the argument K.
-   procedure Lemma_Bounded_At (Starts, Lengths : Natural_Array; Limit : Natural; K : Positive)
-   with
-     Ghost,
-     Global => null,
-     Pre    => Is_Bounded (Starts, Lengths, Limit) and then K in Starts'Range,
-     Post   => K in Lengths'Range and then Lengths (K) <= Limit and then Starts (K) <= Limit - Lengths (K);
 
    --  The first Count entries of the two tables exist.
    function Fits (Starts, Lengths : Natural_Array; Count : Natural) return Boolean
    is (Starts'First = 1 and then Lengths'First = 1 and then Count <= Starts'Last and then Count <= Lengths'Last)
-   with Ghost, Global => null;
+   with Global => null;
 
    --  Each of the first Count arguments lies in the first Limit units.
    function Within (Starts, Lengths : Natural_Array; Count : Natural; Limit : Natural) return Boolean
-   with Ghost, Global => null, Pre => Fits (Starts, Lengths, Count);
-
-   --  No argument lies in the first units of nothing.
-   procedure Lemma_Empty (Starts, Lengths : Natural_Array; Limit : Natural)
-   with Ghost, Global => null, Pre => Fits (Starts, Lengths, 0), Post => Within (Starts, Lengths, 0, Limit);
-
-   --  A larger limit keeps the arguments within.
-   procedure Lemma_Grow (Starts, Lengths : Natural_Array; Count : Natural; Limit : Natural; Larger : Natural)
-   with
-     Ghost,
-     Global => null,
-     Pre    => Fits (Starts, Lengths, Count) and then Within (Starts, Lengths, Count, Limit) and then Limit <= Larger,
-     Post   => Within (Starts, Lengths, Count, Larger);
+   with Global => null, Pre => Fits (Starts, Lengths, Count);
 
    --  Opens the argument after the first Count, at Start units, empty.
    procedure Open_Argument (Starts, Lengths : in out Natural_Array; Count : Natural; Start : Natural)
@@ -74,6 +56,29 @@ is
      Global => null,
      Pre    => Fits (Starts, Lengths, Count) and then Count >= 1 and then Within (Starts, Lengths, Count, Stop),
      Post   => Fits (Starts, Lengths, Count) and then Within (Starts, Lengths, Count, Stop);
+
+   --  The lemmas are proved and never compiled.
+   pragma Assertion_Policy (Ghost => Ignore);
+
+   --  What Is_Bounded says of the argument K.
+   procedure Lemma_Bounded_At (Starts, Lengths : Natural_Array; Limit : Natural; K : Positive)
+   with
+     Ghost,
+     Global => null,
+     Pre    => Is_Bounded (Starts, Lengths, Limit) and then K in Starts'Range,
+     Post   => K in Lengths'Range and then Lengths (K) <= Limit and then Starts (K) <= Limit - Lengths (K);
+
+   --  No argument lies in the first units of nothing.
+   procedure Lemma_Empty (Starts, Lengths : Natural_Array; Limit : Natural)
+   with Ghost, Global => null, Pre => Fits (Starts, Lengths, 0), Post => Within (Starts, Lengths, 0, Limit);
+
+   --  A larger limit keeps the arguments within.
+   procedure Lemma_Grow (Starts, Lengths : Natural_Array; Count : Natural; Limit : Natural; Larger : Natural)
+   with
+     Ghost,
+     Global => null,
+     Pre    => Fits (Starts, Lengths, Count) and then Within (Starts, Lengths, Count, Limit) and then Limit <= Larger,
+     Post   => Within (Starts, Lengths, Count, Larger);
 
    --  Every argument of the tables is within when the count reaches the last.
    procedure Lemma_All (Starts, Lengths : Natural_Array; Count : Natural; Limit : Natural)

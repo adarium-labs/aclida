@@ -7,6 +7,7 @@
 
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
+with Aclida.OS_Ingress_Bounds;
 with Aclida.OS_Ingress_Splitting;
 
 package body Aclida.OS_Ingress_Splitting_Tests is
@@ -87,6 +88,7 @@ package body Aclida.OS_Ingress_Splitting_Tests is
    procedure Test_No_Expansion (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Measured_Vectors (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Passes_Agree (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bounds_Predicates (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Splitting_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -106,6 +108,7 @@ package body Aclida.OS_Ingress_Splitting_Tests is
       Register_Routine (T, Test_No_Expansion'Access, "Wildcards and apostrophes are literal");
       Register_Routine (T, Test_Measured_Vectors'Access, "The 20 command lines measured on Windows");
       Register_Routine (T, Test_Passes_Agree'Access, "The measure and the fill agree on the sizes");
+      Register_Routine (T, Test_Bounds_Predicates'Access, "The bounds of the argument tables, one clause at a time");
    end Register_Tests;
 
    procedure Test_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -265,6 +268,42 @@ package body Aclida.OS_Ingress_Splitting_Tests is
       Assert (Total_Units ("") = 0 and then Argument_Count ("") = 0, "the empty line has no argument");
       Assert (Total_Units ("prog") = 0 and then Argument_Count ("prog") = 0, "the program name alone has none");
    end Test_Passes_Agree;
+
+   procedure Test_Bounds_Predicates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.87
+      pragma Unreferenced (T);
+      function Is_Bounded (Starts, Lengths : Natural_Array; Limit : Natural) return Boolean
+      renames Aclida.OS_Ingress_Bounds.Is_Bounded;
+      function Fits (Starts, Lengths : Natural_Array; Count : Natural) return Boolean
+      renames Aclida.OS_Ingress_Bounds.Fits;
+      function Within (Starts, Lengths : Natural_Array; Count : Natural; Limit : Natural) return Boolean
+      renames Aclida.OS_Ingress_Bounds.Within;
+      Good_Starts  : constant Natural_Array := [0, 2];
+      Good_Lengths : constant Natural_Array := [2, 1];
+      One          : constant Natural_Array := [1 => 0];
+      Short        : constant Natural_Array := [1 => 0];
+      Late         : constant Natural_Array (2 .. 3) := [0, 2];
+      Empty        : constant Natural_Array (1 .. 0) := [];
+   begin
+      --  Is_Bounded: every argument lies in the units, one clause broken at a time.
+      Assert (Is_Bounded (Good_Starts, Good_Lengths, 3), "arguments within the units");
+      Assert (Is_Bounded (Empty, Empty, 0), "no argument is within");
+      Assert (not Is_Bounded (Good_Starts, Short, 3), "an argument with no length");
+      Assert (not Is_Bounded (One, [1 => 5], 3), "a length beyond the units");
+      Assert (not Is_Bounded ([1 => 3], [1 => 1], 3), "a start with its length beyond the units");
+      --  Fits: the first Count entries exist, one clause broken at a time.
+      Assert (Fits (Good_Starts, Good_Lengths, 2), "the entries exist");
+      Assert (not Fits (Late, Good_Lengths, 1), "the first table is not one-based");
+      Assert (not Fits (Good_Starts, Late, 1), "the second table is not one-based");
+      Assert (not Fits (Good_Starts, Good_Lengths, 3), "more entries than the first table has");
+      Assert (not Fits (Good_Starts, Short, 2), "more entries than the second table has");
+      --  Within: the first Count arguments lie in the first Limit units.
+      Assert (Within (Good_Starts, Good_Lengths, 2, 3), "the two arguments are within");
+      Assert (Within (Good_Starts, Good_Lengths, 0, 0), "no argument is within");
+      Assert (not Within (Good_Starts, Good_Lengths, 2, 2), "the last argument ends beyond the limit");
+      Assert (not Within ([1 => 3], [1 => 1], 1, 3), "a start with its length beyond the limit");
+      Assert (not Within ([1 => 0], [1 => 4], 1, 3), "a length beyond the limit");
+   end Test_Bounds_Predicates;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

@@ -5,7 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Aclida.OS_Ingress_Automaton;
 with Aclida.OS_Ingress_Bounds;
 
 --  @summary
@@ -23,10 +22,10 @@ with Aclida.OS_Ingress_Bounds;
 --  The two passes run the same automaton. Total_Units and Argument_Count
 --  measure the units and the arguments; Split fills an exact-size Wide_String of
 --  units and the start and length tables, the arguments being contiguous in it.
---  The postconditions of the two counts name the ghost counts of the automaton,
---  which the fill pass keeps in step with Aclida.OS_Ingress_Progress: this is
---  the equality of the two passes, so the fill never writes out of the sizes
---  the measure gave. Is_Bounded (Aclida.OS_Ingress_Bounds) says that every
+--  The refined postconditions of the two counts, in the body, name the ghost
+--  counts of the automaton, which the fill pass keeps in step with
+--  Aclida.OS_Ingress_Progress: this is the equality of the two passes, so the
+--  fill never writes out of the sizes the measure gave. Is_Bounded (Aclida.OS_Ingress_Bounds) says that every
 --  argument lies in the units; Lemma_Bounded_At gives it at one argument.
 --
 --  The only precondition on a line is that it is one-based (First = 1): the
@@ -47,8 +46,6 @@ with Aclida.OS_Ingress_Bounds;
 private package Aclida.OS_Ingress_Splitting
   with SPARK_Mode, Always_Terminates
 is
-   use Aclida.OS_Ingress_Automaton;
-
    --  The tables of the arguments of a line, one entry each.
    subtype Natural_Array is Aclida.OS_Ingress_Bounds.Natural_Array;
 
@@ -59,20 +56,11 @@ is
 
    --  The number of units of the arguments after the program name.
    function Total_Units (Line : Wide_String) return Natural
-   with
-     Global => null,
-     Pre    => Line'First = 1,
-     Post   =>
-       Total_Units'Result = Units_From (Line, Program_End (Line), Between) and then Total_Units'Result <= Line'Length;
+   with Global => null, Pre => Line'First = 1, Post => Total_Units'Result <= Line'Length;
 
    --  The number of arguments after the program name.
    function Argument_Count (Line : Wide_String) return Natural
-   with
-     Global => null,
-     Pre    => Line'First = 1,
-     Post   =>
-       Argument_Count'Result = Args_From (Line, Program_End (Line), Between)
-       and then Argument_Count'Result <= Line'Length;
+   with Global => null, Pre => Line'First = 1, Post => Argument_Count'Result <= Line'Length;
 
    --  Splits Line into its arguments after the program name. Units receives
    --  the units of the arguments back to back. Argument K is the slice of

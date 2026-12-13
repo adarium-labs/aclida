@@ -16,30 +16,12 @@ is
    is (for all K in Starts'Range =>
          K in Lengths'Range and then Lengths (K) <= Limit and then Starts (K) <= Limit - Lengths (K));
 
-   ----------------------
-   -- Lemma_Bounded_At --
-   ----------------------
-
-   procedure Lemma_Bounded_At (Starts, Lengths : Natural_Array; Limit : Natural; K : Positive) is null;
-
    ------------
    -- Within --
    ------------
 
    function Within (Starts, Lengths : Natural_Array; Count : Natural; Limit : Natural) return Boolean
    is (for all K in 1 .. Count => Lengths (K) <= Limit and then Starts (K) <= Limit - Lengths (K));
-
-   -----------------
-   -- Lemma_Empty --
-   -----------------
-
-   procedure Lemma_Empty (Starts, Lengths : Natural_Array; Limit : Natural) is null;
-
-   ----------------
-   -- Lemma_Grow --
-   ----------------
-
-   procedure Lemma_Grow (Starts, Lengths : Natural_Array; Count : Natural; Limit : Natural; Larger : Natural) is null;
 
    -------------------
    -- Open_Argument --
@@ -59,6 +41,27 @@ is
    begin
       Lengths (Count) := Stop - Starts (Count);
    end Close_Argument;
+
+   --  The lemmas are proved and never compiled.
+   pragma Assertion_Policy (Ghost => Ignore);
+
+   ----------------------
+   -- Lemma_Bounded_At --
+   ----------------------
+
+   procedure Lemma_Bounded_At (Starts, Lengths : Natural_Array; Limit : Natural; K : Positive) is null;
+
+   -----------------
+   -- Lemma_Empty --
+   -----------------
+
+   procedure Lemma_Empty (Starts, Lengths : Natural_Array; Limit : Natural) is null;
+
+   ----------------
+   -- Lemma_Grow --
+   ----------------
+
+   procedure Lemma_Grow (Starts, Lengths : Natural_Array; Count : Natural; Limit : Natural; Larger : Natural) is null;
 
    ---------------
    -- Lemma_All --
