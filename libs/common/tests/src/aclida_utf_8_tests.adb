@@ -177,7 +177,7 @@ package body Aclida_UTF_8_Tests is
    end Register_Tests;
 
    procedure Test_Well_Formed_Widths (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (Is_Well_Formed, proof-verified; run-time octet classes only)
+      --@covers none: Is_Well_Formed, proof-verified; run-time octet classes only
       pragma Unreferenced (T);
       Mixed : constant String := "é→日本";
    begin
@@ -196,7 +196,7 @@ package body Aclida_UTF_8_Tests is
    end Test_Well_Formed_Widths;
 
    procedure Test_Table_3_7_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (Is_Well_Formed, proof-verified; run-time octet classes only)
+      --@covers none: Is_Well_Formed, proof-verified; run-time octet classes only
       pragma Unreferenced (T);
    begin
       Assert_Well_Formed (Octets ([16#7F#]), "U+007F");
@@ -212,7 +212,7 @@ package body Aclida_UTF_8_Tests is
    end Test_Table_3_7_Bounds;
 
    procedure Test_Sequence_Width_Table_3_7 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (Sequence_Width_At at every Table 3-7 range boundary)
+      --@covers none: Sequence_Width_At at every Table 3-7 range boundary
       pragma Unreferenced (T);
       Mismatches : Natural := 0;
       Total      : Natural;
@@ -249,7 +249,7 @@ package body Aclida_UTF_8_Tests is
    end Test_Sequence_Width_Table_3_7;
 
    procedure Test_Overlong_Forms (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (Is_Well_Formed, proof-verified; run-time octet classes only)
+      --@covers none: Is_Well_Formed, proof-verified; run-time octet classes only
       pragma Unreferenced (T);
    begin
       Assert_Ill_Formed (Octets ([16#C0#, 16#AF#]), 0, "C0 AF, overlong '/'");
@@ -261,7 +261,7 @@ package body Aclida_UTF_8_Tests is
    end Test_Overlong_Forms;
 
    procedure Test_Surrogates (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (Is_Well_Formed, proof-verified; run-time octet classes only)
+      --@covers none: Is_Well_Formed, proof-verified; run-time octet classes only
       pragma Unreferenced (T);
    begin
       Assert_Ill_Formed (Octets ([16#ED#, 16#A0#, 16#80#]), 0, "ED A0 80, U+D800");
@@ -271,7 +271,7 @@ package body Aclida_UTF_8_Tests is
    end Test_Surrogates;
 
    procedure Test_Above_Last_Code_Point (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (Is_Well_Formed, proof-verified; run-time octet classes only)
+      --@covers none: Is_Well_Formed, proof-verified; run-time octet classes only
       pragma Unreferenced (T);
    begin
       Assert_Ill_Formed (Octets ([16#F4#, 16#90#, 16#80#, 16#80#]), 0, "F4 90 80 80, U+110000");
@@ -279,7 +279,7 @@ package body Aclida_UTF_8_Tests is
    end Test_Above_Last_Code_Point;
 
    procedure Test_Truncated_Sequences (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (Is_Well_Formed, proof-verified; run-time octet classes only)
+      --@covers none: Is_Well_Formed, proof-verified; run-time octet classes only
       pragma Unreferenced (T);
    begin
       Assert_Ill_Formed (Octets ([16#C3#]), 0, "C3 at the end");
@@ -290,7 +290,7 @@ package body Aclida_UTF_8_Tests is
    end Test_Truncated_Sequences;
 
    procedure Test_Lone_Continuation (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (Is_Well_Formed, proof-verified; run-time octet classes only)
+      --@covers none: Is_Well_Formed, proof-verified; run-time octet classes only
       pragma Unreferenced (T);
    begin
       Assert_Ill_Formed (Octets ([16#80#]), 0, "80 alone");
@@ -301,7 +301,7 @@ package body Aclida_UTF_8_Tests is
    end Test_Lone_Continuation;
 
    procedure Test_Bad_Continuation (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (Is_Well_Formed, proof-verified; run-time octet classes only)
+      --@covers none: Is_Well_Formed, proof-verified; run-time octet classes only
       pragma Unreferenced (T);
    begin
       Assert_Ill_Formed (Octets ([16#C3#, 16#28#]), 0, "C3 28");
@@ -310,7 +310,7 @@ package body Aclida_UTF_8_Tests is
    end Test_Bad_Continuation;
 
    procedure Test_Never_Occurring_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (Is_Well_Formed, proof-verified; run-time octet classes only)
+      --@covers none: Is_Well_Formed, proof-verified; run-time octet classes only
       pragma Unreferenced (T);
    begin
       for Octet in 16#F5# .. 16#FF# loop
@@ -321,7 +321,7 @@ package body Aclida_UTF_8_Tests is
    end Test_Never_Occurring_Octets;
 
    procedure Test_Bounds_Independence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (Is_Well_Formed, proof-verified; run-time octet classes only)
+      --@covers none: Is_Well_Formed, proof-verified; run-time octet classes only
       pragma Unreferenced (T);
       Shifted : constant String := Octets ([16#E2#, 16#86#, 16#92#], First => 1_000);
       Line    : constant String := "ab" & "é→日本" & "cd";
@@ -335,7 +335,7 @@ package body Aclida_UTF_8_Tests is
    end Test_Bounds_Independence;
 
    procedure Test_Concatenation (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (Is_Well_Formed, proof-verified; run-time octet classes only)
+      --@covers none: Is_Well_Formed, proof-verified; run-time octet classes only
       pragma Unreferenced (T);
       Left  : constant String := "Caf" & Octets ([16#C3#, 16#A9#]);
       Right : constant String := Octets ([16#F0#, 16#9F#, 16#98#, 16#80#]);
