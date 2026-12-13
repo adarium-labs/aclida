@@ -51,10 +51,13 @@ with Aclida.OS_Ingress_Bounds;
 --  Natural_Array (1 .. Argument_Count (Line)): it has nothing more to
 --  establish.
 --
---  The proof covers the automaton and its bounds: termination, equality of the
---  two passes, the bounds of each argument in the tables. The conformity of the
---  output to the grammar is established by the AUnit tests and, on Windows, by
---  the differential test of W4. The units are not decoded here: an unpaired
+--  The proof covers the automaton and its bounds: termination, the fill held in
+--  the sizes of the measure, the bounds of each argument in the tables (the
+--  postcondition of Split, llr_8_parse.88). It does not cover the content of Units nor the
+--  slices it gives: the conformity of the output to the grammar, the agreement
+--  of the passes and the outer apostrophes left outside the arguments
+--  (llr_8_parse.87) are established by the AUnit tests and, on Windows, by the
+--  differential test of W4. The units are not decoded here: an unpaired
 --  surrogate is kept as is.
 
 private package Aclida.OS_Ingress_Splitting
@@ -108,7 +111,7 @@ is
        and then Starts'Last = Argument_Count (Line)
        and then Lengths'First = 1
        and then Lengths'Last = Starts'Last,
-     --@covers llr_8_parse.87
+     --@covers llr_8_parse.88
      Post   => Aclida.OS_Ingress_Bounds.Is_Bounded (Starts, Lengths, Units'Last);
 
 end Aclida.OS_Ingress_Splitting;

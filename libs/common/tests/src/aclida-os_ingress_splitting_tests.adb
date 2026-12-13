@@ -14,6 +14,7 @@ package body Aclida.OS_Ingress_Splitting_Tests is
 
    use AUnit.Test_Cases.Registration;
    use Aclida.OS_Ingress_Splitting;
+   use type Aclida.OS_Ingress_Bounds.Natural_Array;
 
    type Unit_List is array (Positive range <>) of Natural range 0 .. 16#FFFF#;
 
@@ -96,6 +97,7 @@ package body Aclida.OS_Ingress_Splitting_Tests is
    procedure Test_Outer_Apostrophes (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Measured_Vectors (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Passes_Agree (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Trimmed_Neighbours (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Bounds_Predicates (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Splitting_Test_Case) return AUnit.Message_String is
@@ -117,6 +119,7 @@ package body Aclida.OS_Ingress_Splitting_Tests is
       Register_Routine (T, Test_Outer_Apostrophes'Access, "The outer pair of apostrophes of an argument is dropped");
       Register_Routine (T, Test_Measured_Vectors'Access, "The 20 command lines measured on Windows");
       Register_Routine (T, Test_Passes_Agree'Access, "The measure and the fill agree on the sizes");
+      Register_Routine (T, Test_Trimmed_Neighbours'Access, "Two adjacent trimmed arguments, one empty, in the buffer");
       Register_Routine (T, Test_Bounds_Predicates'Access, "The bounds of the argument tables, one clause at a time");
    end Register_Tests;
 
@@ -315,8 +318,30 @@ package body Aclida.OS_Ingress_Splitting_Tests is
       Assert (Total_Units ("prog") = 0 and then Argument_Count ("prog") = 0, "the program name alone has none");
    end Test_Passes_Agree;
 
-   procedure Test_Bounds_Predicates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Trimmed_Neighbours (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.86
       --@covers llr_8_parse.87
+      pragma Unreferenced (T);
+      Line    : constant Wide_String := "prog 'a' ''";
+      Buffer  : Wide_String (1 .. Total_Units (Line));
+      Starts  : Natural_Array (1 .. Argument_Count (Line));
+      Lengths : Natural_Array (1 .. Argument_Count (Line));
+   begin
+      --  The buffer holds the raw units of both arguments, their apostrophes
+      --  included; each entry drops its outer pair, the second one to nothing.
+      Assert (Buffer'Length = 5, "the units are measured, the four apostrophes included");
+      Assert (Starts'Length = 2, "two arguments are measured");
+      Split (Line, Buffer, Starts, Lengths);
+      Assert (Buffer = "'a'''", "the buffer keeps the apostrophes back to back");
+      Assert (Starts = [1, 4], "each argument starts after its first apostrophe");
+      Assert (Lengths = [1, 0], "each argument is two units shorter, the second one empty");
+      Assert (Buffer (Starts (1) + 1 .. Starts (1) + Lengths (1)) = "a", "the first argument");
+   end Test_Trimmed_Neighbours;
+
+   procedure Test_Bounds_Predicates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --  The executable meaning of the predicates of the postcondition of Split
+      --  (llr_8_parse.88, verified by proof): no --@covers, the tests verify no
+      --  statement here.
       pragma Unreferenced (T);
       function Is_Bounded (Starts, Lengths : Natural_Array; Limit : Natural) return Boolean
       renames Aclida.OS_Ingress_Bounds.Is_Bounded;

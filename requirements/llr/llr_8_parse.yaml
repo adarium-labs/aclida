@@ -1731,14 +1731,13 @@ description:
   87:
     text: |-
       When the framework splits a Windows command line, it shall write the units that the splitting produces back to back
-      in a buffer of exactly the total number of these units and give one start and one length per argument, each
-      argument lying in the buffer, so that the measure of the first pass and the fill of the second pass agree; the
-      two apostrophes that llr_8_parse.86 removes from an argument stay in the buffer, outside every argument.
+      in a buffer of exactly the total number of these units and give one start and one length per argument, so that
+      the measure of the first pass and the fill of the second pass agree; the two apostrophes that llr_8_parse.86
+      removes from an argument stay in the buffer, outside every argument.
     parent_req:
       - hlr_2_cli_parsing.14
     verification:
       - method: test
-      - method: proof
     implemented_by:
       - Aclida.OS_Ingress_Splitting
       - Aclida.OS_Ingress_Automaton
@@ -1749,10 +1748,34 @@ description:
       decision: >-
         utf8-u3w W2 (2026-12-13, O-U3w-3 two passes of exact size, A-U3w-1): new statement, derived from the design of
         the splitter (no Unbounded_String, no constant limit on the line: the counts are bounded by the length of the
-        line). Proved by the refined postconditions of Total_Units and Argument_Count (body) and the postcondition of
-        Split of Aclida.OS_Ingress_Splitting, with the ghost counts of Aclida.OS_Ingress_Automaton, the progress of
-        Aclida.OS_Ingress_Progress and the bounds of Aclida.OS_Ingress_Bounds; the proof carries no Assume, no
-        Annotate and no exemption. Amended by utf8-u3w A-U3w-8 2026-12-13: the buffer keeps the two apostrophes that
-        llr_8_parse.86 removes from an argument (its table entry starts one unit later and is two units shorter), so
-        the sizes stay those of the measure and the proof of the measure is unchanged; the fill proves that the
-        entries stay within the buffer after the removal.
+        line). Amended by utf8-u3w A-U3w-8 2026-12-13: the buffer keeps the two apostrophes that llr_8_parse.86
+        removes from an argument (its table entry starts one unit later and is two units shorter), so the sizes stay
+        those of the measure. Split by utf8-u3w O-U3w-10 2026-12-13 (review W2 r3: the postcondition of Split proves
+        the bounds of the arguments only, not the content of the buffer): this statement keeps the observable
+        behaviour (the exact buffer, the slices, the agreement of the two passes, the apostrophes outside the
+        arguments) and is verified by the AUnit tests; the bounds of the arguments, verified by proof, became
+        llr_8_parse.88.
+  88:
+    text: |-
+      When the framework splits a Windows command line, it shall give tables of starts and of lengths that hold exactly
+      one entry per argument, each argument ending at most at the last unit of the buffer, so that every argument lies
+      in the buffer.
+    parent_req:
+      - hlr_2_cli_parsing.14
+    verification:
+      - method: proof
+    implemented_by:
+      - Aclida.OS_Ingress_Splitting
+      - Aclida.OS_Ingress_Automaton
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        split: from llr_8_parse.87 by utf8-u3w O-U3w-10 2026-12-13 (review W2 r3, consensus with Astra): the part of
+        llr_8_parse.87 that the proof establishes. The tables have the sizes of the first pass by the precondition of
+        Split, which the refined postconditions of Total_Units and Argument_Count (body) make exact, and every argument
+        lies in the buffer by the postcondition of Split (Aclida.OS_Ingress_Bounds.Is_Bounded), with the ghost counts
+        of Aclida.OS_Ingress_Automaton, the progress of Aclida.OS_Ingress_Progress and the bounds of
+        Aclida.OS_Ingress_Bounds (Trim_Argument keeps each entry within after the removal of llr_8_parse.86); the proof
+        carries no Assume, no Annotate and no exemption.
