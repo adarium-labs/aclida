@@ -93,9 +93,13 @@ is
    function Scalar_Count (Units : Wide_String) return Natural
    with Global => null, Pre => Units'Length <= MAX_UNITS, Post => Scalar_Count'Result <= Units'Length;
 
-   --  The number of raw WTF-8 octets of the whole walk of Units.
+   --  The number of raw WTF-8 octets of the whole walk of Units (at least one per code unit).
    function Raw_Length (Units : Wide_String) return Natural
-   with Ghost, Global => null, Pre => Units'Length <= MAX_UNITS, Post => Raw_Length'Result <= 3 * Units'Length;
+   with
+     Ghost,
+     Global => null,
+     Pre    => Units'Length <= MAX_UNITS,
+     Post   => Raw_Length'Result <= 3 * Units'Length and then Raw_Length'Result >= Units'Length;
 
    --  The raw octets of the walk are the octets of the encoder of From_UTF_16: the two
    --  walks take the same steps (a pair, an unpaired surrogate, any other unit).
