@@ -8,7 +8,8 @@
 --  Windows body of Aclida.OS_Ingress (selected by the project file when ALIRE_HOST_OS is windows).
 --  SPARK_Mode Off: this is the OS binding (ADR-0045 section 4.1, boundaries B-OS-3 and B-OS-4). It holds
 --  the six Win32 bindings and the copies of memory, and no decision of format: the grammar of the command
---  line is Aclida.OS_Ingress_Splitting (proved), the decoding is Aclida.UTF_8.WTF_8 and Aclida.UTF_16_Walk.
+--  line is Aclida.OS_Ingress_Splitting (proved), the format of an environment entry is
+--  Aclida.OS_Ingress_Entries (proved), the decoding is Aclida.UTF_8.WTF_8 and Aclida.UTF_16_Walk.
 --
 --  Arguments: GetCommandLineW gives the buffer of the process (owned by the process, never freed). The line
 --  is copied up to its terminating NUL into a Wide_String (1 .. N), so it is one-based and holds no U+0000
@@ -22,6 +23,7 @@
 --  on every path out of Iterate_Environment.
 
 with Ada.Finalization;
+with Aclida.OS_Ingress_Entries;
 with Aclida.OS_Ingress_Names;
 with Aclida.OS_Ingress_Splitting;
 with Aclida.UTF_16_Walk;
@@ -210,27 +212,22 @@ is
       loop
          declare
             Text : constant Wide_String := Copy_Of (Next);
-            Stop : Natural := 0;
          begin
             --  The block ends with an empty string.
             exit when Text'Length = 0;
             Next := System.Storage_Elements."+" (Next, System.Storage_Elements.Storage_Offset (2 * (Text'Length + 1)));
 
-            --  An entry that starts with the separator is a hidden variable (=C:=C:\dir): ignored. The name of
-            --  the others ends at the first separator.
-            if Text (1) /= '=' then
-               for I in Text'Range loop
-                  if Text (I) = '=' then
-                     Stop := I;
-                     exit;
-                  end if;
-               end loop;
-               if Stop > 0 then
+            --  The format of the entry (hidden entry, first separator) is Aclida.OS_Ingress_Entries.Cut.
+            declare
+               Parts : constant Aclida.OS_Ingress_Entries.Entry_Cut := Aclida.OS_Ingress_Entries.Cut (Text);
+            begin
+               if Parts.Visible then
                   Visit
-                    (Aclida.UTF_8.WTF_8.From_UTF_16 (Text (1 .. Stop - 1)),
-                     Aclida.OS_Ingress_Value.Of_UTF_16 (Present => True, Units => Text (Stop + 1 .. Text'Last)));
+                    (Aclida.UTF_8.WTF_8.From_UTF_16 (Text (Text'First .. Parts.Separator - 1)),
+                     Aclida.OS_Ingress_Value.Of_UTF_16
+                       (Present => True, Units => Text (Parts.Separator + 1 .. Text'Last)));
                end if;
-            end if;
+            end;
          end;
       end loop;
    end Iterate_Environment;
