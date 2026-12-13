@@ -27,10 +27,8 @@ package body Aclida.CLI.Types.Constrained.Floats.Ingress_Access is
    end Store_Ingress;
 
    procedure Store_Text
-     (Arg     : in out Float_Option;
-      Value   : String_Type;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Arg : in out Float_Option; Value : String_Type; Limit : Natural; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
    begin
       Add_Text_Within_Limit (Arg, Value, Limit, Outcome);
    end Store_Text;

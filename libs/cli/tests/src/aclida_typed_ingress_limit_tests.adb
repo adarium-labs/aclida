@@ -469,35 +469,53 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       Assert_Accepted (Outcome, "float environment variable ingress");
    end Test_Float_Text_Length_Boundary;
 
-   --  The argument of the boolean-form text boundary test: library level, since its access is kept by the aliases.
-   Boolean_Text_Argument : aliased Aclida.CLI.Arguments.Argument;
-
    --  A boolean form above the limit is refused on its length, before it is converted, through the text and the
-   --  raw-octets forms: "abcde" at the limit 4 gets the ingress message and the stored values stay, "abcd" at 4 is
-   --  stored with its raw octets.
+   --  raw-octets forms of the boolean argument and option: "yes" at the limit 2 gets the ingress message and nothing is
+   --  stored, "yes" at 3 is stored, with its raw octets for the ingress form.
    procedure Test_Boolean_Form_Text_Length_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.61
       pragma Unreferenced (T);
-      Outcome : Aclida.CLI.Types.Validation_Result;
+      Text_Arg : constant Aclida.CLI.Arguments.Argument_Access := Bool_Forms.Create_Argument (Name => "flag");
+      Ingr_Arg : constant Aclida.CLI.Arguments.Argument_Access := Bool_Forms.Create_Argument (Name => "flag");
+      Text_Opt : constant Aclida.CLI.Arguments.Argument_Access := Bool_Forms.Create_Option (Long_Name => "flag");
+      Ingr_Opt : constant Aclida.CLI.Arguments.Argument_Access := Bool_Forms.Create_Option (Long_Name => "flag");
+      Form     : constant String_Type := To_String_Type ("yes");
+      Outcome  : Aclida.CLI.Types.Validation_Result;
+
+      function Raw_Count (Arg : Aclida.CLI.Arguments.Argument_Access) return Natural
+      is (Natural (Aclida.CLI.Native_Vectors.Length (Aclida.CLI.Arguments.Get_Raw_Values (Arg))));
    begin
-      Bool_Enums.Add_Alias_For (Boolean_Text_Argument'Access, True, To_String_Type ("abcd"));
-      Bool_Enums.Add_Alias_For (Boolean_Text_Argument'Access, True, To_String_Type ("abcde"));
-      Bool_Store.Store_Text (Boolean_Text_Argument, To_String_Type ("abcde"), 4, Outcome);
-      Assert_Rejected (Outcome, "boolean form text");
-      Bool_Store.Store_Text (Boolean_Text_Argument, To_String_Type ("abcd"), 4, Outcome);
-      Assert_Accepted (Outcome, "boolean form text");
-      Bool_Store.Store_Ingress (Boolean_Text_Argument, To_String_Type ("abcde"), "ABCDE", 4, Outcome);
-      Assert_Rejected (Outcome, "boolean form ingress");
-      Bool_Store.Store_Ingress (Boolean_Text_Argument, To_String_Type ("abcd"), "ABCD", 4, Outcome);
-      Assert_Accepted (Outcome, "boolean form ingress");
-      declare
-         Raws : constant Aclida.CLI.Native_Vectors.Vector :=
-           Aclida.CLI.Arguments.Get_Raw_Values (Boolean_Text_Argument'Access);
-      begin
-         Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 2, "only the forms at the limit are stored");
-         Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "abcd", "the text form keeps its text as raw octets");
-         Assert (Aclida.CLI.Native_Vectors.Element (Raws, 2) = "ABCD", "the ingress form keeps its raw octets");
-      end;
+      Bool_Store.Store_Text (Bool_Enums.Enum_Argument'Class (Text_Arg.all), Form, 2, Outcome);
+      Assert_Rejected (Outcome, "boolean argument text");
+      Assert (Raw_Count (Text_Arg) = 0, "boolean argument text: a refused form is not stored");
+      Bool_Store.Store_Text (Bool_Enums.Enum_Argument'Class (Text_Arg.all), Form, 3, Outcome);
+      Assert_Accepted (Outcome, "boolean argument text");
+      Assert (Raw_Count (Text_Arg) = 1, "boolean argument text: a form at the limit is stored");
+
+      Bool_Store.Store_Ingress (Bool_Enums.Enum_Argument'Class (Ingr_Arg.all), Form, "YES", 2, Outcome);
+      Assert_Rejected (Outcome, "boolean argument ingress");
+      Assert (Raw_Count (Ingr_Arg) = 0, "boolean argument ingress: a refused form is not stored");
+      Bool_Store.Store_Ingress (Bool_Enums.Enum_Argument'Class (Ingr_Arg.all), Form, "YES", 3, Outcome);
+      Assert_Accepted (Outcome, "boolean argument ingress");
+      Assert
+        (Aclida.CLI.Native_Vectors.Element (Aclida.CLI.Arguments.Get_Raw_Values (Ingr_Arg), 1) = "YES",
+         "boolean argument ingress: the raw octets are kept");
+
+      Bool_Store.Store_Text (Bool_Enums.Enum_Option'Class (Text_Opt.all), Form, 2, Outcome);
+      Assert_Rejected (Outcome, "boolean option text");
+      Assert (Raw_Count (Text_Opt) = 0, "boolean option text: a refused form is not stored");
+      Bool_Store.Store_Text (Bool_Enums.Enum_Option'Class (Text_Opt.all), Form, 3, Outcome);
+      Assert_Accepted (Outcome, "boolean option text");
+      Assert (Raw_Count (Text_Opt) = 1, "boolean option text: a form at the limit is stored");
+
+      Bool_Store.Store_Ingress (Bool_Enums.Enum_Option'Class (Ingr_Opt.all), Form, "YES", 2, Outcome);
+      Assert_Rejected (Outcome, "boolean option ingress");
+      Assert (Raw_Count (Ingr_Opt) = 0, "boolean option ingress: a refused form is not stored");
+      Bool_Store.Store_Ingress (Bool_Enums.Enum_Option'Class (Ingr_Opt.all), Form, "YES", 3, Outcome);
+      Assert_Accepted (Outcome, "boolean option ingress");
+      Assert
+        (Aclida.CLI.Native_Vectors.Element (Aclida.CLI.Arguments.Get_Raw_Values (Ingr_Opt), 1) = "YES",
+         "boolean option ingress: the raw octets are kept");
    end Test_Boolean_Form_Text_Length_Boundary;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
