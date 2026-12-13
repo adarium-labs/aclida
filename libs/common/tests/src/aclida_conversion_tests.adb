@@ -710,6 +710,7 @@ package body Aclida_Conversion_Tests is
    procedure Test_Signed_Radix_And_Range (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Non_Integer_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Surrounding_Spaces (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Inner_Space_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Generic_Integer_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -724,6 +725,7 @@ package body Aclida_Conversion_Tests is
       Register_Routine (T, Test_Signed_Radix_And_Range'Access, "Signed: 0x50, -0x1 and 0x1_0000 out of range");
       Register_Routine (T, Test_Non_Integer_Rejected'Access, "Non-integer and malformed literals rejected");
       Register_Routine (T, Test_Surrounding_Spaces'Access, "Leading/trailing spaces ignored");
+      Register_Routine (T, Test_Inner_Space_Rejected'Access, "Inner space rejected");
    end Register_Tests;
 
    function Checksum_Of (Image : String) return Checksum_Conv.Modular_Results.Result
@@ -800,8 +802,14 @@ package body Aclida_Conversion_Tests is
    begin
       Assert (Port_Conv.Signed_Results.Is_Success (R), "' 80 ' must convert");
       Assert (Port_Conv.Signed_Results.Get_Value (R) = 80, "' 80 ' must equal 80");
-      Assert (Port_Conv.Signed_Results.Is_Failure (Port_Of ("8 0")), "an inner space is not ignored");
    end Test_Surrounding_Spaces;
+
+   procedure Test_Inner_Space_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts an embedded space is rejected; no promoted LLR states it
+      pragma Unreferenced (T);
+   begin
+      Assert (Port_Conv.Signed_Results.Is_Failure (Port_Of ("8 0")), "an inner space is not ignored");
+   end Test_Inner_Space_Rejected;
 
    ---------------------------------------------------------------------------
    --  Test Case: Exact Integer and Fixed-Point Boundaries (llr_9_val.20)
