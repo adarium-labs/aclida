@@ -50,6 +50,8 @@
 
 with Aclida.OS_Ingress_Value;
 with Aclida.OS_State;
+with Aclida.Results;
+with Interfaces;
 with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
 
@@ -66,10 +68,19 @@ is
    --  and its raw octets (empty when absent or set to the empty string).
    subtype Environment_Value is Aclida.OS_Ingress_Value.Environment_Value;
 
-   --  Reads the environment variable Name once and stores the result in Item. Item
-   --  is the only record of that read: the functions of Aclida.OS_Ingress_Value
-   --  take Item and never read the environment again.
-   procedure Read_Environment (Name : String; Item : out Environment_Value)
+   --  The native code of an OS failure of an environment read: the Win32 error code (GetLastError)
+   --  that GetEnvironmentVariableW left. POSIX never fails.
+   subtype OS_Error_Code is Interfaces.Unsigned_32;
+
+   --  The outcome of one environment read: the snapshot, or the native code of the OS failure.
+   package Environment_Results is new
+     Aclida.Results (Success_Type => Environment_Value, Error_Type => OS_Error_Code);
+
+   --  Reads the environment variable Name once and stores the outcome in Item: the snapshot (set,
+   --  possibly empty, or absent), or an OS error carrying its native code. The POSIX body cannot
+   --  fail and always gives a success. On success the snapshot is the only record of that read: the
+   --  functions of Aclida.OS_Ingress_Value take it and never read the environment again.
+   procedure Read_Environment (Name : String; Item : out Environment_Results.Result)
    with Global => (Input => OS_State), Always_Terminates;
 
    --  The visitor of Iterate_Environment: called once per environment entry, with the name of

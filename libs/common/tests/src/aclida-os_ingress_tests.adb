@@ -74,10 +74,11 @@ package body Aclida.OS_Ingress_Tests is
    --  One read of the environment variable Name: the snapshot the tests query (the tests set
    --  the variables before they query them, so each query sees the same value).
    function Env (Name : String) return Aclida.OS_Ingress.Environment_Value is
-      Item : Aclida.OS_Ingress.Environment_Value;
+      Outcome : Aclida.OS_Ingress.Environment_Results.Result;
    begin
-      Aclida.OS_Ingress.Read_Environment (Name, Item);
-      return Item;
+      Aclida.OS_Ingress.Read_Environment (Name, Outcome);
+      Assert (Aclida.OS_Ingress.Environment_Results.Is_Success (Outcome), "the environment read succeeds");
+      return Aclida.OS_Ingress.Environment_Results.Get_Value (Outcome);
    end Env;
 
    function Environment_Present (Name : String) return Boolean
@@ -554,14 +555,20 @@ package body Aclida.OS_Ingress_Tests is
    procedure Test_Snapshot_Is_Immutable (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, one read per lookup: an internal snapshot of the private seam (O-U3-11)
       pragma Unreferenced (T);
-      Item : Aclida.OS_Ingress.Environment_Value;
+      Outcome : Aclida.OS_Ingress.Environment_Results.Result;
    begin
       Ada.Environment_Variables.Set (Raw_Name, "snapshot");
-      Aclida.OS_Ingress.Read_Environment (Raw_Name, Item);
+      Aclida.OS_Ingress.Read_Environment (Raw_Name, Outcome);
       Ada.Environment_Variables.Clear (Raw_Name);
-      Assert (Aclida.OS_Ingress_Value.Is_Present (Item), "the snapshot still says present after an unset");
-      Assert (Aclida.OS_Ingress_Value.Raw (Item) = "snapshot", "the snapshot keeps its octets after an unset");
-      Assert (not Environment_Present (Raw_Name), "the variable itself is now absent");
+      Assert (Aclida.OS_Ingress.Environment_Results.Is_Success (Outcome), "the environment read succeeds");
+      declare
+         Item : constant Aclida.OS_Ingress.Environment_Value :=
+           Aclida.OS_Ingress.Environment_Results.Get_Value (Outcome);
+      begin
+         Assert (Aclida.OS_Ingress_Value.Is_Present (Item), "the snapshot still says present after an unset");
+         Assert (Aclida.OS_Ingress_Value.Raw (Item) = "snapshot", "the snapshot keeps its octets after an unset");
+         Assert (not Environment_Present (Raw_Name), "the variable itself is now absent");
+      end;
    end Test_Snapshot_Is_Immutable;
 
    procedure Test_Text_And_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is

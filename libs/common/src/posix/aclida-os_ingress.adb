@@ -42,7 +42,8 @@ is
    procedure Copy_Octets (Target, Source : System.Address; Count : Interfaces.C.size_t);
    pragma Import (C, Copy_Octets, "memcpy");
 
-   procedure Read_Environment (Name : String; Item : out Environment_Value) is
+   --  getenv cannot fail: the outcome is always a success.
+   procedure Read_Environment (Name : String; Item : out Environment_Results.Result) is
       C_Name : String (1 .. Name'Length + 1);
       Length : aliased Integer;
       Ptr    : aliased System.Address;
@@ -52,7 +53,7 @@ is
       Get_Env_Value_Ptr (C_Name'Address, Length'Address, Ptr'Address);
 
       if Ptr = System.Null_Address then
-         Item := Aclida.OS_Ingress_Value.Of_Octets (Present => False, Raw => "");
+         Item := Environment_Results.Success (Aclida.OS_Ingress_Value.Of_Octets (Present => False, Raw => ""));
       else
          declare
             Octets : aliased String (1 .. Length);
@@ -60,7 +61,7 @@ is
             if Length > 0 then
                Copy_Octets (Octets'Address, Ptr, Interfaces.C.size_t (Length));
             end if;
-            Item := Aclida.OS_Ingress_Value.Of_Octets (Present => True, Raw => Octets);
+            Item := Environment_Results.Success (Aclida.OS_Ingress_Value.Of_Octets (Present => True, Raw => Octets));
          end;
       end if;
    end Read_Environment;

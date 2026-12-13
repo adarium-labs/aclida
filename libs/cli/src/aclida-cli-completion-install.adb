@@ -10,7 +10,7 @@
 
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.OS_Ingress;
-with Aclida.OS_Ingress_Value;
+with Aclida.CLI.Env_Text;
 
 package body Aclida.CLI.Completion.Install is
 
@@ -138,12 +138,14 @@ package body Aclida.CLI.Completion.Install is
    ---------------------------------------------------------------------------
 
    --  One read of an environment variable, as its raw octets (decision A5). An absent or
-   --  empty variable gives the empty text, as before.
+   --  empty variable gives the empty text, as before. An OS failure of the read (Windows only) is read as
+   --  "absent" too, so the path is resolved as if the variable were not set (Aclida.CLI.Env_Text.Raw_Outcome,
+   --  A-U3w-10).
    function Raw_Value (Name : String) return String_Type is
-      Item : Aclida.OS_Ingress_Value.Environment_Value;
+      Outcome : Aclida.OS_Ingress.Environment_Results.Result;
    begin
-      Aclida.OS_Ingress.Read_Environment (Name, Item);
-      return To_String_Type (Aclida.OS_Ingress_Value.Raw (Item));
+      Aclida.OS_Ingress.Read_Environment (Name, Outcome);
+      return To_String_Type (Aclida.CLI.Env_Text.Raw_Outcome (Outcome));
    end Raw_Value;
 
    function Resolve_Install_Path_From_Environment

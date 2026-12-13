@@ -26,7 +26,6 @@
 
 with Aclida.CLI.Env_Text;
 with Aclida.OS_Ingress;
-with Aclida.OS_Ingress_Value;
 with Aclida.UTF_8;
 with Aclida.CLI.Ingress;
 
@@ -234,10 +233,12 @@ package body Aclida.CLI.I18n is
       --  "unset or empty".
       --  One read of the variable Key, then its text (one read per lookup).
       function Read_Value (Key : String) return Aclida.UTF_8.UTF_8_String is
-         Item : Aclida.OS_Ingress_Value.Environment_Value;
+         Outcome : Aclida.OS_Ingress.Environment_Results.Result;
       begin
-         Aclida.OS_Ingress.Read_Environment (Key, Item);
-         return Aclida.CLI.Env_Text.Value_Item (Item, Aclida.CLI.Ingress.Argv_Limit);
+         --  An OS failure of the read (Windows only) is read as "absent": the locale candidate is
+         --  skipped like an unset one (Aclida.CLI.Env_Text.Value_Outcome, A-U3w-10).
+         Aclida.OS_Ingress.Read_Environment (Key, Outcome);
+         return Aclida.CLI.Env_Text.Value_Outcome (Outcome, Aclida.CLI.Ingress.Argv_Limit);
       end Read_Value;
 
       --  An oversized value is skipped like an empty one (Q-U3-3, A3): its text

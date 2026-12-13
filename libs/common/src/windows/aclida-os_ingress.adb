@@ -18,7 +18,8 @@
 --
 --  Environment: one GetEnvironmentVariableW call into a buffer of 32 768 units (32 767 units and the
 --  terminator, the documented Win32 limit of a value); SetLastError (0) before it and GetLastError after it
---  tell a present-empty value (error 0) from an absent one (error 203, ERROR_ENVVAR_NOT_FOUND). The block of
+--  tell a present-empty value (error 0) from an absent one (error 203, ERROR_ENVVAR_NOT_FOUND); any other
+--  code is an OS failure, returned as a failed Result with that native code (no exception). The block of
 --  GetEnvironmentStringsW is owned by a limited controlled object, so that FreeEnvironmentStringsW runs once,
 --  on every path out of Iterate_Environment.
 
@@ -28,7 +29,6 @@ with Aclida.OS_Ingress_Names;
 with Aclida.OS_Ingress_Splitting;
 with Aclida.UTF_16_Walk;
 with Aclida.UTF_8.WTF_8;
-with Interfaces;
 with System;
 with System.Storage_Elements;
 
@@ -150,10 +150,10 @@ is
    -- Environment --
    -----------------
 
-   procedure Read_Environment (Name : String; Item : out Environment_Value) is
+   procedure Read_Environment (Name : String; Item : out Environment_Results.Result) is
    begin
       if not Aclida.OS_Ingress_Names.Is_Accepted_Name (Name) then
-         Item := Aclida.OS_Ingress_Value.Of_Octets (Present => False, Raw => "");
+         Item := Environment_Results.Success (Aclida.OS_Ingress_Value.Of_Octets (Present => False, Raw => ""));
          return;
       end if;
 
@@ -162,21 +162,29 @@ is
          Query  : aliased Wide_String (1 .. Units'Length + 1);
          Buffer : aliased Wide_String (1 .. VALUE_BUFFER_UNITS);
          Length : DWORD;
+         Code   : DWORD;
       begin
          Query (1 .. Units'Length) := Units;
          Query (Query'Last) := Wide_Character'Val (0);
          Set_Last_Error (0);
          Length := Get_Environment_Variable (Query'Address, Buffer'Address, VALUE_BUFFER_UNITS);
          if Length = 0 then
-            if Get_Last_Error = 0 then
-               Item := Aclida.OS_Ingress_Value.Of_UTF_16 (Present => True, Units => "");
-            elsif Get_Last_Error = ERROR_ENVVAR_NOT_FOUND then
-               Item := Aclida.OS_Ingress_Value.Of_Octets (Present => False, Raw => "");
+            --  GetLastError is read at once, before any other call can change it.
+            Code := Get_Last_Error;
+            if Code = 0 then
+               Item :=
+                 Environment_Results.Success (Aclida.OS_Ingress_Value.Of_UTF_16 (Present => True, Units => ""));
+            elsif Code = ERROR_ENVVAR_NOT_FOUND then
+               Item :=
+                 Environment_Results.Success (Aclida.OS_Ingress_Value.Of_Octets (Present => False, Raw => ""));
             else
-               raise Program_Error with "GetEnvironmentVariableW failed";
+               --  Any other code is an OS failure, handed to the caller with its native code.
+               Item := Environment_Results.Failure (Code);
             end if;
          else
-            Item := Aclida.OS_Ingress_Value.Of_UTF_16 (Present => True, Units => Buffer (1 .. Natural (Length)));
+            Item :=
+              Environment_Results.Success
+                (Aclida.OS_Ingress_Value.Of_UTF_16 (Present => True, Units => Buffer (1 .. Natural (Length))));
          end if;
       end;
    end Read_Environment;

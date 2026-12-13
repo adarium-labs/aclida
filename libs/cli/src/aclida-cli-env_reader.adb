@@ -15,10 +15,14 @@ is
 
    function Read_Raw (Name : String_Types.String_Type; Limit : Natural) return Raw_Reading is
       Key  : constant String := String_Types.To_UTF_8 (Name);
-      Item : Aclida.OS_Ingress_Value.Environment_Value;
+      Outcome : Aclida.OS_Ingress.Environment_Results.Result;
+      Item    : Aclida.OS_Ingress_Value.Environment_Value;
    begin
       --  One OS read; the class, the text and the raw octets come from that snapshot only.
-      Aclida.OS_Ingress.Read_Environment (Key, Item);
+      --  An OS failure of the read (Windows only; POSIX cannot fail) is read as Unset for now: Env_Source has
+      --  no failure case, and a diagnostic needs a public change that is a pending question (A-U3w-10).
+      Aclida.OS_Ingress.Read_Environment (Key, Outcome);
+      Item := Aclida.CLI.Env_Text.Item_Of (Outcome);
       case Aclida.CLI.Env_Text.Classify_Item (Item, Limit) is
          when Aclida.CLI.Env_Text.Unset     =>
             return

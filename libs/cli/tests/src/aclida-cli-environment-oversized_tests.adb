@@ -21,6 +21,7 @@ with Aclida.CLI.Commands.Root_Command.Internal;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Env_Decisions;
 with Aclida.CLI.Env_Reader;
+with Aclida.CLI.Ingress;
 with Aclida_Occurrence_Test_Support;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Native_Vectors;
@@ -54,10 +55,10 @@ package body Aclida.CLI.Environment.Oversized_Tests is
 
    --  One read of the variable Name; the lookups of the tests are pure functions of it.
    function Snap (Name : String) return Aclida.OS_Ingress_Value.Environment_Value is
-      Item : Aclida.OS_Ingress_Value.Environment_Value;
+      Outcome : Aclida.OS_Ingress.Environment_Results.Result;
    begin
-      Aclida.OS_Ingress.Read_Environment (Name, Item);
-      return Item;
+      Aclida.OS_Ingress.Read_Environment (Name, Outcome);
+      return Aclida.CLI.Env_Text.Item_Of (Outcome);
    end Snap;
 
    function Class_Of (Name : String; Limit : Natural) return Aclida.CLI.Env_Text.Env_Class
@@ -117,6 +118,11 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    procedure Register_Tests (T : in out Env_Oversized_Test_Case);
 
    procedure Test_Classify_At_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Failed_Read_Is_Unset_For_The_Reader (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Failed_Read_Presence_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Failed_Read_Equality_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Failed_Read_Gives_No_Locale_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Failed_Read_Gives_No_Install_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Text_Of_Present_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Equals_And_Presence (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Candidates_Skip_Oversized (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -142,6 +148,16 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    overriding
    procedure Register_Tests (T : in out Env_Oversized_Test_Case) is
    begin
+      Register_Routine
+        (T, Test_Failed_Read_Is_Unset_For_The_Reader'Access, "Failed OS read: the reader class is Unset");
+      Register_Routine
+        (T, Test_Failed_Read_Presence_Is_False'Access, "Failed OS read: the presence predicate is false");
+      Register_Routine
+        (T, Test_Failed_Read_Equality_Is_False'Access, "Failed OS read: the equality predicate is false");
+      Register_Routine
+        (T, Test_Failed_Read_Gives_No_Locale_Text'Access, "Failed OS read: no text for the locale candidates");
+      Register_Routine
+        (T, Test_Failed_Read_Gives_No_Install_Octets'Access, "Failed OS read: no octets for the install paths");
       Register_Routine (T, Test_Classify_At_Limit'Access, "Classify: at the limit Present, one above Oversized");
       Register_Routine (T, Test_Text_Of_Present_Value'Access, "Text: a Present value is Algorithm R of its octets");
       Register_Routine (T, Test_Equals_And_Presence'Access, "Equals is false for Oversized; Is_Set counts it");
@@ -173,6 +189,63 @@ package body Aclida.CLI.Environment.Oversized_Tests is
          Test_Oversized_With_Version_One_Diagnostic'Access,
          "Oversized bound value with a bundled version request: one diagnostic, usage code");
    end Register_Tests;
+
+   --  An OS failure of an environment read, built by hand: POSIX never fails, so the failure cannot be
+   --  produced by the OS here (code 8 is ERROR_NOT_ENOUGH_MEMORY).
+   Failed_Read : constant Aclida.OS_Ingress.Environment_Results.Result :=
+     Aclida.OS_Ingress.Environment_Results.Failure (8);
+
+   procedure Test_Failed_Read_Is_Unset_For_The_Reader (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the reader takes an OS failure of the read as an unset variable
+      pragma Unreferenced (T);
+      use Aclida.CLI.Env_Text;
+   begin
+      Assert (Classify_Outcome (Failed_Read, Aclida.CLI.Ingress.Argv_Limit) = Unset, "a failed read is Unset");
+      Assert (Classify_Outcome (Failed_Read, 0) = Unset, "a failed read is Unset at the limit 0");
+   end Test_Failed_Read_Is_Unset_For_The_Reader;
+
+   procedure Test_Failed_Read_Presence_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the presence predicate takes an OS failure of the read as unset
+      pragma Unreferenced (T);
+   begin
+      Assert (not Aclida.CLI.Env_Text.Is_Present_Outcome (Failed_Read), "a failed read is not present");
+   end Test_Failed_Read_Presence_Is_False;
+
+   procedure Test_Failed_Read_Equality_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the equality predicate takes an OS failure of the read as unset
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (not Aclida.CLI.Env_Text.Equals_Outcome (Failed_Read, "x", Aclida.CLI.Ingress.Argv_Limit),
+         "a failed read is not equal to a text");
+      Assert
+        (not Aclida.CLI.Env_Text.Equals_Outcome (Failed_Read, "", Aclida.CLI.Ingress.Argv_Limit),
+         "a failed read is not equal to the empty text either (it is not set)");
+   end Test_Failed_Read_Equality_Is_False;
+
+   procedure Test_Failed_Read_Gives_No_Locale_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: locale choice and shell detection take an OS failure as unset
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (Aclida.CLI.Env_Text.Value_Outcome (Failed_Read, Aclida.CLI.Ingress.Argv_Limit) = "",
+         "a failed read has the empty text");
+      Assert
+        (Aclida.CLI.Env_Text.First_Non_Empty
+           (Aclida.CLI.Env_Text.Value_Outcome (Failed_Read, Aclida.CLI.Ingress.Argv_Limit),
+            "fr_FR",
+            "en_US")
+         = "fr_FR",
+         "the next candidate is chosen after a failed read");
+   end Test_Failed_Read_Gives_No_Locale_Text;
+
+   procedure Test_Failed_Read_Gives_No_Install_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: install paths take an OS failure of the read as an unset variable
+      pragma Unreferenced (T);
+   begin
+      Assert (Aclida.CLI.Env_Text.Raw_Outcome (Failed_Read) = "", "a failed read has no octets");
+      Assert (Aclida.CLI.Env_Text.Raw_Outcome (Failed_Read)'First = 1, "the octets are one-based");
+   end Test_Failed_Read_Gives_No_Install_Octets;
 
    procedure Test_Classify_At_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.36
