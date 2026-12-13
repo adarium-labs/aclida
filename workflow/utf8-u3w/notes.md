@@ -299,3 +299,8 @@ W5 (CI, push = question) ; W6 (clôture : remote-gate tour closing + ci-local-fa
 
 ## Session 3 (orchestrateur Opus 5.5 n°3, 2026-12-13)
 - A-U3w-9 = A consignée (questions.md). Tâche tags common : worktree principal, après la revue W2 r3.
+- Agents en vol (2) : Terra `30b20060-4cb8-4b86-bf13-79d2bd8fb649` revue W2 r3 aveugle 42131b1b..e3afaef6 (lecture
+  seule, worktree principal) ; Sonnet `f28b4b12-8325-4f88-8399-584d48be1df8` W3 dans utf8-u3w-w3 (WIP commit des 2
+  fichiers, rebase e3afaef6, 4 checks du stockage, puis étapes 2-5 O-U3w-9).
+- Ensuite : si r3 SHIPS → codeur Haiku tags common (A-U3w-9) dans le worktree principal + ancres PROOF .71-.76 ;
+  puis Terra neuf sur les tags. Compteurs de refus : W2 = 1, W3 = 0 (Sonnet par escalade de l'Haiku bloqué).
