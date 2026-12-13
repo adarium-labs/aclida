@@ -49,6 +49,7 @@ package body Aclida_Results_Tests is
    end Register_Tests;
 
    procedure Test_Success_Constructor (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts Success builds a success result with its value; no LLR states the constructors
       pragma Unreferenced (T);
       R : constant Result := Success (42);
    begin
@@ -58,6 +59,7 @@ package body Aclida_Results_Tests is
    end Test_Success_Constructor;
 
    procedure Test_Failure_Constructor (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts Failure builds a failure result with its error; no LLR states the constructors
       pragma Unreferenced (T);
       Err : constant Aclida.Errors.String_Error := Aclida.Errors.Make_Error (("Something went wrong"));
       R   : constant Result := Failure (Err);
@@ -70,6 +72,7 @@ package body Aclida_Results_Tests is
    end Test_Failure_Constructor;
 
    procedure Test_Ok_Err_Aliases (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts the Ok and Err aliases match Success and Failure; no LLR states the aliases
       pragma Unreferenced (T);
       R_Ok  : constant Result := Integer_Results.Ok (100);
       R_Err : constant Result := Err (Aclida.Errors.Make_Error (("error")));
@@ -107,6 +110,7 @@ package body Aclida_Results_Tests is
    end Register_Tests;
 
    procedure Test_Is_Success_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts the Is_Success and Is_Failure predicates on both results; no LLR states these predicates
       pragma Unreferenced (T);
       Ok_Result  : constant Result := Success (1);
       Err_Result : constant Result := Failure (Aclida.Errors.Make_Error (("fail")));
@@ -118,6 +122,7 @@ package body Aclida_Results_Tests is
    end Test_Is_Success_Failure;
 
    procedure Test_Is_Ok_Err (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts the Is_Ok and Is_Err predicates on both results; no LLR states these predicates
       pragma Unreferenced (T);
       Ok_Result  : constant Result := Integer_Results.Ok (1);
       Err_Result : constant Result := Err (Aclida.Errors.Make_Error (("fail")));
@@ -153,6 +158,7 @@ package body Aclida_Results_Tests is
    end Register_Tests;
 
    procedure Test_Error_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts Error_Message returns the failure text; no LLR states the Aclida.Results accessor
       pragma Unreferenced (T);
       Err : constant Aclida.Errors.String_Error := Aclida.Errors.Make_Error (("Invalid input value"));
       R   : constant Result := Failure (Err);
@@ -161,6 +167,7 @@ package body Aclida_Results_Tests is
    end Test_Error_Message;
 
    procedure Test_Error_With_Context (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts a failure keeps its context text; no LLR states the Aclida.Results context
       pragma Unreferenced (T);
       Original_Err   : constant Aclida.Errors.String_Error := Aclida.Errors.Make_Error (("value out of range"));
       Contextual_Err : constant Aclida.Errors.String_Error :=
@@ -198,6 +205,7 @@ package body Aclida_Results_Tests is
    end Register_Tests;
 
    procedure Test_Unwrap_Or (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts Unwrap_Or and the or operator on success and failure; no LLR states Results unwrapping
       pragma Unreferenced (T);
       Ok_Result  : constant Result := Success (42);
       Err_Result : constant Result := Failure (Aclida.Errors.Make_Error (("error")));
@@ -210,6 +218,7 @@ package body Aclida_Results_Tests is
    end Test_Unwrap_Or;
 
    procedure Test_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts Fallback picks the backup on failure and the primary on success; no LLR states Fallback
       pragma Unreferenced (T);
       Primary  : constant Result := Failure (Aclida.Errors.Make_Error (("fail")));
       Backup   : constant Result := Success (99);
