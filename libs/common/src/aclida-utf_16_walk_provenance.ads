@@ -14,24 +14,24 @@
 --  scalar count and its boundaries are those of the walk of its code units
 --  (an unpaired surrogate is one scalar of three octets), not those of the
 --  substitution of its octets (three U+FFFD). The walk is sound because the octets
---  have exactly the raw length of the walk: the WTF-8 form of the code units of Raw
---  is Raw (a string of WTF-8 has one decoding), and the encoder writes the raw
---  octets of the walk.
+--  of the code units have exactly the raw length of the walk: the encoder writes
+--  the raw octets of the walk.
 
-with Aclida.UTF_8.WTF_8;
+with Aclida.UTF_16_Walk;
 with Aclida.UTF_8_WTF8_Kernel;
 
-private package Aclida.UTF_16_Walk.Provenance
+private package Aclida.UTF_16_Walk_Provenance
   with SPARK_Mode, Always_Terminates
 is
    pragma Assertion_Policy (Ghost => Ignore, Post => Ignore);
 
-   --  The raw length of the walk of the code units of a WTF-8 string is its length.
-   procedure Lemma_Raw_Length (Raw : String)
+   --  The WTF-8 form of Units has exactly the raw length of the walk of Units: the encoder and the
+   --  walk take the same steps.
+   procedure Lemma_Raw_Length (Units : Wide_String)
    with
      Ghost,
      Global => null,
-     Pre    => Aclida.UTF_8.WTF_8.Is_WTF_8 (Raw) and then Raw'Length <= MAX_UNITS,
-     Post   => Raw_Length (Aclida.UTF_8_WTF8_Kernel.To_UTF_16 (Raw)) = Raw'Length;
+     Pre    => Units'Length <= Aclida.UTF_16_Walk.MAX_UNITS,
+     Post   => Aclida.UTF_8_WTF8_Kernel.From_UTF_16 (Units)'Length = Aclida.UTF_16_Walk.Raw_Length (Units);
 
-end Aclida.UTF_16_Walk.Provenance;
+end Aclida.UTF_16_Walk_Provenance;

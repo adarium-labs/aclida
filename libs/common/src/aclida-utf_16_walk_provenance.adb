@@ -5,16 +5,19 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-package body Aclida.UTF_16_Walk.Provenance
+with Aclida.UTF_8_WTF8_Encode;
+
+package body Aclida.UTF_16_Walk_Provenance
   with SPARK_Mode
 is
+   use Aclida.UTF_16_Walk;
    pragma Assertion_Policy (Ghost => Ignore, Post => Ignore);
 
-   procedure Lemma_Raw_Length (Raw : String) is
-      Units : constant Wide_String := Aclida.UTF_8_WTF8_Kernel.To_UTF_16 (Raw);
+   procedure Lemma_Raw_Length (Units : Wide_String) is
+      Octets : constant String := Aclida.UTF_8_WTF8_Kernel.From_UTF_16 (Units);
    begin
-      Aclida.UTF_8_WTF8_Kernel.Lemma_Round_Trip (Raw);
       Lemma_Raw_Length_Is_Encoded (Units);
+      pragma Assert (Octets'Length = Aclida.UTF_8_WTF8_Encode.Octets_From (Units, 0));
    end Lemma_Raw_Length;
 
-end Aclida.UTF_16_Walk.Provenance;
+end Aclida.UTF_16_Walk_Provenance;
