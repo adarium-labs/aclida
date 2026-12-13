@@ -117,9 +117,7 @@ is
    with
      Global => null,
      Pre    => Units'Length <= MAX_UNITS,
-     Post   =>
-       Octets_Before'Result <= Raw_Length (Units)
-       and then (if Scalars = 0 then Octets_Before'Result = 0);
+     Post   => Octets_Before'Result <= Raw_Length (Units) and then (if Scalars = 0 then Octets_Before'Result = 0);
 
    --  The UTF-8 text of Units: one scalar per walk step, an unpaired
    --  surrogate as U+FFFD. Its length is the raw length of Units.

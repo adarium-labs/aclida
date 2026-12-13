@@ -28,8 +28,8 @@ is
    pragma Assertion_Policy (Post => Ignore);
    pragma Unevaluated_Use_Of_Old (Allow);
 
-   package Octet_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
-     (Index_Type => Positive, Element_Type => Character);
+   package Octet_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Character);
 
    subtype Octet_Vector is Octet_Vectors.Vector;
 
@@ -62,8 +62,7 @@ is
      Pre    => Raw'Length < Positive'Last,
      Post   =>
        Count (From_String'Result) = Raw'Length
-       and then (for all Index in 1 .. Raw'Length =>
-                   Octet (From_String'Result, Index) = Raw (Raw'First + (Index - 1)));
+       and then (for all Index in 1 .. Raw'Length => Octet (From_String'Result, Index) = Raw (Raw'First + (Index - 1)));
 
    --  The number of scalars of the well-formed text of the octets (Algorithm R).
    function Scalar_Count (Octets : Octet_Vector) return Natural

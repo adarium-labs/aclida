@@ -73,7 +73,8 @@ is
    -- Raw_Length --
    ----------------
 
-   function Raw_Length (Units : Wide_String) return Natural is (Raw_From (Units, 0));
+   function Raw_Length (Units : Wide_String) return Natural
+   is (Raw_From (Units, 0));
 
    --  The walk of the model and the walk of the encoder agree from every step.
    procedure Lemma_Same_Octets (Units : Wide_String; Index : Natural)

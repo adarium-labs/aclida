@@ -5,7 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-
 package body Aclida.OS_Ingress_Value
   with SPARK_Mode
 is
@@ -20,17 +19,17 @@ is
       end if;
    end Raw;
 
-   function Of_Octets (Present : Boolean; Raw : String) return Environment_Value is
-     (Present => Present,
-      Origin  => Octets_Origin,
-      Octets  => Aclida.OS_Ingress_Octets.From_String (Raw),
-      Units   => Aclida.OS_Ingress_Units.Empty);
+   function Of_Octets (Present : Boolean; Raw : String) return Environment_Value
+   is (Present => Present,
+       Origin  => Octets_Origin,
+       Octets  => Aclida.OS_Ingress_Octets.From_String (Raw),
+       Units   => Aclida.OS_Ingress_Units.Empty);
 
-   function Of_UTF_16 (Present : Boolean; Units : Wide_String) return Environment_Value is
-     (Present => Present,
-      Origin  => WTF_8_Origin,
-      Octets  => Aclida.OS_Ingress_Octets.Empty,
-      Units   => Aclida.OS_Ingress_Units.From_Wide_String (Units));
+   function Of_UTF_16 (Present : Boolean; Units : Wide_String) return Environment_Value
+   is (Present => Present,
+       Origin  => WTF_8_Origin,
+       Octets  => Aclida.OS_Ingress_Octets.Empty,
+       Units   => Aclida.OS_Ingress_Units.From_Wide_String (Units));
 
    function Scalar_Count (Item : Environment_Value) return Natural is
    begin

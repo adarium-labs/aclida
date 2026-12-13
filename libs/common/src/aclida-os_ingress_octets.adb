@@ -12,12 +12,14 @@ package body Aclida.OS_Ingress_Octets
 is
    pragma Assertion_Policy (Loop_Invariant => Ignore);
 
-   function Count (Octets : Octet_Vector) return Natural is (Natural (Octet_Vectors.Last_Index (Octets)));
+   function Count (Octets : Octet_Vector) return Natural
+   is (Natural (Octet_Vectors.Last_Index (Octets)));
 
    function Octet (Octets : Octet_Vector; Index : Positive) return Character
    is (Octet_Vectors.Element (Octets, Index));
 
-   function Empty return Octet_Vector is (Octet_Vectors.Empty_Vector);
+   function Empty return Octet_Vector
+   is (Octet_Vectors.Empty_Vector);
 
    function To_String (Octets : Octet_Vector) return String is
       Last   : constant Natural := Count (Octets);
@@ -53,9 +55,7 @@ is
    begin
       for K in 1 .. Raw'Length loop
          pragma Loop_Invariant (Count (Result) = K - 1);
-         pragma
-           Loop_Invariant
-             (for all Index in 1 .. K - 1 => Octet (Result, Index) = Raw (Raw'First + (Index - 1)));
+         pragma Loop_Invariant (for all Index in 1 .. K - 1 => Octet (Result, Index) = Raw (Raw'First + (Index - 1)));
          Append_Octet (Result, Raw (Raw'First + (K - 1)));
       end loop;
       return Result;

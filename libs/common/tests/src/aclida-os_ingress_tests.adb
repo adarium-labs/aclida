@@ -378,7 +378,6 @@ package body Aclida.OS_Ingress_Tests is
       Check (Odd_Bounds, "bounds 10 .. 13");
    end Test_Decode_Matches_Former_Loop;
 
-
    procedure Test_Provenance_Lone_Surrogate (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: provenance of the private snapshot (O-U3w-11); the requirement for it is not promoted yet
       pragma Unreferenced (T);
@@ -459,8 +458,7 @@ package body Aclida.OS_Ingress_Tests is
       Assert (not Is_Accepted_Name ("="), "the separator alone is refused");
       Assert (Is_Accepted_Name ("PATH"), "an ordinary name is accepted");
       Assert (Is_Accepted_Name (Octets ([16#C3#, 16#A9#, 16#74#, 16#C3#, 16#A9#])), "a UTF-8 name is accepted");
-      Assert
-        (Is_Accepted_Name ("N" & Octets ([16#ED#, 16#A0#, 16#80#])), "a name with a WTF-8 surrogate is accepted");
+      Assert (Is_Accepted_Name ("N" & Octets ([16#ED#, 16#A0#, 16#80#])), "a name with a WTF-8 surrogate is accepted");
       Assert
         (not Is_Accepted_Name (Octets ([16#ED#, 16#A0#, 16#80#, 16#ED#, 16#B0#, 16#80#])),
          "a pair written as two surrogate triplets is not WTF-8");

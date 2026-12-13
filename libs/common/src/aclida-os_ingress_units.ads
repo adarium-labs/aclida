@@ -26,8 +26,8 @@ is
    pragma Assertion_Policy (Post => Ignore);
    pragma Unevaluated_Use_Of_Old (Allow);
 
-   package Unit_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
-     (Index_Type => Positive, Element_Type => Wide_Character);
+   package Unit_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Wide_Character);
 
    subtype Unit_Vector is Unit_Vectors.Vector;
 

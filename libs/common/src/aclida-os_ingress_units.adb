@@ -10,12 +10,14 @@ package body Aclida.OS_Ingress_Units
 is
    pragma Assertion_Policy (Loop_Invariant => Ignore);
 
-   function Count (Units : Unit_Vector) return Natural is (Natural (Unit_Vectors.Last_Index (Units)));
+   function Count (Units : Unit_Vector) return Natural
+   is (Natural (Unit_Vectors.Last_Index (Units)));
 
    function Unit (Units : Unit_Vector; Index : Positive) return Wide_Character
    is (Unit_Vectors.Element (Units, Index));
 
-   function Empty return Unit_Vector is (Unit_Vectors.Empty_Vector);
+   function Empty return Unit_Vector
+   is (Unit_Vectors.Empty_Vector);
 
    function To_Wide_String (Units : Unit_Vector) return Wide_String is
       Last   : constant Natural := Count (Units);
@@ -34,8 +36,7 @@ is
       for K in 1 .. Units'Length loop
          pragma Loop_Invariant (Count (Result) = K - 1);
          pragma
-           Loop_Invariant
-             (for all Index in 1 .. K - 1 => Unit (Result, Index) = Units (Units'First + (Index - 1)));
+           Loop_Invariant (for all Index in 1 .. K - 1 => Unit (Result, Index) = Units (Units'First + (Index - 1)));
          Append_Unit (Result, Units (Units'First + (K - 1)));
       end loop;
       return Result;

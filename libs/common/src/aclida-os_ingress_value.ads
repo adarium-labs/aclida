@@ -79,9 +79,7 @@ is
    with
      Global => null,
      Pre    => Units'Length <= Aclida.UTF_16_Walk.MAX_UNITS,
-     Post   =>
-       Is_Present (Of_UTF_16'Result) = Present
-       and then Is_WTF_8_Origin (Of_UTF_16'Result);
+     Post   => Is_Present (Of_UTF_16'Result) = Present and then Is_WTF_8_Origin (Of_UTF_16'Result);
 
    --  The number of scalars of the well-formed text of the snapshot.
    function Scalar_Count (Item : Environment_Value) return Natural
@@ -123,9 +121,11 @@ private
    end record
    with Type_Invariant => Is_Sound (Environment_Value.Origin, Environment_Value.Units);
 
-   function Is_WTF_8_Origin (Item : Environment_Value) return Boolean is (Item.Origin = WTF_8_Origin);
+   function Is_WTF_8_Origin (Item : Environment_Value) return Boolean
+   is (Item.Origin = WTF_8_Origin);
 
-   function Is_Present (Item : Environment_Value) return Boolean is (Item.Present);
+   function Is_Present (Item : Environment_Value) return Boolean
+   is (Item.Present);
 
    function Length (Item : Environment_Value) return Natural
    is (if Item.Origin = WTF_8_Origin

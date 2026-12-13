@@ -67,9 +67,7 @@ is
    --  The code unit at Offset units after Base.
    function Unit_At (Base : System.Address; Offset : Natural) return Wide_Character is
       Unit : Wide_Character
-      with
-        Import,
-        Address => System.Storage_Elements."+" (Base, System.Storage_Elements.Storage_Offset (2 * Offset));
+      with Import, Address => System.Storage_Elements."+" (Base, System.Storage_Elements.Storage_Offset (2 * Offset));
    begin
       return Unit;
    end Unit_At;
@@ -110,8 +108,9 @@ is
    function Build (Line : Wide_String) return Argument_Table is
    begin
       return
-        Table : Argument_Table
-                  (Aclida.OS_Ingress_Splitting.Argument_Count (Line), Aclida.OS_Ingress_Splitting.Total_Units (Line))
+         Table :
+           Argument_Table
+             (Aclida.OS_Ingress_Splitting.Argument_Count (Line), Aclida.OS_Ingress_Splitting.Total_Units (Line))
       do
          Aclida.OS_Ingress_Splitting.Split (Line, Table.Units, Table.Starts, Table.Lengths);
       end return;
@@ -124,14 +123,17 @@ is
    function Slice (Index : Positive) return Wide_String
    is (Arguments.Units (Arguments.Starts (Index) + 1 .. Arguments.Starts (Index) + Arguments.Lengths (Index)));
 
-   function Argument_Count return Natural is (Arguments.Count);
+   function Argument_Count return Natural
+   is (Arguments.Count);
 
    --  The raw octets, the text, the scalar count and the boundaries of an argument are those of the same units:
    --  the raw octets are the WTF-8 form of the slice and have exactly the raw length of its walk (proved by
    --  Aclida.UTF_16_Walk_Provenance.Lemma_Raw_Length), so Argument_Octets_Before stays inside Argument_Raw.
-   function Argument_Raw (Index : Positive) return String is (Aclida.UTF_8.WTF_8.From_UTF_16 (Slice (Index)));
+   function Argument_Raw (Index : Positive) return String
+   is (Aclida.UTF_8.WTF_8.From_UTF_16 (Slice (Index)));
 
-   function Argument_Length (Index : Positive) return Natural is (Argument_Raw (Index)'Length);
+   function Argument_Length (Index : Positive) return Natural
+   is (Argument_Raw (Index)'Length);
 
    function Argument_Text (Index : Positive) return Aclida.UTF_8.UTF_8_String
    is (Aclida.UTF_16_Walk.Text (Slice (Index)));
