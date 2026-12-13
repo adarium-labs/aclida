@@ -353,3 +353,21 @@ Sans réponse : trace-check reste rouge ; W2 et le lot ne peuvent pas se clore ;
 - Les ancres de PREUVE de llr_8_parse.71-.76 restent un travail du lot, sans décision humaine ; question seulement si
   elles exigent une nouvelle API publique.
 - Placement : worktree principal, après la revue W2 r3 ; un seul écrivain par worktree.
+
+## O-U3w-10 — remédiation du P1/P2 de la revue W2 r3 (orchestrateur session 3, 2026-12-13 ; revue aveugle Astra high 8c557cae : consensus)
+Fait (Terra r3 30b20060) : le Post de Split (aclida-os_ingress_splitting.ads:112) ne garantit que Is_Bounded mais porte
+`--@covers llr_8_parse.87`, exigence vérifiée par test ET preuve dont le texte (llr_8_parse.yaml:1731) couvre aussi le
+contenu du tampon, l'accord des passes et les apostrophes hors des arguments : la couche PROOF revendique plus que le
+théorème démontré. Trim_Argument (aclida-os_ingress_bounds.ads:60-74) : Post de bornes seules, commentaire plus fort.
+Décision :
+1. Scinder llr_8_parse.87 sans perdre d'obligation : .87 garde le comportement observable (tampon exact, tranches,
+   accord des passes, apostrophes hors des arguments), `verification: test` seul ; nouvelle LLR llr_8_parse.88 =
+   bornage (chaque argument dans le tampon, tables de la taille du nombre d'arguments), `verification: proof`, ancre
+   `--@covers llr_8_parse.88` sur le Post Is_Bounded de Split. meta.decision sur les deux (filiation, O-U3w-10).
+   Carte de migration régénérée. Test direct ajouté : deux arguments adjacents élagués (apostrophes), dont un vide,
+   contenu du tampon et tables vérifiés.
+2. Trim_Argument : Post exact sur les valeurs d'entrée (condition apostrophes → (début+1, longueur−2), sinon entrée
+   inchangée), contexte de preuve limité (Refined_Post si utile) ; commentaire aligné, limite (non-recouvrement hors
+   Within) écrite. .86 reste vérifiée par test.
+Rejeté : prouver toute la .87 (modèle du préfixe émis, invariants quantifiés sous un budget déjà à 11 200 steps ;
+coût élevé, sans gain d'API). Aucun effet d'API publique ni sur W3.
