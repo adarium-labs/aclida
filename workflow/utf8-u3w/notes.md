@@ -333,3 +333,8 @@ W5 (CI, push = question) ; W6 (clôture : remote-gate tour closing + ci-local-fa
 - Astra 3e024246 (archivé) → O-U3w-11 (F1 preuve privée, F3 unité SPARK) + Q-U3w-10 (F2, divergence) : af43cfbd.
 - Sonnet `a9cd09b8-34b1-4fdd-ab1f-2f8292f414be` en vol dans utf8-u3w-w3 : F1 + F3 (Program_Error intouché).
 - En attente parent : décision W2 (échelle épuisée) et Q-U3w-10.
+- Sonnet a9cd09b8 (archivé) : F1 (repli : noyau privé WTF-8 à longueur exacte, snapshot Windows stocké en unités
+  UTF-16, Lemma_Raw_Length) + F3 (aclida-os_ingress_names) : 0ab758c6..60887714, propre (vérifié) ; 168 tests ;
+  prove common Linux et Windows 8 baseline ; validate-reqs 0 ; pre-review RC 2 : COMMITS (wip 6e26dc24 à reformuler
+  avant merge) et MASKING (Off windows/aclida-os_ingress.adb:34 → PRE_REVIEW_ALLOW=MASKING, soumis à la revue).
+- Terra W3 r1 `016a1907-8e97-4862-83f8-62cb64c33671` en vol (aveugle, e3afaef6..60887714).
