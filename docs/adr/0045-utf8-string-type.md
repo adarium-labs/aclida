@@ -369,11 +369,22 @@ this record). The status stays `accepted`.
   * `argv[0]` is consumed and not returned. Its SearchPath rule was not measured and is not promised.
   * Consequence: on well-formed command lines without wildcards, the split equals `Ada.Command_Line`. The Microsoft C
     run-time rules are not applied.
-* **No wildcard expansion (A-U3w-2).** `*`, `?` and the apostrophe are literal characters of an argument; the splitter
-  never reads the file system. Measured: `Ada.Command_Line` and the mingw CRT expand `*.txt` and `"*.txt"` to the names
-  of the current directory, while `'*.txt'` is kept as is. Aclida keeps `*.txt` under Windows: a visible change for
-  programs that relied on expansion, and a named exception of the differential test, not a silent change. The option
-  that reproduces the expansion was not chosen (cost, and a splitter that depends on the directory is not pure).
+* **No wildcard expansion, apostrophes as GNAT (A-U3w-2, amended by A-U3w-8 on 2026-12-13).** `*` and `?` are literal
+  characters of an argument; the splitter never reads the file system. Measured: `Ada.Command_Line` and the mingw CRT
+  expand `*.txt` and `"*.txt"` to the names of the current directory. Aclida keeps `*.txt` under Windows: a visible
+  change for programs that relied on expansion, and the only named exception left to the differential test, not a
+  silent change. The option that reproduces the expansion was not chosen (cost, and a splitter that depends on the
+  directory is not pure).
+  * Apostrophes (A-U3w-8, Q-U3w-8, which corrects a fact of A-U3w-2): GNAT removes one outer pair of apostrophes from
+    any argument, once the double quotes are processed, whose first and last units are both `'` and that holds at least
+    two units, with or without a wildcard (`rtinit.c` of GNAT 16, `append_arg` and the loop over the arguments).
+    Aclida does the same: `'x'` gives `x`, `''` gives an empty argument, `'` stays `'`, `'a` stays `'a`, `O'Brien`
+    stays, `"'x'"` gives `x`, `'a b'` gives the two arguments `'a` and `b'` (apostrophes do not group), `'*.txt'` gives
+    `*.txt` (vector 14 of `workflow/utf8-u3w/win-probe/results.txt`). The reference is the default of GNAT
+    (`__gnat_do_argv_expansion = 1`); the option that sets it to 0 would keep the apostrophes, and Aclida does not
+    follow it. The rule is applied to the finished argument, so the double quotes come first (`'"a b"'` gives `a b`).
+    The two apostrophes stay in the buffer of the splitter outside the argument (its table entry starts one unit later
+    and is two units shorter), which keeps the sizes of the two passes unchanged.
 * **Public `From_UTF_16` (A-U3w-5).** `Aclida.UTF_8.WTF_8` publishes `Is_WTF_8`, `To_UTF_16` and `From_UTF_16`, with the
   contracts of `workflow/utf8-u3w/plan.md`. `From_UTF_16` carries the precondition `Units'Length <= Natural'Last / 3`
   (representability of the result; Q-U3w-7; no effect for a Windows command line of at most 32 767 units). The round
@@ -636,7 +647,7 @@ the stable `meta.decision` text that requirement yaml cites.
 | A9 | This record and the plan | `utf8-string-type A9 2026-12-01: ADR-0045 and the migration plan accepted in principle` | Status `accepted` 2026-12-01 after the delta review (r2 SHIPS) |
 | U3-A1 | Scope of the raw getters (lot utf8-u3) | `utf8-u3 A1 2026-12-04: every value getter has a raw mirror (Get_Raw_Value, Get_Raw_Value_At, Get_Raw_Values); the raw value is the received octets of the value's element by provenance, and the UTF-8 of its text when no octets were received` | § 4 (Scope), `llr_8_parse.58` to `llr_8_parse.62`, `llr_17_env.35`, `llr_17_env.37` to `llr_17_env.39` |
 | U3w-A1 | Windows splitter grammar (lot utf8-u3w) | `utf8-u3w A-U3w-1 2026-12-12: the Windows command line is split with the GNAT 16 run-time grammar, as measured on a Windows host (two double quotes inside a quoted zone keep no character and the zone stays open; backslash rules as measured; argv[0] consumed, not returned); the Microsoft C run-time rules are not applied` | § 4.1 amendment |
-| U3w-A2 | Wildcards | `utf8-u3w A-U3w-2 2026-12-12: no wildcard expansion; star, question mark and apostrophe are literal; the difference from Ada.Command_Line is a named exception of the differential test` | § 4.1 amendment |
+| U3w-A2 | Wildcards and apostrophes | `utf8-u3w A-U3w-2 2026-12-12: no wildcard expansion; the difference from Ada.Command_Line is a named exception of the differential test` and `utf8-u3w A-U3w-8 2026-12-13: the outer pair of apostrophes of an argument is removed as GNAT 16 does (default __gnat_do_argv_expansion = 1), with or without a wildcard; the wildcards are the only named exception left` | § 4.1 amendment |
 | U3w-A3 | Public UTF-16 round trip | `utf8-u3w A-U3w-5 2026-12-12: From_UTF_16 is public in Aclida.UTF_8.WTF_8 with the contracts of plan.md; the round trip in the other direction is a private ghost lemma` | § 4.1 amendment |
 | U3w-A4 | Environment iteration | `utf8-u3w A-U3w-3 2026-12-12: GetEnvironmentStringsW and FreeEnvironmentStringsW are bound now and exercised by a private routine, tested under Windows in CI` | § 4.1 amendment |
 | U3w-A5 | NO_COLOR and docgen | `utf8-u3w A-U3w-4 2026-12-12: style and terminal read NO_COLOR once through the seam; docgen (SOURCE_DATE_EPOCH) is a follow-up outside the lot` | § 4.1 amendment |

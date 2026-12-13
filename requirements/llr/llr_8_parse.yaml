@@ -1691,18 +1691,21 @@ description:
         utf8-u3w A-U3w-2 2026-12-12: no wildcard expansion (decision A, consensus with Astra). Measured: GNAT
         Ada.Command_Line and the mingw CRT expand `*.txt` and `"*.txt"` to the file names of the current directory
         (win-probe/results.txt vectors 12 and 13), so this is a named exception to the differential test, not a
-        silent change.
+        silent change. Amended by utf8-u3w A-U3w-8 2026-12-13: with the apostrophes aligned on GNAT
+        (llr_8_parse.86), the wildcards are the only named exception left to the differential test.
   86:
     text: |-
-      When a command-line argument contains an apostrophe, the framework shall keep the apostrophe as an ordinary
-      character.
+      When a command-line argument, once its double quotes are processed, holds at least two units and both its first
+      and its last unit are apostrophes, the framework shall remove that one outer pair of apostrophes, whether or not
+      the argument contains `*` or `?`; every other apostrophe shall stay an ordinary character, and an apostrophe shall
+      not group arguments.
     parent_req:
       - hlr_2_cli_parsing.14
     verification:
       - method: test
     implemented_by:
       - Aclida.OS_Ingress_Splitting
-      - Aclida.OS_Ingress_Automaton
+      - Aclida.OS_Ingress_Bounds
     meta:
       priority: must
       status: implemented
@@ -1711,13 +1714,22 @@ description:
         utf8-u3w W2 promotion (2026-12-13, from statement 12 of llr_8_parse_backlog before its renumbering):
         utf8-u3w A-U3w-2 2026-12-12: an apostrophe has no role in the grammar; measured `'*.txt'` gives `'*.txt'`
         on the CRT and CommandLineToArgvW (win-probe/results.txt vector 14). The ADA column of that vector gives
-        `*.txt`: GNAT Ada.Command_Line drops the apostrophes of an argument it does not expand. That is a second named
-        exception to the differential test, with the wildcards of llr_8_parse.85.
+        `*.txt`. Amended by utf8-u3w A-U3w-8 2026-12-13 (Q-U3w-8, which corrects the fact of A-U3w-2): GNAT
+        Ada.Command_Line removes one outer pair of apostrophes from any argument of at least two units that starts and
+        ends with an apostrophe, once the double quotes are processed, with or without a wildcard (rtinit.c
+        append_arg, lines 290-320 and 437-499 of GNAT 16). Examples: `'x'` gives `x`, `''` an empty argument, `'`
+        stays `'`, `'a` stays `'a`, `O'Brien` stays, `"'x'"` gives `x`, `'"a b"'` gives `a b`, `'a b'` gives the two
+        arguments `'a` and `b'`, `'*.txt'` gives `*.txt` (vector 14). The reference is the default of GNAT
+        (__gnat_do_argv_expansion = 1; the option that sets it to 0 would keep the apostrophes). The rule is applied to
+        the argument as the automaton finishes it, so that the double quotes come first. The wildcards of
+        llr_8_parse.85 are the only named exception left to the differential test. Implemented by the table entry of
+        the argument (Aclida.OS_Ingress_Bounds.Trim_Argument, called by Aclida.OS_Ingress_Splitting.Split).
   87:
     text: |-
-      When the framework splits a Windows command line, it shall write the units of the arguments back to back in a
-      buffer of exactly the total number of these units and give one start and one length per argument, each argument
-      lying in the buffer, so that the measure of the first pass and the fill of the second pass agree.
+      When the framework splits a Windows command line, it shall write the units that the splitting produces back to back
+      in a buffer of exactly the total number of these units and give one start and one length per argument, each
+      argument lying in the buffer, so that the measure of the first pass and the fill of the second pass agree; the
+      two apostrophes that llr_8_parse.86 removes from an argument stay in the buffer, outside every argument.
     parent_req:
       - hlr_2_cli_parsing.14
     verification:
@@ -1736,4 +1748,7 @@ description:
         line). Proved by the refined postconditions of Total_Units and Argument_Count (body) and the postcondition of
         Split of Aclida.OS_Ingress_Splitting, with the ghost counts of Aclida.OS_Ingress_Automaton, the progress of
         Aclida.OS_Ingress_Progress and the bounds of Aclida.OS_Ingress_Bounds; the proof carries no Assume, no
-        Annotate and no exemption.
+        Annotate and no exemption. Amended by utf8-u3w A-U3w-8 2026-12-13: the buffer keeps the two apostrophes that
+        llr_8_parse.86 removes from an argument (its table entry starts one unit later and is two units shorter), so
+        the sizes stay those of the measure and the proof of the measure is unchanged; the fill proves that the
+        entries stay within the buffer after the removal.
