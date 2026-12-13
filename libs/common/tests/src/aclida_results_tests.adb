@@ -167,7 +167,7 @@ package body Aclida_Results_Tests is
    end Test_Error_Message;
 
    procedure Test_Error_With_Context (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: asserts a failure keeps its context text; no LLR states the Aclida.Results context
+      --@covers none: asserts Aclida.Errors.With_Context prepends the context; no promoted LLR states it
       pragma Unreferenced (T);
       Original_Err   : constant Aclida.Errors.String_Error := Aclida.Errors.Make_Error (("value out of range"));
       Contextual_Err : constant Aclida.Errors.String_Error :=
