@@ -322,3 +322,11 @@ W5 (CI, push = question) ; W6 (clôture : remote-gate tour closing + ci-local-fa
   bounds.ads:80), non bloquant → backlog.
 - Échelle W2 épuisée (Haiku 2 → Sonnet 2 → Opus 1 refus) : RETOUR AU PARENT, W2 en pause. Proposition : correctif
   mécanique (texte .88 réduit au bornage + clause cardinalité dans .87 test ; tag none:), codeur neuf, Terra r5.
+- W3 Sonnet f28b4b12 (archivé) : utf8-u3w-w3 HEAD 027af08a (rebasé e3afaef6, statut propre, vérifié) : étapes 0-4
+  faites (4 checks levés via unité privée Aclida.OS_Ingress_Octets sur SPARK.Containers.Formal.Unbounded_Vectors ;
+  Iterate_Environment + test Linux ; corps Windows 6 bindings, compilé ALIRE_HOST_OS=windows ; B-OS-2/B-OS-3) ;
+  prove common 0 os_ingress (8 baseline), 165 tests. Étape 5 non faite. QUESTION : renforcer le Post PUBLIC de
+  WTF_8.From_UTF_16 (longueur) pour la provenance du snapshot env (sinon 3 U+FFFD par surrogate isolée au lieu d'1).
+  Écarts : Program_Error sur erreur Win32 inattendue (exception !), Is_Accepted_Name dans le corps Off non testé.
+- Avis aveugle Astra high `3e024246-f1b4-42ac-9175-97738c10e9df` en vol sur F1 (provenance), F2 (canal d'échec),
+  F3 (noms). Puis arbitrage O-U3w-11 ; question humaine seulement si API publique.
