@@ -217,3 +217,12 @@ vert, preuve rouge 21 unproved sous --steps=11200). Aucun agent en vol (tous arc
 - Avis aveugle Terra trace-check `1ea21d6b-e7e4-4a2b-83be-9e6264f48aa6` (inclut le volet proof de .71-.76).
 - Terra 1ea21d6b (archivé) : A (TEST_CRATES + 52 tags + 2 METHOD) ; volet PROOF .71-.76 = ancres `--@covers` sur des
   Post réels (trace_chain.yaml:41-50, modèle os_ingress_decoding.ads:105), travail du lot. Q-U3w-9 écrite (consensus).
+- Session 2 suite (2026-12-13) : A-U3w-8 (apostrophes = A) ; W3 lancé en parallèle (ordre parent) dans le worktree
+  /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u3w-w3 (wks_f6795512bbbb0abb, branche feat/utf8-u3w-w3-windows-body).
+  Phase 1 conception Haiku a2783993 (archivé) → a85189f8 (w3-design.md sur la branche W3) ; avis aveugle Astra
+  9cc11cc4 (archivé) → O-U3w-9.
+- W2 apostrophes Sonnet a529267f (archivé) : 617f0fa9..0f1e00a0 ; 0 non prouvé (prove.sh common -- --clean,
+  PROOF_CACHE=off ; LEÇON : obj/gnatprove rejoue des échecs périmés même sans cache VC → --clean avant tout verdict),
+  164 tests, prove-diff/validate-reqs/pre-review/check-coverage RC 0. ÉCART de conception : retrait par les tables
+  (Trim_Argument : Starts+1, Lengths-2) ; les apostrophes restent dans Units hors argument ; arguments non contigus ;
+  Total_Units les compte → W3 lit chaque argument par Starts/Lengths, n'encode pas Units en bloc. Soumis à la revue r2.

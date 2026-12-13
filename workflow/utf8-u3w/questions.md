@@ -326,3 +326,21 @@ Sans réponse : trace-check reste rouge ; W2 et le lot ne peuvent pas se clore ;
   est corrigé (l.31).
 - W3 : lancement immédiat, en parallèle de Q-U3w-9 (encore sans réponse) ; 2 sous-agents vivants au plus ; un seul
   écrivain par worktree.
+
+## O-U3w-9 — conception du corps Windows W3 (orchestrateur, 2026-12-13 ; revue aveugle Astra high 9cc11cc4 comparée à la note Haiku a85189f8)
+1. Itération (consensus) : procédure interne `Iterate_Environment` à visiteur dans la spec privée de la seam ; Windows :
+   propriétaire local Limited_Controlled, FreeEnvironmentStringsW une seule fois dans Finalize ; bloc nul = échec
+   distinct d'un environnement vide ; entrées `=…` ignorées ; coupe au premier `=` ; POSIX via
+   Ada.Environment_Variables.Iterate ; tests synthétiques Linux + réels Windows CI (entrée cachée, vide, `a=b`).
+2. Stockage de Environment_Value (DIVERGENCE ; retenu : Astra) : type privé défini et procédure `out` conservés ;
+   champ Unbounded_String remplacé par un stockage dynamique d'octets visible de SPARK (vecteur formel SPARKlib),
+   présence et provenance explicites. Option Haiku (type discriminé + fonction) écartée : OS_State est External
+   Async_Writers (aclida-os_ingress.ads:59-61) → fonction volatile, 6 sites d'appel cli cassés. Stored_String écarté
+   (UTF-8 bien formé exigé). Aucun effet d'API publique ; met fin à l'usage Unbounded préexistant (règle permanente).
+3. Provenance (consensus) : dans le snapshot ; Windows : invariant Is_WTF_8 (Raw) à la construction, observateurs par
+   le même UTF_16_Walk ; preuve par induction (préfixe textuel, nombre de scalaires, décalage brut).
+4. Bornes (consensus) : découpeur sans plafond ; Pre de From_UTF_16 (A-U3w-7) établie par prémisse de frontière Off
+   documentée (limite Win32 32 767 terminateur compris), sans garde ; lecture nommée : tampon 32 768 unités.
+5. Bindings : 6 (GetCommandLineW, GetEnvironmentVariableW, SetLastError, GetLastError, GetEnvironmentStringsW,
+   FreeEnvironmentStringsW) ; lstrlenW retiré ; erreur 0 = présent-vide, 203 = absent, autre = échec OS ;
+   boundaries.md : B-OS-2 complétée (dérive), B-OS-3 Windows (8 champs).
