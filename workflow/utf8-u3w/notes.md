@@ -182,3 +182,12 @@ vert, preuve rouge 21 unproved sous --steps=11200). Aucun agent en vol (tous arc
 ## Session 2 (orchestrateur Opus 5.5 n°2, 2026-12-13)
 - Repris du HANDOFF. O-U3w-8 écrit (A d'abord ; MAX_LINE à revoir). Codeur W2 Sonnet 5.5 neuf : voir ligne suivante.
 - Codeur W2 Sonnet 5.5 `73c12231-dea1-4c0a-abc7-7641e31d5832` lancé (budget 11200 gardé, MAX_LINE à revoir, Assertion_Policy Post, tests 20 vecteurs, promotion llr_8_parse.77+). Seul agent en vol. Refus W2 = 0.
+- W2 rendu par Sonnet 73c12231 (archivé) : 88cdc94b..5f59c890 ; 5 unités SPARK 0 non prouvé (PROOF_CACHE=off, 11200),
+  prove common 8 = baseline, 163 tests, validate-reqs/pre-review/check-coverage RC 0 ; trace-check RC 2 (23
+  E-TRACE-UNCOVERED : libs/common/tests hors TEST_CRATES, Makefile:95 ; llr_8_parse.71-.76 W1 déjà rouges → la
+  clôture W1 n'avait pas passé trace-check). MAX_LINE supprimée (Pre `Line'First = 1` seule). Cause du blocage
+  Haiku : cache VC périmé (.proof-cache/common/vc supprimé) → verdicts de preuve avec PROOF_CACHE=off.
+  Vecteur 14 : ADA mesuré `'*.txt'` → `*.txt` (contredit questions.md « Faits mesurés ») ; codeur attend `'*.txt'`
+  (A-U3w-2), 2e écart nommé dans llr_8_parse.86 → à vérifier.
+- En vol : revue Terra r1 aveugle `d2cbacc7-b52b-4994-b5db-62bcc7e339ab` ; faits trace-check Haiku
+  `59e0b08f-fec7-494f-83bb-8bc26a3b0ad2`. Puis arbitrage trace-check (revue aveugle Terra avant décision).
