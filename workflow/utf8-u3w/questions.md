@@ -414,3 +414,10 @@ Sans réponse : W3 continue sur F1/F3 ; Program_Error reste sur la branche W3 et
 - P2 de W2 r4 (Post exact de Trim_Argument : copie des tableaux 'Old à chaque argument, coût quadratique sous
   -gnata) : backlog du rapport de lot. Cohérent avec ADR-0046 : common ne tourne pas avec -gnata dans les binaires
   livrés.
+
+## A-U3w-10 — réponse humaine à Q-U3w-10 (2026-12-14, relayée par le parent, session 4)
+**A** (avis Astra ; divergence avec l'orchestrateur, qui recommandait B). `Read_Environment` rend un Aclida.Results :
+le snapshot, ou une erreur OS avec son code natif. Les 6 sites cli traitent l'échec : propagation là où un canal
+existe (env_reader), « absent » documenté ailleurs (prédicats de prérequis, i18n, installation/détection de
+complétion). Tests de ces sites ; plus aucun Program_Error. Contrats publics de cli inchangés, sauf le diagnostic
+d'env_reader : si ce diagnostic modifie une API publique ou un texte de message (.pot), question d'abord.
