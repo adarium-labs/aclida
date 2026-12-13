@@ -418,3 +418,8 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
   (wks_f6795512bbbb0abb). (Agent 5519be90 créé par erreur dans le workspace principal, archivé aussitôt.)
 - Ordre ensuite : tags SHIPS → rebase principale sur 9525732d (codeur, gate build/tests/validate-reqs/
   migration-check/pre-review ; re-seed .proof-cache) → ancres .71-.76 → W3 rebase sur la principale + revue → fusion.
+- Tags common : Terra r4 26d3fc73 DO NOT SHIP, 1 P1 : aclida_conversion_tests.adb:1265 cite llr_9_val.18 alors que
+  le test n'exerce que To_Integer/To_Long_Integer/To_Long_Long_Integer non génériques (antécédent .18 = types
+  contraints instanciés par Signed_/Modular_Conversion) ; correction proposée : `none:` motivé. Makefile et none:
+  jugés conformes. 4e refus → échelle épuisée → retour au parent (proposition : correctif mécanique d'une ligne,
+  puis revue Terra r5). Rebase de la principale suspendu jusqu'à la décision.
