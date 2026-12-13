@@ -421,3 +421,28 @@ le snapshot, ou une erreur OS avec son code natif. Les 6 sites cli traitent l'é
 existe (env_reader), « absent » documenté ailleurs (prédicats de prérequis, i18n, installation/détection de
 complétion). Tests de ces sites ; plus aucun Program_Error. Contrats publics de cli inchangés, sauf le diagnostic
 d'env_reader : si ce diagnostic modifie une API publique ou un texte de message (.pot), question d'abord.
+
+## Q-U3w-11 — Diagnostic d'un échec OS de lecture d'une variable d'environnement liée à une option (env_reader)
+Projet Aclida, lot U3w (corps Windows de la seam privée qui lit arguments et environnement). Suite de A-U3w-10
+(lecture d'environnement → Result ; propagation là où un canal existe : env_reader ; question si API publique ou .pot).
+Contexte : env_reader = liaison d'une option, d'un argument ou d'un flag à une variable d'environnement déclarée.
+Le type public `Aclida.CLI.Environment.Env_Source` (Unset, Empty, Present, Oversized) n'a aucun canal d'échec.
+Exemple : sous Windows, `--level` lié à `APP_LEVEL` ; GetEnvironmentVariableW échoue avec un code OS autre que
+« absente » (quasi inatteignable). Actuel (branche W3 93ca74f8, provisoire) : l'échec est lu comme Unset → le défaut
+de `--level` est choisi en silence.
+Déjà décidé : Result dans la seam, sites sans canal → « absent » (prédicats, i18n, complétion), aucune exception.
+- A (recommandée ; avis aveugle Astra high da13c83a, option nouvelle par rapport au codeur) : API publique INCHANGÉE.
+  Le lecteur privé `Read_Raw` porte l'échec avec le code OS ; seul `Environment.Read` (public) le projette sur Unset
+  (appel direct = convention « absent »). Aux liaisons (options/arguments/flags et entités environnement), l'échec
+  rejette la liaison (présence comprise : existence inconnue), écarte défauts et fournisseurs comme un rejet de valeur
+  actuel, et émet l'erreur `env-read-failed` avec le nom effectif et le code. UNE entrée .pot nouvelle :
+  `msgctxt "error"` / `msgid "could not read environment variable '{0}' (OS error {1})"`. LLR à préciser sous
+  hlr_6_cli_env_config.1/.2 (llr_17_env), tests par injection d'un échec synthétique. Coût ~1 j. Réversible.
+- B (proposition du codeur) : ajouter `Failed` à `Env_Source` public (+ code dans `Env_Reading`), rejeté comme
+  Oversized. Change une API publique (case exhaustifs des appelants), même entrée .pot, mêmes LLR. Coût ~1 j. Réversible.
+- C : garder Unset partout (provisoire actuel). Aucun coût ; un défaut peut être choisi en silence après une panne OS,
+  ce qui contredit la « propagation là où un canal existe » de A-U3w-10.
+Références : aucun framework étudié (clap, click, commander, cobra, picocli, cliffy) ne signale un échec OS de lecture ;
+picocli applique le défaut sur null, cliffy saute les noms sans permission.
+Avis : orchestrateur → A (consensus avec Astra) : seule option qui propage sans toucher l'API publique.
+Sans réponse : W3 garde le provisoire C, sa revue continue ; la fusion de W3 attend la réponse.
