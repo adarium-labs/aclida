@@ -812,7 +812,7 @@ package body Aclida_Conversion_Tests is
    end Test_Inner_Space_Rejected;
 
    ---------------------------------------------------------------------------
-   --  Test Case: Exact Integer and Fixed-Point Boundaries (llr_9_val.20)
+   --  Test Case: Exact Integer and Fixed-Point Boundaries (llr_9_val.20, llr_9_val.30)
    --
    --  Reproduces sol F1 / sol F2 / opus F8: values Vaton returns as a
    --  Big_Integer must convert exactly at the predefined integer bounds, and
@@ -1004,7 +1004,7 @@ package body Aclida_Conversion_Tests is
    function Name (T : Exact_Boundary_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
-      return AUnit.Format ("Exact Integer and Fixed-Point Boundaries (llr_9_val.20)");
+      return AUnit.Format ("Exact Integer and Fixed-Point Boundaries (llr_9_val.20, llr_9_val.30)");
    end Name;
 
    procedure Register_Tests (T : in out Exact_Boundary_Test_Case) is
@@ -1142,7 +1142,7 @@ package body Aclida_Conversion_Tests is
    end Test_Integer_Boundaries;
 
    procedure Test_Fixed_Delta_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.20
+      --@covers llr_9_val.30
       pragma Unreferenced (T);
       At_Last : constant Small_Delta_Conv.Fixed_Results.Result := Small_Delta_Conv.To_Fixed ((SMALL_DELTA_LAST_IMAGE));
       Above   : constant Small_Delta_Conv.Fixed_Results.Result := Small_Delta_Conv.To_Fixed (("2147483648"));
@@ -1158,7 +1158,7 @@ package body Aclida_Conversion_Tests is
    end Test_Fixed_Delta_Boundaries;
 
    procedure Test_Fixed_Small_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.20
+      --@covers llr_9_val.30
       pragma Unreferenced (T);
       At_Last : constant Whole_Fixed_Conv.Fixed_Results.Result := Whole_Fixed_Conv.To_Fixed (("1152921504606846975"));
       Above   : constant Whole_Fixed_Conv.Fixed_Results.Result := Whole_Fixed_Conv.To_Fixed (("1152921504606846976"));
@@ -1243,7 +1243,7 @@ package body Aclida_Conversion_Tests is
    end Test_Integer_Radix_Boundaries;
 
    procedure Test_Decimal_Small_Fixed_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.20
+      --@covers llr_9_val.30
       pragma Unreferenced (T);
       At_First : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed ((DECI_FIRST_IMAGE));
       At_Last  : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed ((DECI_LAST_IMAGE));
@@ -1262,7 +1262,7 @@ package body Aclida_Conversion_Tests is
    --  T5: the non-generic integer conversions trim exactly like the generic
    --  ones (same helper, same character set).
    procedure Test_Non_Generic_Surrounding_Spaces (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.20
+      --@covers llr_9_val.18
       pragma Unreferenced (T);
       I  : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer ((" 42 "));
       L  : constant Aclida.Conversion.Long_Integer_Results.Result := Aclida.Conversion.To_Long_Integer ((" 42 "));
@@ -1283,7 +1283,8 @@ package body Aclida_Conversion_Tests is
    --  only spaces, or empty after trimming, keeps the current Failure; an
    --  inner space is still rejected.
    procedure Test_Float_Fixed_Surrounding_Spaces (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.20
+      --@covers llr_9_val.27
+      --@covers llr_9_val.28
       pragma Unreferenced (T);
       F_Trimmed  : constant Aclida.Conversion.Float_Results.Result := Aclida.Conversion.To_Float ((" 1.5 "));
       F_Plain    : constant Aclida.Conversion.Float_Results.Result := Aclida.Conversion.To_Float (("1.5"));
@@ -1384,7 +1385,7 @@ package body Aclida_Conversion_Tests is
 
    --  @relation(REQ-MAN-006)
    procedure Test_Exact_Values_All_Types (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.20
+      --@covers llr_9_val.29
       pragma Unreferenced (T);
       R_F  : constant Float_Results.Result := Aclida.Conversion.To_Float ((PI_IMAGE));
       R_LF : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float ((PI_IMAGE));
@@ -1399,7 +1400,7 @@ package body Aclida_Conversion_Tests is
 
    --  @relation(REQ-MAN-006)
    procedure Test_Powers_Of_Two (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.20
+      --@covers llr_9_val.29
       pragma Unreferenced (T);
       --  2**60 written as an exact decimal integer, a Big_Integer for Vaton.
       Image : constant String := "1152921504606846976";
@@ -1411,7 +1412,7 @@ package body Aclida_Conversion_Tests is
 
    --  @relation(REQ-MAN-006)
    procedure Test_Ties_To_Even (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.20
+      --@covers llr_9_val.29
       pragma Unreferenced (T);
       --  Around 1.0 a Float's ulp is 2**-23. 1 + 2**-24 is an exact tie
       --  between 1.0 (even mantissa) and 1 + 2**-23 (odd): rounds DOWN.
@@ -1429,7 +1430,7 @@ package body Aclida_Conversion_Tests is
 
    --  @relation(REQ-MAN-006)
    procedure Test_Sticky_Bit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.20
+      --@covers llr_9_val.29
       pragma Unreferenced (T);
       --  One decimal digit below and above the lower tie: the sticky bit must
       --  break the tie in the direction of the larger magnitude.
@@ -1446,7 +1447,7 @@ package body Aclida_Conversion_Tests is
 
    --  @relation(REQ-MAN-006)
    procedure Test_Subnormals (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.20
+      --@covers llr_9_val.29
       pragma Unreferenced (T);
       --  The smallest Float subnormal is 2**-149; half of it is an exact tie
       --  between 0 (even) and 2**-149 (odd), so it rounds to zero.
@@ -1491,7 +1492,7 @@ package body Aclida_Conversion_Tests is
 
    --  @relation(REQ-MAN-006)
    procedure Test_Range_Edges (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.20
+      --@covers llr_9_val.27
       pragma Unreferenced (T);
       Above : constant Float_Results.Result := Aclida.Conversion.To_Float (("340282366920938463463374607431768211456"));
    begin
@@ -1501,7 +1502,9 @@ package body Aclida_Conversion_Tests is
 
    --  @relation(REQ-MAN-006)
    procedure Test_Huge_Operands (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.20
+      --@covers llr_9_val.27
+      --@covers llr_9_val.28
+      --@covers llr_9_val.29
       pragma Unreferenced (T);
       package Big renames Ada.Numerics.Big_Numbers.Big_Integers;
       package Real renames Ada.Numerics.Big_Numbers.Big_Reals;
@@ -1651,7 +1654,7 @@ package body Aclida_Conversion_Tests is
 
    --  @relation(REQ-MAN-006)
    procedure Test_Machine_Float_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.20
+      --@covers llr_9_val.29
       pragma Unreferenced (T);
       --  A Long_Float value is exactly Mant * 2**Scale (Mant an integer below
       --  2**53). Feeding that rational back must return the identical machine
@@ -1686,7 +1689,7 @@ package body Aclida_Conversion_Tests is
 
    --  @relation(REQ-MAN-006)
    procedure Test_Zero_And_Sign (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.20
+      --@covers llr_9_val.29
       pragma Unreferenced (T);
       --  "0.0" and "-0.0" are exact rationals: the sign of zero survives, and
       --  a value that rounds to zero keeps the input's sign too.
@@ -1711,7 +1714,8 @@ package body Aclida_Conversion_Tests is
 
    --  @relation(REQ-MAN-006)
    procedure Test_Top_Binade (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.20
+      --@covers llr_9_val.27
+      --@covers llr_9_val.29
       pragma Unreferenced (T);
       package Big renames Ada.Numerics.Big_Numbers.Big_Integers;
       Two              : constant Big.Big_Integer := Big.To_Big_Integer (2);
