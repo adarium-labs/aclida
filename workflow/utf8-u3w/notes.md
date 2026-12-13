@@ -343,3 +343,7 @@ W5 (CI, push = question) ; W6 (clôture : remote-gate tour closing + ci-local-fa
   incomplètes (nom + valeur, double NUL). MASKING jugé légitime (B-OS-3) à l'aveugle → dérogation
   PRE_REVIEW_ALLOW=MASKING accordée pour cette seule frontière (consensus). Refus W3 = 1 (niveau Sonnet).
 - Sonnet `4a615f52-9b84-4296-871e-f2ed07e9ba72` en vol : P1 + P2 + reformulation du commit wip 6e26dc24.
+- Sonnet 4a615f52 (archivé) : P1/P2 CONFIRMED et corrigés (Aclida.OS_Ingress_Entries.Cut prouvée, B-OS-3 complétée) ;
+  wip reformulé ; W3 HEAD 30a5b6c5, 24 commits Conventional signés, arbre propre (vérifié) ; 169 tests ; prove
+  Linux/Windows 8 baseline ; prove-diff, validate-reqs, pre-review (MASKING) RC 0.
+- Terra W3 r2 `593b1074-abe6-4c28-a4b7-6b1bd2b652c9` en vol (aveugle, e3afaef6..30a5b6c5).
