@@ -429,3 +429,9 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
   (97245b2e), tests 16cee30f. QUESTION : Env_Source public (Unset/Empty/Present/Oversized) sans canal d'échec ;
   provisoire : échec → Unset. Avis aveugle Astra high da13c83a en vol (règle : revue avant question) ; revue Terra W3
   r3 8b1aad91 en vol (env_reader exclu des findings).
+- Q-U3w-11 posée (5e619bf3 ; A recommandée, consensus Astra da13c83a). W3 r3 Terra 8b1aad91 **SHIPS** à 93ca74f8,
+  1 P2 : B-OS-3 doit dire System.Storage_Unit = 8 (Wide_Character/WCHAR = 2 unités de stockage ; Unit_At,
+  windows/aclida-os_ingress.adb:72) → à joindre au correctif Q-U3w-11.
+- AUCUN agent en vol. Bloqué sur le parent : (1) tags common (4 refus) ; (2) Q-U3w-11. Suite : correctif tags →
+  Terra r5 → rebase principale sur 9525732d → correctif W3 Q-U3w-11 + P2 → revue → rebase W3 sur la principale →
+  fusion → ancres .71-.76 → clôture.
