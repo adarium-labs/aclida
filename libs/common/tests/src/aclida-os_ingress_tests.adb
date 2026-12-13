@@ -197,7 +197,7 @@ package body Aclida.OS_Ingress_Tests is
    U_FFFD : constant String := Octets ([16#EF#, 16#BF#, 16#BD#]);
 
    procedure Test_Raw_Slice_Cases (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: asserts Raw_Slice octets on fixed cases (-=80, 80 80 80, a E2 82); .68 is proof-only
+      --@covers none: asserts Raw_Slice octets on fixed cases (-=80, 80 80 80, a E2 82); its rule is proof-only
       pragma Unreferenced (T);
       Dash_Equal_80 : constant String := "-=" & Octets ([16#80#]);
       Lone_80s      : constant String := Octets ([16#80#, 16#80#, 16#80#]);
