@@ -57,6 +57,22 @@ is
      Pre    => Fits (Starts, Lengths, Count) and then Count >= 1 and then Within (Starts, Lengths, Count, Stop),
      Post   => Fits (Starts, Lengths, Count) and then Within (Starts, Lengths, Count, Stop);
 
+   --  Drops the outer apostrophes of the argument Count, as GNAT 16 does
+   --  (decision A-U3w-8): when the argument holds at least two units and its
+   --  first and its last unit are apostrophes, it starts one unit later and is
+   --  two units shorter. The two units stay in Units, outside every argument.
+   procedure Trim_Argument
+     (Units : Wide_String; Starts, Lengths : in out Natural_Array; Count : Natural; Limit : Natural)
+   with
+     Global => null,
+     Pre    =>
+       Units'First = 1
+       and then Limit <= Units'Last
+       and then Fits (Starts, Lengths, Count)
+       and then Count >= 1
+       and then Within (Starts, Lengths, Count, Limit),
+     Post   => Fits (Starts, Lengths, Count) and then Within (Starts, Lengths, Count, Limit);
+
    --  The lemmas are proved and never compiled.
    pragma Assertion_Policy (Ghost => Ignore);
 

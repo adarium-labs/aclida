@@ -16,12 +16,22 @@ with Aclida.OS_Ingress_Bounds;
 --  The program name (argv[0]) is consumed first, by Program_End: the first
 --  space or tab outside a quoted zone ends it, and it is never returned. The
 --  rest of the line is read by the automaton of Aclida.OS_Ingress_Automaton,
---  whose grammar is the one of rtinit.c of GNAT 16 (decision A-U3w-1, no
---  wildcard expansion, decision A-U3w-2).
+--  whose grammar is the one of rtinit.c of GNAT 16 (decision A-U3w-1), with no
+--  wildcard expansion.
+--
+--  The reference is GNAT 16 with its default __gnat_do_argv_expansion = 1
+--  (decision A-U3w-8): once the quotes are processed, an argument of at least
+--  two units whose first and last units are both apostrophes (U+0027) loses
+--  that one outer pair, wildcard or not (append_arg of rtinit.c); any other
+--  apostrophe is literal. The wildcards * and ? are never expanded (decisions
+--  A-U3w-2 and A-U3w-8), the only remaining difference with GNAT.
 --
 --  The two passes run the same automaton. Total_Units and Argument_Count
 --  measure the units and the arguments; Split fills an exact-size Wide_String of
---  units and the start and length tables, the arguments being contiguous in it.
+--  units and the start and length tables. The units are those the automaton
+--  writes, back to back; the outer apostrophes of an argument are dropped by
+--  its table entry (one unit later, two units shorter), so they stay in Units
+--  outside every argument and Total_Units counts them.
 --  The refined postconditions of the two counts, in the body, name the ghost
 --  counts of the automaton, which the fill pass keeps in step with
 --  Aclida.OS_Ingress_Progress: this is the equality of the two passes, so the
@@ -54,7 +64,8 @@ is
    function Program_End (Line : Wide_String) return Natural
    with Global => null, Pre => Line'First = 1, Post => Program_End'Result <= Line'Length;
 
-   --  The number of units of the arguments after the program name.
+   --  The number of units written for the arguments after the program name, the
+   --  outer apostrophes of an argument included.
    function Total_Units (Line : Wide_String) return Natural
    with Global => null, Pre => Line'First = 1, Post => Total_Units'Result <= Line'Length;
 

@@ -19,8 +19,10 @@
 --  another quote closes it and reopens it, so the pair keeps nothing; a run of
 --  N backslashes before a quote gives N / 2 backslashes and, when N is odd, a
 --  literal quote; any other unit is literal, unpaired surrogates included
---  (decision O-U3w-2). Nothing is expanded, apostrophes are literal (decision
---  A-U3w-2).
+--  (decision O-U3w-2). Nothing is expanded (decision A-U3w-2); the outer
+--  apostrophes of an argument are not the automaton's concern: they are
+--  dropped from the finished argument by Aclida.OS_Ingress_Bounds.Trim_Argument
+--  (decision A-U3w-8).
 --
 --  Reading a unit C in a state S writes Back_Units backslashes, then Tail_Units
 --  (0 or 1) unit, and gives the state Next. Their definitions, and the one of

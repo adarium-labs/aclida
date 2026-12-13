@@ -42,6 +42,22 @@ is
       Lengths (Count) := Stop - Starts (Count);
    end Close_Argument;
 
+   -------------------
+   -- Trim_Argument --
+   -------------------
+
+   procedure Trim_Argument
+     (Units : Wide_String; Starts, Lengths : in out Natural_Array; Count : Natural; Limit : Natural) is
+   begin
+      if Lengths (Count) >= 2
+        and then Units (Starts (Count) + 1) = '''
+        and then Units (Starts (Count) + Lengths (Count)) = '''
+      then
+         Starts (Count) := Starts (Count) + 1;
+         Lengths (Count) := Lengths (Count) - 2;
+      end if;
+   end Trim_Argument;
+
    --  The lemmas are proved and never compiled.
    pragma Assertion_Policy (Ghost => Ignore);
 

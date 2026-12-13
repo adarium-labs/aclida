@@ -138,6 +138,7 @@ is
             Lemma_Grow (Starts, Lengths, Arg, Pos_Before, Pos);
             if Closes_Argument (S, C) then
                Close_Argument (Starts, Lengths, Arg, Pos);
+               Trim_Argument (Units, Starts, Lengths, Arg, Pos);
             end if;
             S := Next (S, C);
          end;
@@ -155,6 +156,7 @@ is
          Lemma_Grow (Starts, Lengths, Arg, Pos_Before, Pos);
          if S.Mode /= Separator then
             Close_Argument (Starts, Lengths, Arg, Pos);
+            Trim_Argument (Units, Starts, Lengths, Arg, Pos);
          end if;
          pragma Assert (Pos <= Unit_Total);
          Lemma_Grow (Starts, Lengths, Arg, Pos, Unit_Total);
