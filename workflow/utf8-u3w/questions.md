@@ -371,3 +371,35 @@ Décision :
    Within) écrite. .86 reste vérifiée par test.
 Rejeté : prouver toute la .87 (modèle du préfixe émis, invariants quantifiés sous un budget déjà à 11 200 steps ;
 coût élevé, sans gain d'API). Aucun effet d'API publique ni sur W3.
+
+## O-U3w-11 — points ouverts de la livraison W3 027af08a (orchestrateur session 3, 2026-12-13 ; revue aveugle Astra high 3e024246)
+- F1 provenance WTF-8 du snapshot (consensus) : PAS de modification du Post public de WTF_8.From_UTF_16. Preuve
+  privée : constructeur privé `Of_WTF_8` conservant la provenance, contrat du stockage garantissant la restitution
+  exacte des octets, correspondance par induction entre le parcours des séquences WTF-8 et `UTF_16_Walk` à chaque
+  frontière (paire, surrogate isolée, unité ordinaire) ; appliqué à `From_UTF_16 (U)` par l'aller-retour public, il
+  couvre aussi les arguments. Repli admis si la preuve bloque : noyau privé de l'encodeur avec Post de longueur
+  exacte, partagé par la fonction publique et l'ingress (option de la revue). Test Linux : même triplet ED A0 80 par
+  les deux provenances (texte = 1 U+FFFD, première frontière brute = 3).
+- F3 noms d'env (consensus) : `Is_Accepted_Name` extrait dans une unité privée SPARK commune, testée sous Linux (vide,
+  mal encodé, NUL, `=`, ordinaire, surrogate WTF-8).
+- F2 erreur Win32 inattendue → Program_Error : défaut (exception) ; la politique observable touche des interfaces
+  publiques de libs/cli → Q-U3w-10.
+
+## Q-U3w-10 — Échec de lecture d'une variable d'environnement sous Windows : quelle politique ?
+Projet Aclida, lot U3w (corps Windows de la seam privée Aclida.OS_Ingress, qui lit arguments et environnement).
+Actuel (branche W3, non mergée) : `Read_Environment (Name, Value)` (procédure, paramètre `out`, sans canal d'échec) ;
+sous Windows, GetEnvironmentVariableW rend 0 puis GetLastError : 0 → variable présente et vide, 203 → absente,
+TOUT AUTRE code (en pratique quasi inatteignable : ex. mémoire insuffisante) → le corps lève Program_Error. Le projet
+interdit les exceptions pour le contrôle de flux (modèle Result). POSIX (Ada.Environment_Variables) ne peut pas échouer.
+Six lectures directes dans libs/cli dépendent de la seam : env_reader (canal d'erreur existant), prédicats de
+prérequis (booléen public), i18n (choix de langue), installation et détection de complétion (classification).
+Déjà décidé : itération d'environnement (bloc nul = échec distinct, `Succeeded`), aucune exception.
+- A : `Read_Environment` rend un Aclida.Results (snapshot ou erreur OS avec code natif) ; les 6 sites cli traitent
+  l'échec : propagation là où un canal existe (env_reader), « absent » documenté ailleurs. Coût ~1 j, 6 sites cli et
+  leurs tests, contrats publics de cli inchangés sauf diagnostic d'env_reader. Réversible.
+- B (recommandée par l'orchestrateur) : la seam assimile tout code autre que 0 à « absente », écrit comme prémisse
+  de frontière (B-OS-3) ; aucun changement cli. Coût ~1 h. Perte : le diagnostic d'une panne OS quasi inatteignable.
+  Réversible (A reste possible plus tard).
+Avis : revue aveugle Astra high → A (divergence) : garder le code natif et faire décider la politique des interfaces
+booléennes ; orchestrateur → B (coût, symétrie avec POSIX qui ne peut échouer, atteignabilité quasi nulle).
+Sans réponse : W3 continue sur F1/F3 ; Program_Error reste sur la branche W3 et bloque sa revue finale.
