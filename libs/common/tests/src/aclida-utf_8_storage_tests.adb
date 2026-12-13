@@ -42,7 +42,7 @@ package body Aclida.UTF_8_Storage_Tests is
    end Register_Tests;
 
    procedure Test_Equality (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.12 (stored-text invariant and Result'First, proof-verified)
+      --@covers none: stored-text invariant and Result'First, proof-verified
       pragma Unreferenced (T);
       Caf    : constant Stored_String := To_Stored ("Café");
       Same   : constant Stored_String := To_Stored ("Café");
@@ -56,7 +56,7 @@ package body Aclida.UTF_8_Storage_Tests is
    end Test_Equality;
 
    procedure Test_Default_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.12 (stored-text invariant and Result'First, proof-verified)
+      --@covers none: stored-text invariant and Result'First, proof-verified
       pragma Unreferenced (T);
       Item : Stored_String;
    begin
@@ -65,7 +65,7 @@ package body Aclida.UTF_8_Storage_Tests is
    end Test_Default_Is_Empty;
 
    procedure Test_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.12 (stored-text invariant and Result'First, proof-verified)
+      --@covers none: stored-text invariant and Result'First, proof-verified
       pragma Unreferenced (T);
       Line : constant String := "ab" & "é→日本" & "cd";
       Item : constant Stored_String := To_Stored (Line (3 .. 13));
@@ -76,7 +76,7 @@ package body Aclida.UTF_8_Storage_Tests is
    end Test_Round_Trip;
 
    procedure Test_Append (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.12 (stored-text invariant and Result'First, proof-verified)
+      --@covers none: stored-text invariant and Result'First, proof-verified
       pragma Unreferenced (T);
       Item : Stored_String := To_Stored ("Caf");
    begin
