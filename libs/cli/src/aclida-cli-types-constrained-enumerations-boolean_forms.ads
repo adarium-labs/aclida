@@ -390,27 +390,38 @@ private
       Parsed  : out T;
       Outcome : out Aclida.CLI.Types.Validation_Result);
 
-   --  The String_Type ingress of the boolean argument and option: a text above Limit octets fails on its length before
-   --  it is converted; otherwise it is parsed and stored as Parse_And_Store does, its converted text being its raw
-   --  octets (Parse_Text_And_Store) or Raw being them (Parse_Ingress_And_Store).  The overriding primitives pass
+   --  The String_Type ingress of the boolean argument and option: a text above Limit octets fails on its length
+   --  before it is converted; otherwise its UTF-8 text is dispatched to the UTF-8 Add_Value_From_String (or
+   --  Add_Value_From_Ingress, with its raw octets Raw) of the boolean kind.  The overriding primitives pass
    --  Aclida.CLI.Ingress.Argv_Limit; Limit cannot exceed it, so the conversion keeps the length bound it is proved
-   --  under.  Parsed is meaningful only when Outcome is a success.
-   procedure Parse_Text_And_Store
-     (Arg     : in out Aclida.CLI.Arguments.Argument;
-      Toggles : Toggle_Set;
+   --  under.
+   procedure Add_Text_Within_Limit
+     (Arg     : in out Enum_Argument'Class;
       Value   : String_Type;
       Limit   : Natural;
-      Parsed  : out T;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
-   procedure Parse_Ingress_And_Store
-     (Arg     : in out Aclida.CLI.Arguments.Argument;
-      Toggles : Toggle_Set;
+   procedure Add_Text_Within_Limit
+     (Arg     : in out Enum_Option'Class;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
+
+   procedure Add_Ingress_Within_Limit
+     (Arg     : in out Enum_Argument'Class;
       Value   : String_Type;
       Raw     : String;
       Limit   : Natural;
-      Parsed  : out T;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
+
+   procedure Add_Ingress_Within_Limit
+     (Arg     : in out Enum_Option'Class;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 

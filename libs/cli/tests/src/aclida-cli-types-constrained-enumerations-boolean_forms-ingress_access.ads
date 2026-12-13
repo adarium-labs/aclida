@@ -25,20 +25,4 @@ package Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms.Ingress_Access i
       Limit   : Natural;
       Outcome : out Aclida.CLI.Types.Validation_Result);
 
-   --  The String_Type ingress of a boolean argument or option, as the overriding Add_Value_From_String
-   --  (Store_Text, the converted text being the raw octets) and Add_Value_From_Ingress (Store_Ingress): a form above
-   --  Limit octets is refused on its length before it is converted; Outcome carries the result.
-   procedure Store_Text
-     (Arg     : in out Aclida.CLI.Arguments.Argument;
-      Value   : String_Type;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result);
-
-   procedure Store_Ingress
-     (Arg     : in out Aclida.CLI.Arguments.Argument;
-      Value   : String_Type;
-      Raw     : String;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result);
-
 end Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms.Ingress_Access;

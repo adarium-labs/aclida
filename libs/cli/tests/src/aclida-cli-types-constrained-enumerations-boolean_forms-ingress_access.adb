@@ -22,29 +22,4 @@ package body Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms.Ingress_Acc
       Parse_And_Store (Arg, Toggles, Aclida.CLI.Text_Seam.To_UTF_8_Text (Value), Raw, Limit, Parsed, Outcome);
    end Store;
 
-   procedure Store_Text
-     (Arg     : in out Aclida.CLI.Arguments.Argument;
-      Value   : String_Type;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
-      Parsed  : T;
-      Toggles : constant Toggle_Set := (Numeric_On => True, Yes_No_On => True, On_Off_On => True);
-   begin
-      Parse_Text_And_Store (Arg, Toggles, Value, Limit, Parsed, Outcome);
-   end Store_Text;
-
-   procedure Store_Ingress
-     (Arg     : in out Aclida.CLI.Arguments.Argument;
-      Value   : String_Type;
-      Raw     : String;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
-      Parsed  : T;
-      Toggles : constant Toggle_Set := (Numeric_On => True, Yes_No_On => True, On_Off_On => True);
-   begin
-      Parse_Ingress_And_Store (Arg, Toggles, Value, Raw, Limit, Parsed, Outcome);
-   end Store_Ingress;
-
 end Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms.Ingress_Access;

@@ -910,10 +910,8 @@ is
    end Is_Set;
 
    procedure Add_Text_Within_Limit
-     (Arg     : in out Float_Option;
-      Value   : String_Type;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Arg : in out Float_Option; Value : String_Type; Limit : Natural; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
    begin
       if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
