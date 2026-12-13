@@ -363,3 +363,38 @@ W5 (CI, push = question) ; W6 (clôture : remote-gate tour closing + ci-local-fa
   pre-review 0. Restes signalés : ingress_tests:230 nomme .69 dans un none:, ids backlog dans utf_8 case_mapping (4)
   et validation:171, Test_Long_Float_Precision (conversion:261) candidat .29.
 - Terra tags r2 en vol (aveugle, 7e7eaeea..fd0bee87 + restes).
+- Tags r2 Terra f9cc3b5a (archivé) = DO NOT SHIP (raison :230 nommant .69 ; 39 raisons avec ids backlog ;
+  Test_Surrounding_Spaces mêlant .18 et un hors-clause). Refus tags = 2 → Sonnet. Sonnet 7932e8d1 (archivé) : tout
+  CONFIRMED, 6fa29ed9..5155df4c (7 commits ; scission Test_Inner_Space_Rejected) ; 166 tests ; trace-check = 7 erreurs
+  connues ; validate-reqs 0, pre-review 0. Fait outil : ada_tests.py NONE_RE jette le reste d'une ligne `none:` (les ids
+  backlog étaient inertes) ; un tag LLR lit en revanche les lignes de commentaire contiguës (cas .88 de :342).
+
+## HANDOFF (session 3 → session 4, 2026-12-13) — repartir d'ici
+Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, puis cette section, plan.md, questions.md
+(O-U3w-10, O-U3w-11, Q-U3w-10, A-U3w-9).
+### État
+- Branche principale feat/utf8-u3w-windows-ingress (worktree utf8-u3w, wks_2b8471052c99fbe9) : HEAD = commit de ce
+  handoff ; W2 corrections r3 345761c4..7c4d3825 ; tags common e78410bf..5155df4c. Rien poussé.
+- Branche W3 feat/utf8-u3w-w3-windows-body (worktree utf8-u3w-w3, wks_f6795512bbbb0abb) : HEAD 30a5b6c5, base
+  e3afaef6, Terra r2 SHIPS. Reste : correctif Q-U3w-10 (Program_Error) + P2 prémisse ABI UTF-16LE dans B-OS-3, revue,
+  puis fusion dans la branche principale (merge local ; pas de push).
+- AUCUN agent en vol.
+### Compteurs de refus
+- W2 : échelle épuisée (Haiku 2, Sonnet 2, Opus 1) → décision du parent demandée (proposition : codeur neuf, correctif
+  mécanique r4 : texte .88 réduit au bornage + cardinalité dans .87 ; Test_Bounds_Predicates → `none:` sans id ; Terra r5).
+- W3 : 1 (Sonnet). Tags common : 2 (prochain refus → Opus neuf).
+### En attente du parent
+1. Suite W2 (ci-dessus). 2. Q-U3w-10 (A Result / B « absent » recommandée ; Astra → A, divergence).
+### Prochaines actions (2 agents max)
+1. Revue Terra NEUVE r3 des tags common, aveugle, 7e7eaeea..5155df4c -- Makefile libs/common/tests (hors
+   splitting_tests et .71-.76).
+2. Ancres PROOF llr_8_parse.71-.76 (Post réels, modèle aclida-os_ingress_decoding.ads:105, trace_chain.yaml:41-50) :
+   codeur Sonnet dans le worktree principal APRÈS la revue tags (un écrivain) ; question seulement si API publique.
+   Attention : W3 a déplacé les conversions WTF-8 dans un noyau privé (0ab758c6) → poser les ancres après la fusion de
+   W3, ou sur les Post publics de Aclida.UTF_8.WTF_8 (inchangés).
+3. Selon les réponses du parent : correctif W2 r4, correctif W3 Q-U3w-10, fusion W3, clôture W2/W3 (runner neuf :
+   build, tests, prove --clean, prove-diff, validate-reqs, trace-check vert, pre-review), puis W3b.
+### Leçons
+- Ne pas affirmer dans un prompt de revue une règle d'outil non vérifiée (cas « parseur lit les ids des raisons none: »).
+- La formulation d'une décision (O-U3w-10 « une entrée par argument ») a créé le P1 r4 : relire le texte d'exigence
+  proposé contre le Post exact avant d'émettre.
