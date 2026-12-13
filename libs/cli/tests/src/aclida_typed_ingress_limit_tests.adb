@@ -13,6 +13,7 @@ with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Types.Constrained.Fixed_Point.Internal;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Types.Constrained.Floats.Internal;
+with Aclida.CLI.Types.Constrained.Floats.Ingress_Access;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Integers.Internal;
 with Aclida.CLI.Types.Constrained.Integers.Ingress_Access;
@@ -66,6 +67,9 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    procedure Test_Boolean_Form_Store_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_String_Env_Store_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Integer_Store_Length_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Integer_Text_Length_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Float_Text_Length_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Boolean_Form_Text_Length_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    use AUnit.Test_Cases.Registration;
 
@@ -100,6 +104,18 @@ package body Aclida_Typed_Ingress_Limit_Tests is
         (T,
          Test_Integer_Store_Length_Boundary'Access,
          "Integer ingress: a text above the injected limit is refused for each kind, the others are stored");
+      Register_Routine
+        (T,
+         Test_Integer_Text_Length_Boundary'Access,
+         "Integer String_Type ingress: a text at the limit is stored, one above is refused unchanged, for each kind");
+      Register_Routine
+        (T,
+         Test_Float_Text_Length_Boundary'Access,
+         "Float String_Type ingress: a text at the limit is stored, one above is refused unchanged, for each kind");
+      Register_Routine
+        (T,
+         Test_Boolean_Form_Text_Length_Boundary'Access,
+         "Boolean form String_Type ingress: a form at the limit is stored, one above is refused unchanged");
    end Register_Tests;
 
    --  The rejection is the ingress message, and the value is not stored.
@@ -323,6 +339,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    end Test_String_Env_Store_Boundary;
 
    package Port_Ingress is new Port_Args.Ingress_Access;
+   package Pct_Ingress is new Pct_Args.Ingress_Access;
 
    --  The length refusal of the private Add_Raw of each integer kind: "12345" above the limit 4 is refused and stored
    --  nowhere, "8080" at the limit is stored.
@@ -354,6 +371,134 @@ package body Aclida_Typed_Ingress_Limit_Tests is
       Port_Ingress.Store (Port_Args.Integer_Environment_Variable (Env.all), "8080", "8080", 4, Outcome);
       Assert_Accepted (Outcome, "integer environment variable");
    end Test_Integer_Store_Length_Boundary;
+
+   --  The length refusal of the String_Type ingress of each integer kind, before the text is converted: "12345" above
+   --  the limit 4 is refused and stored nowhere, "8080" at the limit is stored, through the text and raw-octets forms.
+   procedure Test_Integer_Text_Length_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.61, llr_17_env.36
+      pragma Unreferenced (T);
+      Arg_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => "count");
+      Opt_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "count");
+      Env_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Environment_Variable (Name => "COUNT");
+      Arg     : constant Port_Args.Integer_Argument_Access := Port_Args.Integer_Argument_Access (Arg_Ref);
+      Opt     : constant Port_Args.Integer_Option_Access := Port_Args.Integer_Option_Access (Opt_Ref);
+      Env     : constant Port_Env_Access := Port_Env_Access (Env_Ref);
+      Long    : constant String_Type := To_String_Type ("12345");
+      Fit     : constant String_Type := To_String_Type ("8080");
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Port_Ingress.Store_Text (Port_Args.Integer_Argument (Arg.all), Long, 4, Outcome);
+      Assert_Rejected (Outcome, "integer argument text");
+      Assert (Port_Args.Value_Count (Arg_Ref) = 0, "integer argument text: a refused text is not stored");
+      Port_Ingress.Store_Text (Port_Args.Integer_Argument (Arg.all), Fit, 4, Outcome);
+      Assert_Accepted (Outcome, "integer argument text");
+      Port_Ingress.Store_Ingress (Port_Args.Integer_Argument (Arg.all), Long, "12345", 4, Outcome);
+      Assert_Rejected (Outcome, "integer argument ingress");
+      Assert (Port_Args.Value_Count (Arg_Ref) = 1, "integer argument ingress: a refused text leaves the value");
+      Port_Ingress.Store_Ingress (Port_Args.Integer_Argument (Arg.all), Fit, "8080", 4, Outcome);
+      Assert_Accepted (Outcome, "integer argument ingress");
+      Assert (Port_Args.Value_Count (Arg_Ref) = 2, "integer argument ingress: a text at the limit is stored");
+
+      Port_Ingress.Store_Text (Port_Args.Integer_Option (Opt.all), Long, 4, Outcome);
+      Assert_Rejected (Outcome, "integer option text");
+      Assert (Port_Args.Value_Count (Opt_Ref) = 0, "integer option text: a refused text is not stored");
+      Port_Ingress.Store_Text (Port_Args.Integer_Option (Opt.all), Fit, 4, Outcome);
+      Assert_Accepted (Outcome, "integer option text");
+      Port_Ingress.Store_Ingress (Port_Args.Integer_Option (Opt.all), Long, "12345", 4, Outcome);
+      Assert_Rejected (Outcome, "integer option ingress");
+      Port_Ingress.Store_Ingress (Port_Args.Integer_Option (Opt.all), Fit, "8080", 4, Outcome);
+      Assert_Accepted (Outcome, "integer option ingress");
+      Assert (Port_Args.Value_Count (Opt_Ref) = 2, "integer option ingress: only the texts at the limit are stored");
+
+      Port_Ingress.Store_Text (Port_Args.Integer_Environment_Variable (Env.all), Long, 4, Outcome);
+      Assert_Rejected (Outcome, "integer environment variable text");
+      Assert (Port_Args.Value_Count (Env_Ref) = 0, "integer environment variable text: a refused text is not stored");
+      Port_Ingress.Store_Text (Port_Args.Integer_Environment_Variable (Env.all), Fit, 4, Outcome);
+      Assert_Accepted (Outcome, "integer environment variable text");
+      Port_Ingress.Store_Ingress (Port_Args.Integer_Environment_Variable (Env.all), Long, "12345", 4, Outcome);
+      Assert_Rejected (Outcome, "integer environment variable ingress");
+      Port_Ingress.Store_Ingress (Port_Args.Integer_Environment_Variable (Env.all), Fit, "8080", 4, Outcome);
+      Assert_Accepted (Outcome, "integer environment variable ingress");
+   end Test_Integer_Text_Length_Boundary;
+
+   --  The same for the float kinds: "50" above the limit 1 is refused and stored nowhere, at the limit 2 it is stored.
+   procedure Test_Float_Text_Length_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.61, llr_17_env.36
+      pragma Unreferenced (T);
+      Arg_Ref : constant Pct_Args.Argument_Access := Pct_Args.Create_Argument (Name => To_String_Type ("share"));
+      Opt_Ref : constant Pct_Args.Argument_Access := Pct_Args.Create_Option (Long_Name => To_String_Type ("share"));
+      Env_Ref : constant Pct_Args.Argument_Access :=
+        Pct_Args.Create_Environment_Variable (Name => To_String_Type ("SHARE"));
+      Arg     : constant Pct_Args.Float_Argument_Access := Pct_Args.Float_Argument_Access (Arg_Ref);
+      Opt     : constant Pct_Args.Float_Option_Access := Pct_Args.Float_Option_Access (Opt_Ref);
+      Env     : constant Pct_Env_Access := Pct_Env_Access (Env_Ref);
+      Text    : constant String_Type := To_String_Type ("50");
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Pct_Ingress.Store_Text (Pct_Args.Float_Argument (Arg.all), Text, 1, Outcome);
+      Assert_Rejected (Outcome, "float argument text");
+      Assert (Pct_Args.Value_Count (Arg_Ref) = 0, "float argument text: a refused text is not stored");
+      Pct_Ingress.Store_Text (Pct_Args.Float_Argument (Arg.all), Text, 2, Outcome);
+      Assert_Accepted (Outcome, "float argument text");
+      Pct_Ingress.Store_Ingress (Pct_Args.Float_Argument (Arg.all), Text, "50", 1, Outcome);
+      Assert_Rejected (Outcome, "float argument ingress");
+      Assert (Pct_Args.Value_Count (Arg_Ref) = 1, "float argument ingress: a refused text leaves the value");
+      Pct_Ingress.Store_Ingress (Pct_Args.Float_Argument (Arg.all), Text, "50", 2, Outcome);
+      Assert_Accepted (Outcome, "float argument ingress");
+      Assert (Pct_Args.Value_Count (Arg_Ref) = 2, "float argument ingress: a text at the limit is stored");
+
+      Pct_Ingress.Store_Text (Pct_Args.Float_Option (Opt.all), Text, 1, Outcome);
+      Assert_Rejected (Outcome, "float option text");
+      Assert (Pct_Args.Value_Count (Opt_Ref) = 0, "float option text: a refused text is not stored");
+      Pct_Ingress.Store_Text (Pct_Args.Float_Option (Opt.all), Text, 2, Outcome);
+      Assert_Accepted (Outcome, "float option text");
+      Pct_Ingress.Store_Ingress (Pct_Args.Float_Option (Opt.all), Text, "50", 1, Outcome);
+      Assert_Rejected (Outcome, "float option ingress");
+      Pct_Ingress.Store_Ingress (Pct_Args.Float_Option (Opt.all), Text, "50", 2, Outcome);
+      Assert_Accepted (Outcome, "float option ingress");
+      Assert (Pct_Args.Value_Count (Opt_Ref) = 2, "float option ingress: only the texts at the limit are stored");
+
+      Pct_Ingress.Store_Text (Pct_Args.Float_Environment_Variable (Env.all), Text, 1, Outcome);
+      Assert_Rejected (Outcome, "float environment variable text");
+      Assert (Pct_Args.Value_Count (Env_Ref) = 0, "float environment variable text: a refused text is not stored");
+      Pct_Ingress.Store_Text (Pct_Args.Float_Environment_Variable (Env.all), Text, 2, Outcome);
+      Assert_Accepted (Outcome, "float environment variable text");
+      Pct_Ingress.Store_Ingress (Pct_Args.Float_Environment_Variable (Env.all), Text, "50", 1, Outcome);
+      Assert_Rejected (Outcome, "float environment variable ingress");
+      Pct_Ingress.Store_Ingress (Pct_Args.Float_Environment_Variable (Env.all), Text, "50", 2, Outcome);
+      Assert_Accepted (Outcome, "float environment variable ingress");
+   end Test_Float_Text_Length_Boundary;
+
+   --  The argument of the boolean-form text boundary test: library level, since its access is kept by the aliases.
+   Boolean_Text_Argument : aliased Aclida.CLI.Arguments.Argument;
+
+   --  A boolean form above the limit is refused on its length, before it is converted, through the text and the
+   --  raw-octets forms: "abcde" at the limit 4 gets the ingress message and the stored values stay, "abcd" at 4 is
+   --  stored with its raw octets.
+   procedure Test_Boolean_Form_Text_Length_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.61
+      pragma Unreferenced (T);
+      Outcome : Aclida.CLI.Types.Validation_Result;
+   begin
+      Bool_Enums.Add_Alias_For (Boolean_Text_Argument'Access, True, To_String_Type ("abcd"));
+      Bool_Enums.Add_Alias_For (Boolean_Text_Argument'Access, True, To_String_Type ("abcde"));
+      Bool_Store.Store_Text (Boolean_Text_Argument, To_String_Type ("abcde"), 4, Outcome);
+      Assert_Rejected (Outcome, "boolean form text");
+      Bool_Store.Store_Text (Boolean_Text_Argument, To_String_Type ("abcd"), 4, Outcome);
+      Assert_Accepted (Outcome, "boolean form text");
+      Bool_Store.Store_Ingress (Boolean_Text_Argument, To_String_Type ("abcde"), "ABCDE", 4, Outcome);
+      Assert_Rejected (Outcome, "boolean form ingress");
+      Bool_Store.Store_Ingress (Boolean_Text_Argument, To_String_Type ("abcd"), "ABCD", 4, Outcome);
+      Assert_Accepted (Outcome, "boolean form ingress");
+      declare
+         Raws : constant Aclida.CLI.Native_Vectors.Vector :=
+           Aclida.CLI.Arguments.Get_Raw_Values (Boolean_Text_Argument'Access);
+      begin
+         Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 2, "only the forms at the limit are stored");
+         Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "abcd", "the text form keeps its text as raw octets");
+         Assert (Aclida.CLI.Native_Vectors.Element (Raws, 2) = "ABCD", "the ingress form keeps its raw octets");
+      end;
+   end Test_Boolean_Form_Text_Length_Boundary;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
