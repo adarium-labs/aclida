@@ -191,3 +191,15 @@ vert, preuve rouge 21 unproved sous --steps=11200). Aucun agent en vol (tous arc
   (A-U3w-2), 2e écart nommé dans llr_8_parse.86 → à vérifier.
 - En vol : revue Terra r1 aveugle `d2cbacc7-b52b-4994-b5db-62bcc7e339ab` ; faits trace-check Haiku
   `59e0b08f-fec7-494f-83bb-8bc26a3b0ad2`. Puis arbitrage trace-check (revue aveugle Terra avant décision).
+- Parent (2026-12-13) : (1) vecteur 14 = NOUVELLE question humaine (fait faux dans Q-U3w-2/« Faits mesurés ») après
+  revue aveugle Astra (faits seuls) ; options (a) apostrophes littérales + 2e écart différentiel, (b) retrait comme GNAT
+  (cohérent A-U3w-1), jokers toujours non développés ; coûts. (2) trace-check common = question humaine sur le modèle
+  B5 (Q-B5-6 = 1 : crate dans TEST_CRATES, chaque routine taguée, `none:` avec raison précise ; waivers jugés
+  inacceptables par Terra) ; revue aveugle + nombre de routines à taguer.
+- Faits vecteur 14 (vérifiés orchestrateur) : results.txt:216-228 RAW `probe '*.txt'` → ADA 1 arg `*.txt` (2A2E747874),
+  CRT et SHELL `'*.txt'`. rtinit.c:440-442 : quoted = argument (après découpage) commençant ET finissant par `'`,
+  longueur > 1 ; l.491-496 : SANS joker, l'argument est rendu sans ses apostrophes extrêmes si
+  `quoted && __gnat_do_argv_expansion` ; avec joker et quoted : pas d'expansion, apostrophes retirées (append_arg
+  l.290-320, quoted → copie value+1 sans le dernier caractère). Donc GNAT retire les apostrophes extrêmes de TOUT
+  argument `'…'` (avec ou sans joker), sauf si l'expansion est désactivée (__gnat_do_argv_expansion = 0).
+  questions.md « Faits mesurés » disait `'*.txt'` → `'*.txt'` partout : FAUX pour ADA.
