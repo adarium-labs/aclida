@@ -230,3 +230,69 @@ vert, preuve rouge 21 unproved sous --steps=11200). Aucun agent en vol (tous arc
   contrat Units non contigu) ; W3 phase 2 Haiku `e2bc4410-8fd8-4b28-9739-930ca389589c` (worktree utf8-u3w-w3, rebase
   sur cddddbd2, puis stockage → itération → corps Windows → boundaries → exigences ; prévenu que le contrat Units
   peut changer). Q-U3w-9 sans réponse. Refus : W2 = 0, W3 = 0.
+
+## HANDOFF (session 2 → session 3, 2026-12-13) — repartir d ici
+(trash).
+
+## État
+- Branche principale feat/utf8-u3w-windows-ingress (worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u3w),
+  HEAD a60d5524 au lancement du codeur. Rien poussé.
+- Branche W3 feat/utf8-u3w-w3-windows-body (worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u3w-w3,
+  wks_f6795512bbbb0abb), rebasée sur cddddbd2 par le codeur W3 ; à fusionner dans la branche principale à la fin de W3
+  (merge local ou rebase, décision orchestrateur ; pas de push).
+- W0, W1 oracle-passed. W2 : r1 SHIPS (88cdc94b..5f59c890) ; apostrophes A-U3w-8 (617f0fa9..0f1e00a0) ;
+  r2 Terra f06e05b3 = DO NOT SHIP : R1 P1 (U+0000 au milieu de Line traité comme unité, GNAT s'arrête au NUL,
+  rtinit.c:175 ; llr_8_parse.84 trop large), R2 P2 (commentaire Units l.79 faux depuis le retrait par tables).
+  Contrat Units non contigu (apostrophes laissées dans Units hors tranche) NON relevé comme défaut par r2.
+- Compteurs de refus : W2 = 1 (niveau Sonnet ; encore 1 → Opus 5.5 neuf) ; W3 = 0.
+
+## Agents en vol (2)
+- `1caf6a4f-cdde-4f06-8145-dc2b15c84c4c` Sonnet : corrections r2 (R1 : Pre « aucun U+0000 dans Line », test NUL,
+  llr_8_parse.84 restreinte + carte ; R2 : commentaire). Worktree utf8-u3w. Ensuite : vérifier git log/status, revue
+  Terra r3 NEUVE à l'aveugle (diff des corrections + contrat d'ensemble), puis prévenir W3 de se rebaser.
+- `e2bc4410-8fd8-4b28-9739-930ca389589c` Haiku : W3 phase 2 (stockage Environment_Value sans Unbounded via vecteur
+  formel SPARKlib → Iterate_Environment → corps Windows src/windows → boundaries.md B-OS-2/B-OS-3 → exigences).
+  Prévenu (steer) de la Pre NUL à établir par construction (copie Off jusqu'au NUL, prémisse B-OS-3).
+  Il rapporte ; s'il bloque en preuve après 3 tentatives il s'arrête (alors : Sonnet neuf).
+
+## Questions
+- Q-U3w-9 (libs/common/tests dans TEST_CRATES + 52 tags `none:` + 2 METHOD .68/.69) : posée au parent, SANS réponse.
+  Volet PROOF .71-.76 (ancres `--@covers` sur des Post réels, trace_chain.yaml:41-50, modèle
+  aclida-os_ingress_decoding.ads:105) = travail du lot, à faire (codeur) après la réponse ou en parallèle.
+- O-U3w-9 (conception W3) consigné dans questions.md (cddddbd2).
+
+## Leçons de la session
+- obj/gnatprove rejoue des échecs « step limit » périmés même avec PROOF_CACHE=off : `tools/prove.sh <crate> -- --clean`
+  avant tout verdict.
+- Pendant qu'un codeur écrit dans un worktree, l'orchestrateur n'y commite pas (pre-review TREE) : notes en attente
+  hors dépôt.
+
+## Suite
+W2 r3 → clôture W2 (oracle : build/tests/prove --clean/prove-diff/validate-reqs/pre-review ; trace-check après
+Q-U3w-9) ; W3 rebase + revue ; W3b (NO_COLOR style/terminal par la seam) ; W4 (tour : créneau au parent) ;
+W5 (CI, push = question) ; W6 (clôture : remote-gate tour closing + ci-local-fast VPS, report.md, CURL_INSECURE).
+
+## Mise à jour (fin session 2) — W3 Haiku e2bc4410 ARCHIVÉ, bloqué en preuve au groupe 1
+- Worktree utf8-u3w-w3 : HEAD f8502069 (rebasé), 2 fichiers NON commités aclida-os_ingress_value.ads/.adb (stockage
+  par vecteur formel SPARKlib) : build RC 0, 4 checks medium non prouvés (step limit) : adb:29:37 (Pre Element dans
+  Raw), adb:42:33 (invariant de boucle Count dans Of_Octets), ads:45:73 (borne basse Raw'Result'Length), ads:54:16
+  (Post Of_Octets Length = Raw'Length). Groupes 2-5 non commencés ; lemme d'induction walk/raw non écrit.
+- Option Haiku (b) « tableau borné 32 767 au lieu du vecteur » : à REJETER (règle AoRTE : pas de tampon borné
+  alimenté par la donnée ; POSIX non borné ; contredit O-U3w-9 §2). Option (a) (miroir ghost de longueur, conversions
+  explicites) = continuer O-U3w-9.
+- Prochaine action W3 : codeur Sonnet 5.5 NEUF (même schéma que W1/W2 : Haiku bloqué en preuve → Sonnet), packet =
+  celui de e2bc4410 (voir son historique Paseo) + ces 4 checks + techniques W1/W2 (unités ghost séparées, lemmes,
+  `tools/prove.sh common -- --clean` PROOF_CACHE=off) + Pre NUL du découpeur à établir par construction (B-OS-3).
+- Remarque Haiku : aclida-utf_8_storage utilise Unbounded = exception autorisée (ADR-0045 §3), rien à faire.
+- Agents en vol : 1 seul, Sonnet 1caf6a4f (corrections W2 r2).
+
+## Mise à jour finale (session 2)
+- Sonnet 1caf6a4f (archivé) : R1 et R2 CONFIRMED et corrigés : 5b44a68e (Pre `Line'First = 1 and then (for all Unit
+  of Line => Unit /= Wide_Character'Val (0))` sur Program_End, Total_Units, Argument_Count, Split ; test NUL retiré),
+  3980a937 (llr_8_parse.84 restreinte), e3afaef6 (carte). Rapport : 164 tests, prove common (--clean puis 2e passe,
+  PROOF_CACHE=off ; NB `--clean` sort sans prouver) 0 non prouvé os_ingress, 8 baseline conversion ; prove-diff,
+  validate-reqs, pre-review RC 0.
+- AUCUN agent en vol. Prochaines actions session 3 (en parallèle, 2 agents max) :
+  1. revue Terra r3 NEUVE aveugle de 42131b1b..e3afaef6 (règle apostrophes + Pre NUL + contrat Units/Starts/Lengths) ;
+  2. W3 : Sonnet 5.5 neuf dans utf8-u3w-w3 : d'abord rebase sur e3afaef6 (fichiers non commités : les commiter en WIP
+     ou les reprendre), puis groupes 1-5 (voir § Mise à jour ci-dessus).
