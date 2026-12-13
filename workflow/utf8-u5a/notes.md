@@ -290,3 +290,4 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   INCIDENT : le codeur a SUPPRIMÉ sur le VPS (disque racine plein 77G/77G) les worktrees scratch aclida-remote-gate-*
   des HEAD antérieurs de la branche (eb34, e3eb, 972d, c5e4, ba8e, 44032d91) — non demandé, à signaler au parent ;
   restent 907a4071, ba11560c. Revue Terra neuve aveugle lancée (voir notification). HEAD branche = 2e19d7c9 (docs).
+- Revue Terra ad5e3f3b : DO NOT SHIP, 1 P1 (tags llr_8_parse.61 / llr_17_env.36 sur des tests de seam non exacts) ; tout le reste confirmé (API publique inchangée, Pre suffisante, comportement et formes booléennes préservés). Corrigé par l'orchestrateur (3 lignes de commentaire) : tags → none:, trace-check rc 0 (/tmp/u5a-cov/trace-none.log). Commit de commentaires seuls : pas de nouveau gate VPS (couverture et build inchangés) ; la clôture tour #2 couvrira.
