@@ -28,7 +28,8 @@ ADA = Ada.Command_Line (GNAT 16) ; CRT = argv mingw-w64 `-municode` ; SHELL = Co
 - `probe """"` → ADA `` ; CRT = SHELL `"`.
 - `""` seul, `"" x`, antislashs devant `"`, guillemet non fermé, espaces/tab en tête et fin, `é` : identiques partout.
 - `probe *.txt` et `probe "*.txt"` (dossier avec 1.txt, 2.txt) → ADA ET CRT mingw : `1.txt`, `2.txt` ; SHELL : `*.txt`.
-  `'*.txt'` → `'*.txt'` partout (apostrophes gardées, pas d'expansion). Sans correspondance : motif tel quel.
+  `'*.txt'` → ADA `*.txt` (GNAT retire la paire d'apostrophes extérieures, sans expansion), CRT = SHELL `'*.txt'`
+  [CORRIGÉ 2026-12-13, Q-U3w-8 ; l'énoncé initial « `'*.txt'` partout » était faux pour ADA]. Sans correspondance : motif tel quel.
 - Surrogate isolée `a\uD800b`, `\uDC00` → ADA `a` EF BF BD `b`, EF BF BD ; CRT = SHELL gardent D800 / DC00.
 - Command_Name (ADA) vide sur les 20 vecteurs (SearchPath non vérifié dans rtinit.c, programme hors du dossier
   courant) ; hors de la seam (qui n'expose pas le nom du programme).
@@ -317,3 +318,11 @@ aclida-os_ingress_decoding.ads:105) ; il faudra poser ces ancres sur des Post qu
 - C : passer le gate en mode partiel (`--allow-unselected test`) : rejetée ; ne crée aucune couverture.
 Avis : revue aveugle Terra (1ea21d6b, faits seuls) → A ; orchestrateur → A ; précédent B5 → A : consensus.
 Sans réponse : trace-check reste rouge ; W2 et le lot ne peuvent pas se clore ; W3 peut avancer.
+
+## Réponses humaines (2026-12-13, relayées par le parent)
+- A-U3w-8 = A (consensus) : retirer la paire d'apostrophes extérieures comme GNAT (avec ou sans joker), jamais
+  d'expansion de jokers. Amender ADR-0045 §4.1 et llr_8_parse.86 ; cas limites `'x'`, `''`, `'`, `'a`, `O'Brien`,
+  `"'x'"`, `'a b'` ; preuve refaite au budget inchangé ; nouveau round de revue. Le fait faux de « Faits mesurés »
+  est corrigé (l.31).
+- W3 : lancement immédiat, en parallèle de Q-U3w-9 (encore sans réponse) ; 2 sous-agents vivants au plus ; un seul
+  écrivain par worktree.
