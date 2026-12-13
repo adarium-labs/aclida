@@ -11,6 +11,7 @@ with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with Aclida.OS_Ingress;
 with Aclida.OS_Ingress_Decoding;
+with Aclida.OS_Ingress_Entries;
 with Aclida.OS_Ingress_Names;
 with Aclida.OS_Ingress_Value;
 with Aclida.UTF_8.Substitution;
@@ -153,6 +154,7 @@ package body Aclida.OS_Ingress_Tests is
    procedure Test_Provenance_Lone_Surrogate (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Provenance_Pair_And_Ordinary (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Accepted_Names (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Entry_Cut (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Ingress_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -183,6 +185,7 @@ package body Aclida.OS_Ingress_Tests is
       Register_Routine
         (T, Test_Provenance_Pair_And_Ordinary'Access, "A UTF-16 snapshot walks pairs and ordinary units");
       Register_Routine (T, Test_Accepted_Names'Access, "Environment names the OS can be asked for");
+      Register_Routine (T, Test_Entry_Cut'Access, "An environment entry is cut at its first separator");
    end Register_Tests;
 
    procedure Test_Iterate_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -463,6 +466,29 @@ package body Aclida.OS_Ingress_Tests is
         (not Is_Accepted_Name (Octets ([16#ED#, 16#A0#, 16#80#, 16#ED#, 16#B0#, 16#80#])),
          "a pair written as two surrogate triplets is not WTF-8");
    end Test_Accepted_Names;
+
+   procedure Test_Entry_Cut (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: entry format of the private seam (O-U3w-9, P1); the requirement for it is not promoted yet
+      pragma Unreferenced (T);
+      use Aclida.OS_Ingress_Entries;
+
+      --  The cut of Text, checked against the expected visibility and separator.
+      procedure Check (Text : Wide_String; Visible : Boolean; Separator : Natural; Label : String) is
+         Parts : constant Entry_Cut := Cut (Text);
+      begin
+         Assert (Parts.Visible = Visible, Label & ": visibility");
+         Assert (Parts.Separator = Separator, Label & ": separator");
+      end Check;
+   begin
+      Check ("a=b", True, 2, "a=b");
+      Check ("a=", True, 2, "a=");
+      Check ("=C:=C:\dir", False, 0, "a hidden entry is ignored");
+      Check ("a=b=c", True, 2, "the name ends at the first separator");
+      Check ("PATH", False, 0, "an entry without separator is ignored");
+      Check ("=", False, 0, "the separator alone is ignored");
+      Check ("", False, 0, "an empty entry is ignored");
+      Check ("=a", False, 0, "an entry with an empty name is ignored");
+   end Test_Entry_Cut;
 
    procedure Test_Environment_Absent_And_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.35
