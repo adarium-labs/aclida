@@ -275,8 +275,14 @@ For the validator dispatch units, the not-claimed list also includes: that the v
   value of each entry, and to the slice of each argument) and `MAX_INPUT_LENGTH` of the snapshot, with no guard; (2) `GetCommandLineW` returns a
   NUL-terminated buffer owned by the process, valid and unchanged for the whole run; (3) after
   `SetLastError (0)`, a result 0 with `GetLastError` 0 is a present-empty value and 203
-  (`ERROR_ENVVAR_NOT_FOUND`) an absent one, any other error is an OS failure (`Program_Error`, not a result);
-  (4) the environment block is a sequence of NUL-terminated `name=value` strings ended by an empty string, and the
+  (`ERROR_ENVVAR_NOT_FOUND`) an absent one, any other error is an OS failure, handed to the caller as a
+  failed `Aclida.Results` value that holds the native code (decision A-U3w-10; no exception);
+  (4) `GetLastError` is read immediately after the `GetEnvironmentVariableW` call, with no call in between,
+  so the code it returns is the one that call left: 0 means present and empty, 203 means absent, any other
+  code is an OS error; (5) the ABI of the units: `Wide_Character` and the Win32 `WCHAR` are both 16-bit
+  units of UTF-16LE with the same representation, so reading or copying the units of the OS buffers through
+  `Unchecked_Conversion` or through an address overlay (`Unit_At`, `Copy_Of`, the buffer passed to
+  `GetEnvironmentVariableW`) is faithful; (6) the environment block is a sequence of NUL-terminated `name=value` strings ended by an empty string, and the
   walk to that terminating double NUL is reachable: the block is valid, readable and unchanged until
   `FreeEnvironmentStringsW`, so the iteration ends.
 * **Not claimed**: that these functions behave as documented (tested on Windows in CI, not proved); that the
