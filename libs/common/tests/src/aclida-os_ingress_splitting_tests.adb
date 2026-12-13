@@ -1,0 +1,276 @@
+-------------------------------------------------------------------------------
+--  Aclida.OS_Ingress_Splitting_Tests - Unit Tests for the Windows command-line split
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+with Aclida.OS_Ingress_Splitting;
+
+package body Aclida.OS_Ingress_Splitting_Tests is
+
+   use AUnit.Test_Cases.Registration;
+   use Aclida.OS_Ingress_Splitting;
+
+   type Unit_List is array (Positive range <>) of Natural range 0 .. 16#FFFF#;
+
+   Quote : constant Wide_Character := '"';
+   Slash : constant Wide_Character := '\';
+   Tab   : constant Wide_Character := Wide_Character'Val (9);
+
+   --  The Wide_String holding the given code units, with lower bound 1.
+   function Units (List : Unit_List) return Wide_String;
+
+   function Units (List : Unit_List) return Wide_String is
+      Result : Wide_String (1 .. List'Length);
+   begin
+      for Index in List'Range loop
+         Result (Index - List'First + 1) := Wide_Character'Val (List (Index));
+      end loop;
+      return Result;
+   end Units;
+
+   --  The arguments of Line, each one between brackets, back to back; the
+   --  sizes of the split are checked on the way: the units of the arguments are
+   --  contiguous, one entry per argument, and the totals are the measures.
+   function Render (Line : Wide_String) return Wide_String;
+
+   function Render (Line : Wide_String) return Wide_String is
+      Count   : constant Natural := Argument_Count (Line);
+      Total   : constant Natural := Total_Units (Line);
+      Buffer  : Wide_String (1 .. Total);
+      Starts  : Natural_Array (1 .. Count);
+      Lengths : Natural_Array (1 .. Count);
+      Result  : Wide_String (1 .. Total + 2 * Count);
+      Last    : Natural := 0;
+      Next    : Natural := 0;
+   begin
+      Split (Line, Buffer, Starts, Lengths);
+      for K in 1 .. Count loop
+         Assert (Starts (K) = Next, "the arguments are back to back");
+         Assert (Lengths (K) <= Total - Starts (K), "the argument lies in the units");
+         Next := Starts (K) + Lengths (K);
+         Last := Last + 1;
+         Result (Last) := '[';
+         Result (Last + 1 .. Last + Lengths (K)) := Buffer (Starts (K) + 1 .. Starts (K) + Lengths (K));
+         Last := Last + Lengths (K) + 1;
+         Result (Last) := ']';
+      end loop;
+      Assert (Next = Total, "the units are exactly those of the arguments");
+      return Result;
+   end Render;
+
+   procedure Check (Line : Wide_String; Expected : Wide_String; Label : String);
+
+   procedure Check (Line : Wide_String; Expected : Wide_String; Label : String) is
+   begin
+      Assert (Render (Line) = Expected, Label & ": the arguments");
+   end Check;
+
+   type Splitting_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Splitting_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Splitting_Test_Case);
+
+   procedure Test_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Separators (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Quoted_Zone (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Quote_Pair (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Backslashes (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Unclosed_Quote (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Units_Kept (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_No_Expansion (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Measured_Vectors (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Passes_Agree (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   function Name (T : Splitting_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Windows command-line split");
+   end Name;
+
+   procedure Register_Tests (T : in out Splitting_Test_Case) is
+   begin
+      Register_Routine (T, Test_Program_Name'Access, "The program name is consumed and not returned");
+      Register_Routine (T, Test_Separators'Access, "Space and tab separate arguments, runs and ends give none");
+      Register_Routine (T, Test_Quoted_Zone'Access, "A quote opens a zone that keeps spaces and tabs");
+      Register_Routine (T, Test_Quote_Pair'Access, "A pair of quotes in a zone keeps nothing");
+      Register_Routine (T, Test_Backslashes'Access, "Backslashes before a quote are halved, an odd one keeps it");
+      Register_Routine (T, Test_Unclosed_Quote'Access, "An unclosed quote takes the rest of the line");
+      Register_Routine (T, Test_Units_Kept'Access, "Other units are kept, unpaired surrogates included");
+      Register_Routine (T, Test_No_Expansion'Access, "Wildcards and apostrophes are literal");
+      Register_Routine (T, Test_Measured_Vectors'Access, "The 20 command lines measured on Windows");
+      Register_Routine (T, Test_Passes_Agree'Access, "The measure and the fill agree on the sizes");
+   end Register_Tests;
+
+   procedure Test_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.77
+      pragma Unreferenced (T);
+   begin
+      Check ("", "", "the empty line");
+      Check ("prog", "", "the program name alone");
+      Check (Quote & "C:\a b\prog.exe" & Quote, "", "a quoted program name alone");
+      Check ("C:\dir\prog.exe x", "[x]", "a path as program name");
+      Check ("prog" & Quote & "a b" & Quote & " x", "[x]", "a quote in the program name");
+      Check ("  x", "[x]", "a line that starts with separators has an empty program name");
+      Assert (Program_End ("prog x") = 4, "the program name ends at the first space");
+      Assert (Program_End (Quote & "a b" & Quote & " x") = 5, "a space in a quoted zone does not end it");
+      Assert (Program_End ("") = 0, "the empty line has an empty program name");
+   end Test_Program_Name;
+
+   procedure Test_Separators (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.78
+      pragma Unreferenced (T);
+   begin
+      Check ("prog a b", "[a][b]", "one space");
+      Check ("prog a" & Tab & "b", "[a][b]", "one tab");
+      Check ("prog   a  " & Tab & "  b", "[a][b]", "runs of separators");
+      Check ("prog  x" & Tab, "[x]", "separators in front and at the end");
+      Check ("prog    ", "", "separators only");
+   end Test_Separators;
+
+   procedure Test_Quoted_Zone (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.79
+      pragma Unreferenced (T);
+   begin
+      Check ("prog " & Quote & "abc d" & Quote, "[abc d]", "spaces in a zone");
+      Check ("prog " & Quote & "a" & Tab & "b" & Quote, "[a" & Tab & "b]", "a tab in a zone");
+      Check ("prog " & Quote & Quote & " x", "[][x]", "an empty zone is an empty argument");
+      Check ("prog " & Quote & Quote, "[]", "an empty zone at the end");
+      Check ("prog a" & Quote & "b c" & Quote & "d", "[ab cd]", "a zone inside an argument");
+      Check ("prog a" & Quote & Quote & "b", "[ab]", "an empty zone inside an argument");
+   end Test_Quoted_Zone;
+
+   procedure Test_Quote_Pair (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.80
+      pragma Unreferenced (T);
+   begin
+      Check ("prog " & Quote & "a b" & Quote & Quote & "c d" & Quote, "[a bc d]", "a pair in a zone");
+      Check ("prog " & Quote & "a" & Quote & Quote & "b" & Quote, "[ab]", "a pair in a zone, no space");
+      Check ("prog " & Quote & Quote & Quote & Quote, "[]", "two pairs");
+      Check ("prog a" & Quote & "b" & Quote & Quote & " c d", "[ab c d]", "a pair that opens a zone again");
+   end Test_Quote_Pair;
+
+   procedure Test_Backslashes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.81
+      --@covers llr_8_parse.82
+      pragma Unreferenced (T);
+   begin
+      --  Zero backslashes: the quote toggles the zone.
+      Check ("prog a" & Quote & "b c" & Quote, "[ab c]", "zero backslashes");
+      --  Two backslashes before a quote give one and toggle the zone.
+      Check ("prog a" & Slash & Slash & Quote & "b c" & Quote, "[a" & Slash & "b c]", "two backslashes");
+      Check
+        ("prog " & Quote & "a" & Slash & Slash & Quote & " b", "[a" & Slash & "][b]", "two backslashes close a zone");
+      --  An odd run gives half, rounded down, and a literal quote.
+      Check ("prog a" & Slash & Quote & "b", "[a" & Quote & "b]", "one backslash");
+      Check ("prog a" & Slash & Slash & Slash & Quote & "b c", "[a" & Slash & Quote & "b][c]", "three backslashes");
+      --  Backslashes with no quote after them are kept all.
+      Check ("prog a" & Slash & "b" & Slash & Slash & "c", "[a" & Slash & "b" & Slash & Slash & "c]", "no quote");
+      Check ("prog a" & Slash & Slash, "[a" & Slash & Slash & "]", "backslashes at the end of an argument");
+      Check ("prog a" & Slash & Slash & " b", "[a" & Slash & Slash & "][b]", "backslashes before a separator");
+   end Test_Backslashes;
+
+   procedure Test_Unclosed_Quote (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.83
+      pragma Unreferenced (T);
+   begin
+      Check ("prog " & Quote & "abc d", "[abc d]", "the rest of the line");
+      Check ("prog a " & Quote & "b" & Tab & "c  ", "[a][b" & Tab & "c  ]", "separators kept to the end");
+      Check ("prog " & Quote & "a" & Slash & Slash, "[a" & Slash & Slash & "]", "backslashes at the end of a zone");
+      Check ("prog " & Quote, "[]", "a quote alone");
+   end Test_Unclosed_Quote;
+
+   procedure Test_Units_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.84
+      pragma Unreferenced (T);
+   begin
+      Check ("prog " & Units ([16#E9#]), "[" & Units ([16#E9#]) & "]", "a BMP unit");
+      Check ("prog " & Units ([16#D83D#, 16#DE00#]), "[" & Units ([16#D83D#, 16#DE00#]) & "]", "a pair");
+      Check ("prog a" & Units ([16#D800#]) & "b", "[a" & Units ([16#D800#]) & "b]", "an unpaired high surrogate");
+      Check ("prog " & Units ([16#DC00#]), "[" & Units ([16#DC00#]) & "]", "an unpaired low surrogate");
+      Check ("prog " & Units ([16#D800#, 16#D800#]), "[" & Units ([16#D800#, 16#D800#]) & "]", "two high surrogates");
+      Check ("prog " & Units ([0]), "[" & Units ([0]) & "]", "a NUL unit");
+   end Test_Units_Kept;
+
+   procedure Test_No_Expansion (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.85
+      --@covers llr_8_parse.86
+      pragma Unreferenced (T);
+   begin
+      Check ("prog *.txt", "[*.txt]", "a star");
+      Check ("prog " & Quote & "*.txt" & Quote, "[*.txt]", "a star in a zone");
+      Check ("prog nomatch*.zz", "[nomatch*.zz]", "a star with no match");
+      Check ("prog a?c", "[a?c]", "a question mark");
+      Check ("prog '*.txt'", "['*.txt']", "apostrophes are kept");
+      Check ("prog 'a b'", "['a][b']", "an apostrophe is not a quote");
+   end Test_No_Expansion;
+
+   procedure Test_Measured_Vectors (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.77
+      --@covers llr_8_parse.78
+      --@covers llr_8_parse.79
+      --@covers llr_8_parse.80
+      --@covers llr_8_parse.81
+      --@covers llr_8_parse.82
+      --@covers llr_8_parse.83
+      --@covers llr_8_parse.84
+      --@covers llr_8_parse.85
+      --@covers llr_8_parse.86
+      pragma Unreferenced (T);
+      Pair    : constant Wide_String := Units ([16#D83D#, 16#DE00#]);
+      Program : constant Wide_String := Quote & "C:\aclida-ci\u3w-probe\pro be" & Quote;
+   begin
+      --  The ADA column of win-probe/results.txt, vector by vector; the vectors
+      --  12 to 14 follow the decisions A-U3w-2 (wildcards and apostrophes).
+      Check ("probe " & Quote & "a b" & Quote & Quote & "c d" & Quote, "[a bc d]", "vector 1");
+      Check ("probe a" & Quote & "b" & Quote & Quote & " c d", "[ab c d]", "vector 2");
+      Check ("probe " & Quote & Quote & Quote & Quote, "[]", "vector 3");
+      Check ("probe " & Quote & Quote & " x", "[][x]", "vector 4");
+      Check ("probe " & Quote & Quote, "[]", "vector 5");
+      Check ("probe a" & Slash & Slash & Slash & Quote & "b c", "[a" & Slash & Quote & "b][c]", "vector 6");
+      Check ("probe a" & Slash & Slash & Quote & "b c" & Quote, "[a" & Slash & "b c]", "vector 7");
+      Check ("probe " & Quote & "a" & Slash & Slash & Quote & " b", "[a" & Slash & "][b]", "vector 8");
+      Check ("probe a" & Slash & "b" & Slash & Slash & "c", "[a" & Slash & "b" & Slash & Slash & "c]", "vector 9");
+      Check ("probe " & Quote & "abc d", "[abc d]", "vector 10");
+      Check ("probe  x" & Tab, "[x]", "vector 11");
+      Check ("probe *.txt", "[*.txt]", "vector 12");
+      Check ("probe " & Quote & "*.txt" & Quote, "[*.txt]", "vector 13");
+      Check ("probe '*.txt'", "['*.txt']", "vector 14");
+      Check ("probe nomatch*.zz", "[nomatch*.zz]", "vector 15");
+      Check ("probe a" & Units ([16#D800#]) & "b", "[a" & Units ([16#D800#]) & "b]", "vector 16");
+      Check ("probe " & Units ([16#DC00#]), "[" & Units ([16#DC00#]) & "]", "vector 17");
+      Check ("probe " & Pair, "[" & Pair & "]", "vector 18");
+      Check (Program & " x", "[x]", "vector 19");
+      Check ("probe " & Units ([16#E9#]), "[" & Units ([16#E9#]) & "]", "vector 20");
+   end Test_Measured_Vectors;
+
+   procedure Test_Passes_Agree (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.87
+      pragma Unreferenced (T);
+      Line : constant Wide_String :=
+        "prog  a " & Quote & "b c" & Quote & Quote & "d" & Quote & "  " & Slash & Slash & Slash & Quote & " e ";
+   begin
+      Assert (Program_End (Line) = 4, "the program name");
+      Assert (Argument_Count (Line) = 4, "the arguments are measured");
+      --  The units of the arguments: a, b cd, backslash and quote, e (one,
+      --  four, two, one).
+      Assert (Total_Units (Line) = 8, "the units are measured");
+      Assert (Render (Line) = "[a][b cd][" & Slash & Quote & "][e]", "the fill has the measured sizes");
+      Assert (Total_Units ("") = 0 and then Argument_Count ("") = 0, "the empty line has no argument");
+      Assert (Total_Units ("prog") = 0 and then Argument_Count ("prog") = 0, "the program name alone has none");
+   end Test_Passes_Agree;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
+   begin
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Splitting_Test_Case));
+      return Result;
+   end Suite;
+
+end Aclida.OS_Ingress_Splitting_Tests;
