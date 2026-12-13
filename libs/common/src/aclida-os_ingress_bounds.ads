@@ -59,8 +59,14 @@ is
 
    --  Drops the outer apostrophes of the argument Count, as GNAT 16 does
    --  (decision A-U3w-8): when the argument holds at least two units and its
-   --  first and its last unit are apostrophes, it starts one unit later and is
-   --  two units shorter. The two units stay in Units, outside every argument.
+   --  first and its last unit are apostrophes, its entry starts one unit later
+   --  and is two units shorter; otherwise the tables are unchanged, and no
+   --  other entry changes. The two units stay in Units, outside the argument
+   --  Count. The postcondition states this exactly, on the values of the entry
+   --  before the call. It does not say that the arguments do not overlap: Within
+   --  bounds each entry by Limit, one at a time, and the order of the entries
+   --  and the units between two of them are left to the tests of
+   --  llr_8_parse.86 and llr_8_parse.87.
    procedure Trim_Argument
      (Units : Wide_String; Starts, Lengths : in out Natural_Array; Count : Natural; Limit : Natural)
    with
@@ -71,7 +77,17 @@ is
        and then Fits (Starts, Lengths, Count)
        and then Count >= 1
        and then Within (Starts, Lengths, Count, Limit),
-     Post   => Fits (Starts, Lengths, Count) and then Within (Starts, Lengths, Count, Limit);
+     Post   =>
+       Fits (Starts, Lengths, Count)
+       and then Within (Starts, Lengths, Count, Limit)
+       and then
+         (if Lengths'Old (Count) >= 2
+            and then Units (Starts'Old (Count) + 1) = '''
+            and then Units (Starts'Old (Count) + Lengths'Old (Count)) = '''
+          then
+            Starts = (Starts'Old with delta Count => Starts'Old (Count) + 1)
+            and then Lengths = (Lengths'Old with delta Count => Lengths'Old (Count) - 2)
+          else Starts = Starts'Old and then Lengths = Lengths'Old);
 
    --  The lemmas are proved and never compiled.
    pragma Assertion_Policy (Ghost => Ignore);
