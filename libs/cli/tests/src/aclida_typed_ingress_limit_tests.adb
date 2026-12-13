@@ -375,7 +375,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    --  The length refusal of the String_Type ingress of each integer kind, before the text is converted: "12345" above
    --  the limit 4 is refused and stored nowhere, "8080" at the limit is stored, through the text and raw-octets forms.
    procedure Test_Integer_Text_Length_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.61, llr_17_env.36
+      --@covers none: seam test of the injectable ingress length limit (coverage ratchet, A-U5a-9)
       pragma Unreferenced (T);
       Arg_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => "count");
       Opt_Ref : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "count");
@@ -423,7 +423,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
 
    --  The same for the float kinds: "50" above the limit 1 is refused and stored nowhere, at the limit 2 it is stored.
    procedure Test_Float_Text_Length_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.61, llr_17_env.36
+      --@covers none: seam test of the injectable ingress length limit (coverage ratchet, A-U5a-9)
       pragma Unreferenced (T);
       Arg_Ref : constant Pct_Args.Argument_Access := Pct_Args.Create_Argument (Name => To_String_Type ("share"));
       Opt_Ref : constant Pct_Args.Argument_Access := Pct_Args.Create_Option (Long_Name => To_String_Type ("share"));
@@ -473,7 +473,7 @@ package body Aclida_Typed_Ingress_Limit_Tests is
    --  raw-octets forms of the boolean argument and option: "yes" at the limit 2 gets the ingress message and nothing is
    --  stored, "yes" at 3 is stored, with its raw octets for the ingress form.
    procedure Test_Boolean_Form_Text_Length_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.61
+      --@covers none: seam test of the injectable ingress length limit (coverage ratchet, A-U5a-9)
       pragma Unreferenced (T);
       Text_Arg : constant Aclida.CLI.Arguments.Argument_Access := Bool_Forms.Create_Argument (Name => "flag");
       Ingr_Arg : constant Aclida.CLI.Arguments.Argument_Access := Bool_Forms.Create_Argument (Name => "flag");
