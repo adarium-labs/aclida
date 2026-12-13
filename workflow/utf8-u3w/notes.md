@@ -347,3 +347,7 @@ W5 (CI, push = question) ; W6 (clôture : remote-gate tour closing + ci-local-fa
   wip reformulé ; W3 HEAD 30a5b6c5, 24 commits Conventional signés, arbre propre (vérifié) ; 169 tests ; prove
   Linux/Windows 8 baseline ; prove-diff, validate-reqs, pre-review (MASKING) RC 0.
 - Terra W3 r2 `593b1074-abe6-4c28-a4b7-6b1bd2b652c9` en vol (aveugle, e3afaef6..30a5b6c5).
+- W3 r2 Terra 593b1074 (archivé) = SHIPS (30a5b6c5). P2 non bloquant : prémisse ABI (unité UTF-16LE 16 bits,
+  Wide_String adressable/aligné, windows/aclida-os_ingress.adb:61) à ajouter à B-OS-3 avec le correctif Q-U3w-10.
+  W3 reste ouvert : Program_Error (Q-U3w-10), puis fusion dans la branche principale.
+- Tâche tags common (A-U3w-9) lancée dans le worktree principal (aucun autre écrivain).
