@@ -275,10 +275,13 @@ For the validator dispatch units, the not-claimed list also includes: that the v
   (`ERROR_ENVVAR_NOT_FOUND`) an absent one, any other error is an OS failure (`Program_Error`, not a result);
   (4) the environment block is a sequence of NUL-terminated `name=value` strings ended by an empty string.
 * **Not claimed**: that these functions behave as documented (tested on Windows in CI, not proved); that the
-  command line is the one given to `CreateProcess`; that the text and the boundaries of an environment value
-  read on Windows follow the UTF-16 walk (one U+FFFD per unpaired surrogate): the snapshot is built by
-  `Of_Octets`, which applies Algorithm R to the WTF-8 octets, so an unpaired surrogate is three U+FFFD there.
-  The provenance of the snapshot is open (see the W3 report).
+  command line is the one given to `CreateProcess`. The text and the boundaries of an environment value and of an
+  argument follow the UTF-16 walk (one U+FFFD per unpaired surrogate, three raw octets, one scalar): that part
+  is proved, not trusted. The snapshot is built by `Of_UTF_16`, which keeps the code units, and its raw octets,
+  its text and its boundaries are functions of the same vector (`Aclida.OS_Ingress_Wire`); the WTF-8 form of
+  the units has exactly the raw length of their walk (`Aclida.UTF_16_Walk_Provenance`, over the exact-length
+  contract of `Aclida.UTF_8_WTF8_Kernel`), so no boundary leaves the value. The arguments are read by the same
+  walk and the same encoder on the slice of the argument.
 * **Evidence**: compilation of the body on Linux with `ALIRE_HOST_OS=windows` and no link
   (`gprbuild -P aclida_common.gpr -c`), and `prove common` under the same scenario: 0 unproved check in the
   `Aclida.OS_Ingress*` units. Planned: the Windows tests of W4 and W5 (arguments against the harness,
