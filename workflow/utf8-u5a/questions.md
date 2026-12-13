@@ -164,3 +164,6 @@ traçabilité du défaut O-U5a-1 (llr_9_val.22 non couverte sur une variable d'e
   d'environnement chaîne membre, env posé, Root.Run, évaluation de la règle + Get_Value_Source = Environment ;
   tag llr_9_val.22, + llr_17_env.26 si clause exactement assertée ; doit échouer avec l'ancien Has_Typed_Value).
   Agent neuf Sonnet/Opus ; UN SEUL round Terra, décision non rouvrable, findings limités à l'exactitude du nouveau test.
+
+## Q-U5a-9 (2026-12-13) — régression de couverture : garde de longueur dans les redéfinitions String_Type
+Voir le rapport au parent du 2026-12-13 (options 1-4, recommandation (2), divergence avec Terra (1)).

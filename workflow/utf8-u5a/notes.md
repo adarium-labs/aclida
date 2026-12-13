@@ -240,3 +240,24 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   (vérifié /tmp/u5a-rebase/vps2.log) : build-dev, test-cli, e2e, pre-review(BASE=main), ci-local-fast RC 0 ;
   build-dev/test-cli en gnat 16.1.0 (lignes hôte citées) ; e2e sans ligne toolchain (même résolution Alire).
   Agent c724d5be archivé. Demande de créneau tour au parent.
+- 2026-12-13 : créneau tour ACCORDÉ (parent) pour closing sur 4c2407fb ; conditions : caches de preuve déplacés vers ~/remote-gate/u5a-proof-cache-backup/2026-12-13/ sur la tour, preset closing complet, .rc + versions vérifiés par moi ; ci-local-fast non relancé (vert sur e3eb36a2). Runner Sonnet (voir notification).
+- Clôture tour 4c2407fb (runner 1df3c2a0, archivé) : .rc vérifiés par moi (ssh) : 18/20 à 0 ; coverage=2 (ratchet :
+  stored_string_vectors.adb 0→2, boolean_forms.adb 10→18, floats.adb 163→166, integers.adb 79→85) ; pot=1 (dérive #:
+  après le reformatage). prove 0, prove-diff 7 crates NEW = 0 (cli 112/112, common 8/8, style 8/8), flow vert,
+  Corrupted ali 0, versions 16.1.0. Caches déplacés : ~/remote-gate/u5a-proof-cache-backup/2026-12-13/ (moves.txt).
+  Tour libérée. Correctifs coverage + pot → codeur Sonnet (voir notification) ; nouveau passage tour à demander.
+- Parent (leçon clôture) : avant toute nouvelle demande de créneau tour, coverage vert sur VPS + build-dev/release, build-style-dev/release, test-cli, e2e, reqs, pot, pre-review, ci-local-fast ; tableau RC/HEAD joint. Transmis au codeur 4c20c5ee.
+- Codeur 4c20c5ee (archivé) : e7425488 (primitives String_Type mortes de stored_string_vectors supprimées → 0/0),
+  ba8e5990 (pot). VPS ba8e5990 (vérifié /tmp/u5a-cov/vps2.log) : tout RC 0 (dont ci-local-fast, prove, prove-diff-cli)
+  SAUF coverage RC 2 : 16 sites = branche vraie de la garde `Ingress.Length_OK (Length (Value), Argv_Limit)` dans les
+  redéfinitions String_Type (boolean_forms 18/10, integers 85/79, floats 166/163). AUTOCRITIQUE : ce motif de garde
+  vient de MON packet S1 (« entrées via Length_OK/Argv_Limit puis To_UTF_8_Text ») — code défensif introduit par
+  l'orchestrateur. Analyse aveugle Terra (atteignabilité + options) avant question humaine.
+- Terra aveugle 5ae3af13 (garde Length_OK) : branche ATTEIGNABLE (primitive publique dispatchante Add_Value_From_String
+  sans précondition, arguments.ads:805 ; providers root_command.adb:6177/6252 et défauts :6642/6674 sans contrôle ;
+  argv et env bornés en amont :9468/:9502/:6004). modular/fixed_point ont les mêmes gardes, couvertes via surcharges
+  internes à Limit injecté (typed_ingress_limit_tests.adb:42/223) mais baseline plus lâche (150) ; strings contrôle
+  MAX_INPUT_LENGTH directement (strings.adb:1488). To_UTF_8_Text doit rester bornée (To_Well_Formed triple la taille).
+  Position Terra : Pre'Class sur les primitives mères + suppression des gardes (changement d'API cassant). Position
+  orchestrateur : déplacer la garde dans une surcharge interne à Limit injecté (testable, sans changement d'API) ;
+  contrat Pre'Class laissé à U5b. DIVERGENCE → Q-U5a-9 au parent.
