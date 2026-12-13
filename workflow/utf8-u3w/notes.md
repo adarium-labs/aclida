@@ -226,3 +226,7 @@ vert, preuve rouge 21 unproved sous --steps=11200). Aucun agent en vol (tous arc
   164 tests, prove-diff/validate-reqs/pre-review/check-coverage RC 0. ÉCART de conception : retrait par les tables
   (Trim_Argument : Starts+1, Lengths-2) ; les apostrophes restent dans Units hors argument ; arguments non contigus ;
   Total_Units les compte → W3 lit chaque argument par Starts/Lengths, n'encode pas Units en bloc. Soumis à la revue r2.
+- En vol (2) : revue W2 r2 Terra aveugle `f06e05b3-9f60-4909-ba90-a352fd357c55` (42131b1b..0f1e00a0, juge aussi le
+  contrat Units non contigu) ; W3 phase 2 Haiku `e2bc4410-8fd8-4b28-9739-930ca389589c` (worktree utf8-u3w-w3, rebase
+  sur cddddbd2, puis stockage → itération → corps Windows → boundaries → exigences ; prévenu que le contrat Units
+  peut changer). Q-U3w-9 sans réponse. Refus : W2 = 0, W3 = 0.
