@@ -72,6 +72,19 @@ is
    procedure Read_Environment (Name : String; Item : out Environment_Value)
    with Global => (Input => OS_State), Always_Terminates;
 
+   --  The visitor of Iterate_Environment: called once per environment entry, with the name of
+   --  the variable and its snapshot (present, raw octets).
+   type Environment_Visitor is access procedure (Name : String; Item : Environment_Value);
+
+   --  Visits every variable of the process environment, one call of Visit per entry, in the
+   --  order of the OS. An entry without a name (an entry that starts with the separator) is
+   --  not visited, and the name of an entry ends at its first separator. Succeeded is False
+   --  when the OS could not give the environment (the Windows block is null); an empty
+   --  environment is a success with no call. The snapshots are the ones of Read_Environment:
+   --  the caller never reads the environment again for an entry it was given.
+   procedure Iterate_Environment (Visit : not null Environment_Visitor; Succeeded : out Boolean)
+   with Global => (Input => OS_State), Always_Terminates;
+
    --  The number of arguments after the program name, the arguments of argv
    --  (argv (2) .. argv (argc)) numbered 1 .. Argument_Count.
    function Argument_Count return Natural

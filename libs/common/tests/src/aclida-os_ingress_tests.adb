@@ -100,6 +100,35 @@ package body Aclida.OS_Ingress_Tests is
    Empty_Name  : constant String := "ACLIDA_OS_INGRESS_TEST_EMPTY";
    Raw_Name    : constant String := "ACLIDA_OS_INGRESS_TEST_RAW";
 
+   Iter_Name_A : constant String := "ACLIDA_OS_INGRESS_TEST_ITER_A";
+   Iter_Name_E : constant String := "ACLIDA_OS_INGRESS_TEST_ITER_E";
+   Iter_Name_B : constant String := "ACLIDA_OS_INGRESS_TEST_ITER_B";
+
+   --  What the visitor of the iteration test saw.
+   Seen_A, Seen_E, Seen_B, Seen_Empty_Name : Natural := 0;
+   Seen_A_Raw                              : String (1 .. 3) := "   ";
+   Seen_A_Present, Seen_E_Present          : Boolean := False;
+   Seen_E_Length                           : Natural := 0;
+
+   procedure Record_Entry (Name : String; Item : Aclida.OS_Ingress.Environment_Value) is
+   begin
+      if Name'Length = 0 then
+         Seen_Empty_Name := Seen_Empty_Name + 1;
+      elsif Name = Iter_Name_A then
+         Seen_A := Seen_A + 1;
+         Seen_A_Present := Aclida.OS_Ingress_Value.Is_Present (Item);
+         if Aclida.OS_Ingress_Value.Length (Item) = 3 then
+            Seen_A_Raw := Aclida.OS_Ingress_Value.Raw (Item);
+         end if;
+      elsif Name = Iter_Name_E then
+         Seen_E := Seen_E + 1;
+         Seen_E_Present := Aclida.OS_Ingress_Value.Is_Present (Item);
+         Seen_E_Length := Aclida.OS_Ingress_Value.Length (Item);
+      elsif Name = Iter_Name_B then
+         Seen_B := Seen_B + 1;
+      end if;
+   end Record_Entry;
+
    type Ingress_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
    overriding
@@ -108,6 +137,7 @@ package body Aclida.OS_Ingress_Tests is
    overriding
    procedure Register_Tests (T : in out Ingress_Test_Case);
 
+   procedure Test_Iterate_Environment (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Boundaries_Well_Formed (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Boundaries_Ill_Formed (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Boundaries_Ill_Formed_Four_Octet (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -128,6 +158,7 @@ package body Aclida.OS_Ingress_Tests is
 
    procedure Register_Tests (T : in out Ingress_Test_Case) is
    begin
+      Register_Routine (T, Test_Iterate_Environment'Access, "Iterate_Environment visits each entry once");
       Register_Routine (T, Test_Boundaries_Well_Formed'Access, "Boundaries of well-formed and empty values");
       Register_Routine (T, Test_Boundaries_Ill_Formed'Access, "Boundaries of C3 28, E0 80 80 and ED A0 80");
       Register_Routine
@@ -144,6 +175,29 @@ package body Aclida.OS_Ingress_Tests is
       Register_Routine
         (T, Test_Decode_Matches_Former_Loop'Access, "The proved decoder gives what the former loop gave");
    end Register_Tests;
+
+   procedure Test_Iterate_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: internal visitor of the environment (O-U3w-9); no LLR yet
+      pragma Unreferenced (T);
+      Succeeded : Boolean := False;
+   begin
+      Ada.Environment_Variables.Set (Iter_Name_A, "a=b");
+      Ada.Environment_Variables.Set (Iter_Name_E, "");
+      Ada.Environment_Variables.Clear (Iter_Name_B);
+      Seen_A := 0;
+      Seen_E := 0;
+      Seen_B := 0;
+      Seen_Empty_Name := 0;
+      Aclida.OS_Ingress.Iterate_Environment (Record_Entry'Access, Succeeded);
+      Ada.Environment_Variables.Clear (Iter_Name_A);
+      Ada.Environment_Variables.Clear (Iter_Name_E);
+      Assert (Succeeded, "the iteration of the environment succeeds");
+      Assert (Seen_A = 1, "a variable is visited exactly once");
+      Assert (Seen_A_Present and then Seen_A_Raw = "a=b", "the value keeps its separator after the first one");
+      Assert (Seen_E = 1 and then Seen_E_Present and then Seen_E_Length = 0, "a present-empty variable is visited");
+      Assert (Seen_B = 0, "an absent variable is not visited");
+      Assert (Seen_Empty_Name = 0, "no entry without a name is visited");
+   end Test_Iterate_Environment;
 
    procedure Test_Boundaries_Well_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.59

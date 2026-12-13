@@ -22,6 +22,7 @@
 --  Argument_Raw uses Ada.Command_Line, which is immutable for the process.
 
 with Ada.Command_Line;
+with Ada.Environment_Variables;
 with Aclida.OS_Ingress_Decoding;
 with Interfaces.C;
 with System;
@@ -63,6 +64,21 @@ is
          end;
       end if;
    end Read_Environment;
+
+   --  One call of Ada.Environment_Variables.Iterate (GNAT splits each entry at its first
+   --  separator). The values of a POSIX process are far shorter than the substitution bound
+   --  (boundary B-OS-4), which is the premise of Of_Octets; an entry without a name is skipped.
+   procedure Iterate_Environment (Visit : not null Environment_Visitor; Succeeded : out Boolean) is
+      procedure Each (Name, Value : String) is
+      begin
+         if Name'Length > 0 then
+            Visit (Name, Aclida.OS_Ingress_Value.Of_Octets (Present => True, Raw => Value));
+         end if;
+      end Each;
+   begin
+      Ada.Environment_Variables.Iterate (Each'Access);
+      Succeeded := True;
+   end Iterate_Environment;
 
    function Argument_Count return Natural is
    begin
