@@ -743,7 +743,7 @@ msgctxt "error"
 msgid "value '{0}' is not a number in the range {1}"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-integers.adb:813 src/aclida-cli-types-constrained-modular.adb:607
+#: src/aclida-cli-types-constrained-integers.adb:843 src/aclida-cli-types-constrained-modular.adb:607
 msgctxt "error"
 msgid "value '{0}' is not an integer in the range {1}"
 msgstr ""
