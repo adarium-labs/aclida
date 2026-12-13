@@ -35,7 +35,7 @@ package body Aclida.UTF_8.SPARKlib_Bridge_Tests is
    end Assert_Agreement;
 
    procedure Test_Renamed_Predicate_Agrees (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.11 (SPARKlib bridge elaboration; run-time agreement)
+      --@covers none: SPARKlib bridge elaboration; run-time agreement
       pragma Unreferenced (T);
    begin
       Assert_Agreement ("", True, "empty string");
