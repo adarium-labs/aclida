@@ -1652,9 +1652,9 @@ description:
         win-probe/results.txt). The backslashes pending at the end of the line are kept, in a zone as outside one.
   84:
     text: |-
-      When a code unit has no role in llr_8_parse.78 to llr_8_parse.83, llr_8_parse.85 and llr_8_parse.86, the
-      framework shall keep it unchanged, unpaired surrogates included, so that the encoder of llr_8_parse.74 gives its
-      raw octets.
+      When a code unit other than U+0000 has no role in llr_8_parse.78 to llr_8_parse.83, llr_8_parse.85 and
+      llr_8_parse.86, the framework shall keep it unchanged, unpaired surrogates included, so that the encoder of
+      llr_8_parse.74 gives its raw octets.
     parent_req:
       - hlr_2_cli_parsing.14
     verification:
@@ -1671,6 +1671,10 @@ description:
         utf8-u3w A-U3w-1 2026-12-12 and O-U3w-2: other characters are literal; a lone surrogate reaches the handler
         as its raw octets (measured: CRT and CommandLineToArgvW keep D800 and DC00, win-probe/results.txt). The text
         of the former statement referred to its neighbours by their numbers in the backlog; it names their new ids.
+        Amended 2026-12-13 (W2 review r2, finding R1): U+0000 is out of the statement. The line is the buffer of
+        GetCommandLineW up to its terminating NUL and rtinit.c of GNAT 16 stops at the first NUL (while (*ci ...)), so
+        a NUL is never a unit of an argument; the splitting of Aclida.OS_Ingress_Splitting requires a line without
+        U+0000 (precondition, established by the ingress when it copies the buffer up to the terminator).
   85:
     text: |-
       When a command-line argument contains `*` or `?`, the framework shall keep these characters literally,
