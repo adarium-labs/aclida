@@ -258,22 +258,27 @@ For the validator dispatch units, the not-claimed list also includes: that the v
 * **Status**: in force from lot U3w, sub-lot W3, decision O-U3w-9 (2026-12-13).
 * **Why Off**: the six bindings are `pragma Import (Stdcall, ...)` of foreign functions, and the body reads
   and copies units from addresses that the OS hands over. Every decision of format is outside the body, in
-  proved units: the grammar of the command line is `Aclida.OS_Ingress_Splitting`, the conversions are
+  proved units: the grammar of the command line is `Aclida.OS_Ingress_Splitting`, the format of an environment
+  entry (hidden entry, first separator, name and value slices) is `Aclida.OS_Ingress_Entries`, the conversions are
   `Aclida.UTF_8.WTF_8` and `Aclida.UTF_16_Walk`.
 * **Contract shape**: the contracts of the specification, trusted for this body. The command line is copied up
   to its terminating NUL into a `Wide_String (1 .. N)`, so the preconditions of the splitter (`Line'First = 1`,
   no U+0000) hold by construction of the copy, with no guard. The value of a variable is read once into a
   buffer of 32 768 units; a null block of `GetEnvironmentStringsW` is a failed iteration (`Succeeded` False),
-  distinct from an empty environment; an entry that starts with `=` is not visited and the name of the other
+  distinct from an empty environment; the format of an entry is decided by `Aclida.OS_Ingress_Entries.Cut`
+  (proved, compiled on every host): an entry that starts with `=` is not visited and the name of the other
   entries ends at their first `=`. The block is owned by a limited controlled object: `FreeEnvironmentStringsW`
   runs once, in its `Finalize`, on every path.
-* **Premises**: (1) a command line and an environment value hold at most 32 767 units (the Win32 limit,
-  terminator excluded), which satisfies the precondition `Units'Length <= Natural'Last / 3` of
-  `From_UTF_16` and `MAX_INPUT_LENGTH` of the snapshot, with no guard; (2) `GetCommandLineW` returns a
+* **Premises**: (1) a command line, the name and the value of every entry of the environment block, and an
+  environment value read by name, each hold at most 32 767 units (the Win32 limit, terminator excluded), which
+  satisfies the precondition `Units'Length <= Natural'Last / 3` of `From_UTF_16` (applied to the name and to the
+  value of each entry, and to the slice of each argument) and `MAX_INPUT_LENGTH` of the snapshot, with no guard; (2) `GetCommandLineW` returns a
   NUL-terminated buffer owned by the process, valid and unchanged for the whole run; (3) after
   `SetLastError (0)`, a result 0 with `GetLastError` 0 is a present-empty value and 203
   (`ERROR_ENVVAR_NOT_FOUND`) an absent one, any other error is an OS failure (`Program_Error`, not a result);
-  (4) the environment block is a sequence of NUL-terminated `name=value` strings ended by an empty string.
+  (4) the environment block is a sequence of NUL-terminated `name=value` strings ended by an empty string, and the
+  walk to that terminating double NUL is reachable: the block is valid, readable and unchanged until
+  `FreeEnvironmentStringsW`, so the iteration ends.
 * **Not claimed**: that these functions behave as documented (tested on Windows in CI, not proved); that the
   command line is the one given to `CreateProcess`. The text and the boundaries of an environment value and of an
   argument follow the UTF-16 walk (one U+FFFD per unpaired surrogate, three raw octets, one scalar): that part
