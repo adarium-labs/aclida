@@ -254,3 +254,11 @@ Options :
   l'exigence du lot ; non recommandé.
 
 Effet sans réponse : W2 reste non commité (rien d'approuvé ni poussé), W3 bloqué, les tests AUnit ne sont pas écrits.
+
+## O-U3w-8 — réponse à Q-U3w-W2-1 (orchestrateur session 2, 2026-12-13 ; consigne parent)
+A d'abord : garder `--steps=11200` et réduire le modèle de preuve (codeur Sonnet 5.5 neuf, techniques W1 : unités
+ghost séparées, quantificateurs dans les corps de lemmes, fonctions ordinaires à contrat, indices relatifs, tests
+soustractifs). B (Proof_Switches par unité) seulement si A échoue ET après revue aveugle ; C écartée. En outre, la Pre
+`Line'Length <= MAX_LINE` (32 767) est remise en cause : le corps Windows W3 doit pouvoir l'établir sans garde
+défensive depuis la donnée OS ; sinon borne tirée de la donnée elle-même (longueur réelle, deux passes), règle AoRTE.
+Le choix final de la borne est soumis à revue aveugle avant d'être retenu.

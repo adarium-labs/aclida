@@ -178,3 +178,6 @@ vert, preuve rouge 21 unproved sous --steps=11200). Aucun agent en vol (tous arc
 - Règles : questions.md en tête de notes.md (Règles permanentes) ; commiter plan/notes AVANT chaque dispatch (pre-review
   TREE) ; prove-unit rend RC 0 même avec findings ; versions seulement dans `alr exec -- bash -c` du crate ; max 2 agents.
 - Backlog outillage : ~/.alire/bin/gnatprove FSF 15 hors alr exec ; docgen SOURCE_DATE_EPOCH hors seam (A-U3w-4, report).
+
+## Session 2 (orchestrateur Opus 5.5 n°2, 2026-12-13)
+- Repris du HANDOFF. O-U3w-8 écrit (A d'abord ; MAX_LINE à revoir). Codeur W2 Sonnet 5.5 neuf : voir ligne suivante.
