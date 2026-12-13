@@ -14,7 +14,7 @@ package body Aclida.CLI.Env_Reader
 is
 
    function Read_Raw (Name : String_Types.String_Type; Limit : Natural) return Raw_Reading is
-      Key  : constant String := String_Types.To_UTF_8 (Name);
+      Key     : constant String := String_Types.To_UTF_8 (Name);
       Outcome : Aclida.OS_Ingress.Environment_Results.Result;
       Item    : Aclida.OS_Ingress_Value.Environment_Value;
    begin

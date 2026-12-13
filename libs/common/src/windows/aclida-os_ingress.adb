@@ -172,11 +172,9 @@ is
             --  GetLastError is read at once, before any other call can change it.
             Code := Get_Last_Error;
             if Code = 0 then
-               Item :=
-                 Environment_Results.Success (Aclida.OS_Ingress_Value.Of_UTF_16 (Present => True, Units => ""));
+               Item := Environment_Results.Success (Aclida.OS_Ingress_Value.Of_UTF_16 (Present => True, Units => ""));
             elsif Code = ERROR_ENVVAR_NOT_FOUND then
-               Item :=
-                 Environment_Results.Success (Aclida.OS_Ingress_Value.Of_Octets (Present => False, Raw => ""));
+               Item := Environment_Results.Success (Aclida.OS_Ingress_Value.Of_Octets (Present => False, Raw => ""));
             else
                --  Any other code is an OS failure, handed to the caller with its native code.
                Item := Environment_Results.Failure (Code);

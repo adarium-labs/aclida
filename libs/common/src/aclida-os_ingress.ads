@@ -73,8 +73,7 @@ is
    subtype OS_Error_Code is Interfaces.Unsigned_32;
 
    --  The outcome of one environment read: the snapshot, or the native code of the OS failure.
-   package Environment_Results is new
-     Aclida.Results (Success_Type => Environment_Value, Error_Type => OS_Error_Code);
+   package Environment_Results is new Aclida.Results (Success_Type => Environment_Value, Error_Type => OS_Error_Code);
 
    --  Reads the environment variable Name once and stores the outcome in Item: the snapshot (set,
    --  possibly empty, or absent), or an OS error carrying its native code. The POSIX body cannot

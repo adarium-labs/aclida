@@ -232,9 +232,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
          "a failed read has the empty text");
       Assert
         (Aclida.CLI.Env_Text.First_Non_Empty
-           (Aclida.CLI.Env_Text.Value_Outcome (Failed_Read, Aclida.CLI.Ingress.Argv_Limit),
-            "fr_FR",
-            "en_US")
+           (Aclida.CLI.Env_Text.Value_Outcome (Failed_Read, Aclida.CLI.Ingress.Argv_Limit), "fr_FR", "en_US")
          = "fr_FR",
          "the next candidate is chosen after a failed read");
    end Test_Failed_Read_Gives_No_Locale_Text;

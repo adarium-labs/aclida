@@ -75,8 +75,7 @@ is
      Post   => (if Outcomes.Is_Failure (Outcome) then not Aclida.OS_Ingress_Value.Is_Present (Item_Of'Result));
 
    --  Classify_Item of the outcome (Unset for a failure): the reading of Aclida.CLI.Env_Reader.
-   function Classify_Outcome
-     (Outcome : Outcomes.Result; Limit : Natural) return Env_Class
+   function Classify_Outcome (Outcome : Outcomes.Result; Limit : Natural) return Env_Class
    with Global => null, Pre => Limit <= Aclida.CLI.Ingress.Argv_Limit;
 
    --  Is_Present of the outcome (False for a failure): the presence predicate of the prerequisites.
@@ -86,15 +85,12 @@ is
    --  Equals_Item of the outcome (False for a failure, whatever Expected): the equality predicate of
    --  the prerequisites.
    function Equals_Outcome
-     (Outcome : Outcomes.Result;
-      Expected : Aclida.UTF_8.UTF_8_String;
-      Limit : Natural) return Boolean
+     (Outcome : Outcomes.Result; Expected : Aclida.UTF_8.UTF_8_String; Limit : Natural) return Boolean
    with Global => null, Pre => Limit <= Aclida.CLI.Ingress.Argv_Limit;
 
    --  Value_Item of the outcome (the empty text for a failure): the locale choice of the i18n layer
    --  and the shell detection.
-   function Value_Outcome
-     (Outcome : Outcomes.Result; Limit : Natural) return Aclida.UTF_8.UTF_8_String
+   function Value_Outcome (Outcome : Outcomes.Result; Limit : Natural) return Aclida.UTF_8.UTF_8_String
    with
      Global => null,
      Pre    => Limit <= Aclida.CLI.Ingress.Argv_Limit,
