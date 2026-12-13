@@ -11,20 +11,38 @@ package body Aclida.OS_Ingress_Value
   with SPARK_Mode
 is
 
-   function Of_Octets (Present : Boolean; Raw : String) return Environment_Value is
-   begin
-      return (Present => Present, Raw => Ada.Strings.Unbounded.To_Unbounded_String (Raw));
-   end Of_Octets;
-
    function Is_Present (Item : Environment_Value) return Boolean is
    begin
       return Item.Present;
    end Is_Present;
 
-   function Raw (Item : Environment_Value) return String is
+   function Length (Item : Environment_Value) return Natural is
    begin
-      return Ada.Strings.Unbounded.To_String (Item.Raw);
+      return Natural (Octet_Vectors.Length (Item.Octets));
+   end Length;
+
+   function Raw (Item : Environment_Value) return String is
+      Count  : constant Natural := Length (Item);
+      Result : String (1 .. Count) := [others => ASCII.NUL];
+   begin
+      for I in 1 .. Count loop
+         Result (I) := Octet_Vectors.Element (Item.Octets, I);
+      end loop;
+      return Result;
    end Raw;
+
+   function Of_Octets (Present : Boolean; Raw : String) return Environment_Value is
+      Result : Environment_Value := (Present => Present, Octets => Octet_Vectors.Empty_Vector);
+      Count  : Natural := 0;
+   begin
+      for J in Raw'Range loop
+         Octet_Vectors.Append (Result.Octets, Raw (J));
+         Count := Count + 1;
+         pragma Loop_Invariant (Natural (Octet_Vectors.Length (Result.Octets)) = Count);
+         pragma Loop_Invariant (Count <= Raw'Length);
+      end loop;
+      return Result;
+   end Of_Octets;
 
    function Scalar_Count (Item : Environment_Value) return Natural is
       --  One object for the raw octets: every bound below refers to the same value.

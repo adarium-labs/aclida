@@ -15,10 +15,13 @@
 --  built once by Aclida.OS_Ingress.Read_Environment (through Of_Octets) and never changed,
 --  so the proofs hold for the one read that produced it.
 --
+--  The raw octets are stored in a SPARKlib formal vector of octets (no Unbounded_String):
+--  the snapshot is a plain SPARK value whose length is its element count.
+--
 --  Text is Algorithm R of the raw octets (POSIX). The Windows body (lot U3w) builds the
 --  snapshot from the UTF-16 value; these functions are unchanged.
 
-with Ada.Strings.Unbounded;
+with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
 
@@ -33,17 +36,22 @@ is
    function Is_Present (Item : Environment_Value) return Boolean
    with Global => null;
 
-   --  The snapshot with the given presence and raw octets (Raw is empty when absent).
-   function Of_Octets (Present : Boolean; Raw : String) return Environment_Value
+   --  The number of raw octets of the snapshot: the length of its raw octets.
+   function Length (Item : Environment_Value) return Natural
    with Global => null;
 
    --  The raw octets of the snapshot, lower bound 1; empty when absent.
    function Raw (Item : Environment_Value) return String
-   with Global => null, Post => Raw'Result'First = 1;
+   with Global => null, Post => Raw'Result'First = 1 and then Raw'Result'Length = Length (Item);
 
-   --  The number of raw octets of the snapshot: the length of its raw octets.
-   function Length (Item : Environment_Value) return Natural
-   is (Raw (Item)'Length);
+   --  The snapshot with the given presence and raw octets (Raw is empty when absent).
+   --  The caller bounds the number of octets by the substitution input bound: the OS
+   --  limits every value (boundary B-OS-4), and the copy is not a guard.
+   function Of_Octets (Present : Boolean; Raw : String) return Environment_Value
+   with
+     Global => null,
+     Pre    => Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
+     Post   => Length (Of_Octets'Result) = Raw'Length;
 
    --  The number of scalars of the well-formed text of the snapshot.
    function Scalar_Count (Item : Environment_Value) return Natural
@@ -68,9 +76,12 @@ is
 
 private
 
+   package Octet_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
+     (Index_Type => Positive, Element_Type => Character);
+
    type Environment_Value is record
       Present : Boolean := False;
-      Raw     : Ada.Strings.Unbounded.Unbounded_String;
+      Octets  : Octet_Vectors.Vector;
    end record;
 
 end Aclida.OS_Ingress_Value;
