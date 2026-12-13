@@ -11,6 +11,7 @@ with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with Aclida.OS_Ingress;
 with Aclida.OS_Ingress_Decoding;
+with Aclida.OS_Ingress_Names;
 with Aclida.OS_Ingress_Value;
 with Aclida.UTF_8.Substitution;
 with Aclida.UTF_8_Decoding;
@@ -149,6 +150,9 @@ package body Aclida.OS_Ingress_Tests is
    procedure Test_Raw_Slice_Cases (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Raw_Slice_Decodes_To_Text_Slice (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Decode_Matches_Former_Loop (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Provenance_Lone_Surrogate (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Provenance_Pair_And_Ordinary (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Accepted_Names (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Ingress_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -174,6 +178,11 @@ package body Aclida.OS_Ingress_Tests is
         (T, Test_Raw_Slice_Decodes_To_Text_Slice'Access, "Raw_Slice decodes to the slice of the decoded text");
       Register_Routine
         (T, Test_Decode_Matches_Former_Loop'Access, "The proved decoder gives what the former loop gave");
+      Register_Routine
+        (T, Test_Provenance_Lone_Surrogate'Access, "ED A0 80 by the two provenances: one U+FFFD or three");
+      Register_Routine
+        (T, Test_Provenance_Pair_And_Ordinary'Access, "A UTF-16 snapshot walks pairs and ordinary units");
+      Register_Routine (T, Test_Accepted_Names'Access, "Environment names the OS can be asked for");
    end Register_Tests;
 
    procedure Test_Iterate_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -368,6 +377,94 @@ package body Aclida.OS_Ingress_Tests is
       Check (Octets ([16#EF#, 16#BF#, 16#BD#, 16#EF#, 16#BF#]), "U+FFFD then EF BF");
       Check (Odd_Bounds, "bounds 10 .. 13");
    end Test_Decode_Matches_Former_Loop;
+
+
+   procedure Test_Provenance_Lone_Surrogate (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: provenance of the private snapshot (O-U3w-11); the requirement for it is not promoted yet
+      pragma Unreferenced (T);
+      Triplet  : constant String := Octets ([16#ED#, 16#A0#, 16#80#]);
+      Fffd     : constant String := Octets ([16#EF#, 16#BF#, 16#BD#]);
+      From_Raw : constant Aclida.OS_Ingress_Value.Environment_Value :=
+        Aclida.OS_Ingress_Value.Of_Octets (Present => True, Raw => Triplet);
+      From_16  : constant Aclida.OS_Ingress_Value.Environment_Value :=
+        Aclida.OS_Ingress_Value.Of_UTF_16 (Present => True, Units => [1 => Wide_Character'Val (16#D800#)]);
+   begin
+      --  Octets provenance: Algorithm R, one U+FFFD per ill-formed subpart (three of them).
+      Assert (not Aclida.OS_Ingress_Value.Is_WTF_8_Origin (From_Raw), "the octets keep the octets provenance");
+      Assert (Aclida.OS_Ingress_Value.Raw (From_Raw) = Triplet, "the octets are kept");
+      Assert (Aclida.OS_Ingress_Value.Text (From_Raw) = Fffd & Fffd & Fffd, "the triplet is three U+FFFD");
+      Assert (Aclida.OS_Ingress_Value.Scalar_Count (From_Raw) = 3, "three scalars by the octets provenance");
+      Assert (Aclida.OS_Ingress_Value.Octets_Before (From_Raw, 1) = 1, "the first boundary is 1 by the octets");
+
+      --  WTF-8 provenance: the same three octets are one lone surrogate, one U+FFFD.
+      Assert (Aclida.OS_Ingress_Value.Is_WTF_8_Origin (From_16), "the units keep the WTF-8 provenance");
+      Assert (Aclida.OS_Ingress_Value.Is_Present (From_16), "the value is present");
+      Assert (Aclida.OS_Ingress_Value.Length (From_16) = 3, "the length is three octets");
+      Assert (Aclida.OS_Ingress_Value.Raw (From_16) = Triplet, "the raw octets are the WTF-8 triplet");
+      Assert (Aclida.OS_Ingress_Value.Text (From_16) = Fffd, "the text is one U+FFFD");
+      Assert (Aclida.OS_Ingress_Value.Scalar_Count (From_16) = 1, "one scalar by the WTF-8 provenance");
+      Assert (Aclida.OS_Ingress_Value.Octets_Before (From_16, 0) = 0, "the zeroth boundary is 0");
+      Assert (Aclida.OS_Ingress_Value.Octets_Before (From_16, 1) = 3, "the first raw boundary is 3");
+   end Test_Provenance_Lone_Surrogate;
+
+   procedure Test_Provenance_Pair_And_Ordinary (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: provenance of the private snapshot (O-U3w-11); the requirement for it is not promoted yet
+      pragma Unreferenced (T);
+      Fffd   : constant String := Octets ([16#EF#, 16#BF#, 16#BD#]);
+      Pair   : constant Aclida.OS_Ingress_Value.Environment_Value :=
+        Aclida.OS_Ingress_Value.Of_UTF_16
+          (Present => True, Units => [Wide_Character'Val (16#D83D#), Wide_Character'Val (16#DE00#)]);
+      Mixed  : constant Aclida.OS_Ingress_Value.Environment_Value :=
+        Aclida.OS_Ingress_Value.Of_UTF_16
+          (Present => True,
+           Units   =>
+             ['a', Wide_Character'Val (16#E9#), Wide_Character'Val (16#DC00#), Wide_Character'Val (16#D800#), 'b']);
+      Empty  : constant Aclida.OS_Ingress_Value.Environment_Value :=
+        Aclida.OS_Ingress_Value.Of_UTF_16 (Present => True, Units => "");
+      Bounds : constant array (0 .. 5) of Natural := [0, 1, 3, 6, 9, 10];
+   begin
+      --  A valid pair is one scalar of four octets.
+      Assert
+        (Aclida.OS_Ingress_Value.Raw (Pair) = Octets ([16#F0#, 16#9F#, 16#98#, 16#80#]), "the pair is four octets");
+      Assert (Aclida.OS_Ingress_Value.Text (Pair) = Aclida.OS_Ingress_Value.Raw (Pair), "the pair keeps its text");
+      Assert (Aclida.OS_Ingress_Value.Scalar_Count (Pair) = 1, "the pair is one scalar");
+      Assert (Aclida.OS_Ingress_Value.Octets_Before (Pair, 1) = 4, "the pair boundary is 4");
+
+      --  a, e acute (2 octets), a low then a high surrogate (each unpaired: 3 octets, one U+FFFD), b.
+      Assert (Aclida.OS_Ingress_Value.Length (Mixed) = 1 + 2 + 3 + 3 + 1, "ten raw octets");
+      Assert (Aclida.OS_Ingress_Value.Scalar_Count (Mixed) = 5, "five scalars");
+      Assert
+        (Aclida.OS_Ingress_Value.Text (Mixed) = "a" & Octets ([16#C3#, 16#A9#]) & Fffd & Fffd & "b",
+         "each unpaired surrogate is one U+FFFD");
+      for Scalars in 0 .. 5 loop
+         Assert
+           (Aclida.OS_Ingress_Value.Octets_Before (Mixed, Scalars) = Bounds (Scalars),
+            "the boundary after" & Natural'Image (Scalars) & " scalars");
+      end loop;
+
+      Assert (Aclida.OS_Ingress_Value.Is_Present (Empty), "an empty UTF-16 value is present");
+      Assert (Aclida.OS_Ingress_Value.Length (Empty) = 0, "an empty value has no octets");
+      Assert (Aclida.OS_Ingress_Value.Scalar_Count (Empty) = 0, "an empty value has no scalar");
+   end Test_Provenance_Pair_And_Ordinary;
+
+   procedure Test_Accepted_Names (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: name rule of the private seam (O-U3w-5, F3); the requirement for it is not promoted yet
+      pragma Unreferenced (T);
+      use Aclida.OS_Ingress_Names;
+   begin
+      Assert (not Is_Accepted_Name (""), "an empty name is refused");
+      Assert (not Is_Accepted_Name (Octets ([16#C3#, 16#28#])), "an ill-formed name is refused");
+      Assert (not Is_Accepted_Name ("A" & ASCII.NUL & "B"), "a name with a NUL is refused");
+      Assert (not Is_Accepted_Name ("A=B"), "a name with a separator is refused");
+      Assert (not Is_Accepted_Name ("="), "the separator alone is refused");
+      Assert (Is_Accepted_Name ("PATH"), "an ordinary name is accepted");
+      Assert (Is_Accepted_Name (Octets ([16#C3#, 16#A9#, 16#74#, 16#C3#, 16#A9#])), "a UTF-8 name is accepted");
+      Assert
+        (Is_Accepted_Name ("N" & Octets ([16#ED#, 16#A0#, 16#80#])), "a name with a WTF-8 surrogate is accepted");
+      Assert
+        (not Is_Accepted_Name (Octets ([16#ED#, 16#A0#, 16#80#, 16#ED#, 16#B0#, 16#80#])),
+         "a pair written as two surrogate triplets is not WTF-8");
+   end Test_Accepted_Names;
 
    procedure Test_Environment_Absent_And_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.35
