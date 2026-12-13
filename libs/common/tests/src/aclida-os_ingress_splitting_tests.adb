@@ -33,9 +33,10 @@ package body Aclida.OS_Ingress_Splitting_Tests is
       return Result;
    end Units;
 
-   --  The arguments of Line, each one between brackets, back to back; the
-   --  sizes of the split are checked on the way: the units of the arguments are
-   --  contiguous, one entry per argument, and the totals are the measures.
+   --  The arguments of Line, each one between brackets, in order; the sizes of
+   --  the split are checked on the way: one entry per argument, the arguments
+   --  lie in the units in order and the units between two of them, and after
+   --  the last, are the outer apostrophes that the table entries drop.
    function Render (Line : Wide_String) return Wide_String;
 
    function Render (Line : Wide_String) return Wide_String is
@@ -50,7 +51,11 @@ package body Aclida.OS_Ingress_Splitting_Tests is
    begin
       Split (Line, Buffer, Starts, Lengths);
       for K in 1 .. Count loop
-         Assert (Starts (K) = Next, "the arguments are back to back");
+         Assert (Starts (K) >= Next, "the arguments are in order");
+         Assert (Starts (K) - Next <= 2, "at most the outer apostrophes of two arguments lie between two");
+         Assert
+           (Buffer (Next + 1 .. Starts (K)) = [1 .. Starts (K) - Next => '''],
+            "the units between two arguments are apostrophes");
          Assert (Lengths (K) <= Total - Starts (K), "the argument lies in the units");
          Next := Starts (K) + Lengths (K);
          Last := Last + 1;
@@ -59,8 +64,10 @@ package body Aclida.OS_Ingress_Splitting_Tests is
          Last := Last + Lengths (K) + 1;
          Result (Last) := ']';
       end loop;
-      Assert (Next = Total, "the units are exactly those of the arguments");
-      return Result;
+      Assert (Total - Next <= 1, "at most one apostrophe follows the last argument");
+      Assert
+        (Buffer (Next + 1 .. Total) = [1 .. Total - Next => '''], "the units after the last argument are apostrophes");
+      return Result (1 .. Last);
    end Render;
 
    procedure Check (Line : Wide_String; Expected : Wide_String; Label : String);
@@ -86,6 +93,7 @@ package body Aclida.OS_Ingress_Splitting_Tests is
    procedure Test_Unclosed_Quote (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Units_Kept (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_No_Expansion (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Outer_Apostrophes (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Measured_Vectors (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Passes_Agree (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Bounds_Predicates (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -105,7 +113,8 @@ package body Aclida.OS_Ingress_Splitting_Tests is
       Register_Routine (T, Test_Backslashes'Access, "Backslashes before a quote are halved, an odd one keeps it");
       Register_Routine (T, Test_Unclosed_Quote'Access, "An unclosed quote takes the rest of the line");
       Register_Routine (T, Test_Units_Kept'Access, "Other units are kept, unpaired surrogates included");
-      Register_Routine (T, Test_No_Expansion'Access, "Wildcards and apostrophes are literal");
+      Register_Routine (T, Test_No_Expansion'Access, "Wildcards are literal and never expanded");
+      Register_Routine (T, Test_Outer_Apostrophes'Access, "The outer pair of apostrophes of an argument is dropped");
       Register_Routine (T, Test_Measured_Vectors'Access, "The 20 command lines measured on Windows");
       Register_Routine (T, Test_Passes_Agree'Access, "The measure and the fill agree on the sizes");
       Register_Routine (T, Test_Bounds_Predicates'Access, "The bounds of the argument tables, one clause at a time");
@@ -210,9 +219,46 @@ package body Aclida.OS_Ingress_Splitting_Tests is
       Check ("prog " & Quote & "*.txt" & Quote, "[*.txt]", "a star in a zone");
       Check ("prog nomatch*.zz", "[nomatch*.zz]", "a star with no match");
       Check ("prog a?c", "[a?c]", "a question mark");
-      Check ("prog '*.txt'", "['*.txt']", "apostrophes are kept");
+      Check ("prog '*.txt'", "[*.txt]", "the outer apostrophes go, the star is not expanded");
       Check ("prog 'a b'", "['a][b']", "an apostrophe is not a quote");
    end Test_No_Expansion;
+
+   procedure Test_Outer_Apostrophes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.86
+      pragma Unreferenced (T);
+   begin
+      --  The pair goes when the argument, once the quotes are processed, has at
+      --  least two units and starts and ends with an apostrophe.
+      Check ("prog 'x'", "[x]", "a pair around a unit");
+      Check ("prog ''", "[]", "two apostrophes give an empty argument");
+      Check ("prog '", "[']", "one apostrophe is kept");
+      Check ("prog 'a", "['a]", "a first apostrophe alone is kept");
+      Check ("prog a'", "[a']", "a last apostrophe alone is kept");
+      Check ("prog O'Brien", "[O'Brien]", "an apostrophe inside is kept");
+      Check ("prog '''", "[']", "one pair goes, the apostrophe inside stays");
+      Check ("prog ''''", "['']", "one pair goes, two stay");
+      Check ("prog ''a'", "['a]", "the pair goes from the first and the last");
+      Check ("prog 'a''", "[a']", "the pair goes, an apostrophe stays at the end");
+      Check ("prog 'a'b'", "[a'b]", "an apostrophe in the middle stays");
+      --  The apostrophes do not group: the split happens first.
+      Check ("prog 'a b'", "['a][b']", "no pair around a space");
+      Check ("prog 'a' 'b'", "[a][b]", "a pair in each argument");
+      Check ("prog 'a' b 'c'", "[a][b][c]", "a pair in the first and the last");
+      Check ("prog x '' y", "[x][][y]", "an empty argument between two");
+      Check ("prog '*.txt'", "[*.txt]", "a wildcard is not expanded");
+      --  The condition is on the argument after the double quotes.
+      Check ("prog " & Quote & "'x'" & Quote, "[x]", "a zone around the pair");
+      Check ("prog '" & Quote & "a b" & Quote & "'", "[a b]", "a zone inside the pair");
+      Check ("prog " & Quote & "'a b'" & Quote, "[a b]", "a pair around a space in a zone");
+      Check ("prog " & Quote & "''" & Quote, "[]", "a zone around two apostrophes");
+      Check ("prog " & Quote & "'a'", "[a]", "an unclosed zone ends the argument");
+      --  The units before the last apostrophe decide nothing, the last unit does.
+      Check ("prog 'a" & Slash, "['a" & Slash & "]", "a backslash ends the argument");
+      Check ("prog 'a" & Slash & Slash & "'", "[a" & Slash & Slash & "]", "backslashes inside the pair");
+      Check ("prog 'a" & Slash & Quote & "b'", "[a" & Quote & "b]", "a literal quote inside the pair");
+      Check ("prog 'a" & Slash & "'", "[a" & Slash & "]", "a backslash before the last apostrophe");
+      Check ("prog '" & Units ([16#D800#]) & "'", "[" & Units ([16#D800#]) & "]", "a surrogate inside the pair");
+   end Test_Outer_Apostrophes;
 
    procedure Test_Measured_Vectors (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.77
@@ -230,7 +276,8 @@ package body Aclida.OS_Ingress_Splitting_Tests is
       Program : constant Wide_String := Quote & "C:\aclida-ci\u3w-probe\pro be" & Quote;
    begin
       --  The ADA column of win-probe/results.txt, vector by vector; the vectors
-      --  12 to 14 follow the decisions A-U3w-2 (wildcards and apostrophes).
+      --  12 to 14 follow the decisions A-U3w-2 and A-U3w-8 (wildcards and
+      --  apostrophes).
       Check ("probe " & Quote & "a b" & Quote & Quote & "c d" & Quote, "[a bc d]", "vector 1");
       Check ("probe a" & Quote & "b" & Quote & Quote & " c d", "[ab c d]", "vector 2");
       Check ("probe " & Quote & Quote & Quote & Quote, "[]", "vector 3");
@@ -244,7 +291,7 @@ package body Aclida.OS_Ingress_Splitting_Tests is
       Check ("probe  x" & Tab, "[x]", "vector 11");
       Check ("probe *.txt", "[*.txt]", "vector 12");
       Check ("probe " & Quote & "*.txt" & Quote, "[*.txt]", "vector 13");
-      Check ("probe '*.txt'", "['*.txt']", "vector 14");
+      Check ("probe '*.txt'", "[*.txt]", "vector 14");
       Check ("probe nomatch*.zz", "[nomatch*.zz]", "vector 15");
       Check ("probe a" & Units ([16#D800#]) & "b", "[a" & Units ([16#D800#]) & "b]", "vector 16");
       Check ("probe " & Units ([16#DC00#]), "[" & Units ([16#DC00#]) & "]", "vector 17");
