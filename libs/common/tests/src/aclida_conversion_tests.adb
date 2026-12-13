@@ -55,6 +55,7 @@ package body Aclida_Conversion_Tests is
    end Register_Tests;
 
    procedure Test_Positive_Integer (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts To_Integer success and value 42 on "42"; no LLR states this plain decimal success path
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("42"));
    begin
@@ -63,6 +64,7 @@ package body Aclida_Conversion_Tests is
    end Test_Positive_Integer;
 
    procedure Test_Negative_Integer (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts To_Integer success and value -123; no LLR states this signed decimal success path
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("-123"));
    begin
@@ -71,6 +73,7 @@ package body Aclida_Conversion_Tests is
    end Test_Negative_Integer;
 
    procedure Test_Zero (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts To_Integer success and value 0 on "0"; no LLR states this zero integer result
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("0"));
    begin
@@ -79,6 +82,7 @@ package body Aclida_Conversion_Tests is
    end Test_Zero;
 
    procedure Test_Integer_With_Underscore (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts "1_000_000" parses to 1000000; llr_9_val.18 names radix syntax, not digit separators
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("1_000_000"));
    begin
@@ -117,6 +121,7 @@ package body Aclida_Conversion_Tests is
    end Register_Tests;
 
    procedure Test_Simple_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts To_Float value near 3.14; llr_9_val.27 states rounding and range only
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Float_Results.Result := Aclida.Conversion.To_Float (("3.14"));
    begin
@@ -126,6 +131,7 @@ package body Aclida_Conversion_Tests is
    end Test_Simple_Float;
 
    procedure Test_Scientific_Notation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts To_Float success and value near 150.0 for "1.5e2"; no LLR states decimal exponent parsing
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Float_Results.Result := Aclida.Conversion.To_Float (("1.5e2"));
    begin
@@ -135,6 +141,7 @@ package body Aclida_Conversion_Tests is
    end Test_Scientific_Notation;
 
    procedure Test_Integer_As_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts To_Float accepts "42" with value 42.0; no LLR states integer text as a float value
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Float_Results.Result := Aclida.Conversion.To_Float (("42"));
    begin
@@ -143,6 +150,7 @@ package body Aclida_Conversion_Tests is
    end Test_Integer_As_Float;
 
    procedure Test_Negative_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts To_Float success and negative value on a negative decimal; no LLR states this sign case
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Float_Results.Result := Aclida.Conversion.To_Float (("-2.5"));
    begin
@@ -182,6 +190,7 @@ package body Aclida_Conversion_Tests is
    end Register_Tests;
 
    procedure Test_Empty_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts To_Integer fails on the empty string; no LLR states the empty-input failure
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer ((""));
    begin
@@ -189,6 +198,7 @@ package body Aclida_Conversion_Tests is
    end Test_Empty_String;
 
    procedure Test_Non_Numeric (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts To_Integer fails on "abc"; no LLR states this non-numeric failure
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("abc"));
    begin
@@ -196,6 +206,7 @@ package body Aclida_Conversion_Tests is
    end Test_Non_Numeric;
 
    procedure Test_Malformed_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts To_Integer fails on a malformed numeral; no LLR states the malformed-input failure
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("12.34.56"));
    begin
@@ -203,6 +214,7 @@ package body Aclida_Conversion_Tests is
    end Test_Malformed_Number;
 
    procedure Test_Float_As_Integer (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts To_Integer fails on "3.14"; llr_9_val.20 is the constrained-type entry
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("3.14"));
    begin
@@ -236,6 +248,7 @@ package body Aclida_Conversion_Tests is
    end Register_Tests;
 
    procedure Test_Long_Integer_Conversion (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts To_Long_Integer success and value on a large decimal; no LLR states this success path
       pragma Unreferenced (T);
       --  Test a value that fits in Long_Integer but not Integer
       R : constant Aclida.Conversion.Long_Integer_Results.Result := Aclida.Conversion.To_Long_Integer (("3000000000"));
@@ -245,6 +258,7 @@ package body Aclida_Conversion_Tests is
    end Test_Long_Integer_Conversion;
 
    procedure Test_Long_Float_Precision (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts To_Long_Float precision on a decimal; llr_9_val.29 states exact rounding, not this check
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Long_Float_Results.Result :=
         Aclida.Conversion.To_Long_Float (("3.141592653589793"));
@@ -287,6 +301,7 @@ package body Aclida_Conversion_Tests is
    end Register_Tests;
 
    procedure Test_Error_Message_Content (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts the text of a conversion failure message; no LLR states the message content
       pragma Unreferenced (T);
       R   : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("invalid"));
       Err : Aclida.Errors.String_Error;
@@ -330,6 +345,7 @@ package body Aclida_Conversion_Tests is
    end Test_Non_ASCII_Error_Text;
 
    procedure Test_Success_Predicates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts Is_Success and Is_Failure on conversion results; no LLR states these predicates
       pragma Unreferenced (T);
       R_Ok  : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("100"));
       R_Err : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("not_a_number"));
@@ -384,6 +400,7 @@ package body Aclida_Conversion_Tests is
    end Register_Tests;
 
    procedure Test_Hex_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts "0x" hexadecimal converts to its value; llr_9_val.18 is for constrained types
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("0xFF"));
    begin
@@ -392,6 +409,7 @@ package body Aclida_Conversion_Tests is
    end Test_Hex_Prefix;
 
    procedure Test_Hex_Prefix_Underscored (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts underscored "0x" hexadecimal converts; llr_9_val.18 is for constrained types
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Long_Integer_Results.Result := Aclida.Conversion.To_Long_Integer (("0xDEAD_BEEF"));
    begin
@@ -402,6 +420,7 @@ package body Aclida_Conversion_Tests is
    end Test_Hex_Prefix_Underscored;
 
    procedure Test_Octal_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts "0o" octal text converts to its value; llr_9_val.18 is not the Conversion entry
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("0o377"));
    begin
@@ -410,6 +429,7 @@ package body Aclida_Conversion_Tests is
    end Test_Octal_Prefix;
 
    procedure Test_Binary_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts "0b" binary text converts to its value; llr_9_val.18 is not the Conversion entry
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("0b1010_1010"));
    begin
@@ -418,6 +438,7 @@ package body Aclida_Conversion_Tests is
    end Test_Binary_Prefix;
 
    procedure Test_Ada_Based_Literal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts Ada based literal 16#...# converts to its value; llr_9_val.18 is not the Conversion entry
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("16#FF#"));
    begin
@@ -426,6 +447,7 @@ package body Aclida_Conversion_Tests is
    end Test_Ada_Based_Literal;
 
    procedure Test_Ada_Based_With_Exponent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts a based literal with exponent converts to its value; no LLR states the exponent form
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("16#FF#E2"));
    begin
@@ -434,6 +456,7 @@ package body Aclida_Conversion_Tests is
    end Test_Ada_Based_With_Exponent;
 
    procedure Test_Negative_Hex_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts negative "-0x" hexadecimal converts; llr_9_val.18 is for constrained types
       pragma Unreferenced (T);
       R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("-0x10"));
    begin
@@ -442,6 +465,7 @@ package body Aclida_Conversion_Tests is
    end Test_Negative_Hex_Prefix;
 
    procedure Test_Invalid_Digit_For_Base (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts a digit outside its base fails conversion; no LLR states the digit-for-base failure
       pragma Unreferenced (T);
       --  '9' is not a valid octal digit; radix_literals must reject it.
       R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (("0o9"));
@@ -532,6 +556,7 @@ package body Aclida_Conversion_Tests is
    --  Vaton sizes integers by digit count (4 bits per digit): 19 digits
    --  already make a Big_Integer although the value fits Long_Long_Integer.
    procedure Test_Big_Integer_To_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts a Big_Integer converts to Float in range; llr_9_val.27 is the rounding rule
       pragma Unreferenced (T);
       R_F  : constant Float_Results.Result := Aclida.Conversion.To_Float (("1234567890123456789"));
       R_LF : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (("100000000000000000000"));
@@ -545,6 +570,7 @@ package body Aclida_Conversion_Tests is
    --  12 significant digits: a Long_Float for Vaton, narrowed to Float.
    --  MC/DC of "Low <= Value and then Value <= High": (T, T), (T, F), (F, -).
    procedure Test_Machine_Float_Narrowing_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts a Float-range value is rejected at narrowing; llr_9_val.27 is range only
       pragma Unreferenced (T);
       Inside : constant Float_Results.Result := Aclida.Conversion.To_Float (("3.40282346638e38"));
       Above  : constant Float_Results.Result := Aclida.Conversion.To_Float (("3.40282346639e38"));
@@ -563,6 +589,7 @@ package body Aclida_Conversion_Tests is
    --  Same decision on the exact (Big_Integer / Big_Real) path, including
    --  equality with the bound.
    procedure Test_Exact_Value_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts the exact value of a boundary numeral in range; llr_9_val.20 is rejection
       pragma Unreferenced (T);
       At_Last  : constant Float_Results.Result := Aclida.Conversion.To_Float ((FLOAT_LAST_IMAGE));
       Above    : constant Float_Results.Result := Aclida.Conversion.To_Float ((ABOVE_FLOAT_LAST_IMAGE));
@@ -586,6 +613,7 @@ package body Aclida_Conversion_Tests is
 
    --  Kinds narrower than the target convert without any range failure.
    procedure Test_Widening_Kinds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts conversion results for each widening kind; no LLR states widening between kinds
       pragma Unreferenced (T);
       From_Float : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (("2.5"));
       From_Long  : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (("3000000000"));
@@ -602,6 +630,7 @@ package body Aclida_Conversion_Tests is
    end Test_Widening_Kinds;
 
    procedure Test_Invalid_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts a numeral in invalid format fails conversion; no LLR states this format failure
       pragma Unreferenced (T);
       R_F  : constant Float_Results.Result := Aclida.Conversion.To_Float (("abc"));
       R_LF : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (("1.2.3"));
@@ -616,6 +645,7 @@ package body Aclida_Conversion_Tests is
    end Test_Invalid_Format;
 
    procedure Test_Negative_Zero_Preserved (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.29
       pragma Unreferenced (T);
       R_F  : constant Float_Results.Result := Aclida.Conversion.To_Float (("-0.0"));
       R_LF : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (("-0.0"));
@@ -627,6 +657,7 @@ package body Aclida_Conversion_Tests is
 
    --  Vaton returns 1 for an explicit zero exponent; Radix_Literals drops it.
    procedure Test_Zero_Exponent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts a numeral with zero exponent converts to its value; no LLR states the zero-exponent case
       pragma Unreferenced (T);
       Short : constant Float_Results.Result := Aclida.Conversion.To_Float (("2.5e0"));
       Whole : constant Float_Results.Result := Aclida.Conversion.To_Float (("7E+0"));
@@ -639,6 +670,7 @@ package body Aclida_Conversion_Tests is
 
    --  Magnitudes below the smallest subnormal round to zero, like 'Value.
    procedure Test_Underflow (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts a numeral below Float range underflows; llr_9_val.29 is rounding only
       pragma Unreferenced (T);
       Tiny      : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (("1.0e-400"));
       Subnormal : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (("1.0e-310"));
@@ -707,6 +739,7 @@ package body Aclida_Conversion_Tests is
    end Assert_Checksum;
 
    procedure Test_Modular_Radix_Forms (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts modular radix forms; llr_9_val.18 is for constrained modular types
       pragma Unreferenced (T);
    begin
       Assert_Checksum ("0xCAFEBABE", 3_405_691_582);
@@ -720,6 +753,7 @@ package body Aclida_Conversion_Tests is
    end Test_Modular_Radix_Forms;
 
    procedure Test_Modular_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts modular range results; llr_9_val.20 is negative modular rejection
       pragma Unreferenced (T);
       Max_64 : constant Word_64_Conv.Modular_Results.Result := Word_64_Conv.To_Modular (("0xFFFF_FFFF_FFFF_FFFF"));
    begin
@@ -733,6 +767,7 @@ package body Aclida_Conversion_Tests is
    end Test_Modular_Range;
 
    procedure Test_Signed_Radix_And_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts signed radix literals and their range results in Conversion; no LLR states this pairing
       pragma Unreferenced (T);
       R : constant Port_Conv.Signed_Results.Result := Port_Of ("0x50");
    begin
@@ -744,6 +779,7 @@ package body Aclida_Conversion_Tests is
    end Test_Signed_Radix_And_Range;
 
    procedure Test_Non_Integer_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts a non-integer numeral is rejected by To_Integer; llr_9_val.20 is constrained-type only
       pragma Unreferenced (T);
    begin
       Assert (Port_Conv.Signed_Results.Is_Failure (Port_Of ("1e3")), "1e3 is not an integer literal");
@@ -755,6 +791,7 @@ package body Aclida_Conversion_Tests is
    end Test_Non_Integer_Rejected;
 
    procedure Test_Surrounding_Spaces (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts a numeral with surrounding spaces converts; no LLR states the surrounding-space handling
       pragma Unreferenced (T);
       R : constant Port_Conv.Signed_Results.Result := Port_Of (" 80 ");
    begin
@@ -1770,6 +1807,7 @@ package body Aclida_Conversion_Tests is
    end Test_Top_Binade;
 
    procedure Test_Literal_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts boundary Radix_Literals convert or fail; llr_9_val.20 is exact rejection only
       pragma Unreferenced (T);
       Max_Long : constant String := "1.7976931348623157e308";
    begin
