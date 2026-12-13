@@ -405,3 +405,16 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
   requirements/llr/llr_8_parse.yaml (U5a : tags de tests seulement, à vérifier), docs/requirements-migration-map.md
   (à régénérer), CHANGELOG. Rebase confié à un codeur (un écrivain par worktree), gate après rebase : build, tests,
   validate-reqs, migration-check, pre-review. La tour est libre (créneau toujours à demander au parent).
+
+## Session 4 (orchestrateur Opus 5.5 n°4, 2026-12-14)
+- A-U3w-10 consignée (34de3743) : Read_Environment → Result ; 6 sites cli ; question si API publique ou .pot.
+- W2 : correctif r4 Haiku f11c7e55 (462105f2, b630f224, 673c7329 ; tests 166/0, validate-reqs, migration-check,
+  pre-review rc 0) ; Terra r5 90f8bb24 **SHIPS** (0 finding ; .88 = Is_Bounded exact, départs base 0). W2 CLOS.
+- Tags common : Terra r3 a411e7ab DO NOT SHIP (F1 P1 llr_9_val.20 sur fixed/Float ; F2 P1 « .68 » dans un none: ;
+  F3 P2 Makefile doublon) → escalade Opus 72ad191c : 3030dc45, 4f5041c7, 960d729f (3 CONFIRMED ; tests 166/0,
+  validate-reqs, pre-review rc 0 ; trace-check rc 2 = 6 E-TRACE-UNCOVERED llr_8_parse.71-.76 seulement, attendu :
+  ancres PROOF à poser). Revue Terra r4 26d3fc73 en vol. Refus : 3 (prochain → parent).
+- W3 : correctif A-U3w-10 + prémisse ABI B-OS-3 + vérif F1/F3, Sonnet 028ec635 en vol dans utf8-u3w-w3
+  (wks_f6795512bbbb0abb). (Agent 5519be90 créé par erreur dans le workspace principal, archivé aussitôt.)
+- Ordre ensuite : tags SHIPS → rebase principale sur 9525732d (codeur, gate build/tests/validate-reqs/
+  migration-check/pre-review ; re-seed .proof-cache) → ancres .71-.76 → W3 rebase sur la principale + revue → fusion.
