@@ -307,3 +307,8 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   identique) → clôture lancée sur b51dbdba. Caches de preuve à déplacer (mv) vers
   ~/remote-gate/u5a-proof-cache-backup/2026-12-13b/ (moves.txt). ci-local-fast non relancé (vert sur 20621cb9).
 - EN VOL : runner Sonnet 8e9f8584-b9d4-4feb-a7c7-bd0854564a78 (déplacement caches + preset closing, au premier plan).
+- Clôture tour n°2 (runner 8e9f8584, archivé) : 20/20 RC 0 sur 3b34630556e7, vérifié par moi (ssh) : .rc tous 0,
+  20 .meta head=3b34630556e7, prove-diff 7 crates NEW = 0 (cli 112/112, common 8/8, style 8/8, autres 0/0),
+  alr exec : GNAT 16.1.0, gnatprove FSF 16.1.0. Caches : ~/remote-gate/u5a-proof-cache-backup/2026-12-13b/ (27 mv).
+  Builds/test-cli/e2e repris par --resume (plafond ~110 s de ctx_shell). pinbump/ et eqprobe*/ non déplacés.
+- report.md finalisé (rédacteur Sonnet 16f26233, archivé) : 2ec2323e. Lot PRÊT À MERGER ; rapport au parent.
