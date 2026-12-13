@@ -330,3 +330,6 @@ W5 (CI, push = question) ; W6 (clôture : remote-gate tour closing + ci-local-fa
   Écarts : Program_Error sur erreur Win32 inattendue (exception !), Is_Accepted_Name dans le corps Off non testé.
 - Avis aveugle Astra high `3e024246-f1b4-42ac-9175-97738c10e9df` en vol sur F1 (provenance), F2 (canal d'échec),
   F3 (noms). Puis arbitrage O-U3w-11 ; question humaine seulement si API publique.
+- Astra 3e024246 (archivé) → O-U3w-11 (F1 preuve privée, F3 unité SPARK) + Q-U3w-10 (F2, divergence) : af43cfbd.
+- Sonnet `a9cd09b8-34b1-4fdd-ab1f-2f8292f414be` en vol dans utf8-u3w-w3 : F1 + F3 (Program_Error intouché).
+- En attente parent : décision W2 (échelle épuisée) et Q-U3w-10.
