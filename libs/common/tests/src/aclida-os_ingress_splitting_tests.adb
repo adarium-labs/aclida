@@ -339,9 +339,10 @@ package body Aclida.OS_Ingress_Splitting_Tests is
    end Test_Trimmed_Neighbours;
 
    procedure Test_Bounds_Predicates (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  The executable meaning of the predicates of the postcondition of Split
-      --  (llr_8_parse.88, verified by proof): no --@covers, the tests verify no
-      --  statement here.
+      --@covers llr_8_parse.87
+      --  The executable meaning of the predicates that read the slices of the
+      --  split (one start and one length per argument). Their proof, the
+      --  postcondition of Split, is llr_8_parse.88, which a test cannot cite.
       pragma Unreferenced (T);
       function Is_Bounded (Starts, Lengths : Natural_Array; Limit : Natural) return Boolean
       renames Aclida.OS_Ingress_Bounds.Is_Bounded;
