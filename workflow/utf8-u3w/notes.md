@@ -315,3 +315,10 @@ W5 (CI, push = question) ; W6 (clôture : remote-gate tour closing + ci-local-fa
   validate-reqs, pre-review RC 0 (vérifié : git log/status propre). Écart : Test_Bounds_Predicates garde `.87` (pre-review
   exige un tag ; .88 preuve seule) — à arbitrer après Terra r4 (piste : `none:` motivé, forme admise par A-U3w-9).
 - Terra r4 `59cf6c40-6f99-4df2-8292-d593744f1b4a` en vol (aveugle, d191a551..7c4d3825, fait du tag inclus).
+- W2 r4 Terra 59cf6c40 (archivé) = DO NOT SHIP : P1 texte .88 (llr_8_parse.yaml:1760) contient « exactly one entry per
+  argument », non établi par le Post Is_Bounded (cardinalité imposée par la Pre) — origine : ma formulation
+  d'O-U3w-10 §1 ; P1 tag `.87` de Test_Bounds_Predicates (tests.adb:341) → `--@covers none: <raison>` (Terra le propose
+  à l'aveugle = consensus avec ma piste) ; P2 coût -gnata du Post exact de Trim_Argument ('Old de tableaux complets,
+  bounds.ads:80), non bloquant → backlog.
+- Échelle W2 épuisée (Haiku 2 → Sonnet 2 → Opus 1 refus) : RETOUR AU PARENT, W2 en pause. Proposition : correctif
+  mécanique (texte .88 réduit au bornage + clause cardinalité dans .87 test ; tag none:), codeur neuf, Terra r5.
