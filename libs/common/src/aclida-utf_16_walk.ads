@@ -24,12 +24,13 @@
 --  invariant, and its Lemma_Unfold gives one step of it.
 
 with Aclida.UTF_8;
+with Aclida.UTF_8_WTF8_Encode;
 with Aclida.UTF_8_WTF8_Steps;
 
 private package Aclida.UTF_16_Walk
   with SPARK_Mode, Always_Terminates
 is
-   pragma Assertion_Policy (Ghost => Ignore);
+   pragma Assertion_Policy (Ghost => Ignore, Post => Ignore);
 
    --  The longest run of code units: three times it is a Natural.
    MAX_UNITS : constant Natural := Natural'Last / 3;
@@ -52,7 +53,9 @@ is
      Global => null,
      Pre    => Index < Units'Length,
      Post   =>
-       Index + Units_Of_Step'Result <= Units'Length and then (Units_Of_Step'Result = 2) = Is_Pair (Units, Index);
+       Index + Units_Of_Step'Result <= Units'Length
+       and then Units_Of_Step'Result <= 2
+       and then (Units_Of_Step'Result = 2) = Is_Pair (Units, Index);
 
    --  The number of raw WTF-8 octets of the step at Index (at most four).
    function Octets_Of_Step (Units : Wide_String; Index : Natural) return Positive
@@ -90,6 +93,19 @@ is
    function Scalar_Count (Units : Wide_String) return Natural
    with Global => null, Pre => Units'Length <= MAX_UNITS, Post => Scalar_Count'Result <= Units'Length;
 
+   --  The number of raw WTF-8 octets of the whole walk of Units.
+   function Raw_Length (Units : Wide_String) return Natural
+   with Ghost, Global => null, Pre => Units'Length <= MAX_UNITS, Post => Raw_Length'Result <= 3 * Units'Length;
+
+   --  The raw octets of the walk are the octets of the encoder of From_UTF_16: the two
+   --  walks take the same steps (a pair, an unpaired surrogate, any other unit).
+   procedure Lemma_Raw_Length_Is_Encoded (Units : Wide_String)
+   with
+     Ghost,
+     Global => null,
+     Pre    => Units'Length <= MAX_UNITS,
+     Post   => Raw_Length (Units) = Aclida.UTF_8_WTF8_Encode.Octets_From (Units, 0);
+
    --  The number of raw WTF-8 octets consumed by the first Scalars scalars
    --  of Units. It is zero for no scalar, and the raw length of the units
    --  when Scalars is at least Scalar_Count (Units).
@@ -97,7 +113,9 @@ is
    with
      Global => null,
      Pre    => Units'Length <= MAX_UNITS,
-     Post   => Octets_Before'Result <= 3 * Units'Length and then (if Scalars = 0 then Octets_Before'Result = 0);
+     Post   =>
+       Octets_Before'Result <= Raw_Length (Units)
+       and then (if Scalars = 0 then Octets_Before'Result = 0);
 
    --  The UTF-8 text of Units: one scalar per walk step, an unpaired
    --  surrogate as U+FFFD. Its length is the raw length of Units.
