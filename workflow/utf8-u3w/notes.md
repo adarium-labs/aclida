@@ -384,7 +384,7 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
   mécanique r4 : texte .88 réduit au bornage + cardinalité dans .87 ; Test_Bounds_Predicates → `none:` sans id ; Terra r5).
 - W3 : 1 (Sonnet). Tags common : 2 (prochain refus → Opus neuf).
 ### En attente du parent
-1. Suite W2 (ci-dessus). 2. Q-U3w-10 (A Result / B « absent » recommandée ; Astra → A, divergence).
+1. Suite W2 : DÉCIDÉE (questions.md § Décision humaine sur W2) → Haiku neuf puis Terra r5 ; à lancer en premier. 2. Q-U3w-10 (A Result / B « absent » recommandée ; Astra → A, divergence).
 ### Prochaines actions (2 agents max)
 1. Revue Terra NEUVE r3 des tags common, aveugle, 7e7eaeea..5155df4c -- Makefile libs/common/tests (hors
    splitting_tests et .71-.76).

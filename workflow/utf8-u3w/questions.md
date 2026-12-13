@@ -403,3 +403,14 @@ Déjà décidé : itération d'environnement (bloc nul = échec distinct, `Succe
 Avis : revue aveugle Astra high → A (divergence) : garder le code natif et faire décider la politique des interfaces
 booléennes ; orchestrateur → B (coût, symétrie avec POSIX qui ne peut échouer, atteignabilité quasi nulle).
 Sans réponse : W3 continue sur F1/F3 ; Program_Error reste sur la branche W3 et bloque sa revue finale.
+
+## Décision humaine sur W2 après épuisement de l'échelle (2026-12-13, relayée par le parent)
+- W2 continue selon la recommandation de l'orchestrateur : codeur Haiku NEUF, puis revue Terra NEUVE à l'aveugle r5.
+  Si r5 refuse, W2 revient définitivement au parent.
+- Contenu : llr_8_parse.88 réduite à « chaque entrée fournie est dans le tampon » (bornage seul) ; la clause de
+  cardinalité (une entrée par argument) passe dans llr_8_parse.87, vérifiée par test ; meta.decision sur les deux,
+  carte de migration régénérée ; Test_Bounds_Predicates → `--@covers none: <raison précise>` (aucun identifiant
+  d'exigence dans la raison ni dans les lignes de commentaire contiguës). Gate : tests, validate-reqs, pre-review.
+- P2 de W2 r4 (Post exact de Trim_Argument : copie des tableaux 'Old à chaque argument, coût quadratique sous
+  -gnata) : backlog du rapport de lot. Cohérent avec ADR-0046 : common ne tourne pas avec -gnata dans les binaires
+  livrés.
