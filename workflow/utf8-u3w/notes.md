@@ -338,3 +338,8 @@ W5 (CI, push = question) ; W6 (clôture : remote-gate tour closing + ci-local-fa
   prove common Linux et Windows 8 baseline ; validate-reqs 0 ; pre-review RC 2 : COMMITS (wip 6e26dc24 à reformuler
   avant merge) et MASKING (Off windows/aclida-os_ingress.adb:34 → PRE_REVIEW_ALLOW=MASKING, soumis à la revue).
 - Terra W3 r1 `016a1907-8e97-4862-83f8-62cb64c33671` en vol (aveugle, e3afaef6..60887714).
+- W3 r1 Terra 016a1907 (archivé) = DO NOT SHIP : P1 analyse des entrées d'env (ignorer `=…`, premier `=`, tranches)
+  dans le corps Off windows/aclida-os_ingress.adb:219-232 au lieu d'une unité prouvée ; P2 B-OS-3 prémisses
+  incomplètes (nom + valeur, double NUL). MASKING jugé légitime (B-OS-3) à l'aveugle → dérogation
+  PRE_REVIEW_ALLOW=MASKING accordée pour cette seule frontière (consensus). Refus W3 = 1 (niveau Sonnet).
+- Sonnet `4a615f52-9b84-4296-871e-f2ed07e9ba72` en vol : P1 + P2 + reformulation du commit wip 6e26dc24.
