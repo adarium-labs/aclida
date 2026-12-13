@@ -181,3 +181,4 @@ vert, preuve rouge 21 unproved sous --steps=11200). Aucun agent en vol (tous arc
 
 ## Session 2 (orchestrateur Opus 5.5 n°2, 2026-12-13)
 - Repris du HANDOFF. O-U3w-8 écrit (A d'abord ; MAX_LINE à revoir). Codeur W2 Sonnet 5.5 neuf : voir ligne suivante.
+- Codeur W2 Sonnet 5.5 `73c12231-dea1-4c0a-abc7-7641e31d5832` lancé (budget 11200 gardé, MAX_LINE à revoir, Assertion_Policy Post, tests 20 vecteurs, promotion llr_8_parse.77+). Seul agent en vol. Refus W2 = 0.
