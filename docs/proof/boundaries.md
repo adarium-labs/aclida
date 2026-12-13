@@ -226,18 +226,61 @@ For the validator dispatch units, the not-claimed list also includes: that the v
 ### B-OS-2: POSIX body of the OS ingress (Aclida.OS_Ingress)
 
 * **Unit**: the POSIX body of `Aclida.OS_Ingress`,
-  `libs/common/src/posix/aclida-os_ingress.adb`, `SPARK_Mode` Off (line 30). The body is
+  `libs/common/src/posix/aclida-os_ingress.adb`, `SPARK_Mode` Off. The body is
   selected by the project file on every POSIX host. Its specification,
   `libs/common/src/aclida-os_ingress.ads`, is `SPARK_Mode` On with the `Pre` and `Post`
-  of the `Argument_*` and `Read_Environment` operations.
+  of the `Argument_*`, `Read_Environment` and `Iterate_Environment` operations.
 * **Status**: in force from lot U3, decision A22 (2026-12-06). The lot's pre-review runs
   with `PRE_REVIEW_ALLOW="MASKING"`, limited to this site and B-OS-1.
-* **Why Off**: the body calls `Ada.Command_Line` and `Ada.Environment_Variables`, which
-  are outside SPARK by nature. It is the OS binding of ADR-0045 section 4.1, a few lines
-  per call.
+* **Why Off**: the body calls `Ada.Command_Line`, `Ada.Environment_Variables.Iterate` and the
+  GNAT run-time function `__gnat_getenv` with `memcpy` (the call that `Ada.Environment_Variables.Value`
+  itself makes), which are outside SPARK by nature. It is the OS binding of ADR-0045 section 4.1,
+  a few lines per call.
 * **Contract shape**: the contracts of the specification. They are trusted for this body,
-  not proved against it.
+  not proved against it. The snapshot of a variable is built by `Aclida.OS_Ingress_Value.Of_Octets`
+  (proved), whose precondition (the value is at most `MAX_INPUT_LENGTH` octets) is a premise
+  on the host: the OS bounds every value.
 * **Not claimed**: that the run-time returns the argument and environment octets as the
-  Ada reference manual describes them. That is checked by the tests on the POSIX host,
-  not proved.
-* **Owner**: ADR-0045 section 4.1 and decision A22 in `workflow/utf8-u3/questions.md`.
+  Ada reference manual describes them; that a concurrent `setenv` by another thread leaves a
+  consistent read (outside the model, as for `Ada.Environment_Variables`); that a value with an
+  embedded NUL is not truncated by the C library (a POSIX environment string ends at its NUL).
+* **Evidence**: the AUnit tests of `Aclida.OS_Ingress_Tests` on the POSIX host (argument binding,
+  absent, present-empty and non-UTF-8 values, immutable snapshot, `Iterate_Environment`);
+  `prove common`, 0 unproved check in the `Aclida.OS_Ingress*` units.
+* **Owner ADR**: ADR-0045 section 4.1 and decision A22 in `workflow/utf8-u3/questions.md`.
+
+### B-OS-3: Windows body of the OS ingress (Aclida.OS_Ingress)
+
+* **Unit**: the Windows body of `Aclida.OS_Ingress`, `libs/common/src/windows/aclida-os_ingress.adb`,
+  `SPARK_Mode` Off, selected by the project file when `ALIRE_HOST_OS` is `windows`. Its specification is
+  the one of B-OS-2. The body binds six Win32 functions: `GetCommandLineW`, `GetEnvironmentVariableW`,
+  `SetLastError`, `GetLastError`, `GetEnvironmentStringsW` and `FreeEnvironmentStringsW`.
+* **Status**: in force from lot U3w, sub-lot W3, decision O-U3w-9 (2026-12-13).
+* **Why Off**: the six bindings are `pragma Import (Stdcall, ...)` of foreign functions, and the body reads
+  and copies units from addresses that the OS hands over. Every decision of format is outside the body, in
+  proved units: the grammar of the command line is `Aclida.OS_Ingress_Splitting`, the conversions are
+  `Aclida.UTF_8.WTF_8` and `Aclida.UTF_16_Walk`.
+* **Contract shape**: the contracts of the specification, trusted for this body. The command line is copied up
+  to its terminating NUL into a `Wide_String (1 .. N)`, so the preconditions of the splitter (`Line'First = 1`,
+  no U+0000) hold by construction of the copy, with no guard. The value of a variable is read once into a
+  buffer of 32 768 units; a null block of `GetEnvironmentStringsW` is a failed iteration (`Succeeded` False),
+  distinct from an empty environment; an entry that starts with `=` is not visited and the name of the other
+  entries ends at their first `=`. The block is owned by a limited controlled object: `FreeEnvironmentStringsW`
+  runs once, in its `Finalize`, on every path.
+* **Premises**: (1) a command line and an environment value hold at most 32 767 units (the Win32 limit,
+  terminator excluded), which satisfies the precondition `Units'Length <= Natural'Last / 3` of
+  `From_UTF_16` and `MAX_INPUT_LENGTH` of the snapshot, with no guard; (2) `GetCommandLineW` returns a
+  NUL-terminated buffer owned by the process, valid and unchanged for the whole run; (3) after
+  `SetLastError (0)`, a result 0 with `GetLastError` 0 is a present-empty value and 203
+  (`ERROR_ENVVAR_NOT_FOUND`) an absent one, any other error is an OS failure (`Program_Error`, not a result);
+  (4) the environment block is a sequence of NUL-terminated `name=value` strings ended by an empty string.
+* **Not claimed**: that these functions behave as documented (tested on Windows in CI, not proved); that the
+  command line is the one given to `CreateProcess`; that the text and the boundaries of an environment value
+  read on Windows follow the UTF-16 walk (one U+FFFD per unpaired surrogate): the snapshot is built by
+  `Of_Octets`, which applies Algorithm R to the WTF-8 octets, so an unpaired surrogate is three U+FFFD there.
+  The provenance of the snapshot is open (see the W3 report).
+* **Evidence**: compilation of the body on Linux with `ALIRE_HOST_OS=windows` and no link
+  (`gprbuild -P aclida_common.gpr -c`), and `prove common` under the same scenario: 0 unproved check in the
+  `Aclida.OS_Ingress*` units. Planned: the Windows tests of W4 and W5 (arguments against the harness,
+  present-empty, absent, the hidden `=C:` entries, repeated iteration).
+* **Owner ADR**: ADR-0045 sections 4.1 and 4.2 and decision O-U3w-9 in `workflow/utf8-u3w/questions.md`.
