@@ -215,3 +215,5 @@ vert, preuve rouge 21 unproved sous --steps=11200). Aucun agent en vol (tous arc
   (conversion 38, containers 5, results 9) + 2 E-TRACE-METHOD (os_ingress_tests.adb:200/:230 → .68/.69 proof seul).
   TEST_CRATES surchargeable en ligne de commande. Worktree frais : copier alire.lock + lier siblings.
 - Avis aveugle Terra trace-check `1ea21d6b-e7e4-4a2b-83be-9e6264f48aa6` (inclut le volet proof de .71-.76).
+- Terra 1ea21d6b (archivé) : A (TEST_CRATES + 52 tags + 2 METHOD) ; volet PROOF .71-.76 = ancres `--@covers` sur des
+  Post réels (trace_chain.yaml:41-50, modèle os_ingress_decoding.ads:105), travail du lot. Q-U3w-9 écrite (consensus).

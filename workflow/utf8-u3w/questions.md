@@ -291,3 +291,29 @@ Le code W2 livré garde aujourd'hui les apostrophes (`'*.txt'` → `'*.txt'`).
   un joker. Corrige le vecteur 14 mais laisse diverger `'x'` et `''` ; prédicat de plus à prouver, sans reproduire GNAT.
 Avis : revue aveugle Astra high (97f8dae1, faits seuls) → A ; orchestrateur → A : consensus.
 Sans réponse : W2 reste ouvert (non clos) ; W3 (corps Windows) peut démarrer, il ne dépend pas de cette règle.
+
+## Q-U3w-9 — Faire entrer les tests de libs/common dans le gate de traçabilité (Makefile TEST_CRATES)
+Projet Aclida, lot U3w (corps Windows de l'ingress, migration UTF-8). `gmake trace-check` (gate de traçabilité de la
+CI : chaque exigence bas niveau doit être couverte par un test et/ou une preuve tagués) est VERT sur main et ROUGE sur
+la branche : 23 exigences non couvertes, llr_8_parse.71-.76 (conversion WTF-8, sous-lot W1) et .77-.87 (découpeur
+Windows, W2). Les tests existent et portent déjà `--@covers`, mais le Makefile (l.89-96, `TEST_CRATES`) exclut
+libs/common/tests de l'inventaire TEST (« common stays out until it has some [requirements] » : c'est désormais le cas).
+Défaut de l'orchestrateur : la clôture de W1 n'avait pas passé trace-check (12 erreurs déjà à la fin de W1).
+Précédent dans le projet : lot B5, Q-B5-6 = 1 : aclida_terminal est entré dans TEST_CRATES, chaque routine a reçu un
+tag (55 routines, 37 en `--@covers none: <raison précise>`).
+Mesuré (simulation sans éditer le Makefile, TEST_CRATES surchargé) : ajouter common donne 54 erreurs à corriger :
+52 routines sans tag (aclida_conversion_tests 38, aclida_containers_tests 5, aclida_results_tests 9 : code commun
+sans exigence propre → `none:` avec raison précise, ou exigence réelle si une LLR les couvre) et 2 tags faux
+(aclida-os_ingress_tests.adb:200 et :230 citent llr_8_parse.68/.69 dont la vérification est preuve seule → `none:`).
+Partie hors question (travail du lot, sans décision humaine) : .71-.76 manquent aussi leur couverture PREUVE ; la couche
+PROOF ne reconnaît qu'un `--@covers` posé sur un `Post` (requirements/trace_chain.yaml:41-50, modèle :
+aclida-os_ingress_decoding.ads:105) ; il faudra poser ces ancres sur des Post qui prouvent réellement chaque propriété
+(aucun tag sur une simple borne) ; si cela exige une API publique nouvelle → question séparée.
+- A (recommandée) : ajouter libs/common/tests à TEST_CRATES (1 ligne du Makefile + son commentaire) ; taguer les 52
+  routines (`none:` motivé ou exigence réelle) ; corriger les 2 tags faux. Coût ~0,5 j (codeur Haiku), aucun effet de
+  code ; toute future routine de common devient comptable en CI, comme terminal. Réversible.
+- B : waivers de trace pour les 23 exigences (requirements/trace_waivers.yaml, signature humaine). Rejetée par la revue
+  aveugle : ce sont des exigences implémentées et testées, pas des exceptions ; les waivers masqueraient la couverture.
+- C : passer le gate en mode partiel (`--allow-unselected test`) : rejetée ; ne crée aucune couverture.
+Avis : revue aveugle Terra (1ea21d6b, faits seuls) → A ; orchestrateur → A ; précédent B5 → A : consensus.
+Sans réponse : trace-check reste rouge ; W2 et le lot ne peuvent pas se clore ; W3 peut avancer.
