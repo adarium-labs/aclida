@@ -208,3 +208,5 @@ vert, preuve rouge 21 unproved sous --steps=11200). Aucun agent en vol (tous arc
   trace-check common. Refus W2 = 0.
 - Avis aveugle Astra high vecteur 14 `97f8dae1-b371-404c-a7db-6d2f54c4ce4e` (faits seuls). En vol aussi : Haiku
   trace-check 59e0b08f.
+- Astra 97f8dae1 (archivé) : A (retrait comme GNAT), option nouvelle C (retrait autour d'un joker seulement). Q-U3w-8
+  écrite (consensus A).

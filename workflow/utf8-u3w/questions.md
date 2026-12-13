@@ -262,3 +262,32 @@ soustractifs). B (Proof_Switches par unité) seulement si A échoue ET après re
 `Line'Length <= MAX_LINE` (32 767) est remise en cause : le corps Windows W3 doit pouvoir l'établir sans garde
 défensive depuis la donnée OS ; sinon borne tirée de la donnée elle-même (longueur réelle, deux passes), règle AoRTE.
 Le choix final de la borne est soumis à revue aveugle avant d'être retenu.
+
+## Q-U3w-8 — Apostrophes autour d'un argument Windows : correction d'un fait faux de Q-U3w-2
+Projet Aclida (framework CLI Ada/SPARK), lot U3w : sous Windows, Aclida lit lui-même la ligne de commande UTF-16
+(GetCommandLineW) et la découpe par une fonction SPARK prouvée (sous-lot W2, livré, revue SHIPS), selon la grammaire de
+GNAT 16 (`Ada.Command_Line`), pour rendre des arguments identiques à ceux d'aujourd'hui, mais sans perte.
+**Correction.** Q-U3w-2 (jokers) affirmait : « `'*.txt'` → `'*.txt'` partout (apostrophes gardées) ». C'est FAUX pour
+GNAT. Mesuré sous Windows (GNAT 16.1.0) : `prog '*.txt'` → `Ada.Command_Line` rend `*.txt` ; seuls le CRT Microsoft et
+CommandLineToArgvW rendent `'*.txt'`. Le code source GNAT (rtinit.c:440-442, 491-496) le confirme et va plus loin : il
+retire une paire d'apostrophes extérieures de TOUT argument (après le traitement des guillemets doubles) qui commence et
+finit par `'` (longueur ≥ 2), avec ou sans joker. Exemples GNAT : `'x'` → `x` ; `''` → argument vide ; `'` → `'` ;
+`'a` → `'a` ; `O'Brien` → `O'Brien` ; `"'x'"` → `x` ; `'a b'` → deux arguments `'a` et `b'` (les apostrophes ne
+groupent pas). A-U3w-2 (« `*`, `?` et apostrophes littéraux ») a donc été prise sur un fait faux pour sa partie
+apostrophes.
+Déjà décidé, non rouvert : grammaire GNAT 16 (A-U3w-1) ; aucune expansion de `*` et `?` (A-U3w-2, partie jokers).
+Le code W2 livré garde aujourd'hui les apostrophes (`'*.txt'` → `'*.txt'`).
+- A (recommandée) : retirer la paire d'apostrophes extérieures comme GNAT (avec ou sans joker), sans jamais développer
+  les jokers. Cohérent avec A-U3w-1 : les applications Aclida reçoivent exactement ce qu'elles reçoivent aujourd'hui de
+  `Ada.Command_Line` ; le vecteur 14 et `'x'` entrent dans l'égalité différentielle stricte ; seul écart restant :
+  les jokers. Coût : ~0,5 j ; règle pure ; les deux passes (mesure, remplissage) doivent en tenir compte, nouvelle
+  preuve (budget inchangé) ; amender ADR-0045 §4.1 et llr_8_parse.86 (meta.decision), 2 attendus AUnit + cas limites ;
+  nouveau round de revue. Référence fixée sur la valeur par défaut de GNAT (`__gnat_do_argv_expansion = 1`, l'option
+  qui la met à 0 garderait les apostrophes) : à documenter. Réversible.
+- B : garder les apostrophes littérales (code actuel, comme le CRT, Rust std, Python). Coût nul en code ; changement
+  visible pour qui tape `'x'` dans une application Aclida existante (reçoit `'x'` au lieu de `x`) ; second écart nommé
+  dans l'oracle différentiel (llr_8_parse.86 déjà rédigé ainsi), même sans joker.
+- C (option nouvelle du relecteur, non recommandée) : retirer les apostrophes seulement autour d'un argument contenant
+  un joker. Corrige le vecteur 14 mais laisse diverger `'x'` et `''` ; prédicat de plus à prouver, sans reproduire GNAT.
+Avis : revue aveugle Astra high (97f8dae1, faits seuls) → A ; orchestrateur → A : consensus.
+Sans réponse : W2 reste ouvert (non clos) ; W3 (corps Windows) peut démarrer, il ne dépend pas de cette règle.
