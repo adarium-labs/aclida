@@ -163,7 +163,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    end Register_Tests;
 
    procedure Test_Encoder_Sanity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (test-only encoder; empty run of Decode_Run)
+      --@covers none: test-only encoder; empty run of Decode_Run
       pragma Unreferenced (T);
    begin
       Assert (Encode (16#41#) = Octets ([16#41#]), "U+0041");
@@ -175,7 +175,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    end Test_Encoder_Sanity;
 
    procedure Test_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (ASCII mapping of the case tables)
+      --@covers none: ASCII mapping of the case tables
       pragma Unreferenced (T);
    begin
       Expect_Map ("Hello, World 123!", "hello, world 123!", Upper => False, Label => "ASCII lower");
@@ -185,7 +185,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    end Test_ASCII;
 
    procedure Test_Shared_Expectations (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (full and simple mappings of UCD 15.1.0 entries, kept in 18.0.0)
+      --@covers none: full and simple mappings of UCD 15.1.0 entries, kept in 18.0.0
       pragma Unreferenced (T);
    begin
       --  "ECOLE" and "ecole" with an acute accent on the first letter.
@@ -225,7 +225,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    end Test_Shared_Expectations;
 
    procedure Test_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (round trip of the case mapping)
+      --@covers none: round trip of the case mapping
       pragma Unreferenced (T);
       Input   : constant String := Text ([16#C0#, 16#C9#, 16#CE#]);
       Lowered : constant String := Case_Map (Input, Upper => False);
@@ -235,7 +235,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    end Test_Round_Trip;
 
    procedure Test_Final_Sigma (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (Final_Sigma context from Cased and Case_Ignorable)
+      --@covers none: Final_Sigma context from Cased and Case_Ignorable
       pragma Unreferenced (T);
    begin
       --  Odysseus: the last sigma is U+03C2, the others U+03C3.
@@ -260,7 +260,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    end Test_Final_Sigma;
 
    procedure Test_Ill_Formed_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (case mapping copies the ill-formed sequences it does not map)
+      --@covers none: case mapping copies the ill-formed sequences it does not map
       pragma Unreferenced (T);
    begin
       --  C9 C0: C9 starts a two-octet sequence that C0 cannot continue.
@@ -277,7 +277,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    end Test_Ill_Formed_Kept;
 
    procedure Test_Overlong_Surrogate_Out_Of_Range_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (overlong, surrogate and out-of-range sequences are not mapped)
+      --@covers none: overlong, surrogate and out-of-range sequences are not mapped
       pragma Unreferenced (T);
    begin
       --  C1 81 is an overlong U+0041: it is not mapped to a.
@@ -295,7 +295,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    end Test_Overlong_Surrogate_Out_Of_Range_Kept;
 
    procedure Test_Mapped_In_Unicode_18_0 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (mappings added to the case tables between UCD 15.1.0 and 18.0.0)
+      --@covers none: mappings added to the case tables between UCD 15.1.0 and 18.0.0
       pragma Unreferenced (T);
    begin
       --  U+A7CB (3 octets) lower to U+0264 (2 octets): the length changes.
@@ -314,7 +314,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    end Test_Mapped_In_Unicode_18_0;
 
    procedure Test_Simple_Lower_Keeps_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (simple mapping applied only when the byte length is unchanged)
+      --@covers none: simple mapping applied only when the byte length is unchanged
       pragma Unreferenced (T);
    begin
       --  U+00C9 to U+00E9: both two octets, mapped.
@@ -326,7 +326,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    end Test_Simple_Lower_Keeps_Length;
 
    procedure Test_Unicode_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (UNICODE_VERSION equals the generated UCD_Version and umwi)
+      --@covers none: UNICODE_VERSION equals the generated UCD_Version and umwi
       pragma Unreferenced (T);
    begin
       Assert (Same (Aclida.UTF_8.UNICODE_VERSION, "18.0.0"), "UNICODE_VERSION");
@@ -334,7 +334,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    end Test_Unicode_Version;
 
    procedure Test_Decode_Ill_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (ill-formed sequences decode to U+FFFD and a step)
+      --@covers none: ill-formed sequences decode to U+FFFD and a step
       pragma Unreferenced (T);
 
       procedure Expect_Decode (Input : Octet_List; Step : Positive; Label : String) is
@@ -375,7 +375,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    end Test_Decode_Ill_Formed;
 
    procedure Test_Simple_Lower_Shapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (simple lower case: empty, several code points, ill-formed octets)
+      --@covers none: simple lower case: empty, several code points, ill-formed octets
       pragma Unreferenced (T);
    begin
       Assert (Simple_Lower ("") = "", "the empty string is returned as it is");
@@ -385,7 +385,7 @@ package body Aclida_UTF_8_Case_Mapping_Tests is
    end Test_Simple_Lower_Shapes;
 
    procedure Test_Simple_Case_Units (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (Simple_Case: scalar checks, Final_Sigma context, sizes, full maps)
+      --@covers none: Simple_Case: scalar checks, Final_Sigma context, sizes, full maps
       pragma Unreferenced (T);
 
       package SC renames Aclida.UTF_8.Simple_Case;
