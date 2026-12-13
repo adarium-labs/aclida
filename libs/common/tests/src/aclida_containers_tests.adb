@@ -122,6 +122,7 @@ package body Aclida_Containers_Tests is
    end Test_Non_ASCII_Round_Trip;
 
    procedure Test_String_Create (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts String_Vectors creation keeps the stored text; no LLR states the container API
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 100);
    begin
@@ -131,6 +132,7 @@ package body Aclida_Containers_Tests is
    end Test_String_Create;
 
    procedure Test_String_Append (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts appending texts to String_Vectors keeps their order; no LLR states the container API
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 100);
    begin
@@ -143,6 +145,7 @@ package body Aclida_Containers_Tests is
    end Test_String_Append;
 
    procedure Test_Append_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts Append_String on String_Vectors stores the text; no LLR states the container API
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 100);
    begin
@@ -159,6 +162,7 @@ package body Aclida_Containers_Tests is
    end Test_Append_String;
 
    procedure Test_Get_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts Get_String returns the stored text; no LLR states the container accessor
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 100);
    begin
@@ -172,6 +176,7 @@ package body Aclida_Containers_Tests is
    end Test_Get_String;
 
    procedure Test_String_Clear (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts Clear empties String_Vectors; no LLR states the container clearing
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 100);
    begin
