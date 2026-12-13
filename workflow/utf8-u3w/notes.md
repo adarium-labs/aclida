@@ -296,3 +296,6 @@ W5 (CI, push = question) ; W6 (clôture : remote-gate tour closing + ci-local-fa
   1. revue Terra r3 NEUVE aveugle de 42131b1b..e3afaef6 (règle apostrophes + Pre NUL + contrat Units/Starts/Lengths) ;
   2. W3 : Sonnet 5.5 neuf dans utf8-u3w-w3 : d'abord rebase sur e3afaef6 (fichiers non commités : les commiter en WIP
      ou les reprendre), puis groupes 1-5 (voir § Mise à jour ci-dessus).
+
+## Session 3 (orchestrateur Opus 5.5 n°3, 2026-12-13)
+- A-U3w-9 = A consignée (questions.md). Tâche tags common : worktree principal, après la revue W2 r3.

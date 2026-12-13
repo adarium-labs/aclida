@@ -344,3 +344,12 @@ Sans réponse : trace-check reste rouge ; W2 et le lot ne peuvent pas se clore ;
 5. Bindings : 6 (GetCommandLineW, GetEnvironmentVariableW, SetLastError, GetLastError, GetEnvironmentStringsW,
    FreeEnvironmentStringsW) ; lstrlenW retiré ; erreur 0 = présent-vide, 203 = absent, autre = échec OS ;
    boundaries.md : B-OS-2 complétée (dérive), B-OS-3 Windows (8 champs).
+
+## Réponse humaine à Q-U3w-9 (2026-12-13, relayée par le parent, session 3)
+- A-U3w-9 = A (consensus Terra 1ea21d6b et précédent B5) : ajouter libs/common/tests à TEST_CRATES (Makefile:89-96)
+  et mettre à jour son commentaire ; taguer les 52 routines (LLR réelle, sinon `--@covers none: <raison précise>` ;
+  seule la forme `--@covers` est acceptée) ; corriger les 2 tags faux (aclida-os_ingress_tests.adb:200 et :230 citent
+  llr_8_parse.68/.69, vérifiées par preuve seule) ; faire relire ces tags par un Terra neuf, sans rouvrir la décision.
+- Les ancres de PREUVE de llr_8_parse.71-.76 restent un travail du lot, sans décision humaine ; question seulement si
+  elles exigent une nouvelle API publique.
+- Placement : worktree principal, après la revue W2 r3 ; un seul écrivain par worktree.
