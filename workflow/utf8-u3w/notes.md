@@ -310,3 +310,8 @@ W5 (CI, push = question) ; W6 (clôture : remote-gate tour closing + ci-local-fa
   Compteur de refus W2 = 2 → correction par Opus 5.5 NEUF (dernier niveau avant le parent).
 - Arbitrage de remédiation (renforcer le Post vs restreindre .87 / déplacer l'ancre) : avis aveugle Astra high
   `8c557cae-8a32-4c1b-890f-d21d0e2c41e0` en vol. Agents en vol : Sonnet f28b4b12 (W3) + Astra 8c557cae.
+- Opus d46a1729 (archivé) : O-U3w-10 appliquée, 345761c4..7c4d3825 (.87 test / .88 preuve, Post exact Trim_Argument,
+  Test_Trimmed_Neighbours) ; 165 tests, prove common 8 non prouvés (baseline conversion), 0 os_ingress ; prove-diff,
+  validate-reqs, pre-review RC 0 (vérifié : git log/status propre). Écart : Test_Bounds_Predicates garde `.87` (pre-review
+  exige un tag ; .88 preuve seule) — à arbitrer après Terra r4 (piste : `none:` motivé, forme admise par A-U3w-9).
+- Terra r4 `59cf6c40-6f99-4df2-8292-d593744f1b4a` en vol (aveugle, d191a551..7c4d3825, fait du tag inclus).
