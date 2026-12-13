@@ -1733,6 +1733,7 @@ description:
       decision: >-
         utf8-u3w W2 (2026-12-13, O-U3w-3 two passes of exact size, A-U3w-1): new statement, derived from the design of
         the splitter (no Unbounded_String, no constant limit on the line: the counts are bounded by the length of the
-        line). Proved by the postconditions of Total_Units, Argument_Count and Split of Aclida.OS_Ingress_Splitting,
-        with the ghost counts of Aclida.OS_Ingress_Automaton and the bounds of Aclida.OS_Ingress_Bounds; the proof
-        carries no Assume, no Annotate and no exemption.
+        line). Proved by the refined postconditions of Total_Units and Argument_Count (body) and the postcondition of
+        Split of Aclida.OS_Ingress_Splitting, with the ghost counts of Aclida.OS_Ingress_Automaton, the progress of
+        Aclida.OS_Ingress_Progress and the bounds of Aclida.OS_Ingress_Bounds; the proof carries no Assume, no
+        Annotate and no exemption.
