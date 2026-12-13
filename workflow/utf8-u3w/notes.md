@@ -423,3 +423,9 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
   contraints instanciés par Signed_/Modular_Conversion) ; correction proposée : `none:` motivé. Makefile et none:
   jugés conformes. 4e refus → échelle épuisée → retour au parent (proposition : correctif mécanique d'une ligne,
   puis revue Terra r5). Rebase de la principale suspendu jusqu'à la décision.
+- W3 correctif A-U3w-10, Sonnet 028ec635 (archivé) : 1847321b, e8eb4a0c, 93ca74f8 ; common 169/169, cli 3142/3142,
+  scénario windows compile, prove common 8 = baseline, validate-reqs 0 ; pre-review rc 1 = MASKING seul (Off du corps
+  Windows, dérogation PRE_REVIEW_ALLOW=MASKING déjà accordée en session 3). F1 DONE (cf4a77c3, 87c59016), F3 DONE
+  (97245b2e), tests 16cee30f. QUESTION : Env_Source public (Unset/Empty/Present/Oversized) sans canal d'échec ;
+  provisoire : échec → Unset. Avis aveugle Astra high da13c83a en vol (règle : revue avant question) ; revue Terra W3
+  r3 8b1aad91 en vol (env_reader exclu des findings).
