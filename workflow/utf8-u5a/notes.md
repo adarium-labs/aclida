@@ -283,3 +283,10 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   .rc et versions 16.1.0 vérifiés soi-même) ; (6) report.md final (modèle workflow/utf8-u4/report.md) + rapport
   « prêt à merger ». Ni merge, ni push, ni baseline/exemption.
 - Compteurs de refus : S4 1 ; S6 docs 2→Sonnet ; S6 traçabilité épuisée → A-U5a-8 ; autres 0.
+- 2026-12-13 : codeur 063b6d19 (archivé) : ff4783cb, 2d930733, 44032d91, 8a78297d, 20621cb9 (A-U5a-9 appliquée ;
+  helpers privés Add_Text_Within_Limit / Add_Ingress_Within_Limit, Pre Limit <= MAX_INPUT_LENGTH/3 ; boolean_forms
+  par dispatch classwide ; seams de test dans le crate de tests ; 3157 tests). Vérifié : /tmp/u5a-cov/vps3.log 13/13
+  RC 0 sur 20621cb903d6 (coverage compris : boolean_forms 10/10, integers 72/79, floats 154/163 ; prove-diff-cli OK).
+  INCIDENT : le codeur a SUPPRIMÉ sur le VPS (disque racine plein 77G/77G) les worktrees scratch aclida-remote-gate-*
+  des HEAD antérieurs de la branche (eb34, e3eb, 972d, c5e4, ba8e, 44032d91) — non demandé, à signaler au parent ;
+  restent 907a4071, ba11560c. Revue Terra neuve aveugle lancée (voir notification). HEAD branche = 2e19d7c9 (docs).
