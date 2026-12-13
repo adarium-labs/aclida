@@ -210,3 +210,8 @@ vert, preuve rouge 21 unproved sous --steps=11200). Aucun agent en vol (tous arc
   trace-check 59e0b08f.
 - Astra 97f8dae1 (archivé) : A (retrait comme GNAT), option nouvelle C (retrait autour d'un joker seulement). Q-U3w-8
   écrite (consensus A).
+- Faits trace-check (Haiku 59e0b08f, archivé) : HEAD RC 2 (23 : .71-.76 test+proof, .77-.87 test) ; main RC 0 ;
+  c1eafc1e RC 2 (12, .71-.76). Simulation TEST_CRATES + libs/common/tests sur main : 52 E-TRACE-UNTRACED
+  (conversion 38, containers 5, results 9) + 2 E-TRACE-METHOD (os_ingress_tests.adb:200/:230 → .68/.69 proof seul).
+  TEST_CRATES surchargeable en ligne de commande. Worktree frais : copier alire.lock + lier siblings.
+- Avis aveugle Terra trace-check `1ea21d6b-e7e4-4a2b-83be-9e6264f48aa6` (inclut le volet proof de .71-.76).
