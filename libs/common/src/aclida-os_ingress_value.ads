@@ -21,7 +21,7 @@
 --  Text is Algorithm R of the raw octets (POSIX). The Windows body (lot U3w) builds the
 --  snapshot from the UTF-16 value; these functions are unchanged.
 
-with SPARK.Containers.Formal.Unbounded_Vectors;
+with Aclida.OS_Ingress_Octets;
 with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
 
@@ -76,12 +76,13 @@ is
 
 private
 
-   package Octet_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
-     (Index_Type => Positive, Element_Type => Character);
-
    type Environment_Value is record
       Present : Boolean := False;
-      Octets  : Octet_Vectors.Vector;
+      Octets  : Aclida.OS_Ingress_Octets.Octet_Vector;
    end record;
+
+   function Is_Present (Item : Environment_Value) return Boolean is (Item.Present);
+
+   function Length (Item : Environment_Value) return Natural is (Aclida.OS_Ingress_Octets.Count (Item.Octets));
 
 end Aclida.OS_Ingress_Value;
