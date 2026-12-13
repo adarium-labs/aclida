@@ -227,7 +227,7 @@ package body Aclida.OS_Ingress_Tests is
    --  part of the decoded value between the text of the first Before scalars and that of the first
    --  Through scalars (the text before k scalars is the decoding of the octets before them).
    procedure Test_Raw_Slice_Decodes_To_Text_Slice (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: checks the decoded slice on a small corpus; llr_8_parse.69 is proof-only, no test LLR
+      --@covers none: checks the decoded slice on a small corpus; no promoted test-verified LLR states it
       pragma Unreferenced (T);
       use Aclida.OS_Ingress_Decoding;
 
