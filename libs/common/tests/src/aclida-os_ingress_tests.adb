@@ -197,7 +197,7 @@ package body Aclida.OS_Ingress_Tests is
    U_FFFD : constant String := Octets ([16#EF#, 16#BF#, 16#BD#]);
 
    procedure Test_Raw_Slice_Cases (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.68
+      --@covers none: asserts Raw_Slice octets on fixed cases (-=80, 80 80 80, a E2 82); .68 is proof-only
       pragma Unreferenced (T);
       Dash_Equal_80 : constant String := "-=" & Octets ([16#80#]);
       Lone_80s      : constant String := Octets ([16#80#, 16#80#, 16#80#]);
@@ -227,7 +227,7 @@ package body Aclida.OS_Ingress_Tests is
    --  part of the decoded value between the text of the first Before scalars and that of the first
    --  Through scalars (the text before k scalars is the decoding of the octets before them).
    procedure Test_Raw_Slice_Decodes_To_Text_Slice (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.69
+      --@covers none: checks the decoded slice on a small corpus; llr_8_parse.69 is proof-only, no test LLR
       pragma Unreferenced (T);
       use Aclida.OS_Ingress_Decoding;
 
