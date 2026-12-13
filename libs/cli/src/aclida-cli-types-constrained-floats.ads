@@ -901,6 +901,54 @@ private
       Outcome : out Aclida.CLI.Types.Validation_Result)
    with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
+   --  The String_Type ingress of each kind: the length check, then the conversion and the call of the overload
+   --  above.  The overriding primitives pass Aclida.CLI.Ingress.Argv_Limit; the tests of the length boundary pass
+   --  a small Limit (through the test-crate children).
+   procedure Add_Text_Within_Limit
+     (Arg     : in out Float_Argument;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
+
+   procedure Add_Text_Within_Limit
+     (Arg     : in out Float_Option;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
+
+   procedure Add_Text_Within_Limit
+     (Arg     : in out Float_Environment_Variable;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
+
+   procedure Add_Ingress_Within_Limit
+     (Arg     : in out Float_Argument;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
+
+   procedure Add_Ingress_Within_Limit
+     (Arg     : in out Float_Option;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
+
+   procedure Add_Ingress_Within_Limit
+     (Arg     : in out Float_Environment_Variable;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
+
    --  The validators are an opaque list (ADR-0042 layer 8).  A formal vector of
    --  access-to-function values is not in SPARK (equality on access types), so
    --  the only instance lives in an Off package; SPARK code sees Validator_List

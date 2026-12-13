@@ -90,6 +90,7 @@
 
 pragma SPARK_Mode (On);
 
+with Aclida.Conversion;
 with Aclida.UTF_8;
 with Ada.Assertions;
 with Aclida.CLI.Arguments;
@@ -388,5 +389,29 @@ private
       Limit   : Form_Text_Limit;
       Parsed  : out T;
       Outcome : out Aclida.CLI.Types.Validation_Result);
+
+   --  The String_Type ingress of the boolean argument and option: a text above Limit octets fails on its length before
+   --  it is converted; otherwise it is parsed and stored as Parse_And_Store does, its converted text being its raw
+   --  octets (Parse_Text_And_Store) or Raw being them (Parse_Ingress_And_Store).  The overriding primitives pass
+   --  Aclida.CLI.Ingress.Argv_Limit; Limit cannot exceed it, so the conversion keeps the length bound it is proved
+   --  under.  Parsed is meaningful only when Outcome is a success.
+   procedure Parse_Text_And_Store
+     (Arg     : in out Aclida.CLI.Arguments.Argument;
+      Toggles : Toggle_Set;
+      Value   : String_Type;
+      Limit   : Natural;
+      Parsed  : out T;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
+
+   procedure Parse_Ingress_And_Store
+     (Arg     : in out Aclida.CLI.Arguments.Argument;
+      Toggles : Toggle_Set;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Parsed  : out T;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
 end Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms;

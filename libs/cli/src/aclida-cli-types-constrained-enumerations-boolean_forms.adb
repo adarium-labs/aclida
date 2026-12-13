@@ -309,6 +309,44 @@ is
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg, To_String_Type (Value), Raw, Outcome);
    end Parse_And_Store;
 
+   procedure Parse_Text_And_Store
+     (Arg     : in out Aclida.CLI.Arguments.Argument;
+      Toggles : Toggle_Set;
+      Value   : String_Type;
+      Limit   : Natural;
+      Parsed  : out T;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      if Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
+         declare
+            Text : constant Aclida.UTF_8.UTF_8_String := Seam.To_UTF_8_Text (Value);
+         begin
+            Parse_And_Store (Arg, Toggles, Text, Text, Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, Parsed, Outcome);
+         end;
+      else
+         Parsed := T'First;
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+      end if;
+   end Parse_Text_And_Store;
+
+   procedure Parse_Ingress_And_Store
+     (Arg     : in out Aclida.CLI.Arguments.Argument;
+      Toggles : Toggle_Set;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Parsed  : out T;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      if Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
+         Parse_And_Store
+           (Arg, Toggles, Seam.To_UTF_8_Text (Value), Raw, Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, Parsed, Outcome);
+      else
+         Parsed := T'First;
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+      end if;
+   end Parse_Ingress_And_Store;
+
    --  A rejected token leaves the argument unchanged (ADR-0041).  The
    --  rejection names the effective set, registered aliases included.
    overriding
@@ -359,12 +397,20 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Boolean_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Arg : in out Boolean_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+      Parsed : T;
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Outcome);
+      Parse_Text_And_Store
+        (Aclida.CLI.Arguments.Argument (Arg),
+         Arg.Toggles,
+         Value,
+         Aclida.CLI.Ingress.Argv_Limit,
+         Parsed,
+         Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Seam.To_UTF_8_Text (Value));
       end if;
    end Add_Value_From_String;
 
@@ -373,12 +419,21 @@ is
      (Arg     : in out Boolean_Argument;
       Value   : String_Type;
       Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result) is
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+      Parsed : T;
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_Ingress (Arg, Seam.To_UTF_8_Text (Value), Raw, Outcome);
+      Parse_Ingress_And_Store
+        (Aclida.CLI.Arguments.Argument (Arg),
+         Arg.Toggles,
+         Value,
+         Raw,
+         Aclida.CLI.Ingress.Argv_Limit,
+         Parsed,
+         Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
       end if;
    end Add_Value_From_Ingress;
 
@@ -466,24 +521,43 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Boolean_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Arg : in out Boolean_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
+      Parsed : T;
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Outcome);
+      Parse_Text_And_Store
+        (Aclida.CLI.Arguments.Argument (Arg),
+         Arg.Toggles,
+         Value,
+         Aclida.CLI.Ingress.Argv_Limit,
+         Parsed,
+         Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Seam.To_UTF_8_Text (Value));
       end if;
    end Add_Value_From_String;
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Boolean_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
+     (Arg     : in out Boolean_Option;
+      Value   : String_Type;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
    is
+      Parsed : T;
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_Ingress (Arg, Seam.To_UTF_8_Text (Value), Raw, Outcome);
+      Parse_Ingress_And_Store
+        (Aclida.CLI.Arguments.Argument (Arg),
+         Arg.Toggles,
+         Value,
+         Raw,
+         Aclida.CLI.Ingress.Argv_Limit,
+         Parsed,
+         Outcome);
+      if Validation_Results.Is_Ok (Outcome) then
+         Value_Vectors.Append (Arg.Typed_Values, Parsed);
+         Raw_Strings.Append (Arg.Raws, Raw);
       end if;
    end Add_Value_From_Ingress;
 

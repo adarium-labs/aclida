@@ -740,15 +740,24 @@ is
       return Value_Vectors.Length (Arg.Typed_Values) > 0;
    end Is_Set;
 
+   procedure Add_Text_Within_Limit
+     (Arg     : in out Float_Argument;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+      else
+         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Limit, Outcome);
+      end if;
+   end Add_Text_Within_Limit;
+
    overriding
    procedure Add_Value_From_String
      (Arg : in out Float_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      end if;
+      Add_Text_Within_Limit (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
 
    --  Stores a typed value: the text and raw copy of the argument, then the typed value and its raw octets.
@@ -900,15 +909,24 @@ is
       return Value_Vectors.Length (Arg.Typed_Values) > 0;
    end Is_Set;
 
+   procedure Add_Text_Within_Limit
+     (Arg     : in out Float_Option;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+      else
+         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Limit, Outcome);
+      end if;
+   end Add_Text_Within_Limit;
+
    overriding
    procedure Add_Value_From_String
      (Arg : in out Float_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      end if;
+      Add_Text_Within_Limit (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
 
    procedure Add_Raw
@@ -1262,15 +1280,24 @@ is
       return not Value_Vectors.Is_Empty (Arg.Typed_Values);
    end Is_Set;
 
+   procedure Add_Text_Within_Limit
+     (Arg     : in out Float_Environment_Variable;
+      Value   : String_Type;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+      else
+         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Limit, Outcome);
+      end if;
+   end Add_Text_Within_Limit;
+
    overriding
    procedure Add_Value_From_String
      (Arg : in out Float_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      end if;
+      Add_Text_Within_Limit (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
 
    procedure Add_Raw
@@ -1679,28 +1706,62 @@ is
       return Result;
    end Get_Raw_Values;
 
+   procedure Add_Ingress_Within_Limit
+     (Arg     : in out Float_Argument;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+      else
+         Add_Raw (Arg, Seam.To_UTF_8_Text (Value), Raw, Limit, Outcome);
+      end if;
+   end Add_Ingress_Within_Limit;
+
    overriding
    procedure Add_Value_From_Ingress
      (Arg : in out Float_Argument; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+      Add_Ingress_Within_Limit (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+   end Add_Value_From_Ingress;
+
+   procedure Add_Ingress_Within_Limit
+     (Arg     : in out Float_Option;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
       else
-         Add_Raw (Arg, Seam.To_UTF_8_Text (Value), Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+         Add_Raw (Arg, Seam.To_UTF_8_Text (Value), Raw, Limit, Outcome);
       end if;
-   end Add_Value_From_Ingress;
+   end Add_Ingress_Within_Limit;
 
    overriding
    procedure Add_Value_From_Ingress
      (Arg : in out Float_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
+      Add_Ingress_Within_Limit (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+   end Add_Value_From_Ingress;
+
+   procedure Add_Ingress_Within_Limit
+     (Arg     : in out Float_Environment_Variable;
+      Value   : String_Type;
+      Raw     : String;
+      Limit   : Natural;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
+   begin
+      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
       else
-         Add_Raw (Arg, Seam.To_UTF_8_Text (Value), Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
+         Add_Raw (Arg, Seam.To_UTF_8_Text (Value), Raw, Limit, Outcome);
       end if;
-   end Add_Value_From_Ingress;
+   end Add_Ingress_Within_Limit;
 
    overriding
    procedure Add_Value_From_Ingress
@@ -1709,11 +1770,7 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Raw (Arg, Seam.To_UTF_8_Text (Value), Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      end if;
+      Add_Ingress_Within_Limit (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_Ingress;
 
 end Aclida.CLI.Types.Constrained.Floats;
