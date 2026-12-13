@@ -60,7 +60,7 @@ package body Aclida_Containers_Tests is
    end Register_Tests;
 
    procedure Test_Empty_Vector_And_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (empty vector, index bounds of String_Vectors)
+      --@covers none: asserts an empty vector and its index bounds; no promoted LLR states these
       pragma Unreferenced (T);
       Empty : constant Str_Vectors.Vector := Str_Vectors.Empty_Vector (5);
       V     : Str_Vectors.Vector (Capacity => 5);
@@ -76,7 +76,7 @@ package body Aclida_Containers_Tests is
    end Test_Empty_Vector_And_Bounds;
 
    procedure Test_Replace_Element (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (Replace_Element of String_Vectors)
+      --@covers none: asserts Replace_Element stores the new text and keeps the rest; no promoted LLR states it
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 3);
    begin
@@ -93,7 +93,7 @@ package body Aclida_Containers_Tests is
    --  Equality compares the stored octets of every text, so two vectors with
    --  the same texts are equal and one differing text makes them unequal.
    procedure Test_Vector_Equality (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (equality of stored texts in String_Vectors)
+      --@covers none: asserts equal stored texts compare equal; no promoted LLR states container equality
       pragma Unreferenced (T);
       Left  : Str_Vectors.Vector (Capacity => 2);
       Right : Str_Vectors.Vector (Capacity => 2);
@@ -109,7 +109,7 @@ package body Aclida_Containers_Tests is
    --  "é" is two octets and "→" three: the stored octets come back unchanged,
    --  and the length is the octet count, not the code-point count.
    procedure Test_Non_ASCII_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_39_nfr_backlog.13 (non-ASCII round trip through String_Vectors)
+      --@covers none: asserts non-ASCII texts keep their octets and octet length; no promoted LLR states it
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 4);
    begin
@@ -122,7 +122,7 @@ package body Aclida_Containers_Tests is
    end Test_Non_ASCII_Round_Trip;
 
    procedure Test_String_Create (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: asserts String_Vectors creation keeps the stored text; no LLR states the container API
+      --@covers none: asserts a new vector is empty with length 0 and capacity 100; no promoted LLR states creation
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 100);
    begin
@@ -132,7 +132,7 @@ package body Aclida_Containers_Tests is
    end Test_String_Create;
 
    procedure Test_String_Append (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: asserts appending texts to String_Vectors keeps their order; no LLR states the container API
+      --@covers none: asserts two appends give length 1 then 2; no order check; no promoted LLR states it
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 100);
    begin
