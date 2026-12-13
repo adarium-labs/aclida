@@ -304,3 +304,9 @@ W5 (CI, push = question) ; W6 (clôture : remote-gate tour closing + ci-local-fa
   fichiers, rebase e3afaef6, 4 checks du stockage, puis étapes 2-5 O-U3w-9).
 - Ensuite : si r3 SHIPS → codeur Haiku tags common (A-U3w-9) dans le worktree principal + ancres PROOF .71-.76 ;
   puis Terra neuf sur les tags. Compteurs de refus : W2 = 1, W3 = 0 (Sonnet par escalade de l'Haiku bloqué).
+- W2 r3 Terra 30b20060 (archivé) = DO NOT SHIP : P1 Post de Split (splitting.ads:112) ne garantit que Is_Bounded mais
+  porte `--@covers llr_8_parse.87` (contenu/ordre/apostrophes non contractualisés) ; P2 Post de Trim_Argument
+  (bounds.ads:60-74) bornes seules vs commentaire. Aucun P0 ; grammaire, apostrophes, tests jugés conformes.
+  Compteur de refus W2 = 2 → correction par Opus 5.5 NEUF (dernier niveau avant le parent).
+- Arbitrage de remédiation (renforcer le Post vs restreindre .87 / déplacer l'ancre) : avis aveugle Astra high
+  `8c557cae-8a32-4c1b-890f-d21d0e2c41e0` en vol. Agents en vol : Sonnet f28b4b12 (W3) + Astra 8c557cae.
