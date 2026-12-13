@@ -9,6 +9,10 @@
   Add_Value_From_Ingress, Get_Allowed_Values_Description, Get_Default_Value_As_String, Get_Default_Value) gardent
   `String_Type` dans les génériques typés (O-U5a-3, RM 8.3.1) : U5b change ensemble la base et les redéfinitions.
 
+- Contrat `Pre'Class => Length (Value) <= Argv_Limit` sur `Abstract_Argument.Add_Value_From_String` /
+  `Add_Value_From_Ingress` (A-U5a-9) : en U5a la validation de longueur reste un rejet (`Validation_Failure`) dans
+  une surcharge interne à limite injectable ; U5b décide du contrat en migrant ces primitives.
+
 ## Reporté à U5c
 - Bascule du nom court (A-U5a-1/5/6/7) en un commit transversal : `Aclida.CLI.Short_Names` (sous-types de
   `Wide_Wide_Character`, domaine `Lu Ll Lt Lm Lo Nd` UCD 18.0.0), `-?` long seul, tests `-@`/`-=` négatifs,

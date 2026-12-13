@@ -261,3 +261,25 @@ Décisions humaines : Q-U5a-n → A ; décisions orchestrateur : O-U5a-n. Rappor
   Position Terra : Pre'Class sur les primitives mères + suppression des gardes (changement d'API cassant). Position
   orchestrateur : déplacer la garde dans une surcharge interne à Limit injecté (testable, sans changement d'API) ;
   contrat Pre'Class laissé à U5b. DIVERGENCE → Q-U5a-9 au parent.
+- Parent : la revue Terra 5ae3af13 n'était PAS aveugle (pistes transmises dans le prompt) → seconde revue aveugle, faits seuls : Astra high (voir notification). Option « report à U5b » sans baseline/exemption = gate rouge → écartée sauf mécanisme démontré.
+- Astra aveugle 24869887 (faits seuls) : solution 1 = garder le rejet public, limite injectable dans l'implémentation
+  interne + tests petite limite (= option (2) orchestrateur) → CONSENSUS. Autres : test à la limite réelle (715 Mo,
+  lourd), Pre'Class (API cassée), couvrir d'autres obligations des mêmes fichiers (laisse la garde non testée).
+  Fait nouveau : deux bornes distinctes (Argv_Limit vs Substitution.MAX_INPUT_LENGTH) ; garder le contrôle aval.
+  O-U5a-7 (pas d'API, pas de baseline) appliqué : codeur Sonnet (voir notification) ; Q-U5a-9 envoyée au parent
+  pour information/objection.
+
+## HANDOFF (2026-12-13, contexte orchestrateur > 120k) — reprendre d'ici
+- Branche feat/utf8-u5a-typed-generics rebasée sur main b3bfe398 (sauvegarde backup/u5a-pre-rebase @47448ad3).
+  Tous les sous-lots S1-S4, S6 oracle-passed (revues SHIPS ; décisions A-U5a-1..9 dans questions.md).
+- Clôture tour #1 (4c2407fb) : 18/20 verts, preuve NEW = 0 partout ; rouges coverage + pot. Correctifs : e7425488,
+  ba8e5990 (pot). Reste coverage : garde Length_OK (A-U5a-9).
+- EN VOL : codeur Sonnet 063b6d19-919e-46ff-b355-b53bde7ebd53 (O-U5a-7 = A-U5a-9 : surcharge interne à Limit injectable,
+  tests petite limite, pot en dernier, puis VPS liste complète → /tmp/u5a-cov/vps3.log).
+- PROCHAINES ACTIONS : (1) à sa notification : vérifier hashes, git status, /tmp/u5a-cov/vps3.log (tous RC 0, coverage
+  compris ; HEAD testé = HEAD branche) ; (2) revue Terra neuve à l'aveugle du diff (contrat interne, tests, pas de
+  code défensif nouveau, API inchangée) ; (3) commit des fichiers workflow ; (4) demander au parent un NOUVEAU créneau
+  tour avec le tableau RC/HEAD ; (5) clôture tour #2 (mêmes conditions : caches déplacés, preset closing complet,
+  .rc et versions 16.1.0 vérifiés soi-même) ; (6) report.md final (modèle workflow/utf8-u4/report.md) + rapport
+  « prêt à merger ». Ni merge, ni push, ni baseline/exemption.
+- Compteurs de refus : S4 1 ; S6 docs 2→Sonnet ; S6 traçabilité épuisée → A-U5a-8 ; autres 0.

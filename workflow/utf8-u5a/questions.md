@@ -167,3 +167,7 @@ traçabilité du défaut O-U5a-1 (llr_9_val.22 non couverte sur une variable d'e
 
 ## Q-U5a-9 (2026-12-13) — régression de couverture : garde de longueur dans les redéfinitions String_Type
 Voir le rapport au parent du 2026-12-13 (options 1-4, recommandation (2), divergence avec Terra (1)).
+- A-U5a-9 (2026-12-13, humain via parent) : garde de longueur déplacée dans une surcharge interne recevant la limite
+  (`Pre => Limit <= Argv_Limit`), appelée par la redéfinition publique avec Argv_Limit ; tests à petite limite
+  couvrant les deux branches ; ni API ni baseline changées. Contrat Pre'Class reporté à U5b. (Divergence notée avec
+  Terra 5ae3af13 qui recommandait Pre'Class ; consensus avec Astra 24869887.)
