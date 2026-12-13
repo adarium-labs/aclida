@@ -62,7 +62,7 @@ description:
     text: |-
       When the framework reads a variable with an accepted name on Windows, it shall call
       `GetEnvironmentVariableW` once, into a buffer of 32 767 units plus the terminator, and give the value
-      through the encoder of statement 14 of `llr_8_parse_backlog`.
+      through the encoder of statement 3 of `llr_8_parse_backlog`.
     parent_req:
       - hlr_6_cli_env_config_backlog.1
     verification:
