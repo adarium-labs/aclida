@@ -10,6 +10,7 @@ with Aclida.OS_Ingress_Decoding;
 package body Aclida.OS_Ingress_Octets
   with SPARK_Mode
 is
+   pragma Assertion_Policy (Loop_Invariant => Ignore);
 
    function Count (Octets : Octet_Vector) return Natural is (Natural (Octet_Vectors.Last_Index (Octets)));
 
@@ -23,6 +24,7 @@ is
       Result : String (1 .. Last) := [others => ASCII.NUL];
    begin
       for I in 1 .. Last loop
+         pragma Loop_Invariant (for all J in 1 .. I - 1 => Result (J) = Octet (Octets, J));
          Result (I) := Octet (Octets, I);
       end loop;
       return Result;
@@ -51,6 +53,9 @@ is
    begin
       for K in 1 .. Raw'Length loop
          pragma Loop_Invariant (Count (Result) = K - 1);
+         pragma
+           Loop_Invariant
+             (for all Index in 1 .. K - 1 => Octet (Result, Index) = Raw (Raw'First + (Index - 1)));
          Append_Octet (Result, Raw (Raw'First + (K - 1)));
       end loop;
       return Result;

@@ -23,6 +23,10 @@ with Aclida.UTF_8.Substitution;
 private package Aclida.OS_Ingress_Octets
   with SPARK_Mode, Always_Terminates
 is
+   --  The postconditions that compare the octets one by one are proved, not evaluated: a call of
+   --  Append_Octet would otherwise walk the whole vector (a quadratic From_String).
+   pragma Assertion_Policy (Post => Ignore);
+   pragma Unevaluated_Use_Of_Old (Allow);
 
    package Octet_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
      (Index_Type => Positive, Element_Type => Character);
@@ -43,11 +47,23 @@ is
 
    --  The octets of the vector as a string of lower bound 1.
    function To_String (Octets : Octet_Vector) return String
-   with Global => null, Post => To_String'Result'First = 1 and then To_String'Result'Length = Count (Octets);
+   with
+     Global => null,
+     Post   =>
+       To_String'Result'First = 1
+       and then To_String'Result'Length = Count (Octets)
+       and then (for all Index in 1 .. Count (Octets) => To_String'Result (Index) = Octet (Octets, Index));
 
-   --  The vector holding the given octets.
+   --  The vector holding the given octets, exactly: the same octets in the same order, not only the
+   --  same length.
    function From_String (Raw : String) return Octet_Vector
-   with Global => null, Pre => Raw'Length < Positive'Last, Post => Count (From_String'Result) = Raw'Length;
+   with
+     Global => null,
+     Pre    => Raw'Length < Positive'Last,
+     Post   =>
+       Count (From_String'Result) = Raw'Length
+       and then (for all Index in 1 .. Raw'Length =>
+                   Octet (From_String'Result, Index) = Raw (Raw'First + (Index - 1)));
 
    --  The number of scalars of the well-formed text of the octets (Algorithm R).
    function Scalar_Count (Octets : Octet_Vector) return Natural
@@ -72,6 +88,12 @@ is
 
    --  Appends one octet.
    procedure Append_Octet (Octets : in out Octet_Vector; Item : Character)
-   with Global => null, Pre => Count (Octets) < Positive'Last, Post => Count (Octets) = Count (Octets)'Old + 1;
+   with
+     Global => null,
+     Pre    => Count (Octets) < Positive'Last,
+     Post   =>
+       Count (Octets) = Count (Octets)'Old + 1
+       and then (for all Index in 1 .. Count (Octets)'Old => Octet (Octets, Index) = Octet (Octets'Old, Index))
+       and then Octet (Octets, Count (Octets)) = Item;
 
 end Aclida.OS_Ingress_Octets;
