@@ -22,6 +22,7 @@
 --  on every path out of Iterate_Environment.
 
 with Ada.Finalization;
+with Aclida.OS_Ingress_Names;
 with Aclida.OS_Ingress_Splitting;
 with Aclida.UTF_16_Walk;
 with Aclida.UTF_8.WTF_8;
@@ -125,6 +126,9 @@ is
 
    function Argument_Count return Natural is (Arguments.Count);
 
+   --  The raw octets, the text, the scalar count and the boundaries of an argument are those of the same units:
+   --  the raw octets are the WTF-8 form of the slice and have exactly the raw length of its walk (proved by
+   --  Aclida.UTF_16_Walk_Provenance.Lemma_Raw_Length), so Argument_Octets_Before stays inside Argument_Raw.
    function Argument_Raw (Index : Positive) return String is (Aclida.UTF_8.WTF_8.From_UTF_16 (Slice (Index)));
 
    function Argument_Length (Index : Positive) return Natural is (Argument_Raw (Index)'Length);
@@ -142,16 +146,9 @@ is
    -- Environment --
    -----------------
 
-   --  A name that the OS can be asked for: not empty, WTF-8, with no NUL and no separator (a name that
-   --  contains one is never a variable of the block either).
-   function Is_Accepted_Name (Name : String) return Boolean
-   is (Name'Length > 0
-       and then Aclida.UTF_8.WTF_8.Is_WTF_8 (Name)
-       and then (for all Octet of Name => Octet /= ASCII.NUL and then Octet /= '='));
-
    procedure Read_Environment (Name : String; Item : out Environment_Value) is
    begin
-      if not Is_Accepted_Name (Name) then
+      if not Aclida.OS_Ingress_Names.Is_Accepted_Name (Name) then
          Item := Aclida.OS_Ingress_Value.Of_Octets (Present => False, Raw => "");
          return;
       end if;
@@ -168,16 +165,14 @@ is
          Length := Get_Environment_Variable (Query'Address, Buffer'Address, VALUE_BUFFER_UNITS);
          if Length = 0 then
             if Get_Last_Error = 0 then
-               Item := Aclida.OS_Ingress_Value.Of_Octets (Present => True, Raw => "");
+               Item := Aclida.OS_Ingress_Value.Of_UTF_16 (Present => True, Units => "");
             elsif Get_Last_Error = ERROR_ENVVAR_NOT_FOUND then
                Item := Aclida.OS_Ingress_Value.Of_Octets (Present => False, Raw => "");
             else
                raise Program_Error with "GetEnvironmentVariableW failed";
             end if;
          else
-            Item :=
-              Aclida.OS_Ingress_Value.Of_Octets
-                (Present => True, Raw => Aclida.UTF_8.WTF_8.From_UTF_16 (Buffer (1 .. Natural (Length))));
+            Item := Aclida.OS_Ingress_Value.Of_UTF_16 (Present => True, Units => Buffer (1 .. Natural (Length)));
          end if;
       end;
    end Read_Environment;
@@ -231,8 +226,7 @@ is
                if Stop > 0 then
                   Visit
                     (Aclida.UTF_8.WTF_8.From_UTF_16 (Text (1 .. Stop - 1)),
-                     Aclida.OS_Ingress_Value.Of_Octets
-                       (Present => True, Raw => Aclida.UTF_8.WTF_8.From_UTF_16 (Text (Stop + 1 .. Text'Last))));
+                     Aclida.OS_Ingress_Value.Of_UTF_16 (Present => True, Units => Text (Stop + 1 .. Text'Last)));
                end if;
             end if;
          end;
