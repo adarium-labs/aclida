@@ -49,11 +49,6 @@ is
       return Aclida.OS_Ingress_Value.Of_Octets (Present => False, Raw => "");
    end Item_Of;
 
-   function Classify_Outcome (Outcome : Outcomes.Result; Limit : Natural) return Env_Class is
-   begin
-      return Classify_Item (Item_Of (Outcome), Limit);
-   end Classify_Outcome;
-
    function Is_Present_Outcome (Outcome : Outcomes.Result) return Boolean is
    begin
       return Aclida.OS_Ingress_Value.Is_Present (Item_Of (Outcome));

@@ -74,10 +74,6 @@ is
      Global => null,
      Post   => (if Outcomes.Is_Failure (Outcome) then not Aclida.OS_Ingress_Value.Is_Present (Item_Of'Result));
 
-   --  Classify_Item of the outcome (Unset for a failure): the reading of Aclida.CLI.Env_Reader.
-   function Classify_Outcome (Outcome : Outcomes.Result; Limit : Natural) return Env_Class
-   with Global => null, Pre => Limit <= Aclida.CLI.Ingress.Argv_Limit;
-
    --  Is_Present of the outcome (False for a failure): the presence predicate of the prerequisites.
    function Is_Present_Outcome (Outcome : Outcomes.Result) return Boolean
    with Global => null;
