@@ -488,3 +488,12 @@ Déjà décidé : A-U3w-11 ; aucune API publique nouvelle ; aucune frontière SP
 Avis : DIVERGENCE initiale (orchestrateur B, Astra A). Après lecture de l'argument d'Astra (câblage des 3 sites non
 testé par B), l'orchestrateur rejoint A ; question posée car la règle 2026-12-14 exige une question en cas de divergence.
 Sans réponse : W3 est bloqué (P1) ; les ancres de preuve .71-.76 attendent la fusion de W3.
+
+## O-U3w-12 — réponse à Q-U3w-12 (parent, 2026-12-14 ; avis aveugle Astra high 3c8842f8 ; divergence initiale levée par argument)
+Option A. Divergence initiale (orchestrateur B : fonction pure testée seule ; Astra A) levée par argument : B ne teste
+pas le câblage réel des 3 sites (root_command.adb:5980, 6015, 6590) ; orchestrateur rallié à A, parent d'accord.
+Décision : aucun état d'injection dans la bibliothèque livrée (Env_Read_Seam : `Read` seul, appelle la seam OS,
+contrats exacts, corps SPARK) ; projet GPR de test sous libs/cli/tests qui étend aclida_cli et substitue ce seul corps
+(noms de test constants → Failure avec code constant ; sinon vraie lecture) ; petit exécutable AUnit dédié branché dans
+`gmake test` et la couverture ; 3 sites testés de bout en bout (liaison rejetée, handler non appelé, ligne
+`env-read-failed` exacte). Modifications Makefile, couverture et gpr couvertes par cette décision. Réversible.
