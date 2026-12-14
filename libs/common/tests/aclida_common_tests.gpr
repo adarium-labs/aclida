@@ -3,7 +3,18 @@ with "aunit";
 
 project Aclida_Common_Tests is
 
-   for Source_Dirs use ("src");
+   --  Per-OS body of the environment tests (src/posix/ or src/windows/), as the library selects
+   --  the body of Aclida.OS_Ingress.
+   type OS_Type is ("linux", "macos", "windows", "freebsd", "openbsd");
+   Host_OS : OS_Type := external ("ALIRE_HOST_OS", "linux");
+
+   case Host_OS is
+      when "windows" =>
+         for Source_Dirs use ("src", "src/windows");
+      when others =>
+         for Source_Dirs use ("src", "src/posix");
+   end case;
+
    for Object_Dir use "obj";
    for Exec_Dir use "bin";
    for Create_Missing_Dirs use "True";
