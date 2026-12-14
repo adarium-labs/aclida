@@ -2,10 +2,11 @@
 rem run-w4.bat - W4 check of the Windows ingress (lot U3w) on the native Windows host (tower pc-amd-wsl).
 rem
 rem Precondition: the tree under test is in %ROOT%\src (git archive of the commit; see the W4 runbook).
-rem Scope: the tree, the sibling checkouts, the results and the probe work directory live under %ROOT%
-rem (C:\aclida-ci\u3w-w4). The shared Alire sandbox %ACI% (approved for CI-W) is read and used, not extended
-rem by this script. Nothing is installed; the only PATH change is local to this script (setlocal); no
-rem registry value is written; CURL_* is not touched.
+rem Scope: the tree, the sibling checkouts, the results, the probe work directory and the Alire settings
+rem used by this run live under %ROOT% (C:\aclida-ci\u3w-w4). The shared Alire settings %ACI%\alr-settings
+rem are only read: they are copied to %ROOT%\alr-settings and every alr command runs on that copy (-s).
+rem The shared cache %ACI%\cache is read and reused. Nothing is installed; the only PATH change is local to
+rem this script (setlocal); no registry value is written; CURL_* is not touched.
 rem
 rem Steps (each writes %RES%\<step>.log and %RES%\<step>.rc; %RES%\summary.txt lists them):
 rem   settings, siblings, toolchain, build-common, test-common, build-cli, build-probe, build-launcher,
@@ -24,7 +25,9 @@ set "TOOLS=%SRC%\tools\ci\windows_w4"
 set "PROBE=%SRC%\libs\common\tests\ingress_probe\bin\ingress_probe_main.exe"
 set "ALR=%ACI%\bin\alr.exe"
 if defined W4_ALR set "ALR=%W4_ALR%"
-set "ALRS=-s "%ACI%\alr-settings" -n"
+set "ALR_SRC=%ACI%\alr-settings"
+set "ALR_SET=%ROOT%\alr-settings"
+set "ALRS=-s "%ALR_SET%" -n"
 set "GIT=C:\Program Files\Git\cmd\git.exe"
 set "PS=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
 set "ALIRE_HOST_OS=windows"
@@ -50,6 +53,14 @@ if exist "%RES%" rd /s /q "%RES%"
 mkdir "%RES%"
 mkdir "%WORK%"
 del /q "%RES%\summary.txt" 2>nul
+rem private copy of the shared Alire settings (the source is only read); rebuilt at each run
+if exist "%ALR_SET%" rd /s /q "%ALR_SET%"
+if exist "%ALR_SRC%\" (
+  xcopy "%ALR_SRC%" "%ALR_SET%\" /E /I /Q /Y > "%RES%\settings-copy.log" 2>&1
+) else (
+  mkdir "%ALR_SET%" > "%RES%\settings-copy.log" 2>&1
+)
+call :end settings-copy %errorlevel%
 
 rem --- toolchain and siblings (the pins of tools\ci\siblings.txt, fetched into %ROOT%) ---
 "%ALR%" %ALRS% settings --global --set dependencies.shared false > "%RES%\settings.log" 2>&1
