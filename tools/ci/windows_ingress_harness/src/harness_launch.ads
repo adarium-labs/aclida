@@ -53,6 +53,9 @@ package Harness_Launch is
    --  SystemRoot, PATH (inherited from the parent) and Probe_Variable set to Environment_Value.
    --  Returns False when the child could not be launched, a Win32 call failed, or the output
    --  does not fit in Captured.Text. Captured holds the child's standard output.
+   --  One budget (Child_Timeout_Ms in the body) counts from CreateProcessW and bounds the output reads
+   --  and the wait for the exit: past it the child is terminated and Step_Timeout is recorded.
+   --  The reads never block: they take only the bytes the pipe already holds.
    function Run_Child
      (Command_Line      : Wide_String;
       Environment_Value : Wide_String;

@@ -194,6 +194,20 @@ is
    function Close_Handle (Object : Handle) return BOOL;
    pragma Import (Stdcall, Close_Handle, "CloseHandle");
 
+   --  Non-blocking probe of a pipe: reports the bytes available without reading them.
+   function Peek_Named_Pipe
+     (Pipe            : Handle;
+      Buffer          : System.Address;
+      Buffer_Size     : DWORD;
+      Bytes_Read      : System.Address;
+      Total_Available : System.Address;
+      Bytes_Left      : System.Address) return BOOL;
+   pragma Import (Stdcall, Peek_Named_Pipe, "PeekNamedPipe");
+
+   --  Milliseconds since system start, in 64 bits: a monotonic clock for the child's budget.
+   function Get_Tick_Count_64 return Interfaces.Unsigned_64;
+   pragma Import (Stdcall, Get_Tick_Count_64, "GetTickCount64");
+
    function Get_Last_Error return DWORD;
    pragma Import (Stdcall, Get_Last_Error, "GetLastError");
 

@@ -16,10 +16,14 @@ package body Harness_Launch is
    Nul        : constant Wide_Character := Wide_Character'Val (0);
    Chunk_Size : constant := 4_096;
 
-   --  Bounded wait for the child (O-CIW-8): a child that never exits, or whose output pipe is left open, must
-   --  not hold the job until its 60-minute timeout. Past this budget the child is terminated and the run fails.
-   Child_Timeout_Ms : constant Harness_Win32.DWORD := 120_000;
-   Timeout_Exit     : constant Harness_Win32.DWORD := 1;
+   --  One budget, counted from CreateProcessW (O-CIW-8, O-U3w-21): the reads of the child's output and its
+   --  wait for the exit both end at this deadline, so a child that never exits, or whose output pipe stays
+   --  open without data, cannot hold the job. Past it the child is terminated, and the termination is awaited
+   --  for at most Cleanup_Timeout_Ms before the run fails with Step_Timeout.
+   Child_Timeout_Ms   : constant Harness_Win32.DWORD := 120_000;
+   Cleanup_Timeout_Ms : constant Harness_Win32.DWORD := 5_000;
+   Poll_Step_Ms       : constant Harness_Win32.DWORD := 50;
+   Timeout_Exit       : constant Harness_Win32.DWORD := 1;
 
    function To_Text (Text : String) return Wide_String renames Harness_Utf16.To_Text;
 
@@ -105,6 +109,22 @@ package body Harness_Launch is
       end case;
    end Failure_Text;
 
+   --  Milliseconds left before Deadline (GetTickCount64 ticks); 0 once it has passed.
+   function Remaining_Ms (Deadline : Interfaces.Unsigned_64) return Harness_Win32.DWORD is
+      Now : constant Interfaces.Unsigned_64 := Harness_Win32.Get_Tick_Count_64;
+   begin
+      if Now >= Deadline then
+         return 0;
+      end if;
+      return Harness_Win32.DWORD (Deadline - Now);
+   end Remaining_Ms;
+
+   --  Wait of one poll: at most Poll_Step_Ms, and never past Deadline.
+   function Poll_Wait_Ms (Deadline : Interfaces.Unsigned_64) return Harness_Win32.DWORD is
+   begin
+      return Harness_Win32.DWORD'Min (Remaining_Ms (Deadline), Poll_Step_Ms);
+   end Poll_Wait_Ms;
+
    function Run_Child
      (Command_Line      : Wide_String;
       Environment_Value : Wide_String;
@@ -142,6 +162,12 @@ package body Harness_Launch is
       Error      : Harness_Win32.DWORD := 0;
       Succeeded  : Boolean := True;
       Overflow   : Boolean := False;
+      Deadline       : Interfaces.Unsigned_64 := 0;
+      Got_Bytes      : Boolean := False;
+      Pipe_Closed    : Boolean := False;
+      Process_Exited : Boolean := False;
+      Timed_Out      : Boolean := False;
+      Stop           : Boolean := False;   --  a Win32 call failed: the child is terminated, the run fails
 
       --  Records the first failed step with the GetLastError read right after its call (0 for other steps).
       procedure Fail (Step : Failure_Step; Error_Code : Harness_Win32.DWORD) is
@@ -151,6 +177,62 @@ package body Harness_Launch is
             Captured.Last_Error := Error_Code;
          end if;
       end Fail;
+
+      --  Reads at most one chunk of the bytes the pipe already holds, so ReadFile never blocks. Had_Data
+      --  when bytes were stored; Pipe_Closed at the broken pipe (the normal end of the output); Stop on
+      --  any other failure, which Fail records.
+      procedure Poll_Pipe (Had_Data : out Boolean) is
+         Available : aliased Harness_Win32.DWORD := 0;
+         Request   : Harness_Win32.DWORD;
+      begin
+         Had_Data := False;
+         if Pipe_Closed then
+            return;
+         end if;
+
+         if Harness_Win32.Peek_Named_Pipe
+              (Read_End, System.Null_Address, 0, System.Null_Address, Available'Address, System.Null_Address) = 0
+         then
+            Error := Harness_Win32.Get_Last_Error;
+            if Error = Harness_Win32.Error_Broken_Pipe then
+               Pipe_Closed := True;
+            else
+               Fail (Step_Output_Read, Error);
+               Stop := True;
+            end if;
+            return;
+         end if;
+
+         if Available = 0 then
+            return;
+         end if;
+
+         Request := Harness_Win32.DWORD'Min (Available, Harness_Win32.DWORD (Chunk_Size));
+         Bytes_Read := 0;
+         if Harness_Win32.Read_File
+              (Read_End, Chunk'Address, Request, Bytes_Read'Address, System.Null_Address) = 0
+         then
+            Error := Harness_Win32.Get_Last_Error;
+            if Error = Harness_Win32.Error_Broken_Pipe then
+               Pipe_Closed := True;
+            else
+               Fail (Step_Output_Read, Error);
+               Stop := True;
+            end if;
+            return;
+         end if;
+
+         Count    := Natural (Bytes_Read);
+         Had_Data := Count > 0;
+         if Overflow or else Captured.Length + Count > Max_Output then
+            --  Keep draining without storing: a child blocked on a full pipe would never exit.
+            Overflow := True;
+         else
+            Captured.Text (Captured.Length + 1 .. Captured.Length + Count) := Chunk (1 .. Count);
+            Captured.Length := Captured.Length + Count;
+         end if;
+      end Poll_Pipe;
+
    begin
       Captured.Length := 0;
       Captured.Exit_Code := 0;
@@ -224,55 +306,59 @@ package body Harness_Launch is
       Close (Input_End);
       Close (Write_End);
 
-      Reading :
+      --  The child's one budget, started right after CreateProcessW: its output reads and its wait for the exit
+      --  both end at this deadline (O-U3w-21).
+      Deadline := Harness_Win32.Get_Tick_Count_64 + Interfaces.Unsigned_64 (Child_Timeout_Ms);
+
+      Pumping :
       loop
-         Bytes_Read := 0;
+         if Remaining_Ms (Deadline) = 0 then
+            Timed_Out := True;
+            exit Pumping;
+         end if;
 
-         if Harness_Win32.Read_File
-              (Read_End, Chunk'Address, Chunk_Size, Bytes_Read'Address, System.Null_Address) = 0
-         then
-            --  A closed write end is the normal end of the output.
-            Error := Harness_Win32.Get_Last_Error;
-            if Error /= Harness_Win32.Error_Broken_Pipe then
-               Fail (Step_Output_Read, Error);
-               Succeeded := False;
+         Poll_Pipe (Got_Bytes);
+         exit Pumping when Stop;
+
+         if not Got_Bytes then
+            --  Nothing left in the pipe. The child having exited ends the run; a pipe still held open by a
+            --  descendant does not keep it waiting past the deadline.
+            exit Pumping when Process_Exited;
+
+            Wait_Code := Harness_Win32.Wait_For_Single_Object (Process.Process, Poll_Wait_Ms (Deadline));
+            if Wait_Code = Harness_Win32.Wait_Object_0 then
+               Process_Exited := True;
+            elsif Wait_Code /= Harness_Win32.Wait_Timeout then
+               Fail (Step_Wait, Harness_Win32.Get_Last_Error);
+               Stop := True;
+               exit Pumping;
             end if;
-            exit Reading;
+         end if;
+      end loop Pumping;
+
+      if Timed_Out or Stop then
+         --  TerminateProcess is asynchronous: the exit is awaited before the handles are closed.
+         Terminated := Harness_Win32.Terminate_Process (Process.Process, Timeout_Exit);
+         if Timed_Out then
+            if Terminated = 0 then
+               Fail (Step_Timeout, Harness_Win32.Get_Last_Error);
+            else
+               Fail (Step_Timeout, 0);
+            end if;
          end if;
 
-         exit Reading when Bytes_Read = 0;
-
-         Count := Natural (Bytes_Read);
-         if Overflow or else Captured.Length + Count > Max_Output then
-            --  Keep draining without storing: a child blocked on a full pipe would never exit.
-            Overflow := True;
-         else
-            Captured.Text (Captured.Length + 1 .. Captured.Length + Count) := Chunk (1 .. Count);
-            Captured.Length := Captured.Length + Count;
+         if Harness_Win32.Wait_For_Single_Object (Process.Process, Cleanup_Timeout_Ms)
+           /= Harness_Win32.Wait_Object_0
+         then
+            Fail (Step_Timeout, 0);
          end if;
-      end loop Reading;
+      end if;
 
       if Overflow then
          Fail (Step_Output_Capacity, 0);
-         Succeeded := False;
       end if;
 
-      --  Reached after a normal end of output and after a ReadFile failure alike: the child is waited for
-      --  within its budget, and terminated when it exceeds it.
-      Wait_Code := Harness_Win32.Wait_For_Single_Object (Process.Process, Child_Timeout_Ms);
-
-      if Wait_Code = Harness_Win32.Wait_Timeout then
-         Terminated := Harness_Win32.Terminate_Process (Process.Process, Timeout_Exit);
-         if Terminated = 0 then
-            Fail (Step_Timeout, Harness_Win32.Get_Last_Error);
-         else
-            Fail (Step_Timeout, 0);
-         end if;
-         Succeeded := False;
-      elsif Wait_Code /= Harness_Win32.Wait_Object_0 then
-         Fail (Step_Wait, Harness_Win32.Get_Last_Error);
-         Succeeded := False;
-      end if;
+      Succeeded := not (Timed_Out or Stop or Overflow);
 
       if Harness_Win32.Get_Exit_Code_Process (Process.Process, Exit_Code'Address) = 0 then
          Fail (Step_Exit_Code, Harness_Win32.Get_Last_Error);
