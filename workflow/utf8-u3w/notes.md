@@ -439,3 +439,11 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
   pre-review 0) → revue bornée Terra 8c0d22e8 **SHIPS**. Tags common CLOS.
 - Suite : rebase de la principale sur 9525732d (codeur Haiku neuf), puis ancres .71-.76 (après fusion W3, ou sur Post
   publics de WTF_8), W3 attend Q-U3w-11.
+- Rebase principale (Haiku 4fde1144) : c511602f → 32b8e0f1 sur 9525732d, 104 commits, 0 conflit ; backup
+  backup/u3w-pre-rebase-c511602f ; e3afaef6 ≙ a87768a0 ; .proof-cache copié ; common 166/0, cli tests 3157/0,
+  validate-reqs, migration-check, pre-review BASE=main rc 0 (MASKING PASS). Vérifié : merge-base = 9525732d, arbre propre.
+- Ancres .71-.76 différées après la fusion de W3 : W3 déplace le corps de aclida-utf_8-wtf_8.adb (lemme .75) dans
+  aclida-utf_8_wtf8_kernel ; le .ads public n'est pas touché par W3.
+- W3 rebase sur 32b8e0f1 (rebase --onto, e3afaef6) : Haiku aa52b0f4 en vol (worktree utf8-u3w-w3).
+- Processus local orphelin 3064159 (boucle `pgrep -f "gprbuild|alr build"` qui se trouve elle-même, ~8 h, sleep 5) :
+  inoffensif, non tué (pas à moi) → signalé au parent.
