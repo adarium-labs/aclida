@@ -447,3 +447,9 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
 - W3 rebase sur 32b8e0f1 (rebase --onto, e3afaef6) : Haiku aa52b0f4 en vol (worktree utf8-u3w-w3).
 - Processus local orphelin 3064159 (boucle `pgrep -f "gprbuild|alr build"` qui se trouve elle-même, ~8 h, sleep 5) :
   inoffensif, non tué (pas à moi) → signalé au parent.
+- W3 rebasé (Haiku aa52b0f4) : 93ca74f8 → bdb502ba sur 32b8e0f1, 27 commits, 0 conflit ; backup
+  backup/u3w-w3-pre-rebase-93ca74f8 ; common 171/0, cli 3162/0, scénario windows compile
+  (`env ALIRE_HOST_OS=windows alr exec -- gprbuild -P aclida_common.gpr -c -j2`, w3-design.md:167), validate-reqs,
+  migration-check, pre-review BASE=32b8e0f1 (MASKING dérogé, windows/aclida-os_ingress.adb:36 seul) rc 0.
+- AUCUN agent en vol. Attente parent : Q-U3w-11. Puis : correctif W3 (Q-U3w-11 + P2 Storage_Unit=8) → revue Terra →
+  fusion locale W3 dans la principale → ancres .71-.76 → clôture (liste VPS complète, créneau tour).
