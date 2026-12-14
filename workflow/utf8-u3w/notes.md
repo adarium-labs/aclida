@@ -691,3 +691,8 @@ lecture seule ≠ preuve, autorisation mv du cache/obj du worktree de SLUG), pui
 - Parent : settings.toml partagé lu = config CI-W exacte, effet net nul, rien à rétablir ; `indexes` (re)téléchargé
   le 2026-12-14 21:56 dans la config partagée → report.md, écart constaté sans conséquence. Correctif validé :
   config Alire privée passée par -s.
+- W4d 1350585e (archivé, heartbeat 245ed0fe supprimé) : 8c8170f6 (citations sonde), 1fb945d6 (config Alire privée
+  -s). Local 0. Tour @1fb945d6 : summary 24/24 RC 0 et common 172/172 vérifiés par l'orchestrateur ;
+  settings.toml sha256 + mtimes alr-settings/indexes INCHANGÉS ; mtime de C:\aclida-ci changé (entrée temporaire
+  probable, dont le nettoyage) ; nettoyage fait ; résultats /tmp/u3w-w4d-results/.
+- Revue Terra W4 r2 aveugle : `108aa6ec-4fa7-43ee-901f-a2b84d3cf910`.
