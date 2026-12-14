@@ -241,4 +241,17 @@ is
       Aclida.UTF_8_WTF8_Unique.Lemma_Unique (Raw, Back, Units);
    end Lemma_Round_Trip;
 
+   procedure Lemma_To_UTF_16_Contract (Raw : String; Units : Wide_String) is
+      Decoded : constant Wide_String := To_UTF_16 (Raw);
+      Encoded : constant String := From_UTF_16 (Units);
+      Back    : constant Wide_String := To_UTF_16 (Encoded);
+   begin
+      pragma Assert (Decoded'First = 1 and then Back = Units);
+   end Lemma_To_UTF_16_Contract;
+
+   procedure Lemma_Pair_Is_Not_WTF_8 (Raw : String; Offset : Natural) is
+   begin
+      null;
+   end Lemma_Pair_Is_Not_WTF_8;
+
 end Aclida.UTF_8_WTF8_Kernel;

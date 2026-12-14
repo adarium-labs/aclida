@@ -59,6 +59,42 @@ is
      Ghost,
      Global => null,
      Pre    => Aclida.UTF_8.WTF_8.Is_WTF_8 (Raw) and then Raw'Length <= Aclida.UTF_8_WTF8_Encode.MAX_UNITS,
+     --@covers llr_8_parse.75
      Post   => From_UTF_16 (To_UTF_16 (Raw)) = Raw;
+
+   --  The contract of To_UTF_16 (llr_8_parse.71): the code units of a WTF-8 string have first index 1, are exactly
+   --  those of its walk (so no terminator) and are at most its length; and To_UTF_16 undoes the encoder From_UTF_16,
+   --  whatever the code units.
+   procedure Lemma_To_UTF_16_Contract (Raw : String; Units : Wide_String)
+   with
+     Ghost,
+     Global => null,
+     Pre    =>
+       Aclida.UTF_8.WTF_8.Is_WTF_8 (Raw)
+       and then Units'Length <= Aclida.UTF_8_WTF8_Encode.MAX_UNITS,
+     --@covers llr_8_parse.71
+     Post   =>
+       To_UTF_16 (Raw)'First = 1
+       and then To_UTF_16 (Raw)'Length <= Raw'Length
+       and then Aclida.UTF_8_WTF8_Model.Decodes (Raw, To_UTF_16 (Raw))
+       and then To_UTF_16 (From_UTF_16 (Units)) = Units;
+
+   --  A high-surrogate triplet immediately followed by a low-surrogate triplet, at any offset, makes the string
+   --  not WTF-8 (llr_8_parse.73).
+   procedure Lemma_Pair_Is_Not_WTF_8 (Raw : String; Offset : Natural)
+   with
+     Ghost,
+     Global => null,
+     Pre    =>
+       Raw'Length >= 6
+       and then Offset <= Raw'Length - 6
+       and then Aclida.UTF_8.Octet_At (Raw, Offset) = 16#ED#
+       and then Aclida.UTF_8.Octet_At (Raw, Offset + 1) in 16#A0# .. 16#AF#
+       and then Aclida.UTF_8.Octet_At (Raw, Offset + 2) in 16#80# .. 16#BF#
+       and then Aclida.UTF_8.Octet_At (Raw, Offset + 3) = 16#ED#
+       and then Aclida.UTF_8.Octet_At (Raw, Offset + 4) in 16#B0# .. 16#BF#
+       and then Aclida.UTF_8.Octet_At (Raw, Offset + 5) in 16#80# .. 16#BF#,
+     --@covers llr_8_parse.73
+     Post   => not Aclida.UTF_8.WTF_8.Is_WTF_8 (Raw);
 
 end Aclida.UTF_8_WTF8_Kernel;
