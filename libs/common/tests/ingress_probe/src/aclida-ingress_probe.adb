@@ -93,16 +93,6 @@ package body Aclida.Ingress_Probe is
    end Try_Open;
 
    procedure Run is
-      --@covers llr_8_parse.77
-      --@covers llr_8_parse.78
-      --@covers llr_8_parse.79
-      --@covers llr_8_parse.80
-      --@covers llr_8_parse.81
-      --@covers llr_8_parse.82
-      --@covers llr_8_parse.83
-      --@covers llr_8_parse.84
-      --@covers llr_8_parse.85
-      --@covers llr_8_parse.86
       Count       : constant Natural := Aclida.OS_Ingress.Argument_Count;
       Iterated_Ok : Boolean;
       Disabled    : Boolean;
