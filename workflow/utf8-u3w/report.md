@@ -30,3 +30,21 @@
   `remote_gate.sh:526` qui copie le cache partagé = findings fantômes (diagnostic Terra 4e0fbff1 : 32 faux nouveaux
   sur common au VPS @67af59b6) ; la clôture doit partir d'un état de preuve propre.
 - P2 W2 r4 : Post exact de Trim_Argument (copie 'Old quadratique sous -gnata).
+
+## Gate de clôture VPS (2026-12-14, runner 74f2e3d1) — commit 45dda259, état de preuve propre
+Préparation : `.proof-cache` et 7 `obj/gnatprove` du worktree de slug déplacés (mv) vers
+`~/remote-gate/u3w-proof-cache-backup/20261214-174259`, `.proof-cache` vide recréé.
+| Étape | RC | Durée |
+|---|---|---|
+| build-dev / build-style-dev / build-style-release / build-release | 0 / 0 / 0 / 0 | 82 / 13 / 8 / 141 s |
+| test-cli | 0 | 382 s |
+| e2e | 0 | 231 s |
+| prove (sans cache) | 0 | 2525 s |
+| prove-diff common / style / reflow / layout / aclida-terminal / cli / docgen | 0 ×7 (8/8, 8/8, 0/0, 0/0, 0/0, 112/112, 0/0 ; aucun nouveau) | 2-3 s |
+| flow | 0 | 49 s |
+| coverage | 0 (89,77 % ≥ baseline 87,34 % ; aucun fichier en hausse) | 893 s |
+| reqs (validate-reqs + trace-check) | 0 | 76 s |
+| pot / dco | 0 / 0 | 15 / 6 s |
+| pre-review BASE=main | 2 — seul MASKING (windows/aclida-os_ingress.adb:36, exemption A-U3w-12) | 35 s |
+Pre-review locale `PRE_REVIEW_ALLOW=MASKING` : RC 0 (TREE, COMMITS 177, MASKING waived, TESTS, TRACE, FORMAT PASS).
+Contre-épreuve tour sans cache @c12d907a (runner 89dbb0ae) : prove 0, prove-diff common 8/8 et style 8/8.

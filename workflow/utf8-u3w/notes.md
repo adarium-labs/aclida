@@ -576,3 +576,6 @@ section, plan.md, questions.md (A-U3w-10/11, O-U3w-12/13, Q-U3w-13), report.md.
   obj/gnatprove retenu ; sources/deps/toolchain identiques). Codeur e98ff93f : 916a89c0 (Lemma_Equal_Octets,
   unique.adb:207) + c12d907a (format 5 fichiers) ; local common 8 = baseline, pre-review (MASKING waived) rc 0.
 - Runner tour 89dbb0ae : preuve sans cache common+style @c12d907a (en vol).
+- Tour sans cache @c12d907a (89dbb0ae) : common 8/8, style 8/8 → VPS @67af59b6 = artefact confirmé.
+- CLOSING VPS PROPRE @45dda259 (74f2e3d1) : 19/20 RC 0, pre-review rouge sur MASKING seul ; pre-review locale avec
+  exemption RC 0 (tableau dans report.md). Suivant : demander au parent le créneau tour (W4).
