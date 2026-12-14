@@ -59,11 +59,10 @@ is
 
    function Read_Raw (Name : String_Types.String_Type; Limit : Natural) return Raw_Reading is
       Key     : constant String := String_Types.To_UTF_8 (Name);
-      Outcome : Aclida.OS_Ingress.Environment_Results.Result;
+      Outcome : constant Aclida.OS_Ingress.Environment_Results.Result := Aclida.CLI.Env_Read_Seam.Read (Key);
    begin
       --  One OS read; the class, the text and the raw octets come from that snapshot only. A failure of
       --  the read (Windows only; POSIX cannot fail) is not a class: the lookup carries its code (A-U3w-11).
-      Aclida.CLI.Env_Read_Seam.Read (Key, Outcome);
       return Raw_Of_Outcome (Outcome, Limit);
    end Read_Raw;
 
@@ -72,7 +71,11 @@ is
    begin
       --  The public reading has no failure case: a failed read is projected on Unset here, the only place
       --  that does it (A-U3w-11).
-      return Reading_Of (Read_Raw (Name, Limit));
+      declare
+         Lookup : constant Raw_Reading := Read_Raw (Name, Limit);
+      begin
+         return Reading_Of (Lookup);
+      end;
    end Read_With_Limit;
 
 end Aclida.CLI.Env_Reader;

@@ -54,8 +54,9 @@ is
    with
      Global => null,
      Post   =>
-       (Binding_Of_Read'Result = Reject_Failed) = Failed
-       and then (if not Failed then Binding_Of_Read'Result = Binding (Class, Presence_Only, Allow_Empty));
+       (if Failed
+        then Binding_Of_Read'Result = Reject_Failed
+        else Binding_Of_Read'Result = Binding (Class, Presence_Only, Allow_Empty));
 
    --  The completion cursor (ACLIDA_COMP_CWORD, 0-based over the full word array) from the
    --  class and the text of the variable: the 1-based cursor when the text parses to an
