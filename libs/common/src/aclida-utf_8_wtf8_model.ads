@@ -173,14 +173,15 @@ is
 
    --  The code units of the scalar Value: two for a code point above U+FFFF.
    function Scalar_Units (Value : Natural) return Positive
-   is (if Value >= 16#1_0000# then 2 else 1);
+   is (if Value >= 16#1_0000# then 2 else 1)
+   with Ghost;
 
    --  The code unit of rank Index of the scalar Value.
    function Scalar_Unit (Value, Index : Natural) return Natural
    is (if Value >= 16#1_0000#
        then (if Index = 0 then 16#D800# + (Value - 16#1_0000#) / 1024 else 16#DC00# + (Value - 16#1_0000#) mod 1024)
        else Value)
-   with Pre => Index < Scalar_Units (Value);
+   with Ghost, Pre => Index < Scalar_Units (Value);
 
    --  The first Length octets of S (which starts at 1) are a walk of valid steps.
    function Prefix_Valid (S : String; Length : Natural) return Boolean

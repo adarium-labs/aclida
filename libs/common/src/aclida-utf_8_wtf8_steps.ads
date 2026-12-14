@@ -88,12 +88,12 @@ is
    --  A high-surrogate triplet ED A0..AF 80..BF starts at Offset.
    function Is_High_Triplet (S : String; Offset : Natural) return Boolean
    is (Is_Surrogate_Triplet (S, Offset) and then Aclida.UTF_8.Octet_At (S, Offset + 1) in 16#A0# .. 16#AF#)
-   with Global => null;
+   with Ghost, Global => null;
 
    --  A low-surrogate triplet ED B0..BF 80..BF starts at Offset.
    function Is_Low_Triplet (S : String; Offset : Natural) return Boolean
    is (Is_Surrogate_Triplet (S, Offset) and then Aclida.UTF_8.Octet_At (S, Offset + 1) in 16#B0# .. 16#BF#)
-   with Global => null;
+   with Ghost, Global => null;
 
    --  The octets of the code point Value: its well-formed UTF-8 form, or its
    --  surrogate triplet when Value is a surrogate (WTF-8). Lemma_Atom states
