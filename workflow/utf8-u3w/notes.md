@@ -464,3 +464,6 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
   migration-check, pre-review BASE=32b8e0f1 (MASKING dérogé, windows/aclida-os_ingress.adb:36 seul) rc 0.
 - AUCUN agent en vol. Attente parent : Q-U3w-11. Puis : correctif W3 (Q-U3w-11 + P2 Storage_Unit=8) → revue Terra →
   fusion locale W3 dans la principale → ancres .71-.76 → clôture (liste VPS complète, créneau tour).
+- Orphelin 3064159 tué par le parent (10 h 51). Leçon (parent) : jamais `pgrep -f` sur un motif présent dans sa
+  propre commande ; attendre un PID ou un .rc. Action locale sur un processus lancé par le lot (tuer un orphelin) :
+  agir sans question, puis noter. Tout packet codeur/runner porte cette interdiction.
