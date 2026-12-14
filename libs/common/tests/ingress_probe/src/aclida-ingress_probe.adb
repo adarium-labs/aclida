@@ -103,9 +103,6 @@ package body Aclida.Ingress_Probe is
       --@covers llr_8_parse.84
       --@covers llr_8_parse.85
       --@covers llr_8_parse.86
-      --@covers llr_8_parse.87
-      --@covers llr_8_parse.88
-      --@covers llr_17_env.51
       Count       : constant Natural := Aclida.OS_Ingress.Argument_Count;
       Iterated_Ok : Boolean;
       Disabled    : Boolean;
