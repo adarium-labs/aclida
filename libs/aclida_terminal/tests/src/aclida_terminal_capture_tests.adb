@@ -147,7 +147,7 @@ package body Aclida_Terminal_Capture_Tests is
    end Test_New_Line_Multi;
 
    procedure Test_NO_COLOR_Presence_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.51
+      --@covers none: restores the caller's NO_COLOR and checks empty = absent; llr_17_env.51 is review (O-U3w-18)
       --  Named clause: "disable colour only when present with a non-empty value" (non-empty gives no ANSI sequence).
       --  Without a TTY this clause is asserted but cannot fail for the NO_COLOR gate itself (see the body comment).
       pragma Unreferenced (T);
