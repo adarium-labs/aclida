@@ -45,10 +45,8 @@ is
                                  and then Offset <= S'Length - 6
                                  and then Octet_At (S, Offset) = 16#ED#
                                  and then Octet_At (S, Offset + 1) in 16#A0# .. 16#AF#
-                                 and then Octet_At (S, Offset + 2) in 16#80# .. 16#BF#
                                  and then Octet_At (S, Offset + 3) = 16#ED#
-                                 and then Octet_At (S, Offset + 4) in 16#B0# .. 16#BF#
-                                 and then Octet_At (S, Offset + 5) in 16#80# .. 16#BF#))));
+                                 and then Octet_At (S, Offset + 4) in 16#B0# .. 16#BF#))));
 
    --  The UTF-16 code units of Raw (inverse of From_UTF_16): a four-octet form
    --  gives a high and a low surrogate, each other form one code unit.

@@ -57,6 +57,17 @@ is
        and then Aclida.UTF_8.Octet_At (S, Offset + 5) in 16#80# .. 16#BF#)
    with Ghost, Global => null, Pre => Offset < S'Length;
 
+   --  The four octets of the pair rejection of Is_WTF_8 (its continuation octets
+   --  are implied by Is_Accounted; see Lemma_Reduced_Not_Pair).
+   function Is_Reduced_Pair (S : String; Offset : Natural) return Boolean
+   is (S'Length >= 6
+       and then Offset <= S'Length - 6
+       and then Aclida.UTF_8.Octet_At (S, Offset) = 16#ED#
+       and then Aclida.UTF_8.Octet_At (S, Offset + 1) in 16#A0# .. 16#AF#
+       and then Aclida.UTF_8.Octet_At (S, Offset + 3) = 16#ED#
+       and then Aclida.UTF_8.Octet_At (S, Offset + 4) in 16#B0# .. 16#BF#)
+   with Ghost, Global => null, Pre => Offset < S'Length;
+
    --  Is_WTF_8 with the three offsets written out.
    function Satisfies (S : String) return Boolean
    is (S'Length = 0
@@ -82,6 +93,15 @@ is
           and then Aclida.UTF_8.Octet_At (S, Offset - Back) = 16#ED#
           and then Aclida.UTF_8.Octet_At (S, Offset - Back + 1) in 16#A0# .. 16#BF#
           and then Aclida.UTF_8.Octet_At (S, Offset - Back + 2) in 16#80# .. 16#BF#);
+
+   --  No reduced pair starts at Offset when Satisfies holds: the surrogate
+   --  triplets of its two leads are forced, so the full pair would be joined.
+   procedure Lemma_Reduced_Not_Pair (S : String; Offset : Natural)
+   with
+     Ghost,
+     Global => null,
+     Pre    => Offset < S'Length and then Satisfies (S),
+     Post   => not Is_Reduced_Pair (S, Offset);
 
    --  Is_WTF_8 holds when the three offsets written out do.
    procedure Lemma_Satisfies (S : String)

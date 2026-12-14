@@ -12,6 +12,22 @@ is
 
    procedure Lemma_Triplet_Offset (S : String; Offset : Natural) is null;
 
+   procedure Lemma_Reduced_Not_Pair (S : String; Offset : Natural) is
+   begin
+      if Is_Reduced_Pair (S, Offset) then
+         --  The lead ED A0 (resp. ED B0) at Offset (resp. Offset + 3) is covered by
+         --  no sequence, so it is accounted only by a triplet starting there.
+         pragma Assert (not Aclida.UTF_8.Is_Covered (S, Offset));
+         pragma Assert (Is_Accounted (S, Offset));
+         pragma Assert (Aclida.UTF_8.Octet_At (S, Offset + 2) in 16#80# .. 16#BF#);
+         pragma Assert (not Aclida.UTF_8.Is_Covered (S, Offset + 3));
+         pragma Assert (Is_Accounted (S, Offset + 3));
+         pragma Assert (Aclida.UTF_8.Octet_At (S, Offset + 5) in 16#80# .. 16#BF#);
+         pragma Assert (Is_Joined_Pair (S, Offset));
+         pragma Assert (not Is_Joined_Pair (S, Offset));
+      end if;
+   end Lemma_Reduced_Not_Pair;
+
    procedure Lemma_Satisfies (S : String) is
    begin
       if S'Length > 0 then
@@ -19,6 +35,10 @@ is
             if not Aclida.UTF_8.Is_Covered (S, Offset) then
                Lemma_Triplet_Offset (S, Offset);
             end if;
+            Lemma_Reduced_Not_Pair (S, Offset);
+            pragma
+              Loop_Invariant
+                (for all Index in Natural range 0 .. Offset => not Is_Reduced_Pair (S, Index));
             pragma
               Loop_Invariant
                 (for all Index in Natural range 0 .. Offset =>
