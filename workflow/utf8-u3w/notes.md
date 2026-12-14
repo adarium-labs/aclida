@@ -435,3 +435,7 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
 - AUCUN agent en vol. Bloqué sur le parent : (1) tags common (4 refus) ; (2) Q-U3w-11. Suite : correctif tags →
   Terra r5 → rebase principale sur 9525732d → correctif W3 Q-U3w-11 + P2 → revue → rebase W3 sur la principale →
   fusion → ancres .71-.76 → clôture.
+- Tags common : décision humaine (90f1fec6) → Haiku 1335fda5 263e0a17 (none: ligne 1265 ; tests 166/0, validate-reqs,
+  pre-review 0) → revue bornée Terra 8c0d22e8 **SHIPS**. Tags common CLOS.
+- Suite : rebase de la principale sur 9525732d (codeur Haiku neuf), puis ancres .71-.76 (après fusion W3, ou sur Post
+  publics de WTF_8), W3 attend Q-U3w-11.
