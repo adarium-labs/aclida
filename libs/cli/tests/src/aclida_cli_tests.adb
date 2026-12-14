@@ -61,6 +61,7 @@ with Aclida_CLI_Hooks_Tests;
 with Aclida_CLI_Prerequisites_Tests;
 with Aclida_Env_Tests;
 with Aclida.CLI.Environment.Oversized_Tests;
+with Aclida.CLI.Environment.Read_Failure_Tests;
 with Aclida_Typed_Env_Vars_Tests;
 with Aclida_Constrained_Enum_Alias_Tests;
 with Aclida_Constrained_Enum_Description_Tests;
@@ -186,6 +187,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_CLI_Prerequisites_Tests.Suite);
       Result.Add_Test (Aclida_Env_Tests.Suite);
       Result.Add_Test (Aclida.CLI.Environment.Oversized_Tests.Suite);
+      Result.Add_Test (Aclida.CLI.Environment.Read_Failure_Tests.Suite);
       Result.Add_Test (Aclida_Typed_Env_Vars_Tests.Suite);
       Result.Add_Test (Aclida_Constrained_Enum_Alias_Tests.Suite);
       Result.Add_Test (Aclida_Constrained_Enum_Description_Tests.Suite);

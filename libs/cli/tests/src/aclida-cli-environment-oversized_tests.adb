@@ -118,7 +118,6 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    procedure Register_Tests (T : in out Env_Oversized_Test_Case);
 
    procedure Test_Classify_At_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Failed_Read_Is_Unset_For_The_Reader (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Failed_Read_Presence_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Failed_Read_Equality_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Failed_Read_Gives_No_Locale_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -148,8 +147,6 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    overriding
    procedure Register_Tests (T : in out Env_Oversized_Test_Case) is
    begin
-      Register_Routine
-        (T, Test_Failed_Read_Is_Unset_For_The_Reader'Access, "Failed OS read: the reader class is Unset");
       Register_Routine
         (T, Test_Failed_Read_Presence_Is_False'Access, "Failed OS read: the presence predicate is false");
       Register_Routine
@@ -194,15 +191,6 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    --  produced by the OS here (code 8 is ERROR_NOT_ENOUGH_MEMORY).
    Failed_Read : constant Aclida.OS_Ingress.Environment_Results.Result :=
      Aclida.OS_Ingress.Environment_Results.Failure (8);
-
-   procedure Test_Failed_Read_Is_Unset_For_The_Reader (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the reader takes an OS failure of the read as an unset variable
-      pragma Unreferenced (T);
-      use Aclida.CLI.Env_Text;
-   begin
-      Assert (Classify_Outcome (Failed_Read, Aclida.CLI.Ingress.Argv_Limit) = Unset, "a failed read is Unset");
-      Assert (Classify_Outcome (Failed_Read, 0) = Unset, "a failed read is Unset at the limit 0");
-   end Test_Failed_Read_Is_Unset_For_The_Reader;
 
    procedure Test_Failed_Read_Presence_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: the presence predicate takes an OS failure of the read as unset
