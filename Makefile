@@ -92,7 +92,9 @@ CODE_CRATES := \
 # (llr_8_parse.* for the Windows ingress, llr_9_val.* for the conversion
 # package), so it is listed like every other library: no crate stays out of the
 # gate. Every test routine of a listed crate must carry a `--@covers` tag.
-TEST_CRATES := libs/cli/tests libs/docgen/tests libs/style/tests libs/reflow/tests libs/aclida_terminal/tests libs/common/tests
+# libs/cli/tests/env_read_failure runs on the test build of aclida_cli (ENV_READ_FAILURE_CRATE).
+TEST_CRATES := libs/cli/tests libs/cli/tests/env_read_failure libs/docgen/tests libs/style/tests \
+               libs/reflow/tests libs/aclida_terminal/tests libs/common/tests
 # Test crates `test` builds and runs.
 ALL_TEST_CRATES := $(TEST_CRATES)
 
@@ -512,7 +514,17 @@ prove-report: ## Clean, forced gnatprove run of PROOF_CRATE feeding `report` (as
 # never with a leading pragma (GNAT rejects the displaced pragma).
 COVERAGE_CRATES ?= libs/common/tests:aclida_common libs/style/tests:aclida_style \
                    libs/reflow/tests:aclida_reflow libs/docgen/tests:aclida_docgen \
-                   libs/aclida_terminal/tests:aclida_terminal libs/cli/tests:aclida_cli
+                   libs/aclida_terminal/tests:aclida_terminal libs/cli/tests:aclida_cli \
+                   libs/cli/tests/env_read_failure:aclida_cli_env_read_failure
+# The tests crate of the OS failure of an environment read (O-U3w-12). Its library project
+# (seam/aclida_cli_env_read_failure.gpr) extends aclida_cli and substitutes the body of
+# Aclida.CLI.Env_Read_Seam: gnatcov counts the inherited aclida_cli units as units of the extending
+# project, so their SID files land in its object directory, and their traces consolidate with the
+# ones of libs/cli/tests (same sources). The substituted body and its name table are test code:
+# never instrumented. The crate measures libs/cli/src, so it adds no library root.
+ENV_READ_FAILURE_CRATE := libs/cli/tests/env_read_failure
+ENV_READ_FAILURE_SIDS := $(ENV_READ_FAILURE_CRATE)/seam/obj
+ENV_READ_FAILURE_TEST_SOURCES := aclida-cli-env_read_seam.adb aclida-cli-env_read_failures.ads
 COVERAGE_LEVEL  ?= stmt+mcdc
 # Vendored third-party SPARKlib UTF-8 units (ADR-0045 section 8, option L3): deactivated
 # code whose only caller is a Ghost lemma. Named files only, no glob. Excluded from the
@@ -541,7 +553,8 @@ COVERAGE_XML       := $(REPORTS)/coverage/xml
 COVERAGE_ENV_CRATE := $(firstword $(subst :, ,$(firstword $(COVERAGE_CRATES))))
 # The library source roots an unrestricted run must have measured: derived from
 # the tests crate of each covered library (`libs/<lib>/tests` -> `libs/<lib>/src`).
-COVERAGE_LIB_ROOTS := $(foreach spec,$(COVERAGE_CRATES),$(dir $(firstword $(subst :, ,$(spec))))src)
+COVERAGE_LIB_ROOTS := $(foreach spec,$(filter-out $(ENV_READ_FAILURE_CRATE):%,$(COVERAGE_CRATES)),\
+                        $(dir $(firstword $(subst :, ,$(spec))))src)
 
 coverage-rts: $(GNATCOV_RTS) ## Provision the local gnatcov runtime (once, obj/gnatcov-rts)
 
@@ -566,11 +579,16 @@ coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the s
 	  crate=$${spec%%:*}; lib=$${spec#*:}
 	  gpr=$$(basename "$$(ls $$crate/*.gpr | head -1)"); name=$${gpr%.gpr}
 	  echo "== coverage: $$crate (scope $$lib)"
-	  find "$$(dirname "$$crate")/obj" -name '*.sid' -delete 2>/dev/null || true
+	  sids="$$(dirname "$$crate")/obj"; test_build=""
+	  if [ "$$crate" = "$(ENV_READ_FAILURE_CRATE)" ]; then
+	    sids="$(ENV_READ_FAILURE_SIDS)"
+	    test_build="$(foreach src,$(ENV_READ_FAILURE_TEST_SOURCES),--excluded-source-files=$(src))"
+	  fi
+	  find "$$sids" -name '*.sid' -delete 2>/dev/null || true
 	  (cd "$$crate" \
 	     && $(ALR) exec -- "$(GNATCOV)" instrument -P "$$gpr" --level=$(COVERAGE_LEVEL) \
 	          --projects "$$lib" --no-subprojects --runtime-project "$(GNATCOV_RTS)" \
-	          $(foreach src,$(COVERAGE_EXCLUDED_SOURCES),--excluded-source-files=$(src)) \
+	          $(foreach src,$(COVERAGE_EXCLUDED_SOURCES),--excluded-source-files=$(src)) $$test_build \
 	     && $(ALR) build -- -g -O0 -m2 --src-subdirs=gnatcov-instr --implicit-with="$(GNATCOV_RTS)" \
 	          -cargs:Ada -gnatec="$(GNATCOV_SPARK_ADC)")
 	  exe="bin/$$name"
@@ -583,7 +601,7 @@ coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the s
 	  # gnatcov artifacts of every project in its closure, this library's
 	  # SIDs included.
 	  mkdir -p "$(GNATCOV_TRACES)/sids/$$name"
-	  find "$$(dirname "$$crate")/obj" -name '*.sid' -exec cp {} "$(GNATCOV_TRACES)/sids/$$name/" \;
+	  find "$$sids" -name '*.sid' -exec cp {} "$(GNATCOV_TRACES)/sids/$$name/" \;
 	  test -n "$$(ls "$(GNATCOV_TRACES)/sids/$$name")" || { echo "no SID file for $$lib"; exit 1; }
 	done
 
