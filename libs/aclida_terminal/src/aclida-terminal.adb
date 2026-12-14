@@ -115,6 +115,7 @@ is
    function NO_COLOR_Disabled return Boolean is
       Outcome : Aclida.OS_Ingress.Environment_Results.Result;
    begin
+      --  @relation(llr_17_env.51)
       --  One read through the ingress seam (A-U3w-4). An absent variable, or an OS failure of the read
       --  read as absent (A-U3w-10), does not disable colour.
       Aclida.OS_Ingress.Read_Environment ("NO_COLOR", Outcome);
