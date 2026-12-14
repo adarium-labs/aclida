@@ -497,3 +497,18 @@ contrats exacts, corps SPARK) ; projet GPR de test sous libs/cli/tests qui éten
 (noms de test constants → Failure avec code constant ; sinon vraie lecture) ; petit exécutable AUnit dédié branché dans
 `gmake test` et la couverture ; 3 sites testés de bout en bout (liaison rejetée, handler non appelé, ligne
 `env-read-failed` exacte). Modifications Makefile, couverture et gpr couvertes par cette décision. Réversible.
+
+## Q-U3w-13 — llr_8_parse.72 et .76 déclarées « proof » sans contrat prouvé (2026-12-14)
+trace-check : E-TRACE-UNCOVERED sur .72 (Is_WTF_8, expression function sans Post) et .76 (contenu de
+UTF_16_Walk.Text, Post de bornes seules ; implemented_by erroné : Aclida.UTF_8.WTF_8). Avis aveugle Terra c78c2753 :
+garder proof pour les deux (.72 : Post complet, coût faible ; .76 : modèle fantôme du texte, coût moyen à élevé),
+corriger implemented_by. Orchestrateur (avis posé avant) : test pour les deux. .72 : divergence levée par argument
+(O-U3w-13). .76 : divergence → question (A Terra preuve ; B test + cas surrogate basse isolée).
+### Réponse humaine (2026-12-14, relayée par le parent) : **B** pour .76
+.76 → `verification: test` avec meta.decision ; ajouter le cas surrogate basse isolée pour que chaque clause soit
+assertée exactement ; implemented_by corrigé (Aclida.UTF_16_Walk.Text).
+
+## O-U3w-13 — llr_8_parse.72 : Post complet sur Is_WTF_8 (orchestrateur, 2026-12-14 ; Terra c78c2753 ; divergence initiale levée par argument)
+trace_chain.yaml:43 n'accepte que des Post comme ancre PROOF ; les tests ne sont pas exhaustifs. Décision : Post sur
+Is_WTF_8 égalant la caractérisation entière de .72 (UTF-8 minimal ou triplet ED A0..BF 80..BF, sauf paire haute+basse),
+prouvé sans Assume, ancre `--@covers llr_8_parse.72`. verification reste proof. Réversible.

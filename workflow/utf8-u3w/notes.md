@@ -489,3 +489,9 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
   style 208, reflow 111, terminal 55, common 171) ; preuve unitaire seam/reader 0 non prouvé ; validate-reqs,
   migration-check, .pot inchangé, pre-review rc 0. À vérifier au VPS : check-coverage complet, trace-check.
   Ligne `decision` de llr_17_env.46 à 757 car. (convention du fichier). Revue Terra r5 687f5a31 en vol.
+- Ancres (Sonnet 94b430e0) : eb0442fd, 3fa8bd27, bc1ac965 → .71 .73 .74 .75 couvertes ; .72/.76 → Q-U3w-13 (B) + O-U3w-13.
+- Gate VPS closing @bc1ac965 (runner 06da0441) : 15/20 RC 0. prove-diff-common 0 (les 7 step-limit locaux = écart
+  machine). Échecs : build-style-dev (aclida-os_ingress_bounds.adb:50 formel Limit non référencé, -gnatwf en erreur) ;
+  prove-diff-style +2 step-limit aclida-utf_8_wtf8_predicate .adb/.ads ; coverage ratchet 0→n : env_text.adb 1,
+  os_ingress.adb 1, os_ingress_value.ads 1, utf_16_walk.adb 1, utf_8-wtf_8.ads 7, utf_8_wtf8_model.ads 2,
+  utf_8_wtf8_steps.ads 5 ; reqs = .72/.76 ; pre-review = MASKING (exemption à valider par l'humain, report.md).
