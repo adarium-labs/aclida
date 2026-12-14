@@ -72,7 +72,7 @@ package body Aclida_Terminal_Capture_Tests is
       AUnit.Test_Cases.Add_Routine
         (Self,
          (Test_NO_COLOR_Presence_Rule'Access,
-          AUnit.Format ("NO_COLOR: present non-empty disables colour, present-empty does not")));
+          AUnit.Format ("NO_COLOR: present-empty output is as absent, present non-empty gives plain output")));
    end Register_Tests;
 
    ----------------------------------------------------------------------------
@@ -147,10 +147,27 @@ package body Aclida_Terminal_Capture_Tests is
    end Test_New_Line_Multi;
 
    procedure Test_NO_COLOR_Presence_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: asserts the NO_COLOR presence rule of backlog llr_17_env_backlog.7 (not in the traced container)
+      --@covers llr_17_env.51
+      --  Named clause: "disable colour only when present with a non-empty value" (non-empty gives no ANSI sequence).
+      --  Without a TTY this clause is asserted but cannot fail for the NO_COLOR gate itself (see the body comment).
       pragma Unreferenced (T);
 
-      --  One styled span emitted to a capture sink opened with Color => Always.
+      Esc : constant Character := Ada.Characters.Latin_1.ESC;
+
+      function Has_Escape (Text : Aclida.UTF_8.UTF_8_String) return Boolean is
+      begin
+         for C of Text loop
+            if C = Esc then
+               return True;
+            end if;
+         end loop;
+         return False;
+      end Has_Escape;
+
+      --  One styled span emitted to a capture sink opened with Color => Always. Without a TTY,
+      --  Termicap.Capabilities.Get (cached per process) reports no colour, so the captured text is plain whatever
+      --  NO_COLOR holds. Hence only the empty-versus-absent equality and the plain text are checked here; the case
+      --  "absent -> colour on" is not observable without a TTY and is verified by W4 (Windows and e2e checks).
       function Styled_Capture return Aclida.UTF_8.UTF_8_String is
          Term  : Aclida.Terminal.Terminal :=
            Aclida.Terminal.Open (Kind => Aclida.Terminal.Capture, Color => Aclida.Terminal.Always);
@@ -159,18 +176,37 @@ package body Aclida_Terminal_Capture_Tests is
          Aclida.Terminal.Emit (Term, Aclida.Terminal.Styled (Style, "ERROR"));
          return Aclida.Terminal.Captured (Term);
       end Styled_Capture;
+
+      --  The caller's NO_COLOR, present with its value or absent, is restored on every path.
+      No_Was_Set : constant Boolean := Ada.Environment_Variables.Exists ("NO_COLOR");
+      No_Saved   : constant String := (if No_Was_Set then Ada.Environment_Variables.Value ("NO_COLOR") else "");
+
+      procedure Restore is
+      begin
+         if No_Was_Set then
+            Ada.Environment_Variables.Set ("NO_COLOR", No_Saved);
+         else
+            Ada.Environment_Variables.Clear ("NO_COLOR");
+         end if;
+      end Restore;
    begin
       Ada.Environment_Variables.Clear ("NO_COLOR");
       declare
          Absent : constant Aclida.UTF_8.UTF_8_String := Styled_Capture;
       begin
          Ada.Environment_Variables.Set ("NO_COLOR", "");
-         Assert (Styled_Capture = Absent, "a present-empty NO_COLOR does not disable colour (as an absent one)");
+         Assert (Ada.Environment_Variables.Exists ("NO_COLOR"), "the present-empty case really sets NO_COLOR");
+         Assert (Styled_Capture = Absent, "a present-empty NO_COLOR gives the output of an absent one");
 
          Ada.Environment_Variables.Set ("NO_COLOR", "1");
-         Assert (Styled_Capture = "ERROR", "a present non-empty NO_COLOR disables colour: plain content");
+         Assert (not Has_Escape (Styled_Capture), "a present non-empty NO_COLOR gives no ANSI sequence");
+         Assert (Styled_Capture = "ERROR", "a present non-empty NO_COLOR gives plain content");
       end;
-      Ada.Environment_Variables.Clear ("NO_COLOR");
+      Restore;
+   exception
+      when others =>
+         Restore;
+         raise;
    end Test_NO_COLOR_Presence_Rule;
 
    procedure Test_Width_Has_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
