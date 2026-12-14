@@ -56,6 +56,7 @@ is
          Starts (Count) := Starts (Count) + 1;
          Lengths (Count) := Lengths (Count) - 2;
       end if;
+      pragma Assert (Within (Starts, Lengths, Count, Limit));
    end Trim_Argument;
 
    --  The lemmas are proved and never compiled.
