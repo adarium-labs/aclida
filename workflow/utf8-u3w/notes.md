@@ -652,3 +652,9 @@ lecture seule ≠ preuve, autorisation mv du cache/obj du worktree de SLUG), pui
   tests terminal dev/release 56/56, validate-reqs, trace-check, pre-review MASKING : 0. Pas de signoff requis.
 - RESTE W3b : gate preuve VPS (build-style-dev/release, prove, prove-diff common/style/aclida-terminal) sur la
   BRANCHE ; bloqué par disque VPS plein, question au parent (options a/b/c/d). W4 après.
+- Disque VPS libéré par le parent (accord humain) : 20 worktrees de hash + backup u3w-proof-cache-backup SUPPRIMÉS
+  (62 %, 30G libres). ~/workspaces/aclida-remote-gate-ffb9811f4b0c GARDÉ (retrait à demander par le parent).
+  Leçon VALIDÉE parent : hôte partagé → remote-gate sur la BRANCHE, jamais le hash.
+- Runner d33ea731 (archivé) : remote-gate VPS branche @18402eee : build-style-dev/release, prove (290 s, obj du slug
+  réutilisés), prove-diff common 8/8, style 8/8, aclida-terminal 0/0 : tous RC 0, aucun nouveau ; .rc et tested HEAD
+  vérifiés par l'orchestrateur sur l'hôte. W3b = oracle-passed. Heartbeat 2636549f supprimé.
