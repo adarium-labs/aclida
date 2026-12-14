@@ -483,3 +483,9 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
   logique de décision pure (Result → issue de liaison) testée avec un Result synthétique ; le chemin de production
   n'appelle que la seam OS. Repli : modéliser l'injection dans OS_State de common (Global honnêtes). Pas d'Off.
   Avis aveugle Astra high 3c8842f8 en vol.
+- W3 correctif O-U3w-12, Opus b8e751b8 (archivé) : a43b44c8, fa8916eb, b4e3f7f0. Bibliothèque sans état
+  d'injection (vérifié : grep 0) ; crate de test libs/cli/tests/env_read_failure (extends aclida_cli, corps substitué,
+  generate_gpr=false) ; TEST_CRATES et COVERAGE_CRATES. gmake test rc 0 (cli 3161, env_read_failure 13, docgen 312,
+  style 208, reflow 111, terminal 55, common 171) ; preuve unitaire seam/reader 0 non prouvé ; validate-reqs,
+  migration-check, .pot inchangé, pre-review rc 0. À vérifier au VPS : check-coverage complet, trace-check.
+  Ligne `decision` de llr_17_env.46 à 757 car. (convention du fichier). Revue Terra r5 687f5a31 en vol.
