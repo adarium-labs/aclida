@@ -62,9 +62,12 @@ package body Aclida.Ingress_Probe is
    end Print_Env;
 
    --  The visitor of Iterate_Environment: only the probe's own variables are printed.
+   --  An entry without a name (such as the hidden "=..." entries of a Windows block) must never be visited.
    procedure Visit (Name : String; Item : Aclida.OS_Ingress.Environment_Value) is
    begin
-      if Name'Length >= Prefix'Length and then Name (Name'First .. Name'First + Prefix'Length - 1) = Prefix then
+      if Name'Length = 0 then
+         Ada.Text_IO.Put_Line ("ITER NAMELESS VISITED");
+      elsif Name'Length >= Prefix'Length and then Name (Name'First .. Name'First + Prefix'Length - 1) = Prefix then
          Ada.Text_IO.Put_Line ("ITER " & Name & " " & Hex (Aclida.OS_Ingress_Value.Raw (Item)));
       end if;
    end Visit;
