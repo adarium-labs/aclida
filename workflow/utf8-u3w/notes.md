@@ -743,3 +743,6 @@ Lire § Règles permanentes, puis cette section, plan.md, questions.md, report.m
 - Hôte partagé : remote-gate sur la BRANCHE (validé parent). Ne pas paraphraser une ADR dans un brief de revue :
   citer son titre exact (r2 a produit un faux P1 sur -gnata). Scripts d'une machine partagée : toute commande
   `--global` d'un outil = écriture hors bac à sable → config privée (-s).
+
+## Session 7 (orchestrateur Opus 5.5 n°7, 2026-12-14)
+- O-U3w-20 écrite dans report.md (consensus orchestrateur + Terra r3 b21ef2a2). Correctif r3 : codeur Sonnet 5.5 neuf (refus W4 : 3 ; prochain refus → Opus 5.5).

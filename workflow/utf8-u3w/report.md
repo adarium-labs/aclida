@@ -18,6 +18,7 @@
 | O-U3w-17 | Promotion de llr_17_env_backlog.7 → hlr_6_cli_env_config.8 / llr_17_env.51 (W3b) | Terra 9e5424f1 | consensus |
 | O-U3w-18 | llr_17_env.51 vérifiée par review TEST-GAP (règle NO_COLOR non observable sans TTY), test en --@covers none | Terra d75c016d | consensus |
 | O-U3w-19 | Échecs W4 Windows = défauts de test (Long_Integer 32 bits, env en processus POSIX-only + couverture Windows par lanceur CreateProcessW) ; overriding Finalize + -gnatyO common | Terra 1e88f8b6 | consensus |
+| O-U3w-20 | Correctif W4 r3 : retrait des `--@covers llr_8_parse.77..86` de `Run` de la sonde (harnais ; LLR déjà couvertes par les splitting_tests) ; copies de chemins bornées dans launch_w4.c (refus si trop long) ; decode_line vérifie la longueur restante et rejette les entrées tronquées | Terra b21ef2a2 | consensus |
 
 ## Exemptions validées par l'humain
 - `PRE_REVIEW_ALLOW=MASKING` — **VALIDÉE** (A-U3w-12, 2026-12-14), limitée au corps Windows de la seam d'ingress,
