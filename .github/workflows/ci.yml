@@ -32,8 +32,9 @@
 #   * the .pot drift check has no make target yet; the workflow calls
 #     tools/i18n_extract/scripts/regen_pot.sh --check directly.
 #   * termicap is pinned at a5401a2 (origin/main 1.0.1 + the GNAT 16 commits,
-#     tools/ci/siblings.txt). That commit is NOT on the public remote yet, so
-#     the sibling checkout fails until it is pushed (lot gnat16-toolchain).
+#     tools/ci/siblings.txt). checkout-siblings.sh fetches that pin and fails
+#     closed when the checked-out HEAD differs from it; whether a5401a2 is
+#     reachable on the public remote is not stated here (see siblings.txt).
 #   * the umwi pin is the upstream 20ffbd5 (2026-11-28: dual LGPL-3.0-or-later
 #     OR Apache-2.0 since 8033181, UCD 18.0.0 tables); it superseded 9b9bd64.
 #
@@ -330,7 +331,6 @@ jobs:
         with:
           version: ${{ env.ALIRE_VERSION }}
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
       - name: Refresh apt index (Alire installs system packages)
         if: runner.os == 'Linux'
         run: sudo apt-get update
@@ -373,7 +373,6 @@ jobs:
             libs/*/tests/*
             libs/*/examples/*
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/common/obj
@@ -411,7 +410,6 @@ jobs:
             libs/*/tests/*
             libs/*/examples/*
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/common/obj
@@ -445,7 +443,6 @@ jobs:
         with:
           version: ${{ env.ALIRE_VERSION }}
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
       - name: Refresh apt index (Alire installs system packages)
         if: runner.os == 'Linux'
         run: sudo apt-get update
@@ -482,7 +479,6 @@ jobs:
             libs/*/tests/*
             libs/*/examples/*
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/common/obj
@@ -505,7 +501,6 @@ jobs:
           crate: libs/common/tests
           deps: libs/common
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/common/tests/obj
@@ -518,7 +513,6 @@ jobs:
             libs/style
             libs/common
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/style/tests/obj
@@ -532,7 +526,6 @@ jobs:
             libs/style
             libs/common
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/reflow/tests/obj
@@ -546,7 +539,6 @@ jobs:
             libs/style
             libs/common
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/layout/tests/obj
@@ -560,7 +552,6 @@ jobs:
             libs/style
             libs/common
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/aclida_terminal/tests/obj
@@ -576,7 +567,6 @@ jobs:
             libs/style
             libs/aclida_terminal
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/docgen/tests/obj
@@ -592,7 +582,6 @@ jobs:
             libs/style
             libs/aclida_terminal
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/cli/tests/obj
@@ -610,7 +599,6 @@ jobs:
           crate: libs/common/tests
           deps: libs/common
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/common/tests/obj
@@ -624,7 +612,6 @@ jobs:
             libs/style
             libs/common
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/style/tests/obj
@@ -639,7 +626,6 @@ jobs:
             libs/style
             libs/common
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/reflow/tests/obj
@@ -654,7 +640,6 @@ jobs:
             libs/style
             libs/common
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/layout/tests/obj
@@ -669,7 +654,6 @@ jobs:
             libs/style
             libs/common
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/aclida_terminal/tests/obj
@@ -686,7 +670,6 @@ jobs:
             libs/style
             libs/aclida_terminal
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/docgen/tests/obj
@@ -702,7 +685,6 @@ jobs:
             libs/style
             libs/aclida_terminal
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/cli/tests/obj
@@ -725,7 +707,6 @@ jobs:
         with:
           version: ${{ env.ALIRE_VERSION }}
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
       - name: Refresh apt index (Alire installs system packages)
         if: runner.os == 'Linux'
         run: sudo apt-get update
@@ -772,7 +753,6 @@ jobs:
             libs/*/tests/*
             libs/*/examples/*
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/common/obj
@@ -804,7 +784,6 @@ jobs:
         with:
           version: ${{ env.ALIRE_VERSION }}
           toolchain: ${{ env.ALIRE_TOOLCHAIN_LIBADALANG }}
-          alr-version: ${{ env.ALIRE_VERSION }}
       - name: Refresh apt index (Alire installs system packages)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libgmp-dev
@@ -837,7 +816,6 @@ jobs:
           extra-sources: |
             tools/ci/ci_tools.sh
           toolchain: ${{ env.ALIRE_TOOLCHAIN_LIBADALANG }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             .ci-tools
@@ -855,7 +833,6 @@ jobs:
           extra-sources: |
             tools/ci/ci_tools.sh
           toolchain: ${{ env.ALIRE_TOOLCHAIN_LIBADALANG }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             .ci-tools
@@ -873,7 +850,6 @@ jobs:
         with:
           version: ${{ env.ALIRE_VERSION }}
           toolchain: ${{ env.ALIRE_TOOLCHAIN_LIBADALANG }}
-          alr-version: ${{ env.ALIRE_VERSION }}
       - name: Libadalang needs libgmp
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libgmp-dev
@@ -900,7 +876,6 @@ jobs:
         with:
           crate: tools/i18n_extract
           toolchain: ${{ env.ALIRE_TOOLCHAIN_LIBADALANG }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             tools/i18n_extract/obj
@@ -912,7 +887,6 @@ jobs:
         with:
           crate: tools/i18n_extract
           toolchain: ${{ env.ALIRE_TOOLCHAIN_LIBADALANG }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             tools/i18n_extract/obj
@@ -931,7 +905,6 @@ jobs:
         with:
           version: ${{ env.ALIRE_VERSION }}
           toolchain: ${{ env.ALIRE_TOOLCHAIN_TRACER }}
-          alr-version: ${{ env.ALIRE_VERSION }}
       - uses: astral-sh/setup-uv@v6
       - name: Libadalang needs libgmp
         if: runner.os == 'Linux'
@@ -953,7 +926,6 @@ jobs:
         with:
           crate: engine/ada_tracer
           toolchain: ${{ env.ALIRE_TOOLCHAIN_TRACER }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             engine/ada_tracer/obj
@@ -971,7 +943,6 @@ jobs:
         with:
           crate: engine/ada_tracer
           toolchain: ${{ env.ALIRE_TOOLCHAIN_TRACER }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             engine/ada_tracer/obj
@@ -990,7 +961,6 @@ jobs:
         with:
           version: ${{ env.ALIRE_VERSION }}
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
       - uses: astral-sh/setup-uv@v6
       - name: Libadalang needs libgmp
         if: runner.os == 'Linux'
@@ -1013,7 +983,6 @@ jobs:
           crate: engine/ada_tracer
           mode: restore
           toolchain: ${{ env.ALIRE_TOOLCHAIN_TRACER }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             engine/ada_tracer/obj
@@ -1052,7 +1021,6 @@ jobs:
         with:
           version: ${{ env.ALIRE_VERSION }}
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
       - name: Refresh apt index (Alire installs system packages)
         if: runner.os == 'Linux'
         run: sudo apt-get update
@@ -1087,7 +1055,6 @@ jobs:
             libs/*/tests/*
             libs/*/examples/*
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             libs/cli/obj
@@ -1124,7 +1091,6 @@ jobs:
             libs/style
             libs/aclida_terminal
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             .proof-cache
@@ -1146,7 +1112,6 @@ jobs:
             libs/style
             libs/aclida_terminal
           toolchain: ${{ env.ALIRE_TOOLCHAIN }}
-          alr-version: ${{ env.ALIRE_VERSION }}
           version: ${{ env.BUILD_CACHE_VERSION }}
           dirs: |
             .proof-cache
