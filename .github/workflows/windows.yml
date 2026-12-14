@@ -284,6 +284,7 @@ jobs:
           OUTCOME_BUILD_CLI: ${{ steps.build-cli.outcome }}
           OUTCOME_BUILD_PROBE: ${{ steps.build-probe.outcome }}
           OUTCOME_W4_COMPARE: ${{ steps.w4-compare.outcome }}
+          OUTCOME_CACHE: ${{ steps.alire-cache.outcome }}
           OUTCOME_SIBLINGS: ${{ steps.siblings.outcome }}
           OUTCOME_TERMICAP: ${{ steps.termicap.outcome }}
           OUTCOME_HARNESS_BUILD: ${{ steps.harness-build.outcome }}
@@ -291,6 +292,12 @@ jobs:
           CACHE_HIT: ${{ steps.alire-cache.outputs.cache-hit }}
         run: |
           elapsed=$(( $(date +%s) - ${JOB_START:-$(date +%s)} ))
+          # The cache step ran: hit when its exact key matched, miss otherwise (an empty output is a miss, not
+          # "not run"). "not run" only when the step did not run at all.
+          cache_state="not run"
+          if [ "$OUTCOME_CACHE" = success ]; then
+            if [ "$CACHE_HIT" = true ]; then cache_state=hit; else cache_state=miss; fi
+          fi
           {
             echo "## Windows ingress (windows-latest, x86-64) — CI-W"
             echo
@@ -302,7 +309,7 @@ jobs:
             echo "| Alire | ${ALIRE_VERSION} |"
             echo "| toolchain selection | ${ALIRE_TOOLCHAIN} |"
             echo "| gnatprove (pinned) | ${GNATPROVE_VERSION}; step outcome: ${OUTCOME_GNATPROVE:-not run} |"
-            echo "| Alire cache hit | ${CACHE_HIT:-not run} |"
+            echo "| Alire cache | ${cache_state} |"
             echo "| sibling checkouts | ${OUTCOME_SIBLINGS:-not run} |"
             echo "| termicap build at its pin | ${OUTCOME_TERMICAP:-not run} |"
             echo "| transport harness build | ${OUTCOME_HARNESS_BUILD:-not run} |"
