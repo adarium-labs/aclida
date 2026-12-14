@@ -67,8 +67,8 @@ set "RC=%errorlevel%"
 popd
 call :end build-common %RC%
 
-pushd "%SRC%\libs\common"
-"%ALR%" %ALRS% exec -- gprbuild -P tests\aclida_common_tests.gpr -j2 > "%RES%\build-common-tests.log" 2>&1
+pushd "%SRC%\libs\common\tests"
+"%ALR%" %ALRS% build -- -j2 > "%RES%\build-common-tests.log" 2>&1
 set "RC=%errorlevel%"
 popd
 call :end build-common-tests %RC%
