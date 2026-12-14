@@ -666,3 +666,11 @@ lecture seule ≠ preuve, autorisation mv du cache/obj du worktree de SLUG), pui
   windows, validate-reqs, trace-check 0 ; pre-review TREE seul (notes.md orchestrateur). Scripts .bat/.ps1 jamais
   exécutés ; colonne Aclida des attendus = prédiction. Cache Alire partagé C:\aclida-ci (infra CI-W) conservé.
 - W4b : runner-correcteur Haiku sur la tour (édition limitée à tools/ci/windows_w4 + sonde, 3 corrections max).
+- W4b runner 1e6c08d5 (archivé, heartbeat 81761d42 supprimé) @d0a1f00d, Windows natif : build common 0, build cli 0,
+  sonde/lanceur 0, vecteurs (263 lignes) + no-color-set/empty + fname-absent/utf8 : cmp 0. build-common-tests RC 1
+  (aclida_conversion_tests.adb:257/418 littéraux 64 bits en Long_Integer 32 bits Windows). Diag scratch (non commité) :
+  170/177 ; KO = parse 3e9/DEAD_BEEF en Long_Integer, Set(name,"") invisible (3 tests env), octets invalides via
+  Set, putenv("=…"). Natif : aclida_terminal 0 (termicap OK ; win32.ads manquant = artefact émulation Linux) ; style
+  RC 1 : windows/aclida-os_ingress.adb:198 Finalize sans `overriding` (-gnatyO). Nettoyage C:\aclida-ci\u3w-w4 fait ;
+  PATH/registre intacts (HKCU\Environment : seul CURL_INSECURE=1). Résultats : /tmp/u3w-w4-results/.
+- Classification aveugle Terra `1e88f8b6-b0dd-46a0-982d-b2860ac0cedd` (produit vs test) avant décision O-U3w-19.
