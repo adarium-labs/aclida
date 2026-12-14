@@ -1,0 +1,30 @@
+name = "aclida_cli_env_read_failure_tests"
+description = "Environment read failure tests on a test build of aclida_cli"
+version = "0.1.0-dev"
+
+authors = ["Heziode"]
+maintainers = ["Quentin DAUPRAT (Heziode) <contact@adarium.dev>"]
+maintainers-logins = ["heziode"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+website = ""
+tags = []
+
+# No generated config project: it would import aclida_cli.gpr, which this crate extends
+# (seam/aclida_cli_env_read_failure.gpr), and a project cannot extend an imported one.
+[configuration]
+generate_ada = false
+generate_gpr = false
+generate_c = false
+
+[[depends-on]]
+aunit = "^26.0.0"
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }
+
+# The same environment as libs/cli/tests: no ANSI emission in captured output.
+[environment]
+FORCE_COLOR.set = "0"
+CLICOLOR_FORCE.set = "0"
+NO_COLOR.set = "1"

@@ -10,9 +10,12 @@
 --  Unset, the rejection of the bindings, and the diagnostic "env-read-failed".
 --
 --  @description
---  POSIX cannot fail an environment read, so the failure is injected through the private seam
---  Aclida.CLI.Env_Read_Seam, on the production path of the readers and of the bindings. The variables
---  are real environment variables, so a leak of a value (sensitive or not) would show in the output.
+--  POSIX cannot fail an environment read, so these tests run on the test build of aclida_cli
+--  (O-U3w-12, seam/aclida_cli_env_read_failure.gpr): its body of Aclida.CLI.Env_Read_Seam fails the
+--  read of the names of Aclida.CLI.Env_Read_Failures, with the code of each name, and reads the OS for
+--  any other name. Everything else is the production path of the readers and of the bindings. The
+--  failing variables are also set in the real environment, so a value that leaked, or a read that
+--  bypassed the seam, would show in the output.
 
 with AUnit.Test_Suites;
 

@@ -6,22 +6,19 @@
 -------------------------------------------------------------------------------
 
 --  @summary
---  The one environment read of the CLI library, with a synthetic failure for the tests (A-U3w-11).
+--  The one environment read of the CLI library (A-U3w-11, O-U3w-12).
 --
 --  @description
---  Read is Aclida.OS_Ingress.Read_Environment, except for the one variable name given to
---  Inject_Failure: the read of that name then gives an OS failure with the injected code, as a
---  Windows read that GetEnvironmentVariableW refuses. POSIX cannot fail, so this is the only way
---  to drive the failure through the production path (the readers, the bindings, the diagnostic).
---  Nothing is injected by default: the production behavior is the OS read.
+--  Read is one call of Aclida.OS_Ingress.Read_Environment, and gives its outcome unchanged: the
+--  snapshot of the variable, or the OS failure with its native code. The library holds no other
+--  state here.
 --
---  Private: no public API. The injection is a test seam, set and cleared by the tests only; they
---  are sequential, so a read and an injection never overlap.
+--  Private: no public API. The unit has its own body so that a test build can replace that body
+--  alone: the test project libs/cli/tests/env_read_failure extends aclida_cli and substitutes a body
+--  that fails the read of a few constant test names, to drive the failure through the readers,
+--  the bindings and the diagnostic, as POSIX cannot fail. The delivered library never contains it.
 --
---  SPARK: the specification is SPARK and states the contract of Read as the one of the OS read.
---  The injected failure is package state of the body, which carries no SPARK aspect and is not
---  analysed: the state is hidden from the contracts, so the proof of the readers sees the OS read only
---  (the injected failure is a result of the same type, a failed Aclida.Results value).
+--  SPARK: specification and body are SPARK; the contract of Read is the one of the OS read.
 
 with Aclida.OS_Ingress;
 
@@ -29,19 +26,8 @@ private package Aclida.CLI.Env_Read_Seam
   with SPARK_Mode
 is
 
-   --  The longest variable name that can be made to fail.
-   Max_Name_Length : constant := 256;
-
-   --  One read of the variable Name: the OS read, or the injected failure for that exact name.
+   --  One read of the variable Name: the outcome of Aclida.OS_Ingress.Read_Environment.
    function Read (Name : String) return Aclida.OS_Ingress.Environment_Results.Result
    with Volatile_Function, Global => (Input => Aclida.OS_Ingress.OS_State);
-
-   --  From now on, the read of Name fails with Code (one name at a time; a second call replaces it).
-   procedure Inject_Failure (Name : String; Code : Aclida.OS_Ingress.OS_Error_Code)
-   with Global => null, Pre => Name'Length <= Max_Name_Length, Always_Terminates;
-
-   --  No read fails any more.
-   procedure Clear_Failure
-   with Global => null, Always_Terminates;
 
 end Aclida.CLI.Env_Read_Seam;
