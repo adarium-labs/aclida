@@ -69,9 +69,7 @@ is
    with
      Ghost,
      Global => null,
-     Pre    =>
-       Aclida.UTF_8.WTF_8.Is_WTF_8 (Raw)
-       and then Units'Length <= Aclida.UTF_8_WTF8_Encode.MAX_UNITS,
+     Pre    => Aclida.UTF_8.WTF_8.Is_WTF_8 (Raw) and then Units'Length <= Aclida.UTF_8_WTF8_Encode.MAX_UNITS,
      --@covers llr_8_parse.71
      Post   =>
        To_UTF_16 (Raw)'First = 1
