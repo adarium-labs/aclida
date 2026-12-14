@@ -253,12 +253,11 @@ package body Aclida_Conversion_Tests is
       --  Test the largest value of Long_Integer: it is wider than Integer on 64-bit platforms, and the test
       --  stays independent of the Long_Integer width (32 bits on Windows) by building the text from the type.
       Largest : constant String := Ada.Strings.Fixed.Trim (Long_Integer'Image (Long_Integer'Last), Ada.Strings.Both);
-      R : constant Aclida.Conversion.Long_Integer_Results.Result := Aclida.Conversion.To_Long_Integer ((Largest));
+      R       : constant Aclida.Conversion.Long_Integer_Results.Result := Aclida.Conversion.To_Long_Integer ((Largest));
    begin
       Assert (Aclida.Conversion.Long_Integer_Results.Is_Success (R), "Should successfully parse large long integer");
       Assert
-        (Aclida.Conversion.Long_Integer_Results.Get_Value (R) = Long_Integer'Last,
-         "Value should be Long_Integer'Last");
+        (Aclida.Conversion.Long_Integer_Results.Get_Value (R) = Long_Integer'Last, "Value should be Long_Integer'Last");
    end Test_Long_Integer_Conversion;
 
    procedure Test_Long_Float_Precision (T : in out AUnit.Test_Cases.Test_Case'Class) is
