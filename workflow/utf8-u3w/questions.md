@@ -446,3 +446,10 @@ Références : aucun framework étudié (clap, click, commander, cobra, picocli,
 picocli applique le défaut sur null, cliffy saute les noms sans permission.
 Avis : orchestrateur → A (consensus avec Astra) : seule option qui propage sans toucher l'API publique.
 Sans réponse : W3 garde le provisoire C, sa revue continue ; la fusion de W3 attend la réponse.
+
+## Décision humaine sur les tags common après épuisement de l'échelle (2026-12-14, relayée par le parent)
+- Haiku NEUF : aclida_conversion_tests.adb:1265 → `--@covers none: <raison précise>` (aucun identifiant d'exigence).
+  Gate : tests common, validate-reqs, pre-review.
+- Puis Terra NEUF, revue BORNÉE à cette ligne et à la non-régression des autres tags (diff 960d729f..HEAD), sans
+  nouvel audit complet (précédent B5, Q-B5-7). SHIPS → tags common clos, reprise de l'ordre (rebase sur 9525732d,
+  ancres .71-.76, W3). Refus → retour au parent.
