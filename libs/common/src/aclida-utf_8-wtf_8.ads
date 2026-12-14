@@ -61,6 +61,7 @@ is
    function From_UTF_16 (Units : Wide_String) return String
    with
      Pre  => Units'Length <= Natural'Last / 3,
+     --@covers llr_8_parse.74
      Post =>
        From_UTF_16'Result'First = 1
        and then From_UTF_16'Result'Length <= 3 * Units'Length
