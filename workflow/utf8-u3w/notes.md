@@ -49,6 +49,11 @@
   flock = refus du livrable (cause des OOM et objets abîmés). Après un build hors flock : vérifier les obj/ et, au
   moindre doute, recompiler propre sous flock.
 
+- 2026-12-14 (parent, session 5) — (1) Tout codeur qui touche une spec, un contrat ou du code fantôme de common passe
+  dans son gate `prove-diff` de common ET de style SUR LE VPS, crate entière (pas seulement les unités touchées) ; le
+  local n'est pas un verdict pour ces findings. (2) Une revue en lecture seule ne remplace pas la preuve de la crate.
+  (3) Rendre opaque ou déplacer un lemme dans une petite unité privée est autorisé pour réparer une preuve ; restent
+  interdits : budget (--steps/Proof_Switches), Assume/Annotate, baseline.
 
 ## Journal
 - 2026-12-12 — Lancement. Base main b3bfe398. Agents en vol : explorer lecture seule Haiku `436c8985-2734-429e-8b37-5fd14b9ea2dd` ; runner preuve common puis style Haiku `3f167017-ede8-4851-b33c-7a1b632010d0` (local, flock, -j2, logs /tmp/u3w-prove-{common,style}.{log,rc}).
@@ -558,3 +563,8 @@ section, plan.md, questions.md (A-U3w-10/11, O-U3w-12/13, Q-U3w-13), report.md.
   (attendu, PASS local avec PRE_REVIEW_ALLOW) + FORMAT (5 fichiers non gnatformat). Logs VPS ~/remote-gate/<slug>/.
   Cause probable : preuves des codeurs par --unit seulement (dépendants non reprouvés). Refus gate n°1 sur le
   sous-lot couverture/ancres. → codeur réparation neuf.
+- Réparation 998d4b23 (archivé) : rien commité. VPS @67af59b6 : groupes os_ingress_value.ads:61-103 (invariant,
+  43355879/90798cde), predicate.adb:36-51 (391fb683), predicate.ads:108 (9d4aba14), unique.adb:207 (loop inv.).
+  LOCAL (même toolchain 16.1.0, crate entière, --clean, cache écarté) : 9 = 8 baseline + 1 (unique.adb:207) ; les 32
+  autres NON reproduits → divergence local/VPS à expliquer. Captures /tmp/u3w-logs/ ; cache local écarté dans
+  /tmp/u3w-logs/cache-aside/ (.proof-cache régénéré).
