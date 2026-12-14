@@ -189,7 +189,8 @@ jobs:
           alr -n run
 
       # ---- W4 checks on the runner (lot U3w, W5). Same commands, scripts and expected files as the tower run
-      # (tools/ci/windows_w4/run-w4.bat); only the paths and the Alire settings differ. Each step fails the job on RC != 0.
+      # (tools/ci/windows_w4/run-w4.bat); only the paths and the Alire settings differ.
+      # Each step fails the job on RC != 0.
 
       - name: Prepare the result and work directories
         id: w4-dirs
