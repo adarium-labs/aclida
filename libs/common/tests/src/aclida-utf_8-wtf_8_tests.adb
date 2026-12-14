@@ -65,6 +65,8 @@ package body Aclida.UTF_8.WTF_8_Tests is
    procedure Test_Decoding_Exact_Units (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Round_Trip_Vectors (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Walk_Text_And_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Is_WTF_8_Decision_Cases (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Octets_Before_Scalar_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : WTF_8_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -79,6 +81,10 @@ package body Aclida.UTF_8.WTF_8_Tests is
       Register_Routine (T, Test_Decoding_Exact_Units'Access, "To_UTF_16 gives the exact code units");
       Register_Routine (T, Test_Round_Trip_Vectors'Access, "WTF-8 and UTF-16 round trip on the vectors");
       Register_Routine (T, Test_Walk_Text_And_Octets'Access, "The walk gives the text, the count and the octets");
+      Register_Routine
+        (T, Test_Is_WTF_8_Decision_Cases'Access, "Is_WTF_8 decides each octet and each surrogate pair condition");
+      Register_Routine
+        (T, Test_Octets_Before_Scalar_Bounds'Access, "Octets_Before stops at the scalar count or at the units");
    end Register_Tests;
 
    procedure Test_Encoding_Exact_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -130,6 +136,47 @@ package body Aclida.UTF_8.WTF_8_Tests is
         (not Is_WTF_8 (Octets ([16#C3#, 16#A9#, 16#ED#, 16#A0#, 16#80#, 16#ED#, 16#B0#, 16#80#])),
          "a two-octet character then a high-low pair is not WTF-8");
    end Test_Is_WTF_8_Cases;
+
+   procedure Test_Is_WTF_8_Decision_Cases (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.72
+      pragma Unreferenced (T);
+      use Aclida.UTF_8.WTF_8;
+      High : constant String := Octets ([16#ED#, 16#A0#, 16#80#]);
+      Low  : constant String := Octets ([16#ED#, 16#B0#, 16#80#]);
+   begin
+      --  Every octet is covered by a sequence or by a surrogate triplet (one octet at a time).
+      Assert (Is_WTF_8 (Octets ([16#41#])), "one ASCII octet is WTF-8");
+      Assert (not Is_WTF_8 (Octets ([16#ED#])), "a lone lead ED is not WTF-8");
+      Assert (not Is_WTF_8 (Octets ([16#A0#, 16#80#])), "two continuation octets are not WTF-8");
+      Assert (not Is_WTF_8 (Octets ([16#41#, 16#A0#, 16#80#])), "a continuation after ASCII is not WTF-8");
+      Assert (not Is_WTF_8 (Octets ([16#ED#, 16#41#, 16#80#])), "ED then ASCII is not WTF-8");
+      Assert (not Is_WTF_8 (Octets ([16#ED#, 16#A0#, 16#41#])), "a high lead with a bad third octet is not WTF-8");
+      Assert (Is_WTF_8 (Octets ([16#41#, 16#ED#, 16#A0#, 16#80#])), "ASCII then a high triplet is WTF-8");
+      Assert (Is_WTF_8 (Low), "a lone low triplet is WTF-8");
+      Assert (Is_WTF_8 (Low & High), "a low triplet then a high triplet is WTF-8");
+      Assert
+        (Is_WTF_8 (Octets ([16#41#, 16#41#, 16#41#, 16#41#, 16#41#, 16#41#, 16#41#])),
+         "seven ASCII octets are WTF-8");
+      --  No high triplet immediately followed by a low triplet, at any offset.
+      Assert (Is_WTF_8 (High & Octets ([16#ED#, 16#9F#, 16#BF#])), "a high triplet then U+D7FF is WTF-8");
+      Assert (Is_WTF_8 (High & Octets ([16#41#, 16#41#, 16#41#])), "a high triplet then ASCII is WTF-8");
+      Assert (not Is_WTF_8 (High & Low), "a high triplet then a low triplet is not WTF-8");
+      Assert (not Is_WTF_8 (Octets ([16#41#]) & High & Low), "a high-low pair after ASCII is not WTF-8");
+   end Test_Is_WTF_8_Decision_Cases;
+
+   procedure Test_Octets_Before_Scalar_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.76
+      pragma Unreferenced (T);
+      --  "a", a surrogate pair (U+1F600, four octets), "b": three scalars, six octets.
+      Units : constant Wide_String :=
+        [1 => 'a', 2 => Wide_Character'Val (16#D83D#), 3 => Wide_Character'Val (16#DE00#), 4 => 'b'];
+   begin
+      Assert (Aclida.UTF_16_Walk.Octets_Before (Units, 0) = 0, "no scalar, no octet");
+      Assert (Aclida.UTF_16_Walk.Octets_Before (Units, 1) = 1, "the first scalar is one octet");
+      Assert (Aclida.UTF_16_Walk.Octets_Before (Units, 2) = 5, "the pair ends at octet 5");
+      Assert (Aclida.UTF_16_Walk.Octets_Before (Units, 3) = 6, "the last scalar ends at the raw length");
+      Assert (Aclida.UTF_16_Walk.Octets_Before (Units, 4) = 6, "beyond the last scalar, the raw length");
+   end Test_Octets_Before_Scalar_Bounds;
 
    procedure Test_Decoding_Exact_Units (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.71
