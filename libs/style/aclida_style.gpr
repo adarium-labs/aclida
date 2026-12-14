@@ -73,6 +73,14 @@ project Aclida_Style is
         ("--steps=100000", "--prover=cvc5,z3,altergo");
       for Proof_Switches ("aclida-utf_8-vendored_sparklib-unicode-utf_8.ads") use
         ("--steps=100000", "--prover=cvc5,z3,altergo");
+
+      --  The WTF-8 predicate unit of common/src: the same per-unit switches as
+      --  in aclida_common.gpr (see its comment), so that proving this project
+      --  gives the result of proving aclida_common.
+      for Proof_Switches ("aclida-utf_8_wtf8_predicate.adb") use
+        ("--steps=100000", "--prover=cvc5,z3,altergo");
+      for Proof_Switches ("aclida-utf_8_wtf8_predicate.ads") use
+        ("--steps=100000", "--prover=cvc5,z3,altergo");
    end Prove;
 
    package Format is
