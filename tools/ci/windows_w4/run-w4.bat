@@ -54,6 +54,13 @@ rem --- toolchain and siblings (the pins of tools\ci\siblings.txt, fetched into 
 "%ALR%" %ALRS% settings --global --set dependencies.shared false > "%RES%\settings.log" 2>&1
 call :end settings %errorlevel%
 
+rem msys2 is never installed by alr (its installer is forbidden on the tower): the base archive is
+rem extracted by hand under %ACI%\msys64 and declared here.
+"%ALR%" %ALRS% settings --global --set msys2.do_not_install true > "%RES%\settings-msys2.log" 2>&1
+call :end settings-msys2 %errorlevel%
+"%ALR%" %ALRS% settings --global --set msys2.install_dir "%ACI%\msys64" >> "%RES%\settings-msys2.log" 2>&1
+call :end settings-msys2-dir %errorlevel%
+
 "%PS%" -NoProfile -ExecutionPolicy Bypass -File "%TOOLS%\siblings_w4.ps1" -Root "%ROOT%" -Pins "%SRC%\tools\ci\siblings.txt" -Git "%GIT%" > "%RES%\siblings.log" 2>&1
 call :end siblings %errorlevel%
 
