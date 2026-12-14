@@ -541,3 +541,8 @@ section, plan.md, questions.md (A-U3w-10/11, O-U3w-12/13, Q-U3w-13), report.md.
     révoquée ; un Post identique au corps est une tautologie, l'unité-lemme a un coût démenti par 4 essais.
   - 8cf71aaf : alignement de configuration (switches identiques à ceux déjà en vigueur pour la même unité dans
     aclida_common.gpr ; même précédent que l'unité SPARKlib vendorée recopiée dans style), pas une hausse de budget.
+- Coverage agent 2072bff1 : 38f42561..90798cde (Classify_Outcome supprimée ; invariant os_ingress_value ; tests
+  posix =NAME=, Octets_Before, décisions Is_WTF_8). 3 groupes ouverts → avis orchestrateur POSÉ AVANT Terra :
+  (1) wtf_8.ads:48,51 conjoints impliqués par la 1re clause → les retirer (sémantique inchangée, preuves à refaire) ;
+  (2) wtf8_steps Width/Step_Width branches non-WTF-8 → précondition (Is_WTF_8 ou équivalent local), appelants prouvent ;
+  (3) helpers utilisés seulement en Post/Assert → `with Ghost`.
