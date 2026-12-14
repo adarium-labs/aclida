@@ -645,3 +645,10 @@ lecture seule ≠ preuve, autorisation mv du cache/obj du worktree de SLUG), pui
   (Terminal limited private, cache termicap par processus).
 - O-U3w-18 (à confirmer par la revue r2 aveugle) : PAS d'accesseur public Color_Enabled (API publique pour un P2) ;
   test réduit à vide=absent, non vide → sans ESC, restauration NO_COLOR ; « absent → couleur » renvoyé à W4.
+- Correctif r1 b842697e (archivé) : 62417cce, 42066632, 6e6ea353, c145b932 ; gates locaux 0.
+- Terra r2 d75c016d (archivé) : SHIPS ; P2 citation --@covers vide de sens sans TTY. O-U3w-18 (consensus Terra r2) :
+  `--@covers none` + llr_17_env.51 vérifiée par `review` TEST-GAP (remplace la note O-U3w-18 provisoire ci-dessus).
+- Correctif r2 fab557c5 (archivé) : 3b5a1e45, 47300363 (diff vérifié par l'orchestrateur, = recommandation Terra) ;
+  tests terminal dev/release 56/56, validate-reqs, trace-check, pre-review MASKING : 0. Pas de signoff requis.
+- RESTE W3b : gate preuve VPS (build-style-dev/release, prove, prove-diff common/style/aclida-terminal) sur la
+  BRANCHE ; bloqué par disque VPS plein, question au parent (options a/b/c/d). W4 après.
