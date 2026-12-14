@@ -3,8 +3,8 @@
  *
  * Starts ingress_probe.exe (libs/common/tests/ingress_probe) with CreateProcessW: the command line is
  * given as UTF-16 units, the environment of the child is a block built here (the parent's block minus the
- * names this check manages, plus the extra variables of the mode, sorted by name as CreateProcessW requires). The probe output is copied to the
- * output file, after a line naming the mode (or one VECTOR and RAW line per vector).
+ * names this check manages, plus the extra variables of the mode, sorted by name as CreateProcessW requires).
+ * The probe output is copied to the output file, after a line naming the mode (or one VECTOR and RAW line per vector).
  *
  * Usage: launch_w4 <mode> <ingress_probe.exe> <workdir> <vectors.txt | -> <out.txt>
  *   mode  vectors          the 20 command-line vectors, environment ACLIDA_PROBE_NONBMP, ACLIDA_PROBE_EMPTY
@@ -17,7 +17,9 @@
  *                          entry "=ACLIDA_HIDDEN=1"; the iteration must visit the three named variables only
  *
  * Vector lines: a \uXXXX escape (exactly four hex digits) is one UTF-16 unit; any other byte is UTF-8 text
- * (a 4-octet sequence becomes a surrogate pair). The launcher's own environment is never changed.
+ * (a 4-octet sequence becomes a surrogate pair). A truncated escape or UTF-8 sequence, a line over 4095 bytes or
+ * a path or command line over 8191 units is rejected: message on stderr, exit status 1.
+ * The launcher's own environment is never changed.
  * Build: gcc -municode -O2 -Wall -o launch_w4.exe launch_w4.c -lkernel32
  * Exit status: 0 when every launch ran (its outcome is in the output file), 1 on a setup failure.
  */
@@ -64,26 +66,40 @@ static int hexval(int c)
     return -1;
 }
 
-/* UTF-8 line -> UTF-16 units, NUL-terminated. Returns the number of units. */
+/* UTF-8 line -> UTF-16 units, NUL-terminated. Returns the number of units, or -1 when the line is rejected:
+ * a \u escape cut short by the end of the line (fewer than four characters after \u, all hexadecimal), a stray or
+ * truncated UTF-8 sequence (a continuation byte missing or not 10xxxxxx), a code point above U+10FFFF, or
+ * more units than fit in max. Nothing is read past the terminating NUL. A \u followed by a non-hexadecimal
+ * character within its first four is literal text (the path "C:\aclida-ci\u3w-probe"). */
 static int decode_line(const unsigned char *s, wchar_t *out, int max)
 {
     int n = 0;
     while (*s) {
-        if (n + 2 >= max) break;
-        if (s[0] == '\\' && s[1] == 'u' && hexval(s[2]) >= 0 && hexval(s[3]) >= 0
-            && hexval(s[4]) >= 0 && hexval(s[5]) >= 0) {
-            out[n++] = (wchar_t)((hexval(s[2]) << 12) | (hexval(s[3]) << 8)
-                                 | (hexval(s[4]) << 4) | hexval(s[5]));
-            s += 6;
-        } else {
+        if (n + 3 > max) return -1;
+        if (s[0] == '\\' && s[1] == 'u') {
+            int k, v = 0;
+            for (k = 0; k < 4 && hexval(s[2 + k]) >= 0; k++) v = (v << 4) | hexval(s[2 + k]);
+            if (k == 4) {
+                out[n++] = (wchar_t)v;
+                s += 6;
+                continue;
+            }
+            if (s[2 + k] == 0) return -1;
+        }
+        {
             unsigned long cp;
             int len, k;
             unsigned char c = *s;
             if (c < 0x80)                { cp = c;        len = 1; }
             else if ((c & 0xE0) == 0xC0) { cp = c & 0x1F; len = 2; }
             else if ((c & 0xF0) == 0xE0) { cp = c & 0x0F; len = 3; }
-            else                         { cp = c & 0x07; len = 4; }
-            for (k = 1; k < len; k++) cp = (cp << 6) | (s[k] & 0x3F);
+            else if ((c & 0xF8) == 0xF0) { cp = c & 0x07; len = 4; }
+            else return -1;
+            for (k = 1; k < len; k++) {
+                if ((s[k] & 0xC0) != 0x80) return -1;
+                cp = (cp << 6) | (s[k] & 0x3F);
+            }
+            if (cp > 0x10FFFF) return -1;
             s += len;
             if (cp >= 0x10000) {
                 cp -= 0x10000;
@@ -96,6 +112,18 @@ static int decode_line(const unsigned char *s, wchar_t *out, int max)
     }
     out[n] = 0;
     return n;
+}
+
+/* dst = a + b, or dst = a + b + c; 0 (dst untouched past its start) when the result does not fit in cap units. */
+static int join3(wchar_t *dst, size_t cap, const wchar_t *a, const wchar_t *b, const wchar_t *c)
+{
+    size_t la = wcslen(a), lb = wcslen(b), lc = c ? wcslen(c) : 0;
+    if (la + lb + lc >= cap) { dst[0] = 0; return 0; }
+    memcpy(dst, a, la * sizeof(wchar_t));
+    memcpy(dst + la, b, lb * sizeof(wchar_t));
+    if (c) memcpy(dst + la + lb, c, lc * sizeof(wchar_t));
+    dst[la + lb + lc] = 0;
+    return 1;
 }
 
 static void put_units(FILE *f, const wchar_t *s)
@@ -191,8 +219,9 @@ static int touch(const wchar_t *path)
     return 1;
 }
 
-/* Starts the probe on one command line and copies its output, then an EXIT or TIMEOUT line. */
-static void run_probe(const wchar_t *probe, const wchar_t *cwd, const wchar_t *cmdline,
+/* Starts the probe on one command line and copies its output, then an EXIT or TIMEOUT line.
+ * Returns 0 when the command line does not fit (nothing is launched), 1 otherwise. */
+static int run_probe(const wchar_t *probe, const wchar_t *cwd, const wchar_t *cmdline,
                       wchar_t *env, FILE *out)
 {
     SECURITY_ATTRIBUTES sa = { sizeof(sa), NULL, TRUE };
@@ -203,12 +232,14 @@ static void run_probe(const wchar_t *probe, const wchar_t *cwd, const wchar_t *c
     char buf[4096];
     BOOL ok;
 
-    wcsncpy(CMD, cmdline, MAXU - 1);
-    CMD[MAXU - 1] = 0;
+    if (!join3(CMD, MAXU, cmdline, L"", NULL)) {
+        fprintf(stderr, "a command line does not fit in %d units\n", MAXU);
+        return 0;
+    }
 
     if (!CreatePipe(&rd, &wr, &sa, 0)) {
         fprintf(out, "PIPE_FAILED %lu\n", GetLastError());
-        return;
+        return 1;
     }
     SetHandleInformation(rd, HANDLE_FLAG_INHERIT, 0);
     nul = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa,
@@ -229,7 +260,7 @@ static void run_probe(const wchar_t *probe, const wchar_t *cwd, const wchar_t *c
     if (!ok) {
         fprintf(out, "LAUNCH_FAILED GetLastError=%lu\n", err);
         CloseHandle(rd);
-        return;
+        return 1;
     }
     for (;;) {
         if (!ReadFile(rd, buf, sizeof buf, &got, NULL)) {
@@ -249,6 +280,7 @@ static void run_probe(const wchar_t *probe, const wchar_t *cwd, const wchar_t *c
     }
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
+    return 1;
 }
 
 int wmain(int argc, wchar_t **argv)
@@ -270,38 +302,47 @@ int wmain(int argc, wchar_t **argv)
     vectors_path = argv[4];
     out_path = argv[5];
 
-    /* The directories and the files the launches need, under the work directory only. */
-    wcscpy(PATH_GLOBDIR, work);
-    wcscat(PATH_GLOBDIR, L"\\globdir");
-    wcscpy(PATH_FNAME_DIR, work);
-    wcscat(PATH_FNAME_DIR, L"\\fname");
+    /* The directories and the files the launches need, under the work directory only. A path that does
+     * not fit its buffer is refused, never truncated. */
+    if (!join3(PATH_GLOBDIR, MAXU, work, L"\\globdir", NULL) || !join3(PATH_FNAME_DIR, MAXU, work, L"\\fname", NULL)) {
+        fprintf(stderr, "the work directory path is too long\n");
+        return 1;
+    }
     if (!ensure_dir(PATH_GLOBDIR) || !ensure_dir(PATH_FNAME_DIR)) {
         fprintf(stderr, "cannot create the work directories\n");
         return 1;
     }
     {
         wchar_t p[MAXU];
-        wcscpy(p, PATH_GLOBDIR); wcscat(p, L"\\1.txt");
-        if (!touch(p)) return 1;
-        wcscpy(p, PATH_GLOBDIR); wcscat(p, L"\\2.txt");
-        if (!touch(p)) return 1;
+        int i;
+        for (i = 1; i <= 2; i++) {
+            wchar_t name[] = L"\\0.txt";
+            name[1] = (wchar_t)(L'0' + i);
+            if (!join3(p, MAXU, PATH_GLOBDIR, name, NULL) || !touch(p)) {
+                fprintf(stderr, "cannot create a file of the glob directory\n");
+                return 1;
+            }
+        }
     }
-    wcscpy(PATH_FNAME, PATH_FNAME_DIR);
-    wcscat(PATH_FNAME, L"\\");
-    wcscat(PATH_FNAME, SMILEY_UNITS);
-    wcscat(PATH_FNAME, L".txt");
+    {
+        wchar_t name[16];
+        if (!join3(name, 16, L"\\", SMILEY_UNITS, L".txt") || !join3(PATH_FNAME, MAXU, PATH_FNAME_DIR, name, NULL)) {
+            fprintf(stderr, "the work directory path is too long\n");
+            return 1;
+        }
+    }
     if (!touch(PATH_FNAME)) {
         fprintf(stderr, "cannot create the file whose name is U+1F600\n");
         return 1;
     }
 
     /* The extra variables of the mode. */
-    wcscpy(VAR_NONBMP, L"ACLIDA_PROBE_NONBMP=");
-    wcscat(VAR_NONBMP, SMILEY_UNITS);
-    wcscpy(VAR_OPEN, L"ACLIDA_PROBE_OPEN=");
-    wcscat(VAR_OPEN, PATH_FNAME);
-    wcscpy(VAR_SURROGATE, L"ACLIDA_PROBE_SURROGATE=");
-    wcscat(VAR_SURROGATE, LONE_SURROGATE_UNITS);
+    if (!join3(VAR_NONBMP, 64, L"ACLIDA_PROBE_NONBMP=", SMILEY_UNITS, NULL)
+        || !join3(VAR_OPEN, MAXU, L"ACLIDA_PROBE_OPEN=", PATH_FNAME, NULL)
+        || !join3(VAR_SURROGATE, 64, L"ACLIDA_PROBE_SURROGATE=", LONE_SURROGATE_UNITS, NULL)) {
+        fprintf(stderr, "the work directory path is too long\n");
+        return 1;
+    }
 
     if (wcscmp(mode, L"vectors") == 0) {
         extras[count++] = VAR_NONBMP;
@@ -346,19 +387,39 @@ int wmain(int argc, wchar_t **argv)
         }
         while (fgets(line, sizeof line, in)) {
             size_t len = strlen(line);
+            int units;
+            if (len && line[len - 1] != '\n' && !feof(in)) {
+                fprintf(stderr, "vector %d: line longer than %d bytes\n", k + 1, LINEMAX - 1);
+                fclose(in);
+                fclose(out);
+                return 1;
+            }
             while (len && (line[len - 1] == '\n' || line[len - 1] == '\r')) line[--len] = 0;
             if (!len) continue;
             k++;
-            decode_line((const unsigned char *)line, UNITS, MAXU);
+            units = decode_line((const unsigned char *)line, UNITS, MAXU);
+            if (units < 0) {
+                fprintf(stderr, "vector %d: truncated or malformed line rejected\n", k);
+                fclose(in);
+                fclose(out);
+                return 1;
+            }
             fprintf(out, "VECTOR %d\nRAW ", k);
             put_units(out, UNITS);
             fprintf(out, "\n");
-            run_probe(probe, PATH_GLOBDIR, UNITS, env, out);
+            if (!run_probe(probe, PATH_GLOBDIR, UNITS, env, out)) {
+                fclose(in);
+                fclose(out);
+                return 1;
+            }
         }
         fclose(in);
     } else {
         fprintf(out, "MODE %ls\n", mode);
-        run_probe(probe, PATH_GLOBDIR, L"probe", env, out);
+        if (!run_probe(probe, PATH_GLOBDIR, L"probe", env, out)) {
+            fclose(out);
+            return 1;
+        }
     }
     fclose(out);
     return 0;
