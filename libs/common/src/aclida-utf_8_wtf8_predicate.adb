@@ -36,9 +36,7 @@ is
                Lemma_Triplet_Offset (S, Offset);
             end if;
             Lemma_Reduced_Not_Pair (S, Offset);
-            pragma
-              Loop_Invariant
-                (for all Index in Natural range 0 .. Offset => not Is_Reduced_Pair (S, Index));
+            pragma Loop_Invariant (for all Index in Natural range 0 .. Offset => not Is_Reduced_Pair (S, Index));
             pragma
               Loop_Invariant
                 (for all Index in Natural range 0 .. Offset =>

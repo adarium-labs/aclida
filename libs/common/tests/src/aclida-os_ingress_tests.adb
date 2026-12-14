@@ -226,7 +226,7 @@ package body Aclida.OS_Ingress_Tests is
       with Import, Convention => C, External_Name => "putenv";
 
       --  An entry "=VALUE" of the environment has an empty name (a separator at its first octet).
-      Nameless : aliased constant String := "=ACLIDA_NAMELESS_PROBE=1" & ASCII.NUL;
+      Nameless  : aliased constant String := "=ACLIDA_NAMELESS_PROBE=1" & ASCII.NUL;
       Succeeded : Boolean := False;
    begin
       Assert (C_Putenv (Nameless'Address) = 0, "the nameless entry is put in the environment");

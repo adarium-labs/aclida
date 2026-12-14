@@ -123,9 +123,7 @@ package body Aclida.UTF_8.WTF_8_Tests is
       Assert
         (Is_WTF_8 (Octets ([16#ED#, 16#B0#, 16#80#, 16#ED#, 16#A0#, 16#80#])),
          "a low triplet then a high triplet is WTF-8");
-      Assert
-        (Is_WTF_8 (Octets ([16#ED#, 16#B0#, 16#80#, 16#ED#, 16#B0#, 16#80#])),
-         "two low triplets are WTF-8");
+      Assert (Is_WTF_8 (Octets ([16#ED#, 16#B0#, 16#80#, 16#ED#, 16#B0#, 16#80#])), "two low triplets are WTF-8");
       Assert
         (Is_WTF_8 (Octets ([16#ED#, 16#A0#, 16#80#, 16#41#, 16#ED#, 16#B0#, 16#80#])),
          "a high triplet, ASCII, then a low triplet is WTF-8");
@@ -155,8 +153,7 @@ package body Aclida.UTF_8.WTF_8_Tests is
       Assert (Is_WTF_8 (Low), "a lone low triplet is WTF-8");
       Assert (Is_WTF_8 (Low & High), "a low triplet then a high triplet is WTF-8");
       Assert
-        (Is_WTF_8 (Octets ([16#41#, 16#41#, 16#41#, 16#41#, 16#41#, 16#41#, 16#41#])),
-         "seven ASCII octets are WTF-8");
+        (Is_WTF_8 (Octets ([16#41#, 16#41#, 16#41#, 16#41#, 16#41#, 16#41#, 16#41#])), "seven ASCII octets are WTF-8");
       --  No high triplet immediately followed by a low triplet, at any offset.
       Assert (Is_WTF_8 (High & Octets ([16#ED#, 16#9F#, 16#BF#])), "a high triplet then U+D7FF is WTF-8");
       Assert (Is_WTF_8 (High & Octets ([16#41#, 16#41#, 16#41#])), "a high triplet then ASCII is WTF-8");

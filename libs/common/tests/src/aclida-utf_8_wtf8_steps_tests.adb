@@ -51,8 +51,7 @@ package body Aclida.UTF_8_WTF8_Steps_Tests is
         (T, Test_Surrogate_Triplet_Outcomes'Access, "Is_Surrogate_Triplet rejects each malformed triplet");
       Register_Routine
         (T, Test_Width_Of_Malformed_Octets'Access, "Width is the triplet width or 0 on malformed octets");
-      Register_Routine
-        (T, Test_Step_Width_Of_Malformed_Octets'Access, "Step_Width is 1 where no step starts");
+      Register_Routine (T, Test_Step_Width_Of_Malformed_Octets'Access, "Step_Width is 1 where no step starts");
    end Register_Tests;
 
    procedure Test_Surrogate_Triplet_Outcomes (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -84,8 +83,7 @@ package body Aclida.UTF_8_WTF8_Steps_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Aclida.UTF_8_WTF8_Steps.Width (Octets ([16#ED#, 16#A0#, 16#80#]), 0) = 3,
-         "a surrogate triplet has width 3");
+        (Aclida.UTF_8_WTF8_Steps.Width (Octets ([16#ED#, 16#A0#, 16#80#]), 0) = 3, "a surrogate triplet has width 3");
       Assert
         (Aclida.UTF_8_WTF8_Steps.Width (Octets ([16#ED#, 16#A0#, 16#00#]), 0) = 0,
          "a malformed triplet starts no step: width 0");

@@ -97,11 +97,7 @@ is
    --  No reduced pair starts at Offset when Satisfies holds: the surrogate
    --  triplets of its two leads are forced, so the full pair would be joined.
    procedure Lemma_Reduced_Not_Pair (S : String; Offset : Natural)
-   with
-     Ghost,
-     Global => null,
-     Pre    => Offset < S'Length and then Satisfies (S),
-     Post   => not Is_Reduced_Pair (S, Offset);
+   with Ghost, Global => null, Pre => Offset < S'Length and then Satisfies (S), Post => not Is_Reduced_Pair (S, Offset);
 
    --  Is_WTF_8 holds when the three offsets written out do.
    procedure Lemma_Satisfies (S : String)
