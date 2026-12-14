@@ -453,3 +453,16 @@ Sans réponse : W3 garde le provisoire C, sa revue continue ; la fusion de W3 at
 - Puis Terra NEUF, revue BORNÉE à cette ligne et à la non-régression des autres tags (diff 960d729f..HEAD), sans
   nouvel audit complet (précédent B5, Q-B5-7). SHIPS → tags common clos, reprise de l'ordre (rebase sur 9525732d,
   ancres .71-.76, W3). Refus → retour au parent.
+
+## A-U3w-11 — réponse humaine à Q-U3w-11 (2026-12-14, relayée par le parent ; consensus Astra)
+**A.** API publique inchangée. `Read_Raw` (privé) porte l'échec avec le code OS ; `Environment.Read` (public) le
+projette sur Unset. Aux liaisons option/argument/flag (et entités environnement) : l'échec rejette la liaison (présence
+comprise), écarte défauts et fournisseurs, émet `env-read-failed` avec nom effectif et code. UNE entrée .pot nouvelle,
+approuvée telle quelle : `msgctxt "error"` / `msgid "could not read environment variable '{0}' (OS error {1})"` ; tout
+autre texte = nouvelle question. LLR sous hlr_6 (llr_17_env) avec meta.decision ; tests par injection d'un échec
+synthétique.
+
+## Note parent (2026-12-14) — dérogation MASKING à faire valider
+La dérogation `PRE_REVIEW_ALLOW=MASKING` (SPARK_Mode Off du corps Windows, libs/common/src/windows/aclida-os_ingress.adb)
+a été posée en session 3 sans accord humain tracé : à inscrire comme décision à valider par l'humain dans le rapport
+« prêt à merger ».
