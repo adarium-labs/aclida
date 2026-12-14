@@ -467,3 +467,9 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
 - Orphelin 3064159 tué par le parent (10 h 51). Leçon (parent) : jamais `pgrep -f` sur un motif présent dans sa
   propre commande ; attendre un PID ou un .rc. Action locale sur un processus lancé par le lot (tuer un orphelin) :
   agir sans question, puis noter. Tout packet codeur/runner porte cette interdiction.
+- W3 correctif A-U3w-11, Sonnet 626fbf2a (archivé) : f19cbf8f..af02a258 (LLR llr_17_env.46-.50, Read_Raw à 2 issues,
+  rejet des liaisons dont présence autonome, env-read-failed, 1 entrée .pot exacte (vérifié), 13 tests, B-OS-3
+  Storage_Unit). cli 3174/0, common 171/0, windows compile, validate-reqs, migration-check, regen_pot --check,
+  pre-review (MASKING windows seul) rc 0 ; prove --unit des 3 unités : 0 non prouvé. .ads modifiés tous `private
+  package` (vérifié). Point de conception : couture d'injection Aclida.CLI.Env_Read_Seam, état dans un corps hors
+  SPARK. Revue Terra r4 9890af9c en vol (W3 refus = 1).
