@@ -1,7 +1,7 @@
 # Aclida CI — Windows ingress job (lot CI-W, decision A-W1 and human decision W1 = option A, 2026-12-08).
 #
 # Role: the first Windows job of the project, on a GitHub-hosted windows-latest x86-64 runner. It checks what can
-# be checked before the Windows code of Aclida exists:
+# be checked on the Windows toolchain and on the ingress code (lot U3w):
 #   * the toolchain: GNAT 16.1.0 and gprbuild through Alire 2.1.1, gnatprove 16.1.0 installed and its version
 #     checked (no proof runs here: proofs stay on Linux);
 #   * the sibling checkouts at their pins (tools/ci/siblings.txt) and the build of termicap at its pin;
@@ -10,10 +10,10 @@
 #     child reports must equal the code units sent (empty argument, quotes, backslashes, non-BMP, lone surrogates,
 #     environment value).
 #
-# Not checked yet: the native build of libs/common and libs/cli, the ingress unit tests, the exact WTF-8 octets
-# through Aclida.OS_Ingress, and the differential test of the argument splitter against Ada.Command_Line. None of
-# them can run before lot U3w adds src/windows (libs/common/aclida_common.gpr). The run summary lists them as
-# "en attente — U3w"; they never fail this job. U3w adds them to this same job.
+# Lot U3w (W5) adds to this job the native builds of libs/common, libs/style and libs/cli, the common AUnit suite
+# (ingress tests included), and the ingress probe (Aclida.Ingress_Probe) launched through CreateProcessW in its six
+# modes, each output compared with tools/ci/windows_w4/expected (WTF-8 octets, NO_COLOR set and empty, file names,
+# environment block). The scripts and expected files are the ones of the tower run (W4). A failing step fails the job.
 #
 # Why a separate file: tools/ci/ci_plan.sh, ci.yml, tools/ci/run-local.sh and the Makefile are unchanged, so no
 # Linux job, trigger or gate changes. Triggers: pull requests to main; pushes to main (no path filter: a shared
@@ -21,8 +21,8 @@
 # branch before it reaches main; workflow_dispatch only sees a workflow that is on the default branch); a weekly
 # schedule (runner image drift); workflow_dispatch.
 #
-# Required check: after U3w merges, the human sets this job as a required status check on main (branch
-# protection). This workflow does not change branch protection.
+# Required check: the human sets this job as a required status check on main (branch protection).
+# This workflow does not change branch protection.
 #
 # Shell: bash on every step (Git Bash on Windows), so the scripts of tools/ci run unchanged.
 
@@ -188,10 +188,102 @@ jobs:
           cd "$HARNESS_DIR"
           alr -n run
 
+      # ---- W4 checks on the runner (lot U3w, W5). Same commands, scripts and expected files as the tower run
+      # (tools/ci/windows_w4/run-w4.bat); only the paths and the Alire settings differ. Each step fails the job on RC != 0.
+
+      - name: Prepare the result and work directories
+        id: w4-dirs
+        run: |
+          res="$(cygpath -u "$RUNNER_TEMP")/w5-results"
+          work="$(cygpath -u "$RUNNER_TEMP")/w5-work"
+          rm -rf "$res" "$work"
+          mkdir -p "$res" "$work"
+          {
+            echo "W5_ROOT=$(pwd -W)"
+            echo "W5_RES=$(cygpath -m "$res")"
+            echo "W5_WORK=$(cygpath -m "$work")"
+          } >> "$GITHUB_ENV"
+
+      - name: Build libs/common (native)
+        id: build-common
+        run: |
+          cd libs/common
+          alr -n build -- -j2
+
+      - name: Build the common AUnit suite (native)
+        id: build-common-tests
+        run: |
+          cd libs/common/tests
+          alr -n build -- -j2
+
+      - name: Run the common AUnit suite (ingress tests included)
+        id: test-common
+        run: libs/common/tests/bin/aclida_common_tests.exe
+
+      - name: Build libs/style (native; -gnatyO is the style gate)
+        id: build-style
+        run: |
+          cd libs/style
+          alr -n build -- -j2
+
+      - name: Build libs/cli (native)
+        id: build-cli
+        run: |
+          cd libs/cli
+          alr -n build -- -j2
+
+      - name: Build the ingress probe and its launcher
+        id: build-probe
+        run: |
+          (cd libs/common && alr -n exec -- gprbuild -P tests/ingress_probe/ingress_probe.gpr -j2)
+          cd "$HARNESS_DIR"
+          alr -n exec -- gcc -municode -O2 -Wall -o "$W5_RES/launch_w4.exe" \
+            "$W5_ROOT/tools/ci/windows_w4/launch_w4.c" -lkernel32
+
+      - name: Launch the ingress probe (six modes) and compare with the expected files
+        id: w4-compare
+        run: |
+          probe="$W5_ROOT/libs/common/tests/ingress_probe/bin/ingress_probe_main.exe"
+          tools="$W5_ROOT/tools/ci/windows_w4"
+          rc=0
+          # Same rule as run-w4.bat: compare_w4.ps1 reads the output and the expected file of one mode.
+          compare() {
+            if ! powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$tools/compare_w4.ps1" \
+                -Actual "$W5_RES/$1.out" -Expected "$tools/expected/$1.expected"; then
+              echo "COMPARE FAILED: $1"
+              rc=1
+            fi
+          }
+          if ! "$W5_RES/launch_w4.exe" vectors "$probe" "$W5_WORK" "$tools/vectors.txt" "$W5_RES/vectors.out" \
+              > "$W5_RES/launch-vectors.log" 2>&1; then
+            echo "LAUNCH FAILED: vectors"
+            rc=1
+          fi
+          compare vectors
+          for mode in no-color-set no-color-empty fname-absent fname-utf8 env-block; do
+            if ! "$W5_RES/launch_w4.exe" "$mode" "$probe" "$W5_WORK" - "$W5_RES/$mode.out" \
+                > "$W5_RES/launch-$mode.log" 2>&1; then
+              echo "LAUNCH FAILED: $mode"
+              rc=1
+            fi
+            compare "$mode"
+          done
+          if [ "$rc" != 0 ]; then
+            cat "$W5_RES"/launch-*.log
+          fi
+          exit "$rc"
+
       - name: Run summary (always; nothing here can fail the job)
         if: always()
         env:
           OUTCOME_GNATPROVE: ${{ steps.gnatprove.outcome }}
+          OUTCOME_BUILD_COMMON: ${{ steps.build-common.outcome }}
+          OUTCOME_BUILD_COMMON_TESTS: ${{ steps.build-common-tests.outcome }}
+          OUTCOME_TEST_COMMON: ${{ steps.test-common.outcome }}
+          OUTCOME_BUILD_STYLE: ${{ steps.build-style.outcome }}
+          OUTCOME_BUILD_CLI: ${{ steps.build-cli.outcome }}
+          OUTCOME_BUILD_PROBE: ${{ steps.build-probe.outcome }}
+          OUTCOME_W4_COMPARE: ${{ steps.w4-compare.outcome }}
           OUTCOME_SIBLINGS: ${{ steps.siblings.outcome }}
           OUTCOME_TERMICAP: ${{ steps.termicap.outcome }}
           OUTCOME_HARNESS_BUILD: ${{ steps.harness-build.outcome }}
@@ -215,14 +307,13 @@ jobs:
             echo "| termicap build at its pin | ${OUTCOME_TERMICAP:-not run} |"
             echo "| transport harness build | ${OUTCOME_HARNESS_BUILD:-not run} |"
             echo "| transport harness run (CreateProcessW) | ${OUTCOME_HARNESS:-not run} |"
+            echo "| native build libs/common | ${OUTCOME_BUILD_COMMON:-not run} |"
+            echo "| native build common AUnit suite | ${OUTCOME_BUILD_COMMON_TESTS:-not run} |"
+            echo "| common AUnit suite (ingress tests) | ${OUTCOME_TEST_COMMON:-not run} |"
+            echo "| native build libs/style (-gnatyO) | ${OUTCOME_BUILD_STYLE:-not run} |"
+            echo "| native build libs/cli | ${OUTCOME_BUILD_CLI:-not run} |"
+            echo "| ingress probe and launcher build | ${OUTCOME_BUILD_PROBE:-not run} |"
+            echo "| ingress probe launches and expected-file comparisons | ${OUTCOME_W4_COMPARE:-not run} |"
             echo
-            echo "### En attente — U3w (not checked yet, not blocking)"
-            echo
-            echo "- Native build of libs/common and libs/cli on Windows (src/windows does not exist before U3w)."
-            echo "- Ingress unit tests (Aclida.OS_Ingress)."
-            echo "- Exact WTF-8 octets through Aclida.OS_Ingress: D800 → ED A0 80 → D800 via To_UTF_16."
-            echo "- One U+FFFD per lone surrogate on the text side."
-            echo "- Differential test of the argument splitter against Ada.Command_Line."
-            echo
-            echo "U3w adds these checks to this job and removes this list. The required-check setting is human."
+            echo "A step with an outcome other than success fails the job. The required-check setting is human."
           } >> "$GITHUB_STEP_SUMMARY"
