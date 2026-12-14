@@ -1,0 +1,29 @@
+--  Observation harness of the Windows ingress job (lot U3w, sub-lot W4): prints what the private seam
+--  Aclida.OS_Ingress gives for the arguments and the environment, next to Ada.Command_Line. Linked
+--  against aclida_common; it is not an AUnit suite and not a product crate (no alire.toml: built from
+--  libs/common with `alr exec -- gprbuild`).
+
+with "../../aclida_common.gpr";
+
+project Ingress_Probe is
+
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj";
+   for Exec_Dir use "bin";
+   for Main use ("ingress_probe_main.adb");
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022",      --  Ada 2022 standard
+         "-gnatwa",        --  all warnings
+         "-gnatwe",        --  warnings are errors
+         "-gnatyM120",     --  line length limit (120 characters)
+         "-g");
+   end Compiler;
+
+   package Binder is
+      for Switches ("Ada") use ("-Es");  --  symbolic traceback
+   end Binder;
+
+end Ingress_Probe;
