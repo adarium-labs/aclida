@@ -69,6 +69,50 @@ is
       return Count;
    end Scalar_Count;
 
+   ----------------
+   -- Raw_Length --
+   ----------------
+
+   function Raw_Length (Units : Wide_String) return Natural
+   is (Raw_From (Units, 0));
+
+   --  The walk of the model and the walk of the encoder agree from every step.
+   procedure Lemma_Same_Octets (Units : Wide_String; Index : Natural)
+   with
+     Ghost,
+     Global             => null,
+     Pre                => Units'Length <= MAX_UNITS and then Index <= Units'Length,
+     Post               => Raw_From (Units, Index) = Aclida.UTF_8_WTF8_Encode.Octets_From (Units, Index),
+     Subprogram_Variant => (Decreases => Units'Length - Index);
+
+   procedure Lemma_Same_Octets (Units : Wide_String; Index : Natural) is
+   begin
+      if Index < Units'Length then
+         Lemma_Unfold (Units, Index);
+         Aclida.UTF_8_WTF8_Encode.Lemma_Unfold (Units, Index);
+         Lemma_Scalar_Octets (Units, Index);
+         pragma Assert (Is_Pair (Units, Index) = Aclida.UTF_8_WTF8_Encode.Is_Pair (Units, Index));
+         pragma Assert ((Units_Of_Step (Units, Index) = 2) = Is_Pair (Units, Index));
+         pragma Assert (Units_Of_Step (Units, Index) = Aclida.UTF_8_WTF8_Encode.Units_Of (Units, Index));
+         if Is_Pair (Units, Index) then
+            pragma Assert (Octets_Of_Step (Units, Index) = 4);
+            pragma Assert (Aclida.UTF_8_WTF8_Encode.Value_Of (Units, Index) = Scalar_Of_Step (Units, Index));
+         elsif Unit_At (Units, Index) in 16#D800# .. 16#DFFF# then
+            pragma Assert (Octets_Of_Step (Units, Index) = 3);
+            pragma Assert (Aclida.UTF_8_WTF8_Encode.Value_Of (Units, Index) = Unit_At (Units, Index));
+         else
+            pragma Assert (Aclida.UTF_8_WTF8_Encode.Value_Of (Units, Index) = Unit_At (Units, Index));
+         end if;
+         pragma Assert (Octets_Of_Step (Units, Index) = Aclida.UTF_8_WTF8_Encode.Octets_Of (Units, Index));
+         Lemma_Same_Octets (Units, Index + Units_Of_Step (Units, Index));
+      end if;
+   end Lemma_Same_Octets;
+
+   procedure Lemma_Raw_Length_Is_Encoded (Units : Wide_String) is
+   begin
+      Lemma_Same_Octets (Units, 0);
+   end Lemma_Raw_Length_Is_Encoded;
+
    --------------------
    -- Octets_Before --
    --------------------

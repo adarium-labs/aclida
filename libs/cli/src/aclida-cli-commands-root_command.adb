@@ -35,6 +35,7 @@ with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.I18n.Parse_Messages;
 with Anystrings_UTF_8_Replace;
 with Aclida.CLI.Env_Decisions;
+with Aclida.CLI.Env_Diagnostics;
 with Aclida.CLI.Env_Fields;
 with Aclida.CLI.Env_Reader;
 with Aclida.CLI.Commands.Root_Command.Internal;
@@ -5976,12 +5977,22 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   Presence_Means : constant Boolean :=
                     Booleans.Get_Presence_Means (Booleans.Boolean_Presence_Environment_Variable (Entity.all));
-                  Reading        : constant Env.Env_Reading := Env_Reader.Read_With_Limit (Env_Name, Limit);
-                  Takes_Value    : constant Boolean :=
-                    Env_Internal.Binding (Env_Class_Of (Reading.Source), True, Args.Has_Allow_Empty_Env (Entity))
-                    = Env_Internal.Bind;
+                  Lookup         : constant Env_Reader.Raw_Reading := Env_Reader.Read_Raw (Env_Name, Limit);
+                  Reading        : constant Env.Env_Reading := Env_Reader.Reading_Of (Lookup);
+                  Action         : constant Env_Internal.Binding_Action :=
+                    Env_Internal.Binding_Of_Read
+                      (Env_Reader.Is_Failed (Lookup),
+                       Env_Class_Of (Reading.Source),
+                       True,
+                       Args.Has_Allow_Empty_Env (Entity));
                begin
-                  if Takes_Value then
+                  if Action = Env_Internal.Reject_Failed then
+                     Append_Reserved
+                       (Diags,
+                        Aclida.CLI.Env_Diagnostics.Read_Failed (Env_Name, Lookup.Code),
+                        Aclida.CLI.Recording.Take_Sequence);
+                     Env_Rejected := True;
+                  elsif Action = Env_Internal.Bind then
                      declare
                         Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                         Outcome : Aclida.CLI.Types.Validation_Result;
@@ -6002,12 +6013,21 @@ package body Aclida.CLI.Commands.Root_Command is
             else
                declare
                   Lookup  : constant Env_Reader.Raw_Reading := Env_Reader.Read_Raw (Env_Name, Limit);
-                  Reading : constant Env.Env_Reading := Lookup.Reading;
+                  Reading : constant Env.Env_Reading := Env_Reader.Reading_Of (Lookup);
                   Action  : constant Env_Internal.Binding_Action :=
-                    Env_Internal.Binding
-                      (Env_Class_Of (Reading.Source), Args.Is_Flag (Entity), Args.Has_Allow_Empty_Env (Entity));
+                    Env_Internal.Binding_Of_Read
+                      (Env_Reader.Is_Failed (Lookup),
+                       Env_Class_Of (Reading.Source),
+                       Args.Is_Flag (Entity),
+                       Args.Has_Allow_Empty_Env (Entity));
                begin
-                  if Action = Env_Internal.Reject_Oversized then
+                  if Action = Env_Internal.Reject_Failed then
+                     Append_Reserved
+                       (Diags,
+                        Aclida.CLI.Env_Diagnostics.Read_Failed (Env_Name, Lookup.Code),
+                        Aclida.CLI.Recording.Take_Sequence);
+                     Env_Rejected := True;
+                  elsif Action = Env_Internal.Reject_Oversized then
                      Append_Reserved
                        (Diags, Root_Internal.Oversized_Env_Diagnostic, Aclida.CLI.Recording.Take_Sequence);
                      Env_Rejected := True;
@@ -6568,14 +6588,23 @@ package body Aclida.CLI.Commands.Root_Command is
                   if Length (Effective) > 0 then
                      declare
                         Lookup  : constant Env_Reader.Raw_Reading := Env_Reader.Read_Raw (Effective, Limit);
-                        Reading : constant Env.Env_Reading := Lookup.Reading;
+                        Reading : constant Env.Env_Reading := Env_Reader.Reading_Of (Lookup);
                         Action  : constant Env_Internal.Binding_Action :=
-                          Env_Internal.Binding
-                            (Env_Class_Of (Reading.Source), Args.Is_Flag (Entity), Args.Has_Allow_Empty_Env (Entity));
+                          Env_Internal.Binding_Of_Read
+                            (Env_Reader.Is_Failed (Lookup),
+                             Env_Class_Of (Reading.Source),
+                             Args.Is_Flag (Entity),
+                             Args.Has_Allow_Empty_Env (Entity));
                      begin
                         --  FUNC-SHELL-002-F: Unset variables and empty values
                         --  without Allow_Empty_Env are treated as not provided.
-                        if Action = Env_Internal.Reject_Oversized then
+                        if Action = Env_Internal.Reject_Failed then
+                           Append_Reserved
+                             (Diags,
+                              Aclida.CLI.Env_Diagnostics.Read_Failed (Effective, Lookup.Code),
+                              Aclida.CLI.Recording.Take_Sequence);
+                           Env_Rejected := True;
+                        elsif Action = Env_Internal.Reject_Oversized then
                            Append_Reserved
                              (Diags, Root_Internal.Oversized_Env_Diagnostic, Aclida.CLI.Recording.Take_Sequence);
                            Env_Rejected := True;

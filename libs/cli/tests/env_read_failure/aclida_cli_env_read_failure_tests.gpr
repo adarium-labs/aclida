@@ -1,0 +1,77 @@
+with "seam/aclida_cli_env_read_failure.gpr";
+with "aunit.gpr";
+
+--  The tests of the OS failure of an environment read (O-U3w-12), built against the test build of
+--  aclida_cli (seam/aclida_cli_env_read_failure.gpr), never against the delivered library: only
+--  that build can fail a read on POSIX. The support units come from libs/cli/tests/src, one copy,
+--  named file by file so that no other suite of that directory enters this project.
+project Aclida_Cli_Env_Read_Failure_Tests is
+
+   for Source_Dirs use ("src/", "../src/");
+   for Source_Files use
+     ("aclida_cli_env_read_failure_tests.adb",
+      "aclida-cli-environment-read_failure_tests.ads",
+      "aclida-cli-environment-read_failure_tests.adb",
+      "aclida_occurrence_test_support.ads",
+      "aclida_occurrence_test_support.adb",
+      "aclida_test_terminal.ads",
+      "aclida_test_terminal.adb",
+      "aclida-cli-terminal_text_test_seam.ads",
+      "aclida-cli-terminal_text_test_seam.adb");
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("aclida_cli_env_read_failure_tests.adb");
+
+   --  The switches of the development profile that Alire gives libs/cli/tests (alire.toml: this
+   --  crate generates no config project).
+   Profile_Switches :=
+     External_As_List ("ADAFLAGS", " ")
+     & ("-Og", "-ffunction-sections", "-fdata-sections", "-g", "-gnatwa", "-gnatw.X", "-gnatVa", "-gnaty3",
+        "-gnatya", "-gnatyA", "-gnatyB", "-gnatyb", "-gnatyc", "-gnaty-d", "-gnatye", "-gnatyf", "-gnatyh",
+        "-gnatyi", "-gnatyI", "-gnatyk", "-gnatyl", "-gnatym", "-gnatyn", "-gnatyO", "-gnatyp", "-gnatyr",
+        "-gnatyS", "-gnatyt", "-gnatyu", "-gnatyx", "-gnatW8");
+
+   --  Coverage mode: "disabled" (default) or "enabled"
+   type Coverage_Mode_Type is ("disabled", "enabled");
+   Coverage_Mode : Coverage_Mode_Type := external ("ACLIDA_COVERAGE", "disabled");
+
+   case Coverage_Mode is
+      when "disabled" =>
+         for Object_Dir use "obj/development";
+      when "enabled" =>
+         for Object_Dir use "obj/coverage";
+   end case;
+
+   Coverage_Switches := ("-fprofile-arcs", "-ftest-coverage", "-fprofile-update=atomic");
+
+   package Compiler is
+      case Coverage_Mode is
+         when "disabled" =>
+            for Default_Switches ("Ada") use Profile_Switches &
+              ("-gnatyM120", "-gnat2022", "-gnata", "-gnatwe", "-gnaty-c");
+         when "enabled" =>
+            for Default_Switches ("Ada") use Profile_Switches &
+              ("-gnatyM120", "-gnat2022", "-gnata", "-gnatwe", "-gnaty-c") & Coverage_Switches;
+      end case;
+   end Compiler;
+
+   package Linker is
+      case Coverage_Mode is
+         when "disabled" =>
+            null;
+         when "enabled" =>
+            for Default_Switches ("Ada") use ("--coverage");
+      end case;
+   end Linker;
+
+   package Binder is
+      for Default_Switches ("Ada") use ("-Es",   --  Symbolic traceback
+                                        "-D8m"); --  8 MB secondary stack, as libs/cli/tests
+   end Binder;
+
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
+
+end Aclida_Cli_Env_Read_Failure_Tests;

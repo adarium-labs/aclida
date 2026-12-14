@@ -1,0 +1,30 @@
+--  The test build of aclida_cli (O-U3w-12): the library, with the body of the private
+--  Aclida.CLI.Env_Read_Seam replaced by src/aclida-cli-env_read_seam.adb, which fails the read of
+--  the constant test names of Aclida.CLI.Env_Read_Failures and reads the OS for any other name.
+--  Every other source, and the Compiler, Binder and Naming packages, come from aclida_cli.
+--  Own object and library directories: the delivered library tree (libs/cli/obj, libs/cli/lib)
+--  is never written by this build.
+project Aclida_Cli_Env_Read_Failure extends "../../../aclida_cli.gpr" is
+
+   for Source_Dirs use ("src");
+   for Library_Name use "aclida_cli_env_read_failure";
+   for Library_Dir use "lib";
+
+   type Coverage_Mode_Type is ("disabled", "enabled");
+   Coverage_Mode : Coverage_Mode_Type := external ("ACLIDA_COVERAGE", "disabled");
+
+   case Coverage_Mode is
+      when "disabled" =>
+         for Object_Dir use "obj";
+      when "enabled" =>
+         for Object_Dir use "obj/coverage";
+   end case;
+
+   --  gnatprove of this project proves the substituted body against the specification of aclida_cli.
+   --  The crate-wide switches of aclida_cli only: its file-specific ones, inherited as well,
+   --  make gnatprove insert each file twice and stop (Configuration.File_Specific_Maps.Insert).
+   package Prove is
+      for Proof_Switches ("Ada") use Aclida_CLI.Prove'Proof_Switches ("Ada");
+   end Prove;
+
+end Aclida_Cli_Env_Read_Failure;

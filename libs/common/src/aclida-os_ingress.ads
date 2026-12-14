@@ -50,6 +50,8 @@
 
 with Aclida.OS_Ingress_Value;
 with Aclida.OS_State;
+with Aclida.Results;
+with Interfaces;
 with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
 
@@ -66,10 +68,31 @@ is
    --  and its raw octets (empty when absent or set to the empty string).
    subtype Environment_Value is Aclida.OS_Ingress_Value.Environment_Value;
 
-   --  Reads the environment variable Name once and stores the result in Item. Item
-   --  is the only record of that read: the functions of Aclida.OS_Ingress_Value
-   --  take Item and never read the environment again.
-   procedure Read_Environment (Name : String; Item : out Environment_Value)
+   --  The native code of an OS failure of an environment read: the Win32 error code (GetLastError)
+   --  that GetEnvironmentVariableW left. POSIX never fails.
+   subtype OS_Error_Code is Interfaces.Unsigned_32;
+
+   --  The outcome of one environment read: the snapshot, or the native code of the OS failure.
+   package Environment_Results is new Aclida.Results (Success_Type => Environment_Value, Error_Type => OS_Error_Code);
+
+   --  Reads the environment variable Name once and stores the outcome in Item: the snapshot (set,
+   --  possibly empty, or absent), or an OS error carrying its native code. The POSIX body cannot
+   --  fail and always gives a success. On success the snapshot is the only record of that read: the
+   --  functions of Aclida.OS_Ingress_Value take it and never read the environment again.
+   procedure Read_Environment (Name : String; Item : out Environment_Results.Result)
+   with Global => (Input => OS_State), Always_Terminates;
+
+   --  The visitor of Iterate_Environment: called once per environment entry, with the name of
+   --  the variable and its snapshot (present, raw octets).
+   type Environment_Visitor is access procedure (Name : String; Item : Environment_Value);
+
+   --  Visits every variable of the process environment, one call of Visit per entry, in the
+   --  order of the OS. An entry without a name (an entry that starts with the separator) is
+   --  not visited, and the name of an entry ends at its first separator. Succeeded is False
+   --  when the OS could not give the environment (the Windows block is null); an empty
+   --  environment is a success with no call. The snapshots are the ones of Read_Environment:
+   --  the caller never reads the environment again for an entry it was given.
+   procedure Iterate_Environment (Visit : not null Environment_Visitor; Succeeded : out Boolean)
    with Global => (Input => OS_State), Always_Terminates;
 
    --  The number of arguments after the program name, the arguments of argv

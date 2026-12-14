@@ -12,7 +12,6 @@ with Aclida.CLI.Completion.Shells.Builtins;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Env_Text;
 with Aclida.OS_Ingress;
-with Aclida.OS_Ingress_Value;
 with Aclida.UTF_8;
 with Aclida.CLI.Ingress;
 
@@ -258,10 +257,12 @@ is
       --  anystrings bridge; empty means "unset".
       --  One read of the variable Key, then its text (one read per lookup).
       function Read_Value (Key : String) return Aclida.UTF_8.UTF_8_String is
-         Item : Aclida.OS_Ingress_Value.Environment_Value;
+         Outcome : Aclida.OS_Ingress.Environment_Results.Result;
       begin
-         Aclida.OS_Ingress.Read_Environment (Key, Item);
-         return Aclida.CLI.Env_Text.Value_Item (Item, Aclida.CLI.Ingress.Argv_Limit);
+         --  An OS failure of the read (Windows only) is read as "absent": the probe name is ignored like an unset one
+         --  (Aclida.CLI.Env_Text.Value_Outcome, A-U3w-10).
+         Aclida.OS_Ingress.Read_Environment (Key, Outcome);
+         return Aclida.CLI.Env_Text.Value_Outcome (Outcome, Aclida.CLI.Ingress.Argv_Limit);
       end Read_Value;
 
       --  An oversized value reads as empty (Q-U3-3, A3): the candidate is ignored and the

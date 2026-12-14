@@ -942,3 +942,87 @@ description:
       origin: synthesized
       decision: "utf8-u3 A11 2026-12-06 (review E r4 P2): split from llr_17_env.42 per RS.3; carries the fallback of review r2 F1 (2026-12-05), the empty locale when no candidate remains (Detect_Locale, aclida-cli-i18n.adb:258-266); parent hlr_6_cli_env_config.7, the HLR that carries the ingress length limit of the environment"
       equivalence: "Two layers: layer 1, the unit test of Env_Text with a small injected limit shows that First_Non_Empty yields the empty text when every candidate is oversized or empty; layer 2, Test_Detect_Locale_Follows_Documented_Precedence compares Detect_Locale with the documented chain on the live environment (no usable candidate gives the empty locale). Detect_Locale caches its first result for the process, so layer 2 checks the state the process started with and cannot drive each chain state."
+
+  46:
+    text: |-
+      When the operating system fails to read an environment variable, the framework shall keep that failure and its native error code apart from the classification of a value (absent, empty, present, longer than the ingress length limit), and shall give no class, no text and no octets for the variable, so that a variable that could not be read is never taken for an absent one.
+    parent_req:
+      - hlr_6_cli_env_config.1
+      - hlr_6_cli_env_config.2
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Env_Reader
+      - Aclida.CLI.Env_Read_Seam
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U3w-11 (2026-12-14, human answer to Q-U3w-11, consensus Astra): the lookup of a variable (Env_Reader.Read_Raw) has two exclusive outcomes, a classified reading with the octets of the value, or a failure with the OS code; the public Env_Source gains no case (public API unchanged), so the failure is carried by the private lookup only; the failure is produced in the tests through the private seam Env_Read_Seam, as POSIX cannot fail; O-U3w-12 (2026-12-14, consensus Astra): the delivered body of Env_Read_Seam holds no injection state and only calls the OS read, and the tests run on a test build (libs/cli/tests/env_read_failure) whose project extends aclida_cli and substitutes that body alone, failing the read of constant test names"
+
+  47:
+    text: |-
+      When the operating system fails to read the environment variable bound to an option, an argument, a flag or a standalone environment-variable entity, the framework shall reject that binding before converting any value, a binding by presence only included, and shall apply to it neither the declared default nor any value provider, ending the run with the usage exit code as for a rejected value.
+    parent_req:
+      - hlr_6_cli_env_config.1
+      - hlr_6_cli_env_config.2
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Env_Decisions
+      - Aclida.CLI.Env_Reader
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U3w-11 (2026-12-14, human answer to Q-U3w-11, consensus Astra): the existence of the variable is unknown after a failed read, so a presence binding cannot bind either; the rejection takes the path of the rejected value of llr_17_env.36 (Env_Rejected: providers, defaults and post-parse hooks do not run, usage exit code); the Boolean presence entities are standalone entities and follow the same rule"
+
+  48:
+    text: |-
+      When the framework rejects a binding because the operating system failed to read its environment variable, it shall report one error with the code `env-read-failed`, without source span, whose message is "could not read environment variable '{0}' (OS error {1})", {0} being the effective name of the variable (explicit, or derived from the prefix) and {1} the native error code in unsigned decimal, and the message shall hold nothing of the value of the variable, a sensitive one included.
+    parent_req:
+      - hlr_6_cli_env_config.1
+      - hlr_6_cli_env_config.2
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Env_Diagnostics
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U3w-11 (2026-12-14, human answer to Q-U3w-11, consensus Astra): one new catalogue entry (msgctxt error), approved as is by the human; the value is never read after a failure, so nothing of it can leak; the native code is a 32-bit unsigned number, printed without sign even above Integer'Last"
+
+  49:
+    text: |-
+      When a caller reads an environment variable through the public Aclida.CLI.Environment.Read and the operating system fails to read it, the function shall give the reading of an absent variable (source Unset, empty value), as the public classification has no failure case.
+    parent_req:
+      - hlr_6_cli_env_config.1
+      - hlr_6_cli_env_config.2
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Environment
+      - Aclida.CLI.Env_Reader
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U3w-11 (2026-12-14, human answer to Q-U3w-11, consensus Astra): projection of the failure on Unset at the public call only (Env_Reader.Read_With_Limit); the bindings do not use it; convention of a direct call, public API unchanged (option A of Q-U3w-11, against a Failed case of Env_Source)"
+
+  50:
+    text: |-
+      While an option, an argument or a standalone environment-variable entity has a value from the command line, the framework shall not read its environment variable, so that a failed read of that variable is neither attempted nor reported and the command-line value is kept.
+    parent_req:
+      - hlr_6_cli_env_config.2
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U3w-11 (2026-12-14, human answer to Q-U3w-11, consensus Astra): precedence of the command line over the environment (hlr_6_cli_env_config.2) stated for the failure case: the environment binding drivers skip an entity whose value source is not Unset (option bindings) or is the command line (standalone entities), so the read is not made"

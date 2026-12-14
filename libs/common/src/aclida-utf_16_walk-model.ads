@@ -28,7 +28,8 @@ is
      Ghost,
      Global             => null,
      Pre                => Units'Length <= MAX_UNITS and then Index <= Units'Length,
-     Post               => Raw_From'Result <= 3 * (Units'Length - Index),
+     Post               =>
+       Raw_From'Result <= 3 * (Units'Length - Index) and then Raw_From'Result >= Units'Length - Index,
      Subprogram_Variant => (Decreases => Units'Length - Index);
 
    --  One step of Raw_From: the step at Index, then the walk from the next one.
