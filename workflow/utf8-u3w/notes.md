@@ -696,3 +696,11 @@ lecture seule ≠ preuve, autorisation mv du cache/obj du worktree de SLUG), pui
   settings.toml sha256 + mtimes alr-settings/indexes INCHANGÉS ; mtime de C:\aclida-ci changé (entrée temporaire
   probable, dont le nettoyage) ; nettoyage fait ; résultats /tmp/u3w-w4d-results/.
 - Revue Terra W4 r2 aveugle : `108aa6ec-4fa7-43ee-901f-a2b84d3cf910`.
+- Terra W4 r2 108aa6ec (archivé) : DO NOT SHIP. P1 CONFIRMÉ launch_w4.c bloc d'env enfant non trié (contrat Win32
+  CreateProcessW) + doublons possibles. P1 `-gnata` dans aclida_common.gpr RÉFUTÉ : préexistant, hors diff ; ADR-0046
+  vise les projets dont le binaire embarque common/src (mon brief l'avait mal paraphrasé) ; contre-vérif en r3.
+  Refus W4 : 2 → ESCALADE Sonnet 5.5.
+- W4e Sonnet 9b65989b (archivé, heartbeat 0ae4c441 supprimé) : 6b451df3 (alignement -gnatQ), 3e7ba946 (bloc trié
+  CompareStringOrdinal insensible casse, noms gérés retirés, borne 4096). Local validate-reqs/trace-check/pre-review
+  0. Tour @3e7ba946 : summary 24/24 RC 0 et common 172/172 vérifiés par l'orchestrateur ; alr-settings inchangé
+  (sha256 + mtimes) ; nettoyage fait ; /tmp/u3w-w4e-results/.
