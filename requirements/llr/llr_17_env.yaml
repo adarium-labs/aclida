@@ -1035,7 +1035,8 @@ description:
     parent_req:
       - hlr_6_cli_env_config.8
     verification:
-      - method: test
+      - method: review
+        justification: "TEST-GAP: the NO_COLOR rule is not observable without a TTY (Termicap caches the colour capability per process, Aclida.Terminal exposes no accessor, and no pty is used by decision); verified by review of the body aclida-terminal.adb (NO_COLOR_Disabled) and by the Windows check W4"
     implemented_by:
       - Aclida.OS_Ingress
       - Aclida.Terminal
@@ -1044,7 +1045,7 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
-        promoted from llr_17_env_backlog.7 (utf8-u3w W3b, A-U3w-4 = A, O-U3w-17, 2026-12-12): the NO_COLOR read of
+        O-U3w-18: test citation moved to --@covers none (capture_tests Test_NO_COLOR_Presence_Rule), verification set to review with TEST-GAP. promoted from llr_17_env_backlog.7 (utf8-u3w W3b, A-U3w-4 = A, O-U3w-17, 2026-12-12): the NO_COLOR read of
         libs/aclida_terminal (aclida-terminal.adb, NO_COLOR_Disabled) goes through the seam; semantics present and
         non-empty unchanged (ADR-0019). libs/style reads no NO_COLOR: its colour gate is Termicap's, which reads
         NO_COLOR itself with presence semantics, outside Aclida (human-only sibling lib). Test:
