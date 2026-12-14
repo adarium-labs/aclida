@@ -35,13 +35,27 @@ is
    --  Reject_Oversized -- the raw value is longer than the limit and the binding needs its
    --                      value: the usage rejection "argument value exceeds the length
    --                      limit", once, and no default is substituted for the binding.
-   type Binding_Action is (Skip, Bind, Reject_Oversized);
+   --  Reject_Failed    -- the OS could not read the variable (A-U3w-11): its existence is unknown, so
+   --                      the binding is rejected, presence-only bindings included, with the
+   --                      diagnostic "env-read-failed", once, and no default is substituted.
+   type Binding_Action is (Skip, Bind, Reject_Oversized, Reject_Failed);
 
    --  Presence_Only is True for flags and Boolean presence bindings: their value is only a
    --  presence, so an Oversized variable is present and binds. Allow_Empty is the
    --  Has_Allow_Empty_Env of the entity.
    function Binding (Class : Aclida.CLI.Env_Text.Env_Class; Presence_Only, Allow_Empty : Boolean) return Binding_Action
    with Global => null;
+
+   --  The action of a binding for one lookup: Reject_Failed when the OS read failed (whatever the
+   --  binding), otherwise Binding of the class the lookup gave.
+   function Binding_Of_Read
+     (Failed : Boolean; Class : Aclida.CLI.Env_Text.Env_Class; Presence_Only, Allow_Empty : Boolean)
+      return Binding_Action
+   with
+     Global => null,
+     Post   =>
+       (Binding_Of_Read'Result = Reject_Failed) = Failed
+       and then (if not Failed then Binding_Of_Read'Result = Binding (Class, Presence_Only, Allow_Empty));
 
    --  The completion cursor (ACLIDA_COMP_CWORD, 0-based over the full word array) from the
    --  class and the text of the variable: the 1-based cursor when the text parses to an

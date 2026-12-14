@@ -27,6 +27,16 @@ is
       end case;
    end Binding;
 
+   function Binding_Of_Read
+     (Failed : Boolean; Class : Aclida.CLI.Env_Text.Env_Class; Presence_Only, Allow_Empty : Boolean)
+      return Binding_Action is
+   begin
+      if Failed then
+         return Reject_Failed;
+      end if;
+      return Binding (Class, Presence_Only, Allow_Empty);
+   end Binding_Of_Read;
+
    function Cursor_From_Env
      (Class : Aclida.CLI.Env_Text.Env_Class; Text : Aclida.UTF_8.UTF_8_String; Arg_Count : Natural) return Natural
    is
