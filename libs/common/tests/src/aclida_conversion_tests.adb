@@ -1262,7 +1262,7 @@ package body Aclida_Conversion_Tests is
    --  T5: the non-generic integer conversions trim exactly like the generic
    --  ones (same helper, same character set).
    procedure Test_Non_Generic_Surrounding_Spaces (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.18
+      --@covers none: the non-generic conversion entry points are outside the constrained-type rules
       pragma Unreferenced (T);
       I  : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer ((" 42 "));
       L  : constant Aclida.Conversion.Long_Integer_Results.Result := Aclida.Conversion.To_Long_Integer ((" 42 "));
