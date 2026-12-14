@@ -473,3 +473,5 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
   pre-review (MASKING windows seul) rc 0 ; prove --unit des 3 unités : 0 non prouvé. .ads modifiés tous `private
   package` (vérifié). Point de conception : couture d'injection Aclida.CLI.Env_Read_Seam, état dans un corps hors
   SPARK. Revue Terra r4 9890af9c en vol (W3 refus = 1).
+- (parent, 2026-12-14) « merge = question » vise main/origin seulement ; intégrer une sous-branche (W3) dans
+  feat/utf8-u3w-windows-ingress est interne au lot : sans question, dès SHIPS.
