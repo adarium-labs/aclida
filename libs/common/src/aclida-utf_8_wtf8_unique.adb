@@ -188,6 +188,25 @@ is
       end if;
    end Lemma_Same_From;
 
+   --  Two strings of equal length with the same octet at every offset are equal.
+   procedure Lemma_Equal_Octets (Left, Right : String)
+   with
+     Ghost,
+     Global => null,
+     Pre    =>
+       Left'Length = Right'Length
+       and then (for all Index in 0 .. Left'Length - 1 => Octet_At (Left, Index) = Octet_At (Right, Index)),
+     Post   => Left = Right;
+
+   procedure Lemma_Equal_Octets (Left, Right : String) is
+   begin
+      for Index in 0 .. Left'Length - 1 loop
+         pragma Assert (Left (Left'First + Index) = Right (Right'First + Index));
+         pragma Loop_Invariant (for all Step in 0 .. Index => Left (Left'First + Step) = Right (Right'First + Step));
+      end loop;
+      pragma Assert (for all Index in 0 .. Left'Length - 1 => Left (Left'First + Index) = Right (Right'First + Index));
+   end Lemma_Equal_Octets;
+
    -------------------
    -- Lemma_Unique --
    -------------------
@@ -200,13 +219,7 @@ is
       Aclida.UTF_8_WTF8_Valid.Lemma_Walk_Valid (Left);
       Aclida.UTF_8_WTF8_Valid.Lemma_Walk_Valid (Right);
       Lemma_Same_From (Left, Right, 0);
-      pragma Assert (Left'Length = Right'Length);
-      for Index in 0 .. Left'Length - 1 loop
-         pragma Assert (Octet_At (Left, Index) = Octet_At (Right, Index));
-         pragma Assert (Left (Left'First + Index) = Right (Right'First + Index));
-         pragma Loop_Invariant (for all Step in 0 .. Index => Left (Left'First + Step) = Right (Right'First + Step));
-      end loop;
-      pragma Assert (for all Index in 0 .. Left'Length - 1 => Left (Left'First + Index) = Right (Right'First + Index));
+      Lemma_Equal_Octets (Left, Right);
    end Lemma_Unique;
 
 end Aclida.UTF_8_WTF8_Unique;
