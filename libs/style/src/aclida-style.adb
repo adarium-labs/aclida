@@ -15,7 +15,8 @@
 --  / 076 / 086 / 087 logic and the protected detection cache (OQ-V2-3).
 
 with Ada.Characters.Latin_1;
-with Ada.Environment_Variables;
+with Aclida.OS_Ingress;
+with Aclida.OS_Ingress_Value;
 with Aclida.Style.Environment_Key;
 with Aclida.UTF_8.Substitution;
 with Termicap.Color;      use Termicap.Color;
@@ -105,14 +106,19 @@ package body Aclida.Style is
    --  The key of an environment value (O-U4-8, O-U4-9): Environment_Key.Key
    --  keeps the precondition of To_Well_Formed out of this body.
    function Env_Or_Empty (Name : String) return Stored_String is
+      Outcome : Aclida.OS_Ingress.Environment_Results.Result;
    begin
-      if not Ada.Environment_Variables.Exists (Name) then
-         return To_Stored ("");
+      --  One read through the ingress seam (A-U3w-4). An absent variable is the empty snapshot; an OS
+      --  failure of the read is read as absent too (A-U3w-10), so no branch is needed beyond that.
+      Aclida.OS_Ingress.Read_Environment (Name, Outcome);
+      if Aclida.OS_Ingress.Environment_Results.Is_Success (Outcome) then
+         return
+           To_Stored
+             (Environment_Key.Key
+                (Aclida.OS_Ingress_Value.Raw (Aclida.OS_Ingress.Environment_Results.Get_Value (Outcome)),
+                 Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
       end if;
-
-      return
-        To_Stored
-          (Environment_Key.Key (Ada.Environment_Variables.Value (Name), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
+      return To_Stored ("");
    end Env_Or_Empty;
 
    protected Detection_Cache is
