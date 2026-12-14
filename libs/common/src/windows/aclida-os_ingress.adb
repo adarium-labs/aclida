@@ -195,6 +195,7 @@ is
    overriding
    procedure Finalize (Owner : in out Block_Owner);
 
+   overriding
    procedure Finalize (Owner : in out Block_Owner) is
       Ignored : Interfaces.Integer_32;
    begin
