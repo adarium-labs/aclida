@@ -45,4 +45,13 @@ is
       end if;
    end Lemma_Of_Is_WTF_8;
 
+   procedure Lemma_Is_WTF_8_Iff_Satisfies (S : String) is
+   begin
+      if Satisfies (S) then
+         Lemma_Satisfies (S);
+      elsif Aclida.UTF_8.WTF_8.Is_WTF_8 (S) then
+         Lemma_Of_Is_WTF_8 (S);
+      end if;
+   end Lemma_Is_WTF_8_Iff_Satisfies;
+
 end Aclida.UTF_8_WTF8_Predicate;

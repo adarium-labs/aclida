@@ -107,4 +107,13 @@ is
    procedure Lemma_Of_Is_WTF_8 (S : String)
    with Ghost, Global => null, Pre => Aclida.UTF_8.WTF_8.Is_WTF_8 (S), Post => Satisfies (S);
 
+   --  Is_WTF_8 is the three offsets written out, for every string: the two
+   --  lemmas above, one for each direction.
+   procedure Lemma_Is_WTF_8_Iff_Satisfies (S : String)
+   with
+     Ghost,
+     Global => null,
+     --@covers llr_8_parse.72
+     Post   => Aclida.UTF_8.WTF_8.Is_WTF_8 (S) = Satisfies (S);
+
 end Aclida.UTF_8_WTF8_Predicate;

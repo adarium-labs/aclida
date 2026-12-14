@@ -114,6 +114,21 @@ package body Aclida.UTF_8.WTF_8_Tests is
       Assert (not Is_WTF_8 (Octets ([16#C0#, 16#80#])), "an overlong C0 80 is not WTF-8");
       Assert (not Is_WTF_8 (Octets ([16#80#])), "an isolated continuation octet is not WTF-8");
       Assert (not Is_WTF_8 (Octets ([16#C3#])), "a truncated sequence is not WTF-8");
+      Assert
+        (Is_WTF_8 (Octets ([16#ED#, 16#B0#, 16#80#, 16#ED#, 16#A0#, 16#80#])),
+         "a low triplet then a high triplet is WTF-8");
+      Assert
+        (Is_WTF_8 (Octets ([16#ED#, 16#B0#, 16#80#, 16#ED#, 16#B0#, 16#80#])),
+         "two low triplets are WTF-8");
+      Assert
+        (Is_WTF_8 (Octets ([16#ED#, 16#A0#, 16#80#, 16#41#, 16#ED#, 16#B0#, 16#80#])),
+         "a high triplet, ASCII, then a low triplet is WTF-8");
+      Assert
+        (not Is_WTF_8 (Octets ([16#61#, 16#ED#, 16#A0#, 16#80#, 16#ED#, 16#B0#, 16#80#])),
+         "a valid prefix then a high-low pair is not WTF-8");
+      Assert
+        (not Is_WTF_8 (Octets ([16#C3#, 16#A9#, 16#ED#, 16#A0#, 16#80#, 16#ED#, 16#B0#, 16#80#])),
+         "a two-octet character then a high-low pair is not WTF-8");
    end Test_Is_WTF_8_Cases;
 
    procedure Test_Decoding_Exact_Units (T : in out AUnit.Test_Cases.Test_Case'Class) is
