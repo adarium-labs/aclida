@@ -674,3 +674,9 @@ lecture seule ≠ preuve, autorisation mv du cache/obj du worktree de SLUG), pui
   RC 1 : windows/aclida-os_ingress.adb:198 Finalize sans `overriding` (-gnatyO). Nettoyage C:\aclida-ci\u3w-w4 fait ;
   PATH/registre intacts (HKCU\Environment : seul CURL_INSECURE=1). Résultats : /tmp/u3w-w4-results/.
 - Classification aveugle Terra `1e88f8b6-b0dd-46a0-982d-b2860ac0cedd` (produit vs test) avant décision O-U3w-19.
+- Terra 1e88f8b6 (archivé) : F1/F2a/F2b/F2c/F2d = défauts de TEST, F4 = source (overriding) ; recommande -gnatyO
+  dans aclida_common.gpr ; tests Windows en complément (launcher), llr_17_env.35 POSIX non affaiblie. (Son « F4 déjà
+  corrigé à 294a0615 » est FAUX, vérifié : l.196/198 sans overriding.) → O-U3w-19 (consensus).
+- W4c codeur Haiku `402e8154-ce9e-4332-a5a7-35e333b5cfde` : overriding (+ -gnatyO common si sans autre retouche),
+  tests conversion indépendants de Long_Integer'Size, tests env in-process POSIX-only par scénario, couverture
+  Windows par nouveaux modes du lanceur. Puis W4b-bis sur la tour.

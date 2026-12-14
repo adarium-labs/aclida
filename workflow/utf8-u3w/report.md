@@ -15,6 +15,9 @@
 | O-U3w-14 | 8cf71aaf = alignement des switches de l'unité predicate dans style (pas de hausse de budget) | Terra a30bf1b3 | consensus |
 | O-U3w-15 | .72 ancré par lemme d'équivalence privé (remplace O-U3w-13) ; repli test au budget existant | Astra high 119cbc45 | option nouvelle retenue (divergence levée par argument) |
 | O-U3w-16 | Couverture : conjoints redondants retirés de Is_WTF_8 (sens inchangé), tests des helpers privés, helpers fantômes en Ghost | Terra b9c84919 | consensus (B levée par argument) |
+| O-U3w-17 | Promotion de llr_17_env_backlog.7 → hlr_6_cli_env_config.8 / llr_17_env.51 (W3b) | Terra 9e5424f1 | consensus |
+| O-U3w-18 | llr_17_env.51 vérifiée par review TEST-GAP (règle NO_COLOR non observable sans TTY), test en --@covers none | Terra d75c016d | consensus |
+| O-U3w-19 | Échecs W4 Windows = défauts de test (Long_Integer 32 bits, env en processus POSIX-only + couverture Windows par lanceur CreateProcessW) ; overriding Finalize + -gnatyO common | Terra 1e88f8b6 | consensus |
 
 ## Exemptions validées par l'humain
 - `PRE_REVIEW_ALLOW=MASKING` — **VALIDÉE** (A-U3w-12, 2026-12-14), limitée au corps Windows de la seam d'ingress,
