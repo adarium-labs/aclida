@@ -27,7 +27,8 @@ project Aclida_Common is
          "-gnatw.X",         --  Warnings for No_Exception_Propagation
          "-gnatwe",          --  Warnings and style checks are errors
          "-gnatyM120",       --  Line length limit
-         "-gnatQ",           --  Don't quit on errors
+         "-gnatyO",          --  Overriding indicators required
+         "-gnatQ",         --  Don't quit on errors
          "-gnatVa",          --  Validity checks
          "-gnata",           --  Assertions enabled
          "-g");              --  Debug info
