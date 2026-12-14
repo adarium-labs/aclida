@@ -680,3 +680,14 @@ lecture seule ≠ preuve, autorisation mv du cache/obj du worktree de SLUG), pui
 - W4c codeur Haiku `402e8154-ce9e-4332-a5a7-35e333b5cfde` : overriding (+ -gnatyO common si sans autre retouche),
   tests conversion indépendants de Long_Integer'Size, tests env in-process POSIX-only par scénario, couverture
   Windows par nouveaux modes du lanceur. Puis W4b-bis sur la tour.
+- W4c 402e8154 (archivé) : 47afc1a6..7853080e (overriding + -gnatyO common, conversion indépendante de
+  Long_Integer'Size, tests env in-process POSIX-only par Source_Dirs, mode env-block). Local vert.
+- W4b-bis d5fba2de (archivé, heartbeat 97413f38 supprimé) @7853080e Windows natif : 23 étapes run-w4 RC 0 (summary
+  vérifié par l'orchestrateur), suite common 172/172, env-block PASS (F09F9880, EDA080, présent-vide, témoin, entrée
+  cachée ignorée) ; build natif style 0, aclida_terminal 0. Nettoyage fait ; résultats /tmp/u3w-w4bis-results/.
+- Terra W4 r1 8d7e2dc3 (archivé) : DO NOT SHIP. P1 run-w4.bat:53-66 `alr settings --global`/`toolchain --select`
+  écrivent C:\aclida-ci\alr-settings (hors u3w-w4). P2 sonde cite llr_8_parse.87/.88 et llr_17_env.51 sans
+  assertion exacte. Refus W4 : 1.
+- Parent : settings.toml partagé lu = config CI-W exacte, effet net nul, rien à rétablir ; `indexes` (re)téléchargé
+  le 2026-12-14 21:56 dans la config partagée → report.md, écart constaté sans conséquence. Correctif validé :
+  config Alire privée passée par -s.
