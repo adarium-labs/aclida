@@ -91,9 +91,10 @@ with a non-empty value. `NO_COLOR` present and empty counts as not set; `NO_COLO
 
 For a well-formed value, the raw octets are UTF-8 and the narrow Ada file APIs (`Ada.Text_IO.Open`, `Ada.Directories`)
 take them as they are, provided the GNAT file-name encoding on Windows is UTF-8. The GNAT run-time takes the code page
-of its conversions from the environment variable `GNAT_CODE_PAGE`; its default is UTF-8 (`65001`).
+of its conversions from the environment variable `GNAT_CODE_PAGE`. The verified configuration is
+`GNAT_CODE_PAGE=65001` (UTF-8); the behaviour without the variable is an observation on one host, not a guarantee.
 
-Measured on a Windows host: a file named U+1F600 `.txt`, created with `CreateFileW`, opens through the narrow Ada API
+Measured on one Windows host: a file named U+1F600 `.txt`, created with `CreateFileW`, opens through the narrow Ada API
 with `GNAT_CODE_PAGE` absent and with `GNAT_CODE_PAGE=65001`. The ANSI code page (`CP_ACP`) was not measured: do not
 rely on it. A name that holds an unpaired surrogate cannot go through the narrow API; use the wide path below.
 
