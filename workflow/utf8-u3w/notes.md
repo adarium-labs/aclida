@@ -475,3 +475,11 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
   SPARK. Revue Terra r4 9890af9c en vol (W3 refus = 1).
 - (parent, 2026-12-14) « merge = question » vise main/origin seulement ; intégrer une sous-branche (W3) dans
   feat/utf8-u3w-windows-ingress est interne au lot : sans question, dès SHIPS.
+- W3 r4 Terra 9890af9c DO NOT SHIP (refus W3 = 2, niveau Sonnet → prochain codeur Opus neuf) : P1 couture
+  Env_Read_Seam : spec SPARK avec Global => null / Input OS_State, mais corps sans aspect qui lit/écrit un état
+  d'injection → contrats faux ou frontière non déclarée. Reste jugé conforme (consommateurs, priorité CLI, Unset,
+  pas de fuite, .pot, LLR .46-.50, Storage_Unit).
+- Avis orchestrateur AVANT l'avis Astra (pour comparaison honnête) : supprimer tout état d'injection en production ;
+  logique de décision pure (Result → issue de liaison) testée avec un Result synthétique ; le chemin de production
+  n'appelle que la seam OS. Repli : modéliser l'injection dans OS_State de common (Global honnêtes). Pas d'Off.
+  Avis aveugle Astra high 3c8842f8 en vol.
