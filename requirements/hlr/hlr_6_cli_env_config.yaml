@@ -133,9 +133,9 @@ description:
 
   8:
     text: |-
-      When the style library or the terminal library decides whether colour is disabled by the environment,
-      the framework shall read the variable `NO_COLOR` through the same ingress as the other environment
-      values, and disable colour only when the variable is present with a non-empty value.
+      When the terminal library decides whether colour is disabled by the environment, the framework shall read
+      the variable `NO_COLOR` through the same ingress as the other environment values, and disable colour only
+      when the variable is present with a non-empty value.
     source:
       - CONOPS §3.5
     meta:
@@ -143,9 +143,7 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
-        promoted from hlr_6_cli_env_config_backlog.2 (utf8-u3w W3b, O-U3w-17, A-U3w-4 = A, 2026-12-12); needed as the
-        traced parent of llr_17_env.51. Original decision: utf8-u3w A-U3w-4 2026-12-12 (decision A, consensus with
-        Astra): one read of NO_COLOR through the seam for libs/style and libs/aclida_terminal; the semantics stay
+        promoted from hlr_6_cli_env_config_backlog.2 (utf8-u3w W3b, A-U3w-4 = A, O-U3w-17, 2026-12-12): the traced
+        parent of llr_17_env.51. The NO_COLOR read goes through the seam for libs/aclida_terminal; the semantics stay
         present and non-empty. Placement: value sources (hlr_6), not hlr_11_style, because the read is an environment
-        read of the ingress. Open: libs/style reads no NO_COLOR itself (its colour gate is termicap's), see the
-        llr_17_env.51 decision.
+        read of the ingress. libs/style reads no NO_COLOR (Termicap's gate, outside Aclida), see llr_17_env.51.

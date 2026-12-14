@@ -1029,9 +1029,9 @@ description:
 
   51:
     text: |-
-      When the style library or the terminal library decides whether colour is disabled by `NO_COLOR`, the
-      framework shall read that variable once through `Aclida.OS_Ingress`, and disable colour only when the
-      variable is present with a non-empty value.
+      When the terminal library decides whether colour is disabled by `NO_COLOR`, the framework shall read that
+      variable once through `Aclida.OS_Ingress`, and disable colour only when the variable is present with a
+      non-empty value.
     parent_req:
       - hlr_6_cli_env_config.8
     verification:
@@ -1044,8 +1044,8 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
-        promoted from llr_17_env_backlog.7 (utf8-u3w W3b, O-U3w-17, A-U3w-4 = A, 2026-12-12): the NO_COLOR read of
+        promoted from llr_17_env_backlog.7 (utf8-u3w W3b, A-U3w-4 = A, O-U3w-17, 2026-12-12): the NO_COLOR read of
         libs/aclida_terminal (aclida-terminal.adb, NO_COLOR_Disabled) goes through the seam; semantics present and
-        non-empty unchanged (ADR-0019). Not implemented by Aclida.Style: libs/style reads no NO_COLOR, its colour gate
-        is Termicap's (termicap-color.adb reads NO_COLOR itself, presence semantics). The style half of the text is
-        open for the human (question in the W3b report); the test is capture_tests Test_NO_COLOR_Presence_Rule.
+        non-empty unchanged (ADR-0019). libs/style reads no NO_COLOR: its colour gate is Termicap's, which reads
+        NO_COLOR itself with presence semantics, outside Aclida (human-only sibling lib). Test:
+        capture_tests Test_NO_COLOR_Presence_Rule, without a TTY the absent-to-colour case is verified by W4.
