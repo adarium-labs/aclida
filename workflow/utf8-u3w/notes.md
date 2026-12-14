@@ -546,3 +546,8 @@ section, plan.md, questions.md (A-U3w-10/11, O-U3w-12/13, Q-U3w-13), report.md.
   (1) wtf_8.ads:48,51 conjoints impliqués par la 1re clause → les retirer (sémantique inchangée, preuves à refaire) ;
   (2) wtf8_steps Width/Step_Width branches non-WTF-8 → précondition (Is_WTF_8 ou équivalent local), appelants prouvent ;
   (3) helpers utilisés seulement en Post/Assert → `with Ghost`.
+- .72 : lemme prouvé (9d4aba14, codeur e74228f4). Couverture : 38f42561..90798cde (2072bff1) puis O-U3w-16 appliquée
+  391fb683, a085a07b, 5a596516 (da79dbf7) ; coverage VPS @5a596516 rc 0, 0 violation dans les fichiers touchés.
+- Revue Terra aveugle 71b94ad2 de bc1ac965..5a596516 : SHIPS, 0 finding. Refus ancres/correctifs : 0.
+- Suivant : runner neuf, closing VPS sur le HEAD de ce commit ; pre-review hors MASKING rejouée localement avec
+  PRE_REVIEW_ALLOW=MASKING (remote-gate ne transmet que BASE).
