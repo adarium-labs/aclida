@@ -533,3 +533,11 @@ section, plan.md, questions.md (A-U3w-10/11, O-U3w-12/13, Q-U3w-13), report.md.
 - Ne pas commiter pendant un gate (HEAD testé) ni pendant qu'un codeur écrit dans le même worktree.
 - Un avis orchestrateur posé avant l'avis Codex (dans le message au parent) rend la comparaison vérifiable.
 - create_agent sans workspaceId = workspace de l'orchestrateur : toujours passer le workspaceId du worktree cible.
+
+## Session 5 (orchestrateur Opus 5.5 n°5, 2026-12-14)
+- A-U3w-12 (humain) : MASKING validée, corps Windows B-OS-3 seul → questions.md + report.md (362169c2).
+- Avis orchestrateur POSÉS AVANT les revues aveugles :
+  - .72 : retour à `verification: test` (même schéma que .76/Q-U3w-13 B), tests assertant chaque clause, O-U3w-13
+    révoquée ; un Post identique au corps est une tautologie, l'unité-lemme a un coût démenti par 4 essais.
+  - 8cf71aaf : alignement de configuration (switches identiques à ceux déjà en vigueur pour la même unité dans
+    aclida_common.gpr ; même précédent que l'unité SPARKlib vendorée recopiée dans style), pas une hausse de budget.
