@@ -107,11 +107,6 @@ private
    --  Where the value comes from: any octets (POSIX), or the UTF-16 code units of Windows.
    type Origin_Kind is (Octets_Origin, WTF_8_Origin);
 
-   --  The invariant of a snapshot: its units are within the bound of the walk. A POSIX snapshot has no
-   --  unit (Of_Octets leaves them empty), so the bound holds for both origins without a case split.
-   function Is_Sound (Units : Aclida.OS_Ingress_Units.Unit_Vector) return Boolean
-   is (Aclida.OS_Ingress_Units.Count (Units) <= Aclida.UTF_16_Walk.MAX_UNITS);
-
    --  A POSIX snapshot holds its octets; a Windows snapshot holds its code units (the octets are their
    --  WTF-8 form, computed from the same vector).
    type Environment_Value is record
@@ -120,7 +115,9 @@ private
       Octets  : Aclida.OS_Ingress_Octets.Octet_Vector;
       Units   : Aclida.OS_Ingress_Units.Unit_Vector := Aclida.OS_Ingress_Units.Empty;
    end record
-   with Type_Invariant => Is_Sound (Environment_Value.Units);
+   --  The units of a snapshot are within the bound of the walk. A POSIX snapshot has no unit (Of_Octets
+   --  leaves them empty), so the bound holds for both origins without a case split.
+   with Type_Invariant => Aclida.OS_Ingress_Units.Count (Environment_Value.Units) <= Aclida.UTF_16_Walk.MAX_UNITS;
 
    function Is_WTF_8_Origin (Item : Environment_Value) return Boolean
    is (Item.Origin = WTF_8_Origin);
