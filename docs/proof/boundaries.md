@@ -282,7 +282,9 @@ For the validator dispatch units, the not-claimed list also includes: that the v
   code is an OS error; (5) the ABI of the units: `Wide_Character` and the Win32 `WCHAR` are both 16-bit
   units of UTF-16LE with the same representation, so reading or copying the units of the OS buffers through
   `Unchecked_Conversion` or through an address overlay (`Unit_At`, `Copy_Of`, the buffer passed to
-  `GetEnvironmentVariableW`) is faithful; (6) the environment block is a sequence of NUL-terminated `name=value` strings ended by an empty string, and the
+  `GetEnvironmentVariableW`) is faithful; the Windows GNAT target has `System.Storage_Unit` = 8, so a
+  `Wide_Character` or a `WCHAR` occupies exactly 2 storage units: that is the address step of `Unit_At`
+  (`2 * Offset` from the base address); (6) the environment block is a sequence of NUL-terminated `name=value` strings ended by an empty string, and the
   walk to that terminating double NUL is reachable: the block is valid, readable and unchanged until
   `FreeEnvironmentStringsW`, so the iteration ends.
 * **Not claimed**: that these functions behave as documented (tested on Windows in CI, not proved); that the
