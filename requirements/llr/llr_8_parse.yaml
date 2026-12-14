@@ -1495,9 +1495,8 @@ description:
       - hlr_2_cli_parsing.13
     verification:
       - method: test
-      - method: proof
     implemented_by:
-      - Aclida.UTF_8.WTF_8
+      - Aclida.UTF_16_Walk.Text
     meta:
       priority: must
       status: implemented
@@ -1507,6 +1506,11 @@ description:
         the private walk of the UTF-16 units (text with one U+FFFD per unpaired surrogate, number of scalars, raw
         octets before a number of scalars). The delivery of the text to the handler stays in statement 14 of the
         backlog (lot W3).
+        Q-U3w-13 answer B 2026-12-14 (human): verification is test, not proof; the walk of the UTF-16 units has a
+        bounds-only postcondition, and a ghost model of its text was judged out of proportion. Each clause (one scalar
+        per step, one U+FFFD per lone surrogate, high or low, the raw octets of each step) is asserted exactly by
+        the tests that cite this statement. implemented_by corrected from Aclida.UTF_8.WTF_8 to
+        Aclida.UTF_16_Walk.Text.
   77:
     text: |-
       When the framework splits a Windows command line, the first argument shall be consumed as the program

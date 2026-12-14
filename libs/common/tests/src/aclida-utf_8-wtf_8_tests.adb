@@ -156,6 +156,8 @@ package body Aclida.UTF_8.WTF_8_Tests is
       pragma Unreferenced (T);
       Mixed : constant Wide_String := Units ([16#0061#, 16#D800#, 16#0062#]);
       Pair  : constant Wide_String := Units ([16#D83D#, 16#DE00#]);
+      Low   : constant Wide_String := Units ([16#0061#, 16#DC00#, 16#0062#]);
+      Wrong : constant Wide_String := Units ([16#DE00#, 16#D83D#, 16#20AC#]);
    begin
       Assert
         (Aclida.UTF_16_Walk.Text (Mixed) = Octets ([16#61#, 16#EF#, 16#BF#, 16#BD#, 16#62#]),
@@ -169,6 +171,20 @@ package body Aclida.UTF_8.WTF_8_Tests is
         (Aclida.UTF_16_Walk.Text (Pair) = Octets ([16#F0#, 16#9F#, 16#98#, 16#80#]), "a pair is its four-octet text");
       Assert (Aclida.UTF_16_Walk.Scalar_Count (Pair) = 1, "a pair is one scalar");
       Assert (Aclida.UTF_16_Walk.Octets_Before (Pair, 1) = 4, "a pair is four raw octets");
+      Assert
+        (Aclida.UTF_16_Walk.Text (Low) = Octets ([16#61#, 16#EF#, 16#BF#, 16#BD#, 16#62#]),
+         "a, lone low, b: text is a, U+FFFD, b");
+      Assert (Aclida.UTF_16_Walk.Scalar_Count (Low) = 3, "a lone low surrogate is one scalar");
+      Assert (Aclida.UTF_16_Walk.Octets_Before (Low, 1) = 1, "a is one octet, before a lone low surrogate");
+      Assert (Aclida.UTF_16_Walk.Octets_Before (Low, 2) = 4, "a and the lone low surrogate are four raw octets");
+      Assert (Aclida.UTF_16_Walk.Octets_Before (Low, 3) = 5, "the raw length of the units with a lone low surrogate");
+      Assert
+        (Aclida.UTF_16_Walk.Text (Wrong)
+         = Octets ([16#EF#, 16#BF#, 16#BD#, 16#EF#, 16#BF#, 16#BD#, 16#E2#, 16#82#, 16#AC#]),
+         "a low then a high surrogate are two lone ones, then the euro sign");
+      Assert (Aclida.UTF_16_Walk.Scalar_Count (Wrong) = 3, "two lone surrogates and the euro sign are three scalars");
+      Assert (Aclida.UTF_16_Walk.Octets_Before (Wrong, 2) = 6, "each lone surrogate is three raw octets");
+      Assert (Aclida.UTF_16_Walk.Octets_Before (Wrong, 3) = 9, "the euro sign is three raw octets");
    end Test_Walk_Text_And_Octets;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
