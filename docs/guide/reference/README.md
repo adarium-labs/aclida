@@ -20,6 +20,12 @@ rules, without steps.
 - **[Internationalization](api-i18n.md)**
   The translation callback and the locale
 
+## Platforms
+
+- **[Windows Arguments and Environment](windows-arguments-environment.md)**
+  Command-line splitting, wildcards, text and raw (WTF-8) values, environment names, `NO_COLOR`, file names,
+  `Aclida.UTF_8.WTF_8`
+
 ## Tools
 
 - **[Documentation Generation](doc-generation.md)**
