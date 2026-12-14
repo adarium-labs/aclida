@@ -17,7 +17,8 @@
 --  between code points and octets with a monotone cursor.
 
 with Ada.Characters.Latin_1;
-with Ada.Environment_Variables;
+with Aclida.OS_Ingress;
+with Aclida.OS_Ingress_Value;
 with Termicap.Color;
 
 with Aclida.Terminal.Platform;
@@ -112,11 +113,14 @@ is
    --  a non-empty value disables color). ADR-0019 adopts the "non-empty"
    --  variant so callers can effectively unset NO_COLOR via NO_COLOR=.
    function NO_COLOR_Disabled return Boolean is
+      Outcome : Aclida.OS_Ingress.Environment_Results.Result;
    begin
-      if Ada.Environment_Variables.Exists ("NO_COLOR") then
-         return Ada.Environment_Variables.Value ("NO_COLOR")'Length > 0;
-      end if;
-      return False;
+      --  One read through the ingress seam (A-U3w-4). An absent variable, or an OS failure of the read
+      --  read as absent (A-U3w-10), does not disable colour.
+      Aclida.OS_Ingress.Read_Environment ("NO_COLOR", Outcome);
+      return
+        Aclida.OS_Ingress.Environment_Results.Is_Success (Outcome)
+        and then Aclida.OS_Ingress_Value.Length (Aclida.OS_Ingress.Environment_Results.Get_Value (Outcome)) > 0;
    end NO_COLOR_Disabled;
 
    --  Resolve the effective Color_Enabled flag for a sink kind given the
