@@ -704,3 +704,42 @@ lecture seule ≠ preuve, autorisation mv du cache/obj du worktree de SLUG), pui
   CompareStringOrdinal insensible casse, noms gérés retirés, borne 4096). Local validate-reqs/trace-check/pre-review
   0. Tour @3e7ba946 : summary 24/24 RC 0 et common 172/172 vérifiés par l'orchestrateur ; alr-settings inchangé
   (sha256 + mtimes) ; nettoyage fait ; /tmp/u3w-w4e-results/.
+- Terra W4 r3 b21ef2a2 (archivé) : DO NOT SHIP. P1 CONFIRMÉ : aclida-ingress_probe.adb:95-105 `Run` porte
+  `--@covers llr_8_parse.77`…`.86` sans assertion Ada (README:35-39 : `--@covers` dans les routines de TEST) ; ces LLR
+  sont déjà citées par libs/common/tests/src/aclida-os_ingress_splitting_tests.adb. P2 launch_w4.c:274-284 (+
+  PATH_FNAME) wcscpy/wcscat sans borne ; P2 launch_w4.c:73-87 decode_line lit hors ligne sur évasion/UTF-8 tronqués.
+  Positif : bloc env conforme, scripts confinés, -gnata de common confirmé permis par ADR-0046 (réfutation r2 validée).
+  Refus W4 : 3 (1 depuis l'escalade Sonnet).
+
+## HANDOFF (session 6 → session 7, 2026-12-14) — repartir d'ici
+Lire § Règles permanentes, puis cette section, plan.md, questions.md, report.md.
+### État
+- Branche feat/utf8-u3w-windows-ingress, HEAD = commit de ce handoff ; rien poussé ni fusionné. AUCUN agent en vol,
+  AUCUN heartbeat.
+- W3b = oracle-passed (e1ec2e85..47300363 ; Terra r2 SHIPS ; VPS @18402eee prove-diff common 8/8, style 8/8,
+  terminal 0/0). O-U3w-17/18/19 dans report.md.
+- W4 = in-progress. Harnais W4 (sonde libs/common/tests/ingress_probe, tools/ci/windows_w4) vert sur la tour
+  @3e7ba946 (24/24, common 172/172, alr-settings intact). Reste le correctif r3.
+### Prochaine action (décidée : consensus orchestrateur + Terra r3 = O-U3w-20, à écrire dans report.md)
+1. Codeur Sonnet 5.5 NEUF (échelle : Sonnet a 1 refus ; encore 1 → Opus 5.5) : (a) retirer les 10 `--@covers
+   llr_8_parse.77..86` de `Run` de la sonde (harnais, pas une routine de test ; trace-check doit rester vert grâce aux
+   splitting_tests — sinon STOP) ; (b) borner toutes les copies de chemins de launch_w4.c (refus propre si trop long) ;
+   (c) decode_line : vérifier la longueur restante avant toute lecture (évasion \uXXXX, séquences UTF-8), rejeter les
+   troncatures. Local : validate-reqs, trace-check, pre-review MASKING. Puis passe tour (même procédure que W4e :
+   relevé sha256/mtimes alr-settings avant/après, git archive → C:\aclida-ci\u3w-w4\src, run-w4.bat sous flock,
+   cmd.exe par /mnt/c/Windows/System32/cmd.exe avec `set W4_ALR=C:\aclida-ci\alire\bin\alr.exe` dans la même
+   commande, rapatriement /tmp/u3w-w4f-results, clean-w4.bat depuis copie hors arbre). Heartbeat filet 45 min.
+2. Revue Terra r4 neuve, aveugle, plage 316df21d..<HEAD> hors workflow. SHIPS → W4 oracle-passed.
+3. W4 note de guide (plan.md ligne W4 : « note de guide ») : PAS ENCORE FAITE — sous-lot docs à déléguer (Diátaxis,
+   Mermaid seulement) ; puis W5 (CI windows.yml ; push = question humaine ; ajouter build natif style au job Windows
+   pour attraper -gnatyO), W6 (clôture tour+VPS depuis état de preuve propre, mv autorisé ; remote-gate sur la BRANCHE).
+### Pour report.md (W6)
+- Écart constaté sans conséquence : `C:\aclida-ci\alr-settings\indexes` (re)téléchargé le 2026-12-14 21:56 par
+  run-w4 (config partagée = config CI-W, lue par le parent, effet net nul) ; mtime de C:\aclida-ci modifié (temp).
+- Backlog : termicap traite NO_COLOR="" comme présent (Contains) en Auto, contraire à ADR-0019 « non vide »
+  (lib sœur, humain). docgen SOURCE_DATE_EPOCH hors seam (A-U3w-4). llr_17_env.51 TEST-GAP (pas de TTY).
+- ~/workspaces/aclida-remote-gate-ffb9811f4b0c sur le VPS : retrait à demander par le parent.
+### Leçons s6
+- Hôte partagé : remote-gate sur la BRANCHE (validé parent). Ne pas paraphraser une ADR dans un brief de revue :
+  citer son titre exact (r2 a produit un faux P1 sur -gnata). Scripts d'une machine partagée : toute commande
+  `--global` d'un outil = écriture hors bac à sable → config privée (-s).
