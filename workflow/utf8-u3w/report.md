@@ -13,9 +13,11 @@
 | O-U3w-13 | llr_8_parse.72 : Post complet sur Is_WTF_8 (verification proof conservée) | Terra c78c2753 | divergence initiale levée par argument |
 | O-U3w-12 | Test de l'échec de lecture d'environnement par substitution de corps dans un projet de test | Astra high 3c8842f8 | divergence initiale levée par argument ; tranchée par le parent |
 
-## Exemptions à valider par l'humain
-- `PRE_REVIEW_ALLOW=MASKING` pour le `SPARK_Mode => Off` du corps Windows (libs/common/src/windows/aclida-os_ingress.adb),
-  posée en session 3 sans accord humain tracé ; frontière documentée B-OS-3 (docs/proof/boundaries.md).
+## Exemptions validées par l'humain
+- `PRE_REVIEW_ALLOW=MASKING` — **VALIDÉE** (A-U3w-12, 2026-12-14), limitée au corps Windows de la seam d'ingress,
+  frontière B-OS-3 : unité unique `libs/common/src/windows/aclida-os_ingress.adb` (`SPARK_Mode` Off), liaisons
+  `GetCommandLineW`, `GetEnvironmentVariableW`, `SetLastError`, `GetLastError`, `GetEnvironmentStringsW`,
+  `FreeEnvironmentStringsW`. Passée explicitement à la clôture ; toute autre unité Off = nouvelle question.
 
 ## Décisions humaines du lot (rappel)
 - A-U3w-10, A-U3w-11, Q-U3w-13 (B : .76 en test), décisions W2 et tags common.

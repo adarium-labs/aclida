@@ -512,3 +512,12 @@ assertée exactement ; implemented_by corrigé (Aclida.UTF_16_Walk.Text).
 trace_chain.yaml:43 n'accepte que des Post comme ancre PROOF ; les tests ne sont pas exhaustifs. Décision : Post sur
 Is_WTF_8 égalant la caractérisation entière de .72 (UTF-8 minimal ou triplet ED A0..BF 80..BF, sauf paire haute+basse),
 prouvé sans Assume, ancre `--@covers llr_8_parse.72`. verification reste proof. Réversible.
+
+## A-U3w-12 — réponse humaine : dérogation PRE_REVIEW_ALLOW=MASKING (2026-12-14, relayée par le parent, session 5)
+**VALIDÉE**, limitée au seul corps Windows de la seam d'ingress, frontière B-OS-3 (docs/proof/boundaries.md) :
+- unité unique : `libs/common/src/windows/aclida-os_ingress.adb` (corps Windows d'`Aclida.OS_Ingress`, `SPARK_Mode`
+  Off, sélectionné quand `ALIRE_HOST_OS=windows`) ;
+- liaisons Win32 couvertes (pragma Import Stdcall) : `GetCommandLineW`, `GetEnvironmentVariableW`, `SetLastError`,
+  `GetLastError`, `GetEnvironmentStringsW`, `FreeEnvironmentStringsW`.
+La clôture passe `PRE_REVIEW_ALLOW=MASKING` explicitement pour ce seul motif. Toute autre unité en `SPARK_Mode` Off
+reste interdite sans nouvelle question humaine.
