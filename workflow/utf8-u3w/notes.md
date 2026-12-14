@@ -746,3 +746,5 @@ Lire § Règles permanentes, puis cette section, plan.md, questions.md, report.m
 
 ## Session 7 (orchestrateur Opus 5.5 n°7, 2026-12-14)
 - O-U3w-20 écrite dans report.md (consensus orchestrateur + Terra r3 b21ef2a2). Correctif r3 : codeur Sonnet 5.5 neuf (refus W4 : 3 ; prochain refus → Opus 5.5).
+- W4f codeur Sonnet 5.5 `372e8dbd-c599-4ecf-aa57-c035c9345640` (local + passe tour, résultats /tmp/u3w-w4f-results/) ; heartbeat filet 9e6e7bf7 (45 min).
+- W4f 372e8dbd : 4f8e091e (citations sonde retirées), 76c6dc64 (join3 borné, decode_line rejette les troncatures). Local validate-reqs/trace-check 0. Tour @76c6dc64 : summary 24/24 RC 0 vérifié par l orchestrateur (/tmp/u3w-w4f-results/results/summary.txt), common 172/172, alr-settings inchangé (sha256 + mtimes). Nettoyage fait.
