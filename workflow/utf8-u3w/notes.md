@@ -54,6 +54,10 @@
   local n'est pas un verdict pour ces findings. (2) Une revue en lecture seule ne remplace pas la preuve de la crate.
   (3) Rendre opaque ou déplacer un lemme dans une petite unité privée est autorisé pour réparer une preuve ; restent
   interdits : budget (--steps/Proof_Switches), Assume/Annotate, baseline.
+- 2026-12-14 (parent, session 5) — Autorisation permanente pour toute ligne de clôture (VPS ou tour) : déplacer par
+  `mv` (jamais rm) le `.proof-cache` et les `obj/gnatprove` du WORKTREE DE SLUG du lot vers
+  ~/remote-gate/u3w-proof-cache-backup/<date>/, puis créer un `.proof-cache` vide (sinon remote_gate.sh:526 le
+  réensemence). Le clone partagé n'est jamais touché.
 
 ## Journal
 - 2026-12-12 — Lancement. Base main b3bfe398. Agents en vol : explorer lecture seule Haiku `436c8985-2734-429e-8b37-5fd14b9ea2dd` ; runner preuve common puis style Haiku `3f167017-ede8-4851-b33c-7a1b632010d0` (local, flock, -j2, logs /tmp/u3w-prove-{common,style}.{log,rc}).
@@ -568,3 +572,7 @@ section, plan.md, questions.md (A-U3w-10/11, O-U3w-12/13, Q-U3w-13), report.md.
   LOCAL (même toolchain 16.1.0, crate entière, --clean, cache écarté) : 9 = 8 baseline + 1 (unique.adb:207) ; les 32
   autres NON reproduits → divergence local/VPS à expliquer. Captures /tmp/u3w-logs/ ; cache local écarté dans
   /tmp/u3w-logs/cache-aside/ (.proof-cache régénéré).
+- Diagnostic Terra 4e0fbff1 : ARTIFACT (VPS : prove.sh -- -k sans --clean, cache VC antérieur indexé par prouveurs,
+  obj/gnatprove retenu ; sources/deps/toolchain identiques). Codeur e98ff93f : 916a89c0 (Lemma_Equal_Octets,
+  unique.adb:207) + c12d907a (format 5 fichiers) ; local common 8 = baseline, pre-review (MASKING waived) rc 0.
+- Runner tour 89dbb0ae : preuve sans cache common+style @c12d907a (en vol).

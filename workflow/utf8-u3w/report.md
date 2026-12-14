@@ -26,4 +26,7 @@
 - A-U3w-10, A-U3w-11, Q-U3w-13 (B : .76 en test), décisions W2 et tags common.
 
 ## Backlog
+- Outillage : `prove.sh` sans `--clean` + cache VC indexé seulement par la version des prouveurs +
+  `remote_gate.sh:526` qui copie le cache partagé = findings fantômes (diagnostic Terra 4e0fbff1 : 32 faux nouveaux
+  sur common au VPS @67af59b6) ; la clôture doit partir d'un état de preuve propre.
 - P2 W2 r4 : Post exact de Trim_Argument (copie 'Old quadratique sous -gnata).
