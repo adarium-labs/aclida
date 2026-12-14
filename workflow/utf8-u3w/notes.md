@@ -6,7 +6,18 @@
   petits arbitrages). D'abord, revue indépendante de la problématique : Codex Astra high (choix de conception) ou Terra
   (classification, atteignabilité). Le problème lui est donné À L'AVEUGLE (code + faits, sans options ni
   recommandation). Puis comparer ; la décision ou la question indique « consensus » ou « divergence » et cite toute
-  option nouvelle proposée par le relecteur.
+  option nouvelle proposée par le relecteur. [Issue de cette revue REMPLACÉE par la règle 2026-12-14 ci-dessous ; la
+  revue aveugle préalable reste la méthode.]
+- 2026-12-14 (humain) — Si l'orchestrateur et une revue Codex aveugle (Astra conception, Terra classification)
+  recommandent la MÊME option, l'orchestrateur DÉCIDE sans question : traçabilité et tags, tests, contrats privés,
+  modifications de LLR/HLR, nouvelles chaînes .pot, outillage, ordre des sous-lots. Chaque décision est écrite en
+  O-U3w-n (verdict Codex + faits) et listée dans report.md § « Décisions prises sans l'humain » ; l'humain les valide
+  au merge ; réversibles d'ici là. Question OBLIGATOIRE seulement pour : merge ou push ; baseline ou exemption
+  (PRE_REVIEW_ALLOW compris) ; changement d'API publique non décidé par le plan ou une ADR ; modification du CONOPS
+  ou nouvelle ADR ; fait démenti après une décision humaine ; toute DIVERGENCE orchestrateur/Codex. L'échelle
+  d'escalade épuisée n'est plus une question en soi : si une revue Codex bornée confirme la correction proposée, elle
+  s'applique. Conséquence : la dérogation PRE_REVIEW_ALLOW=MASKING (corps Windows) reste à valider par l'humain dans
+  le rapport (exemption).
 - 2026-12-06 — Jamais `Ada.Strings.Unbounded` (ni appel ni nom) dans le code Aclida pour stocker des données (seule
   exception : la vue complète privée de `Aclida.UTF_8_Storage`, ADR-0045 §3). Si une preuve l'exige → le codeur
   s'arrête, question humaine.
