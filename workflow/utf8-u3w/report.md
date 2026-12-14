@@ -14,6 +14,7 @@
 | O-U3w-12 | Test de l'échec de lecture d'environnement par substitution de corps dans un projet de test | Astra high 3c8842f8 | divergence initiale levée par argument ; tranchée par le parent |
 | O-U3w-14 | 8cf71aaf = alignement des switches de l'unité predicate dans style (pas de hausse de budget) | Terra a30bf1b3 | consensus |
 | O-U3w-15 | .72 ancré par lemme d'équivalence privé (remplace O-U3w-13) ; repli test au budget existant | Astra high 119cbc45 | option nouvelle retenue (divergence levée par argument) |
+| O-U3w-16 | Couverture : conjoints redondants retirés de Is_WTF_8 (sens inchangé), tests des helpers privés, helpers fantômes en Ghost | Terra b9c84919 | consensus (B levée par argument) |
 
 ## Exemptions validées par l'humain
 - `PRE_REVIEW_ALLOW=MASKING` — **VALIDÉE** (A-U3w-12, 2026-12-14), limitée au corps Windows de la seam d'ingress,

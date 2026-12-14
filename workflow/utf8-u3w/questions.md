@@ -540,3 +540,18 @@ l'orchestrateur tombe. Tests : ajouter low–high, low–low, high–ASCII–low
 préfixe valide rejetée. Repli commun aux deux avis : si le lemme ne se prouve pas au budget DÉJÀ en vigueur pour
 l'unité (100000 steps, aucune hausse), `.72` passe en `verification: test` seul avec meta.decision (schéma .76).
 Décision : consensus sur ce plan conditionnel. O-U3w-13 remplacée. Réversible.
+
+## O-U3w-16 — couverture : 3 groupes restants (orchestrateur s5, 2026-12-14 ; Terra b9c84919 ; consensus A et C, B : divergence levée par argument)
+Avis orchestrateur posé avant (37d9a308) : (A) retirer les conjoints redondants ; (B) précondition sur Width/Step_Width ;
+(C) `with Ghost`.
+- A (wtf_8.ads:48,51) — Terra : inatteignable (le conjoint universel précédent, :43, rend faux tout octet de
+  continuation invalide avant ; test :153) ; retirer les deux prédicats de continuation du conjoint de paire ; sens
+  de Is_WTF_8 inchangé ; risque de preuve moyen (predicate.ads:49 écrit la paire en entier : lemme/refonte si besoin).
+  CONSENSUS.
+- B (wtf8_steps.ads:35-39, 47, 58) — Terra : ATTEIGNABLE sous les contrats des helpers (Is_Surrogate_Triplet sans Pre,
+  `ED A0 00`, Offset 0) ; tests directs des helpers privés sur octets malformés ; Is_High_Triplet/Is_Low_Triplet
+  (:90, :95) seulement en contexte fantôme → Ghost. L'orchestrateur abandonne la précondition : la branche n'est pas
+  défensive (contrat sans Pre qui l'admet), une Pre alourdirait les appelants sans motif. Divergence levée par argument.
+- C (wtf8_model.ads:176, 180-182) — Terra : références toutes fantômes (kernel.adb:168), modèle déjà Ghost => Ignore
+  (:32) → Scalar_Units, Scalar_Unit Ghost. CONSENSUS.
+Décision : appliquer A, B, C. Aucune exemption. Réversible.
