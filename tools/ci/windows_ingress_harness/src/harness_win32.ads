@@ -24,6 +24,8 @@ is
    Startf_Use_Std_Handles     : constant DWORD := 16#0000_0100#;
    Handle_Flag_Inherit        : constant DWORD := 16#0000_0001#;
    Infinite_Wait              : constant DWORD := 16#FFFF_FFFF#;
+   Wait_Object_0              : constant DWORD := 0;              --  WAIT_OBJECT_0
+   Wait_Timeout               : constant DWORD := 258;            --  WAIT_TIMEOUT
    Error_Broken_Pipe          : constant DWORD := 109;
    Generic_Read               : constant DWORD := 16#8000_0000#;  --  GENERIC_READ
    File_Share_Read            : constant DWORD := 16#0000_0001#;  --  FILE_SHARE_READ
@@ -182,6 +184,9 @@ is
 
    function Wait_For_Single_Object (Object : Handle; Milliseconds : DWORD) return DWORD;
    pragma Import (Stdcall, Wait_For_Single_Object, "WaitForSingleObject");
+
+   function Terminate_Process (Process : Handle; Exit_Code : DWORD) return BOOL;
+   pragma Import (Stdcall, Terminate_Process, "TerminateProcess");
 
    function Get_Exit_Code_Process (Process : Handle; Exit_Code : System.Address) return BOOL;
    pragma Import (Stdcall, Get_Exit_Code_Process, "GetExitCodeProcess");

@@ -19,7 +19,8 @@ package Harness_Launch is
       Step_Create_Process,   --  CreateProcessW
       Step_Output_Read,      --  ReadFile, other than the normal end of the output
       Step_Output_Capacity,  --  the child wrote more than Max_Output code units (not a Win32 failure)
-      Step_Wait,             --  WaitForSingleObject
+      Step_Wait,             --  WaitForSingleObject failed
+      Step_Timeout,          --  the child outlived its wait budget; it was terminated (not a Win32 failure)
       Step_Exit_Code);       --  GetExitCodeProcess
 
    type Captured_Output is record

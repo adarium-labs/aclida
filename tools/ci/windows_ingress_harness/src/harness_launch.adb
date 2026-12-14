@@ -16,6 +16,11 @@ package body Harness_Launch is
    Nul        : constant Wide_Character := Wide_Character'Val (0);
    Chunk_Size : constant := 4_096;
 
+   --  Bounded wait for the child (O-CIW-8): a child that never exits, or whose output pipe is left open, must
+   --  not hold the job until its 60-minute timeout. Past this budget the child is terminated and the run fails.
+   Child_Timeout_Ms : constant Harness_Win32.DWORD := 120_000;
+   Timeout_Exit     : constant Harness_Win32.DWORD := 1;
+
    function To_Text (Text : String) return Wide_String renames Harness_Utf16.To_Text;
 
    --  CreateFileW reports failure with INVALID_HANDLE_VALUE (all bits set), not NULL.
@@ -89,6 +94,12 @@ package body Harness_Launch is
             return "child output above " & Decimal (Interfaces.Unsigned_32 (Max_Output)) & " code units";
          when Step_Wait =>
             return "WaitForSingleObject failed" & Error_Suffix;
+         when Step_Timeout =>
+            if Captured.Last_Error = 0 then
+               return "child still running after " & Decimal (Child_Timeout_Ms) & " ms: terminated";
+            end if;
+            return "child still running after " & Decimal (Child_Timeout_Ms)
+              & " ms; TerminateProcess failed" & Error_Suffix;
          when Step_Exit_Code =>
             return "GetExitCodeProcess failed" & Error_Suffix;
       end case;
@@ -124,6 +135,8 @@ package body Harness_Launch is
       Process    : aliased Harness_Win32.Process_Information;
       Exit_Code  : aliased Harness_Win32.DWORD := 0;
       Bytes_Read : aliased Harness_Win32.DWORD := 0;
+      Wait_Code  : Harness_Win32.DWORD := 0;
+      Terminated : Harness_Win32.BOOL := 0;
       Chunk      : String (1 .. Chunk_Size);
       Count      : Natural;
       Error      : Harness_Win32.DWORD := 0;
@@ -244,7 +257,19 @@ package body Harness_Launch is
          Succeeded := False;
       end if;
 
-      if Harness_Win32.Wait_For_Single_Object (Process.Process, Harness_Win32.Infinite_Wait) /= 0 then
+      --  Reached after a normal end of output and after a ReadFile failure alike: the child is waited for
+      --  within its budget, and terminated when it exceeds it.
+      Wait_Code := Harness_Win32.Wait_For_Single_Object (Process.Process, Child_Timeout_Ms);
+
+      if Wait_Code = Harness_Win32.Wait_Timeout then
+         Terminated := Harness_Win32.Terminate_Process (Process.Process, Timeout_Exit);
+         if Terminated = 0 then
+            Fail (Step_Timeout, Harness_Win32.Get_Last_Error);
+         else
+            Fail (Step_Timeout, 0);
+         end if;
+         Succeeded := False;
+      elsif Wait_Code /= Harness_Win32.Wait_Object_0 then
          Fail (Step_Wait, Harness_Win32.Get_Last_Error);
          Succeeded := False;
       end if;
