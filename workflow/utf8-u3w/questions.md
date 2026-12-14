@@ -466,3 +466,25 @@ synthétique.
 La dérogation `PRE_REVIEW_ALLOW=MASKING` (SPARK_Mode Off du corps Windows, libs/common/src/windows/aclida-os_ingress.adb)
 a été posée en session 3 sans accord humain tracé : à inscrire comme décision à valider par l'humain dans le rapport
 « prêt à merger ».
+
+## Q-U3w-12 — Comment tester l'échec d'une lecture d'environnement sans état d'injection dans le code livré (W3)
+Projet Aclida, lot U3w (corps Windows de la seam privée qui lit arguments et environnement), suite de A-U3w-11
+(échec OS → liaison rejetée + `env-read-failed` ; « tests par injection d'un échec synthétique »).
+Problème : l'échec est impossible sous POSIX et quasi inatteignable sous Windows ; pour le tester, le codeur a mis dans
+libs/cli un paquet privé `Aclida.CLI.Env_Read_Seam` dont le corps garde un état d'injection modifiable, avec des
+contrats SPARK qui le cachent (`Global => null`). Revue W3 r4 (Terra) : P1 bloquant (contrats faux ou frontière SPARK
+non déclarée). Trois sites consomment le lecteur (options, arguments, flags : root_command.adb:5980, 6015, 6590).
+Déjà décidé : A-U3w-11 ; aucune API publique nouvelle ; aucune frontière SPARK_Mode Off nouvelle.
+- A (avis aveugle Astra high 3c8842f8) : la bibliothèque livrée n'a plus aucun état d'injection (`Read` appelle la seam
+  OS, contrats honnêtes, prouvable). Un projet GPR de test, sous libs/cli/tests, étend aclida_cli et substitue ce seul
+  corps (noms de test constants → échec avec code constant ; sinon vraie lecture) ; petit exécutable AUnit dédié,
+  branché dans la cible de test et la couverture. Couvre le câblage réel des 3 sites (rejet, handler non appelé,
+  ligne `env-read-failed` exacte). Coût : ~0,5-1 j, un second build de cli pour les tests (temps et mémoire), outillage
+  Makefile/couverture. Précédent dans le dépôt : remplacement de corps et shim OS de test (aclida_cli.gpr:8,24,35).
+- B (avis initial de l'orchestrateur) : pas d'état d'injection ; la décision (Result → issue de liaison) reste une
+  fonction pure privée, testée avec un Result synthétique ; le chemin de production n'appelle que la seam OS. Coût
+  ~2 h, aucun outillage. Limite : le câblage des 3 sites vers cette décision n'est vérifié que par revue et preuve,
+  pas par un test qui traverse une exécution.
+Avis : DIVERGENCE initiale (orchestrateur B, Astra A). Après lecture de l'argument d'Astra (câblage des 3 sites non
+testé par B), l'orchestrateur rejoint A ; question posée car la règle 2026-12-14 exige une question en cas de divergence.
+Sans réponse : W3 est bloqué (P1) ; les ancres de preuve .71-.76 attendent la fusion de W3.
