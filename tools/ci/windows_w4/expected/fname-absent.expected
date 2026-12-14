@@ -1,0 +1,13 @@
+# mode fname-absent: no GNAT_CODE_PAGE in the child environment. The outcome of the narrow open of the
+# U+1F600 file name is MEASURED, not decided here (record only): the expected line is a wildcard.
+MODE fname-absent
+ARGC ACLIDA 0 CL 0
+ENV NO_COLOR ABSENT
+NO_COLOR_DISABLED FALSE
+ENV ACLIDA_PROBE_NONBMP ABSENT
+ENV ACLIDA_PROBE_EMPTY ABSENT
+ENV ACLIDA_PROBE_ABSENT ABSENT
+ITER ACLIDA_PROBE_OPEN *
+ENVIRONMENT ITERATED TRUE
+OPEN *
+EXIT 0

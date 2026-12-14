@@ -1,0 +1,20 @@
+probe "a b""c d"
+probe a"b"" c d
+probe """"
+probe "" x
+probe ""
+probe a\\\"b c
+probe a\\"b c"
+probe "a\\" b
+probe a\b\\c
+probe "abc d
+probe  x\u0009
+probe *.txt
+probe "*.txt"
+probe '*.txt'
+probe nomatch*.zz
+probe a\uD800b
+probe \uDC00
+probe \uD83D\uDE00
+"C:\aclida-ci\u3w-probe\pro be" x
+probe é

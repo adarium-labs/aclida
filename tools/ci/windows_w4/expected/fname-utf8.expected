@@ -1,0 +1,13 @@
+# mode fname-utf8: GNAT_CODE_PAGE=65001 in the child environment only (the launcher's own environment is unchanged).
+# Expected to open: the narrow Ada API must reach the file whose name is U+1F600.txt.
+MODE fname-utf8
+ARGC ACLIDA 0 CL 0
+ENV NO_COLOR ABSENT
+NO_COLOR_DISABLED FALSE
+ENV ACLIDA_PROBE_NONBMP ABSENT
+ENV ACLIDA_PROBE_EMPTY ABSENT
+ENV ACLIDA_PROBE_ABSENT ABSENT
+ITER ACLIDA_PROBE_OPEN *
+ENVIRONMENT ITERATED TRUE
+OPEN OK
+EXIT 0
