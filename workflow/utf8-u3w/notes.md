@@ -579,3 +579,37 @@ section, plan.md, questions.md (A-U3w-10/11, O-U3w-12/13, Q-U3w-13), report.md.
 - Tour sans cache @c12d907a (89dbb0ae) : common 8/8, style 8/8 → VPS @67af59b6 = artefact confirmé.
 - CLOSING VPS PROPRE @45dda259 (74f2e3d1) : 19/20 RC 0, pre-review rouge sur MASKING seul ; pre-review locale avec
   exemption RC 0 (tableau dans report.md). Suivant : demander au parent le créneau tour (W4).
+
+## HANDOFF (session 5 → session 6, 2026-12-14) — repartir d'ici
+Lire § Règles permanentes (dont les 3 règles parent session 5 : prove-diff common+style VPS crate entière, revue
+lecture seule ≠ preuve, autorisation mv du cache/obj du worktree de SLUG), puis cette section, plan.md, questions.md
+(A-U3w-12, O-U3w-14/15/16), report.md (gate de clôture @45dda259, backlog outillage).
+### État
+- Branche feat/utf8-u3w-windows-ingress (worktree utf8-u3w, wks_2b8471052c99fbe9), HEAD = commit de ce handoff ;
+  base main 9525732d. Rien poussé, rien fusionné. AUCUN agent en vol, aucun heartbeat.
+- Session 5 : MASKING validée (A-U3w-12, corps Windows seul) ; .72 prouvé par lemme (O-U3w-15, 9d4aba14) ; 8cf71aaf =
+  alignement (O-U3w-14) ; couverture sans exemption (O-U3w-16 : 38f42561..5a596516) ; revue Terra 71b94ad2 SHIPS ;
+  réparation preuve 916a89c0 + format c12d907a ; findings VPS @67af59b6 = artefact de cache (Terra 4e0fbff1, tour
+  sans cache 89dbb0ae) ; CLOSING VPS PROPRE @45dda259 : 19/20 RC 0, pre-review rouge sur MASKING seul (exempté),
+  pre-review locale avec PRE_REVIEW_ALLOW=MASKING RC 0.
+- Backups preuve (mv, à ne pas supprimer sans accord) : VPS ~/remote-gate/u3w-proof-cache-backup/20261214-174259
+  (2.6G) ; tour ~/remote-gate/u3w-proof-cache-backup/20261214-173000 (vide). Local : /tmp/u3w-logs/cache-aside/.
+### ATTENTION — W3b NON FAIT (omis du handoff session 4)
+- plan.md : W3b (NO_COLOR par la seam) est `todo`. Vérifié 2026-12-14 : libs/style/src/aclida-style.adb:18,109-115 et
+  libs/aclida_terminal/src/aclida-terminal.adb:20,114-120 lisent encore Ada.Environment_Variables. Ordre du plan :
+  W3 → W3b → W4. Décision à prendre par la session 6 en premier (avec le parent) : faire W3b avant W4 (recommandé :
+  W4 vérifierait alors NO_COLOR via la seam sous Windows) ou W4 d'abord sur le code actuel puis W3b + nouvelle
+  clôture. Tout W3b touche style/terminal → règle (1) : prove-diff style (et common si touché) sur le VPS.
+### Créneau tour ACCORDÉ pour W4 (parent, 2026-12-14)
+- Windows natif de la tour (pc-amd@pc-amd-wsl), procédure CI-W, contenu W4 de plan.md.
+- AUCUNE modification persistante du Windows : ni PATH, ni registre, ni installation ; CURL_INSECURE non touché.
+  Tout dans C:\aclida-ci\ ; nettoyer les dossiers de travail à la fin.
+### Points ouverts
+1. W3b (ci-dessus). 2. W4 (créneau accordé). 3. W5 CI (push = question humaine). 4. W6 clôture : nouvelle ligne
+   closing (état de preuve propre, mv autorisé) sur le HEAD final + report « prêt à merger ».
+### Compteurs de refus
+- Ancres/couverture s5 : 1 gate rouge (preuve, artefact + unique.adb:207 réel, corrigé) ; Terra SHIPS r1. W3b : 0.
+### Leçons s5
+- Un codeur qui prouve par --unit ne voit pas les dépendants ; la clôture doit partir d'un état de preuve propre.
+- Toujours passer un commit (pas la branche) à remote-gate quand un autre agent écrit dans le worktree.
+- Runners Haiku : tendance à rendre la main avec un moniteur en fond ; heartbeat filet 45 min utile.
