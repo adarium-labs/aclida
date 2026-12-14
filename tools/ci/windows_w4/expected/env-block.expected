@@ -1,0 +1,17 @@
+# mode env-block: the child block holds a present-empty value, a lone surrogate (U+D800), a non-BMP value
+# (U+1F600), a witness, and a nameless entry "=ACLIDA_HIDDEN=1". The lookups give the classes; the raw
+# octets are WTF-8 (ED A0 80 for U+D800, F0 9F 98 80 for U+1F600); the iteration visits the named
+# variables only, so no NAMELESS line is printed. ITER lines are compared as a set.
+MODE env-block
+ARGC ACLIDA 0 CL 0
+ENV NO_COLOR ABSENT
+NO_COLOR_DISABLED FALSE
+ENV ACLIDA_PROBE_NONBMP PRESENT F09F9880
+ENV ACLIDA_PROBE_EMPTY PRESENT EMPTY
+ENV ACLIDA_PROBE_ABSENT ABSENT
+ITER ACLIDA_PROBE_EMPTY -
+ITER ACLIDA_PROBE_NONBMP F09F9880
+ITER ACLIDA_PROBE_SURROGATE EDA080
+ITER ACLIDA_PROBE_WITNESS 31
+ENVIRONMENT ITERATED TRUE
+EXIT 0

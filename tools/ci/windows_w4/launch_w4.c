@@ -12,6 +12,9 @@
  *         no-color-empty   no arguments, NO_COLOR= (present and empty)
  *         fname-absent     no arguments, ACLIDA_PROBE_OPEN = <workdir>\fname\U+1F600.txt, GNAT_CODE_PAGE absent
  *         fname-utf8       as fname-absent, GNAT_CODE_PAGE=65001 (child environment only)
+ *         env-block        ACLIDA_PROBE_NONBMP (U+1F600), ACLIDA_PROBE_EMPTY= (present and empty),
+ *                          ACLIDA_PROBE_SURROGATE (a lone U+D800), ACLIDA_PROBE_WITNESS=1, and a nameless
+ *                          entry "=ACLIDA_HIDDEN=1"; the iteration must visit the three named variables only
  *
  * Vector lines: a \uXXXX escape (exactly four hex digits) is one UTF-16 unit; any other byte is UTF-8 text
  * (a 4-octet sequence becomes a surrogate pair). The launcher's own environment is never changed.
@@ -32,6 +35,11 @@
 
 /* U+1F600 as its UTF-16 surrogate pair. */
 static const wchar_t SMILEY_UNITS[] = L"\xD83D\xDE00";
+/* A lone high surrogate, U+D800: no scalar value, WTF-8 keeps it as ED A0 80. */
+static const wchar_t LONE_SURROGATE_UNITS[] = L"\xD800";
+static wchar_t VAR_SURROGATE[64];
+static wchar_t VAR_WITNESS[] = L"ACLIDA_PROBE_WITNESS=1";
+static wchar_t VAR_HIDDEN[] = L"=ACLIDA_HIDDEN=1";
 
 static wchar_t ENV_BLOCK[ENVMAX];
 static wchar_t VAR_NONBMP[64];
@@ -219,7 +227,7 @@ static void run_probe(const wchar_t *probe, const wchar_t *cwd, const wchar_t *c
 int wmain(int argc, wchar_t **argv)
 {
     const wchar_t *mode, *probe, *work, *vectors_path, *out_path;
-    const wchar_t *extras[3];
+    const wchar_t *extras[5];
     int count = 0, k = 0;
     FILE *in = NULL, *out;
     char line[LINEMAX];
@@ -265,6 +273,8 @@ int wmain(int argc, wchar_t **argv)
     wcscat(VAR_NONBMP, SMILEY_UNITS);
     wcscpy(VAR_OPEN, L"ACLIDA_PROBE_OPEN=");
     wcscat(VAR_OPEN, PATH_FNAME);
+    wcscpy(VAR_SURROGATE, L"ACLIDA_PROBE_SURROGATE=");
+    wcscat(VAR_SURROGATE, LONE_SURROGATE_UNITS);
 
     if (wcscmp(mode, L"vectors") == 0) {
         extras[count++] = VAR_NONBMP;
@@ -278,6 +288,12 @@ int wmain(int argc, wchar_t **argv)
     } else if (wcscmp(mode, L"fname-utf8") == 0) {
         extras[count++] = VAR_OPEN;
         extras[count++] = VAR_CODE_PAGE;
+    } else if (wcscmp(mode, L"env-block") == 0) {
+        extras[count++] = VAR_NONBMP;
+        extras[count++] = VAR_EMPTY;
+        extras[count++] = VAR_SURROGATE;
+        extras[count++] = VAR_WITNESS;
+        extras[count++] = VAR_HIDDEN;
     } else {
         fprintf(stderr, "unknown mode\n");
         return 1;

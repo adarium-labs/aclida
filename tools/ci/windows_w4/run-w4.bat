@@ -10,7 +10,8 @@ rem
 rem Steps (each writes %RES%\<step>.log and %RES%\<step>.rc; %RES%\summary.txt lists them):
 rem   settings, siblings, toolchain, build-common, test-common, build-cli, build-probe, build-launcher,
 rem   launch-vectors, cmp-vectors, launch-no-color-set, cmp-no-color-set, launch-no-color-empty,
-rem   cmp-no-color-empty, launch-fname-absent, cmp-fname-absent, launch-fname-utf8, cmp-fname-utf8.
+rem   cmp-no-color-empty, launch-fname-absent, cmp-fname-absent, launch-fname-utf8, cmp-fname-utf8,
+rem   launch-env-block, cmp-env-block.
 rem Exit status: 0 when every step returns 0, 1 otherwise, 2 when the setup cannot start.
 
 setlocal EnableExtensions
@@ -126,6 +127,11 @@ call :compare fname-absent
 set "RC=%errorlevel%"
 call :end launch-fname-utf8 %RC%
 call :compare fname-utf8
+
+"%RES%\launch_w4.exe" env-block "%PROBE%" "%WORK%" - "%RES%\env-block.out" > "%RES%\launch-env-block.log" 2>&1
+set "RC=%errorlevel%"
+call :end launch-env-block %RC%
+call :compare env-block
 
 echo.
 type "%RES%\summary.txt"
