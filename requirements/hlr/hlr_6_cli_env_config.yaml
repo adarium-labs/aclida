@@ -130,3 +130,22 @@ description:
       status: implemented
       origin: synthesized
       decision: "utf8-u3 A11 2026-12-06 (human, answer to Q-U3-E-1, review E r4 P1): carries the ingress length limit of the environment, decided by utf8-u3 A3 2026-12-04 (Oversized per reader, presence counts) and utf8-string-type A-U2-5 (length rule); the limit is Argv_Limit = 715 827 861 octets, that is Aclida.Conversion.MAX_INPUT_LENGTH / 3: the U+FFFD substitution turns a value into at most three times its octets, which the conversions accept within Natural, so the decoding is free of run-time errors (CONOPS §7.1); a longer value is never decoded"
+
+  8:
+    text: |-
+      When the style library or the terminal library decides whether colour is disabled by the environment,
+      the framework shall read the variable `NO_COLOR` through the same ingress as the other environment
+      values, and disable colour only when the variable is present with a non-empty value.
+    source:
+      - CONOPS §3.5
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        promoted from hlr_6_cli_env_config_backlog.2 (utf8-u3w W3b, O-U3w-17, A-U3w-4 = A, 2026-12-12); needed as the
+        traced parent of llr_17_env.51. Original decision: utf8-u3w A-U3w-4 2026-12-12 (decision A, consensus with
+        Astra): one read of NO_COLOR through the seam for libs/style and libs/aclida_terminal; the semantics stay
+        present and non-empty. Placement: value sources (hlr_6), not hlr_11_style, because the read is an environment
+        read of the ingress. Open: libs/style reads no NO_COLOR itself (its colour gate is termicap's), see the
+        llr_17_env.51 decision.

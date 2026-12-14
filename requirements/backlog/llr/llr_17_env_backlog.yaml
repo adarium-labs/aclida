@@ -6,8 +6,9 @@
 # under a new id (README § Backlog).
 #
 # utf8-u3w (2026-12-12, decisions A-U3w-3, A-U3w-4, O-U3w-5): statement 1 is amended (its iteration moved to
-# statements 5 and 6); statements 2 to 4 are the Windows environment-name rules; statement 7 is the NO_COLOR read
-# through the ingress seam. None is implemented yet, so none moves to the traced container.
+# statements 5 and 6); statements 2 to 4 are the Windows environment-name rules. None is implemented yet, so none
+# moves to the traced container. The NO_COLOR read (former statement 7) moved to llr_17_env.yaml statement 51
+# (utf8-u3w W3b, O-U3w-17).
 context: |-
   Environment values: the same text and raw treatment as argv, on every
   platform, including the variables the framework reads for its own use.
@@ -127,24 +128,3 @@ description:
       decision: >-
         utf8-u3w A-U3w-3 2026-12-12 (human decision B): the release is guaranteed on every exit path, so that the
         enumeration leaks no block.
-  7:
-    text: |-
-      When the style library or the terminal library decides whether colour is disabled by `NO_COLOR`, the
-      framework shall read that variable once through `Aclida.OS_Ingress`, and disable colour only when the
-      variable is present with a non-empty value.
-    parent_req:
-      - hlr_6_cli_env_config_backlog.2
-    verification:
-      - method: test
-    implemented_by:
-      - Aclida.OS_Ingress
-      - Aclida.Style
-      - Aclida.Terminal
-    meta:
-      priority: must
-      status: approved
-      origin: synthesized
-      decision: >-
-        utf8-u3w A-U3w-4 2026-12-12 (decision A, consensus with Astra): the reads of NO_COLOR in libs/style
-        (aclida-style.adb:109-115) and libs/aclida_terminal (aclida-terminal.adb:111-119) move to the seam; the
-        semantics (present and non-empty) are unchanged. docgen (SOURCE_DATE_EPOCH) is a follow-up outside this lot.
