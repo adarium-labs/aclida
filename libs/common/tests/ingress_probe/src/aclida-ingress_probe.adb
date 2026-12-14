@@ -24,16 +24,14 @@ package body Aclida.Ingress_Probe is
          return "-";
       end if;
       for C of Octets loop
-         Result (J)     := Hex_Digits (Character'Pos (C) / 16 + 1);
+         Result (J) := Hex_Digits (Character'Pos (C) / 16 + 1);
          Result (J + 1) := Hex_Digits (Character'Pos (C) mod 16 + 1);
          J := J + 2;
       end loop;
       return Result;
    end Hex;
 
-   procedure Read_Env
-     (Name : String; Item : out Aclida.OS_Ingress.Environment_Value; Ok : out Boolean)
-   is
+   procedure Read_Env (Name : String; Item : out Aclida.OS_Ingress.Environment_Value; Ok : out Boolean) is
       Outcome : Aclida.OS_Ingress.Environment_Results.Result;
    begin
       Aclida.OS_Ingress.Read_Environment (Name, Outcome);
@@ -120,13 +118,20 @@ package body Aclida.Ingress_Probe is
             Command    : constant String := Ada.Command_Line.Argument (I);
          begin
             Ada.Text_IO.Put_Line
-              ("ARG" & Natural'Image (I)
-               & " LENGTH" & Natural'Image (Aclida.OS_Ingress.Argument_Length (I))
-               & " SCALARS" & Natural'Image (Aclida.OS_Ingress.Argument_Scalar_Count (I))
-               & " RAW " & Hex (Raw_Octets)
-               & " TEXT " & Hex (Shown)
-               & " CL " & Hex (Command)
-               & " VERDICT " & (if Raw_Octets = Command then "SAME" else "DIFF"));
+              ("ARG"
+               & Natural'Image (I)
+               & " LENGTH"
+               & Natural'Image (Aclida.OS_Ingress.Argument_Length (I))
+               & " SCALARS"
+               & Natural'Image (Aclida.OS_Ingress.Argument_Scalar_Count (I))
+               & " RAW "
+               & Hex (Raw_Octets)
+               & " TEXT "
+               & Hex (Shown)
+               & " CL "
+               & Hex (Command)
+               & " VERDICT "
+               & (if Raw_Octets = Command then "SAME" else "DIFF"));
          end;
       end loop;
 
