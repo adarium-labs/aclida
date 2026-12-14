@@ -555,3 +555,20 @@ Avis orchestrateur posé avant (37d9a308) : (A) retirer les conjoints redondants
 - C (wtf8_model.ads:176, 180-182) — Terra : références toutes fantômes (kernel.adb:168), modèle déjà Ghost => Ignore
   (:32) → Scalar_Units, Scalar_Unit Ghost. CONSENSUS.
 Décision : appliquer A, B, C. Aucune exemption. Réversible.
+
+## Q-U3w-14 — Push pour le premier run de la CI Windows (W5) (2026-12-14, session 7)
+Lot U3w (corps Windows de la seam d'ingress Aclida.OS_Ingress), sous-lot W5 : le job GitHub Actions Windows vérifie
+désormais en natif ce que la tour a vérifié à la main (builds common/tests/style/cli, tests common, sonde
+Aclida.Ingress_Probe + lanceur CreateProcessW + 6 comparaisons d'attendus) ; harnais de transport borné par une
+échéance unique (O-U3w-21) ; « miss » au résumé de cache ; ci.yml : 36 `alr-version:` ignorés supprimés + commentaire.
+Revue Terra r2 f24a8064 SHIPS (1 P3 en backlog). Locaux : actionlint 0, act -l 0, validate-reqs 0, pre-review MASKING 0.
+Tour : harnais 9/9, chemin échéance exercé (RC 1 attendu). Diff : `git diff 223af99b..<HEAD> -- . ':!workflow'`
+(5 fichiers, +280/−82). main n'a pas avancé (rebase inutile).
+Fait : windows.yml ne se déclenche en push que sur `main` et `ci/windows-*` ; pousser feat/utf8-u3w-windows-ingress ne
+lance PAS le job Windows (seulement ci.yml).
+- A (recommandée) : `git push origin HEAD:ci/windows-u3w` → windows.yml + ci.yml (sous-ensemble push). Coût : runners
+  hébergés gratuits (dépôt public). Réversible (branche à supprimer après). Nouveau push du même nom si le run échoue
+  = nouvelle question.
+- B : pousser feat/utf8-u3w-windows-ingress et l'humain lance `gh workflow run windows.yml --ref …` (2 actions).
+- C : différer le run CI à la PR de merge (risque : premier run Windows réel au moment du merge).
+Sans réponse : W6 (clôture tour + VPS) avance ; le rapport « prêt à merger » mentionnera la CI Windows non exécutée.

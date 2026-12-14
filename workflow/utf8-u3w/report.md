@@ -36,6 +36,7 @@
   sur common au VPS @67af59b6) ; la clôture doit partir d'un état de preuve propre.
 - P2 W2 r4 : Post exact de Trim_Argument (copie 'Old quadratique sous -gnata).
 - P2 W4 r4 (Terra 5470a628) : decode_line de tools/ci/windows_w4/launch_w4.c:93 accepte UTF-8 surlong, surrogates encodés et U+0000 (harnais de test ; vecteurs versionnés non concernés).
+- P3 W5 r2 (Terra f24a8064) : harness_launch.adb:350 confond WAIT_TIMEOUT et WAIT_FAILED après TerminateProcess ; message « terminated » même non confirmé (échec bien rendu).
 
 ## Gate de clôture VPS (2026-12-14, runner 74f2e3d1) — commit 45dda259, état de preuve propre
 Préparation : `.proof-cache` et 7 `obj/gnatprove` du worktree de slug déplacés (mv) vers
