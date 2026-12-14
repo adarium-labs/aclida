@@ -521,3 +521,22 @@ prouvé sans Assume, ancre `--@covers llr_8_parse.72`. verification reste proof.
   `GetLastError`, `GetEnvironmentStringsW`, `FreeEnvironmentStringsW`.
 La clôture passe `PRE_REVIEW_ALLOW=MASKING` explicitement pour ce seul motif. Toute autre unité en `SPARK_Mode` Off
 reste interdite sans nouvelle question humaine.
+
+## O-U3w-14 — 8cf71aaf : switches de preuve de l'unité predicate dans aclida_style.gpr (orchestrateur s5, 2026-12-14 ; Terra a30bf1b3 : consensus)
+Faits (Terra) : style prouve ../common/src (aclida_style.gpr:14), donc l'unité aclida-utf_8_wtf8_predicate ; common
+lui donne déjà `--steps=100000` + cvc5,z3,altergo (aclida_common.gpr:69, ea469b2a) ; sans 8cf71aaf, prove-diff-style
+voit 2 step-limit nouveaux sur cette unité ; aucune baseline modifiée ; seuls .ads/.adb de l'unité touchés ; précédent
+07657885 (unité SPARKlib vendorée recopiée de la même façon). Classement : ALIGNEMENT DE CONFIGURATION, pas de hausse
+de budget. Orchestrateur (avis posé avant, 91b7417b) : idem. Décision : 8cf71aaf conservé. Réversible.
+
+## O-U3w-15 — llr_8_parse.72 : ancre de preuve par lemme d'équivalence privé (orchestrateur s5, 2026-12-14 ; Astra high 119cbc45 ; divergence initiale levée par argument)
+Avis orchestrateur posé avant : retour à test. Astra : option nouvelle — un lemme fantôme dans
+Aclida.UTF_8_WTF8_Predicate (sens de dépendance existant), `Post => Aclida.UTF_8.WTF_8.Is_WTF_8 (S) = Satisfies (S)`
+taggé `--@covers llr_8_parse.72` ; Satisfies exprime déjà la caractérisation entière (predicate.ads:30) et les deux
+implications sont déjà prouvées (Lemma_Satisfies predicate.ads:87, Lemma_Of_Is_WTF_8 :107) : le lemme les combine
+(trace_chain.yaml:43 n'impose pas de Post sur la fonction publique ; .73 est déjà ancré dans le noyau privé).
+Les 4 échecs de session 4 portaient sur un Post de la fonction publique, pas sur ce lemme : l'argument de coût de
+l'orchestrateur tombe. Tests : ajouter low–high, low–low, high–ASCII–low acceptés et une paire high–low après un
+préfixe valide rejetée. Repli commun aux deux avis : si le lemme ne se prouve pas au budget DÉJÀ en vigueur pour
+l'unité (100000 steps, aucune hausse), `.72` passe en `verification: test` seul avec meta.decision (schéma .76).
+Décision : consensus sur ce plan conditionnel. O-U3w-13 remplacée. Réversible.
