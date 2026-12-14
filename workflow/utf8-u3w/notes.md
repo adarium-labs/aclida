@@ -613,3 +613,35 @@ lecture seule ≠ preuve, autorisation mv du cache/obj du worktree de SLUG), pui
 - Un codeur qui prouve par --unit ne voit pas les dépendants ; la clôture doit partir d'un état de preuve propre.
 - Toujours passer un commit (pas la branche) à remote-gate quand un autre agent écrit dans le worktree.
 - Runners Haiku : tendance à rendre la main avec un moniteur en fond ; heartbeat filet 45 min utile.
+
+## Session 6 (orchestrateur Opus 5.5 n°6, 2026-12-14)
+- Décision PARENT : W3b avant W4 (W4 vérifiera NO_COLOR par la seam sous Windows). Puis W4 (créneau tour accordé,
+  tout dans C:\aclida-ci\, aucune modif PATH/registre/installation, CURL_INSECURE intouché, nettoyage final), W5 (push =
+  question humaine), W6 (clôture depuis état de preuve propre, mv autorisé, rapport « prêt à merger » listant les O-U3w
+  et les sauvegardes de cache à trancher).
+- Fait : le site style (aclida-style.adb:107-116, Env_Or_Empty) lit COLORFGBG/TERM, pas NO_COLOR ; le site NO_COLOR
+  est aclida-terminal.adb:111-120. W3b couvre les deux (A-U3w-4).
+- W3b codeur Haiku 5.5 `7987554e-8721-43b5-bba1-3034f501744a` (gate local flock -j2 + remote-gate VPS sur hash :
+  build-style-dev/release, prove, prove-diff common/style/aclida-terminal). Refus W3b : 0.
+- W3b codeur 7987554e (archivé) : e1ec2e85 (style), ffb9811f (terminal). Local : builds dev/release 0, tests style
+  208 / terminal 56 dev+release 0, validate-reqs 0, trace-check 0, pre-review MASKING 0 ; build windows style/terminal
+  RC 1 (termicap win32.ads absent, hors diff) ; test ajouté en `--@covers none` (llr_17_env_backlog.7 hors chaîne).
+  VPS : build-style-dev/release 0 ; prove ÉCHEC disque plein (`/` 77G 100 %) ; prove-diff non atteint.
+- VPS disque : remote-gate sur un HASH crée un nouveau worktree de slug (~/workspaces/aclida-remote-gate-<hash>,
+  2.7G pour ffb9811f) ; ~20 worktrees de hash accumulés (autres lots). Leçon : passer la BRANCHE quand aucun autre
+  écrivain (slug existant aclida-feat-utf8-u3w-windows-ingress, obj réutilisés). Contrôleur arrêté, réservation
+  restante sur slug ffb9811f4b0c. Suppression = accord parent (question posée).
+- Revue Terra r1 aveugle W3b : `9e5424f1-8a84-429f-bc8d-6ba66ca53eb2`.
+- Terra r1 9e5424f1 (archivé) : DO NOT SHIP. P1 llr_17_env_backlog.7 implémentée mais hors chaîne tracée (test en
+  `--@covers none`) ; P2 test NO_COLOR ne prouve pas absent→ANSI, ne restaure pas NO_COLOR. Code jugé correct
+  (seam, cache, sélection POSIX/Windows de style = common). Refus W3b : 1.
+- O-U3w-17 (consensus orchestrateur + Terra 9e5424f1) : promouvoir llr_17_env_backlog.7 dans la chaîne tracée
+  (meta.decision U3w W3b / A-U3w-4), citer l'ID dans code et test. → report.md à la clôture.
+- Correctif r1 Haiku `b842697e-b558-4cb1-bb03-b1705c53d7ff` (local seul, pas de remote-gate : disque VPS plein,
+  question au parent en attente).
+- Correctif b842697e : 62417cce promeut hlr_6_cli_env_config.8 + llr_17_env.51. Faits : style ne lit PAS NO_COLOR
+  (couleur via termicap) ; termicap traite NO_COLOR="" comme présent (Contains) en Auto → contraire à ADR-0019
+  « non vide », préexistant, lib sœur (humain) → report.md backlog. Cas « absent → ANSI » inobservable sans TTY
+  (Terminal limited private, cache termicap par processus).
+- O-U3w-18 (à confirmer par la revue r2 aveugle) : PAS d'accesseur public Color_Enabled (API publique pour un P2) ;
+  test réduit à vide=absent, non vide → sans ESC, restauration NO_COLOR ; « absent → couleur » renvoyé à W4.
