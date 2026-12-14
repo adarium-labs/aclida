@@ -3,7 +3,7 @@
  *
  * Starts ingress_probe.exe (libs/common/tests/ingress_probe) with CreateProcessW: the command line is
  * given as UTF-16 units, the environment of the child is a block built here (the parent's block minus the
- * names this check manages, plus the extra variables of the mode). The probe output is copied to the
+ * names this check manages, plus the extra variables of the mode, sorted by name as CreateProcessW requires). The probe output is copied to the
  * output file, after a line naming the mode (or one VECTOR and RAW line per vector).
  *
  * Usage: launch_w4 <mode> <ingress_probe.exe> <workdir> <vectors.txt | -> <out.txt>
@@ -26,12 +26,14 @@
 #define _UNICODE
 #include <windows.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
 
 #define MAXU 8192
 #define LINEMAX 4096
 #define ENVMAX 65536
+#define ENVENTRIES 4096
 
 /* U+1F600 as its UTF-16 surrogate pair. */
 static const wchar_t SMILEY_UNITS[] = L"\xD83D\xDE00";
@@ -117,34 +119,59 @@ static int is_managed(const wchar_t *entry)
     return 0;
 }
 
-/* The child's environment block: the parent's entries minus the managed names, then the extras. */
-static wchar_t *build_env(const wchar_t **extras, int count)
+/* Length of the name of an entry: up to the first '=' after the first character (hidden "=C:=..." keep theirs). */
+static size_t name_length(const wchar_t *entry)
+{
+    const wchar_t *eq = wcschr(entry + 1, L'=');
+    return eq ? (size_t)(eq - entry) : wcslen(entry);
+}
+
+static int same_name(const wchar_t *a, const wchar_t *b)
+{
+    size_t la = name_length(a);
+    return la == name_length(b) && CompareStringOrdinal(a, (int)la, b, (int)la, TRUE) == CSTR_EQUAL;
+}
+
+/* Win32 order of an environment block: by name, ordinal, case-insensitive (qsort comparator). */
+static int compare_entries(const void *x, const void *y)
+{
+    const wchar_t *a = *(const wchar_t *const *)x;
+    const wchar_t *b = *(const wchar_t *const *)y;
+    int r = CompareStringOrdinal(a, (int)name_length(a), b, (int)name_length(b), TRUE);
+    return r - CSTR_EQUAL;
+}
+
+/* The child's environment block, sorted by name as CreateProcessW requires: the parent's entries minus the
+ * managed names and the names the mode defines, plus the extras (a mode removes a variable by not listing it). */
+static wchar_t *build_env(wchar_t **extras, int count)
 {
     LPWCH src = GetEnvironmentStringsW();
     const wchar_t *p = src;
+    const wchar_t *entries[ENVENTRIES];
     wchar_t *dst = ENV_BLOCK;
     size_t room = ENVMAX;
-    int i;
+    int n = 0, i, j;
 
     if (!src) return NULL;
     while (*p) {
-        size_t len = wcslen(p) + 1;
-        if (!is_managed(p)) {
-            if (len >= room) { FreeEnvironmentStringsW(src); return NULL; }
-            memcpy(dst, p, len * sizeof(wchar_t));
-            dst += len;
-            room -= len;
+        int skip = is_managed(p);
+        for (j = 0; j < count && !skip; j++) skip = same_name(p, extras[j]);
+        if (!skip) {
+            if (n >= ENVENTRIES - count) { FreeEnvironmentStringsW(src); return NULL; }
+            entries[n++] = p;
         }
-        p += len;
+        p += wcslen(p) + 1;
     }
-    FreeEnvironmentStringsW(src);
-    for (i = 0; i < count; i++) {
-        size_t len = wcslen(extras[i]) + 1;
-        if (len >= room) return NULL;
-        memcpy(dst, extras[i], len * sizeof(wchar_t));
+    for (i = 0; i < count; i++) entries[n++] = extras[i];
+    qsort(entries, (size_t)n, sizeof entries[0], compare_entries);
+    for (i = 0; i < n; i++) {
+        size_t len = wcslen(entries[i]) + 1;
+        if (len >= room) { FreeEnvironmentStringsW(src); return NULL; }
+        memcpy(dst, entries[i], len * sizeof(wchar_t));
         dst += len;
         room -= len;
     }
+    FreeEnvironmentStringsW(src);
     if (room < 1) return NULL;
     *dst = 0;
     return ENV_BLOCK;
@@ -227,7 +254,7 @@ static void run_probe(const wchar_t *probe, const wchar_t *cwd, const wchar_t *c
 int wmain(int argc, wchar_t **argv)
 {
     const wchar_t *mode, *probe, *work, *vectors_path, *out_path;
-    const wchar_t *extras[5];
+    wchar_t *extras[5];
     int count = 0, k = 0;
     FILE *in = NULL, *out;
     char line[LINEMAX];
