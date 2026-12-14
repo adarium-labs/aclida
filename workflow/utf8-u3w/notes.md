@@ -495,3 +495,41 @@ Session 3 = orchestrateur Opus 5.5 n°3. Lire d'abord § Règles permanentes, pu
   prove-diff-style +2 step-limit aclida-utf_8_wtf8_predicate .adb/.ads ; coverage ratchet 0→n : env_text.adb 1,
   os_ingress.adb 1, os_ingress_value.ads 1, utf_16_walk.adb 1, utf_8-wtf_8.ads 7, utf_8_wtf8_model.ads 2,
   utf_8_wtf8_steps.ads 5 ; reqs = .72/.76 ; pre-review = MASKING (exemption à valider par l'humain, report.md).
+
+## HANDOFF (session 4 → session 5, 2026-12-14) — repartir d'ici
+Lire § Règles permanentes (dont la règle humaine 2026-12-14 « décider sans question si consensus Codex »), puis cette
+section, plan.md, questions.md (A-U3w-10/11, O-U3w-12/13, Q-U3w-13), report.md.
+### État
+- Branche du lot feat/utf8-u3w-windows-ingress (worktree utf8-u3w, wks_2b8471052c99fbe9), HEAD = commit de ce handoff,
+  base main = origin/main = 9525732d (rebase fait : 32b8e0f1 ; backup backup/u3w-pre-rebase-c511602f). W2 CLOS (r5
+  SHIPS). Tags common CLOS. W3 FUSIONNÉ (e75205fc ; branche W3 bdb502ba..b4e3f7f0, r5 SHIPS ; backup
+  backup/u3w-w3-pre-rebase-93ca74f8). Ancres .71 .73 .74 .75 posées (eb0442fd, 3fa8bd27, bc1ac965). Correctifs
+  Sonnet d9c5a503 : fcb34b7d (.76 → test, implemented_by UTF_16_Walk.Text, cas surrogate basse), e67fc905
+  (Limit : pragma Assert Within, build-style-dev OK), 8cf71aaf (style gpr : Proof_Switches de common recopiés pour
+  aclida-utf_8_wtf8_predicate, --steps=100000). Rien poussé. AUCUN agent en vol.
+- Gate VPS closing @bc1ac965 : 15/20 verts ; prove-diff-common VERT sur VPS (7 step-limit locaux = écart machine,
+  ne pas traiter).
+### Points ouverts (dans l'ordre)
+1. .72 : Post complet sur Is_WTF_8 NON prouvé (4 formulations : step-limit ou overflow sur Offset±k ; fichier
+   restauré). O-U3w-13 (coût faible) est démenti par les faits → revue aveugle (Astra conception) : lemme dans une
+   unité privée (Aclida.UTF_8_WTF8_Predicate dépend de WTF_8 : cycle à éviter), Post identique au corps, ou retour à
+   `test` ; puis décider (consensus) ou question (divergence ; « fait démenti après décision » ne s'applique qu'aux
+   décisions humaines, O-U3w-13 est orchestrateur).
+2. 8cf71aaf : --steps=100000 recopié de common dans libs/style/aclida_style.gpr pour l'unité predicate. Alignement
+   de configuration ou hausse de budget ? Revue aveugle Terra puis décision ; si c'est une hausse → question humaine
+   (règle 2026-12-08 : pas de modification de budget sans accord).
+3. Couverture : 18 violations VPS (tableau dans le message parent de la session 4 ; source : XML
+   ~/workspaces/aclida-feat-utf8-u3w-windows-ingress/reports/coverage/xml/ sur paseo-agents). Groupes : fonctions
+   jamais exécutées (env_text.adb:54 Classify_Outcome sans appelant ; os_ingress_value.ads:112 ; wtf8_model.ads:176,
+   182 ; wtf8_steps.ads:90, 95), gardes défensives (posix/os_ingress.adb:75 ; wtf8_steps.ads:58 → Pre/sous-type),
+   cas négatifs (wtf8_steps.ads:39, 47), MC/DC (utf_8-wtf_8.ads:41-51 ×7 ; utf_16_walk.adb:125). Coverage agent
+   neuf (Haiku) ; aucune exemption hors frontière Off.
+4. Gate VPS closing complet sur le HEAD final (runner neuf), tout vert sauf pre-review MASKING (exemption à valider
+   par l'humain, report.md) ; puis demander au parent un créneau tour (W4).
+### Compteurs de refus
+- W3 : 2 Sonnet, puis Opus r5 SHIPS (clos). Ancres/correctifs : pas encore revus → revue Terra aveugle du lot
+  bc1ac965..HEAD avant le gate final.
+### Leçons
+- Ne pas commiter pendant un gate (HEAD testé) ni pendant qu'un codeur écrit dans le même worktree.
+- Un avis orchestrateur posé avant l'avis Codex (dans le message au parent) rend la comparaison vérifiable.
+- create_agent sans workspaceId = workspace de l'orchestrateur : toujours passer le workspaceId du worktree cible.
