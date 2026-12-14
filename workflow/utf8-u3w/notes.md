@@ -551,3 +551,10 @@ section, plan.md, questions.md (A-U3w-10/11, O-U3w-12/13, Q-U3w-13), report.md.
 - Revue Terra aveugle 71b94ad2 de bc1ac965..5a596516 : SHIPS, 0 finding. Refus ancres/correctifs : 0.
 - Suivant : runner neuf, closing VPS sur le HEAD de ce commit ; pre-review hors MASKING rejouée localement avec
   PRE_REVIEW_ALLOW=MASKING (remote-gate ne transmet que BASE).
+- Closing VPS @67af59b6 (runner a932c6cf, archivé) : 17/20 RC 0 (build ×4, test-cli, e2e, prove, prove-diff reflow/
+  layout/terminal/cli/docgen, flow, coverage, reqs, pot, dco). ROUGES : prove-diff-common 32 nouveaux (40 vs 8 ;
+  os_ingress_value invariant Count<=MAX_UNITS, wtf8_predicate.adb Offset<S'Length, wtf8_unique loop invariant…),
+  prove-diff-style 25 nouveaux (mêmes familles, os_ingress_bounds Post Starts=Starts'Old) ; pre-review : MASKING
+  (attendu, PASS local avec PRE_REVIEW_ALLOW) + FORMAT (5 fichiers non gnatformat). Logs VPS ~/remote-gate/<slug>/.
+  Cause probable : preuves des codeurs par --unit seulement (dépendants non reprouvés). Refus gate n°1 sur le
+  sous-lot couverture/ancres. → codeur réparation neuf.
