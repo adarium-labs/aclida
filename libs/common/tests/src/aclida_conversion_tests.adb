@@ -250,11 +250,15 @@ package body Aclida_Conversion_Tests is
    procedure Test_Long_Integer_Conversion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: asserts To_Long_Integer success and value on a large decimal; no LLR states this success path
       pragma Unreferenced (T);
-      --  Test a value that fits in Long_Integer but not Integer
-      R : constant Aclida.Conversion.Long_Integer_Results.Result := Aclida.Conversion.To_Long_Integer (("3000000000"));
+      --  Test the largest value of Long_Integer: it is wider than Integer on 64-bit platforms, and the test
+      --  stays independent of the Long_Integer width (32 bits on Windows) by building the text from the type.
+      Largest : constant String := Ada.Strings.Fixed.Trim (Long_Integer'Image (Long_Integer'Last), Ada.Strings.Both);
+      R : constant Aclida.Conversion.Long_Integer_Results.Result := Aclida.Conversion.To_Long_Integer ((Largest));
    begin
       Assert (Aclida.Conversion.Long_Integer_Results.Is_Success (R), "Should successfully parse large long integer");
-      Assert (Aclida.Conversion.Long_Integer_Results.Get_Value (R) = 3_000_000_000, "Value should be 3000000000");
+      Assert
+        (Aclida.Conversion.Long_Integer_Results.Get_Value (R) = Long_Integer'Last,
+         "Value should be Long_Integer'Last");
    end Test_Long_Integer_Conversion;
 
    procedure Test_Long_Float_Precision (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -409,14 +413,15 @@ package body Aclida_Conversion_Tests is
    end Test_Hex_Prefix;
 
    procedure Test_Hex_Prefix_Underscored (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: asserts To_Long_Integer converts "0xDEAD_BEEF"; the radix rule covers constrained types only
+      --@covers none: asserts To_Long_Integer converts "0x7EAD_BEEF"; the radix rule covers constrained types only
       pragma Unreferenced (T);
-      R : constant Aclida.Conversion.Long_Integer_Results.Result := Aclida.Conversion.To_Long_Integer (("0xDEAD_BEEF"));
+      --  The value fits in 32 bits, so the test does not depend on the width of Long_Integer.
+      R : constant Aclida.Conversion.Long_Integer_Results.Result := Aclida.Conversion.To_Long_Integer (("0x7EAD_BEEF"));
    begin
-      Assert (Aclida.Conversion.Long_Integer_Results.Is_Success (R), "Should parse 0xDEAD_BEEF");
+      Assert (Aclida.Conversion.Long_Integer_Results.Is_Success (R), "Should parse 0x7EAD_BEEF");
       Assert
-        (Aclida.Conversion.Long_Integer_Results.Get_Value (R) = 16#DEAD_BEEF#,
-         "0xDEAD_BEEF should equal 16#DEAD_BEEF#");
+        (Aclida.Conversion.Long_Integer_Results.Get_Value (R) = 16#7EAD_BEEF#,
+         "0x7EAD_BEEF should equal 16#7EAD_BEEF#");
    end Test_Hex_Prefix_Underscored;
 
    procedure Test_Octal_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
