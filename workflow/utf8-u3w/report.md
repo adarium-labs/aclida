@@ -55,3 +55,38 @@ Préparation : `.proof-cache` et 7 `obj/gnatprove` du worktree de slug déplacé
 | pre-review BASE=main | 2 — seul MASKING (windows/aclida-os_ingress.adb:36, exemption A-U3w-12) | 35 s |
 Pre-review locale `PRE_REVIEW_ALLOW=MASKING` : RC 0 (TREE, COMMITS 177, MASKING waived, TESTS, TRACE, FORMAT PASS).
 Contre-épreuve tour sans cache @c12d907a (runner 89dbb0ae) : prove 0, prove-diff common 8/8 et style 8/8.
+
+## Gate de clôture W6 (2026-12-14/15, runner 117d1fbd) — branche @2ab5323b, état de preuve propre
+Tour pc-amd@pc-amd-wsl : worktree de slug absent au départ (créé neuf par remote-gate), clone partagé sans
+`.proof-cache` → aucun ensemencement, aucun `mv` nécessaire (vérifié par l'orchestrateur : `.proof-cache` créé à 23:39
+par la preuve elle-même). `.rc` et tested HEAD vérifiés par l'orchestrateur sur la tour.
+| Étape | Hôte | RC | Durée |
+|---|---|---|---|
+| build-dev / build-style-dev / build-style-release / build-release | tour | 0 ×4 | 20 / 4 / 2 / 40 s |
+| test-cli / e2e | tour | 0 / 0 | 91 / 213 s |
+| prove (sans cache) | tour | 0 | 569 s |
+| prove-diff common / style / reflow / layout / aclida-terminal / cli / docgen | tour | 0 ×7 (8/8, 8/8, 0, 0, 0, 112/112, 0 ; aucun nouveau) | 1-2 s |
+| flow / coverage | tour | 0 / 0 (89,79 % ≥ baseline 87,34 % ; aucun fichier en hausse) | 10 / 247 s |
+| reqs / pot / dco | tour | 0 ×3 | 45 / 26 / 1 s |
+| pre-review BASE=main | tour | 2 — seul MASKING (windows/aclida-os_ingress.adb:36, exemption A-U3w-12) | 10 s |
+| ci-local-fast | VPS | 0 | 2190 s |
+Pre-review locale `PRE_REVIEW_ALLOW=MASKING` : RC 0 (TREE, COMMITS 231, MASKING waived, TESTS, TRACE, FORMAT PASS).
+Aucune baseline modifiée.
+
+## Prêt à merger (W6, 2026-12-15) — sous réserve du run CI Windows (Q-U3w-14)
+- Sous-lots W0, W1, W2, W3, W3b, W4, W5 (local) : oracle-passed ; revues Terra finales SHIPS (W4 r4 5470a628, guide
+  d7a4b952, W5 r2 f24a8064). Branche feat/utf8-u3w-windows-ingress, rien poussé ni fusionné ; main n'a pas avancé.
+- Décisions prises sans l'humain (à valider au merge) : O-U3w-2..21 (tableau en tête de ce fichier).
+- Exemption validée par l'humain : PRE_REVIEW_ALLOW=MASKING (A-U3w-12), seule cause du RC 2 de pre-review.
+- CI Windows : jamais exécutée sur GitHub ; push = Q-U3w-14 (recommandé : `git push origin HEAD:ci/windows-u3w`, car
+  windows.yml ne se déclenche en push que sur main et ci/windows-*). Le réglage « required check » reste humain.
+- Écarts constatés : `C:\aclida-ci\alr-settings\indexes` (re)téléchargé le 2026-12-14 21:56 par run-w4 avant la
+  config privée (config partagée = config CI-W, effet net nul) ; mtime de `C:\aclida-ci` modifié (entrées temporaires
+  u3w-w4/u3w-w5 créées puis retirées). termicap traite NO_COLOR="" comme présent (Contains) en Auto, contraire à
+  ADR-0019 « non vide » : lib sœur, défaut antérieur au lot (humain).
+- Suivis : docgen SOURCE_DATE_EPOCH hors seam (A-U3w-4) ; llr_17_env.51 TEST-GAP (pas de TTY) ; P2/P3 du § Backlog.
+- Backlog outillage : `~/.alire/bin/gnatprove` FSF 15 dans le PATH hors `alr exec` ; prove.sh sans --clean + cache VC
+  indexé par version des prouveurs + remote_gate.sh:526 qui réensemence le cache (findings fantômes) ; remote-gate sur
+  un hash crée un worktree par hash (disque VPS) → passer la branche.
+- À retirer (accord humain via le parent) : worktree VPS `~/workspaces/aclida-remote-gate-ffb9811f4b0c`. Sauvegardes de
+  cache : tour `~/remote-gate/u3w-proof-cache-backup/20261214-173000` (vide), VPS `…/20261214-174259` (à trancher).
