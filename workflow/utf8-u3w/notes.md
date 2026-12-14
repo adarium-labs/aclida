@@ -658,3 +658,11 @@ lecture seule ≠ preuve, autorisation mv du cache/obj du worktree de SLUG), pui
 - Runner d33ea731 (archivé) : remote-gate VPS branche @18402eee : build-style-dev/release, prove (290 s, obj du slug
   réutilisés), prove-diff common 8/8, style 8/8, aclida-terminal 0/0 : tous RC 0, aucun nouveau ; .rc et tested HEAD
   vérifiés par l'orchestrateur sur l'hôte. W3b = oracle-passed. Heartbeat 2636549f supprimé.
+- W4 découpé (planification orchestrateur) : W4a (Linux) harnais Aclida.Ingress_Probe + lanceur CreateProcessW +
+  run-w4/clean-w4 sous C:\aclida-ci\u3w-w4\ + expected ; W4b (tour Windows, créneau accordé) exécution par runner ;
+  W4c note de guide. W4a codeur Haiku `138be78a-45dd-42f0-aec8-4614176db324`.
+- W4a 138be78a (archivé) : 3b1315ba..12884ee6 (sonde libs/common/tests/ingress_probe, tools/ci/windows_w4/ : lanceur,
+  attendus, run-w4.bat, clean-w4.bat, compare_w4.ps1, siblings_w4.ps1). Local : common 177/177, sonde POSIX + compile
+  windows, validate-reqs, trace-check 0 ; pre-review TREE seul (notes.md orchestrateur). Scripts .bat/.ps1 jamais
+  exécutés ; colonne Aclida des attendus = prédiction. Cache Alire partagé C:\aclida-ci (infra CI-W) conservé.
+- W4b : runner-correcteur Haiku sur la tour (édition limitée à tools/ci/windows_w4 + sonde, 3 corrections max).
