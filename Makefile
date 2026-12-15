@@ -99,6 +99,7 @@ TEST_CRATES := libs/cli/tests libs/cli/tests/env_read_failure libs/docgen/tests 
 ALL_TEST_CRATES := $(TEST_CRATES)
 
 .PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format format-all test-format-selection clean check-workflow pre-review test-pre-review test-prove-tools test-prove-cold test-run-detached check-client check-readme-example check-unicode-version \
+        test-build-all-crates \
         ci-local-fast ci-local-full ci-local-plan remote-gate test-remote-gate \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
@@ -188,6 +189,9 @@ test-prove-cold: ## Self-test of the cold proof step (archive by mv, refusals; f
 
 test-run-detached: ## Self-test of tools/run_detached.py (exit status, signals, missing argv)
 	bash tools/test_run_detached.sh
+
+test-build-all-crates: ## Self-test of tools/ci/build_all_crates.sh (fake alr; no Ada build)
+	bash tools/test_build_all_crates.sh
 
 # ----------------------------------------------------------------------------
 ##@ Build and test (Alire)

@@ -15,10 +15,11 @@
 # libs/cli:
 #
 #   * Alire gives the crate `alr build` was invoked in the DEVELOPMENT profile
-#     (-Og -g) and every dependency the RELEASE profile (-O3 -gnatn). So one
-#     root build per crate in sequence leaves a mixed tree: each crate is
-#     development from its own turn and release only if a later crate compiled
-#     it as a dependency.
+#     (-Og -g) unless `--release` is given, and every dependency the RELEASE
+#     profile (-O3 -gnatn). Each crate is built alone, once per profile: the
+#     development pass with no flag, the release pass with `alr build --release`
+#     (the root too, not only its dependencies). Without the flag a "release"
+#     pass would leave the crate's own root in development.
 #   * `-s` then correctly recompiles any tree whose recorded switches differ
 #     from the current config. A consumer (unit-tests, e2e,
 #     prove) restores the saved tree and builds in *its* root crate, so a
@@ -29,10 +30,12 @@
 #     state worth caching, and it makes the consumer's first build a no-op.
 #
 # ACLIDA_BUILD_MODE is still set: the .gpr files declare it as the external
-# that selects their build mode, and a future crate may consume it. It does
-# not change a switch today, so the profile switch below is what does the work.
+# that selects their build mode, and a future crate may consume it. It changes
+# no switch today: the `--release` flag of the release pass is what selects the
+# profile.
 #
-# Exit codes: 0 every crate built in both modes; 1 a build failed.
+# Exit codes: 0 every crate built in both modes; 1 a build failed (the message
+# names the crate and the mode).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -47,8 +50,15 @@ source "$SCRIPT_DIR/ci_build_switches.sh"
 
 for crate in "${CRATES[@]}"; do
    for mode in debug release; do
+      if [ "$mode" = release ]; then
+         alr_build=(alr -n build --release)
+      else
+         alr_build=(alr -n build)
+      fi
       echo "=== build $crate ($mode)"
-      ( cd "$ROOT/libs/$crate" && ACLIDA_BUILD_MODE="$mode" alr -n build -- "${ACLIDA_CI_GPRBUILD_SWITCHES[@]}" )
+      ( cd "$ROOT/libs/$crate" &&
+        ACLIDA_BUILD_MODE="$mode" "${alr_build[@]}" -- "${ACLIDA_CI_GPRBUILD_SWITCHES[@]}" ) ||
+         { echo "build_all_crates: $crate ($mode) build failed" >&2; exit 1; }
    done
 done
 
