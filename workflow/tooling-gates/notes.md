@@ -211,6 +211,13 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
 - T5 r3 (Sonnet c49a9a29, archivé) : 75575486 ; instanciation + cfg On → PASS, Off → chemin Off, sans →
   undetermined avec forme attendue ; reader failed + header/section testés ; test-pre-review 96, pre-review 0 ;
   mutant cfg ignoré → 8 échecs.
+- T5 r3 Terra dd9bdcb1 (archivé) : DO NOT SHIP (refus T5 = 3, dont 1 Sonnet → r4 Sonnet neuf, dernière tentative
+  Sonnet). P1 : `pragma SPARK_Mode => On;` (non Ada) accepté avant une instanciation (pre_review.sh:447) ;
+  orchestrateur : contournement théorique (le build refuse), corrigé quand même. P2 : cas manquants (chaîne, pragma
+  après l'instanciation, .adb, private package is new).
+- T2 r2 (Haiku 6f851784, archivé) : 1287eb45 ; ANALYSED_CRATES, « no analysis: clean only | no Ada source
+  changed », RC inchangés ; test-prove-tools 74, prove-cold 97, pre-review 0 ; mutant détecté (U14). F1
+  CONFIRMED ; F2 : cas (1) ajouté, (2)(3) déjà corrects → non-régression.
 
 ## Agents en vol
 
