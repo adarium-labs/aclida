@@ -535,6 +535,20 @@ run_gate
 expect "MASKING PASS: old body without mode, only modified" - \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
+new_repo
+printf 'package Extra with SPARK_Mode => On is\r\nend Extra;\r\n' > "$REPO/libs/demo/src/extra.ads"
+commit
+run_gate
+expect "MASKING PASS: CRLF line endings do not hide the SPARK_Mode" - \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf 'package Extra is\000\nend Extra;\n' > "$REPO/libs/demo/src/extra.ads"
+commit
+run_gate
+expect "MASKING FAIL: binary unit is reported, not skipped" - \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 binary file, SPARK_Mode not read"
+
 # --- TESTS -------------------------------------------------------------------
 
 new_repo
