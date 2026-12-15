@@ -76,6 +76,26 @@ session-step|no||python3 -c 'import os, sys; open(sys.argv[1], "w").write(str(os
 pre-review|yes|BASE|echo pre-review-stub
 preset pair ok-step env-step
 EOF
+# Request arguments: argstep echoes what it received (the caller's environment and its arguments);
+# long-step records its pid and sleeps (interrupt and SIGKILL cases); dirty-probe never runs in a refusal
+cat >"$T/argstep.sh" <<'EOF'
+#!/usr/bin/env bash
+# self-test fixture: echo the environment and the request arguments (after the 'stub' placeholder)
+shift
+echo "env=${PRE_REVIEW_ALLOW-unset} args=$*" | tee -a "$REMOTE_GATE_STATE/argruns.txt"
+EOF
+cat >"$T/long-step.sh" <<'EOF'
+#!/usr/bin/env bash
+# self-test fixture: a long step; its pid is kept so that a test can stop it
+echo "$$" >"$REMOTE_GATE_STATE/long.pid"
+echo started >>"$REMOTE_GATE_STATE/long-started.txt"
+exec sleep 30
+EOF
+cat >>"$T/steps.table" <<EOF
+argstep|no|BASE,PRE_REVIEW_ALLOW|bash $T/argstep.sh stub
+long-step|no||bash $T/long-step.sh
+dirty-probe|no||true
+EOF
 export REMOTE_GATE_STEP_TABLE=$T/steps.table
 
 # ---------------------------------------------------------------------------
@@ -206,6 +226,143 @@ check "closing (real table) pre-review gets BASE=main" \
    grep -Eq 'pre-review +heavy=yes gmake pre-review BASE=main$' <<<"$CLOSING_PLAN"
 check "driver and remote gate read the same table" \
    bash -c "grep -q gate_steps.txt '$SCRIPT' && grep -q gate_steps.txt '$HERE/remote_gate.sh'"
+
+# ---------------------------------------------------------------------------
+# Waiver argument (PRE_REVIEW_ALLOW): planned, forwarded, not inherited, validated
+# ---------------------------------------------------------------------------
+WAIVER_PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run \
+   pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING)
+check "waiver dry run: planned command carries PRE_REVIEW_ALLOW" \
+   grep -Eq 'pre-review +heavy=yes gmake pre-review BASE=main PRE_REVIEW_ALLOW=MASKING$' <<<"$WAIVER_PLAN"
+WAIVER_PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run \
+   pre-review:PRE_REVIEW_ALLOW=MASKING,SPARK_X)
+check "waiver dry run: list passed space-separated, quoted" \
+   grep -qF "gmake pre-review PRE_REVIEW_ALLOW='MASKING SPARK_X'" <<<"$WAIVER_PLAN"
+WAIVER_PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run pre-review:BASE=main)
+check "legacy request pre-review:BASE=main: unchanged command" \
+   grep -Eq 'pre-review +heavy=yes gmake pre-review BASE=main$' <<<"$WAIVER_PLAN"
+
+rm -f "$STATE/argstep.log"
+export PRE_REVIEW_ALLOW=ENVONLY_NOT_FORWARDED
+gate argstep:BASE=main:PRE_REVIEW_ALLOW=MASKING
+unset PRE_REVIEW_ALLOW
+check "waiver run: exit 0" [ "$RC" -eq 0 ]
+check "waiver run: step receives the request argument" \
+   grep -qF "args=BASE=main PRE_REVIEW_ALLOW=MASKING" "$STATE/argstep.log"
+check "waiver run: the caller's environment is not forwarded" \
+   grep -qx "env=unset args=BASE=main PRE_REVIEW_ALLOW=MASKING" "$STATE/argstep.log"
+check "waiver run: waiver line in the table" \
+   grep -q "^waiver: argstep BASE=main PRE_REVIEW_ALLOW=MASKING " <<<"$OUT"
+check "waiver run: the command is in the .meta" \
+   grep -q "^command=bash .*argstep.sh stub BASE=main PRE_REVIEW_ALLOW=MASKING$" "$STATE/argstep.meta"
+
+export PRE_REVIEW_ALLOW=EXPORTED_ONLY
+gate argstep
+unset PRE_REVIEW_ALLOW
+check "env only: exit 0" [ "$RC" -eq 0 ]
+check "env only: exported PRE_REVIEW_ALLOW is NOT received" \
+   grep -qx "env=unset args=" "$STATE/argstep.log"
+check "env only: no waiver line" [ -z "$(grep '^waiver' <<<"$OUT" || true)" ]
+
+gate argstep:PRE_REVIEW_ALLOW='masking;rm'
+check "invalid waiver value: exit 2" [ "$RC" -eq 2 ]
+check "invalid waiver value: message" grep -q "invalid PRE_REVIEW_ALLOW 'masking;rm'" "$T/err"
+gate argstep:FOO=1
+check "unknown argument: exit 2" [ "$RC" -eq 2 ]
+check "unknown argument: message" grep -q "unknown argument 'FOO'" "$T/err"
+gate argstep:BASE=main:BASE=dev
+check "argument given twice: exit 2" [ "$RC" -eq 2 ]
+gate ok-step:PRE_REVIEW_ALLOW=MASKING
+check "argument on a step without one: exit 2" [ "$RC" -eq 2 ]
+
+# ---------------------------------------------------------------------------
+# Result contract: a refused run writes no .rc; a failed .rc write is never silent
+# ---------------------------------------------------------------------------
+echo change >>"$DEV/README"
+gate dirty-probe
+check "refusal (dirty): exit 2" [ "$RC" -eq 2 ]
+check "refusal (dirty): no .rc" [ ! -e "$STATE/dirty-probe.rc" ]
+check "refusal (dirty): no .meta" [ ! -e "$STATE/dirty-probe.meta" ]
+git -C "$DEV" checkout -q -- README
+
+mkdir -p "$STATE/ok-step.rc.tmp"
+gate ok-step
+check "rc write failure: exit 1" [ "$RC" -eq 1 ]
+check "rc write failure: message" grep -q "cannot write $STATE/ok-step.rc" "$T/err"
+rm -rf "$STATE/ok-step.rc.tmp"
+
+# ---------------------------------------------------------------------------
+# Signals: a step is relayed the signal and recorded with 128+N; the table is partial
+# ---------------------------------------------------------------------------
+wait_file() { # $1: file  (bounded wait, 10 s)
+   local _
+   for _ in $(seq 1 100); do
+      [ -s "$1" ] && return 0
+      sleep 0.1
+   done
+   return 1
+}
+
+rm -f "$STATE/long-started.txt" "$STATE/long.pid" "$STATE/long-step."* "$STATE/ok-step."*
+# Job control keeps SIGINT unignored for the background driver (bash ignores it for async jobs otherwise)
+set -m
+(cd "$DEV" && exec bash "$SCRIPT" long-step ok-step) >"$T/term.out" 2>"$T/term.err" &
+TPID=$!
+set +m
+check "SIGTERM: the step started" wait_file "$STATE/long-started.txt"
+kill -TERM "$TPID"
+set +e
+wait "$TPID"
+TRC=$?
+set -e
+check "SIGTERM: driver exits 1" [ "$TRC" -eq 1 ]
+check "SIGTERM: step .rc is 143" [ "$(cat "$STATE/long-step.rc")" = 143 ]
+check "SIGTERM: step .meta completed (end)" grep -q '^end=' "$STATE/long-step.meta"
+check "SIGTERM: table row RC 143" grep -Eq '^long-step +\| +143 \|' "$T/term.out"
+check "SIGTERM: the step not reached is listed" grep -q "not run: ok-step" "$T/term.err"
+check "SIGTERM: ok-step never started (no .rc)" [ ! -e "$STATE/ok-step.rc" ]
+check "SIGTERM: stderr names the signal" grep -q "interrupted by SIGTERM during long-step" "$T/term.err"
+
+rm -f "$STATE/long-started.txt" "$STATE/long.pid"
+set -m
+(cd "$DEV" && exec bash "$SCRIPT" long-step) >"$T/int.out" 2>"$T/int.err" &
+IPID=$!
+set +m
+check "SIGINT: the step started" wait_file "$STATE/long-started.txt"
+kill -INT "$IPID"
+set +e
+wait "$IPID"
+IRC=$?
+set -e
+check "SIGINT: driver exits 1" [ "$IRC" -eq 1 ]
+check "SIGINT: step .rc is 130" [ "$(cat "$STATE/long-step.rc")" = 130 ]
+check "SIGINT: table row RC 130" grep -Eq '^long-step +\| +130 \|' "$T/int.out"
+
+# SIGKILL cannot be caught: the next run reports the step as lost (its .meta has no .rc)
+rm -f "$STATE/long-started.txt" "$STATE/long.pid" "$STATE/long-step."*
+set -m
+(cd "$DEV" && exec bash "$SCRIPT" long-step) >"$T/kill.out" 2>"$T/kill.err" &
+KPID=$!
+set +m
+check "SIGKILL: the step started" wait_file "$STATE/long-started.txt"
+kill -KILL "$KPID"
+set +e
+wait "$KPID"
+set -e
+# the single quotes are intended: the inner bash expands its own positional parameters
+# shellcheck disable=SC2016
+check "SIGKILL: start record kept, no .rc" \
+   bash -c '[ -f "$1" ] && [ ! -e "$2" ]' _ "$STATE/long-step.meta" "$STATE/long-step.rc"
+kill "$(cat "$STATE/long.pid")" 2>/dev/null || true
+gate ok-step
+check "relaunch after SIGKILL: exit 0 (a lost step of an earlier run is not counted)" [ "$RC" -eq 0 ]
+check "relaunch after SIGKILL: lost row" \
+   grep -Eq "^long-step \(lost\) +\| +lost \| +- \| local +\| $SHA12\$" <<<"$OUT"
+# two lost: long-step (killed) and heavy-step (its .rc removed by the no-flock case above)
+check "relaunch after SIGKILL: stderr note counts the lost steps" grep -q "2 step(s) lost by an earlier run" "$T/err"
+
+gate ok-step bad-step
+check "lost step not requested stays visible on the next run" grep -q "^long-step (lost)" <<<"$OUT"
 
 echo "1..$CASES"
 if [ "$FAILS" -gt 0 ]; then

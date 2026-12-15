@@ -3,7 +3,9 @@
 #
 # Lines:  name|heavy|ARGNAME|command
 #   heavy    yes: run under flock on the host (REMOTE_GATE_HEAVY_LOCK, default /tmp/aclida-heavy.lock)
-#   ARGNAME  empty, or the argument name a step accepts as step:ARGNAME=<value> (pre-review only)
+#   ARGNAME  empty, or the comma-separated argument names a step accepts, each as NAME=<value> in a
+#            request step:NAME=<value>[:NAME=<value>...] (pre-review only: BASE, PRE_REVIEW_ALLOW).
+#            PRE_REVIEW_ALLOW is a human waiver, never inherited from the caller's environment.
 #   command  run by bash -c in the worktree root. Steps write their scratch files to
 #            "$REMOTE_GATE_STATE" (the state dir, outside the worktree), never to the worktree.
 # Preset:  preset NAME step step ...   (steps in order; a preset is given alone on the command line)
@@ -30,7 +32,7 @@ coverage|yes||gmake coverage-test coverage-report-xml check-coverage
 reqs|yes||gmake validate-reqs trace-check
 pot|no||tools/i18n_extract/scripts/regen_pot.sh --check
 dco|no||tools/ci/check_dco.sh main HEAD
-pre-review|yes|BASE|gmake pre-review
+pre-review|yes|BASE,PRE_REVIEW_ALLOW|gmake pre-review
 ci-local-fast|yes||gmake ci-local-fast
 
 preset closing build-dev build-style-dev build-style-release build-release test-cli e2e prove prove-diff-common prove-diff-style prove-diff-reflow prove-diff-layout prove-diff-aclida-terminal prove-diff-cli prove-diff-docgen flow coverage reqs pot dco pre-review:BASE=main

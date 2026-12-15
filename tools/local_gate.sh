@@ -16,17 +16,45 @@
 #     lock the remote heavy jobs of this machine share; without flock the run is refused before
 #     its first step (exit 2), it does not run the heavy steps unlocked;
 #   - the scratch files of a step go to its state dir (REMOTE_GATE_STATE), outside the checkout;
-#   - per step, in the state dir: <step>.log, <step>.rc, <step>.meta (start, end, head).
+#   - per step, in the state dir: <step>.log, <step>.meta, <step>.rc, <step>.runner.
+#
+# Results, per launched step (the contract of AGENTS.md § Remote hosts)
+#   - <step>.meta is written BEFORE the launch (start, head, command) and completed after the
+#     step (end); <step>.rc holds the step's exit code, written after the .meta end.
+#   - every launched step gets a .rc. A signal (SIGINT, SIGTERM, SIGHUP) received by this driver
+#     while a step runs is relayed to the step by tools/run_detached.py; the step is recorded
+#     with RC 128+N (130 INT, 143 TERM, 129 HUP), the partial table is printed and the run exits 1.
+#     The steps not reached are listed as "not run". A SIGKILL cannot be caught: the step then has
+#     a .meta without a .rc, and the next run of the same state dir reports it as "lost" (a row
+#     "<step> (lost)" when it is not requested again; a note when it is requested again, which
+#     runs it anew). A step that outlives a lost driver is not stopped: check the host before
+#     rerunning. A .rc that cannot be written makes the run exit 1 ("cannot write").
+#   - a refusal happens BEFORE the first launch, so it leaves no .rc and no .meta: the usage
+#     errors (exit 2), a dirty checkout (exit 2), python3 missing, flock missing for a heavy
+#     step, and another run holding the state dir (exit 2, when flock exists).
+#
+# Arguments: step:NAME=value[:NAME=value...] (pre-review only, see tools/gate_steps.txt)
+#   pre-review:BASE=<ref>               the base of the pre-review gate
+#   pre-review:PRE_REVIEW_ALLOW=<list>  a human waiver of pre_review.sh categories. The list is
+#                                       comma-separated uppercase categories (MASKING,OTHER); the
+#                                       step receives it as PRE_REVIEW_ALLOW='MASKING OTHER' (the
+#                                       space-separated form pre_review.sh reads). It is passed on
+#                                       the command line of the step, shown in the .runner and .meta
+#                                       files and in the table as a "waiver" line. It is NOT taken
+#                                       from this shell's environment: an exported PRE_REVIEW_ALLOW
+#                                       is unset in the step's runner and never reaches the step.
 #
 # The state dir is ${LOCAL_GATE_STATE:-$HOME/.cache/aclida-local-gate}/<branch or detached-sha>.
 # A step runs in turn; a failing step is recorded and the next one runs. Then the table:
 #   step | RC | duration | host | tested HEAD
+# followed by one "waiver" line per waived argument.
 #
 # Exit codes
 #   0  every step RC 0
-#   1  a step failed
-#   2  usage: unknown step, preset with another step, dirty checkout, not in a git checkout,
-#      python3 or (for a heavy step) flock missing
+#   1  a step of this run failed or was interrupted (its .rc is 128+N), or a state file could not
+#      be written. A step "lost" by an earlier run is reported in the table, not counted here
+#   2  usage: unknown step or argument, invalid value, preset with another step, dirty checkout,
+#      not in a git checkout, python3 or (for a heavy step) flock missing, state dir in use
 #
 # Environment (test and ops overrides)
 #   LOCAL_GATE_STATE           state base directory (see above)
@@ -79,6 +107,7 @@ print_help() {
 usage: tools/local_gate.sh [--dry-run] <step>...
 
 Runs the gate steps on this machine, in this checkout (see the head of tools/local_gate.sh).
+An argument is given as step:NAME=value[:NAME=value...] (see the head of the script).
 
 steps (heavy steps run under flock $HEAVY_LOCK):
 EOF
@@ -99,28 +128,62 @@ DRY_RUN=0
 REQ_NAMES=()
 REQ_CMDS=()
 REQ_HEAVY=()
+REQ_ARGS=()
+WRITE_FAILED=0
+RUN_STEP=""
+RUN_CMD=""
+RUN_START=0
+RUN_PID=""
+CURRENT=0
+R_STEP=()
+R_RC=()
+R_DUR=()
+R_HEAD=()
 
-# Validates one request (step or step:ARGNAME=value) and appends it to the request arrays.
+# Validates one request (step, or step:NAME=value[:NAME=value...]) and appends it to the request arrays.
 parse_request() {
-   local tok=$1 name arg="" value cmd
+   local tok=$1 name piece key value cmd existing a ok args="" seen=" "
+   local -a pieces=() allowed=()
    name=${tok%%:*}
-   if [ "$name" != "$tok" ]; then arg=${tok#*:}; fi
    [[ -n ${T_CMD[$name]+x} ]] || die_usage "unknown step '$name' (allowed: ${ALL_STEPS[*]})"
    cmd=${T_CMD[$name]}
-   if [ -n "$arg" ]; then
-      [ -n "${T_ARG[$name]}" ] || die_usage "step '$name' takes no argument"
-      [[ "$arg" == "${T_ARG[$name]}="* ]] || die_usage "step '$name': argument must be ${T_ARG[$name]}=<ref>, got '$arg'"
-      value=${arg#"${T_ARG[$name]}="}
-      [[ "$value" =~ ^[A-Za-z0-9._/-]+$ ]] || die_usage "step '$name': invalid ${T_ARG[$name]} value '$value'"
-      cmd="$cmd ${T_ARG[$name]}=$value"
+   if [ "$name" != "$tok" ]; then
+      IFS=':' read -r -a pieces <<<"${tok#*:}"
    fi
-   local existing
+   for piece in "${pieces[@]}"; do
+      [ -n "${T_ARG[$name]}" ] || die_usage "step '$name' takes no argument"
+      [[ "$piece" == *=* ]] || die_usage "step '$name': argument must be NAME=<value>, got '$piece'"
+      key=${piece%%=*}
+      value=${piece#*=}
+      IFS=',' read -r -a allowed <<<"${T_ARG[$name]}"
+      ok=0
+      for a in "${allowed[@]}"; do
+         [ "$a" = "$key" ] && ok=1
+      done
+      [ "$ok" = 1 ] || die_usage "step '$name': unknown argument '$key' (allowed: ${T_ARG[$name]})"
+      [[ "$seen" != *" $key "* ]] || die_usage "step '$name': argument $key given twice"
+      seen+="$key "
+      case "$key" in
+         PRE_REVIEW_ALLOW)
+            [[ "$value" =~ ^[A-Z0-9_]+(,[A-Z0-9_]+)*$ ]] \
+               || die_usage "step '$name': invalid PRE_REVIEW_ALLOW '$value' (uppercase categories, comma-separated)"
+            value=${value//,/ }
+            if [[ "$value" == *" "* ]]; then value="'$value'"; fi
+            ;;
+         *)
+            [[ "$value" =~ ^[A-Za-z0-9._/-]+$ ]] || die_usage "step '$name': invalid $key value '$value'"
+            ;;
+      esac
+      cmd+=" $key=$value"
+      args+=" $key=$value"
+   done
    for existing in "${REQ_NAMES[@]}"; do
       [ "$existing" != "$name" ] || die_usage "step '$name' requested twice"
    done
    REQ_NAMES+=("$name")
    REQ_CMDS+=("$cmd")
    REQ_HEAVY+=("${T_HEAVY[$name]}")
+   REQ_ARGS+=("${args# }")
 }
 
 print_plan() {
@@ -136,41 +199,130 @@ print_plan() {
    done
 }
 
-# Writes the runner of one step: the environment rules, then the command.
+# Writes the runner of one step: the environment rules, then the command. The command replaces the
+# runner (exec), so a signal relayed by run_detached.py reaches the command itself, not a waiting bash.
 write_runner() { # $1: step  $2: command  $3: heavy  $4: file
    {
       printf 'export REMOTE_GATE_STATE=%q REMOTE_GATE_STEP=%q\n' "$STATE" "$1"
-      printf 'unset COLORFGBG\n'
+      # A colour hint would change the style tests; PRE_REVIEW_ALLOW reaches a step only as a request
+      # argument (the environment of the caller is never forwarded).
+      printf 'unset COLORFGBG PRE_REVIEW_ALLOW\n'
       printf 'cd %q || exit 125\n' "$ROOT"
       printf 'CMD=%q\n' "$2"
       if [ "$3" = yes ]; then
-         printf 'flock %q bash -c "$CMD"\n' "$HEAVY_LOCK"
+         printf 'exec flock %q bash -c "$CMD"\n' "$HEAVY_LOCK"
       else
-         printf 'bash -c "$CMD"\n'
+         printf 'exec bash -c "$CMD"\n'
       fi
    } >"$4"
 }
 
+# Writes one state file (tmp + mv: a reader never sees half a file). A failure is printed and makes
+# the run exit 1 at the end: a result is never lost silently.
+put_state() { # $1: file  $2: content (one line, a newline is added)
+   if printf '%s\n' "$2" >"$1.tmp" && mv -f "$1.tmp" "$1"; then
+      return 0
+   fi
+   rm -f "$1.tmp"
+   echo "local-gate: cannot write $1" >&2
+   WRITE_FAILED=1
+   return 1
+}
+
+# Prints the value of KEY in a key=value file, nothing when absent.
+meta_value() { # $1: file  $2: key
+   local line
+   while IFS= read -r line; do
+      case "$line" in
+         "$2="*) printf '%s' "${line#"$2="}"; return 0 ;;
+      esac
+   done <"$1"
+   return 0
+}
+
+record_row() { # step rc duration head
+   R_STEP+=("$1")
+   R_RC+=("$2")
+   R_DUR+=("$3")
+   R_HEAD+=("$4")
+}
+
+print_table() {
+   local i
+   printf '%-24s | %4s | %8s | %-22s | %s\n' step RC duration host "tested HEAD"
+   for i in "${!R_STEP[@]}"; do
+      printf '%-24s | %4s | %8s | %-22s | %s\n' "${R_STEP[$i]}" "${R_RC[$i]}" "${R_DUR[$i]}" local "${R_HEAD[$i]}"
+   done
+   for i in "${!REQ_NAMES[@]}"; do
+      case "${REQ_ARGS[$i]}" in
+         *PRE_REVIEW_ALLOW=*)
+            echo "waiver: ${REQ_NAMES[$i]} ${REQ_ARGS[$i]} (human decision; passed explicitly, not from env)" ;;
+      esac
+   done
+}
+
+# Records the end of the running step: .meta (with its end), .rc, then its table row.
+finish_step() { # $1: step  $2: rc
+   local end
+   end=$(date +%s)
+   put_state "$STATE/$1.meta" "$(printf 'start=%s\nend=%s\nhead=%s\ncommand=%s' \
+      "$RUN_START" "$end" "$HEAD_SHA" "$RUN_CMD")" || true
+   put_state "$STATE/$1.rc" "$2" || true
+   record_row "$1" "$2" "$((end - RUN_START))s" "${HEAD_SHA:0:12}"
+}
+
+# Runs one step in its own session and records it. Sets RUN_PID while the step runs, so that a
+# signal arriving meanwhile (on_signal) can relay it.
 run_step() { # $1: step  $2: command  $3: heavy
-   local step=$1 cmd=$2 heavy=$3 runner rc start end
+   local step=$1 cmd=$2 heavy=$3 runner rc
    runner="$STATE/$step.runner"
    rm -f "$STATE/$step.rc" "$STATE/$step.meta"
    write_runner "$step" "$cmd" "$heavy" "$runner"
    printf '== %s at %s\n' "$step" "$HEAD_SHA" >"$STATE/$step.log"
-   start=$(date +%s)
-   set +e
+   RUN_STEP=$step
+   RUN_CMD=$cmd
+   RUN_START=$(date +%s)
+   # The start record comes before the launch: a driver killed after it leaves a .meta without a .rc.
+   if ! put_state "$STATE/$step.meta" "$(printf 'start=%s\nhead=%s\ncommand=%s' \
+      "$RUN_START" "$HEAD_SHA" "$cmd")"; then
+      echo "local-gate: step $step not started (its start record cannot be written)" >&2
+      exit 1
+   fi
    # A new POSIX session, portable (Linux and macOS): run_detached.py, not setsid(1), which macOS
    # lacks. The step is the session leader, has no controlling terminal, and its status is exact.
-   python3 "$SCRIPT_DIR/run_detached.py" -- bash "$runner" </dev/null >>"$STATE/$step.log" 2>&1
+   # Started in the background so that the wait can be interrupted by on_signal.
+   set +e
+   python3 "$SCRIPT_DIR/run_detached.py" -- bash "$runner" </dev/null >>"$STATE/$step.log" 2>&1 9>&- &
+   RUN_PID=$!
+   wait "$RUN_PID"
    rc=$?
    set -e
-   end=$(date +%s)
-   printf 'start=%s\nend=%s\nhead=%s\n' "$start" "$end" "$HEAD_SHA" >"$STATE/$step.meta.tmp"
-   mv -f "$STATE/$step.meta.tmp" "$STATE/$step.meta"
-   printf '%s\n' "$rc" >"$STATE/$step.rc.tmp"
-   mv -f "$STATE/$step.rc.tmp" "$STATE/$step.rc"
-   RUN_RC=$rc
-   RUN_DUR=$((end - start))
+   RUN_PID=""
+   finish_step "$step" "$rc"
+}
+
+# Signal during the run: relayed to the step through run_detached.py, the step is recorded as
+# 128+N, the table is printed with the steps reached, and the run exits 1.
+on_signal() { # $1: name (INT, TERM, HUP)  $2: number
+   trap '' INT TERM HUP
+   local rc=$((128 + $2)) i start=$CURRENT
+   if [ -n "$RUN_PID" ]; then
+      kill -"$1" "$RUN_PID" 2>/dev/null || true
+      wait "$RUN_PID" 2>/dev/null || true
+      RUN_PID=""
+      finish_step "$RUN_STEP" "$rc"
+      echo "local-gate: interrupted by SIG$1 during $RUN_STEP (its RC is $rc)" >&2
+      start=$((CURRENT + 1))
+   else
+      echo "local-gate: interrupted by SIG$1 between two steps" >&2
+   fi
+   local pending=""
+   for ((i = start; i < ${#REQ_NAMES[@]}; i++)); do
+      pending+=" ${REQ_NAMES[$i]}"
+   done
+   [ -z "$pending" ] || echo "local-gate: not run:$pending" >&2
+   print_table
+   exit 1
 }
 
 main() {
@@ -227,26 +379,62 @@ main() {
       fi
    done
    mkdir -p "$STATE"
-   local i failed=0
-   local -a R_STEP=() R_RC=() R_DUR=()
-   for i in "${!REQ_NAMES[@]}"; do
-      echo "local-gate: running ${REQ_NAMES[$i]}" >&2
-      run_step "${REQ_NAMES[$i]}" "${REQ_CMDS[$i]}" "${REQ_HEAVY[$i]}"
-      R_STEP+=("${REQ_NAMES[$i]}")
-      R_RC+=("$RUN_RC")
-      R_DUR+=("${RUN_DUR}s")
-      [ "$RUN_RC" = 0 ] || failed=$((failed + 1))
+   # One run per state dir when flock exists: a second run would read the first one's steps as lost.
+   if command -v flock >/dev/null 2>&1; then
+      exec 9>"$STATE/.lock"
+      flock -n 9 || die_usage "another local-gate run holds $STATE/.lock: wait for it to end"
+   fi
+
+   # Steps left by an earlier run that died after its start record (SIGKILL): reported as lost.
+   local meta name requested r lost_head
+   for meta in "$STATE"/*.meta; do
+      [ -e "$meta" ] || continue
+      name=${meta##*/}
+      name=${name%.meta}
+      [ -e "$STATE/$name.rc" ] && continue
+      requested=0
+      for r in "${REQ_NAMES[@]}"; do
+         [ "$r" = "$name" ] && requested=1
+      done
+      if [ "$requested" = 1 ]; then
+         echo "local-gate: previous run of $name was lost (no .rc); it runs again" >&2
+      else
+         lost_head=$(meta_value "$meta" head)
+         record_row "$name (lost)" lost - "${lost_head:0:12}"
+      fi
    done
 
-   printf '%-24s | %4s | %8s | %-22s | %s\n' step RC duration host "tested HEAD"
-   for i in "${!R_STEP[@]}"; do
-      printf '%-24s | %4s | %8s | %-22s | %s\n' "${R_STEP[$i]}" "${R_RC[$i]}" "${R_DUR[$i]}" local "${HEAD_SHA:0:12}"
+   local i
+   trap 'on_signal INT 2' INT
+   trap 'on_signal TERM 15' TERM
+   trap 'on_signal HUP 1' HUP
+   for i in "${!REQ_NAMES[@]}"; do
+      CURRENT=$i
+      echo "local-gate: running ${REQ_NAMES[$i]}" >&2
+      run_step "${REQ_NAMES[$i]}" "${REQ_CMDS[$i]}" "${REQ_HEAVY[$i]}"
+      CURRENT=$((i + 1))
    done
-   if [ "$failed" -gt 0 ]; then
-      echo "local-gate: $failed of ${#R_STEP[@]} step(s) failed (logs in $STATE)" >&2
+   trap - INT TERM HUP
+
+   print_table
+   # A "(lost)" row of an earlier run is reported, not counted: it does not fail this run's steps.
+   local failed=0 lost=0
+   for k in "${!R_RC[@]}"; do
+      if [ "${R_RC[$k]}" = lost ]; then
+         lost=$((lost + 1))
+      elif [ "${R_RC[$k]}" != 0 ]; then
+         failed=$((failed + 1))
+      fi
+   done
+   if [ "$lost" != 0 ]; then
+      echo "local-gate: $lost step(s) lost by an earlier run (see the table; run them again to clear)" >&2
+   fi
+   if [ "$failed" -gt 0 ] || [ "$WRITE_FAILED" = 1 ]; then
+      [ "$WRITE_FAILED" = 0 ] || echo "local-gate: a state file could not be written (see above)" >&2
+      echo "local-gate: $failed of ${#REQ_NAMES[@]} step(s) failed (logs in $STATE)" >&2
       exit 1
    fi
-   echo "local-gate: all ${#R_STEP[@]} step(s) passed (logs in $STATE)"
+   echo "local-gate: all ${#REQ_NAMES[@]} step(s) passed (logs in $STATE)"
 }
 
 main "$@"

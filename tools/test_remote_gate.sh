@@ -130,6 +130,15 @@ prove-diff-common|no||true
 flow|no||tools/ci/run_prove_flow.sh "$REMOTE_GATE_STATE/prove-flow.txt"
 preset closing build-dev
 EOF
+# argstep echoes the environment it gets and its arguments (the fake host inherits this shell's
+# environment, so the runner must unset an exported PRE_REVIEW_ALLOW itself)
+cat >"$T/argstep.sh" <<'EOF'
+#!/usr/bin/env bash
+# self-test fixture: echo the environment and the request arguments (after the 'stub' placeholder)
+shift
+echo "env=${PRE_REVIEW_ALLOW-unset} args=$*" | tee -a "$REMOTE_GATE_STATE/argruns.txt"
+EOF
+printf 'argstep|no|BASE,PRE_REVIEW_ALLOW|bash %s stub\n' "$T/argstep.sh" >>"$T/steps.table"
 
 for n in umwi termicap; do
    mkdir -p "$FIX/workspaces/$n"
@@ -718,6 +727,49 @@ done
 check "flow step: no '|| true' in the table" \
    [ -z "$(grep '^flow|' "$HERE/gate_steps.txt" | grep -F '|| true' || true)" ]
 check "header points at the shared step table" grep -Fq "tools/gate_steps.txt" "$SCRIPT"
+
+# ---------------------------------------------------------------------------
+# Waiver argument (PRE_REVIEW_ALLOW) on the fake host: forwarded, not inherited, validated, and a
+# --resume reuses a result only for the same command
+# ---------------------------------------------------------------------------
+RG_DIR=$FIX/remote-gate/tools-remote-gate
+rm -f "$RG_DIR/argruns.txt"
+export PRE_REVIEW_ALLOW=ENVONLY_NOT_FORWARDED
+gate tester@fakehost tools/remote-gate argstep:BASE=main:PRE_REVIEW_ALLOW=MASKING,SPARK_X
+unset PRE_REVIEW_ALLOW
+check "waiver remote: exit 0" [ "$RC" -eq 0 ]
+check "waiver remote: step receives the list (space-separated)" \
+   grep -qF "args=BASE=main PRE_REVIEW_ALLOW=MASKING SPARK_X" "$RG_DIR/argstep.log"
+check "waiver remote: the exported environment is not forwarded" \
+   grep -qF "env=unset args=BASE=main" "$RG_DIR/argstep.log"
+check "waiver remote: waiver line in the table" \
+   grep -qF "waiver: argstep BASE=main PRE_REVIEW_ALLOW='MASKING SPARK_X' (human decision" <<<"$OUT"
+
+export PRE_REVIEW_ALLOW=EXPORTED_ONLY
+gate tester@fakehost tools/remote-gate argstep
+unset PRE_REVIEW_ALLOW
+check "remote env only: exit 0" [ "$RC" -eq 0 ]
+check "remote env only: exported PRE_REVIEW_ALLOW is NOT received" grep -qx "env=unset args=" "$RG_DIR/argstep.log"
+
+gate tester@fakehost tools/remote-gate 'argstep:PRE_REVIEW_ALLOW=masking;rm'
+check "remote invalid waiver: exit 2" [ "$RC" -eq 2 ]
+check "remote invalid waiver: message" grep -q "invalid PRE_REVIEW_ALLOW 'masking;rm'" "$T/err"
+gate tester@fakehost tools/remote-gate argstep:FOO=1
+check "remote unknown argument: exit 2" [ "$RC" -eq 2 ]
+
+rm -f "$RG_DIR/argruns.txt"
+gate tester@fakehost tools/remote-gate argstep:BASE=main
+check "resume setup: argstep ran once" [ "$(wc -l <"$RG_DIR/argruns.txt")" -eq 1 ]
+gate --resume tester@fakehost tools/remote-gate argstep:BASE=main:PRE_REVIEW_ALLOW=MASKING
+check "resume with a waiver: the result without it is not reused" [ "$(wc -l <"$RG_DIR/argruns.txt")" -eq 2 ]
+gate --resume tester@fakehost tools/remote-gate argstep:BASE=main:PRE_REVIEW_ALLOW=MASKING
+check "resume with the same command: reused" [ "$(wc -l <"$RG_DIR/argruns.txt")" -eq 2 ]
+check "resume with the same command: reuse reported" grep -q "reused argstep" "$T/err"
+
+PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run tester@fakehost tools/remote-gate \
+   pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING)
+check "waiver dry run (real table): planned command" \
+   grep -q "gmake pre-review BASE=main PRE_REVIEW_ALLOW=MASKING" <<<"$PLAN"
 
 echo "1..$CASES"
 if [ "$FAILS" -gt 0 ]; then

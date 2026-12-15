@@ -250,6 +250,20 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
   rm; without `trash` on the host it warns and deletes nothing.
 - Slug worktrees never get the shared clone's `alire.lock` files (untracked and stale): each crate resolves its own dependencies at its first `alr build`.
 - Local closing line: `gmake local-gate LOCAL_ARGS="closing"` runs the same steps on this machine in this checkout (clean tracked tree required; tested HEAD = checkout HEAD), each step detached in a new POSIX session via `tools/run_detached.py` (portable Linux/macOS, no `setsid` needed; stdin `</dev/null`), heavy steps under the same `/tmp/aclida-heavy.lock`, logs and `.rc` in `~/.cache/aclida-local-gate/<branch>/` (`LOCAL_GATE_STATE`). Self-test: `gmake test-local-gate`. Agents launch gates only through `gmake remote-gate REMOTE_ARGS="..."` or `gmake local-gate LOCAL_ARGS="..."`, never `timeout ... tools/remote_gate.sh` (blocked for agents by the lean-ctx allowlist).
+- Waiver (human decision): `pre-review` takes `PRE_REVIEW_ALLOW` as a request argument, e.g. `gmake remote-gate
+  REMOTE_ARGS="... pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING"` (categories comma-separated, uppercase; passed to
+  `gmake pre-review` as `PRE_REVIEW_ALLOW='MASKING ...'`, the form `tools/pre_review.sh` reads). The value is shown on
+  the step's command line, in the `.runner`/`.meta` files and as a `waiver:` line under the table. It is never taken
+  from the caller's environment: an exported `PRE_REVIEW_ALLOW` reaches no step (the runner unsets it). A `--resume`
+  reuses a result only for the same commit and the same command, so a waiver added or dropped reruns the step. Agents
+  do not set a waiver on their own.
+- Local results contract (`tools/local_gate.sh`): every launched step gets a `<step>.rc`. A `.meta` (start, head,
+  command) is written before the launch, and completed with its end. A SIGINT, SIGTERM or SIGHUP to the driver is
+  relayed to the step, which is recorded with RC 128+N (130, 143, 129), the partial table is printed and the run exits
+  1. A SIGKILL cannot be caught: the next run reports the step as `<step> (lost)` (a `.meta` without `.rc`), counted
+  in the stderr note but not in the exit code. A refusal (dirty checkout, usage, missing `python3` or `flock`, another
+  run holding the state dir) happens before any launch: no `.rc`, exit 2. A `.rc` that cannot be written makes the run
+  exit 1.
 - `--resume` after an SSH drop or an interrupted run: a step with a result for the same commit is reused, a running step is waited for, the others run. Without it, a step still running on the slug makes the run fail with exit 3.
 - Refusals (exit 3): a sibling HEAD that differs from its pin in `tools/ci/siblings.txt`, or a shared clone whose main cannot fast-forward. Siblings are never modified, and the shared clone is never checked out or reset.
 - Two runs on one slug: the second is refused (exit 3) while a detached runner of the slug is alive on the host (whatever the TTL: `--resume` on the same commit takes over without reset and first waits for every live step before launching any requested one, listing an unrequested live step as an extra `<step> (inherited)` table row; on another commit it is refused), or while the first run heartbeats `~/remote-gate/<slug>/.owner` within `REMOTE_GATE_RESERVE_TTL` (default 600 s; past it, with no live runner, the reservation is taken over). Ctrl-C or a lost SSH keeps the reservation while a step runs and prints the `--resume` command; it never kills the step. Preparations on the host are serialised by `/tmp/aclida-shared-clone.lock`. Controller fence: the run id in `.owner` is the controller token (a takeover replaces it); every step launch checks it under `flock ~/remote-gate/<slug>/.lock`, so a superseded run launches nothing more (exit 3, `controller superseded by run <owner>`) and never touches `.owner`.

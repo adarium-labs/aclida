@@ -59,7 +59,7 @@
 #
 # Options
 #   --dry-run  print the plan (push targets, worktree, sibling pins, commands). No ssh, no push.
-#   --resume   a step whose .rc matches the commit is reused, not re-run; a step still running
+#   --resume   a step whose .rc matches the commit and the command is reused, not re-run; a step still running
 #              (runner alive) is waited for; any other step runs. Without --resume, the stale
 #              .rc/.meta of the requested steps are removed first, and a runner still alive on the
 #              slug makes the run fail with exit 3 (before anything is reset or cleared).
@@ -75,7 +75,11 @@
 #
 # Step allowlist: tools/gate_steps.txt, the table shared with tools/local_gate.sh (so the local and
 # the remote closing lines cannot drift). `--help` lists it. cwd = host worktree root. Argument
-# syntax: step:ARGNAME=value (pre-review only). The steps that matter for the closing line:
+# syntax: step:NAME=value[:NAME=value...] (pre-review: BASE=<ref>, PRE_REVIEW_ALLOW=<CAT,CAT>; see
+# tools/local_gate.sh). PRE_REVIEW_ALLOW is a human waiver passed on the step's command line; the
+# caller's environment is never forwarded (the runner unsets it), and a waiver shows as a "waiver"
+# line under the table. --resume reuses a result only for the same commit and the same command
+# (the .meta carries command_b64). The steps that matter for the closing line:
 #
 #   build-style-dev / build-style-release   cd libs/style && alr build [--release]   heavy yes
 #   prove-diff-<crate>   tools/prove_diff.sh <crate>, one row per proved crate        heavy no
@@ -198,27 +202,55 @@ EOF
 REQ_NAMES=()
 REQ_CMDS=()
 REQ_HEAVY=()
+REQ_ARGS=()
 
+# Validates one request (step, or step:NAME=value[:NAME=value...]) and appends it to the request arrays.
+# The rules are those of tools/local_gate.sh: BASE is a ref; PRE_REVIEW_ALLOW is a human waiver, a
+# comma-separated list of uppercase categories, passed space-separated (pre_review.sh reads it so).
+# It is never taken from the caller's environment (the runner unsets it).
 parse_request() {
-   local tok=$1 name arg="" value
+   local tok=$1 name piece key value cmd existing a ok args="" seen=" "
+   local -a pieces=() allowed=()
    name=${tok%%:*}
-   if [ "$name" != "$tok" ]; then arg=${tok#*:}; fi
    [[ -n ${T_CMD[$name]+x} ]] || die_usage "unknown step '$name' (allowed: ${ALL_STEPS[*]})"
-   local cmd=${T_CMD[$name]}
-   if [ -n "$arg" ]; then
-      [ -n "${T_ARG[$name]}" ] || die_usage "step '$name' takes no argument"
-      value=${arg#"${T_ARG[$name]}="}
-      [[ "$arg" == "${T_ARG[$name]}="* ]] || die_usage "step '$name': argument must be ${T_ARG[$name]}=<ref>, got '$arg'"
-      [[ "$value" =~ ^[A-Za-z0-9._/-]+$ ]] || die_usage "step '$name': invalid ${T_ARG[$name]} value '$value'"
-      cmd="$cmd ${T_ARG[$name]}=$value"
+   cmd=${T_CMD[$name]}
+   if [ "$name" != "$tok" ]; then
+      IFS=':' read -r -a pieces <<<"${tok#*:}"
    fi
-   local existing
+   for piece in "${pieces[@]}"; do
+      [ -n "${T_ARG[$name]}" ] || die_usage "step '$name' takes no argument"
+      [[ "$piece" == *=* ]] || die_usage "step '$name': argument must be NAME=<value>, got '$piece'"
+      key=${piece%%=*}
+      value=${piece#*=}
+      IFS=',' read -r -a allowed <<<"${T_ARG[$name]}"
+      ok=0
+      for a in "${allowed[@]}"; do
+         [ "$a" = "$key" ] && ok=1
+      done
+      [ "$ok" = 1 ] || die_usage "step '$name': unknown argument '$key' (allowed: ${T_ARG[$name]})"
+      [[ "$seen" != *" $key "* ]] || die_usage "step '$name': argument $key given twice"
+      seen+="$key "
+      case "$key" in
+         PRE_REVIEW_ALLOW)
+            [[ "$value" =~ ^[A-Z0-9_]+(,[A-Z0-9_]+)*$ ]] \
+               || die_usage "step '$name': invalid PRE_REVIEW_ALLOW '$value' (uppercase categories, comma-separated)"
+            value=${value//,/ }
+            if [[ "$value" == *" "* ]]; then value="'$value'"; fi
+            ;;
+         *)
+            [[ "$value" =~ ^[A-Za-z0-9._/-]+$ ]] || die_usage "step '$name': invalid $key value '$value'"
+            ;;
+      esac
+      cmd+=" $key=$value"
+      args+=" $key=$value"
+   done
    for existing in "${REQ_NAMES[@]}"; do
       [ "$existing" != "$name" ] || die_usage "step '$name' requested twice"
    done
    REQ_NAMES+=("$name")
    REQ_CMDS+=("$cmd")
    REQ_HEAVY+=("${T_HEAVY[$name]}")
+   REQ_ARGS+=("${args# }")
 }
 
 # ---------------------------------------------------------------------------
@@ -305,11 +337,12 @@ fi
 exec 8>&-
 state_done() {
   # sed fails when .meta is missing; the empty fields then make the result not match the commit.
-  local head start end
+  local head start end cmd
   head=$(sed -n 's/^head=//p' "$D/$STEP.meta" 2>/dev/null)
   start=$(sed -n 's/^start=//p' "$D/$STEP.meta" 2>/dev/null)
   end=$(sed -n 's/^end=//p' "$D/$STEP.meta" 2>/dev/null)
-  printf 'done %s %s %s %s\n' "$(cat "$D/$STEP.rc")" "${head:-?}" "${start:-0}" "${end:-0}"
+  cmd=$(sed -n 's/^command_b64=//p' "$D/$STEP.meta" 2>/dev/null)
+  printf 'done %s %s %s %s %s\n' "$(cat "$D/$STEP.rc")" "${head:-?}" "${start:-0}" "${end:-0}" "${cmd:-?}"
 }
 # The runner writes its .rc before it exits. Looking at the .rc first and the process second is
 # racy: a runner that finishes in between reads as lost. So a runner found dead is checked for its
@@ -341,8 +374,9 @@ WT="$HOME/workspaces/aclida-$SLUG"
 CMD=$(printf '%s' "$CMD_B64" | base64 -d)
 # Scratch files of a step go to its state dir, never to the worktree (a later TREE check stays clean).
 export REMOTE_GATE_STATE="$D" REMOTE_GATE_STEP="$STEP"
-# Same environment as the local driver: a terminal colour hint would change the style tests.
-unset COLORFGBG
+# Same environment as the local driver: a terminal colour hint would change the style tests, and an
+# operator's PRE_REVIEW_ALLOW reaches a step only as a request argument.
+unset COLORFGBG PRE_REVIEW_ALLOW
 cd "$WT" || exit 125
 head=$(git rev-parse HEAD)
 printf '== %s at %s\n' "$STEP" "$head" > "$D/$STEP.log"
@@ -354,7 +388,7 @@ else
 fi
 rc=$?
 end=$(date +%s)
-printf 'start=%s\nend=%s\nhead=%s\n' "$start" "$end" "$head" > "$D/$STEP.meta.tmp"
+printf 'start=%s\nend=%s\nhead=%s\ncommand_b64=%s\n' "$start" "$end" "$head" "$CMD_B64" > "$D/$STEP.meta.tmp"
 mv -f "$D/$STEP.meta.tmp" "$D/$STEP.meta"
 printf '%s\n' "$rc" > "$D/$STEP.rc.tmp"
 mv -f "$D/$STEP.rc.tmp" "$D/$STEP.rc"
@@ -601,7 +635,10 @@ R_HEAD=()
 record() { R_STEP+=("$1"); R_RC+=("$2"); R_DUR+=("$3"); R_HEAD+=("$4"); }
 
 run_step() { # $1: step  $2: command  $3: heavy
-   local step=$1 cmd=$2 heavy=$3 rc head start end
+   local step=$1 cmd=$2 heavy=$3 rc head start end cmd_b64 want_b64
+   # A result is reused only for the same commit AND the same command: a waiver added or dropped
+   # since the result was made changes what the step checked.
+   want_b64=$(printf '%s' "$cmd" | base64 | tr -d '\n')
    while :; do
       query_state "$step" || die "ssh to $HOST failed while reading the state of $step"
       case "$QSTATE" in
@@ -610,8 +647,8 @@ run_step() { # $1: step  $2: command  $3: heavy
             wait_done "$step"
             continue ;;
          done\ *)
-            read -r _ rc head start end <<<"$QSTATE"
-            if [ "$RESUME" = 1 ] && [ "$head" = "$SHA" ]; then
+            read -r _ rc head start end cmd_b64 <<<"$QSTATE"
+            if [ "$RESUME" = 1 ] && [ "$head" = "$SHA" ] && [ "$cmd_b64" = "$want_b64" ]; then
                echo "remote-gate: reused $step (RC $rc at ${head:0:12})" >&2
                record "$step" "$rc" "$((end - start))s" "${head:0:12}"
                return 0
@@ -634,7 +671,7 @@ run_step() { # $1: step  $2: command  $3: heavy
       record "$step" "lost" "-" "-"
       return 0
    fi
-   read -r _ rc head start end <<<"$QSTATE"
+   read -r _ rc head start end _ <<<"$QSTATE"
    record "$step" "$rc" "$((end - start))s" "${head:0:12}"
 }
 
@@ -686,7 +723,7 @@ wait_inherited() {
       if [ "$QSTATE" = lost ]; then
          record "$step (inherited)" "lost" "-" "-"
       else
-         read -r _ rc head start end <<<"$QSTATE"
+         read -r _ rc head start end _ <<<"$QSTATE"
          record "$step (inherited)" "$rc" "$((end - start))s" "${head:0:12}"
       fi
    done
@@ -697,6 +734,12 @@ print_table() {
    local i
    for i in "${!R_STEP[@]}"; do
       printf '%-24s | %4s | %8s | %-22s | %s\n' "${R_STEP[$i]}" "${R_RC[$i]}" "${R_DUR[$i]}" "$HOST" "${R_HEAD[$i]}"
+   done
+   for i in "${!REQ_NAMES[@]}"; do
+      case "${REQ_ARGS[$i]}" in
+         *PRE_REVIEW_ALLOW=*)
+            echo "waiver: ${REQ_NAMES[$i]} ${REQ_ARGS[$i]} (human decision, passed explicitly)" ;;
+      esac
    done
 }
 
