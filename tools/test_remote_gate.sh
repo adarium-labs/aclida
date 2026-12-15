@@ -684,6 +684,12 @@ check "T-b resume: reuse reported" grep -q "reused prove" "$T/err"
 check "T-b resume: prover not relaunched (still 2 launches)" [ "$(cat "$FIX/cold-count.txt")" -eq 2 ]
 check "T-b resume: no new archive" [ "$(cold_archives)" -eq 2 ]
 
+# Case P4: the dry-run plan states the seed rule of the requested steps (no ssh, nothing pushed)
+gate --dry-run tester@fakehost tools/cold-prove prove
+check "P4 dry-run: plan says no seed when prove is requested" grep -q "no .proof-cache seed" <<<"$OUT"
+gate --dry-run tester@fakehost tools/cold-prove build-dev
+check "P4 dry-run: plan says the seed is used without prove" grep -q "seeded when absent" <<<"$OUT"
+
 # ---------------------------------------------------------------------------
 # Static checks: the step table documents every allowlisted step, and the flow step has no
 # `|| true` (its RC is decided by run_prove_flow.sh, never swallowed)

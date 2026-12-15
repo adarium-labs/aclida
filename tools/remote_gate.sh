@@ -703,7 +703,11 @@ print_plan() {
    echo "               $SHA -> $URL refs/heads/$BRANCH (forced)"
    echo "shared clone:  ~/workspaces/$SHARED_NAME: detached -> fetch origin main:main; on main -> pull --ff-only"
    echo "worktree:      ~/workspaces/aclida-$SLUG at ${SHA:0:12} (created, or reused with reset --hard)"
-   echo "lock files:    none copied (alire.lock is untracked and stale; each crate resolves its own); .proof-cache seeded when absent"
+   case " ${REQ_NAMES[*]} " in
+      *" prove "*) seed_note="no .proof-cache seed (prove requested: it proves cold)" ;;
+      *) seed_note=".proof-cache seeded when absent" ;;
+   esac
+   echo "lock files:    none copied (alire.lock is untracked and stale; each crate resolves its own); $seed_note"
    echo "environment:   each step runs with COLORFGBG unset; REMOTE_GATE_STATE=~/remote-gate/$SLUG (scratch files go there)"
    echo "shared lock:   $SHARED_LOCK held for the whole host preparation (waits ${LOCK_WAIT}s)"
    echo "reservation:   ~/remote-gate/$SLUG/.owner, refused while a runner of the slug is alive on the host, or another run heartbeats (TTL ${RESERVE_TTL}s)"
