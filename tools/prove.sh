@@ -82,6 +82,15 @@
 # A full run (no selection) ignores its findings for the exit status, as ever:
 # its verdict is tools/prove_diff.sh's. `make prove-unit` reports a failed
 # recipe as 2, whatever prove.sh returned.
+#
+# Last line of the summary (the exit status is NOT changed by it):
+#   all proved: <crates>       at least one crate was analysed and none has a finding;
+#   analysis complete: ...     a crate has findings (its counts; see the lines above);
+#   no analysis: <reason>      no crate was analysed, so nothing is claimed as proved:
+#                              `-- --clean` (clean only, exit 0), or a --changed set whose
+#                              changes touch no Ada source of a crate (tests only, say;
+#                              nothing to prove, exit 0). A partial selection that is not
+#                              analysed fails instead (exit 1, see above).
 
 set -uo pipefail
 #  Byte-wise collation: the baselines are sorted by the script that writes
@@ -118,7 +127,7 @@ project_of() {
 is_crate() { [ -n "$(project_of "$1")" ]; }
 
 usage() {
-   sed -n '2,81p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+   sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 die_usage() {
@@ -382,7 +391,7 @@ case "$MODE" in
          esac
       done <"$CHANGED_FILE"
       if [ ${#changed_crates[@]} -eq 0 ]; then
-         echo "prove.sh: --changed: no crate source differs from $BASE; nothing to prove"
+         echo "no analysis: no Ada source changed (nothing under libs/<crate>/ differs from $BASE)"
          exit 0
       fi
       if [ ${#CRATES[@]} -eq 0 ]; then
@@ -723,7 +732,9 @@ unit_baseline_line() {
 }
 
 FAILED=()
-PROVED=()
+#  Crates whose run analysed (the only ones "all proved" may name), and crates run at all.
+ANALYSED_CRATES=()
+RUN_COUNT=0
 ANALYSIS_LINES=()
 FINDINGS_TOTAL=0
 for crate in "${CRATES[@]}"; do
@@ -798,6 +809,7 @@ for crate in "${CRATES[@]}"; do
       fi
    done
 
+   RUN_COUNT=$((RUN_COUNT + 1))
    echo "=== $crate"
    started="$(date +%s)"
    #  Each crate's project imports config/<crate>_config.gpr, which Alire
@@ -890,16 +902,35 @@ EOF
          fi
       fi
    fi
-   PROVED+=("$crate")
+   if [ "$analysed" -eq 1 ]; then
+      ANALYSED_CRATES+=("$crate")
+   fi
 done
+
+#  Why nothing was analysed, for the "no analysis" label. A --changed run that ran no crate
+#  touches no Ada source of one; otherwise the only way to run and analyse nothing is --clean.
+no_analysis_reason() {
+   if [ "$MODE" = changed ] && [ "$RUN_COUNT" -eq 0 ]; then
+      echo "no Ada source changed"
+   elif has_arg --clean; then
+      echo "clean only"
+   else
+      echo "nothing was analysed"
+   fi
+}
 
 echo "=== summary"
 if [ ${#ANALYSIS_LINES[@]} -gt 0 ]; then
    printf '%s\n' "${ANALYSIS_LINES[@]}"
 fi
-#  "all proved" only for an analysis that ended with no finding at all.
+#  "all proved" only for an analysis that ended with no finding at all, and only when a crate
+#  was analysed: a run that analysed nothing says so, and claims no proof.
 if [ ${#FAILED[@]} -eq 0 ] && [ "$FINDINGS_TOTAL" -eq 0 ]; then
-   echo "all proved: ${PROVED[*]-none}"
+   if [ ${#ANALYSED_CRATES[@]} -gt 0 ]; then
+      echo "all proved: ${ANALYSED_CRATES[*]}"
+   else
+      echo "no analysis: $(no_analysis_reason)"
+   fi
 fi
 if [ ${#FAILED[@]} -gt 0 ]; then
    echo "failed: ${FAILED[*]}"

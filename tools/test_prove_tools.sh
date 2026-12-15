@@ -387,10 +387,6 @@ case "$*" in
       ;;
    *gnatprove*)
       case " $* " in *" --clean "*) exit 0 ;; esac
-      if [ "${STUB_FAIL:-0}" = 1 ]; then
-         echo "gnatprove: internal error" >&2
-         exit 1
-      fi
       units=()
       want=0
       for arg in "$@"; do
@@ -402,6 +398,11 @@ case "$*" in
       done
       mkdir -p obj/gnatprove
       crate="$(basename "$PWD")"
+      #  STUB_FAIL: every analysis aborts; STUB_FAIL_CRATE=<crate>: only that crate's does.
+      if [ "${STUB_FAIL:-0}" = 1 ] || [ "${STUB_FAIL_CRATE:-}" = "$crate" ]; then
+         echo "gnatprove: internal error" >&2
+         exit 1
+      fi
       #  STUB_NO_PHASE: the run finishes without its analysis phase (an invalid capture).
       [ "${STUB_NO_PHASE:-0}" = 1 ] || echo "Phase 3 of 3: flow analysis and proof ..."
       if [ "${#units[@]}" -eq 0 ]; then
@@ -433,7 +434,7 @@ STUB
 px_run() {
    local root="$1"
    shift
-   STUB_SOURCES="$root/libs/common/src/a.adb $root/libs/common/src/b.adb" STUB_DIAG="$root/diag" \
+   STUB_SOURCES="$root/libs/common/src/a.adb $root/libs/common/src/b.adb ${PX_EXTRA_SOURCES-}" STUB_DIAG="$root/diag" \
       STUB_RED_CRATE="${RED_CRATE-}" PATH="$root/bin:$PATH" PROOF_CACHE_DIR="$root/cache" \
       bash "$root/tools/prove.sh" "$@" >/dev/null 2>&1
 }
@@ -540,7 +541,7 @@ diff_expect "--update-baseline refuses to rewrite from a partial state" 1 \
 px_log() {
    local root="$1"
    shift
-   STUB_SOURCES="$root/libs/common/src/a.adb $root/libs/common/src/b.adb" STUB_DIAG="$root/diag" \
+   STUB_SOURCES="$root/libs/common/src/a.adb $root/libs/common/src/b.adb ${PX_EXTRA_SOURCES-}" STUB_DIAG="$root/diag" \
       STUB_RED_CRATE="${RED_CRATE-}" PATH="$root/bin:$PATH" PROOF_CACHE_DIR="$root/cache" \
       bash "$root/tools/prove.sh" "$@" 2>&1
 }
@@ -715,6 +716,75 @@ px_repo "$U13"
 write_baseline "$U13" common </dev/null
 px_expect "U13: a full run with no finding exits 0 and says all proved" \
    "$U13" 0 "all proved: common" common
+
+#  U14: a full run with --clean analyses nothing: exit 0 as before, and never "all proved".
+U14="$WORK/pu-14"
+px_repo "$U14"
+NOT_TEXT="all proved" px_expect "U14: a full -- --clean run exits 0 and says no analysis" \
+   "$U14" 0 "no analysis: clean only" common -- --clean
+
+#  px_git ROOT: make ROOT a git repository and commit every file of it (the base of --changed).
+px_git() {
+   git -C "$1" init -q &&
+      git -C "$1" add -A &&
+      git -C "$1" -c user.name=test -c user.email=test@invalid.example -c commit.gpgsign=false \
+         commit -qm base
+}
+
+#  C0: --changed with nothing changed under libs/: exit 0, no analysis.
+C0="$WORK/pc-0"
+px_repo "$C0"
+px_git "$C0"
+NOT_TEXT="all proved" px_expect "C0: --changed with no change exits 0 and says no analysis" \
+   "$C0" 0 "no analysis: no Ada source changed" --changed "$(git -C "$C0" rev-parse HEAD)"
+
+#  C1: --changed on a change to tests only: exit 0, no analysis, gnatprove never runs (no -u).
+C1="$WORK/pc-1"
+px_repo "$C1"
+write_baseline "$C1" common </dev/null
+mkdir -p "$C1/libs/common/tests"
+: >"$C1/libs/common/tests/t.adb"
+px_git "$C1"
+C1_BASE="$(git -C "$C1" rev-parse HEAD)"
+echo "-- test change" >"$C1/libs/common/tests/t.adb"
+NOT_TEXT="all proved" px_expect "C1: --changed on a tests-only change exits 0 and says no analysis" \
+   "$C1" 0 "no analysis: no Ada source changed" --changed "$C1_BASE"
+ensure "C1: gnatprove did not run (no obj/ tree)" test ! -e "$C1/libs/common/obj"
+ensure "C1: no capture is published" test ! -e "$(PCAP "$C1" common)"
+
+#  C2: --changed on a source with a finding the baseline records: exit 1 (findings = baseline),
+#  the analysis is complete, and the selection's partial capture is published.
+C2="$WORK/pc-2"
+px_repo "$C2"
+write_baseline "$C2" common <<'EOF'
+common|a.adb|check|medium|assertion might fail
+EOF
+px_diag "$C2" common a <<'EOF'
+libs/common/src/a.adb:3:4: medium: assertion might fail [provers reached step limit before completing the proof]
+EOF
+px_git "$C2"
+C2_BASE="$(git -C "$C2" rev-parse HEAD)"
+echo "-- source change" >>"$C2/libs/common/src/a.adb"
+NOT_TEXT="all proved" px_expect "C2: --changed with a baselined finding exits 1 (findings = baseline)" \
+   "$C2" 1 "findings = baseline (1 known); run gmake prove-diff for the verdict" --changed "$C2_BASE"
+ensure "C2: the summary says analysis complete, with the counts" \
+   grep -qx 'analysis complete: common: 0 errors, 1 unproved checks' <<<"$PX_OUT"
+ensure "C2: one partial capture is published for the selection" \
+   test "$(px_count "$(PCAP "$C2" common)/partial")" -eq 1
+
+#  C3: --changed over two crates, one whose analysis fails: exit 1, the other still analysed.
+C3="$WORK/pc-3"
+px_repo "$C3"
+mkdir -p "$C3/libs/cli/src"
+: >"$C3/libs/cli/src/c.adb"
+px_git "$C3"
+C3_BASE="$(git -C "$C3" rev-parse HEAD)"
+echo "-- source change" >>"$C3/libs/common/src/a.adb"
+echo "-- source change" >>"$C3/libs/cli/src/c.adb"
+PX_EXTRA_SOURCES="$C3/libs/cli/src/c.adb" STUB_FAIL_CRATE=cli px_expect \
+   "C3: --changed with one crate in tool error exits 1" "$C3" 1 "FAIL  cli" --changed "$C3_BASE"
+ensure "C3: the other crate is analysed first (ok common)" grep -q '^ok    common ' <<<"$PX_OUT"
+ensure "C3: the summary names the failed crate only" grep -qx 'failed: cli' <<<"$PX_OUT"
 
 if [ "$failures" -eq 0 ]; then
    echo "test-prove-tools: $case_no case(s) passed"
