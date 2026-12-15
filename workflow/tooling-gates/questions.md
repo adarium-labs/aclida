@@ -28,3 +28,21 @@ D. Rien dans ce lot : nettoyage manuel par l'humain, archives incluses. Coût nu
 
 Sans réponse : le lot continue ; les archives de O-Tool-1 s'accumulent (option D de fait) et la clôture du lot les
 signalera dans report.md.
+
+## Q2 — 2026-12-15 — orchestrateur tooling-gates — l'étape `flow` de la clôture reste incrémentale
+Projet Aclida, lot « outillage des gates » (chore/tooling-gates). Après le changement de l'étape `prove` (cold, via
+tools/prove_cold.sh), l'étape `flow` de la clôture (tools/gate_steps.txt → tools/ci/run_prove_flow.sh) lance
+`tools/prove.sh cli -- -k --mode=flow` SANS couper le cache : elle lit le cache VC `.proof-cache` et les
+`libs/cli/obj/gnatprove` que l'étape `prove` vient de produire dans la même clôture.
+
+Comportement actuel : dans une même clôture, `flow` réutilise le résultat de `prove` (il n'y a aucun cache d'une
+exécution antérieure). Le périmètre de O-Tool-1 (seule l'étape `prove` devient froide) ne le couvre pas.
+
+Options :
+A. (recommandée) Ne rien changer : la réutilisation se fait à l'intérieur de la clôture, sur le même commit ; le
+   cache antérieur est archivé par `prove` avant. Coût nul.
+B. Rendre `flow` froide aussi (même wrapper, même archivage). Coût : une seconde preuve complète de `cli` par
+   clôture (ordre de grandeur : plusieurs centaines de secondes, à mesurer), plus d'archives.
+
+Sans réponse : le lot garde l'option A (`flow` incrémentale) ; le rapport de clôture le mentionnera comme écart
+connu.
