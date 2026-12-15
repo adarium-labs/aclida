@@ -98,7 +98,7 @@ TEST_CRATES := libs/cli/tests libs/cli/tests/env_read_failure libs/docgen/tests 
 # Test crates `test` builds and runs.
 ALL_TEST_CRATES := $(TEST_CRATES)
 
-.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format format-all test-format-selection clean check-workflow pre-review test-pre-review test-prove-tools test-run-detached check-client check-readme-example check-unicode-version \
+.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format format-all test-format-selection clean check-workflow pre-review test-pre-review test-prove-tools test-prove-cold test-run-detached check-client check-readme-example check-unicode-version \
         ci-local-fast ci-local-full ci-local-plan remote-gate test-remote-gate \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
@@ -182,6 +182,9 @@ test-pre-review: ## Self-test of the pre-review gate (throw-away git repositorie
 
 test-prove-tools: ## Self-test of the proof result-directory selection (fixture obj/ trees)
 	bash tools/test_prove_tools.sh
+
+test-prove-cold: ## Self-test of the cold proof step (archive by mv, refusals; fixture worktree, fake prover)
+	bash tools/test_prove_cold.sh
 
 test-run-detached: ## Self-test of tools/run_detached.py (exit status, signals, missing argv)
 	bash tools/test_run_detached.sh
