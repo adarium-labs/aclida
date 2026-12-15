@@ -235,3 +235,13 @@ Question 2, valeurs des fournisseurs :
 
 Recommandation : (a). Astra signale le point sans trancher. Sans réponse, la liaison des fournisseurs attend ; le
 reste avance.
+
+A-U5b-6.1 — 2026-12-15 — humain (via parent) : (a), selon le précédent A12. La tranche typée est prouvée (sous-chaîne
+exacte, bien formée). Son égalité avec la valeur de l'AST est une précondition du pont, tenue par les tests nommés
+listés. C'est la tranche qui est transmise en aval. La preuve complète du lien est faite en U5c : à inscrire au
+backlog de report.md pour U5c.
+
+A-U5b-6.2 — 2026-12-15 — humain (via parent) : (a). Les fournisseurs sont traités comme une entrée externe au point de
+liaison dans root_command : réparation U+FFFD, valeur trop longue → diagnostic ordinaire. L'API publique des
+fournisseurs est inchangée. Tout nouveau msgid .pot est donné verbatim dans report.md, et le pot est régénéré au
+gate.
