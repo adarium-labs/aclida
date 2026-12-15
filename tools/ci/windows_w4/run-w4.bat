@@ -30,7 +30,6 @@ set "ALR_SET=%ROOT%\alr-settings"
 set "ALRS=-s "%ALR_SET%" -n"
 set "GIT=C:\Program Files\Git\cmd\git.exe"
 set "PS=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
-set "ALIRE_HOST_OS=windows"
 set "FAILED=0"
 
 if not exist "%SRC%\libs\common\aclida_common.gpr" (
