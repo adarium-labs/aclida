@@ -102,6 +102,9 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   `Argument_Specification` n'existe pas (c'est `Category_Description`, arguments.ads:185) ; `Stored_Value` déjà privé.
   Décisions O-U5b-1..5 dans report.md § c. Q-U5b-1/2 envoyées au parent.
 
+- A-U5b-1 = (b) Pre'Class ≤ 3×Argv_Limit, Within_Limit retirés, repli (c) si prove-diff échoue (rapporté) ;
+  A-U5b-2 = (a) Post ≤ MAX (7601c64e). S1a reste lié à Q-U5b-5 (son `Value` vient de la même chaîne parsée).
+
 ## En vol
 - S2 Haiku `6fcb9958` (archivé) : aucun code ; ripple ~220 fichiers → Q-U5b-3 (477850e7) ; A-U5b-3 orchestrateur
   (b813d925) : S2 → S2a..S2e ; conversion au site d'appel = mécanique. Avant S2c : arbitrage Extended_Option
@@ -112,7 +115,12 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   exact conservé) ; conversion à la frontière String_Type → UTF-8 chez l'appelant hors lot par le pont U5a
   `Text_Seam.To_UTF_8_Text` (substitution, identité sur texte bien formé ; retrait U5c/U5e) ; la borne de longueur du
   pont rejoint Q-U5b-1.
-- Astra aveugle `ba8b658d-a858-400c-962e-174c85621c10` sur Q-U5b-4 (frontière de bonne formation).
+- Astra `ba8b658d` (archivé) : consensus pour migrer stockage et signatures ensemble (A-U5b-4). DIVERGENCE sur la
+  frontière : mon pont Text_Seam.To_UTF_8_Text est invalide (borne Substitution.MAX < texte réparé 3×Argv_Limit ;
+  tranches du lexer non prouvées bien formées). Astra : pont de tranches dans root_command (coûteux) ou report à U5c
+  → Q-U5b-5 (b421bb2e), reco (b) report de la chaîne des valeurs parsées (+ S1a) à U5c.
+- Codeur S2d Haiku `7d07bc3a-f227-41f7-ad38-c4fc01a3bc97` (prerequisites → privé + accesseurs UTF-8 ;
+  observation vérif ; VPS → /tmp/u5b-s2d). Refus S2d = 0.
 - Q-U5b-1/2 relayées à l'humain par le parent (2026-12-15) ; O-U5b-1..5 acceptés par le parent.
 
 ## Prochaine action
