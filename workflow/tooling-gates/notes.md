@@ -205,6 +205,12 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
   (+14), prove-cold 97, pre-review 0 ; mutant détecté (5 cas). Écarts : --unit/--subp d'un fichier non possédé
   par la crate et `--unit -- --clean` passent de RC 0 à 1 ; --changed non testé de bout en bout ;
   docs/guide/how-to/prove-incrementally.md muet sur le RC (→ T6).
+- T2 r1 Terra 18595dd3 (archivé) : DO NOT SHIP (refus T2 = 1). P1 : « all proved » sans analyse (prove.sh:866,:901 :
+  `prove.sh common -- --clean` → « all proved: common » ; --changed tests seuls → « all proved: none »). P2 :
+  --changed sans test de bout en bout (test_prove_tools.sh:572). Reste confirmé.
+- T5 r3 (Sonnet c49a9a29, archivé) : 75575486 ; instanciation + cfg On → PASS, Off → chemin Off, sans →
+  undetermined avec forme attendue ; reader failed + header/section testés ; test-pre-review 96, pre-review 0 ;
+  mutant cfg ignoré → 8 échecs.
 
 ## Agents en vol
 
