@@ -40,18 +40,27 @@
 #             literals are assumed to end on their line (Ada rule); masking constructs built by
 #             generic instantiation, renaming or a pragma hidden in a preprocessing step are not seen;
 #             a masking construct in a file outside libs/ is out of scope (see Scope).
-#             MASKING also FAILs, one "<path>:1 unit has no SPARK_Mode" per unit, when an ADDED
-#             libs/*/src/ .ads/.adb has no effective SPARK_Mode at HEAD (blob, not the disk). Rule
-#             (SPARK User's Guide, "Implementation Defined Aspects and Pragmas", Aspect and Pragma
-#             SPARK_Mode; checked 2026-12-15):
+#             MASKING also FAILs, one "<path>:<line> added <kind> without an explicit SPARK_Mode", for each
+#             ADDED libs/*/src/ .ads/.adb (sub-directories included; tests/ and examples/ are out of scope)
+#             that does not state its SPARK_Mode explicitly at HEAD. This is a PROJECT CONVENTION (decision
+#             O-Tool-8, workflow/tooling-gates/notes.md), not a GNATprove rule: the language's inheritance
+#             and Auto resolution are not enough. Reason: a body without a mode of its own is Auto, which
+#             GNATprove does not analyse, and a body does not inherit its spec's mode (SPARK User's Guide,
+#             "Implementation Defined Aspects and Pragmas", Aspect and Pragma SPARK_Mode; checked 2026-12-15):
 #             https://docs.adacore.com/spark2014-docs/html/ug/en/appendix/implementation_defined_pragmas.html
-#             A unit section's mode is explicit: the aspect on the declaration header, or a pragma first
-#             in the section (after 'is'), or a configuration pragma before the unit. A body does not
-#             inherit its spec's mode. A public child spec without one takes its parent's visible mode;
-#             a private child spec its parent's private-part mode. Auto (no mode) is not analysed by
-#             GNATprove: FAIL. Off is not a FAIL here (the masking regex reports it). No SPARK_Mode
-#             configuration pragma exists in any .gpr or .adc at HEAD: if one appears, the Auto default
-#             changes and this rule must be revisited.
+#             Explicit means one of: the aspect on the unit's declaration header (multi-line too, and a
+#             profile whose parameters are separated by ';' is still a header); a pragma SPARK_Mode (with or
+#             without an argument) that starts the unit's section after 'is', other pragmas may come first;
+#             a configuration pragma before the unit. Off is explicit too: the masking regex reports it.
+#             Not explicit, so FAIL: an inherited mode (a child spec, a body under an On spec), a mode in the
+#             private part only, a mode in a comment, a string or a nested declaration, a generic formal
+#             'with procedure' (it is not the unit's header). A generic unit is read at its declaration
+#             (after 'generic' and its formals). A renamed file is an added file (--no-renames). A form this
+#             reader does not parse (a generic instantiation, a renaming, a body stub, an abstract subprogram,
+#             an unterminated declaration, a binary file) FAILs as "unit SPARK_Mode undetermined (<reason>)";
+#             a blob that git cannot read FAILs as "cannot read the HEAD blob". Units not added in BASE...HEAD
+#             are not checked. No SPARK_Mode configuration pragma exists in any .gpr or .adc at HEAD (checked
+#             2026-12-15): if one appears, the convention must be revisited.
 #   TESTS   a change to an Ada source under libs/*/src comes with a change under libs/*/tests/,
 #             and every added test procedure (Test_* in a libs/*/tests/ .adb) carries a
 #             --@covers tag on one of the five lines after its header.
@@ -383,152 +392,225 @@ while IFS= read -r note; do
    [[ -n "$note" ]] || continue
    report MASKING NEEDS-EVIDENCE "$note pre-existing masking in a modified statement"
 done <<<"$MASK_NOTES"
-# UNIT_AWK reads one Ada source (HEAD blob) and prints "<visible> <private> <kind>": the explicit
-# SPARK_Mode of the visible section of the library unit and of its private part (on, off or none),
-# and the unit kind (public, private, separate or none). Comments and literals are blanked first.
-# A mode comes from the declaration header (aspect, cut at the ' is' that opens the section), from a
-# pragma that starts the section (after 'is'), or from a configuration pragma before the unit. Only
-# the first top-level package, procedure or function statement is the unit: nested declarations and
-# generic formal parts are not read.
+# SPARK_MODE_AWK reads one Ada source (the HEAD blob) and prints one tab-separated line:
+#   EXPLICIT <kind> <line> <on|off>   the unit states its mode: on its declaration header (aspect), on a
+#                                     pragma that starts its section after 'is', or by a configuration
+#                                     pragma before it (header first, then section, then configuration);
+#   MISSING  <kind> <line> -          it does not (the project convention FAIL);
+#   UNDET    - <line> <reason>        a form this reader does not parse: never guessed as explicit.
+# Comments and literals are blanked first. Only the context clauses, the configuration pragmas, the header
+# of the first library unit and the pragmas that start its section are read: nested declarations, the
+# private part and the rest of the file never count.
 # shellcheck disable=SC2016 # the awk program is single-quoted on purpose
-UNIT_AWK='
-function trim(s) { gsub(/^ +| +$/, "", s); return s }
-function mode_of(h,   p, q, pos, pre, aft, rest) {
-   p = 1
-   while (p <= length(h)) {
-      q = index(substr(h, p), "spark_mode")
-      if (q == 0) break
-      pos = p + q - 1
-      pre = (pos == 1) ? " " : substr(h, pos - 1, 1)
-      aft = substr(h, pos + 10, 1)
-      if (pre ~ /[a-z0-9_]/ || aft ~ /[a-z0-9_]/) { p = pos + 10; continue }
-      rest = substr(h, pos + 10)
-      sub(/^ *(=>|\()? */, "", rest)
-      if (rest ~ /^off([^a-z0-9_]|$)/) return "off"
-      return "on"
+SPARK_MODE_AWK='
+BEGIN {
+   split("when return then else elsif if in of and or not xor mod rem abs case while until is new others", kl, " ")
+   for (q in kl) kw[kl[q]] = 1
+}
+function push(t, ln) { nt++; TK[nt] = t; TL[nt] = ln }
+function tick_before(   p) {
+   if (nt == 0) return 0
+   p = TK[nt]
+   if (p == ")") return 1
+   return (p ~ /^[a-z][a-z0-9_]*$/ && !(p in kw))
+}
+function emit_undet(ln, why) { printf "UNDET\t-\t%d\t%s\n", ln, why }
+# stmt_end(k): the index after the ";" that ends the statement starting at k (outside parentheses).
+function stmt_end(k,   d) {
+   d = 0
+   while (k <= nt) {
+      if (TK[k] == "(") d++
+      else if (TK[k] == ")") d--
+      else if (TK[k] == ";" && d <= 0) return k + 1
+      k++
    }
-   return "none"
+   return nt + 1
+}
+# after_paren(k): the index after the parenthesis group that opens at k.
+function after_paren(k,   d) {
+   d = 0
+   while (k <= nt) {
+      if (TK[k] == "(") d++
+      else if (TK[k] == ")" && --d == 0) return k + 1
+      k++
+   }
+   return nt + 1
+}
+# spark_val(p): the value of a SPARK_Mode whose name ends just before token p: "on", "off" or "?".
+function spark_val(p) {
+   if (TK[p] == "=>") return (TK[p + 1] == "on" || TK[p + 1] == "off") ? TK[p + 1] : "?"
+   if (TK[p] == "(") return (TK[p + 2] == ")" && (TK[p + 1] == "on" || TK[p + 1] == "off")) ? TK[p + 1] : "?"
+   if (TK[p] == ";" || TK[p] == "," || TK[p] == "is") return "on"
+   return "?"
+}
+# scan_formals(k): the index of the declaration keyword (or of its private) after the generic formals.
+# A formal subprogram or formal package is introduced by "with": it is not the unit.
+function scan_formals(k,   d) {
+   d = 0
+   while (k <= nt) {
+      if (TK[k] == "(") d++
+      else if (TK[k] == ")") d--
+      else if (d == 0 && TK[k] ~ /^(package|procedure|function)$/ && TK[k - 1] != "with") return k
+      else if (d == 0 && TK[k] == "private" && TK[k + 1] ~ /^(package|procedure|function)$/) return k
+      k++
+   }
+   return nt + 1
 }
 {
-   line = $0
-   sub(/\r$/, "", line)
-   gsub(/\t/, " ", line)
-   n = length(line)
-   out = ""
+   s = $0
+   sub(/\r$/, "", s)
+   n = length(s)
    i = 1
    while (i <= n) {
-      c = substr(line, i, 1)
-      if (c == "-" && substr(line, i + 1, 1) == "-") break
+      c = substr(s, i, 1)
+      if (c == " " || c == "\t") { i++; continue }
+      if (c == "-" && substr(s, i + 1, 1) == "-") break
       if (c == "\"") {
-         out = out "\"\""
-         i++
-         while (i <= n) {
-            c = substr(line, i, 1)
-            if (c == "\"") {
-               if (substr(line, i + 1, 1) == "\"") { i += 2; continue }
-               break
-            }
-            i++
+         j = i + 1
+         while (j <= n) {
+            d = substr(s, j, 1)
+            if (d == "\"") { if (substr(s, j + 1, 1) == "\"") { j += 2; continue } break }
+            j++
          }
+         push("<str>", NR)
+         i = j + 1
+         continue
+      }
+      if (c == "\047") {
+         if (substr(s, i + 2, 1) == "\047" && !tick_before()) { push("<chr>", NR); i += 3; continue }
+         push("\047", NR)
          i++
          continue
       }
-      if (c == "\047" && substr(line, i + 2, 1) == "\047") { out = out "_"; i += 3; continue }
-      out = out c
+      if (c ~ /[A-Za-z]/) {
+         j = i
+         while (j <= n && substr(s, j, 1) ~ /[A-Za-z0-9_]/) j++
+         push(tolower(substr(s, i, j - i)), NR)
+         i = j
+         continue
+      }
+      if (c ~ /[0-9]/) {
+         j = i
+         while (j <= n && substr(s, j, 1) ~ /[A-Za-z0-9_#.]/) j++
+         push("<num>", NR)
+         i = j
+         continue
+      }
+      if (c == "=" && substr(s, i + 1, 1) == ">") { push("=>", NR); i += 2; continue }
+      push(c, NR)
       i++
    }
-   T = T " " out
 }
 END {
-   T = tolower(T)
-   gsub(/ +/, " ", T)
-   n = split(T, st, ";")
-   lead = "none"; vis = "none"; priv = "none"; kind = "none"; found = 0
-   for (i = 1; i <= n && !found; i++) {
-      s = trim(st[i])
-      if (s == "") continue
-      if (s ~ /^pragma spark_mode/) { lead = mode_of(s); continue }
-      if (s ~ /^(with|use|pragma) /) continue
-      if (s ~ /^separate /) { kind = "separate"; found = 1; continue }
-      k = s
-      pv = 0
-      if (k ~ /^private /) { pv = 1; k = substr(k, 9) }
-      if (k ~ /^(package|procedure|function) /) {
-         found = 1
-         kind = pv ? "private" : "public"
-         if (match(k, / is( |$)/)) { hdr = substr(k, 1, RSTART - 1); rest = substr(k, RSTART + RLENGTH) }
-         else { hdr = k; rest = "" }
-         vis = mode_of(hdr)
-         if (vis == "none" && rest ~ /^pragma spark_mode/) vis = mode_of(rest)
-         if (vis == "none") vis = lead
+   k = 1
+   cfg = ""
+   while (k <= nt) {
+      if ((TK[k] == "limited" || TK[k] == "private") && TK[k + 1] == "with") { k = stmt_end(k); continue }
+      if (TK[k] == "with" || TK[k] == "use") { k = stmt_end(k); continue }
+      if (TK[k] == "pragma") {
+         if (TK[k + 1] == "spark_mode") cfg = spark_val(k + 2)
+         k = stmt_end(k)
+         continue
       }
+      break
    }
-   for (i = 1; i <= n; i++) {
-      s = trim(st[i])
-      if (s ~ /^private pragma spark_mode/) { priv = mode_of(substr(s, 9)); break }
+   if (k > nt) { emit_undet(1, "no unit declaration"); exit }
+   first = k
+   u = k
+   gen = 0; subu = 0; priv = 0
+   if (TK[u] == "generic") {
+      gen = 1
+      u = scan_formals(u + 1)
+   } else if (TK[u] == "separate") {
+      if (TK[u + 1] != "(") { emit_undet(TL[first], "separate without a parent name"); exit }
+      subu = 1
+      u = after_paren(u + 1)
    }
-   print vis, priv, kind
+   if (TK[u] == "private") { priv = 1; u++ }
+   if (TK[u] != "package" && TK[u] != "procedure" && TK[u] != "function") {
+      emit_undet(TL[first], "no unit declaration"); exit
+   }
+   kwd = TK[u]
+   h = u + 1
+   base = (kwd == "package") ? "package spec" : "subprogram"
+   if (kwd == "package" && TK[u + 1] == "body") { base = "package body"; h = u + 2 }
+   d = 0; hend = h; hmode = ""; why = ""
+   while (hend <= nt) {
+      t = TK[hend]
+      if (t == "(") d++
+      else if (t == ")") d--
+      else if (d == 0 && (t == "is" || t == ";")) break
+      else if (d == 0 && t == "renames") { why = "renaming"; break }
+      else if (d == 0 && t == "spark_mode" && hmode == "") hmode = spark_val(hend + 1)
+      hend++
+   }
+   if (why == "" && hend > nt) why = "unterminated declaration"
+   if (why == "" && TK[hend] == "is") {
+      if (TK[hend + 1] == "new") why = "generic instantiation"
+      else if (TK[hend + 1] == "separate") why = "body stub"
+      else if (TK[hend + 1] == "abstract") why = "abstract subprogram"
+   }
+   if (why != "") { emit_undet(TL[first], why); exit }
+   if (kwd != "package") base = (TK[hend] == "is") ? "subprogram body" : "subprogram spec"
+   if (subu) base = "subunit"
+   kind = base
+   if (gen) kind = "generic " kind
+   if (priv) kind = "private " kind
+   fin = hmode
+   if (fin == "" && TK[hend] == "is") {
+      sec = ""
+      k2 = hend + 1
+      while (TK[k2] == "pragma") {
+         if (TK[k2 + 1] == "spark_mode" && sec == "") sec = spark_val(k2 + 2)
+         k2 = stmt_end(k2)
+      }
+      fin = sec
+   }
+   if (fin == "") fin = cfg
+   if (fin == "") printf "MISSING\t%s\t%d\t-\n", kind, TL[first]
+   else if (fin == "?") emit_undet(TL[first], "SPARK_Mode value is not on or off")
+   else printf "EXPLICIT\t%s\t%d\t%s\n", kind, TL[first], fin
 }'
-# unit_info <rev> <path>: "<visible> <private> <kind>" of the unit at <rev>, or the word unreadable
-# (no blob) or binary (NUL byte). A git or awk failure is returned as a non-zero status.
-unit_info() {
-   local blob
-   blob="$(mktemp "$WORK/unit.XXXXXX")"
-   if ! git show "$1:$2" > "$blob" 2>/dev/null; then
-      rm -f "$blob"
-      echo unreadable
+# mode_note <path>: empty when the HEAD unit states its SPARK_Mode explicitly, else the FAIL text. A blob
+# that cannot be read, a binary file and every form the reader does not parse are FAILs, never passes.
+mode_note() {
+   local path="$1" fields status kind line why
+   local blob="$WORK/unit-blob" q="'"
+   if ! git cat-file blob "HEAD:$path" > "$blob" 2>/dev/null; then
+      printf '%s:1 cannot read the HEAD blob' "$path"
       return 0
    fi
    if (( $(LC_ALL=C tr -cd '\000' < "$blob" | wc -c) > 0 )); then
-      rm -f "$blob"
-      echo binary
+      printf '%s:1 unit SPARK_Mode undetermined (binary file)' "$path"
       return 0
    fi
-   awk "$UNIT_AWK" "$blob" || { rm -f "$blob"; return 1; }
-   rm -f "$blob"
-}
-# spark_effective <rev> <path> <spec|body>: on, off or auto, the SPARK_Mode that governs the section.
-# A body has no mode of its own unless it states one (no inheritance from the spec). A public child
-# spec with no mode takes its parent's visible mode; a private child spec the parent's private-part
-# mode, else the parent's visible mode. Auto (none) is not analysed by GNATprove.
-spark_effective() {
-   local rev="$1" path="$2" section="$3" info vis kind base parent pinfo ppriv
-   if ! info="$(unit_info "$rev" "$path")"; then echo unreadable; return 0; fi
-   read -r vis _ kind <<<"$info"
-   if [[ "$vis" == unreadable || "$vis" == binary ]]; then echo "$vis"; return 0; fi
-   if [[ "$section" == body ]]; then
-      if [[ "$vis" == none ]]; then echo auto; else echo "$vis"; fi
+   if ! fields="$(awk "$SPARK_MODE_AWK" "$blob")"; then
+      printf '%s:1 unit SPARK_Mode undetermined (reader failed)' "$path"
       return 0
    fi
-   if [[ "$vis" != none ]]; then echo "$vis"; return 0; fi
-   base="$(basename "$path" .ads)"
-   if [[ "$kind" == separate || "$base" != *-* ]]; then echo auto; return 0; fi
-   parent="$(dirname "$path")/${base%-*}.ads"
-   if ! git cat-file -e "$rev:$parent" 2>/dev/null; then echo auto; return 0; fi
-   if [[ "$kind" == private ]]; then
-      if ! pinfo="$(unit_info "$rev" "$parent")"; then echo unreadable; return 0; fi
-      read -r _ ppriv _ <<<"$pinfo"
-      if [[ "$ppriv" != none ]]; then echo "$ppriv"; return 0; fi
-   fi
-   spark_effective "$rev" "$parent" spec
+   IFS=$'\t' read -r status kind line why <<<"$fields" || true
+   case "$status" in
+      EXPLICIT) ;;
+      MISSING)
+         printf '%s:%s added %s without an explicit SPARK_Mode (project convention): ' "$path" "$line" "$kind"
+         printf 'add %swith SPARK_Mode => On%s to the %s declaration or ' "$q" "$q" "$kind"
+         printf '%spragma SPARK_Mode (On);%s at the start of its declarations, then prove the crate' "$q" "$q"
+         ;;
+      UNDET) printf '%s:%s unit SPARK_Mode undetermined (%s)' "$path" "$line" "$why" ;;
+      *) printf '%s:1 unit SPARK_Mode undetermined (reader gave no answer)' "$path" ;;
+   esac
 }
-# Added units under libs/*/src/ (status A in BASE...HEAD): each must have an effective SPARK_Mode.
+# Added units under libs/*/src/ (status A in BASE...HEAD, --no-renames: a rename is an added file; sub-
+# directories included). Each one states its SPARK_Mode explicitly (decision O-Tool-8).
 NOMODE=""
 ADDED_SRC="$(git diff --no-renames --name-status "$BASE_SHA...HEAD" \
    | awk -F'\t' '$1 == "A" && $2 ~ /^libs\/[^\/]+\/src\/([^\/]+\/)*[^\/]+\.ad[sb]$/ { print $2 }')"
 while IFS= read -r unit_path; do
    [[ -n "$unit_path" ]] || continue
-   case "$unit_path" in
-      *.ads) section=spec ;;
-      *) section=body ;;
-   esac
-   mode="$(spark_effective HEAD "$unit_path" "$section")"
-   case "$mode" in
-      on|off) ;;
-      auto) NOMODE="${NOMODE:+$NOMODE; }$unit_path:1 unit has no SPARK_Mode" ;;
-      unreadable) NOMODE="${NOMODE:+$NOMODE; }$unit_path:1 cannot read the HEAD blob" ;;
-      binary) NOMODE="${NOMODE:+$NOMODE; }$unit_path:1 binary file, SPARK_Mode not read" ;;
-   esac
+   note="$(mode_note "$unit_path")"
+   if [[ -n "$note" ]]; then
+      NOMODE="${NOMODE:+$NOMODE; }$note"
+   fi
 done <<<"$ADDED_SRC"
 
 allowed=0

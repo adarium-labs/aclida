@@ -66,6 +66,20 @@ commit() {
    git -C "$REPO" commit -q --allow-empty -s -m "${1:-feat(demo): change}"
 }
 
+# commit_tested: commit (default message) with a tagged companion test, so that TESTS passes and the RC of
+# a MASKING case is the masking or convention check's own.
+commit_tested() {
+   printf '%s\n' "$TEST_TAGGED" > "$REPO/libs/demo/tests/src/demo_tests.adb"
+   commit
+}
+
+# conv <path:line> <kind>: the text of the MASKING FAIL for an added unit without an explicit SPARK_Mode.
+conv() {
+   printf '%s added %s without an explicit SPARK_Mode (project convention): ' "$1" "$2"
+   printf 'add %swith SPARK_Mode => On%s to the %s declaration or ' "'" "'" "$2"
+   printf '%spragma SPARK_Mode (On);%s at the start of its declarations, then prove the crate' "'" "'"
+}
+
 # commit_with_message <message>: an empty commit whose message is exactly the given text.
 commit_with_message() {
    local msg="$WORK/commit-message-$case_no"
@@ -82,10 +96,10 @@ run_gate() {
    ALLOW=""
 }
 
-# expect <case name> <want RC, or -> <exact output line>
+# expect <case name> <want RC> <exact output line>
 expect() {
    local name="$1" want_rc="$2" want_line="$3" ok=1
-   if [[ "$want_rc" != "-" && "$RC" -ne "$want_rc" ]]; then ok=0; fi
+   if [[ "$RC" -ne "$want_rc" ]]; then ok=0; fi
    if ! grep -qxF -- "$want_line" <<<"$OUT"; then ok=0; fi
    if [[ $ok -eq 1 ]]; then
       echo "ok    $name (RC $RC)"
@@ -196,29 +210,29 @@ expect "COMMITS PASS: human co-author accepted" 0 \
 
 new_repo
 printf '%s\n' "$DEMO_COMMENT_ONLY" > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
 expect "MASKING PASS: a comment naming Assume is not a construct" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
 new_repo
 printf '%s\n' "$DEMO_ASSUME" > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: pragma Assume located" - \
+expect "MASKING FAIL: pragma Assume located" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:4: pragma Assume (Count > 0);"
 
 new_repo
 printf '%s\n' "$DEMO_ASSUME" > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 ALLOW="MASKING"
 run_gate
-expect "MASKING PASS: waived by PRE_REVIEW_ALLOW, location still listed" - \
+expect "MASKING PASS: waived by PRE_REVIEW_ALLOW, location still listed" 0 \
    "PRE-REVIEW MASKING PASS — waived by PRE_REVIEW_ALLOW (MASKING): 1 location(s): libs/demo/src/demo.adb:4: pragma Assume (Count > 0);"
 
 new_repo
 printf '{"x": 1}\n' > "$REPO/tools/coverage_baseline.json"
-commit
+commit_tested
 run_gate
 expect "MASKING FAIL: coverage baseline changed" 1 \
    "PRE-REVIEW MASKING FAIL — 1 baseline file(s) changed: tools/coverage_baseline.json"
@@ -226,7 +240,7 @@ expect "MASKING FAIL: coverage baseline changed" 1 \
 new_repo
 mkdir -p "$REPO/spikes/demo/src"
 printf '%s\n' "$DEMO_ASSUME" > "$REPO/spikes/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
 expect "MASKING PASS: spikes/ is outside the Ada scope" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
@@ -235,71 +249,71 @@ new_repo
 printf '%s\n' 'package body Demo is' '   procedure Check is' '   begin' \
    '      pragma Annotate (GNATprove,' '                       False_Positive, "reason");' \
    '      null;' '   end Check;' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: GNATprove annotation split over two lines" - \
+expect "MASKING FAIL: GNATprove annotation split over two lines" 1 \
    'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:4: pragma Annotate (GNATprove, False_Positive, "reason");'
 
 new_repo
 printf '%s\n' 'package body Demo is' '   procedure Check (Count : Integer)' '     with SPARK_Mode =>' \
    '       Off;' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: SPARK_Mode => Off split over two lines" - \
+expect "MASKING FAIL: SPARK_Mode => Off split over two lines" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:3: with SPARK_Mode => Off;"
 
 new_repo
 printf '%s\n' 'package body Demo is' '   procedure Check is' '   begin' \
    '      pragma Annotate' '        (Xcov, Exempt_On, "reason");' \
    '      null;' '   end Check;' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: gnatcov exemption split over two lines" - \
+expect "MASKING FAIL: gnatcov exemption split over two lines" 1 \
    'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:4: pragma Annotate (Xcov, Exempt_On, "reason");'
 
 # Aspect forms on a declaration header (single line, ending in ';' or 'is'), and multi-line aspects.
 new_repo
 printf '%s\n' 'package Demo is' '   procedure P with SPARK_Mode => Off;' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: procedure P with SPARK_Mode => Off;" - \
+expect "MASKING FAIL: procedure P with SPARK_Mode => Off;" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:2: procedure P with SPARK_Mode => Off;"
 
 new_repo
 printf '%s\n' 'package body Demo with SPARK_Mode => Off is' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: package body X with SPARK_Mode => Off is" - \
+expect "MASKING FAIL: package body X with SPARK_Mode => Off is" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:1: package body Demo with SPARK_Mode => Off is"
 
 new_repo
 printf '%s\n' 'package body Demo is' '   function F return Integer with SPARK_Mode => Off is' '   begin' '      return 1;' \
    '   end F;' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: function F return T with SPARK_Mode => Off is" - \
+expect "MASKING FAIL: function F return T with SPARK_Mode => Off is" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: function F return Integer with SPARK_Mode => Off is"
 
 new_repo
 printf '%s\n' 'package Demo is' '   procedure P' '     with' '       SPARK_Mode =>' '         Off,' \
    '       Pre => True;' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: aspect split over several lines on a header" - \
+expect "MASKING FAIL: aspect split over several lines on a header" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:4: SPARK_Mode => Off, Pre => True;"
 
 new_repo
 printf '%s\n' 'package Demo is' '   procedure P' '     with Annotate => (GNATprove, Intentional, "reason");' 'end Demo;' \
    > "$REPO/libs/demo/src/demo.ads"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: Annotate aspect on a header" - \
+expect "MASKING FAIL: Annotate aspect on a header" 1 \
    'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:3: with Annotate => (GNATprove, Intentional, "reason");'
 
 new_repo
 printf '%s\n' 'package body Demo is' '   -- pragma Assume (Count > 0);' '   -- procedure P with SPARK_Mode => Off;' 'end Demo;' \
    > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
 expect "MASKING PASS: commented-out masking constructs" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
@@ -314,73 +328,73 @@ git -C "$REPO" checkout -q feature
 git -C "$REPO" rebase -q main
 sed -i 's/^      null;$/      null; -- touched/' "$REPO/libs/demo/src/demo.adb"
 sed -i '0,/-- touched/s/ -- touched//' "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING PASS: pre-existing masking, only another subprogram changed" - \
+expect "MASKING PASS: pre-existing masking, only another subprogram changed" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
 # String and character literals: a '--' or a pragma name inside one is not code.
 new_repo
 printf '%s\n' 'package body Demo is' '   S : constant String := "--"; pragma Assume (True);' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: pragma Assume after a string holding --" - \
+expect "MASKING FAIL: pragma Assume after a string holding --" 1 \
    'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: S : constant String := "--"; pragma Assume (True);'
 
 new_repo
 printf '%s\n' 'package body Demo is' '   S : constant String := "pragma Assume (True);";' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING PASS: masking text inside a string literal" - \
+expect "MASKING PASS: masking text inside a string literal" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
 new_repo
 printf '%s\n' 'package body Demo is' '   S : constant String := "say ""pragma Assume (True);"" -- x";' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING PASS: string with escaped quotes around masking text" - \
+expect "MASKING PASS: string with escaped quotes around masking text" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
 new_repo
 printf '%s\n' 'package body Demo is' '   S : constant String := "a""b"; pragma Assume (True);' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: pragma Assume after a string with an escaped quote" - \
+expect "MASKING FAIL: pragma Assume after a string with an escaped quote" 1 \
    'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: S : constant String := "a""b"; pragma Assume (True);'
 
 new_repo
 printf '%s\n' 'package body Demo is' "   C : constant Character := '\"'; pragma Assume (True);" 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: pragma Assume after the character literal '\"'" - \
+expect "MASKING FAIL: pragma Assume after the character literal '\"'" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: C : constant Character := '\"'; pragma Assume (True);"
 
 new_repo
 printf '%s\n' 'package body Demo is' "   C : constant Character := '-'; pragma Assume (True);" 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: pragma Assume after the character literal '-'" - \
+expect "MASKING FAIL: pragma Assume after the character literal '-'" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: C : constant Character := '-'; pragma Assume (True);"
 
 new_repo
 printf '%s\n' 'package body Demo is' "   pragma Assume (X'First > 0);" 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: attribute tick X'First is not a literal" - \
+expect "MASKING FAIL: attribute tick X'First is not a literal" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: pragma Assume (X'First > 0);"
 
 new_repo
 printf '%s\n' 'package body Demo is' "   pragma Assume (T'(1) = 1);" 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: qualified expression T'(1) is not a literal" - \
+expect "MASKING FAIL: qualified expression T'(1) is not a literal" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: pragma Assume (T'(1) = 1);"
 
 new_repo
 printf '%s\n' 'package body Demo is' "   pragma Assume (T'('a') = 'a');" 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: qualified character literal T'('a')" - \
+expect "MASKING FAIL: qualified character literal T'('a')" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: pragma Assume (T'('a') = 'a');"
 
 # Pre-existing masking in a statement that gains an unrelated line: a note, not a failure.
@@ -391,11 +405,11 @@ git -C "$REPO" commit -q -a -s -m "chore: pre-existing masking"
 git -C "$REPO" checkout -q feature
 git -C "$REPO" rebase -q main
 printf '%s\n' 'package Demo is' '   procedure P (A : Integer;' '                B : Integer)' '     with SPARK_Mode => Off;' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
-commit
+commit_tested
 run_gate
-expect "MASKING NEEDS-EVIDENCE: pre-existing masking, parameter added" - \
+expect "MASKING NEEDS-EVIDENCE: pre-existing masking, parameter added" 0 \
    "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.ads:4 pre-existing masking in a modified statement"
-expect "MASKING PASS summary beside the note" - \
+expect "MASKING PASS summary beside the note" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
 new_repo
@@ -406,148 +420,320 @@ git -C "$REPO" checkout -q feature
 git -C "$REPO" rebase -q main
 printf '%s\n' 'package Demo is' '   procedure P (A : Integer;' '                B : Integer)' '     with SPARK_Mode => Off;' \
    '   procedure Q with SPARK_Mode => Off;' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL wins when an added construct and a note coexist" - \
+expect "MASKING FAIL wins when an added construct and a note coexist" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:5: procedure Q with SPARK_Mode => Off;"
-expect "MASKING note still listed beside the FAIL" - \
+expect "MASKING note still listed beside the FAIL" 1 \
    "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.ads:4 pre-existing masking in a modified statement"
 
-# --- MASKING: SPARK_Mode of an added unit ------------------------------------
-# An added unit under libs/*/src needs an effective SPARK_Mode at HEAD (no FAIL for On or Off; Off is
-# then the masking regex's business). The RC is not checked: the TESTS check fails these fixtures.
+# --- MASKING: SPARK_Mode of an added unit (project convention, decision O-Tool-8) ----------
+# An added unit under libs/*/src/ states its SPARK_Mode explicitly; Off is the masking regex's business.
+# commit_tested adds a tagged companion test, so TESTS passes and each RC below is the gate's own.
 
 new_repo
 printf '%s\n' 'package Extra is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: added spec without SPARK_Mode" - \
-   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit has no SPARK_Mode"
+expect "SPARK_Mode FAIL: added spec without a mode" 1 \
+   "PRE-REVIEW MASKING FAIL — $(conv libs/demo/src/extra.ads:1 'package spec')"
 
-new_repo
-printf '%s\n' 'package Extra' '  with SPARK_Mode =>' '    On' 'is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
-commit
-run_gate
-expect "MASKING PASS: aspect SPARK_Mode => On over several lines" - \
-   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
-
-new_repo
-printf '%s\n' 'package Extra is' '   pragma SPARK_Mode (On);' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
-commit
-run_gate
-expect "MASKING PASS: pragma SPARK_Mode (On) first in the visible part" - \
-   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
-
-new_repo
-printf '%s\n' 'pragma SPARK_Mode (On);' 'package Extra is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
-commit
-run_gate
-expect "MASKING PASS: configuration-style pragma before the unit" - \
-   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
-
-# The body does not inherit the mode of its spec (SPARK User's Guide: Auto for a body with no mode).
 new_repo
 printf '%s\n' 'package Extra with SPARK_Mode => On is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
 printf '%s\n' 'package body Extra is' 'end Extra;' > "$REPO/libs/demo/src/extra.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: added body without SPARK_Mode, spec On (no inheritance)" - \
-   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.adb:1 unit has no SPARK_Mode"
+expect "SPARK_Mode FAIL: body without a mode, spec On (no inheritance)" 1 \
+   "PRE-REVIEW MASKING FAIL — $(conv libs/demo/src/extra.adb:1 'package body')"
 
 new_repo
 printf '%s\n' 'package Extra with SPARK_Mode => On is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
 printf '%s\n' 'package body Extra with SPARK_Mode => On is' 'end Extra;' > "$REPO/libs/demo/src/extra.adb"
-commit
+commit_tested
 run_gate
-expect "MASKING PASS: body states its own SPARK_Mode => On" - \
+expect "SPARK_Mode PASS: body states its own On" 0 \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' 'package body Extra is' '   pragma SPARK_Mode (On);' 'end Extra;' > "$REPO/libs/demo/src/extra.adb"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: body with a leading pragma SPARK_Mode" 0 \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' 'package Demo with SPARK_Mode => On is' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
+printf '%s\n' 'package Demo.Kid is' 'end Demo.Kid;' > "$REPO/libs/demo/src/demo-kid.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode FAIL: child spec without a mode, parent On (no inheritance)" 1 \
+   "PRE-REVIEW MASKING FAIL — $(conv libs/demo/src/demo-kid.ads:1 'package spec')"
+
+new_repo
+printf '%s\n' 'package Demo with SPARK_Mode => On is' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
+printf '%s\n' 'private package Demo.Priv is' 'end Demo.Priv;' > "$REPO/libs/demo/src/demo-priv.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode FAIL: private child spec without a mode, parent On" 1 \
+   "PRE-REVIEW MASKING FAIL — $(conv libs/demo/src/demo-priv.ads:1 'private package spec')"
+
+new_repo
+printf '%s\n' 'procedure Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode FAIL: library subprogram spec without a mode" 1 \
+   "PRE-REVIEW MASKING FAIL — $(conv libs/demo/src/extra.ads:1 'subprogram spec')"
+
+new_repo
+printf '%s\n' 'procedure Extra is' 'begin' '   null;' 'end Extra;' > "$REPO/libs/demo/src/extra.adb"
+commit_tested
+run_gate
+expect "SPARK_Mode FAIL: library subprogram body without a mode" 1 \
+   "PRE-REVIEW MASKING FAIL — $(conv libs/demo/src/extra.adb:1 'subprogram body')"
+
+new_repo
+printf '%s\n' 'generic' '   type T is private;' 'package Extra with SPARK_Mode => On is' 'end Extra;' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: generic package with its own On" 0 \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' 'generic' '   type T is private;' 'package Extra is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode FAIL: generic package without a mode" 1 \
+   "PRE-REVIEW MASKING FAIL — $(conv libs/demo/src/extra.ads:1 'generic package spec')"
+
+new_repo
+printf '%s\n' 'generic' '   with procedure Callback;' 'package Extra with SPARK_Mode => On is' 'end Extra;' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: formal with procedure does not stand for the unit" 0 \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' 'generic' '   with procedure Callback;' 'package Extra is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode FAIL: only a formal with procedure, no unit mode" 1 \
+   "PRE-REVIEW MASKING FAIL — $(conv libs/demo/src/extra.ads:1 'generic package spec')"
+
+new_repo
+printf '%s\n' 'package Extra is' '   pragma Warnings (On);' '   pragma SPARK_Mode (On);' 'end Extra;' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: pragma SPARK_Mode after another pragma" 0 \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+# pragma Warnings (Off) is a masking construct on its own: the convention is met, the regex still reports it.
+new_repo
+printf '%s\n' 'package Extra is' '   pragma Warnings (Off);' '   pragma SPARK_Mode (On);' 'end Extra;' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS, masking FAIL: pragma Warnings (Off) before the mode" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/extra.ads:2: pragma Warnings (Off);"
+
+new_repo
+printf '%s\n' 'package Extra is' '   procedure P (A : Integer;' '                B : Integer)' \
+   '     with SPARK_Mode => On;' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode FAIL: aspect on a nested profile is not the unit's mode" 1 \
+   "PRE-REVIEW MASKING FAIL — $(conv libs/demo/src/extra.ads:1 'package spec')"
+
+new_repo
+printf '%s\n' 'procedure Extra (A : Integer;' '                 B : Integer)' '  with SPARK_Mode =>' '    On;' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: multi-line aspect after a profile with ';'" 0 \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' 'procedure Extra (A : Integer; B : Integer) with SPARK_Mode => On is' 'begin' '   null;' \
+   'end Extra;' > "$REPO/libs/demo/src/extra.adb"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: body profile with ';' and an aspect" 0 \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' 'procedure Extra is' '   pragma SPARK_Mode;' 'begin' '   null;' 'end Extra;' \
+   > "$REPO/libs/demo/src/extra.adb"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: pragma SPARK_Mode without argument is On" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
 new_repo
 printf '%s\n' 'package Extra is' '   -- SPARK_Mode => On' '   S : constant String := "SPARK_Mode => On";' 'end Extra;' \
    > "$REPO/libs/demo/src/extra.ads"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: SPARK_Mode only in a comment or a string" - \
-   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit has no SPARK_Mode"
+expect "SPARK_Mode FAIL: mode only in a comment or a string" 1 \
+   "PRE-REVIEW MASKING FAIL — $(conv libs/demo/src/extra.ads:1 'package spec')"
 
 new_repo
 printf '%s\n' 'package Extra is' '   procedure P with SPARK_Mode => On;' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: SPARK_Mode only on a nested declaration" - \
-   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit has no SPARK_Mode"
+expect "SPARK_Mode FAIL: mode only on a nested declaration" 1 \
+   "PRE-REVIEW MASKING FAIL — $(conv libs/demo/src/extra.ads:1 'package spec')"
+
+new_repo
+printf '%s\n' 'package Extra is' '   type T is range 1 .. 2;' '   pragma SPARK_Mode (On);' 'end Extra;' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode FAIL: pragma after a declaration is not the leading section" 1 \
+   "PRE-REVIEW MASKING FAIL — $(conv libs/demo/src/extra.ads:1 'package spec')"
+
+new_repo
+printf '%s\n' 'package Extra is' 'private' '   pragma SPARK_Mode (On);' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode FAIL: mode in the private part only" 1 \
+   "PRE-REVIEW MASKING FAIL — $(conv libs/demo/src/extra.ads:1 'package spec')"
+
+new_repo
+printf '%s\n' 'package Extra with SPARK_Mode => On is' 'private' '   pragma SPARK_Mode (On);' 'end Extra;' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: visible On, private part On" 0 \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
 new_repo
 printf '%s\n' 'package Extra with SPARK_Mode => Off is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: added Off without waiver" - \
+expect "SPARK_Mode Off: masking FAIL, no convention FAIL" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/extra.ads:1: package Extra with SPARK_Mode => Off is"
 
 new_repo
 printf '%s\n' 'package Extra with SPARK_Mode => Off is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
-commit
+commit_tested
 ALLOW="MASKING"
 run_gate
-waived_line="PRE-REVIEW MASKING PASS — waived by PRE_REVIEW_ALLOW (MASKING): 1 location(s): "
-waived_line+="libs/demo/src/extra.ads:1: package Extra with SPARK_Mode => Off is"
-expect "MASKING waived: added Off with PRE_REVIEW_ALLOW=MASKING" - "$waived_line"
+waived_off="PRE-REVIEW MASKING PASS — waived by PRE_REVIEW_ALLOW (MASKING): 1 location(s): "
+waived_off+="libs/demo/src/extra.ads:1: package Extra with SPARK_Mode => Off is"
+expect "SPARK_Mode Off waived by PRE_REVIEW_ALLOW=MASKING" 0 "$waived_off"
 
-# A child spec with no mode takes its parent's visible mode; a private child, its parent's private part
-# or else the parent's visible mode.
 new_repo
-printf '%s\n' 'package Demo with SPARK_Mode => On is' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
-printf '%s\n' 'package Demo.Kid is' 'end Demo.Kid;' > "$REPO/libs/demo/src/demo-kid.ads"
-commit
+printf '%s\n' 'pragma SPARK_Mode (On);' 'package Extra is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
 run_gate
-expect "MASKING PASS: public child without mode inherits On from its parent" - \
+expect "SPARK_Mode PASS: configuration pragma before the unit" 0 \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+# Context clauses of every kind (limited, private) come before the unit and are not the unit.
+new_repo
+printf '%s\n' 'private with Ada.Containers;' 'package Extra with SPARK_Mode => On is' 'end Extra;' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: private with clause before the unit" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
 new_repo
-printf '%s\n' 'package Demo with SPARK_Mode => On is' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
-printf '%s\n' 'private package Demo.Priv is' 'end Demo.Priv;' > "$REPO/libs/demo/src/demo-priv.ads"
-commit
+printf '%s\n' 'package Extra is new Generic_Pkg;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
 run_gate
-expect "MASKING PASS: private child without mode inherits the parent visible On" - \
+expect "SPARK_Mode undetermined: generic instantiation" 1 \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit SPARK_Mode undetermined (generic instantiation)"
+
+new_repo
+printf '%s\n' 'package Extra renames Demo;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode undetermined: renaming" 1 \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit SPARK_Mode undetermined (renaming)"
+
+new_repo
+printf '%s\n' 'procedure Extra is separate;' > "$REPO/libs/demo/src/extra.adb"
+commit_tested
+run_gate
+expect "SPARK_Mode undetermined: body stub" 1 \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.adb:1 unit SPARK_Mode undetermined (body stub)"
+
+new_repo
+printf '%s\n' 'package Extra' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode undetermined: unterminated declaration" 1 \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit SPARK_Mode undetermined (unterminated declaration)"
+
+# A separate subunit: its own declarative part must state the mode (no inheritance from the parent).
+new_repo
+printf '%s\n' 'separate (Demo)' 'procedure Sub is' '   pragma SPARK_Mode (On);' 'begin' '   null;' 'end Sub;' \
+   > "$REPO/libs/demo/src/demo-sub.adb"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: subunit with a leading pragma SPARK_Mode" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
 new_repo
-printf '%s\n' 'package Demo.Kid is' 'end Demo.Kid;' > "$REPO/libs/demo/src/demo-kid.ads"
-commit
+printf '%s\n' 'separate (Demo)' 'procedure Sub is' 'begin' '   null;' 'end Sub;' > "$REPO/libs/demo/src/demo-sub.adb"
+commit_tested
 run_gate
-expect "MASKING FAIL: child of a parent without mode" - \
-   "PRE-REVIEW MASKING FAIL — libs/demo/src/demo-kid.ads:1 unit has no SPARK_Mode"
+expect "SPARK_Mode FAIL: subunit without a mode" 1 \
+   "PRE-REVIEW MASKING FAIL — $(conv libs/demo/src/demo-sub.adb:1 'subunit')"
 
-# Files outside the analysed scope, and an old file that is only modified.
+# A rename is an added file (--no-renames): the renamed body has no mode of its own.
+new_repo
+git -C "$REPO" mv libs/demo/src/demo.adb libs/demo/src/renamed.adb
+commit_tested
+run_gate
+expect "SPARK_Mode FAIL: renamed body is an added file" 1 \
+   "PRE-REVIEW MASKING FAIL — $(conv libs/demo/src/renamed.adb:1 'package body')"
+
+# A gitlink (submodule entry) cannot be read as a blob: an explicit FAIL, never a guess.
+new_repo
+printf '%s\n' "$TEST_TAGGED" > "$REPO/libs/demo/tests/src/demo_tests.adb"
+git -C "$REPO" add libs/demo/tests/src/demo_tests.adb
+git -C "$REPO" update-index --add --cacheinfo "160000,$(git -C "$REPO" rev-parse HEAD),libs/demo/src/sub.ads"
+# No "git add -A" here: with no worktree directory behind it, the gitlink would be staged as deleted.
+git -C "$REPO" commit -q -s -m "feat(demo): add a gitlink"
+run_gate
+expect "SPARK_Mode FAIL: added path that git cannot read as a blob" 1 \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/sub.ads:1 cannot read the HEAD blob"
+
+# An old file that is only modified keeps its state: not checked by the convention.
+new_repo
+printf '%s\n' "$DEMO_CODE" > "$REPO/libs/demo/src/demo.adb"
+commit_tested
+run_gate
+expect "SPARK_Mode unchanged: old body without a mode, only modified" 0 \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+# Added units under tests/ and examples/ are out of scope.
 new_repo
 printf '%s\n' 'package Extra is' 'end Extra;' > "$REPO/libs/demo/tests/src/extra.ads"
 mkdir -p "$REPO/libs/demo/examples"
 printf '%s\n' 'procedure Extra is' 'begin' '   null;' 'end Extra;' > "$REPO/libs/demo/examples/extra.adb"
 commit
 run_gate
-expect "MASKING PASS: added units under tests/ and examples/ are out of scope" - \
-   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
-
-new_repo
-printf '%s\n' "$DEMO_CODE" > "$REPO/libs/demo/src/demo.adb"
-commit
-run_gate
-expect "MASKING PASS: old body without mode, only modified" - \
+expect "SPARK_Mode scope: added units under tests/ and examples/ are not checked" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
 new_repo
 printf 'package Extra with SPARK_Mode => On is\r\nend Extra;\r\n' > "$REPO/libs/demo/src/extra.ads"
-commit
+commit_tested
 run_gate
-expect "MASKING PASS: CRLF line endings do not hide the SPARK_Mode" - \
+expect "SPARK_Mode PASS: CRLF line endings do not hide the mode" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
 new_repo
 printf 'package Extra is\000\nend Extra;\n' > "$REPO/libs/demo/src/extra.ads"
-commit
+commit_tested
 run_gate
-expect "MASKING FAIL: binary unit is reported, not skipped" - \
-   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 binary file, SPARK_Mode not read"
+expect "SPARK_Mode undetermined: binary unit is reported, not skipped" 1 \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit SPARK_Mode undetermined (binary file)"
 
 # --- TESTS -------------------------------------------------------------------
 
