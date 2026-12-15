@@ -246,7 +246,7 @@ EOF
    #  not findings and must not enter the difference. Its findings are
    #  normalised exactly as the capture's, and re-sorted: the status erasure
    #  can change the order of the lines the baseline was written in.
-   grep -v '^#' "$baseline" | prove_findings_normalise | sort >"$SCRATCH/baseline"
+   prove_baseline_findings "$baseline" >"$SCRATCH/baseline"
    read -r base_total _ _ <<EOF
 $(prove_findings_counts <"$SCRATCH/baseline")
 EOF

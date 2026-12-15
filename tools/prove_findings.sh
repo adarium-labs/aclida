@@ -112,6 +112,13 @@ prove_findings () {
    prove_findings_extract "$1" "$2" | prove_findings_normalise | sort
 }
 
+# BASELINE FILE -> its finding lines, normalised and sorted exactly as prove_findings
+# sorts a capture (the `#key=value` header lines are not findings and are dropped).
+# Both sides of every comparison go through here, so they cannot drift apart.
+prove_baseline_findings () {
+   grep -v '^#' "$1" | prove_findings_normalise | sort
+}
+
 # Finding lines on stdin -> `total errors checks` on stdout.
 prove_findings_counts () {
    awk -F'|' '{ n++; if ($3 == "error") e++; else c++ }
