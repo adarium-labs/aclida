@@ -668,6 +668,35 @@ run_gate
 expect "SPARK_Mode undetermined: unterminated declaration" 1 \
    "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit SPARK_Mode undetermined (unterminated declaration)"
 
+new_repo
+printf '%s\n' 'package Extra with SPARK_Mode => Auto is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+value_line="PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit SPARK_Mode undetermined "
+value_line+="(SPARK_Mode value is not on or off)"
+expect "SPARK_Mode undetermined: a value that is neither On nor Off" 1 "$value_line"
+
+new_repo
+printf '%s\n' 'procedure Extra is abstract;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode undetermined: abstract subprogram" 1 \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit SPARK_Mode undetermined (abstract subprogram)"
+
+new_repo
+printf '%s\n' 'separate procedure Sub is' 'begin' '   null;' 'end Sub;' > "$REPO/libs/demo/src/extra.adb"
+commit_tested
+run_gate
+expect "SPARK_Mode undetermined: separate without a parent name" 1 \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.adb:1 unit SPARK_Mode undetermined (separate without a parent name)"
+
+new_repo
+printf '%s\n' '-- a comment only: no unit' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode undetermined: no unit declaration in the file" 1 \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit SPARK_Mode undetermined (no unit declaration)"
+
 # A separate subunit: its own declarative part must state the mode (no inheritance from the parent).
 new_repo
 printf '%s\n' 'separate (Demo)' 'procedure Sub is' '   pragma SPARK_Mode (On);' 'begin' '   null;' 'end Sub;' \
