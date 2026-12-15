@@ -413,6 +413,128 @@ expect "MASKING FAIL wins when an added construct and a note coexist" - \
 expect "MASKING note still listed beside the FAIL" - \
    "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.ads:4 pre-existing masking in a modified statement"
 
+# --- MASKING: SPARK_Mode of an added unit ------------------------------------
+# An added unit under libs/*/src needs an effective SPARK_Mode at HEAD (no FAIL for On or Off; Off is
+# then the masking regex's business). The RC is not checked: the TESTS check fails these fixtures.
+
+new_repo
+printf '%s\n' 'package Extra is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit
+run_gate
+expect "MASKING FAIL: added spec without SPARK_Mode" - \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit has no SPARK_Mode"
+
+new_repo
+printf '%s\n' 'package Extra' '  with SPARK_Mode =>' '    On' 'is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit
+run_gate
+expect "MASKING PASS: aspect SPARK_Mode => On over several lines" - \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' 'package Extra is' '   pragma SPARK_Mode (On);' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit
+run_gate
+expect "MASKING PASS: pragma SPARK_Mode (On) first in the visible part" - \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' 'pragma SPARK_Mode (On);' 'package Extra is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit
+run_gate
+expect "MASKING PASS: configuration-style pragma before the unit" - \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+# The body does not inherit the mode of its spec (SPARK User's Guide: Auto for a body with no mode).
+new_repo
+printf '%s\n' 'package Extra with SPARK_Mode => On is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+printf '%s\n' 'package body Extra is' 'end Extra;' > "$REPO/libs/demo/src/extra.adb"
+commit
+run_gate
+expect "MASKING FAIL: added body without SPARK_Mode, spec On (no inheritance)" - \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.adb:1 unit has no SPARK_Mode"
+
+new_repo
+printf '%s\n' 'package Extra with SPARK_Mode => On is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+printf '%s\n' 'package body Extra with SPARK_Mode => On is' 'end Extra;' > "$REPO/libs/demo/src/extra.adb"
+commit
+run_gate
+expect "MASKING PASS: body states its own SPARK_Mode => On" - \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' 'package Extra is' '   -- SPARK_Mode => On' '   S : constant String := "SPARK_Mode => On";' 'end Extra;' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit
+run_gate
+expect "MASKING FAIL: SPARK_Mode only in a comment or a string" - \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit has no SPARK_Mode"
+
+new_repo
+printf '%s\n' 'package Extra is' '   procedure P with SPARK_Mode => On;' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit
+run_gate
+expect "MASKING FAIL: SPARK_Mode only on a nested declaration" - \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit has no SPARK_Mode"
+
+new_repo
+printf '%s\n' 'package Extra with SPARK_Mode => Off is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit
+run_gate
+expect "MASKING FAIL: added Off without waiver" - \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/extra.ads:1: package Extra with SPARK_Mode => Off is"
+
+new_repo
+printf '%s\n' 'package Extra with SPARK_Mode => Off is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit
+ALLOW="MASKING"
+run_gate
+waived_line="PRE-REVIEW MASKING PASS — waived by PRE_REVIEW_ALLOW (MASKING): 1 location(s): "
+waived_line+="libs/demo/src/extra.ads:1: package Extra with SPARK_Mode => Off is"
+expect "MASKING waived: added Off with PRE_REVIEW_ALLOW=MASKING" - "$waived_line"
+
+# A child spec with no mode takes its parent's visible mode; a private child, its parent's private part
+# or else the parent's visible mode.
+new_repo
+printf '%s\n' 'package Demo with SPARK_Mode => On is' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
+printf '%s\n' 'package Demo.Kid is' 'end Demo.Kid;' > "$REPO/libs/demo/src/demo-kid.ads"
+commit
+run_gate
+expect "MASKING PASS: public child without mode inherits On from its parent" - \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' 'package Demo with SPARK_Mode => On is' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
+printf '%s\n' 'private package Demo.Priv is' 'end Demo.Priv;' > "$REPO/libs/demo/src/demo-priv.ads"
+commit
+run_gate
+expect "MASKING PASS: private child without mode inherits the parent visible On" - \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' 'package Demo.Kid is' 'end Demo.Kid;' > "$REPO/libs/demo/src/demo-kid.ads"
+commit
+run_gate
+expect "MASKING FAIL: child of a parent without mode" - \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/demo-kid.ads:1 unit has no SPARK_Mode"
+
+# Files outside the analysed scope, and an old file that is only modified.
+new_repo
+printf '%s\n' 'package Extra is' 'end Extra;' > "$REPO/libs/demo/tests/src/extra.ads"
+mkdir -p "$REPO/libs/demo/examples"
+printf '%s\n' 'procedure Extra is' 'begin' '   null;' 'end Extra;' > "$REPO/libs/demo/examples/extra.adb"
+commit
+run_gate
+expect "MASKING PASS: added units under tests/ and examples/ are out of scope" - \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' "$DEMO_CODE" > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING PASS: old body without mode, only modified" - \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
 # --- TESTS -------------------------------------------------------------------
 
 new_repo
