@@ -75,13 +75,13 @@ par la preuve elle-même). `.rc` et tested HEAD vérifiés par l'orchestrateur s
 Pre-review locale `PRE_REVIEW_ALLOW=MASKING` : RC 0 (TREE, COMMITS 231, MASKING waived, TESTS, TRACE, FORMAT PASS).
 Aucune baseline modifiée.
 
-## Prêt à merger (W6, 2026-12-15) — sous réserve du run CI Windows (Q-U3w-14)
+## Prêt à merger (W6, 2026-12-15) — CI Windows verte (A-U3w-14)
 - Sous-lots W0, W1, W2, W3, W3b, W4, W5 (local) : oracle-passed ; revues Terra finales SHIPS (W4 r4 5470a628, guide
   d7a4b952, W5 r2 f24a8064). Branche feat/utf8-u3w-windows-ingress, rien poussé ni fusionné ; main n'a pas avancé.
 - Décisions prises sans l'humain (à valider au merge) : O-U3w-2..21 (tableau en tête de ce fichier).
 - Exemption validée par l'humain : PRE_REVIEW_ALLOW=MASKING (A-U3w-12), seule cause du RC 2 de pre-review.
-- CI Windows : jamais exécutée sur GitHub ; push = Q-U3w-14 (recommandé : `git push origin HEAD:ci/windows-u3w`, car
-  windows.yml ne se déclenche en push que sur main et ci/windows-*). Le réglage « required check » reste humain.
+- CI GitHub (A-U3w-14, branche origin/ci/windows-u3w, 2 pushes sur 3) : push 1 @c3b8687f → Windows ingress 49498514018 FAILURE (corps POSIX compilé sous Windows : ALIRE_HOST_OS non exporté par Alire, défaut produit → O-U3w-22), CI 49498513956 success ; push 2 @bd5807d5 → Windows ingress 49506747698 SUCCESS (https://github.com/adarium-labs/aclida/actions/runs/49506747698 : common 172/172, style/cli natifs, 6 comparaisons PASS) et CI 49506747636 SUCCESS (sous-ensemble push : reqs, Text_IO, build, gmake test, flow). Vérifiés par l'orchestrateur (gh run view). Le réglage « required check » reste humain ; suppression de origin/ci/windows-u3w après le merge = accord humain.
+- Depuis le gate W6 (@2ab5323b) : 3 alire.toml (clause Windows seule, inactive sous Linux/macOS), run-w4.bat sans la variable, commentaire de aclida_common.gpr ; couverts par la tour W5b (cli compile src\windows, 172/172, run-w4 24/24), le run CI 2 (Windows + build/test/flow Linux) et pre-review MASKING 0 @3eff5ffa.
 - Écarts constatés : `C:\aclida-ci\alr-settings\indexes` (re)téléchargé le 2026-12-14 21:56 par run-w4 avant la
   config privée (config partagée = config CI-W, effet net nul) ; mtime de `C:\aclida-ci` modifié (entrées temporaires
   u3w-w4/u3w-w5 créées puis retirées). termicap traite NO_COLOR="" comme présent (Contains) en Auto, contraire à
