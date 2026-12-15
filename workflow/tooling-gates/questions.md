@@ -29,6 +29,10 @@ D. Rien dans ce lot : nettoyage manuel par l'humain, archives incluses. Coût nu
 Sans réponse : le lot continue ; les archives de O-Tool-1 s'accumulent (option D de fait) et la clôture du lot les
 signalera dans report.md.
 
+A-Tool-1 — 2026-12-15 — humain (relayé par le parent) : option A. Rétention automatique de N=2 archives de preuve
+par slug dans remote_gate.sh, les plus anciennes à la corbeille (`trash`), rien d'autre supprimé automatiquement.
+Sous-lot T1b (après T1), test faux hôte.
+
 ## Q2 — 2026-12-15 — orchestrateur tooling-gates — l'étape `flow` de la clôture reste incrémentale
 Projet Aclida, lot « outillage des gates » (chore/tooling-gates). Après le changement de l'étape `prove` (cold, via
 tools/prove_cold.sh), l'étape `flow` de la clôture (tools/gate_steps.txt → tools/ci/run_prove_flow.sh) lance

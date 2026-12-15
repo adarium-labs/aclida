@@ -10,7 +10,8 @@ reproductible dans la suite de tests des scripts (`tools/test_*.sh`, cibles `gma
 |---|---|---|---|---|---|
 | E | Exploration a-h + backlog | Haiku ecb46568 | oracle-passed | 0 | notes § Exploration |
 | D | Avis aveugles conception + classement | Astra 114c7cd8, Terra fac2b246 | oracle-passed | 0 | O-Tool-1..6 |
-| T1 | (a) étape `prove` froide | codeur | todo | 0 | |
+| T1 | (a) étape `prove` froide | Haiku 7cabe978 | in-review | 0 | 33dd335d..14694215 |
+| T1b | rétention N=2 archives (A-Tool-1) | codeur | todo | 0 | |
 | T2 | (c) RC et libellés de prove.sh | codeur | todo | 0 | |
 | T3 | (e) PRE_REVIEW_ALLOW + (h) .rc toujours écrit | codeur | todo | 0 | |
 | T4 | (b) étape `build-all-crates` | codeur | todo | 0 | |
@@ -19,7 +20,10 @@ reproductible dans la suite de tests des scripts (`tools/test_*.sh`, cibles `gma
 | C | Clôture : closing tour + ci-local-fast + sans cache | runner | todo | 0 | |
 
 - T1 : O-Tool-1 (archive mv, PROOF_CACHE=off, pas d'amorçage partagé) ; test faux hôte.
-- T2 : O-Tool-3 (`--unit` RC 0/1/2, « all proved » seulement sans finding) ; test faux alr.
+- T1b : A-Tool-1 : remote_gate.sh garde les 2 dernières archives `proof-archive/<UTC>` par slug, les autres →
+  `trash` ; `trash` absent → avertissement, rien supprimé, jamais `rm` ; test faux hôte.
+- T2 : O-Tool-3 (`--unit` RC 0/1/2, « all proved » seulement sans finding) + ligne « findings = baseline /
+  nouveaux » sans effet sur le RC (parent 2026-12-15) ; test faux alr.
 - T3 : PRE_REVIEW_ALLOW transmis à l'étape pre-review (remote + local) ; local-gate écrit toujours un .rc (trap,
   refus avant lancement) ; tests.
 - T4 : O-Tool-2 (avant test-cli, `--release` explicite) ; test faux alr ; mesure sur main.

@@ -154,8 +154,14 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
      PATH, mais prove.sh passe par alr exec :795).
   9. binaire cli lancé depuis libs/cli/tests : déjà respecté (gate_steps.txt:17).
 
+- Parent 2026-12-15 : O-Tool-3 accepté (ralliement, pas une question) + ligne « findings = baseline / nouveaux »
+  dans T2 ; O-Tool-5/6 acceptés ; A-Tool-1 (Q1) = option A → sous-lot T1b.
+- T1 (Haiku 7cabe978, archivé) : 33dd335d, ad9e422f, 38b1c674 (Q2 flow), 14694215 ; tests remote 199, local 51,
+  prove-tools 49, prove-cold 42 checks RC 0 ; pre-review BASE=main RC 0 ; vérifié : arbre propre, -s, pas de
+  trailer IA. Écarts : local_gate non testé ; mkdir échoué et PROOF_CACHE_DIR relatif non testés ; mv inter-FS.
+  Q2 (flow incrémentale dans la même clôture) soumise à la revue Terra r1 (aveugle) avant décision.
+
 ## Agents en vol
-(aucun)
 
 ## Prochaine action
 Recevoir le rapport d'exploration → plan.md en sous-lots → avis aveugle Astra → rapport parent.

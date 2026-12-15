@@ -7,15 +7,27 @@
 |---|---|---|---|
 | O-Tool-1 | étape de gate `prove` froide (archive mv, sans cache) | Astra 114c7cd8, consensus | |
 | O-Tool-2 | étape `build-all-crates` dans closing | Astra, consensus | une ligne de plus |
-| O-Tool-3 | `--unit` RC 1 sur tout finding ; libellés | Astra ; orchestrateur rallié | rupture U5b |
-| O-Tool-4 | MASKING sur unités ajoutées sans SPARK_Mode | Astra, consensus | verdict de gate modifié |
-| O-Tool-5 | (f) prémisse démentie, aucun changement de .gpr | Astra, consensus | |
-| O-Tool-6 | classement backlog (9 points) | Terra fac2b246, consensus | |
+| O-Tool-3 | `--unit` RC 1 sur tout finding ; libellés | Astra ; ralliement | accepté parent |
+| O-Tool-4 | MASKING sur unités ajoutées sans SPARK_Mode | Astra, consensus | verdict modifié |
+| O-Tool-5 | (f) prémisse démentie, aucun changement de .gpr | Astra, consensus | accepté parent |
+| O-Tool-6 | classement backlog (9 points) | Terra fac2b246, consensus | accepté parent |
+
+O-Tool-3 : divergence initiale (orchestrateur : RC ≠ 0 seulement pour findings nouveaux) levée par ralliement
+argumenté à Astra ; acceptée par le parent (2026-12-15). `prove-unit` rend 1 dès qu'un finding existe, baseline
+comprise ; `prove-diff` reste le verdict ; la sortie ajoute une ligne « findings = baseline » / « findings
+nouveaux » (sans effet sur le RC).
+
+Réponse humaine : A-Tool-1 (Q1) = rétention N=2 archives de preuve par slug, anciennes → corbeille.
 
 ## Correctifs → test → RC
 
 ## Clôture
 
 ## Ruptures d'interface pour U5b
+- `gmake prove-unit` / `tools/prove.sh --unit` : RC 1 dès qu'un finding de l'unité reste, même égal à la baseline
+  (O-Tool-3). Lire la ligne « findings = baseline / nouveaux » ; le verdict reste `gmake prove-diff`.
+- Étape de gate `prove` (remote-gate/local-gate) : froide ; archive le `.proof-cache` et les `obj/gnatprove` du
+  worktree vers `$REMOTE_GATE_STATE/proof-archive/<UTC>/` avant de prouver ; plus d'amorçage depuis le clone
+  partagé quand `prove` est demandé ; durée = preuve complète. Nom d'étape et fichiers .rc inchangés.
 
 ## Backlog
