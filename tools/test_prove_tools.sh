@@ -402,7 +402,8 @@ case "$*" in
       done
       mkdir -p obj/gnatprove
       crate="$(basename "$PWD")"
-      echo "Phase 3 of 3: flow analysis and proof ..."
+      #  STUB_NO_PHASE: the run finishes without its analysis phase (an invalid capture).
+      [ "${STUB_NO_PHASE:-0}" = 1 ] || echo "Phase 3 of 3: flow analysis and proof ..."
       if [ "${#units[@]}" -eq 0 ]; then
          for diag in "$STUB_DIAG/$crate"/*.diag; do
             [ -f "$diag" ] && cat "$diag"
@@ -567,6 +568,153 @@ diff_expect "F1: the red dependency is compared against its own baseline" 1 \
 P9="$WORK/px-p9"
 px_repo "$P9"
 ensure "F1 guard: a clean dependency chain exits zero" px_run "$P9" cli
+
+# ---------------------------------------------------------------------------
+#  Exit status and wording of tools/prove.sh: a partial selection (--unit, --subp) passes only
+#  when its units have no finding; a full run keeps its exit status and only its wording changes.
+#  Each case asserts the exit status AND the text. Output of px_log goes to PX_OUT.
+# ---------------------------------------------------------------------------
+
+#  px_expect NAME ROOT WANT_RC WANT_TEXT ARGS...: prove.sh exits WANT_RC, its output contains
+#  WANT_TEXT (when not empty) and not NOT_TEXT (when that prefix variable is set).
+px_expect() {
+   local name="$1" root="$2" want_rc="$3" want_text="$4" not_text="${NOT_TEXT-}" rc
+   shift 4
+   case_no=$((case_no + 1))
+   PX_OUT="$(px_log "$root" "$@")"
+   rc=$?
+   if [ "$rc" -eq "$want_rc" ] && { [ -z "$want_text" ] || grep -qF -- "$want_text" <<<"$PX_OUT"; } &&
+      { [ -z "$not_text" ] || ! grep -qF -- "$not_text" <<<"$PX_OUT"; }; then
+      echo "ok   $case_no $name"
+   else
+      echo "FAIL $case_no $name: rc=$rc (want $want_rc), want '$want_text', not '$not_text'"
+      printf '     | %s\n' "$PX_OUT"
+      failures=$((failures + 1))
+   fi
+}
+
+#  U1: a unit without finding passes, and says so.
+U1="$WORK/pu-1"
+px_repo "$U1"
+write_baseline "$U1" common </dev/null
+NOT_TEXT="analysis complete" px_expect "U1: --unit with no finding exits 0 and says all proved" \
+   "$U1" 0 "all proved: common" --unit "$U1/libs/common/src/a.adb" common
+
+#  U2: a unit whose only finding the baseline records: exit 1, never "all proved", and the line
+#  that says the findings are the known ones.
+U2="$WORK/pu-2"
+px_repo "$U2"
+write_baseline "$U2" common <<'EOF'
+common|a.adb|check|medium|assertion might fail
+EOF
+px_diag "$U2" common a <<'EOF'
+libs/common/src/a.adb:3:4: medium: assertion might fail [provers reached step limit before completing the proof]
+EOF
+NOT_TEXT="all proved" px_expect "U2: --unit with a baselined finding exits 1 (findings = baseline)" \
+   "$U2" 1 "findings = baseline (1 known); run gmake prove-diff for the verdict" \
+   --unit "$U2/libs/common/src/a.adb" common
+ensure "U2: the summary says analysis complete, with the counts" \
+   grep -qx 'analysis complete: common: 0 errors, 1 unproved checks' <<<"$PX_OUT"
+
+#  U3: a unit with a finding the baseline does not record: exit 1, and the NEW line.
+U3="$WORK/pu-3"
+px_repo "$U3"
+write_baseline "$U3" common </dev/null
+px_diag "$U3" common a <<'EOF'
+libs/common/src/a.adb:3:4: medium: assertion might fail [provers reached step limit before completing the proof]
+EOF
+px_expect "U3: --unit with a new finding exits 1 (NEW findings vs baseline)" \
+   "$U3" 1 "NEW findings vs baseline: 1 (0 known); run gmake prove-diff" --unit "$U3/libs/common/src/a.adb" common
+
+#  U4: two occurrences, one known: exactly one NEW, one known (the multiset, not the set).
+U4="$WORK/pu-4"
+px_repo "$U4"
+write_baseline "$U4" common <<'EOF'
+common|a.adb|check|medium|assertion might fail
+EOF
+px_diag "$U4" common a <<'EOF'
+libs/common/src/a.adb:3:4: medium: assertion might fail [provers gave up before completing the proof]
+libs/common/src/a.adb:9:4: medium: index check might fail (step limit reached)
+EOF
+px_expect "U4: one known and one new finding: NEW 1 (1 known)" \
+   "$U4" 1 "NEW findings vs baseline: 1 (1 known); run gmake prove-diff" --unit "$U4/libs/common/src/a.adb" common
+
+#  U5: an analysis that fails (the tool exits non-zero): exit 1, FAIL on the crate.
+U5="$WORK/pu-5"
+px_repo "$U5"
+write_baseline "$U5" common </dev/null
+STUB_FAIL=1 px_expect "U5: a failed analysis under --unit exits 1" \
+   "$U5" 1 "FAIL  common" --unit "$U5/libs/common/src/a.adb" common
+
+#  U6: an invalid capture (the run ends before its analysis phase): exit 1, even with no finding.
+U6="$WORK/pu-6"
+px_repo "$U6"
+write_baseline "$U6" common </dev/null
+STUB_NO_PHASE=1 px_expect "U6: a --unit run without its analysis phase exits 1" \
+   "$U6" 1 "FAIL  common" --unit "$U6/libs/common/src/a.adb" common
+
+#  U7: no baseline for the crate: the finding is reported as unknown, and the baseline path is named.
+U7="$WORK/pu-7"
+px_repo "$U7"
+px_diag "$U7" common a <<'EOF'
+libs/common/src/a.adb:3:4: medium: assertion might fail [provers reached step limit before completing the proof]
+EOF
+px_expect "U7: --unit with no baseline file says so and exits 1" \
+   "$U7" 1 "no baseline at tools/proof_baseline/common.txt: none of the 1 finding(s) is known to it" \
+   --unit "$U7/libs/common/src/a.adb" common
+
+#  U8: --subp: the same rule as --unit (clean passes, baselined finding fails).
+U8="$WORK/pu-8"
+px_repo "$U8"
+write_baseline "$U8" common </dev/null
+NOT_TEXT="analysis complete" px_expect "U8: --subp with no finding exits 0 and says all proved" \
+   "$U8" 0 "all proved: common" --subp "$U8/libs/common/src/a.adb:3" common
+U9="$WORK/pu-9"
+px_repo "$U9"
+write_baseline "$U9" common <<'EOF'
+common|a.adb|check|medium|assertion might fail
+EOF
+px_diag "$U9" common a <<'EOF'
+libs/common/src/a.adb:3:4: medium: assertion might fail [provers reached step limit before completing the proof]
+EOF
+px_expect "U9: --subp with a baselined finding exits 1" \
+   "$U9" 1 "findings = baseline (1 known)" --subp "$U9/libs/common/src/a.adb:3" common
+
+#  U10: a `--clean` partial run analyses nothing, so it cannot pass.
+U10="$WORK/pu-10"
+px_repo "$U10"
+write_baseline "$U10" common </dev/null
+px_expect "U10: --unit -- --clean exits 1 (nothing analysed)" \
+   "$U10" 1 "FAIL  common" --unit "$U10/libs/common/src/a.adb" common -- --clean
+
+#  U11: a file the crate's project does not own is not analysed: a failure, not a clean unit.
+U11="$WORK/pu-11"
+px_repo "$U11"
+write_baseline "$U11" common </dev/null
+mkdir -p "$U11/libs/common/tests"
+: >"$U11/libs/common/tests/t.adb"
+px_expect "U11: --unit on a file outside the project exits 1" \
+   "$U11" 1 "not a source of the crate's project" --unit "$U11/libs/common/tests/t.adb" common
+
+#  U12: a full run keeps its exit status with findings (the baseline decides): 0, and the wording
+#  is "analysis complete", never "all proved".
+U12="$WORK/pu-12"
+px_repo "$U12"
+write_baseline "$U12" common <<'EOF'
+common|a.adb|check|medium|assertion might fail
+EOF
+px_diag "$U12" common a <<'EOF'
+libs/common/src/a.adb:3:4: medium: assertion might fail [provers reached step limit before completing the proof]
+EOF
+NOT_TEXT="all proved" px_expect "U12: a full run with findings exits 0 and says analysis complete" \
+   "$U12" 0 "analysis complete: common: 0 errors, 1 unproved checks" common
+
+#  U13: a full run with no finding: exit 0, all proved.
+U13="$WORK/pu-13"
+px_repo "$U13"
+write_baseline "$U13" common </dev/null
+px_expect "U13: a full run with no finding exits 0 and says all proved" \
+   "$U13" 0 "all proved: common" common
 
 if [ "$failures" -eq 0 ]; then
    echo "test-prove-tools: $case_no case(s) passed"

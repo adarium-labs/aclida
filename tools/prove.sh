@@ -17,12 +17,15 @@
 #   tools/prove.sh --unit FILE [CRATE]
 #                                    prove the units of FILE only (FILE is a
 #                                    .ads or .adb; CRATE is inferred from the
-#                                    path when omitted)
+#                                    path when omitted); exit status per the
+#                                    partial rule below
 #   tools/prove.sh --subp FILE:LINE [CRATE]
 #                                    prove the subprogram declared at FILE:LINE
+#                                    (same exit status rule)
 #   tools/prove.sh --changed [BASE]  prove the units that differ from BASE
 #                                    (default origin/main, working tree
 #                                    included) and the crates they belong to
+#                                    (same exit status rule)
 #   tools/prove.sh -- ARGS...        pass ARGS to gnatprove (e.g. --mode=check)
 #
 # Incremental by default. Nothing here passes --clean: the per-crate proof
@@ -68,8 +71,17 @@
 #   PROOF_JOBS        gnatprove -j level (default 0 = every core). A -j in
 #                     `-- ARGS` wins.
 #
-# Exit codes: 0 every requested crate proved without error; 1 a crate failed;
-# 2 invalid invocation.
+# Exit codes:
+#   0  every requested crate was analysed without error and, for a partial
+#      selection (--unit, --subp, --changed), the selected units have no finding;
+#   1  a crate failed or was not analysed, or a partial selection has at least
+#      one finding, even one tools/proof_baseline/ already records (the run
+#      then also prints whether those findings are the known ones or NEW; the
+#      verdict on the baseline is tools/prove_diff.sh's);
+#   2  invalid invocation.
+# A full run (no selection) ignores its findings for the exit status, as ever:
+# its verdict is tools/prove_diff.sh's. `make prove-unit` reports a failed
+# recipe as 2, whatever prove.sh returned.
 
 set -uo pipefail
 #  Byte-wise collation: the baselines are sorted by the script that writes
@@ -106,7 +118,7 @@ project_of() {
 is_crate() { [ -n "$(project_of "$1")" ]; }
 
 usage() {
-   sed -n '2,66p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+   sed -n '2,81p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 die_usage() {
@@ -683,14 +695,51 @@ missing_deps() {
 source "$REPO_ROOT/tools/stack_limit.sh"
 aclida_warn_stack
 
+#  Information for a partial selection, never the exit status: are the findings of the crate's
+#  selected units the ones tools/proof_baseline/ already records? Compared with the same
+#  normalisation as tools/prove_diff.sh (prove_baseline_findings). Args: CRATE LOG TOTAL.
+unit_baseline_line() {
+   local crate="$1" log="$2" total="$3" baseline new new_count known
+   baseline="$REPO_ROOT/tools/proof_baseline/$crate.txt"
+   if [ ! -f "$baseline" ]; then
+      echo "      no baseline at ${baseline#"$REPO_ROOT"/}: none of the $total finding(s) is known to it"
+      return 0
+   fi
+   prove_findings "$log" "$crate" >"$SCRATCH/unit-findings"
+   prove_baseline_findings "$baseline" >"$SCRATCH/unit-baseline"
+   #  comm(1) on two sorted multisets: the lines of this selection that the baseline does not
+   #  hold, one per occurrence.
+   new="$(comm -23 "$SCRATCH/unit-findings" "$SCRATCH/unit-baseline")"
+   new_count=0
+   if [ -n "$new" ]; then
+      new_count="$(printf '%s\n' "$new" | wc -l | tr -d ' ')"
+   fi
+   known=$((total - new_count))
+   if [ "$new_count" -eq 0 ]; then
+      echo "      findings = baseline ($known known); run gmake prove-diff for the verdict"
+   else
+      echo "      NEW findings vs baseline: $new_count ($known known); run gmake prove-diff"
+   fi
+}
+
 FAILED=()
 PROVED=()
+ANALYSIS_LINES=()
+FINDINGS_TOTAL=0
 for crate in "${CRATES[@]}"; do
    #  A partial mode proves the selected units of a crate, never the crate:
    #  when the selection holds nothing the crate itself owns (only its tests
    #  changed, say), proving it would analyse everything and hide that.
    if [ "$SCOPE" = partial ] && [ -z "$(crate_units "$crate")" ]; then
       echo "=== $crate"
+      #  A changed set may hold only tests: nothing to prove, nothing to fail. An explicit
+      #  --unit or --subp naming a file the crate's project does not own is not analysed at
+      #  all, and a selection that was not analysed is a failure, never a clean unit.
+      if [ "$MODE" != changed ]; then
+         echo "FAIL  $crate: the selected file is not a source of the crate's project (not analysed)" >&2
+         FAILED+=("$crate")
+         continue
+      fi
       echo "skip  $crate (no unit selected)"
       continue
    fi
@@ -814,8 +863,9 @@ EOF
    record_run "$crate" "$SCOPE" "$run_log" "$run_meta" "$SCRATCH/run-start"
    analysed=$ANALYSED
    capture=$CAPTURE
-   #  A run that analysed nothing is a failure, unless it is a --clean run.
-   if [ "$analysed" -eq 0 ] && ! has_arg --clean; then
+   #  A run that analysed nothing is a failure, unless it is a --clean run of a full
+   #  selection: a partial selection must be analysed to pass.
+   if [ "$analysed" -eq 0 ] && { ! has_arg --clean || [ "$SCOPE" = partial ]; }; then
       status=1
    fi
 
@@ -832,14 +882,29 @@ $(prove_findings "$run_log" "$crate" | prove_findings_counts)
 EOF
       echo "      $total finding(s): $errors error(s), $checks unproved check(s)"
       [ "$capture" != "-" ] && echo "      capture: ${capture#"$REPO_ROOT"/}"
+      if [ "$total" -gt 0 ]; then
+         FINDINGS_TOTAL=$((FINDINGS_TOTAL + total))
+         ANALYSIS_LINES+=("analysis complete: $crate: $errors errors, $checks unproved checks")
+         if [ "$SCOPE" = partial ]; then
+            unit_baseline_line "$crate" "$run_log" "$total"
+         fi
+      fi
    fi
    PROVED+=("$crate")
 done
 
 echo "=== summary"
-if [ ${#FAILED[@]} -eq 0 ]; then
-   echo "all proved: ${PROVED[*]-none}"
-   exit 0
+if [ ${#ANALYSIS_LINES[@]} -gt 0 ]; then
+   printf '%s\n' "${ANALYSIS_LINES[@]}"
 fi
-echo "failed: ${FAILED[*]}"
-exit 1
+#  "all proved" only for an analysis that ended with no finding at all.
+if [ ${#FAILED[@]} -eq 0 ] && [ "$FINDINGS_TOTAL" -eq 0 ]; then
+   echo "all proved: ${PROVED[*]-none}"
+fi
+if [ ${#FAILED[@]} -gt 0 ]; then
+   echo "failed: ${FAILED[*]}"
+fi
+if [ ${#FAILED[@]} -gt 0 ] || { [ "$SCOPE" = partial ] && [ "$FINDINGS_TOTAL" -gt 0 ]; }; then
+   exit 1
+fi
+exit 0
