@@ -55,9 +55,15 @@
 #             Not explicit, so FAIL: an inherited mode (a child spec, a body under an On spec), a mode in the
 #             private part only, a mode in a comment, a string or a nested declaration, a generic formal
 #             'with procedure' (it is not the unit's header). A generic unit is read at its declaration
-#             (after 'generic' and its formals). A renamed file is an added file (--no-renames). A form this
-#             reader does not parse (a generic instantiation, a renaming, a body stub, an abstract subprogram,
-#             an unterminated declaration, a binary file) FAILs as "unit SPARK_Mode undetermined (<reason>)";
+#             (after 'generic' and its formals). When the aspect on the header and a pragma that starts the
+#             section both appear, the header wins (no contradiction is reported). A library-level generic
+#             instantiation (package, procedure or function 'X is new G (...)') takes no SPARK_Mode aspect, so
+#             its only explicit form is the configuration pragma before the unit: 'pragma SPARK_Mode [(On)];'
+#             PASSes, '(Off)' is reported like any Off (waivable by PRE_REVIEW_ALLOW=MASKING), no pragma FAILs
+#             as undetermined; an aspect or a pragma elsewhere in the file is ignored. A renamed file is an
+#             added file (--no-renames). A form this reader does not parse (a renaming, a body stub, an
+#             abstract subprogram, an unterminated declaration, a binary file, an awk that fails) FAILs as
+#             "unit SPARK_Mode undetermined (<reason>)";
 #             a blob that git cannot read FAILs as "cannot read the HEAD blob". Units not added in BASE...HEAD
 #             are not checked. No SPARK_Mode configuration pragma exists in any .gpr or .adc at HEAD (checked
 #             2026-12-15): if one appears, the convention must be revisited.
@@ -545,12 +551,25 @@ END {
       hend++
    }
    if (why == "" && hend > nt) why = "unterminated declaration"
+   inst = 0
    if (why == "" && TK[hend] == "is") {
-      if (TK[hend + 1] == "new") why = "generic instantiation"
+      if (TK[hend + 1] == "new") inst = 1
       else if (TK[hend + 1] == "separate") why = "body stub"
       else if (TK[hend + 1] == "abstract") why = "abstract subprogram"
    }
    if (why != "") { emit_undet(TL[first], why); exit }
+   if (inst) {
+      # A library-level instantiation takes no SPARK_Mode aspect: only a configuration pragma before the unit
+      # states it. An aspect or a pragma elsewhere in the file is ignored.
+      kind = kwd " instantiation"
+      if (TK[u - 1] == "private") kind = "private " kind
+      if (cfg == "") {
+         emit_undet(TL[first], "generic instantiation without a configuration pragma SPARK_Mode before the unit, " \
+            "write pragma SPARK_Mode (On); ahead of it")
+      } else if (cfg == "?") emit_undet(TL[first], "SPARK_Mode value is not on or off")
+      else printf "EXPLICIT\t%s\t%d\t%s\n", kind, TL[first], cfg
+      exit
+   }
    if (kwd != "package") base = (TK[hend] == "is") ? "subprogram body" : "subprogram spec"
    if (subu) base = "subunit"
    kind = base

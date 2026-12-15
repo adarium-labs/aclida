@@ -640,12 +640,128 @@ run_gate
 expect "SPARK_Mode PASS: private with clause before the unit" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
+# A library-level generic instantiation takes no SPARK_Mode aspect: only a configuration pragma before the unit
+# states it. On (or no argument) passes, Off is the masking regex's business, no pragma is undetermined.
+PASS_LINE="PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+inst_line="PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit SPARK_Mode undetermined "
+inst_line+="(generic instantiation without a configuration pragma SPARK_Mode before the unit, "
+inst_line+="write pragma SPARK_Mode (On); ahead of it)"
+
 new_repo
 printf '%s\n' 'package Extra is new Generic_Pkg;' > "$REPO/libs/demo/src/extra.ads"
 commit_tested
 run_gate
-expect "SPARK_Mode undetermined: generic instantiation" 1 \
-   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit SPARK_Mode undetermined (generic instantiation)"
+expect "SPARK_Mode undetermined: package instantiation without a configuration pragma" 1 "$inst_line"
+
+new_repo
+printf '%s\n' 'pragma SPARK_Mode (On);' 'package Extra is new Generic_Pkg (Integer);' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: package instantiation after pragma SPARK_Mode (On)" 0 "$PASS_LINE"
+
+new_repo
+printf '%s\n' 'pragma SPARK_Mode;' 'package Extra is new Generic_Pkg (Integer);' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: package instantiation after pragma SPARK_Mode without argument" 0 "$PASS_LINE"
+
+new_repo
+printf '%s\n' 'with Generic_Pkg;' 'pragma SPARK_Mode (On);' 'package Extra is new Generic_Pkg (Integer);' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: pragma among the context clauses before the instantiation" 0 "$PASS_LINE"
+
+new_repo
+printf '%s\n' 'pragma SPARK_Mode (Off);' 'package Extra is new Generic_Pkg (Integer);' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode Off: instantiation after pragma SPARK_Mode (Off) is a masking FAIL" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/extra.ads:1: pragma SPARK_Mode (Off);"
+
+new_repo
+printf '%s\n' 'pragma SPARK_Mode (Off);' 'package Extra is new Generic_Pkg (Integer);' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+ALLOW="MASKING"
+run_gate
+waived_inst="PRE-REVIEW MASKING PASS — waived by PRE_REVIEW_ALLOW (MASKING): 1 location(s): "
+waived_inst+="libs/demo/src/extra.ads:1: pragma SPARK_Mode (Off);"
+expect "SPARK_Mode Off: instantiation after pragma SPARK_Mode (Off) waived by PRE_REVIEW_ALLOW=MASKING" 0 \
+   "$waived_inst"
+
+new_repo
+printf '%s\n' 'pragma SPARK_Mode (On);' 'procedure Extra is new Generic_Proc (Integer);' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: procedure instantiation after pragma SPARK_Mode (On)" 0 "$PASS_LINE"
+
+new_repo
+printf '%s\n' 'pragma SPARK_Mode (On);' 'function Extra is new Generic_Func (Integer);' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: function instantiation after pragma SPARK_Mode (On)" 0 "$PASS_LINE"
+
+new_repo
+printf '%s\n' 'procedure Extra is new Generic_Proc (Integer);' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode undetermined: procedure instantiation without a configuration pragma" 1 "$inst_line"
+
+new_repo
+printf '%s\n' '-- pragma SPARK_Mode (On);' 'package Extra is new Generic_Pkg (Integer);' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+comment_line="${inst_line//extra.ads:1/extra.ads:2}"
+expect "SPARK_Mode undetermined: instantiation with the pragma only in a comment" 1 "$comment_line"
+
+new_repo
+printf '%s\n' 'pragma SPARK_Mode (Auto);' 'package Extra is new Generic_Pkg (Integer);' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+auto_line="PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:2 unit SPARK_Mode undetermined "
+auto_line+="(SPARK_Mode value is not on or off)"
+expect "SPARK_Mode undetermined: instantiation after a pragma value that is neither On nor Off" 1 "$auto_line"
+
+# The reader (awk) failing is an explicit FAIL, never a pass: a shim that fails on the reader's program only.
+SHIM="$WORK/awk-shim"
+mkdir -p "$SHIM"
+REAL_AWK="$(command -v awk)"
+{
+   cat <<'SHIM_BODY'
+#!/usr/bin/env bash
+case "$1" in
+   *emit_undet*) exit 2 ;;
+esac
+SHIM_BODY
+   printf 'exec %q "$@"\n' "$REAL_AWK"
+} > "$SHIM/awk"
+chmod +x "$SHIM/awk"
+new_repo
+printf '%s\n' 'package Extra with SPARK_Mode => On is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+PATH="$SHIM:$PATH" run_gate
+expect "SPARK_Mode undetermined: the reader fails" 1 \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:1 unit SPARK_Mode undetermined (reader failed)"
+
+# Aspect on the header AND pragma that starts the section: the header wins, a contradiction is not reported as such.
+new_repo
+printf '%s\n' 'package Extra with SPARK_Mode => On is' '   pragma SPARK_Mode (On);' 'end Extra;' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: header aspect and section pragma, same value" 0 "$PASS_LINE"
+
+new_repo
+printf '%s\n' 'package Extra with SPARK_Mode => On is' '   pragma SPARK_Mode (Off);' 'end Extra;' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode header On, section Off: the convention passes, the Off pragma is a masking FAIL" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/extra.ads:2: pragma SPARK_Mode (Off);"
 
 new_repo
 printf '%s\n' 'package Extra renames Demo;' > "$REPO/libs/demo/src/extra.ads"
