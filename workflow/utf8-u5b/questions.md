@@ -169,3 +169,11 @@ Options :
 Recommandation de l'orchestrateur : (b). Astra ne tranche pas entre (a) et (b) et demande un arbitrage humain.
 Sans réponse : S2b, S1a et le stockage d'`Option_Values` attendent. Les sous-lots côté déclaration avancent : S2d,
 S3, S5, et S1b sans les primitives d'entrée.
+
+A-U5b-1 — 2026-12-15 — humain (via parent) : (b). `Pre'Class` borné à 3 × `Argv_Limit`
+(`Aclida.Conversion.MAX_INPUT_LENGTH`) ; surcharges `*_Within_Limit` et seams `*-ingress_access` retirées ; aucun
+contrôle ajouté chez les appelants. Repli (c) seulement si `prove-diff` cli au VPS/tour échoue ; le repli ne demande
+pas de nouvelle question, mais il doit être constaté et figurer au rapport.
+
+A-U5b-2 — 2026-12-15 — humain (via parent) : (a). Post de `Bounded_Failure_Text` : « longueur ≤ MAX, marqueur
+présent, préfixe = plus long préfixe UTF-8 complet ».
