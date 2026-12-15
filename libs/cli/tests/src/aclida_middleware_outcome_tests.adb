@@ -1004,7 +1004,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Clear_Log;
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Predicates.Require_Predicate (Gate_Raises'Access, Predicate_Name => To_String_Type ("guard")));
+         Pri.Predicates.Require_Predicate (Gate_Raises'Access, Predicate_Name => "guard"));
       Context := Create_Context_For (Command_Definition);
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Pre_Stage_Exit_Five'Access, Stage => Exec.Stage_Pre_Prerequisites);
@@ -1206,7 +1206,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Clear_Log;
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Predicates.Require_Predicate (Gate_Closed'Access, Predicate_Name => To_String_Type ("gate")));
+         Pri.Predicates.Require_Predicate (Gate_Closed'Access, Predicate_Name => "gate"));
       Context := Create_Context_For (Command_Definition);
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Pre_Stage_Logger'Access, Stage => Exec.Stage_Pre_Prerequisites);
@@ -1235,7 +1235,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Clear_Log;
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Predicates.Require_Predicate (Gate_Raises'Access, Predicate_Name => To_String_Type ("guard")));
+         Pri.Predicates.Require_Predicate (Gate_Raises'Access, Predicate_Name => "guard"));
       Context := Create_Context_For (Command_Definition);
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Handler_Stage_Logger'Access);

@@ -29,6 +29,7 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Prerequisites.Predicates;
+with Aclida.CLI.Prerequisites.Vectors;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Hooks;
@@ -46,6 +47,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    package Ctx renames Aclida.CLI.Context;
    package Exec renames Aclida.CLI.Execution;
    package Pri renames Aclida.CLI.Prerequisites;
+   package Vec renames Aclida.CLI.Prerequisites.Vectors;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Diag renames Aclida.CLI.Diagnostics;
    package Hks renames Aclida.CLI.Hooks;
@@ -73,7 +75,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Evaluate_Chain
      (Command_Definition : Cmd.Command; Context : Ctx.Execution_Context; Result : out Pri.Evaluation_Result) is
    begin
-      Result := (Satisfied => True);
+      Result := Pri.Satisfied_Evaluation;
 
       for Index in 1 .. Cmd.Prerequisite_Count (Command_Definition) loop
          Pri.Predicates.Evaluate_Predicate (Command_Definition, Context, Index, Result);
@@ -216,9 +218,9 @@ package body Aclida_CLI_Prerequisites_Tests is
       Command_Definition : Cmd.Command :=
         Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
       First              : constant Pri.Prerequisite_Definition :=
-        Pri.Require_Metadata (To_String_Type ("config_loaded"));
+        Pri.Require_Metadata ("config_loaded");
       Second             : constant Pri.Prerequisite_Definition :=
-        Pri.Require_File (To_String_Type ("/tmp/aclida.toml"));
+        Pri.Require_File ("/tmp/aclida.toml");
    begin
       Cmd.Add_Prerequisite (Command_Definition, First);
       Cmd.Add_Prerequisite (Command_Definition, Second);
@@ -228,13 +230,13 @@ package body Aclida_CLI_Prerequisites_Tests is
         (Cmd.Get_Prerequisite (Command_Definition, 1).Kind = Pri.Metadata_Key_Present,
          "First prerequisite should preserve registration order");
       Assert
-        (Cmd.Get_Prerequisite (Command_Definition, 1).Metadata_Presence_Key = To_String_Type ("config_loaded"),
+        (Pri.Metadata_Presence_Key_Of (Cmd.Get_Prerequisite (Command_Definition, 1)) = "config_loaded",
          "First prerequisite should preserve metadata key");
       Assert
         (Cmd.Get_Prerequisite (Command_Definition, 2).Kind = Pri.File_Exists,
          "Second prerequisite should preserve registration order");
       Assert
-        (Cmd.Get_Prerequisite (Command_Definition, 2).Path = To_String_Type ("/tmp/aclida.toml"),
+        (Pri.Path_Of (Cmd.Get_Prerequisite (Command_Definition, 2)) = "/tmp/aclida.toml",
          "Second prerequisite should preserve file path");
    end Test_Add_Prerequisite_Registers_In_Order;
 
@@ -253,7 +255,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Stored_Root     : Cmd.Command;
       Stored_Child    : Cmd.Command;
    begin
-      Cmd.Add_Prerequisite (Child_Command, Pri.Require_Metadata (To_String_Type ("workspace_ready")));
+      Cmd.Add_Prerequisite (Child_Command, Pri.Require_Metadata ("workspace_ready"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Child_Command, Child_Id);
 
@@ -263,7 +265,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Assert (Cmd.Prerequisite_Count (Stored_Root) = 0, "Root command should not inherit child prerequisites");
       Assert (Cmd.Prerequisite_Count (Stored_Child) = 1, "Subcommand should retain its own prerequisites");
       Assert
-        (Cmd.Get_Prerequisite (Stored_Child, 1).Metadata_Presence_Key = To_String_Type ("workspace_ready"),
+        (Pri.Metadata_Presence_Key_Of (Cmd.Get_Prerequisite (Stored_Child, 1)) = "workspace_ready",
          "Registered prerequisite should remain associated with the subcommand");
    end Test_Prerequisites_Are_Associated_With_Specific_Commands;
 
@@ -276,31 +278,31 @@ package body Aclida_CLI_Prerequisites_Tests is
       --@covers llr_2_cmd_prerequisites.2
       pragma Unreferenced (T);
       Presence_Prerequisite : constant Pri.Prerequisite_Definition :=
-        Pri.Require_Metadata (To_String_Type ("profile"), To_String_Type ("profile required"));
+        Pri.Require_Metadata ("profile", "profile required");
       Equals_Prerequisite   : constant Pri.Prerequisite_Definition :=
         Pri.Require_Metadata_Value
-          (Key            => To_String_Type ("profile"),
-           Expected_Value => To_String_Type ("release"),
-           Message        => To_String_Type ("release profile required"));
+          (Key            => "profile",
+           Expected_Value => "release",
+           Message        => "release profile required");
    begin
       Assert
         (Presence_Prerequisite.Kind = Pri.Metadata_Key_Present,
          "Metadata presence builder should select Metadata_Key_Present");
       Assert
-        (Presence_Prerequisite.Metadata_Presence_Key = To_String_Type ("profile"),
+        (Pri.Metadata_Presence_Key_Of (Presence_Prerequisite) = "profile",
          "Metadata presence builder should store the key");
       Assert
-        (Presence_Prerequisite.Failure_Message = To_String_Type ("profile required"),
+        (Pri.Failure_Message_Of (Presence_Prerequisite) = "profile required",
          "Metadata presence builder should store custom messages");
 
       Assert
         (Equals_Prerequisite.Kind = Pri.Metadata_Key_Equals,
          "Metadata equals builder should select Metadata_Key_Equals");
       Assert
-        (Equals_Prerequisite.Metadata_Equals_Key = To_String_Type ("profile"),
+        (Pri.Metadata_Equals_Key_Of (Equals_Prerequisite) = "profile",
          "Metadata equals builder should store the key");
       Assert
-        (Equals_Prerequisite.Metadata_Equals_Value = To_String_Type ("release"),
+        (Pri.Metadata_Equals_Value_Of (Equals_Prerequisite) = "release",
          "Metadata equals builder should store the expected value");
    end Test_Metadata_Prerequisite_Builders;
 
@@ -309,14 +311,14 @@ package body Aclida_CLI_Prerequisites_Tests is
       --@covers llr_2_cmd_prerequisites.2
       pragma Unreferenced (T);
       File_Prerequisite      : constant Pri.Prerequisite_Definition :=
-        Pri.Require_File (To_String_Type ("/tmp/config.yml"), To_String_Type ("config file required"));
+        Pri.Require_File ("/tmp/config.yml", "config file required");
       Directory_Prerequisite : constant Pri.Prerequisite_Definition :=
-        Pri.Require_Directory (To_String_Type ("/tmp/output"), To_String_Type ("output directory required"));
+        Pri.Require_Directory ("/tmp/output", "output directory required");
    begin
       Assert (File_Prerequisite.Kind = Pri.File_Exists, "File builder should select File_Exists");
-      Assert (File_Prerequisite.Path = To_String_Type ("/tmp/config.yml"), "File builder should store the path");
+      Assert (Pri.Path_Of (File_Prerequisite) = "/tmp/config.yml", "File builder should store the path");
       Assert (Directory_Prerequisite.Kind = Pri.Directory_Exists, "Directory builder should select Directory_Exists");
-      Assert (Directory_Prerequisite.Path = To_String_Type ("/tmp/output"), "Directory builder should store the path");
+      Assert (Pri.Path_Of (Directory_Prerequisite) = "/tmp/output", "Directory builder should store the path");
    end Test_Filesystem_Prerequisite_Builders;
 
    --  @relation(FUNC-CMD-017)
@@ -324,28 +326,28 @@ package body Aclida_CLI_Prerequisites_Tests is
       --@covers llr_2_cmd_prerequisites.2
       pragma Unreferenced (T);
       Presence_Prerequisite : constant Pri.Prerequisite_Definition :=
-        Pri.Require_Environment (To_String_Type ("ACLIDA_TOKEN"), To_String_Type ("token required"));
+        Pri.Require_Environment ("ACLIDA_TOKEN", "token required");
       Equals_Prerequisite   : constant Pri.Prerequisite_Definition :=
         Pri.Require_Environment_Value
-          (Variable_Name  => To_String_Type ("ACLIDA_MODE"),
-           Expected_Value => To_String_Type ("release"),
-           Message        => To_String_Type ("release mode required"));
+          (Variable_Name  => "ACLIDA_MODE",
+           Expected_Value => "release",
+           Message        => "release mode required");
    begin
       Assert
         (Presence_Prerequisite.Kind = Pri.Environment_Variable_Present,
          "Environment presence builder should select Environment_Variable_Present");
       Assert
-        (Presence_Prerequisite.Environment_Presence_Name = To_String_Type ("ACLIDA_TOKEN"),
+        (Pri.Environment_Presence_Name_Of (Presence_Prerequisite) = "ACLIDA_TOKEN",
          "Environment presence builder should store the variable name");
 
       Assert
         (Equals_Prerequisite.Kind = Pri.Environment_Variable_Equals,
          "Environment equals builder should select Environment_Variable_Equals");
       Assert
-        (Equals_Prerequisite.Environment_Equals_Name = To_String_Type ("ACLIDA_MODE"),
+        (Pri.Environment_Equals_Name_Of (Equals_Prerequisite) = "ACLIDA_MODE",
          "Environment equals builder should store the variable name");
       Assert
-        (Equals_Prerequisite.Environment_Equals_Value = To_String_Type ("release"),
+        (Pri.Environment_Equals_Value_Of (Equals_Prerequisite) = "release",
          "Environment equals builder should store the expected value");
    end Test_Environment_Prerequisite_Builders;
 
@@ -356,19 +358,20 @@ package body Aclida_CLI_Prerequisites_Tests is
       Predicate_Prerequisite : constant Pri.Prerequisite_Definition :=
         Pri.Predicates.Require_Predicate
           (Predicate        => First_Predicate_Succeeds'Access,
-           Predicate_Name   => To_String_Type ("context_ready"),
-           Message          => To_String_Type ("context not ready"),
+           Predicate_Name   => "context_ready",
+           Message          => "context not ready",
            Spark_Compatible => False);
    begin
       Assert (Predicate_Prerequisite.Kind = Pri.Custom_Predicate, "Predicate builder should select Custom_Predicate");
       Assert
-        (not Aclida.CLI.Predicate_Handle.Is_Null (Predicate_Prerequisite.Predicate),
+        (not Aclida.CLI.Predicate_Handle.Is_Null (Pri.Predicate_Of (Predicate_Prerequisite)),
          "Predicate builder should store a handle to the predicate");
       Assert
-        (Predicate_Prerequisite.Predicate_Name = To_String_Type ("context_ready"),
+        (Pri.Predicate_Name_Of (Predicate_Prerequisite) = "context_ready",
          "Predicate builder should store the predicate name");
       Assert
-        (not Predicate_Prerequisite.Spark_Compatible, "Predicate builder should store the SPARK compatibility flag");
+        (not Pri.Spark_Compatible_Of (Predicate_Prerequisite),
+         "Predicate builder should store the SPARK compatibility flag");
    end Test_Predicate_Prerequisite_Builder;
 
    --  @relation(FUNC-CMD-017)
@@ -376,12 +379,12 @@ package body Aclida_CLI_Prerequisites_Tests is
       --@covers llr_2_cmd_prerequisites.8
       pragma Unreferenced (T);
       Left_Path  : constant Pri.Prerequisite_Definition :=
-        Pri.Require_File (To_String_Type ("/tmp/aclida-left"), To_String_Type ("missing"));
+        Pri.Require_File ("/tmp/aclida-left", "missing");
       Right_Path : constant Pri.Prerequisite_Definition :=
-        Pri.Require_File (To_String_Type ("/tmp/aclida-right"), To_String_Type ("missing"));
+        Pri.Require_File ("/tmp/aclida-right", "missing");
       Same_Path  : constant Pri.Prerequisite_Definition :=
-        Pri.Require_File (To_String_Type ("/tmp/aclida-left"), To_String_Type ("missing"));
-      Registered : Pri.Prerequisite_Vector := Pri.Prerequisite_Vectors.Empty_Vector (Pri.Max_Prerequisites_Per_Command);
+        Pri.Require_File ("/tmp/aclida-left", "missing");
+      Registered : Vec.Prerequisite_Vector := Vec.Prerequisite_Vectors.Empty_Vector (Pri.Max_Prerequisites_Per_Command);
    begin
       Assert
         (not Pri.Prerequisites_Equal (Left_Path, Right_Path),
@@ -390,11 +393,11 @@ package body Aclida_CLI_Prerequisites_Tests is
         (Pri.Prerequisites_Equal (Left_Path, Same_Path),
          "two file prerequisites with the same path and message must be equal");
 
-      Pri.Prerequisite_Vectors.Append (Registered, Left_Path);
+      Vec.Prerequisite_Vectors.Append (Registered, Left_Path);
       Assert
-        (Pri.Prerequisite_Vectors.Contains (Registered, Left_Path), "Contains must find the appended prerequisite");
+        (Vec.Prerequisite_Vectors.Contains (Registered, Left_Path), "Contains must find the appended prerequisite");
       Assert
-        (not Pri.Prerequisite_Vectors.Contains (Registered, Right_Path),
+        (not Vec.Prerequisite_Vectors.Contains (Registered, Right_Path),
          "Contains must not report a different-payload prerequisite as present");
    end Test_Prerequisite_Equality_Compares_Payload;
 
@@ -416,7 +419,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       procedure Read_Error_Message is
          Value : String_Type;
       begin
-         Value := Pri.Error_Message_Of (Result);
+         Value := To_String_Type (Pri.Error_Message_Of (Result));
          pragma Unreferenced (Value);
       end Read_Error_Message;
    begin
@@ -424,7 +427,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Predicates.Require_Predicate
-           (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
+           (First_Predicate_Succeeds'Access, Predicate_Name => "first"));
       Context.Command_Definition := Command_Definition;
       Evaluate_Chain (Command_Definition, Context, Result);
       Assert (Pri.Is_Satisfied (Result), "The chain must be satisfied");
@@ -467,12 +470,12 @@ package body Aclida_CLI_Prerequisites_Tests is
       pragma Unreferenced (T);
       Result : Pri.Evaluation_Result;
    begin
-      Evaluate_Single (Pri.Require_File (To_String_Type ("/nonexistent/aclida-p7/config.toml")), Result);
+      Evaluate_Single (Pri.Require_File ("/nonexistent/aclida-p7/config.toml"), Result);
 
       Assert (not Pri.Is_Satisfied (Result), "a missing file shall fail the file prerequisite");
       Assert (Pri.Failed_Index_Of (Result) = 1, "the failing file prerequisite shall be reported at its index");
       Assert
-        (Pri.Error_Message_Of (Result)
+        (To_String_Type (Pri.Error_Message_Of (Result))
          = To_String_Type ("the command 'deploy' requires the file '/nonexistent/aclida-p7/config.toml'"),
          "the default file message shall name the command and the path");
    end Test_File_Prerequisite_Missing_Fails_Default_Message;
@@ -491,10 +494,10 @@ package body Aclida_CLI_Prerequisites_Tests is
       Ada.Text_IO.Create (Handle, Ada.Text_IO.Out_File, Probe);
       Ada.Text_IO.Close (Handle);
 
-      Evaluate_Single (Pri.Require_File (To_String_Type (Probe)), Result);
+      Evaluate_Single (Pri.Require_File (Probe), Result);
       Assert (Pri.Is_Satisfied (Result), "an existing ordinary file shall satisfy the file prerequisite");
 
-      Evaluate_Single (Pri.Require_File (To_String_Type (Scratch)), Result);
+      Evaluate_Single (Pri.Require_File (Scratch), Result);
       Assert (not Pri.Is_Satisfied (Result), "a directory shall not satisfy the file prerequisite");
 
       Aclida_Integration_Support.Remove_Scratch_Dir (Scratch);
@@ -514,15 +517,16 @@ package body Aclida_CLI_Prerequisites_Tests is
       Handle  : Ada.Text_IO.File_Type;
       Result  : Pri.Evaluation_Result;
    begin
-      Evaluate_Single (Pri.Require_Directory (To_String_Type (Scratch), To_String_Type ("dir required")), Result);
+      Evaluate_Single (Pri.Require_Directory (Scratch, "dir required"), Result);
       Assert (Pri.Is_Satisfied (Result), "an existing directory shall satisfy the directory prerequisite");
 
       Ada.Text_IO.Create (Handle, Ada.Text_IO.Out_File, Probe);
       Ada.Text_IO.Close (Handle);
-      Evaluate_Single (Pri.Require_Directory (To_String_Type (Probe)), Result);
+      Evaluate_Single (Pri.Require_Directory (Probe), Result);
       Assert (not Pri.Is_Satisfied (Result), "an ordinary file shall not satisfy the directory prerequisite");
       Assert
-        (Pri.Error_Message_Of (Result) = To_String_Type ("the command 'deploy' requires the directory '" & Probe & "'"),
+        (To_String_Type (Pri.Error_Message_Of (Result))
+         = To_String_Type ("the command 'deploy' requires the directory '" & Probe & "'"),
          "the default directory message shall name the command and the path");
 
       Aclida_Integration_Support.Remove_Scratch_Dir (Scratch);
@@ -544,26 +548,26 @@ package body Aclida_CLI_Prerequisites_Tests is
       Result : Pri.Evaluation_Result;
    begin
       Aclida_Integration_Support.Clear_Env (Name);
-      Evaluate_Single (Pri.Require_Environment (To_String_Type (Name)), Result);
+      Evaluate_Single (Pri.Require_Environment (Name), Result);
       Assert (not Pri.Is_Satisfied (Result), "an absent variable shall fail the presence prerequisite");
       Assert
-        (Pri.Error_Message_Of (Result)
+        (To_String_Type (Pri.Error_Message_Of (Result))
          = To_String_Type ("the command 'deploy' requires the environment variable '" & Name & "'"),
          "the default presence message shall name the command and the variable");
 
       Aclida_Integration_Support.Set_Env (Name, "release");
-      Evaluate_Single (Pri.Require_Environment (To_String_Type (Name)), Result);
+      Evaluate_Single (Pri.Require_Environment (Name), Result);
       Assert (Pri.Is_Satisfied (Result), "a set variable shall satisfy the presence prerequisite");
 
       Evaluate_Single
         (Pri.Require_Environment_Value
-           (Variable_Name => To_String_Type (Name), Expected_Value => To_String_Type ("release")),
+           (Variable_Name => Name, Expected_Value => "release"),
          Result);
       Assert (Pri.Is_Satisfied (Result), "a variable equal to its expected value shall satisfy the prerequisite");
 
       Evaluate_Single
         (Pri.Require_Environment_Value
-           (Variable_Name => To_String_Type (Name), Expected_Value => To_String_Type ("debug")),
+           (Variable_Name => Name, Expected_Value => "debug"),
          Result);
       Assert (not Pri.Is_Satisfied (Result), "a variable with another value shall fail the prerequisite");
 
@@ -587,17 +591,17 @@ package body Aclida_CLI_Prerequisites_Tests is
    begin
       Aclida_Integration_Support.Set_Env (Name, "");
 
-      Evaluate_Single (Pri.Require_Environment (To_String_Type (Name)), Result);
+      Evaluate_Single (Pri.Require_Environment (Name), Result);
       Assert (Pri.Is_Satisfied (Result), "a present-empty variable satisfies the presence prerequisite");
 
       Evaluate_Single
         (Pri.Require_Environment_Value
-           (Variable_Name => To_String_Type (Name), Expected_Value => To_String_Type ("release")),
+           (Variable_Name => Name, Expected_Value => "release"),
          Result);
       Assert (not Pri.Is_Satisfied (Result), "a present-empty variable is not equal to a non-empty expected value");
       Assert (not Pri.Is_Callback_Raised (Result), "the comparison does not raise");
       Assert
-        (not Contains_Text (To_Latin_1 (Pri.Error_Message_Of (Result)), "length limit"),
+        (not Contains_Text (To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result))), "length limit"),
          "the failure is the prerequisite message, not an ingress length diagnostic");
 
       Aclida_Integration_Support.Restore_Env;
@@ -615,43 +619,43 @@ package body Aclida_CLI_Prerequisites_Tests is
       pragma Unreferenced (T);
       Meta_Release : constant Pri.Prerequisite_Definition :=
         Pri.Require_Metadata_Value
-          (Key            => To_String_Type ("profile"),
-           Expected_Value => To_String_Type ("release"),
-           Message        => To_String_Type ("release profile required"));
+          (Key            => "profile",
+           Expected_Value => "release",
+           Message        => "release profile required");
       Meta_Debug   : constant Pri.Prerequisite_Definition :=
         Pri.Require_Metadata_Value
-          (Key            => To_String_Type ("profile"),
-           Expected_Value => To_String_Type ("debug"),
-           Message        => To_String_Type ("release profile required"));
+          (Key            => "profile",
+           Expected_Value => "debug",
+           Message        => "release profile required");
       Env_Release  : constant Pri.Prerequisite_Definition :=
         Pri.Require_Environment_Value
-          (Variable_Name  => To_String_Type ("ACLIDA_MODE"),
-           Expected_Value => To_String_Type ("release"),
-           Message        => To_String_Type ("release mode required"));
+          (Variable_Name  => "ACLIDA_MODE",
+           Expected_Value => "release",
+           Message        => "release mode required");
       Env_Debug    : constant Pri.Prerequisite_Definition :=
         Pri.Require_Environment_Value
-          (Variable_Name  => To_String_Type ("ACLIDA_MODE"),
-           Expected_Value => To_String_Type ("debug"),
-           Message        => To_String_Type ("release mode required"));
+          (Variable_Name  => "ACLIDA_MODE",
+           Expected_Value => "debug",
+           Message        => "release mode required");
       First_Pred   : constant Pri.Prerequisite_Definition :=
-        Pri.Predicates.Require_Predicate (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first"));
+        Pri.Predicates.Require_Predicate (First_Predicate_Succeeds'Access, Predicate_Name => "first");
       Second_Pred  : constant Pri.Prerequisite_Definition :=
-        Pri.Predicates.Require_Predicate (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("second"));
+        Pri.Predicates.Require_Predicate (First_Predicate_Succeeds'Access, Predicate_Name => "second");
       Other_Key    : constant Pri.Prerequisite_Definition :=
         Pri.Require_Metadata_Value
-          (Key            => To_String_Type ("channel"),
-           Expected_Value => To_String_Type ("release"),
-           Message        => To_String_Type ("release profile required"));
+          (Key            => "channel",
+           Expected_Value => "release",
+           Message        => "release profile required");
       Other_Var    : constant Pri.Prerequisite_Definition :=
         Pri.Require_Environment_Value
-          (Variable_Name  => To_String_Type ("ACLIDA_CHANNEL"),
-           Expected_Value => To_String_Type ("release"),
-           Message        => To_String_Type ("release mode required"));
+          (Variable_Name  => "ACLIDA_CHANNEL",
+           Expected_Value => "release",
+           Message        => "release mode required");
       Other_Pred   : constant Pri.Prerequisite_Definition :=
-        Pri.Predicates.Require_Predicate (Second_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first"));
+        Pri.Predicates.Require_Predicate (Second_Predicate_Succeeds'Access, Predicate_Name => "first");
       Spark_Pred   : constant Pri.Prerequisite_Definition :=
         Pri.Predicates.Require_Predicate
-          (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first"), Spark_Compatible => True);
+          (First_Predicate_Succeeds'Access, Predicate_Name => "first", Spark_Compatible => True);
    begin
       Assert (Pri.Prerequisites_Equal (Meta_Release, Meta_Release), "a metadata-equals prerequisite equals itself");
       --  Each field of the variant decides on its own: a differing key, name or handle, or a differing
@@ -693,7 +697,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    begin
       --  A predicate that does not hold is a plain failure, not a raise.
       Evaluate_Single
-        (Pri.Predicates.Require_Predicate (First_Predicate_Fails'Access, Predicate_Name => To_String_Type ("fails")),
+        (Pri.Predicates.Require_Predicate (First_Predicate_Fails'Access, Predicate_Name => "fails"),
          Result);
       Assert (not Pri.Is_Satisfied (Result), "a predicate that does not hold shall fail the chain");
       Assert (not Pri.Is_Callback_Raised (Result), "a predicate that does not hold is not a raised predicate");
@@ -701,15 +705,16 @@ package body Aclida_CLI_Prerequisites_Tests is
       --  A real predicate that propagates an exception (ADR-0042): the raise is reported as Callback_Raised,
       --  names the exception and carries its message, and is not folded into a failed prerequisite.
       Evaluate_Single
-        (Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")),
+        (Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => "guard"),
          Result);
       Assert (not Pri.Is_Satisfied (Result), "a raising predicate shall fail the chain");
       Assert (Pri.Is_Callback_Raised (Result), "a predicate that raised shall be reported as Callback_Raised");
       Assert
-        (Pri.Exception_Name_Of (Result) = To_String_Type (Ada.Exceptions.Exception_Name (Program_Error'Identity)),
+        (To_String_Type (Pri.Exception_Name_Of (Result))
+         = To_String_Type (Ada.Exceptions.Exception_Name (Program_Error'Identity)),
          "the Callback_Raised outcome shall name the propagated exception");
       Assert
-        (Contains_Text (To_Latin_1 (Pri.Error_Message_Of (Result)), "guard exploded"),
+        (Contains_Text (To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result))), "guard exploded"),
          "the Callback_Raised outcome shall carry the exception message");
       Assert (Pri.Failed_Index_Of (Result) = 1, "the raising prerequisite shall be the reported failure");
    end Test_Callback_Raised_Distinguishes_Raise_From_Failure;
@@ -727,11 +732,11 @@ package body Aclida_CLI_Prerequisites_Tests is
    begin
       Reset_Test_State;
       Cmd.Add_Prerequisite
-        (Command_Definition, Pri.Require_File (To_String_Type ("/nonexistent/aclida-p7/first.toml")));
+        (Command_Definition, Pri.Require_File ("/nonexistent/aclida-p7/first.toml"));
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Predicates.Require_Predicate
-           (Second_Predicate_Must_Not_Run'Access, Predicate_Name => To_String_Type ("second")));
+           (Second_Predicate_Must_Not_Run'Access, Predicate_Name => "second"));
       Context.Command_Definition := Command_Definition;
 
       Evaluate_Chain (Command_Definition, Context, Result);
@@ -757,13 +762,13 @@ package body Aclida_CLI_Prerequisites_Tests is
    begin
       Reset_Test_State;
       Ctx.Set_Metadata (Context, To_String_Type ("profile"), To_String_Type ("release"));
-      Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata (To_String_Type ("profile")));
+      Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata ("profile"));
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Require_Metadata_Value
-           (Key            => To_String_Type ("profile"),
-            Expected_Value => To_String_Type ("release"),
-            Message        => To_String_Type ("release profile required")));
+           (Key            => "profile",
+            Expected_Value => "release",
+            Message        => "release profile required"));
       Context.Command_Definition := Command_Definition;
 
       Evaluate_Chain (Command_Definition, Context, Result);
@@ -786,9 +791,9 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Require_Metadata_Value
-           (Key            => To_String_Type ("profile"),
-            Expected_Value => To_String_Type ("release"),
-            Message        => To_String_Type ("release profile required")));
+           (Key            => "profile",
+            Expected_Value => "release",
+            Message        => "release profile required"));
       Ctx.Set_Metadata (Other_Context, To_String_Type ("profile"), To_String_Type ("debug"));
       Ctx.Set_Metadata (Right_Context, To_String_Type ("profile"), To_String_Type ("release"));
       Absent_Context.Command_Definition := Command_Definition;
@@ -801,7 +806,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Evaluate_Chain (Command_Definition, Other_Context, Result);
       Assert (not Pri.Is_Satisfied (Result), "a key set to another value shall fail the equality prerequisite");
       Assert
-        (Pri.Error_Message_Of (Result) = To_String_Type ("release profile required"),
+        (To_String_Type (Pri.Error_Message_Of (Result)) = To_String_Type ("release profile required"),
          "the custom message shall report the failure");
 
       Evaluate_Chain (Command_Definition, Right_Context, Result);
@@ -813,7 +818,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Path_With_Nul_Is_Not_Met (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.2
       pragma Unreferenced (T);
-      Path   : constant String_Type := To_String_Type ("bad" & Character'Val (0));
+      Path   : constant String := "bad" & Character'Val (0);
       Result : Pri.Evaluation_Result;
    begin
       Evaluate_Single (Pri.Require_File (Path), Result);
@@ -830,9 +835,9 @@ package body Aclida_CLI_Prerequisites_Tests is
       --@covers llr_2_cmd_prerequisites.8
       pragma Unreferenced (T);
       Same_Message  : constant Pri.Prerequisite_Definition :=
-        Pri.Require_File (To_String_Type ("/tmp/aclida-p7b-msg"), To_String_Type ("first message"));
+        Pri.Require_File ("/tmp/aclida-p7b-msg", "first message");
       Other_Message : constant Pri.Prerequisite_Definition :=
-        Pri.Require_File (To_String_Type ("/tmp/aclida-p7b-msg"), To_String_Type ("second message"));
+        Pri.Require_File ("/tmp/aclida-p7b-msg", "second message");
    begin
       Assert (Pri.Prerequisites_Equal (Same_Message, Same_Message), "a prerequisite shall equal itself");
       Assert
@@ -845,24 +850,82 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Is_Callback_Raised_Per_Outcome (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.10
       pragma Unreferenced (T);
-      Satisfied : constant Pri.Evaluation_Result := (Satisfied => True);
+      Satisfied : constant Pri.Evaluation_Result := Pri.Satisfied_Evaluation;
       Raised    : constant Pri.Evaluation_Result :=
-        (Satisfied       => False,
-         Failed_Index    => 1,
-         Error_Message   => To_String_Type ("guard failed"),
-         Callback_Raised => True,
-         Exception_Name  => To_String_Type ("Constraint_Error"));
-      Failed    : constant Pri.Evaluation_Result :=
-        (Satisfied       => False,
-         Failed_Index    => 1,
-         Error_Message   => To_String_Type ("missing"),
-         Callback_Raised => False,
-         Exception_Name  => Empty_String);
+        Pri.Raised_Evaluation
+          (Failed_Index => 1, Error_Message => "guard failed", Exception_Name => "Constraint_Error");
+      Failed    : constant Pri.Evaluation_Result := Pri.Failed_Evaluation (1, "missing");
    begin
       Assert (not Pri.Is_Callback_Raised (Satisfied), "a satisfied chain shall not report a raised callback");
       Assert (Pri.Is_Callback_Raised (Raised), "a predicate that raised shall be reported as raised");
       Assert (not Pri.Is_Callback_Raised (Failed), "a prerequisite that does not hold is not a raised callback");
    end Test_Is_Callback_Raised_Per_Outcome;
+
+   --  The builders, the field accessors and the outcome constructors store the text exactly (ADR-0045 A9):
+   --  a multi-octet text comes back octet for octet, with lower bound 1, for each kind that carries it.
+   procedure Test_Utf8_Text_Round_Trips_Exactly (T : in out Prerequisites_Test) is
+      --@covers none: the private storage of ADR-0045 A9 is not governed by an LLR text of its own
+      pragma Unreferenced (T);
+      E_Acute : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Arrow   : constant String := Character'Val (16#E2#) & Character'Val (16#86#) & Character'Val (16#92#);
+      Smile   : constant String :=
+        Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
+      Path_Text  : constant String := "chemin/" & E_Acute & Arrow & Smile;
+      Value_Text : constant String := "valeur" & Arrow & Smile;
+      File       : constant Pri.Prerequisite_Definition :=
+        Pri.Require_File (Path_Text, "fichier requis " & E_Acute);
+      Equals     : constant Pri.Prerequisite_Definition := Pri.Require_Metadata_Value ("cl" & E_Acute, Value_Text);
+      Environment : constant Pri.Prerequisite_Definition :=
+        Pri.Require_Environment_Value ("ACLIDA_" & E_Acute, Value_Text);
+      Predicate  : constant Pri.Prerequisite_Definition :=
+        Pri.Predicates.Require_Predicate
+          (First_Predicate_Succeeds'Access, Predicate_Name => "pr" & E_Acute, Spark_Compatible => True);
+      Unregistered : constant Pri.Prerequisite_Definition :=
+        Pri.Predicates.Require_Unregistered_Predicate (Predicate_Name => "absent" & E_Acute);
+      Failed     : constant Pri.Evaluation_Result := Pri.Failed_Evaluation (2, "chec" & Arrow & Smile);
+      Raised     : constant Pri.Evaluation_Result :=
+        Pri.Raised_Evaluation
+          (Failed_Index => 3, Error_Message => "garde" & Smile, Exception_Name => "Constraint_Error");
+   begin
+      Assert (File.Kind = Pri.File_Exists, "the file builder should set the File_Exists kind");
+      Assert (Pri.Path_Of (File) = Path_Text, "the path should come back octet for octet");
+      Assert (Pri.Path_Of (File)'First = 1, "the path should start at index 1");
+      Assert
+        (Pri.Failure_Message_Of (File) = "fichier requis " & E_Acute,
+         "the failure message should come back octet for octet");
+      Assert (Pri.Metadata_Equals_Key_Of (Equals) = "cl" & E_Acute, "the metadata key should be stored exactly");
+      Assert (Pri.Metadata_Equals_Value_Of (Equals) = Value_Text, "the metadata value should be stored exactly");
+      Assert
+        (Pri.Environment_Equals_Name_Of (Environment) = "ACLIDA_" & E_Acute,
+         "the variable name should be stored exactly");
+      Assert
+        (Pri.Environment_Equals_Value_Of (Environment) = Value_Text,
+         "the variable value should be stored exactly");
+      Assert
+        (Pri.Predicate_Name_Of (Predicate) = "pr" & E_Acute,
+         "the predicate name should come back octet for octet");
+      Assert (Pri.Spark_Compatible_Of (Predicate), "the SPARK compatibility flag should be stored");
+      Assert
+        (Aclida.CLI.Predicate_Handle.Is_Null (Pri.Predicate_Of (Unregistered)),
+         "an unregistered predicate should carry no handle");
+      Assert
+        (Pri.Predicate_Name_Of (Unregistered) = "absent" & E_Acute,
+         "an unregistered predicate should keep its name");
+      Assert (Pri.Failure_Message_Of (Pri.Require_Metadata ("key")) = "", "no message should be the empty text");
+      Assert (not Pri.Is_Satisfied (Failed), "a failed evaluation should not be satisfied");
+      Assert (Pri.Failed_Index_Of (Failed) = 2, "the failed index should be stored");
+      Assert
+        (Pri.Error_Message_Of (Failed) = "chec" & Arrow & Smile,
+         "the evaluation message should come back octet for octet");
+      Assert (not Pri.Is_Callback_Raised (Failed), "a failed evaluation is not a raised callback");
+      Assert (Pri.Is_Callback_Raised (Raised), "a raised evaluation should be a raised callback");
+      Assert (Pri.Failed_Index_Of (Raised) = 3, "the raised index should be stored");
+      Assert (Pri.Error_Message_Of (Raised) = "garde" & Smile, "the raised message should be stored exactly");
+      Assert
+        (Pri.Exception_Name_Of (Raised) = "Constraint_Error",
+         "the exception name should come back exactly");
+      Assert (Pri.Is_Satisfied (Pri.Satisfied_Evaluation), "the satisfied evaluation should be satisfied");
+   end Test_Utf8_Text_Round_Trips_Exactly;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Evaluation Order (FUNC-CMD-018)
@@ -880,11 +943,11 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Predicates.Require_Predicate
-           (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
+           (First_Predicate_Succeeds'Access, Predicate_Name => "first"));
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Predicates.Require_Predicate
-           (Second_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("second")));
+           (Second_Predicate_Succeeds'Access, Predicate_Name => "second"));
       Context.Command_Definition := Command_Definition;
 
       Evaluate_Chain (Command_Definition, Context, Result);
@@ -913,12 +976,12 @@ package body Aclida_CLI_Prerequisites_Tests is
         (Command_Definition,
          Pri.Predicates.Require_Predicate
            (Predicate      => First_Predicate_Fails'Access,
-            Predicate_Name => To_String_Type ("workspace_clean"),
-            Message        => To_String_Type ("workspace must be clean")));
+            Predicate_Name => "workspace_clean",
+            Message        => "workspace must be clean"));
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Predicates.Require_Predicate
-           (Second_Predicate_Must_Not_Run'Access, Predicate_Name => To_String_Type ("never_runs")));
+           (Second_Predicate_Must_Not_Run'Access, Predicate_Name => "never_runs"));
       Context.Command_Definition := Command_Definition;
 
       Evaluate_Chain (Command_Definition, Context, Result);
@@ -942,11 +1005,7 @@ package body Aclida_CLI_Prerequisites_Tests is
         Cmd.Make_Command (To_String_Type ("probe"), To_String_Type ("Probe unregistered predicate"));
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Unregistered       : constant Pri.Prerequisite_Definition :=
-        (Kind             => Pri.Custom_Predicate,
-         Failure_Message  => Empty_String,
-         Predicate        => Aclida.CLI.Predicate_Handle.No_Handle,
-         Predicate_Name   => To_String_Type ("unregistered"),
-         Spark_Compatible => False);
+        Pri.Predicates.Require_Unregistered_Predicate (Predicate_Name => "unregistered");
       Result             : Pri.Evaluation_Result;
    begin
       Reset_Test_State;
@@ -974,11 +1033,11 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Predicates.Require_Predicate
-           (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
+           (First_Predicate_Succeeds'Access, Predicate_Name => "first"));
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Predicates.Require_Predicate
-           (Second_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("second")));
+           (Second_Predicate_Succeeds'Access, Predicate_Name => "second"));
       Context.Command_Definition := Command_Definition;
 
       Pri.Predicates.Evaluate_Predicate (Command_Definition, Context, 2, Result);
@@ -1004,15 +1063,16 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Require_Metadata
-           (Key     => To_String_Type ("release_id"),
-            Message => To_String_Type ("release metadata is required before deployment")));
+           (Key     => "release_id",
+            Message => "release metadata is required before deployment"));
       Context.Command_Definition := Command_Definition;
 
       Evaluate_Chain (Command_Definition, Context, Result);
 
       Assert (not Pri.Is_Satisfied (Result), "Missing metadata should fail the prerequisite chain");
       Assert
-        (Pri.Error_Message_Of (Result) = To_String_Type ("release metadata is required before deployment"),
+        (To_String_Type (Pri.Error_Message_Of (Result))
+         = To_String_Type ("release metadata is required before deployment"),
          "Custom failure messages should be returned unchanged");
    end Test_Custom_Failure_Message_Is_Reported;
 
@@ -1025,12 +1085,12 @@ package body Aclida_CLI_Prerequisites_Tests is
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Pri.Evaluation_Result;
    begin
-      Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Environment (To_String_Type ("ACLIDA_TOKEN")));
+      Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Environment ("ACLIDA_TOKEN"));
       Context.Command_Definition := Command_Definition;
 
       Evaluate_Chain (Command_Definition, Context, Result);
       declare
-         Message_Text : constant String := To_Latin_1 (Pri.Error_Message_Of (Result));
+         Message_Text : constant String := To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result)));
       begin
          Assert (not Pri.Is_Satisfied (Result), "Missing environment variables should fail evaluation");
          Assert (Message_Text'Length > 0, "Default failure message should not be empty");
@@ -1052,7 +1112,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Reset_Test_State;
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")));
+         Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => "guard"));
       Context.Command_Definition := Command_Definition;
 
       Evaluate_Chain (Command_Definition, Context, Result);
@@ -1060,11 +1120,12 @@ package body Aclida_CLI_Prerequisites_Tests is
       Assert (not Pri.Is_Satisfied (Result), "A raising predicate should not satisfy the chain");
       Assert (Pri.Is_Callback_Raised (Result), "A raising predicate should be reported as Callback_Raised");
       Assert
-        (Pri.Exception_Name_Of (Result) = To_String_Type (Ada.Exceptions.Exception_Name (Program_Error'Identity)),
+        (To_String_Type (Pri.Exception_Name_Of (Result))
+         = To_String_Type (Ada.Exceptions.Exception_Name (Program_Error'Identity)),
          "The Callback_Raised outcome should carry the propagated exception name");
       Assert (Pri.Failed_Index_Of (Result) = 1, "The raising prerequisite should be the reported failure");
       Assert
-        (Contains_Text (To_Latin_1 (Pri.Error_Message_Of (Result)), "guard exploded"),
+        (Contains_Text (To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result))), "guard exploded"),
          "The Callback_Raised message should carry the exception message");
    end Test_Raising_Predicate_Is_Callback_Raised;
 
@@ -1083,7 +1144,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Reset_Test_State;
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")));
+         Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => "guard"));
       Context.Command_Definition := Command_Definition;
 
       Exec.Attach_Handler (Engine, 1, Recording_Handler'Access);
@@ -1111,7 +1172,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    begin
       Reset_Test_State;
       Cmd.Add_Prerequisite
-        (Net, Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")));
+        (Net, Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => "guard"));
       Root.Add_Subcommand (App, Net, Net_Id, Handler => Recording_Handler'Access);
 
       declare
@@ -1164,7 +1225,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Finalizer_Exit := 0;
       Finalizer_Message := Empty_String;
       Cmd.Add_Prerequisite
-        (Net, Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")));
+        (Net, Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => "guard"));
       Root.Add_Subcommand (App, Net, Net_Id, Handler => Recording_Handler'Access);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Predicate_Finalize'Access);
 
@@ -1201,7 +1262,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Require_Metadata
-           (Key => To_String_Type ("release_approved"), Message => To_String_Type ("release approval is required")));
+           (Key => "release_approved", Message => "release approval is required"));
       Context.Command_Definition := Command_Definition;
 
       Exec.Attach_Handler (Engine, 1, Recording_Handler'Access);
@@ -1248,7 +1309,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Require_Metadata
-           (Key => To_String_Type ("release_approved"), Message => To_String_Type ("release approval is required")));
+           (Key => "release_approved", Message => "release approval is required"));
       Context.Command_Definition := Command_Definition;
 
       Exec.Attach_Handler (Engine, 1, Recording_Handler'Access);
@@ -1286,18 +1347,18 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Predicates.Require_Predicate
-           (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
+           (First_Predicate_Succeeds'Access, Predicate_Name => "first"));
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Predicates.Require_Predicate
-           (Second_Predicate_Must_Not_Run'Access, Predicate_Name => To_String_Type ("second")));
+           (Second_Predicate_Must_Not_Run'Access, Predicate_Name => "second"));
       Context.Command_Definition := Command_Definition;
 
       Replacement_Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
       Cmd.Add_Prerequisite
         (Replacement_Command,
          Pri.Predicates.Require_Predicate
-           (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
+           (First_Predicate_Succeeds'Access, Predicate_Name => "first"));
 
       Exec.Attach_Handler (Engine, 1, Recording_Handler'Access);
       Exec.Register_Middleware
@@ -1328,18 +1389,18 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Predicates.Require_Predicate
-           (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
+           (First_Predicate_Succeeds'Access, Predicate_Name => "first"));
       Context.Command_Definition := Command_Definition;
 
       Replacement_Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
       Cmd.Add_Prerequisite
         (Replacement_Command,
          Pri.Predicates.Require_Predicate
-           (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
+           (First_Predicate_Succeeds'Access, Predicate_Name => "first"));
       Cmd.Add_Prerequisite
         (Replacement_Command,
          Pri.Predicates.Require_Predicate
-           (First_Predicate_Fails'Access, Predicate_Name => To_String_Type ("workspace_clean")));
+           (First_Predicate_Fails'Access, Predicate_Name => "workspace_clean"));
 
       Exec.Attach_Handler (Engine, 1, Recording_Handler'Access);
       Exec.Register_Middleware
@@ -1367,21 +1428,21 @@ package body Aclida_CLI_Prerequisites_Tests is
       Predicate_Prerequisite : constant Pri.Prerequisite_Definition :=
         Pri.Predicates.Require_Predicate
           (Predicate        => Spark_Compatible_Guard'Access,
-           Predicate_Name   => To_String_Type ("spark_guard"),
-           Message          => To_String_Type ("verification metadata missing"),
+           Predicate_Name   => "spark_guard",
+           Message          => "verification metadata missing",
            Spark_Compatible => True);
    begin
       Assert
         (Predicate_Prerequisite.Kind = Pri.Custom_Predicate,
          "SPARK-compatible predicates should still use the custom predicate kind");
       Assert
-        (not Aclida.CLI.Predicate_Handle.Is_Null (Predicate_Prerequisite.Predicate),
+        (not Aclida.CLI.Predicate_Handle.Is_Null (Pri.Predicate_Of (Predicate_Prerequisite)),
          "SPARK-compatible predicates should retain the predicate handle");
       Assert
-        (Predicate_Prerequisite.Predicate_Name = To_String_Type ("spark_guard"),
+        (Pri.Predicate_Name_Of (Predicate_Prerequisite) = "spark_guard",
          "SPARK-compatible predicates should retain the predicate name");
       Assert
-        (Predicate_Prerequisite.Spark_Compatible,
+        (Pri.Spark_Compatible_Of (Predicate_Prerequisite),
          "SPARK-compatible predicates should retain the Spark_Compatible flag");
    end Test_Spark_Compatible_Predicate_Is_Represented;
 
@@ -1445,6 +1506,8 @@ package body Aclida_CLI_Prerequisites_Tests is
            ("Test_Prerequisite_Equality_Compares_Failure_Message",
             Test_Prerequisite_Equality_Compares_Failure_Message'Access));
       S.Add_Test (Caller.Create ("Test_Is_Callback_Raised_Per_Outcome", Test_Is_Callback_Raised_Per_Outcome'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Utf8_Text_Round_Trips_Exactly", Test_Utf8_Text_Round_Trips_Exactly'Access));
       S.Add_Test (Caller.Create ("Test_Chain_Stops_At_First_Failure", Test_Chain_Stops_At_First_Failure'Access));
       S.Add_Test
         (Caller.Create

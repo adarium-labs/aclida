@@ -2187,30 +2187,33 @@ is
                   Emit_Image (Level + 2, "kind", Lowered_Image (Prep.Prerequisite_Kind'Image (P.Kind)));
                   case P.Kind is
                      when Prep.Metadata_Key_Present                =>
-                        Emit_Str (Level + 2, "key", P.Metadata_Presence_Key);
+                        Emit_Str (Level + 2, "key", String_Types.To_String_Type (Prep.Metadata_Presence_Key_Of (P)));
 
                      when Prep.Metadata_Key_Equals                 =>
-                        Emit_Str (Level + 2, "key", P.Metadata_Equals_Key);
-                        Emit_Str (Level + 2, "value", P.Metadata_Equals_Value);
+                        Emit_Str (Level + 2, "key", String_Types.To_String_Type (Prep.Metadata_Equals_Key_Of (P)));
+                        Emit_Str (Level + 2, "value", String_Types.To_String_Type (Prep.Metadata_Equals_Value_Of (P)));
 
                      when Prep.File_Exists | Prep.Directory_Exists =>
-                        Emit_Str (Level + 2, "path", P.Path);
+                        Emit_Str (Level + 2, "path", String_Types.To_String_Type (Prep.Path_Of (P)));
 
                      when Prep.Environment_Variable_Present        =>
-                        Emit_Str (Level + 2, "variable", P.Environment_Presence_Name);
+                        Emit_Str
+                          (Level + 2, "variable", String_Types.To_String_Type (Prep.Environment_Presence_Name_Of (P)));
 
                      when Prep.Environment_Variable_Equals         =>
-                        Emit_Str (Level + 2, "variable", P.Environment_Equals_Name);
-                        Emit_Str (Level + 2, "value", P.Environment_Equals_Value);
+                        Emit_Str
+                          (Level + 2, "variable", String_Types.To_String_Type (Prep.Environment_Equals_Name_Of (P)));
+                        Emit_Str
+                          (Level + 2, "value", String_Types.To_String_Type (Prep.Environment_Equals_Value_Of (P)));
 
                      when Prep.Custom_Predicate                    =>
                         --  Omitted when unnamed, like the other optional texts
-                        if not String_Types.Is_Empty (P.Predicate_Name) then
-                           Emit_Str (Level + 2, "predicate", P.Predicate_Name);
+                        if not String_Types.Is_Empty (String_Types.To_String_Type (Prep.Predicate_Name_Of (P))) then
+                           Emit_Str (Level + 2, "predicate", String_Types.To_String_Type (Prep.Predicate_Name_Of (P)));
                         end if;
                   end case;
-                  if not String_Types.Is_Empty (P.Failure_Message) then
-                     Emit_Str (Level + 2, "message", P.Failure_Message);
+                  if not String_Types.Is_Empty (String_Types.To_String_Type (Prep.Failure_Message_Of (P))) then
+                     Emit_Str (Level + 2, "message", String_Types.To_String_Type (Prep.Failure_Message_Of (P)));
                   end if;
                   Emit_Close (Level + 1, "}");
                end;

@@ -1228,18 +1228,18 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Net    : Cmd.Command := Cmd.Make_Command (+"net", +"Network");
       Net_Id : Cmd.Command_Id;
    begin
-      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Metadata (+"ready-key"));
-      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Metadata_Value (+"mode-key", +"fast"));
-      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_File (+"/etc/aclida.toml"));
-      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Directory (+"/var/cache/aclida"));
-      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Environment (+"ACLIDA_HOME_X"));
-      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Environment_Value (+"ACLIDA_MODE_X", +"live"));
+      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Metadata ("ready-key"));
+      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Metadata_Value ("mode-key", "fast"));
+      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_File ("/etc/aclida.toml"));
+      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Directory ("/var/cache/aclida"));
+      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Environment ("ACLIDA_HOME_X"));
+      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Environment_Value ("ACLIDA_MODE_X", "live"));
       Cmd.Add_Prerequisite
         (Net,
          Aclida.CLI.Prerequisites.Predicates.Require_Predicate
            (Predicate      => Always_Ready'Access,
-            Predicate_Name => +"ready-check",
-            Message        => +"the service is not ready"));
+            Predicate_Name => "ready-check",
+            Message        => "the service is not ready"));
       Root.Add_Subcommand (App, Net, Net_Id);
       declare
          Text : constant String := Dump (App);

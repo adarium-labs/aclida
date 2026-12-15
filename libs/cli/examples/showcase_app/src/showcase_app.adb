@@ -281,12 +281,12 @@ begin
    Cmd.Add_Prerequisite
      (Stats_Cmd,
       Prereqs.Require_Directory
-        (Path => To_String_Type ("/tmp"), Message => To_String_Type ("/tmp must exist before computing stats")));
+        (Path => "/tmp", Message => "/tmp must exist before computing stats"));
 
    Cmd.Add_Prerequisite
      (Stats_Cmd,
       Prereqs.Require_Environment
-        (Variable_Name => To_String_Type ("HOME"), Message => To_String_Type ("HOME must be set in the environment")));
+        (Variable_Name => "HOME", Message => "HOME must be set in the environment"));
 
    --  Mark the hidden command as hidden BEFORE registration.
    Cmd.Set_Hidden (Debug_Cmd, True);

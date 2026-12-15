@@ -1362,14 +1362,15 @@ package body Aclida_I18n_Tests is
    begin
       I18n.Deactivate;
 
-      Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata (To_String_Type ("config_loaded")));
+      Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata ("config_loaded"));
       Context.Command_Definition := Command_Definition;
       Pri.Predicates.Evaluate_Predicate (Command_Definition, Context, 1, Result);
       Assert (not Pri.Is_Satisfied (Result), "A missing metadata key shall fail the prerequisite chain");
       Assert
-        (To_Latin_1 (Pri.Error_Message_Of (Result)) = "the command 'deploy' requires the metadata key 'config_loaded'",
+        (To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result)))
+         = "the command 'deploy' requires the metadata key 'config_loaded'",
          String'("Prerequisite metadata-key identity golden mismatch, got '")
-         & To_Latin_1 (Pri.Error_Message_Of (Result))
+         & To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result)))
          & String'("'"));
 
       Command_Definition := Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
@@ -1377,14 +1378,15 @@ package body Aclida_I18n_Tests is
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Predicates.Require_Predicate
-           (Failing_Predicate'Access, Predicate_Name => To_String_Type ("workspace_clean")));
+           (Failing_Predicate'Access, Predicate_Name => "workspace_clean"));
       Context.Command_Definition := Command_Definition;
       Pri.Predicates.Evaluate_Predicate (Command_Definition, Context, 1, Result);
       Assert (not Pri.Is_Satisfied (Result), "A failing predicate shall fail the prerequisite chain");
       Assert
-        (To_Latin_1 (Pri.Error_Message_Of (Result)) = "the command 'deploy' failed the prerequisite 'workspace_clean'",
+        (To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result)))
+         = "the command 'deploy' failed the prerequisite 'workspace_clean'",
          String'("Prerequisite predicate identity golden mismatch, got '")
-         & To_Latin_1 (Pri.Error_Message_Of (Result))
+         & To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result)))
          & String'("'"));
    end Test_Prerequisite_Default_Messages_Identity;
 
@@ -1410,7 +1412,7 @@ package body Aclida_I18n_Tests is
       I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
       Reset_Recording;
 
-      Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata (To_String_Type ("config_loaded")));
+      Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata ("config_loaded"));
       Context.Command_Definition := Command_Definition;
       Pri.Predicates.Evaluate_Predicate (Command_Definition, Context, 1, Result);
 
@@ -1461,7 +1463,7 @@ package body Aclida_I18n_Tests is
       Reset_Recording;
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Require_Metadata_Value (Key => To_String_Type ("profile"), Expected_Value => To_String_Type ("release")));
+         Pri.Require_Metadata_Value (Key => "profile", Expected_Value => "release"));
       Context.Command_Definition := Command_Definition;
       Pri.Predicates.Evaluate_Predicate (Command_Definition, Context, 1, Result);
 
@@ -1485,9 +1487,9 @@ package body Aclida_I18n_Tests is
         (To_Latin_1 (Last_Params (3)) = "release",
          "Parameter 3 (expected value) shall arrive third, AS-IS and unformatted");
       Assert
-        (Ada.Strings.Fixed.Index (To_Latin_1 (Pri.Error_Message_Of (Result)), "release") > 0,
+        (Ada.Strings.Fixed.Index (To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result))), "release") > 0,
          String'("The rendered metadata-equals failure shall name the expected value, got '")
-         & To_Latin_1 (Pri.Error_Message_Of (Result))
+         & To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result)))
          & String'("'"));
 
       --  Environment_Variable_Equals: same shape, its own msgid.  The name
@@ -1499,7 +1501,7 @@ package body Aclida_I18n_Tests is
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Require_Environment_Value
-           (Variable_Name => To_String_Type ("ACLIDA_W2RE_ABSENT_MODE"), Expected_Value => To_String_Type ("release")));
+           (Variable_Name => "ACLIDA_W2RE_ABSENT_MODE", Expected_Value => "release"));
       Context.Command_Definition := Command_Definition;
       Pri.Predicates.Evaluate_Predicate (Command_Definition, Context, 1, Result);
 
@@ -1523,9 +1525,9 @@ package body Aclida_I18n_Tests is
         (To_Latin_1 (Last_Params (3)) = "release",
          "Parameter 3 (expected value) shall arrive third, AS-IS and unformatted");
       Assert
-        (Ada.Strings.Fixed.Index (To_Latin_1 (Pri.Error_Message_Of (Result)), "release") > 0,
+        (Ada.Strings.Fixed.Index (To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result))), "release") > 0,
          String'("The rendered environment-equals failure shall name the expected value, got '")
-         & To_Latin_1 (Pri.Error_Message_Of (Result))
+         & To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result)))
          & String'("'"));
 
       I18n.Deactivate;

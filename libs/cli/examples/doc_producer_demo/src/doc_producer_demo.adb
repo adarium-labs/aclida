@@ -232,14 +232,14 @@ begin
    Cmd.Add_Prerequisite
      (Sync_Cmd,
       Prereqs.Require_Directory
-        (Path    => To_String_Type ("/var/tmp/docprod"),
-         Message => To_String_Type ("the document staging directory must exist before syncing")));
+        (Path    => "/var/tmp/docprod",
+         Message => "the document staging directory must exist before syncing"));
 
    Cmd.Add_Prerequisite
      (Sync_Cmd,
       Prereqs.Require_Environment
-        (Variable_Name => To_String_Type ("DOCPROD_SYNC_TOKEN"),
-         Message       => To_String_Type ("DOCPROD_SYNC_TOKEN must be set to authenticate the remote registry")));
+        (Variable_Name => "DOCPROD_SYNC_TOKEN",
+         Message       => "DOCPROD_SYNC_TOKEN must be set to authenticate the remote registry"));
 
    --  Hidden state before registration.
    Cmd.Set_Hidden (Introspect_Cmd, True);

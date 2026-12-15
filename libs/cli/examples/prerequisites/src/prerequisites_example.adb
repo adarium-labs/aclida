@@ -84,7 +84,7 @@ begin
    Cmd.Add_Prerequisite
      (Publish_Cmd,
       Pre.Require_File
-        (Path => To_String_Type (Demo.Session_File_Path), Message => To_String_Type ("you must log in first")));
+        (Path => Demo.Session_File_Path, Message => "you must log in first"));
 
    --  Register subcommands (after prerequisites are attached)
    Root.Add_Subcommand (App, Login_Cmd, Login_Id, Demo.Handle_Login'Access);

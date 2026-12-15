@@ -30,6 +30,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Predicate_Handle.Callbacks;
 with Aclida.CLI.User_Code;
+with Aclida.UTF_8;
 
 package Aclida.CLI.Prerequisites.Predicates
   with SPARK_Mode
@@ -39,10 +40,19 @@ is
    --  and the record stores the handle (ADR-0042).
    function Require_Predicate
      (Predicate        : Aclida.CLI.Predicate_Handle.Callbacks.Predicate_Function;
-      Predicate_Name   : String_Type := Empty_String;
-      Message          : String_Type := Empty_String;
+      Predicate_Name   : Aclida.UTF_8.UTF_8_String := "";
+      Message          : Aclida.UTF_8.UTF_8_String := "";
       Spark_Compatible : Boolean := False) return Prerequisite_Definition
    with SPARK_Mode => Off;
+
+   --  A custom-predicate prerequisite that carries no predicate (No_Handle, ADR-0042): it fails, and no
+   --  predicate is called. Only a record built this way reaches the failure path of an unregistered predicate.
+   function Require_Unregistered_Predicate
+     (Predicate_Name : Aclida.UTF_8.UTF_8_String := ""; Message : Aclida.UTF_8.UTF_8_String := "")
+      return Prerequisite_Definition
+   with
+     SPARK_Mode => Off,
+     Post       => Aclida.CLI.Predicate_Handle.Is_Null (Predicate_Of (Require_Unregistered_Predicate'Result));
 
    --  Evaluate the prerequisite at Index (declaration order) and nothing else.
    --  The predicate is user code: the effect is declared on User_Code.World

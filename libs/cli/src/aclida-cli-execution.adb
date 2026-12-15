@@ -514,7 +514,7 @@ is
               (Chain.Run, Mach.Predicate_Holds, Obs.Observe (Context), False);
 
          else
-            Failure := Pre.Error_Message_Of (Evaluation);
+            Failure := To_String_Type (Pre.Error_Message_Of (Evaluation));
             Context.Prerequisites.Last_Index := Pre.Failed_Index_Of (Evaluation);
             Context.Prerequisites.Failed := True;
             Context.Prerequisites.Failure_Message := Failure;

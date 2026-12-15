@@ -6,11 +6,13 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.I18n.Call_Sites;
+with String_Types; use String_Types;
 with String_Types.Directories;
 use type String_Types.Directories.File_Kind;
 with Aclida.CLI.Env_Text;
 with Aclida.OS_Ingress;
 with Aclida.CLI.Ingress;
+with Aclida.UTF_8_Storage;
 
 package body Aclida.CLI.Prerequisites.Predicates
   with SPARK_Mode => Off
@@ -20,19 +22,35 @@ is
    package Ctx renames Aclida.CLI.Context;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
+   --  The stored text crosses to the String_Type interface of the context and of the I18n seam.
+   function Text (Item : Aclida.UTF_8.UTF_8_String) return String_Type
+   is (To_String_Type (Item));
+
    function Require_Predicate
      (Predicate        : Aclida.CLI.Predicate_Handle.Callbacks.Predicate_Function;
-      Predicate_Name   : String_Type := Empty_String;
-      Message          : String_Type := Empty_String;
+      Predicate_Name   : Aclida.UTF_8.UTF_8_String := "";
+      Message          : Aclida.UTF_8.UTF_8_String := "";
       Spark_Compatible : Boolean := False) return Prerequisite_Definition is
    begin
       return
         (Kind             => Custom_Predicate,
-         Failure_Message  => Message,
+         Failure_Message  => Aclida.UTF_8_Storage.To_Stored (Message),
          Predicate        => Aclida.CLI.Predicate_Handle.Callbacks.To_Handle (Predicate),
-         Predicate_Name   => Predicate_Name,
+         Predicate_Name   => Aclida.UTF_8_Storage.To_Stored (Predicate_Name),
          Spark_Compatible => Spark_Compatible);
    end Require_Predicate;
+
+   function Require_Unregistered_Predicate
+     (Predicate_Name : Aclida.UTF_8.UTF_8_String := ""; Message : Aclida.UTF_8.UTF_8_String := "")
+      return Prerequisite_Definition is
+   begin
+      return
+        (Kind            => Custom_Predicate,
+         Failure_Message => Aclida.UTF_8_Storage.To_Stored (Message),
+         Predicate       => Aclida.CLI.Predicate_Handle.No_Handle,
+         Predicate_Name  => Aclida.UTF_8_Storage.To_Stored (Predicate_Name),
+         Spark_Compatible => False);
+   end Require_Unregistered_Predicate;
 
    function Path_Matches (Path : String_Type; Expect_Directory : Boolean) return Boolean is
    begin
@@ -94,12 +112,12 @@ is
               I18n_Calls.Tr_Template
                 (Msgid   => "the command '{0}' requires the metadata key '{1}'",
                  Ctxt    => "error",
-                 Params  => [Command_Name, Item.Metadata_Presence_Key],
+                 Params  => [Command_Name, Text (Metadata_Presence_Key_Of (Item))],
                  Default =>
                    To_String_Type ("the command '")
                    & Command_Name
                    & To_String_Type ("' requires the metadata key '")
-                   & Item.Metadata_Presence_Key
+                   & Text (Metadata_Presence_Key_Of (Item))
                    & To_String_Type ("'"));
 
          when Metadata_Key_Equals          =>
@@ -107,14 +125,15 @@ is
               I18n_Calls.Tr_Template
                 (Msgid   => "the command '{0}' requires the metadata '{1}' = '{2}'",
                  Ctxt    => "error",
-                 Params  => [Command_Name, Item.Metadata_Equals_Key, Item.Metadata_Equals_Value],
+                 Params  =>
+                   [Command_Name, Text (Metadata_Equals_Key_Of (Item)), Text (Metadata_Equals_Value_Of (Item))],
                  Default =>
                    To_String_Type ("the command '")
                    & Command_Name
                    & To_String_Type ("' requires the metadata '")
-                   & Item.Metadata_Equals_Key
+                   & Text (Metadata_Equals_Key_Of (Item))
                    & To_String_Type ("' = '")
-                   & Item.Metadata_Equals_Value
+                   & Text (Metadata_Equals_Value_Of (Item))
                    & To_String_Type ("'"));
 
          when File_Exists                  =>
@@ -122,12 +141,12 @@ is
               I18n_Calls.Tr_Template
                 (Msgid   => "the command '{0}' requires the file '{1}'",
                  Ctxt    => "error",
-                 Params  => [Command_Name, Item.Path],
+                 Params  => [Command_Name, Text (Path_Of (Item))],
                  Default =>
                    To_String_Type ("the command '")
                    & Command_Name
                    & To_String_Type ("' requires the file '")
-                   & Item.Path
+                   & Text (Path_Of (Item))
                    & To_String_Type ("'"));
 
          when Directory_Exists             =>
@@ -135,12 +154,12 @@ is
               I18n_Calls.Tr_Template
                 (Msgid   => "the command '{0}' requires the directory '{1}'",
                  Ctxt    => "error",
-                 Params  => [Command_Name, Item.Path],
+                 Params  => [Command_Name, Text (Path_Of (Item))],
                  Default =>
                    To_String_Type ("the command '")
                    & Command_Name
                    & To_String_Type ("' requires the directory '")
-                   & Item.Path
+                   & Text (Path_Of (Item))
                    & To_String_Type ("'"));
 
          when Environment_Variable_Present =>
@@ -148,12 +167,12 @@ is
               I18n_Calls.Tr_Template
                 (Msgid   => "the command '{0}' requires the environment variable '{1}'",
                  Ctxt    => "error",
-                 Params  => [Command_Name, Item.Environment_Presence_Name],
+                 Params  => [Command_Name, Text (Environment_Presence_Name_Of (Item))],
                  Default =>
                    To_String_Type ("the command '")
                    & Command_Name
                    & To_String_Type ("' requires the environment variable '")
-                   & Item.Environment_Presence_Name
+                   & Text (Environment_Presence_Name_Of (Item))
                    & To_String_Type ("'"));
 
          when Environment_Variable_Equals  =>
@@ -161,14 +180,17 @@ is
               I18n_Calls.Tr_Template
                 (Msgid   => "the command '{0}' requires the environment variable '{1}' = '{2}'",
                  Ctxt    => "error",
-                 Params  => [Command_Name, Item.Environment_Equals_Name, Item.Environment_Equals_Value],
+                 Params  =>
+                   [Command_Name,
+                    Text (Environment_Equals_Name_Of (Item)),
+                    Text (Environment_Equals_Value_Of (Item))],
                  Default =>
                    To_String_Type ("the command '")
                    & Command_Name
                    & To_String_Type ("' requires the environment variable '")
-                   & Item.Environment_Equals_Name
+                   & Text (Environment_Equals_Name_Of (Item))
                    & To_String_Type ("' = '")
-                   & Item.Environment_Equals_Value
+                   & Text (Environment_Equals_Value_Of (Item))
                    & To_String_Type ("'"));
 
          when Custom_Predicate             =>
@@ -176,23 +198,23 @@ is
               I18n_Calls.Tr_Template
                 (Msgid   => "the command '{0}' failed the prerequisite '{1}'",
                  Ctxt    => "error",
-                 Params  => [Command_Name, Item.Predicate_Name],
+                 Params  => [Command_Name, Text (Predicate_Name_Of (Item))],
                  Default =>
                    To_String_Type ("the command '")
                    & Command_Name
                    & To_String_Type ("' failed the prerequisite '")
-                   & Item.Predicate_Name
+                   & Text (Predicate_Name_Of (Item))
                    & To_String_Type ("'"));
       end case;
    end Default_Message;
 
    function Failure_Message (Command_Definition : Cmd.Command; Item : Prerequisite_Definition) return String_Type is
    begin
-      if Is_Empty (Item.Failure_Message) then
+      if Is_Empty (Text (Failure_Message_Of (Item))) then
          return Default_Message (Command_Definition, Item);
       end if;
 
-      return Item.Failure_Message;
+      return Text (Failure_Message_Of (Item));
    end Failure_Message;
 
    --  Outcome of checking one prerequisite. Raised is kept apart from Failed:
@@ -219,37 +241,41 @@ is
 
       case Item.Kind is
          when Metadata_Key_Present         =>
-            Outcome := (if Ctx.Has_Metadata (Context, Item.Metadata_Presence_Key) then Passed else Failed);
+            Outcome :=
+              (if Ctx.Has_Metadata (Context, Text (Metadata_Presence_Key_Of (Item))) then Passed else Failed);
 
          when Metadata_Key_Equals          =>
-            if Ctx.Has_Metadata (Context, Item.Metadata_Equals_Key)
-              and then Ctx.Get_Metadata (Context, Item.Metadata_Equals_Key) = Item.Metadata_Equals_Value
+            if Ctx.Has_Metadata (Context, Text (Metadata_Equals_Key_Of (Item)))
+              and then Ctx.Get_Metadata (Context, Text (Metadata_Equals_Key_Of (Item)))
+                       = Text (Metadata_Equals_Value_Of (Item))
             then
                Outcome := Passed;
             end if;
 
          when File_Exists                  =>
-            Outcome := (if Path_Matches (Item.Path, Expect_Directory => False) then Passed else Failed);
+            Outcome := (if Path_Matches (Text (Path_Of (Item)), Expect_Directory => False) then Passed else Failed);
 
          when Directory_Exists             =>
-            Outcome := (if Path_Matches (Item.Path, Expect_Directory => True) then Passed else Failed);
+            Outcome := (if Path_Matches (Text (Path_Of (Item)), Expect_Directory => True) then Passed else Failed);
 
          when Environment_Variable_Present =>
-            Outcome := (if Environment_Present (Item.Environment_Presence_Name) then Passed else Failed);
+            Outcome :=
+              (if Environment_Present (Text (Environment_Presence_Name_Of (Item))) then Passed else Failed);
 
          when Environment_Variable_Equals  =>
             Outcome :=
-              (if Environment_Equals (Item.Environment_Equals_Name, Item.Environment_Equals_Value)
+              (if Environment_Equals
+                    (Text (Environment_Equals_Name_Of (Item)), Text (Environment_Equals_Value_Of (Item)))
                then Passed
                else Failed);
 
          when Custom_Predicate             =>
-            if Aclida.CLI.Predicate_Handle.Is_Null (Item.Predicate) then
+            if Aclida.CLI.Predicate_Handle.Is_Null (Predicate_Of (Item)) then
                return;
             end if;
 
             Aclida.CLI.Predicate_Handle.Callbacks.Evaluate
-              (Item.Predicate, Context, Status, Exception_Name, Exception_Message);
+              (Predicate_Of (Item), Context, Status, Exception_Name, Exception_Message);
 
             case Status is
                when Aclida.CLI.Predicate_Handle.Holds     =>
@@ -277,12 +303,15 @@ is
           (Msgid   => "the command '{0}' failed the prerequisite '{1}' with the exception '{2}': {3}",
            Ctxt    => "error",
            Params  =>
-             [Command_Name, Item.Predicate_Name, Exception_Name, Aclida.CLI.I18n.Call_Sites.Opaque (Exception_Message)],
+             [Command_Name,
+              Text (Predicate_Name_Of (Item)),
+              Exception_Name,
+              Aclida.CLI.I18n.Call_Sites.Opaque (Exception_Message)],
            Default =>
              To_String_Type ("the command '")
              & Command_Name
              & To_String_Type ("' failed the prerequisite '")
-             & Item.Predicate_Name
+             & Text (Predicate_Name_Of (Item))
              & To_String_Type ("' with the exception '")
              & Exception_Name
              & To_String_Type ("': ")
@@ -301,7 +330,7 @@ is
       Exception_Message : String_Type;
    begin
       if Context.Prerequisites.Mode = Bypass_All then
-         Evaluation := (Satisfied => True);
+         Evaluation := Satisfied_Evaluation;
          return;
       end if;
 
@@ -309,23 +338,20 @@ is
 
       case Outcome is
          when Passed =>
-            Evaluation := (Satisfied => True);
+            Evaluation := Satisfied_Evaluation;
 
          when Failed =>
             Evaluation :=
-              (Satisfied       => False,
-               Failed_Index    => Index,
-               Error_Message   => Failure_Message (Command_Definition, Item),
-               Callback_Raised => False,
-               Exception_Name  => Empty_String);
+              Failed_Evaluation (Index, String_Types.To_UTF_8 (Failure_Message (Command_Definition, Item)));
 
          when Raised =>
             Evaluation :=
-              (Satisfied       => False,
-               Failed_Index    => Index,
-               Error_Message   => Callback_Message (Command_Definition, Item, Exception_Name, Exception_Message),
-               Callback_Raised => True,
-               Exception_Name  => Exception_Name);
+              Raised_Evaluation
+                (Failed_Index   => Index,
+                 Error_Message  =>
+                   String_Types.To_UTF_8
+                     (Callback_Message (Command_Definition, Item, Exception_Name, Exception_Message)),
+                 Exception_Name => String_Types.To_UTF_8 (Exception_Name));
       end case;
    end Evaluate_Predicate;
 
