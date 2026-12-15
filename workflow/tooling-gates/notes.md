@@ -218,6 +218,10 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
 - T2 r2 (Haiku 6f851784, archivé) : 1287eb45 ; ANALYSED_CRATES, « no analysis: clean only | no Ada source
   changed », RC inchangés ; test-prove-tools 74, prove-cold 97, pre-review 0 ; mutant détecté (U14). F1
   CONFIRMED ; F2 : cas (1) ajouté, (2)(3) déjà corrects → non-régression.
+- T2 r2 Terra 026d7789 (archivé) : SHIPS, aucun finding ; cas mixte accepté ; prove-tools 74, prove-cold 97.
+- T5 r4 (Sonnet 47b22a91, archivé) : c5db7383 ; pragma SPARK_Mode lu sous `;`, `(On);`, `(Off);` seulement (cfg et
+  tête de section ; aspect `=> On` inchangé) ; pragma cfg invalide collant ; test-pre-review 110, pre-review 0 ;
+  mutant `=>` détecté (4 cas). .adb : extension sans effet.
 
 ## Agents en vol
 
