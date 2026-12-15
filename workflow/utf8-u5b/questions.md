@@ -177,3 +177,17 @@ pas de nouvelle question, mais il doit être constaté et figurer au rapport.
 
 A-U5b-2 — 2026-12-15 — humain (via parent) : (a). Post de `Bounded_Failure_Text` : « longueur ≤ MAX, marqueur
 présent, préfixe = plus long préfixe UTF-8 complet ».
+
+A-U5b-5 — 2026-12-15 — humain (via parent) : (a). Pont PRIVÉ dans root_command, en U5b. Il reprend le texte UTF-8 de
+l'argument d'origine et en extrait la tranche aux frontières de caractère, avec la preuve que la tranche est identique
+(piste Astra ba8b658d).
+Conséquences :
+- toute la chaîne des valeurs parsées migre en U5b : stockage et API d'`Option_Values`, `Add_Value`,
+  `Make_Occurrence`, `Record_Occurrence` ;
+- S1a reste en U5b avec A-U5b-1, et l'échéance de A-U5a-9 est tenue ;
+- périmètre étendu à root_command (unité d'U5e) pour CE pont et les seuls sites d'appel qu'il alimente. Pas de
+  migration de fond de root_command, pas d'API publique hors plan ; lexer et AST inchangés (U5c). Chaque fichier
+  touché va dans report.md § Hors périmètre ;
+- conception du pont : avis aveugle Astra high avant tout code ; preuve par `prove-diff` cli, crate entière, au VPS ;
+  mêmes interdits (pas de code défensif, d'Assume, de budget, de baseline) ;
+- si la preuve du pont échoue après une escalade complète, le rapporter au parent (fait nouveau → humain).
