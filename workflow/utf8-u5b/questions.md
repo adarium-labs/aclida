@@ -191,3 +191,47 @@ Conséquences :
 - conception du pont : avis aveugle Astra high avant tout code ; preuve par `prove-diff` cli, crate entière, au VPS ;
   mêmes interdits (pas de code défensif, d'Assume, de budget, de baseline) ;
 - si la preuve du pont échoue après une escalade complète, le rapporter au parent (fait nouveau → humain).
+
+## Q-U5b-6 — 2026-12-15 — orchestrateur (faits établis par Astra 417faa72, vérifiés) — S2b, ce que le pont de tranches peut prouver
+
+Projet Aclida, lot U5b. Le lot fait passer de `String_Type` à `UTF_8_String` la chaîne des valeurs d'option parsées.
+A-U5b-5 a décidé un pont privé dans root_command : il reprend le texte UTF-8 de l'argument d'origine, en extrait la
+tranche de la valeur aux frontières de caractère, « avec la preuve que la tranche est identique ».
+
+Fait 1, qui limite ce que la preuve peut couvrir. Le pont prouve que sa tranche est une sous-chaîne exacte et bien
+formée de l'argument d'origine. Exemple : `--name=é` donne la tranche `é` d'`--name=é`, prouvée. Le pont NE PEUT PAS
+prouver que cette tranche égale la valeur rendue par le lexer et l'AST. La raison : `Assign_Locations` est en
+`SPARK_Mode Off` (parsing-lexer.adb:599), et ni le lexer ni le parser ne relient valeur et position
+(parsing-parser.ads:312). Ces unités sont exclues du lot (U5c). Il existe un précédent humain, la décision A12 du lot
+U3 (2026-12-06) : pour les octets bruts, `Native_Value` (root_command.adb:150-175) pose ce lien en précondition, testé
+par 8 tests nommés, non prouvé.
+
+Fait 2. Les fournisseurs de valeurs (`Value_Providers`, value_providers.ads:146-157) rendent un `String_Type` sans
+garantie de bonne formation ni borne de longueur. Ils sont stockés tels quels (value_providers.adb:45, puis
+root_command.adb:6467). Le pont ne s'y applique pas : ces valeurs n'ont pas d'argument d'origine.
+
+Déjà décidé : A-U5b-1, A-U5b-5 ; pas de code défensif, pas d'Assume, aucun nouveau finding de preuve ; lexer et AST
+inchangés.
+
+Question 1, lien entre la tranche et la valeur de l'AST :
+- (a) Suivre le précédent A12 : la tranche typée est prouvée (sous-chaîne exacte, bien formée). Son égalité avec la
+  valeur de l'AST est une précondition du pont, tenue par des tests nommés (`--clé=é`, `-o=`, `-o é`, délimiteur
+  multi-octet avec champs vides, raccourci qui décale les indices, octets invalides → U+FFFD). La valeur transmise en
+  aval est la tranche typée. Coût ~4 j (estimation Astra). La preuve complète du lien se fera en U5c avec les contrats
+  du lexer.
+- (b) Prouver aussi le lien en U5b, avec des contrats de position dans le lexer et le parser. Cela touche des unités
+  d'U5c exclues par A-U5b-5. Coût élevé (plusieurs jours de preuve sur le lexer), recoupe U5c.
+
+Recommandation : (a). Sans réponse, le cœur du pont (unité `Value_Slices` : coupe aux frontières, conversion
+caractère → octet, tests, preuve) avance, car il sert dans les deux cas. Le branchement sur l'AST attend.
+
+Question 2, valeurs des fournisseurs :
+- (a) Traiter les fournisseurs comme une source d'entrée externe au point de liaison (root_command, avant
+  `Bind_Source_Elements`). Le texte est réparé (U+FFFD) comme à l'ingress de l'argv ; une valeur trop longue est
+  rejetée par un diagnostic ordinaire. C'est une validation d'entrée atteignable, pas une garde défensive. L'API
+  publique des fournisseurs est inchangée. Coût ~0,5 j.
+- (b) Changer dès U5b le contrat public des fournisseurs : éléments `UTF_8_String` bornés. API publique hors plan,
+  prévue en U5e. Coût ~1 j, plus les exemples.
+
+Recommandation : (a). Astra signale le point sans trancher. Sans réponse, la liaison des fournisseurs attend ; le
+reste avance.
