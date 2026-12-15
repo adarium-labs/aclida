@@ -11,6 +11,7 @@
 | O-Tool-4 | MASKING sur unités ajoutées sans SPARK_Mode | Astra, consensus | verdict modifié |
 | O-Tool-5 | (f) prémisse démentie, aucun changement de .gpr | Astra, consensus | accepté parent |
 | O-Tool-6 | classement backlog (9 points) | Terra fac2b246, consensus | accepté parent |
+| O-Tool-7 | Q2 : `flow` reste incrémentale (après le prove froid) | Terra 84caa14e, consensus | écart connu |
 
 O-Tool-3 : divergence initiale (orchestrateur : RC ≠ 0 seulement pour findings nouveaux) levée par ralliement
 argumenté à Astra ; acceptée par le parent (2026-12-15). `prove-unit` rend 1 dès qu'un finding existe, baseline

@@ -161,6 +161,17 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
   trailer IA. Écarts : local_gate non testé ; mkdir échoué et PROOF_CACHE_DIR relatif non testés ; mv inter-FS.
   Q2 (flow incrémentale dans la même clôture) soumise à la revue Terra r1 (aveugle) avant décision.
 
+- T1 r1 Terra 84caa14e (archivé) : SHIPS ; P2 test_remote_gate.sh:563 (« red without dependency line, within
+  baseline: RC 0 ») rouge 198/199 chez Terra, bloc inchangé depuis 280c17c7 → T1b. Q2 → O-Tool-7 (A2).
+- T5 (Haiku 99008fcd, archivé) : 9caf3bec, 1e826c60 ; test-pre-review 57 OK, format-selection 20 OK, pre-review 0.
+  Règle : mode explicite (aspect, 1er pragma, pragma de config avant l'unité) ; corps sans mode = Auto, pas
+  d'héritage de la spec (SPARK UG + training AdaCore) ; enfant sans mode = mode du parent ; Auto → FAIL. Aucun
+  pragma de config SPARK_Mode dans le dépôt. Mesure @86640c81 : 919 .ads/.adb sous libs/*/src, 68 sans mode
+  effectif (cli 61) dont ~7 corps à spec On (non analysés par gnatprove si la règle est juste → trou de preuve
+  pour 1.0.0, à signaler au parent) ; 16 fichiers ajoutés depuis 2026-10-01 échoueraient s'ils étaient ajoutés
+  aujourd'hui. Listes : /tmp/maskm.{nomode,added,hist_fail}. Écarts : sous-programmes sans mode = FAIL (UG :
+  Auto dérivé de la légalité) ; heuristique pragma private non testée ; RC non asserté dans les cas MASKING.
+
 ## Agents en vol
 
 ## Prochaine action

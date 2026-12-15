@@ -50,3 +50,8 @@ B. Rendre `flow` froide aussi (même wrapper, même archivage). Coût : une seco
 
 Sans réponse : le lot garde l'option A (`flow` incrémentale) ; le rapport de clôture le mentionnera comme écart
 connu.
+
+A2 — 2026-12-15 — orchestrateur (O-Tool-7, consensus revue Terra 84caa14e) : option A. Dans closing, `flow` suit le
+`prove` froid et ne réutilise que ses produits ; les prove-diff-* ont déjà lu les captures neuves. Demandée seule
+(ou après un --resume qui réutilise prove), `flow` reste incrémentale : effet limité à son propre verdict, écart
+connu documenté dans report.md.
