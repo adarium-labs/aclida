@@ -272,6 +272,20 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
 - Two runs on one slug: the second is refused (exit 3) while a detached runner of the slug is alive on the host (whatever the TTL: `--resume` on the same commit takes over without reset and first waits for every live step before launching any requested one, listing an unrequested live step as an extra `<step> (inherited)` table row; on another commit it is refused), or while the first run heartbeats `~/remote-gate/<slug>/.owner` within `REMOTE_GATE_RESERVE_TTL` (default 600 s; past it, with no live runner, the reservation is taken over). Ctrl-C or a lost SSH keeps the reservation while a step runs and prints the `--resume` command; it never kills the step. Preparations on the host are serialised by `/tmp/aclida-shared-clone.lock`. Controller fence: the run id in `.owner` is the controller token (a takeover replaces it); every step launch checks it under `flock ~/remote-gate/<slug>/.lock`, so a superseded run launches nothing more (exit 3, `controller superseded by run <owner>`) and never touches `.owner`.
 - The user is always part of the `<user@host>` argument; no default user.
 - Supersedes `workflow/session-study/remote-host/sync_to_remote.sh`, which hard-codes `heziode@` and force-checks-out the shared clone.
+- Runners wait for a gate in the foreground, in bounded polls; a runner that ends its turn while a detached gate runs is
+  never woken. Packet and wait recipe: `engine/workflow/runner.md`. Local `local-gate` has no `--resume`: a relaunch
+  on a state dir that a live driver holds is refused (exit 2), and a relaunch after it ended reruns the requested steps.
+- A heavy step stopped by SIGINT may keep `/tmp/aclida-heavy.lock` until its command ends: the signal reaches the
+  `flock` wrapper (`tools/local_gate.sh:213`), not the command. Wait for that step's `.rc` before relaunching; never
+  delete the lock.
+- `flow` runs `prove.sh cli -- -k --mode=flow` on the default cache (`tools/ci/run_prove_flow.sh:28`). After the cold
+  `prove` of the same `closing` line, that cache starts empty (`tools/prove_cold.sh` recreates it, and `prove` runs with
+  `PROOF_CACHE=off`, which writes no VC: `tools/prove.sh:533`). So `flow` does not reuse the VCs of `prove`; it is
+  incremental across closings.
+- `pre-review` MASKING FAILs an added `libs/*/src/` `.ads`/`.adb` that does not state its `SPARK_Mode` explicitly
+  (`tools/pre_review.sh:43`). `SPARK_Mode => Off` stays allowed under the human waiver.
+- `gmake prove-unit` exits 1 on any finding, even one `tools/proof_baseline/` records (`tools/prove.sh:74-82`). Read its
+  `findings = baseline` or `NEW findings` line, then take the verdict from `gmake prove-diff`.
 
 ## NOTES
 - Roadmap: **67/81 features done** (11 pending, 3 skipped); **no feature has status `next`**. Pending: DOC-PIVOT-OPENCLI (T3) and ten T4 features (prompts, progress, terminal integration, Unicode, layout)
