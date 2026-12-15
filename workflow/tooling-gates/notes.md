@@ -195,7 +195,16 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
   tests/exemples) ; 80 signalés (79 sans mode explicite dont 43 corps, 31 specs ; 1 indéterminé = instanciation
   aclida-cli-identities.ads:38) ; 18 ajouts depuis 2026-10-01 échoueraient. Findings r1 : generic NON reproduit,
   pragmas multiples / separate / sous-programme / RC CONFIRMED et corrigés ; + `private with` corrigé. Non
-  testés : `reader failed`, header + section. Point ouvert : instanciation de bibliothèque → « indéterminé » FAIL.
+  testés : `reader failed`, header + section. Point ouvert : instanciation de bibliothèque → « indéterminé »
+  FAIL.
+- T5 r2 Terra eef8f9dc (archivé) : DO NOT SHIP (refus T5 = 2 → escalade Sonnet 5.5 neuf). P1 : instanciation
+  précédée d'un pragma de configuration SPARK_Mode classée undetermined (pre_review.sh:548 sort avant cfg :569) ;
+  l'aspect SPARK_Mode est illégal sur une instanciation (SPARK UG) → accepter cfg, sans cfg reste undetermined.
+  F1-F3 confirmés corrigés ; 5 unités réelles OK.
+- T2 (Haiku a81ab7ea, archivé) : e40d7a88 (prove_findings.sh partagé), 2e012be6, cb9a1611 ; test-prove-tools 63
+  (+14), prove-cold 97, pre-review 0 ; mutant détecté (5 cas). Écarts : --unit/--subp d'un fichier non possédé
+  par la crate et `--unit -- --clean` passent de RC 0 à 1 ; --changed non testé de bout en bout ;
+  docs/guide/how-to/prove-incrementally.md muet sur le RC (→ T6).
 
 ## Agents en vol
 
