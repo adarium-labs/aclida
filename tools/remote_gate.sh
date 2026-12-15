@@ -261,7 +261,7 @@ runner_alive() { # $1: step
   [[ "$pid" =~ ^[0-9]+$ ]] || return 1
   kill -0 "$pid" 2>/dev/null || return 1
   if [ -r "/proc/$pid/cmdline" ]; then
-    cmd=$(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null) || return 1
+    cmd=$(tr '\0' ' ' 2>/dev/null <"/proc/$pid/cmdline") || return 1
   else
     cmd=$(ps -p "$pid" -o args= 2>/dev/null) || return 1
   fi
@@ -303,21 +303,32 @@ if [ -d "$D" ] && exec 8>>"$D/.lock" && flock -n 8 && grep -qx "run=$RUN_ID" "$D
   touch "$D/.owner"
 fi
 exec 8>&-
-if [ -f "$D/$STEP.rc" ]; then
+state_done() {
   # sed fails when .meta is missing; the empty fields then make the result not match the commit.
+  local head start end
   head=$(sed -n 's/^head=//p' "$D/$STEP.meta" 2>/dev/null)
   start=$(sed -n 's/^start=//p' "$D/$STEP.meta" 2>/dev/null)
   end=$(sed -n 's/^end=//p' "$D/$STEP.meta" 2>/dev/null)
   printf 'done %s %s %s %s\n' "$(cat "$D/$STEP.rc")" "${head:-?}" "${start:-0}" "${end:-0}"
+}
+# The runner writes its .rc before it exits. Looking at the .rc first and the process second is
+# racy: a runner that finishes in between reads as lost. So a runner found dead is checked for its
+# .rc once more before it counts as lost.
+if [ -f "$D/$STEP.rc" ]; then
+  state_done
 elif runner_alive "$STEP"; then
   echo running
+elif [ -f "$D/$STEP.rc" ]; then
+  state_done
 else
   echo lost
 fi
 EOF
 }
 
-# The runner executes one step on the host, fully detached from the SSH session.
+# The runner executes one step on the host, fully detached from the SSH session. It leaves its
+# <step>.pid in place: liveness is judged by the process (liveness_lib), and a removal after the
+# .rc could delete the pid of the runner that a controller launched in the meantime.
 runner_script() { # $1: step  $2: command  $3: heavy
    local cmd_b64
    cmd_b64=$(printf '%s' "$2" | base64 | tr -d '\n')
@@ -347,7 +358,6 @@ printf 'start=%s\nend=%s\nhead=%s\n' "$start" "$end" "$head" > "$D/$STEP.meta.tm
 mv -f "$D/$STEP.meta.tmp" "$D/$STEP.meta"
 printf '%s\n' "$rc" > "$D/$STEP.rc.tmp"
 mv -f "$D/$STEP.rc.tmp" "$D/$STEP.rc"
-rm -f "$D/$STEP.pid"
 EOF
 }
 

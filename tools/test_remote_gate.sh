@@ -38,6 +38,9 @@ SHARED=$FIX/workspaces/aclida-next
 FAILS=0
 CASES=0
 
+# The fixture host inherits this shell's environment (the ssh shim passes it on): an operator's proof
+# settings must not reach the cases, or the prove step would archive somewhere else than the fixture.
+unset PROOF_CACHE PROOF_CACHE_DIR REMOTE_GATE_PROOF_ARCHIVES_KEEP
 export FIXTURE_HOME=$FIX
 export SSH_SHIM_LOG=$T/ssh.log
 export SSH_SHIM_FAIL=$T/ssh.fail
