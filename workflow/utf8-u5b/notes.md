@@ -103,7 +103,16 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   Décisions O-U5b-1..5 dans report.md § c. Q-U5b-1/2 envoyées au parent.
 
 ## En vol
-- Codeur S2 Haiku `6fcb9958-c2fc-4c22-ab94-2cd7a2342146` (options, prérequis, observation ; gate VPS → /tmp/u5b-s2/{vps.log,rc}). Refus S2 = 0.
+- S2 Haiku `6fcb9958` (archivé) : aucun code ; ripple ~220 fichiers → Q-U5b-3 (477850e7) ; A-U5b-3 orchestrateur
+  (b813d925) : S2 → S2a..S2e ; conversion au site d'appel = mécanique. Avant S2c : arbitrage Extended_Option
+  (record public de 67 fichiers, contient Short_Name gelé) → avis Astra.
+- S2a Haiku `11c87d6f` (archivé) : aucun code ; Q-U5b-4 (2cb405f6) : Stored_String exige un texte bien formé, `Make`
+  reçoit du String_Type sans preuve (chaîne Record_Occurrence → parser U5c / root_command U5e).
+  Ma position AVANT Astra (non transmise) : fusionner S2a dans S2b ; `Make (Value : UTF_8_String; Octets)` (contrat
+  exact conservé) ; conversion à la frontière String_Type → UTF-8 chez l'appelant hors lot par le pont U5a
+  `Text_Seam.To_UTF_8_Text` (substitution, identité sur texte bien formé ; retrait U5c/U5e) ; la borne de longueur du
+  pont rejoint Q-U5b-1.
+- Astra aveugle `ba8b658d-a858-400c-962e-174c85621c10` sur Q-U5b-4 (frontière de bonne formation).
 - Q-U5b-1/2 relayées à l'humain par le parent (2026-12-15) ; O-U5b-1..5 acceptés par le parent.
 
 ## Prochaine action
