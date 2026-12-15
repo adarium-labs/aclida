@@ -22,7 +22,7 @@
 #              slug worktree resolves its own dependencies at its first `alr build`. .proof-cache is
 #              seeded with cp -a when absent, unless the prove step is requested: that step archives
 #              the caches itself and proves cold (tools/prove_cold.sh; archives under
-#              $REMOTE_GATE_STATE/proof-archive/).
+#              $REMOTE_GATE_STATE/proof-archive/; the 2 newest kept, older ones to trash: see prove_cold.sh).
 #              The whole host preparation holds flock on /tmp/aclida-shared-clone.lock
 #              (REMOTE_GATE_SHARED_LOCK; waits REMOTE_GATE_LOCK_WAIT seconds, then exit 3).
 #              Per slug, the run takes a reservation ~/remote-gate/<slug>/.owner (run id, commit).

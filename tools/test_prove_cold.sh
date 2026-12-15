@@ -8,6 +8,8 @@
 #
 # Usage: tools/test_prove_cold.sh        (also: gmake test-prove-cold)
 set -euo pipefail
+# The cases set the proof settings they need: an operator's values must not leak into them.
+unset PROOF_CACHE PROOF_CACHE_DIR REMOTE_GATE_PROOF_ARCHIVES_KEEP
 
 HERE=$(cd "$(dirname "$0")" && pwd -P)
 T=$(mktemp -d "${TMPDIR:-/tmp}/prove-cold-test.XXXXXX")
@@ -85,9 +87,11 @@ new_worktree() {
 }
 
 # cold ARGS...: runs the wrapper in the fixture worktree; sets RC, OUT (stdout) and ERR (stderr).
+# COLD_PATH, when set, is the PATH of the run (retention cases choose whether `trash` is there).
 cold() {
    set +e
-   OUT=$(cd "$WT" && PATH="$T/shim:$PATH" REMOTE_GATE_STATE="$T/state" bash "$WT/tools/prove_cold.sh" "$@" \
+   OUT=$(cd "$WT" && PATH="${COLD_PATH:-$T/shim:$PATH}" REMOTE_GATE_STATE="$T/state" \
+      bash "$WT/tools/prove_cold.sh" "$@" \
       2>"$T/err")
    RC=$?
    ERR=$(cat "$T/err")
@@ -208,6 +212,138 @@ check "T-h: state dir inside the worktree: nothing moved" [ -f "$WT/.proof-cache
 
 check "T-h: --help documents the cold start" \
    grep -q "prove from a cold start" <(cd "$WT" && bash "$WT/tools/prove_cold.sh" --help)
+
+# ---------------------------------------------------------------------------
+# Retention (R1-R6): the KEEP newest archives stay, the older ones go to `trash`. The fake trash on
+# PATH logs its argument and moves it aside (or fails while $T/trash.fail exists). "No trash" is a
+# PATH made of the test machine's executables minus trash*, so the result does not depend on the host.
+# ---------------------------------------------------------------------------
+TRASH_LOG=$T/trash.log
+TRASH_DIR=$T/trashed
+mkdir -p "$T/trashbin"
+cat >"$T/trashbin/trash" <<EOF
+#!/usr/bin/env bash
+# fake trash (test fixture): logs its argument, then moves it aside; fails while $T/trash.fail exists
+printf '%s\n' "\$1" >>"$TRASH_LOG"
+if [ -e "$T/trash.fail" ]; then echo "trash: shim failure" >&2; exit 1; fi
+mkdir -p "$TRASH_DIR"
+exec "$REAL_MV" -- "\$1" "$TRASH_DIR/"
+EOF
+chmod +x "$T/trashbin/trash"
+
+# notrash_bin: links every executable of the current PATH into $T/notrash-bin, except trash*
+notrash_bin() {
+   local d f b
+   local -a path_dirs
+   local IFS=:
+   read -r -a path_dirs <<<"$PATH"
+   mkdir -p "$T/notrash-bin"
+   for d in "${path_dirs[@]}"; do
+      [ -d "$d" ] || continue
+      for f in "$d"/*; do
+         b=${f##*/}
+         case "$b" in trash*) continue ;; esac
+         [ -x "$f" ] && [ -f "$f" ] || continue
+         [ -e "$T/notrash-bin/$b" ] || ln -s "$f" "$T/notrash-bin/$b"
+      done
+   done
+}
+notrash_bin
+no_trash_linked() { [ ! -e "$T/notrash-bin/trash" ] && [ ! -e "$T/notrash-bin/trash-put" ]; }
+check "R0: the no-trash PATH has no trash command" no_trash_linked
+
+# seed NAME...: archive directories left by earlier runs, each with a sentinel
+seed() {
+   local name
+   for name in "$@"; do
+      mkdir -p "$T/state/proof-archive/$name"
+      echo "old $name" >"$T/state/proof-archive/$name/sentinel"
+   done
+}
+# cold_with PATH ARGS...: the cold run with the given PATH
+cold_with() {
+   local p=$1
+   shift
+   COLD_PATH=$p cold "$@"
+}
+
+new_worktree
+seed 20260101T000000Z 20260102T000000Z 20260103T000000Z
+: >"$TRASH_LOG"
+cold_with "$T/shim:$T/trashbin:$PATH" -- -k
+check "R1: exit status is the prover's (0)" [ "$RC" -eq 0 ]
+check "R1: this run's archive and the newest older one stay (2 archives)" [ "$(archives)" -eq 2 ]
+check "R1: newest older archive still in proof-archive" [ -f "$T/state/proof-archive/20260103T000000Z/sentinel" ]
+check "R1: the two oldest passed through trash, oldest first" \
+   [ "$(cat "$TRASH_LOG")" = "$T/state/proof-archive/20260101T000000Z
+$T/state/proof-archive/20260102T000000Z" ]
+check "R1: trashed archives moved aside, not deleted" [ -f "$TRASH_DIR/20260101T000000Z/sentinel" ]
+check "R1: stdout names the trashed archive" grep -q 'prove_cold: trashed old proof archive 20260101T000000Z' <<<"$OUT"
+check "R1: the prover was launched once" [ "$(launches)" -eq 1 ]
+
+new_worktree
+seed 20260101T000000Z 20260102T000000Z 20260103T000000Z
+: >"$TRASH_LOG"
+cold_with "$T/shim:$T/notrash-bin" -- -k
+check "R2: no trash: exit status is the prover's (0)" [ "$RC" -eq 0 ]
+check "R2: no trash: warning names the missing command" grep -q 'trash is not installed' <<<"$ERR"
+check "R2: no trash: all four archives kept" [ "$(archives)" -eq 4 ]
+check "R2: no trash: no trash call" [ ! -s "$TRASH_LOG" ]
+check "R2: no trash: old sentinels still in place" [ -f "$T/state/proof-archive/20260101T000000Z/sentinel" ]
+check "R2: no trash: the prover was still launched" [ "$(launches)" -eq 1 ]
+
+new_worktree
+seed 20260101T000000Z 20260102T000000Z 20260103T000000Z
+: >"$TRASH_LOG"
+: >"$T/trash.fail"
+cold_with "$T/shim:$T/trashbin:$PATH" -- -k
+rm -f "$T/trash.fail"
+check "R3: failing trash: exit status is the prover's (0)" [ "$RC" -eq 0 ]
+check "R3: failing trash: failure reported" grep -q "trash failed for $T/state/proof-archive/20260101T000000Z" <<<"$ERR"
+check "R3: failing trash: nothing removed (four archives)" [ "$(archives)" -eq 4 ]
+check "R3: failing trash: both oldest were tried" [ "$(wc -l <"$TRASH_LOG")" -eq 2 ]
+check "R3: failing trash: the prover was still launched" [ "$(launches)" -eq 1 ]
+
+for v in 0 abc '' 01 -1 1.5; do
+   new_worktree
+   seed 20260101T000000Z 20260102T000000Z 20260103T000000Z
+   export REMOTE_GATE_PROOF_ARCHIVES_KEEP=$v
+   cold -- -k
+   unset REMOTE_GATE_PROOF_ARCHIVES_KEEP
+   check "R4: KEEP='$v' refused: exit 2" [ "$RC" -eq 2 ]
+   check "R4: KEEP='$v' refused: message" grep -q "must be a positive integer, got '$v'" <<<"$ERR"
+   check "R4: KEEP='$v' refused: nothing moved (three archives, sentinels in place)" \
+      [ "$(archives)" -eq 3 ]
+   check "R4: KEEP='$v' refused: prover not launched" [ ! -e "$T/fake.count" ]
+done
+
+new_worktree
+seed 20260101T000000Z 20260102T000000Z
+mkdir -p "$T/state/proof-archive/scratch" "$T/state/proof-archive/20260101T000000Z-x"
+echo n >"$T/state/proof-archive/notes.txt"
+ln -s "$T/outside" "$T/state/proof-archive/20260100T000000Z"
+: >"$TRASH_LOG"
+cold_with "$T/shim:$T/trashbin:$PATH" -- -k
+check "R5: foreign entries: exit status is the prover's (0)" [ "$RC" -eq 0 ]
+check "R5: only the oldest archive was trashed" [ "$(wc -l <"$TRASH_LOG")" -eq 1 ]
+check "R5: only the oldest archive was trashed (its name)" \
+   [ "$(cat "$TRASH_LOG")" = "$T/state/proof-archive/20260101T000000Z" ]
+check "R5: directory not named as an archive: untouched" [ -d "$T/state/proof-archive/scratch" ]
+check "R5: file in proof-archive: untouched" [ -f "$T/state/proof-archive/notes.txt" ]
+check "R5: name with a bad suffix: untouched" [ -d "$T/state/proof-archive/20260101T000000Z-x" ]
+check "R5: symbolic link named as an archive: untouched" [ -L "$T/state/proof-archive/20260100T000000Z" ]
+check "R5: outside tree untouched" [ -f "$T/outside/keep" ]
+
+new_worktree
+seed 20260105T000000Z 20260105T000000Z-9 20260105T000000Z-10
+: >"$TRASH_LOG"
+cold_with "$T/shim:$T/trashbin:$PATH" -- -k
+check "R6: same-second archives: exit status is the prover's (0)" [ "$RC" -eq 0 ]
+check "R6: same-second archives: -9 and the first one trashed, -10 kept (numeric suffix order)" \
+   [ "$(cat "$TRASH_LOG")" = "$T/state/proof-archive/20260105T000000Z
+$T/state/proof-archive/20260105T000000Z-9" ]
+check "R6: same-second archives: -10 kept" [ -d "$T/state/proof-archive/20260105T000000Z-10" ]
+check "R6: same-second archives: two archives left" [ "$(archives)" -eq 2 ]
 
 echo "1..$CASES"
 if [ "$FAILS" -gt 0 ]; then

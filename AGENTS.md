@@ -245,7 +245,9 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
   and each crate's `obj/gnatprove` into `$REMOTE_GATE_STATE/proof-archive/<UTC>/` (`moves.txt` lists the
   moves), then runs `prove.sh` with `PROOF_CACHE=off`. No manual `mv` is needed, and a slug does not seed
   `.proof-cache` from the shared clone when `prove` is requested. A `--resume` that reuses a finished
-  `prove` result archives nothing.
+  `prove` result archives nothing. Retention: `prove_cold.sh` keeps the 2 newest archives of `proof-archive/`
+  (`REMOTE_GATE_PROOF_ARCHIVES_KEEP`; 0 or a non-integer is refused) and moves the older ones to `trash`, never
+  rm; without `trash` on the host it warns and deletes nothing.
 - Slug worktrees never get the shared clone's `alire.lock` files (untracked and stale): each crate resolves its own dependencies at its first `alr build`.
 - Local closing line: `gmake local-gate LOCAL_ARGS="closing"` runs the same steps on this machine in this checkout (clean tracked tree required; tested HEAD = checkout HEAD), each step detached in a new POSIX session via `tools/run_detached.py` (portable Linux/macOS, no `setsid` needed; stdin `</dev/null`), heavy steps under the same `/tmp/aclida-heavy.lock`, logs and `.rc` in `~/.cache/aclida-local-gate/<branch>/` (`LOCAL_GATE_STATE`). Self-test: `gmake test-local-gate`. Agents launch gates only through `gmake remote-gate REMOTE_ARGS="..."` or `gmake local-gate LOCAL_ARGS="..."`, never `timeout ... tools/remote_gate.sh` (blocked for agents by the lean-ctx allowlist).
 - `--resume` after an SSH drop or an interrupted run: a step with a result for the same commit is reused, a running step is waited for, the others run. Without it, a step still running on the slug makes the run fail with exit 3.

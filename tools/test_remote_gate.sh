@@ -680,12 +680,25 @@ check "T-a cold re-run: 8 moves listed" [ "$(wc -l <"$NEW_ARCHIVE/moves.txt")" -
 check "T-a cold re-run: shared clone untouched" [ -f "$SHARED/.proof-cache/vc" ]
 check "T-a cold re-run: new capture published" grep -qx 'capture 2' "$COLD_WT/.proof-cache/fake-token/cli/last-run.txt"
 
-# Case P3 (T-b): --resume on the same commit reuses the finished prove: no launch, no archive.
-gate --resume tester@fakehost tools/cold-prove prove
+# Case P3 (T-b): --resume on the same commit reuses the finished prove: no launch, no archive, no
+# retention. Two old archives are seeded first, so a retention that wrongly ran would have something
+# to trash; a fake trash first on the host PATH logs its calls (the real trash is never reached).
+mkdir -p "$COLD_STATE/proof-archive/20200101T000000Z" "$COLD_STATE/proof-archive/20200102T000000Z"
+mkdir -p "$T/trashfake"
+cat >"$T/trashfake/trash" <<'EOF'
+#!/usr/bin/env bash
+# fake trash (self-test fixture): records the path it was asked to trash, moves nothing
+printf '%s\n' "$1" >>"$FIXTURE_HOME/trash-calls.txt"
+EOF
+chmod +x "$T/trashfake/trash"
+: >"$FIX/trash-calls.txt"
+PATH="$T/trashfake:$PATH" gate --resume tester@fakehost tools/cold-prove prove
 check "T-b resume: exit 0" [ "$RC" -eq 0 ]
 check "T-b resume: reuse reported" grep -q "reused prove" "$T/err"
 check "T-b resume: prover not relaunched (still 2 launches)" [ "$(cat "$FIX/cold-count.txt")" -eq 2 ]
-check "T-b resume: no new archive" [ "$(cold_archives)" -eq 2 ]
+check "T-b resume: no new archive (the two seeds and the two earlier ones)" [ "$(cold_archives)" -eq 4 ]
+check "T-b resume: no retention ran (no trash call)" [ ! -s "$FIX/trash-calls.txt" ]
+check "T-b resume: seeded old archives still there" [ -d "$COLD_STATE/proof-archive/20200101T000000Z" ]
 
 # Case P4: the dry-run plan states the seed rule of the requested steps (no ssh, nothing pushed)
 gate --dry-run tester@fakehost tools/cold-prove prove
