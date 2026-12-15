@@ -14,9 +14,9 @@ reproductible dans la suite de tests des scripts (`tools/test_*.sh`, cibles `gma
 | T1b | rétention N=2 archives (A-Tool-1) | Haiku b12d84e7 | oracle-passed | 0 | 22eaf483, Terra 219997f2 SHIPS |
 | T2 | (c) RC et libellés de prove.sh | Haiku ×2 | oracle-passed | 1 | 1287eb45, Terra 026d7789 SHIPS |
 | T3 | (e) PRE_REVIEW_ALLOW + (h) .rc toujours écrit | Haiku 31fbb0f8 | in-review | 0 | a395e20c |
-| T4 | (b) étape `build-all-crates` | codeur | todo | 0 | |
+| T4 | (b) étape `build-all-crates` | Haiku 939e3b72 | in-review | 0 | 38e6b50f |
 | T5 | (d) MASKING sur unités sans SPARK_Mode | Haiku ×2 ; Sonnet ×2 | oracle-passed | 4 | c5db7383, O-Tool-9 |
-| T6 | (g) doc et gabarit runners | codeur (doc) | todo | 0 | |
+| T6 | (g) doc et gabarit runners | codeur (doc) | in-progress | 0 | |
 | C | Clôture : closing tour + ci-local-fast + sans cache | runner | todo | 0 | |
 
 - T1 : O-Tool-1 (archive mv, PROOF_CACHE=off, pas d'amorçage partagé) ; test faux hôte.

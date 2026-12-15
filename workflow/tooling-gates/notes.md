@@ -237,6 +237,12 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
   remote --resume réutilise seulement si même commit ET même commande (command_b64) ; tests local 98, remote 215
   ×2, run-detached, prove-cold 97, pre-review 0. Écarts : petits-enfants non signés ; étape lourde (exec flock)
   garde le verrou jusqu'à sa fin, non testé ; pas de run réel avec dérogation.
+- Parent (attention T3) : `lost` local doit faire échouer le run (aligné sur remote) sauf argument contraire de la
+  revue 4bbd14ce ; SIGINT sur étape lourde qui garde le verrou : corriger ou au moins documenter dans T6.
+- T4 (Haiku 939e3b72, archivé) : c93bc3e1 (--release explicite, une racine par appel, message `<crate> (<mode>)
+  build failed`), 38e6b50f (étape build-all-crates avant test-cli, test-build-all-crates 11 checks, ordre mis à
+  jour) ; local 98, remote 217, pre-review 0 ; mutant détecté. ci.yml inchangé (même script ; passe release CI
+  désormais vraiment release). À confirmer sur VPS : siblings matérialisés sur le slug.
 
 ## Agents en vol
 
