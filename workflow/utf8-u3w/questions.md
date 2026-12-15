@@ -572,3 +572,11 @@ lance PAS le job Windows (seulement ci.yml).
 - B : pousser feat/utf8-u3w-windows-ingress et l'humain lance `gh workflow run windows.yml --ref …` (2 actions).
 - C : différer le run CI à la PR de merge (risque : premier run Windows réel au moment du merge).
 Sans réponse : W6 (clôture tour + VPS) avance ; le rapport « prêt à merger » mentionnera la CI Windows non exécutée.
+
+### A-U3w-14 — réponse humaine à Q-U3w-14 : **A** (2026-12-15, relayée par le parent)
+Autorisé : `git push origin HEAD:ci/windows-u3w` (job Windows + ci.yml), rien d'autre (ni main, ni tag, ni PR, ni
+`gh workflow run`). Si le run échoue : jusqu'à 2 pushes correctifs sur la même branche, en avance rapide, chacun après
+une revue Terra SHIPS avec actionlint et act -l à 0, sans nouvelle question. Au-delà de 3 pushes au total, ou si le
+correctif touche libs/*/src, une API ou une baseline : retour au parent. Vérification du run par l'orchestrateur
+(`gh run view`, conclusion de chaque job, 6 comparaisons d'attendus ; URL et ID rapportés). Suppression de
+origin/ci/windows-u3w après le merge : au parent, pour accord humain.
