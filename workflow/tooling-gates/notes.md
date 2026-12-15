@@ -1,0 +1,161 @@
+# tooling-gates — notes (orchestrateur Opus 5.5, Paseo 8f2acfc3, rend compte au parent 27a76fac)
+
+## Règles permanentes (humain/parent, recopiées du packet de lancement 2026-12-15)
+1. Délégation (humain 2026-12-14) : revue Codex à l'aveugle avant toute décision (Astra `codex/gpt-6.2-astra`
+   thinking high pour la conception ; Terra, profil Reviewer `codex/gpt-5.6-terra`, pour classification), problème
+   donné sans options ni recommandation. Avis concordant → décision sans question, en O-Tool-n (verdict + faits),
+   listée dans report.md § « Décisions prises sans l'humain ». Question OBLIGATOIRE (via le parent) seulement pour :
+   merge ou push ; baseline ou exemption (PRE_REVIEW_ALLOW compris) ; API publique non décidée ; CONOPS ou nouvelle
+   ADR ; fait démenti après une décision humaine ; toute DIVERGENCE orchestrateur/Codex. Échelle épuisée : si une
+   revue Codex bornée confirme la correction, elle s'applique.
+2. Questions : en français, autoportantes (projet, lot et ce qu'il fait, comportement actuel avec exemple, ce qui est
+   décidé, options avec coût/réversibilité/impact, recommandation, ce qui se passe sans réponse ; aucun sigle seul).
+3. Rôles : codeur Haiku 5.5 neuf par tâche (profil Codeur) ; relecteur Terra neuf par round, à l'aveugle ; seuls
+   P0/P1 bloquent ; escalade 2 refus → Sonnet 5.5 neuf → 2 refus → Opus 5.5 → parent. Au plus 2 sous-agents vivants ;
+   archiver tout agent fini. Chaque prompt codeur exige Serena MCP pour le code.
+4. Builds : tout build/test local sous `flock /tmp/aclida-heavy.lock` et `-j2` ; packet codeur commence par la
+   commande de build imposée sous flock ; build sans flock = refus. Versions vérifiées DANS `alr exec -- bash -c`
+   depuis le crate. Local : compilation et tests ciblés ; gates complets sur le VPS par `gmake remote-gate`. Avant
+   chaque commit : `awk 'length > 120'` sur les fichiers modifiés (vide) ; shellcheck sur les scripts touchés ;
+   actionlint si CI touchée.
+5. Preuve : prove-diff sur la CRATE ENTIÈRE au VPS ou à la tour pour tout verdict ; local non probant ; verdicts
+   après `--clean`. Interdits : budget (--steps/Proof_Switches), Assume/Annotate, baseline ou exemption sans accord
+   humain (diff exact).
+6. Gates distants : `gmake remote-gate REMOTE_ARGS="<hôte> <BRANCHE> <preset>"` — toujours sur la BRANCHE poussée,
+   jamais sur un hash. Clôture : rebase sur main, closing sur la tour (créneau via le parent) puis ci-local-fast ;
+   vérifier soi-même chaque .rc et le SHA testé. Avant une clôture : `mv` (jamais rm) du `.proof-cache` et des
+   `obj/gnatprove` du WORKTREE DE SLUG du lot sur l'hôte vers ~/remote-gate/tooling-proof-cache-backup/<date>/, puis
+   `.proof-cache` vide ; le clone partagé n'est jamais touché. Gates détachés du TTY avec `env -u COLORFGBG` (setsid).
+7. Attente : un agent qui rend la main pendant un gate détaché n'est jamais réveillé. Codeurs/runners : attente au
+   premier plan en boucles bornées (`tail --pid` ou boucle sur le .rc, chaque appel < 10 min), jamais de moniteur
+   en arrière-plan avant de rendre la main ; jamais `pgrep -f` sur un motif de sa propre commande. Orchestrateur :
+   pas de polling ; agent muet → vérifier .rc, git log et ps, puis relancer par send_agent_prompt.
+8. Hôtes partagés (VPS paseo-agents, tour pc-amd-wsl) : rien ne se supprime sans accord humain (via le parent) ;
+   pas de `alr toolchain --select` ; pas de modif persistante hors worktree de lot.
+9. Commits Conventional Commits, `git commit -s`, sans Co-Authored-By, sans marqueur breaking, ajout fichier par
+   fichier. Ni merge ni push vers main/origin. Pousser la branche vers les bares VPS/tour pour les gates : permis.
+10. Pas de handoff à 120k tokens (humain 2026-12-15) ; notes.md à jour.
+
+## Périmètre (O-P-1, consensus parent + Astra b99effa8)
+Possédé : tools/, Makefile, CI (.github/ ; push origin = accord humain), doc et gabarits runners, projets
+consommateurs pour (f) (libs/style/aclida_style.gpr et équivalents ; jamais config/*_config.*). Interdits : sources et
+tests Ada de libs/cli, requirements/ (sauf question). U5b (feat/utf8-u5b-arguments-command) merge APRÈS ce lot :
+interface des scripts rétrocompatible (presets, noms d'étapes, fichiers .rc) ou rupture documentée dans report.md.
+Changement de verdict de gate → mesure sur main ; nouvelle exemption/baseline = question humaine.
+
+## Objet
+(a) clôture « sans cache » rejouant un cache de preuve périmé (prove.sh sans --clean, cache VC indexé par version
+    des prouveurs seulement, remote_gate.sh ~524-529 copie le cache partagé) → état de preuve propre, prouvé par test.
+(b) preset closing sans compilation de chaque crate seul en -gnatwe (ci-local-fast le fait).
+(c) prove-unit RC 0 avec findings ; prove.sh « all proved » à findings = baseline.
+(d) MASKING (tools/pre_review.sh) aveugle aux unités sans pragma SPARK_Mode.
+(e) remote-gate ne transmet pas PRE_REVIEW_ALLOW.
+(f) -gnatW8 d'aclida_common non transmis aux consommateurs compilant libs/common/src (libs/style/aclida_style.gpr:14-16).
+(g) runners qui rendent la main avec un moniteur en arrière-plan (doc/gabarits).
+(h) local-gate oublie parfois un .rc.
+Autres points à classer (O-Tool-n, avis Terra) : prove-flow.txt laissé par flow, ctx_shell ~110 s, regen_pot -j0 OOM,
+.ali gnatprove 15 périmés des sœurs, runner AUnit sans filtre, etc. Politique de nettoyage des worktrees scratch
+remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 15 dans le PATH (humain).
+
+## Journal
+- 2026-12-15 : lancement ; état créé ; exploration déléguée.
+- 2026-12-15 (parent) : CLAUDE.md et workflow/session-study/parent-handoff-2026-12-02.md ne sont pas versionnés ;
+  les lire dans le checkout principal /home/heziode/workspaces/aclida-next/, ne jamais les copier dans le worktree
+  (à rappeler dans chaque packet qui cite CLAUDE.md § Toolchain).
+
+## Exploration (ecb46568, archivé, 2026-12-15) — faits @86640c81
+- (a) cache VC `<repo>/.proof-cache` (`PROOF_CACHE_DIR`, tools/prove_lib.sh:46), chemin `<jeton>/<crate>/`
+  (:51-54), jeton = versions gnatprove + prouveurs seulement (:31-39). `PROOF_CACHE=off` désactive (prove.sh:512).
+  prove.sh sans --clean par défaut (:28-31) ; --clean seulement dans prove-report (Makefile:499). Étape
+  `prove|yes||tools/prove.sh -- -k` (gate_steps.txt). remote_gate.sh:526-528 copie $SHARED/.proof-cache si
+  $WT/.proof-cache absent ; worktree réutilisée (:516) garde cache et libs/<crate>/obj/gnatprove. Le runner distant
+  n'exporte que PATH, REMOTE_GATE_STATE, STEP (:325-332).
+- (b) closing = build-dev (cli dev, Makefile:202), build-style-dev/-release, build-release (cli). ci-local-fast
+  (Makefile:289-290 → tools/ci/run-local.sh --event push push-all) → job build-crates (ci.yml:322-396) →
+  tools/ci/build_all_crates.sh : common style reflow layout aclida_terminal docgen cli, debug + release. -gnatwe
+  dans les Default_Switches de chaque gpr ; manque = racines common, reflow, layout, aclida_terminal, docgen.
+- (c) prove-unit (Makefile:308-310) → prove.sh --unit ; statut = RC gnatprove + « Phase 3 of 3 » (:818-831) ;
+  findings comptés seulement (:831-833) ; « all proved » si FAILED vide (:839-842). Comparaison baseline seulement
+  dans prove_diff.sh (:253, :271).
+- (d) MASKING (pre_review.sh:304-320) : lignes ajoutées de libs/**.ad[sb], aucune lecture de SPARK_Mode. Origine
+  (utf8-u3 notes:107, :175) : « MASKING ne voit pas une unité sans aspect SPARK » = une unité nouvelle hors SPARK
+  (pas de SPARK_Mode) échappe à la preuve sans être signalée. Waiver PRE_REVIEW_ALLOW (:55, :376).
+- (e) seules les variables déclarées dans la table passent (`pre-review|yes|BASE|gmake pre-review`), encodées
+  dans CMD_B64 ; aucun canal pour PRE_REVIEW_ALLOW.
+- (f) PRÉMISSE DÉMENTIE : -gnatW8 absent de aclida_common.gpr (:23-35) ; aclida-utf_8.ads:39 « compilé sans
+  -gnatW8 » ; aclida-utf_8-substitution.ads sans octet non ASCII sur main. Seul consommateur de common/src :
+  libs/style/aclida_style.gpr:14,16 (switches :42-45 `-gnatyM120 -gnat2022 -gnatwe`, ni -gnata ni -gnatW8). Le
+  constat U3w (diag 0a085cbe) portait sur un état intermédiaire. Reste un risque latent : divergence des switches.
+- (g) aucun gabarit runner ; « Block until it finishes » (.claude/commands/dev.md:134, .opencode/commands/dev.md:133,
+  engine/workflow/README.md:68) ; rien n'interdit le moniteur en arrière-plan.
+- (h) local_gate.sh sans trap : tué → ni .rc ni tableau, étape orpheline ; refus avant lancement (python3/flock
+  absent, arbre sale) → pas de .rc ; échec write_runner/mv sous set -e. run_detached.py rend 128+N / 127.
+- Notes : prove-flow.txt dans $REMOTE_GATE_STATE (hors worktree) ; regen_pot.sh sans -j (PRÉMISSE DÉMENTIE ; seul
+  -j = PROOF_JOBS prove.sh:68,709) ; aucun nettoyage de worktrees ni d'états dans remote_gate.sh (:507-519).
+- Interface consommée (U5b) : preset `closing` ; étapes build-dev, build-style-dev, build-style-release,
+  build-release, test-cli, e2e, prove, prove-diff-{7 crates}, flow, coverage, reqs, pot, dco, pre-review(BASE),
+  ci-local-fast ; fichiers `<step>.{log,rc,meta,runner}` dans ~/.cache/aclida-local-gate/<slug>/ et
+  ~/remote-gate/<slug>/.
+
+## Position orchestrateur AVANT avis aveugles (2026-12-15)
+- P1/(a) : closing prouve à froid sans rien supprimer : étape prove de closing avec cache VC neuf (PROOF_CACHE_DIR
+  pointant vers un dossier vide propre au run, ou --clean + pas de réensemencement depuis le clone partagé) et
+  obj/gnatprove neufs ; nom d'étape `prove` conservé ; test shim dans tools/test_*.sh (cache vide constaté).
+- P2/(b) : étape additive `build-crates` (tools/ci/build_all_crates.sh) dans closing ; mesure sur main.
+- P3/(c) : libellé « all proved (0 unproved) » vs « N unproved (= baseline: M) » ; prove-unit RC ≠ 0 si findings
+  NOUVEAUX vs baseline de la crate (filtrés sur l'unité), 0 si égaux à la baseline.
+- P4/(d) : MASKING signale un fichier .ads/.adb ajouté (status A) sous libs/*/src sans SPARK_Mode ; mesure sur main.
+- P5/(f) : prémisse démentie ; pas de changement de switches ; éventuellement test qui vérifie que les sources de
+  libs/common/src restent ASCII (ou que style reprend les switches de jeu de caractères de common). Faible valeur.
+
+## Avis Astra 114c7cd8 (archivé) et décisions O-Tool
+- O-Tool-1 (a, consensus) : l'ÉTAPE de gate `prove` (gate_steps.txt) devient froide, même demandée seule ; `gmake
+  prove` reste incrémental. Wrapper sous le verrou lourd, au lancement effectif de l'étape (`--resume` garde une
+  preuve finie) : archive par `mv` (même FS, chemins confinés au worktree, arrêt sur erreur) `.proof-cache` et les 7
+  `prove_proof_dir`, puis `PROOF_CACHE=off tools/prove.sh -- -k` avec racine de capture = `.proof-cache` du worktree
+  (prove-diff-* lisent les captures neuves). remote_gate.sh n'amorce plus depuis le clone partagé quand `prove` est
+  demandé. Aucun effacement, aucun budget. Test : faux hôte, sentinelles (clone partagé, slug, 7 arbres), faux
+  prouveur qui vérifie leur absence, archives présentes, clone intact, compteur inchangé après --resume. Risques :
+  durée, espace des archives (nettoyage = question humaine), écarts auparavant cachés. Faits Astra :
+  prove.sh:28-38,512-518,709-713 ; prove_lib.sh:42-63,104-112 ; --clean seul quitte avant l'analyse.
+- O-Tool-2 (b, consensus) : étape lourde additive `build-all-crates` insérée avant test-cli dans closing ;
+  réutilise tools/ci/build_all_crates.sh en corrigeant : `--release` explicite à la 2e construction (la boucle ne
+  change que ACLIDA_BUILD_MODE, build_all_crates.sh:31-33,41-65). Test faux `alr` : 7 racines × 2 profils + 2
+  normalisations, échec injecté layout release → RC ≠ 0 ; mettre à jour les assertions d'ordre
+  (test_local_gate.sh:199-205, test_remote_gate.sh:588-598). Mesure sur main.
+- O-Tool-3 (c) : position initiale orchestrateur = RC ≠ 0 seulement pour findings NOUVEAUX vs baseline ; Astra =
+  `--unit` RC 0 si analyse valide et 0 finding de l'unité, 1 si échec technique / analyse invalide / finding (même
+  baseliné), 2 usage ; preuve complète garde son RC ; libellé « analyse terminée, N erreurs, M checks non prouvés »,
+  « all proved » seulement sans finding ; prove-diff seul dit « aucun nouveau finding ». Orchestrateur se RALLIE à
+  Astra : le défaut confié (« prove-unit rend RC 0 avec des findings ») vise tout finding ; prove-unit n'est dans
+  aucune étape de gate (grep) ; la comparaison baseline reste `gmake prove-diff`. Ralliement signalé au parent.
+  Rupture pour U5b : un codeur qui utilisait prove-unit sur une unité cli à findings baselinés aura RC 1.
+- O-Tool-4 (d, consensus) : MASKING examine les .ads/.adb AJOUTÉS sous libs/ dans BASE...HEAD (blob HEAD), mode
+  de l'unité (corps : hérité de la spec), commentaires/chaînes/aspects imbriqués ignorés ; mode absent → MASKING
+  FAIL localisé ; Off reste couvert par PRE_REVIEW_ALLOW=MASKING (humain). Tests : absence, aspect multiligne,
+  pragma, héritage, faux positif textuel, Off ±dérogation, ancien fichier modifié (test_pre_review.sh:195-217).
+  Risque : tests/exemples ajoutés sous libs/ → mesurer sur main et l'historique récent ; si une nouvelle
+  exemption devient nécessaire → question humaine.
+- O-Tool-5 (f, consensus) : prémisse démentie, aucun changement de .gpr (-gnatW8 changerait l'interprétation des
+  littéraux String ; -gnata délibéré, ADR-0046) ; O-Tool-2 couvre les deux contextes de compilation de common/src.
+
+- O-Tool-6 (classement backlog, consensus Terra fac2b246 archivé) :
+  1. prove-flow.txt : runner → $REMOTE_GATE_STATE (gate_steps.txt:28), pas de résidu ; CI → racine, voulu
+     (artefact, ci.yml:1104,1123). Aucune action.
+  2. ctx_shell ~110 s : hors lot (outil agent) ; traité par la doc runners (T6 : attente sur .rc, --resume).
+  3. regen_pot -j0 : faux (regen_pot.sh:55 = `alr build`). Hors lot.
+  4. .ali gnatprove 15 des sœurs partagées : prove.sh réutilise obj/gnatprove (prove.sh:639) sans garde de
+     version ; purge des sœurs interdite → humain (backlog ; T1 ne touche que le worktree du lot).
+  5. filtre AUnit : hors lot (code Ada libs/cli/tests).
+  6. alr toolchain --select : humain (tools/toolchain.expected:3,36) ; interdiction rappelée dans la doc runners.
+  7. nettoyage worktrees scratch / états ~/remote-gate : humain (remote_gate.sh:407,507) → question Q1 ; inclut
+     les archives de preuve créées par O-Tool-1.
+  8. ~/.alire/bin/gnatprove FSF 15 : humain (hors lot d'office ; remote_gate.sh:127 met ~/.alire/bin en tête du
+     PATH, mais prove.sh passe par alr exec :795).
+  9. binaire cli lancé depuis libs/cli/tests : déjà respecté (gate_steps.txt:17).
+
+## Agents en vol
+(aucun)
+
+## Prochaine action
+Recevoir le rapport d'exploration → plan.md en sous-lots → avis aveugle Astra → rapport parent.
