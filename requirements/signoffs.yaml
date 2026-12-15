@@ -7,9 +7,9 @@
 # written between entries do not survive one.
 signoffs:
   - item: conops
-    digest: sha256:40804438cf3b3682fb33a66f50f5a821fe0ceb9dfbb29fa26d8c650e3bd038da
+    digest: sha256:164d6e2170103cfccd98c7554cabfd5399a96a25e476a813366cb098c0ce850c
     by: Quentin DAUPRAT
-    date: 2026-12-02
+    date: 2026-12-15
   - item: waiver:1.4
     digest: sha256:fd3842f823cc321cda415fe918a537acb44107011dc519ca51c785572c4bf5e1
     by: Quentin DAUPRAT
