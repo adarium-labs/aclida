@@ -20,7 +20,9 @@
 #              alire state survive for incremental builds). alire.lock files are never copied from
 #              the shared clone: they are untracked and stale (an old GNAT pin), so each crate of a
 #              slug worktree resolves its own dependencies at its first `alr build`. .proof-cache is
-#              seeded with cp -a when absent.
+#              seeded with cp -a when absent, unless the prove step is requested: that step archives
+#              the caches itself and proves cold (tools/prove_cold.sh; archives under
+#              $REMOTE_GATE_STATE/proof-archive/).
 #              The whole host preparation holds flock on /tmp/aclida-shared-clone.lock
 #              (REMOTE_GATE_SHARED_LOCK; waits REMOTE_GATE_LOCK_WAIT seconds, then exit 3).
 #              Per slug, the run takes a reservation ~/remote-gate/<slug>/.owner (run id, commit).
@@ -522,8 +524,16 @@ fi
 [ "$(git -C "$WT" rev-parse HEAD)" = "$SHA" ] || die "worktree $WT HEAD is not ${SHA:0:12}"
 
 # 5. no alire.lock is copied from the shared clone (untracked, stale): each crate resolves its own
-#    dependencies at its first `alr build`. Proof cache seed only.
-if [ ! -e "$WT/.proof-cache" ] && [ -d "$SHARED/.proof-cache" ]; then
+#    dependencies at its first `alr build`. Proof cache seed only, and not when a prove step is
+#    requested: that step archives the caches and proves cold (tools/prove_cold.sh), so a seed
+#    would only be archived unused.
+proving=0
+for s in "${steps[@]}"; do
+  [ "$s" = prove ] && proving=1
+done
+if [ "$proving" = 1 ]; then
+  echo "remote-gate: prove requested: .proof-cache not seeded from the shared clone"
+elif [ ! -e "$WT/.proof-cache" ] && [ -d "$SHARED/.proof-cache" ]; then
   cp -a "$SHARED/.proof-cache" "$WT/.proof-cache"
   echo "remote-gate: seeded .proof-cache from the shared clone"
 fi

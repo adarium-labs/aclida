@@ -610,6 +610,81 @@ check "closing with another step: exit 2" [ "$RC" -eq 2 ]
 check "closing with another step: message" grep -q "is a preset: give it alone" "$T/err"
 
 # ---------------------------------------------------------------------------
+# Cold proof (T-a, T-b, T-e): the prove step runs tools/prove_cold.sh, which archives the caches
+# by mv and proves cold; a resumed prove archives nothing; a seed is not copied into a prove slug.
+# The branch carries the real wrapper and prove_lib.sh, and a fake tools/prove.sh (cold checks).
+# ---------------------------------------------------------------------------
+echo "prove|yes||tools/prove_cold.sh -- -k" >>"$T/steps.table"
+git -C "$DEV" checkout -q -b tools/cold-prove main
+mkdir -p "$DEV/tools"
+cp "$HERE/prove_cold.sh" "$HERE/prove_lib.sh" "$DEV/tools/"
+cat >"$DEV/tools/prove.sh" <<'EOF'
+#!/usr/bin/env bash
+# fake prover (self-test fixture): cold-start checks, launch log, fresh capture
+set -u
+count=$(( $(cat "$FIXTURE_HOME/cold-count.txt" 2>/dev/null || echo 0) + 1 ))
+echo "$count" >"$FIXTURE_HOME/cold-count.txt"
+root=${PROOF_CACHE_DIR:-.proof-cache}
+bad=""
+[ "${PROOF_CACHE:-}" = off ] || bad="$bad cache-on"
+[ -d "$root" ] || bad="$bad no-cache-root"
+[ ! -e "$root/sentinel" ] || bad="$bad cache-sentinel"
+for c in common style reflow layout aclida_terminal cli docgen; do
+   [ ! -e "libs/$c/obj/gnatprove" ] || bad="$bad obj-$c"
+done
+echo "launch $count bad=${bad:-none}" >>"$FIXTURE_HOME/cold-launch.txt"
+[ -z "$bad" ] || exit 4
+mkdir -p "$root/fake-token/cli"
+echo "capture $count" >"$root/fake-token/cli/last-run.txt"
+EOF
+chmod +x "$DEV/tools/prove_cold.sh" "$DEV/tools/prove.sh"
+git -C "$DEV" add -A
+git -C "$DEV" commit -q -m "test: cold prove fixture"
+C4=$(git -C "$DEV" rev-parse HEAD)
+git -C "$DEV" checkout -q main
+COLD_WT=$FIX/workspaces/aclida-tools-cold-prove
+COLD_STATE=$FIX/remote-gate/tools-cold-prove
+cold_archives() { find "$COLD_STATE/proof-archive" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l; }
+cold_newest() { find "$COLD_STATE/proof-archive" -mindepth 1 -maxdepth 1 -type d | sort | tail -1; }
+
+# Case P1 (T-e, first launch): the slug worktree is not seeded from the shared clone, so the archive
+# of this launch lists no move; the prover starts cold.
+gate tester@fakehost tools/cold-prove prove
+check "P1 cold prove: exit 0" [ "$RC" -eq 0 ]
+check "P1 cold prove: table row" has_row prove 0 tester@fakehost "${C4:0:12}"
+check "P1 cold prove: prover launched once, cold" \
+   [ "$(cat "$FIX/cold-launch.txt" 2>/dev/null | grep -c ' bad=none$')" -eq 1 ]
+check "P1 cold prove: one archive" [ "$(cold_archives)" -eq 1 ]
+check "P1 cold prove: no seed archived (nothing moved)" [ ! -s "$(cold_newest)/moves.txt" ]
+check "P1 cold prove: seed not copied into the worktree" [ ! -e "$COLD_WT/.proof-cache/vc" ]
+
+# Case P2 (T-a): stale results in the shared clone, the slug cache and the 7 result trees; a plain
+# re-run of the same commit (no --resume) archives all of them by mv and proves cold.
+echo stale >"$COLD_WT/.proof-cache/sentinel"
+for c in common style reflow layout aclida_terminal cli docgen; do
+   mkdir -p "$COLD_WT/libs/$c/obj/gnatprove"
+   echo stale >"$COLD_WT/libs/$c/obj/gnatprove/sentinel"
+done
+gate tester@fakehost tools/cold-prove prove
+check "T-a cold re-run: exit 0" [ "$RC" -eq 0 ]
+check "T-a cold re-run: prover saw no stale tree (bad=none)" \
+   [ "$(grep -c ' bad=none$' "$FIX/cold-launch.txt")" -eq 2 ]
+check "T-a cold re-run: second archive" [ "$(cold_archives)" -eq 2 ]
+NEW_ARCHIVE=$(cold_newest)
+check "T-a cold re-run: slug cache sentinel archived" [ -f "$NEW_ARCHIVE/01-.proof-cache/sentinel" ]
+check "T-a cold re-run: cli result sentinel archived" [ -f "$NEW_ARCHIVE/07-libs_cli_obj_gnatprove/sentinel" ]
+check "T-a cold re-run: 8 moves listed" [ "$(wc -l <"$NEW_ARCHIVE/moves.txt")" -eq 8 ]
+check "T-a cold re-run: shared clone untouched" [ -f "$SHARED/.proof-cache/vc" ]
+check "T-a cold re-run: new capture published" grep -qx 'capture 2' "$COLD_WT/.proof-cache/fake-token/cli/last-run.txt"
+
+# Case P3 (T-b): --resume on the same commit reuses the finished prove: no launch, no archive.
+gate --resume tester@fakehost tools/cold-prove prove
+check "T-b resume: exit 0" [ "$RC" -eq 0 ]
+check "T-b resume: reuse reported" grep -q "reused prove" "$T/err"
+check "T-b resume: prover not relaunched (still 2 launches)" [ "$(cat "$FIX/cold-count.txt")" -eq 2 ]
+check "T-b resume: no new archive" [ "$(cold_archives)" -eq 2 ]
+
+# ---------------------------------------------------------------------------
 # Static checks: the step table documents every allowlisted step, and the flow step has no
 # `|| true` (its RC is decided by run_prove_flow.sh, never swallowed)
 # ---------------------------------------------------------------------------
