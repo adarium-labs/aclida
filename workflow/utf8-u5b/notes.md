@@ -103,8 +103,9 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   Décisions O-U5b-1..5 dans report.md § c. Q-U5b-1/2 envoyées au parent.
 
 ## En vol
-- (aucun) — attente réponse parent (rapport de jalon + Q-U5b-1/2).
+- Codeur S2 Haiku `6fcb9958-c2fc-4c22-ab94-2cd7a2342146` (options, prérequis, observation ; gate VPS → /tmp/u5b-s2/{vps.log,rc}). Refus S2 = 0.
+- Q-U5b-1/2 relayées à l'humain par le parent (2026-12-15) ; O-U5b-1..5 acceptés par le parent.
 
 ## Prochaine action
-- À la réponse : lancer le codeur S2 (Haiku neuf, packet complet, Serena, flock -j2) ; S1a après A-U5b-1.
+- À la notification S2 : vérifier hash, git status/log, /tmp/u5b-s2/rc + tableau (HEAD testé) ; puis revue Terra r1 aveugle. S1a après A-U5b-1.
 
