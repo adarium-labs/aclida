@@ -243,6 +243,15 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
   build failed`), 38e6b50f (étape build-all-crates avant test-cli, test-build-all-crates 11 checks, ordre mis à
   jour) ; local 98, remote 217, pre-review 0 ; mutant détecté. ci.yml inchangé (même script ; passe release CI
   désormais vraiment release). À confirmer sur VPS : siblings matérialisés sur le slug.
+- T3 r1 Terra 4bbd14ce (archivé) : DO NOT SHIP (refus T3 = 1). P1 local_gate.sh:211 `flock … bash -c` sans -F :
+  le signal tue flock, l'étape lourde survit (RC 130/143 écrit, chevauchement possible) ; P1 remote_gate.sh:368,391
+  commande seulement en base64 dans .runner/.meta (dérogation illisible) ; P2 course fin d'étape/signal
+  (local_gate.sh:295,304) ; P2 tests : étape lourde signée, HUP, .runner/.meta distants. Injection : OK. Pas
+  d'argument contre `lost` = échec → appliqué au r2 (parent).
+- T6 (Haiku e4f713c8, archivé) : 7ea2948c (engine/workflow/runner.md + renvois README/dev.md ×2), 7f2ac487 (guide
+  prove-unit), 3c57e67c (AGENTS.md 5 puces) ; check-workflow 0, pre-review 0. Écarts : local-gate n'a pas de
+  --resume ; flow ne réutilise pas de VC (PROOF_CACHE=off n'en écrit pas) mais réutilise obj/gnatprove ; doc
+  `lost` non compté → à réaligner au T3 r2 ; verrou après SIGINT formulé « may keep ».
 
 ## Agents en vol
 
