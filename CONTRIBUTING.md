@@ -86,7 +86,10 @@ From the repository root:
 | `gmake format` | Reformats the Ada sources (requires `gnatformat`) |
 
 Single-unit proofs: `tools/prove.sh --unit FILE`, or `gmake prove-unit
-UNIT=<file.adb>`. `gmake help` lists every public target.
+UNIT=<file.adb>`. They exit 0 only when the unit has no finding; a finding the baseline already
+records still exits 1 (the output says whether it is known or NEW, and `gmake prove-diff` is the
+verdict on the baseline), and `gmake prove-unit` reports that failure as make's status 2.
+`gmake help` lists every public target.
 
 ## Coding standard
 

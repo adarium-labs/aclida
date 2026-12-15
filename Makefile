@@ -308,7 +308,7 @@ prove: ## SPARK proofs, each crate on its own sources (tools/prove.sh; PROVE_ARG
 # overrides it) and each crate's obj/gnatprove make a re-run cheap:
 # only the units that changed are re-analysed, and unchanged VCs replay from
 # the cache. `prove` still proves every crate, unchanged.
-prove-unit: ## Prove one unit (UNIT=<file.ads|adb>; CRATE inferred from the path)
+prove-unit: ## Prove one unit (UNIT=<file.ads|adb>; exit 0 only with no finding; make exits 2 on failure)
 	@test -n "$(UNIT)" || { echo "prove-unit: set UNIT=<file.ads|adb>" >&2; exit 2; }
 	tools/prove.sh --unit "$(UNIT)" $(CRATE)
 
