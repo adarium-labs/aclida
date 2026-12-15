@@ -4,14 +4,14 @@
 1. Délégation (humain 2026-12-14) : revue Codex à l'aveugle avant toute décision (Astra `codex/gpt-6.2-astra`
    thinking high pour la conception ; Terra, profil Reviewer `codex/gpt-5.6-terra`, pour classification), problème
    donné sans options ni recommandation. Avis concordant → décision sans question, en O-Tool-n (verdict + faits),
-   listée dans report.md § « Décisions prises sans l'humain ». Question OBLIGATOIRE (via le parent) seulement pour :
+   listée dans report.md § « Décisions prises sans l'humain ». Question OBLIGATOIRE (via le parent) seulement :
    merge ou push ; baseline ou exemption (PRE_REVIEW_ALLOW compris) ; API publique non décidée ; CONOPS ou nouvelle
    ADR ; fait démenti après une décision humaine ; toute DIVERGENCE orchestrateur/Codex. Échelle épuisée : si une
    revue Codex bornée confirme la correction, elle s'applique.
 2. Questions : en français, autoportantes (projet, lot et ce qu'il fait, comportement actuel avec exemple, ce qui est
-   décidé, options avec coût/réversibilité/impact, recommandation, ce qui se passe sans réponse ; aucun sigle seul).
+   décidé, options avec coût/réversibilité/impact, recommandation, effet d'une absence de réponse ; aucun sigle).
 3. Rôles : codeur Haiku 5.5 neuf par tâche (profil Codeur) ; relecteur Terra neuf par round, à l'aveugle ; seuls
-   P0/P1 bloquent ; escalade 2 refus → Sonnet 5.5 neuf → 2 refus → Opus 5.5 → parent. Au plus 2 sous-agents vivants ;
+   P0/P1 bloquent ; escalade 2 refus → Sonnet 5.5 → 2 refus → Opus 5.5 → parent. Au plus 2 sous-agents vivants ;
    archiver tout agent fini. Chaque prompt codeur exige Serena MCP pour le code.
 4. Builds : tout build/test local sous `flock /tmp/aclida-heavy.lock` et `-j2` ; packet codeur commence par la
    commande de build imposée sous flock ; build sans flock = refus. Versions vérifiées DANS `alr exec -- bash -c`
@@ -25,7 +25,7 @@
    jamais sur un hash. Clôture : rebase sur main, closing sur la tour (créneau via le parent) puis ci-local-fast ;
    vérifier soi-même chaque .rc et le SHA testé. Avant une clôture : `mv` (jamais rm) du `.proof-cache` et des
    `obj/gnatprove` du WORKTREE DE SLUG du lot sur l'hôte vers ~/remote-gate/tooling-proof-cache-backup/<date>/, puis
-   `.proof-cache` vide ; le clone partagé n'est jamais touché. Gates détachés du TTY avec `env -u COLORFGBG` (setsid).
+   `.proof-cache` vide ; le clone partagé n'est jamais touché. Gates détachés du TTY, `env -u COLORFGBG`.
 7. Attente : un agent qui rend la main pendant un gate détaché n'est jamais réveillé. Codeurs/runners : attente au
    premier plan en boucles bornées (`tail --pid` ou boucle sur le .rc, chaque appel < 10 min), jamais de moniteur
    en arrière-plan avant de rendre la main ; jamais `pgrep -f` sur un motif de sa propre commande. Orchestrateur :
@@ -45,12 +45,12 @@ Changement de verdict de gate → mesure sur main ; nouvelle exemption/baseline 
 
 ## Objet
 (a) clôture « sans cache » rejouant un cache de preuve périmé (prove.sh sans --clean, cache VC indexé par version
-    des prouveurs seulement, remote_gate.sh ~524-529 copie le cache partagé) → état de preuve propre, prouvé par test.
+    des prouveurs seulement, remote_gate.sh ~524-529 copie le cache partagé) → preuve propre, prouvée par test.
 (b) preset closing sans compilation de chaque crate seul en -gnatwe (ci-local-fast le fait).
 (c) prove-unit RC 0 avec findings ; prove.sh « all proved » à findings = baseline.
 (d) MASKING (tools/pre_review.sh) aveugle aux unités sans pragma SPARK_Mode.
 (e) remote-gate ne transmet pas PRE_REVIEW_ALLOW.
-(f) -gnatW8 d'aclida_common non transmis aux consommateurs compilant libs/common/src (libs/style/aclida_style.gpr:14-16).
+(f) -gnatW8 d'aclida_common non transmis aux consommateurs de libs/common/src (libs/style/aclida_style.gpr:14-16).
 (g) runners qui rendent la main avec un moniteur en arrière-plan (doc/gabarits).
 (h) local-gate oublie parfois un .rc.
 Autres points à classer (O-Tool-n, avis Terra) : prove-flow.txt laissé par flow, ctx_shell ~110 s, regen_pot -j0 OOM,
@@ -125,7 +125,7 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
   (test_local_gate.sh:199-205, test_remote_gate.sh:588-598). Mesure sur main.
 - O-Tool-3 (c) : position initiale orchestrateur = RC ≠ 0 seulement pour findings NOUVEAUX vs baseline ; Astra =
   `--unit` RC 0 si analyse valide et 0 finding de l'unité, 1 si échec technique / analyse invalide / finding (même
-  baseliné), 2 usage ; preuve complète garde son RC ; libellé « analyse terminée, N erreurs, M checks non prouvés »,
+  baseliné), 2 usage ; preuve complète garde son RC ; libellé « analyse terminée, N erreurs, M non prouvés »,
   « all proved » seulement sans finding ; prove-diff seul dit « aucun nouveau finding ». Orchestrateur se RALLIE à
   Astra : le défaut confié (« prove-unit rend RC 0 avec des findings ») vise tout finding ; prove-unit n'est dans
   aucune étape de gate (grep) ; la comparaison baseline reste `gmake prove-diff`. Ralliement signalé au parent.

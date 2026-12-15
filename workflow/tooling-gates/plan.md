@@ -6,17 +6,27 @@ Sous-lots séquentiels (un seul écrivain dans le worktree), codeur Haiku neuf c
 reproductible dans la suite de tests des scripts (`tools/test_*.sh`, cibles `gmake test-*`), shellcheck,
 `awk 'length > 120'`, revue Terra aveugle → SHIPS (seuls P0/P1 bloquent).
 
-| # | Tâche | Agent / rôle | Statut | Refus | Preuve |
-|---|-------|--------------|--------|-------|--------|
-| E | Exploration outillage (a-h + backlog) | Haiku lecture seule ecb46568 | oracle-passed | 0 | notes.md § Exploration |
-| D | Avis aveugles : Astra 114c7cd8 (conception), Terra fac2b246 (classement) | Codex | oracle-passed | 0 | O-Tool-1..6 |
-| T1 | (a) O-Tool-1 : étape `prove` froide (archive mv, PROOF_CACHE=off, pas d'amorçage partagé) + test faux hôte | codeur | todo | 0 | |
-| T2 | (c) O-Tool-3 : prove.sh --unit RC 0/1/2, libellés ; test faux alr | codeur | todo | 0 | |
-| T3 | (e) PRE_REVIEW_ALLOW transmis à l'étape pre-review (remote + local) ; (h) local-gate écrit toujours un .rc (trap, refus avant lancement) ; tests | codeur | todo | 0 | |
-| T4 | (b) O-Tool-2 : étape `build-all-crates` avant test-cli, `--release` explicite ; test faux alr ; mesure sur main | codeur | todo | 0 | |
-| T5 | (d) O-Tool-4 : MASKING sur unités ajoutées sans SPARK_Mode ; tests ; mesure sur main + historique | codeur | todo | 0 | |
-| T6 | (g) doc runners : gabarit runner (engine/workflow), attente au premier plan, pas de moniteur, --resume, pas de toolchain --select (dev.md ×2, README workflow) | codeur (doc) | todo | 0 | |
-| C | Clôture : rebase main, closing tour (créneau parent) + ci-local-fast, démonstration sans cache | runner | todo | 0 | |
+| # | Tâche (détail sous le tableau) | Agent | Statut | Refus | Preuve |
+|---|---|---|---|---|---|
+| E | Exploration a-h + backlog | Haiku ecb46568 | oracle-passed | 0 | notes § Exploration |
+| D | Avis aveugles conception + classement | Astra 114c7cd8, Terra fac2b246 | oracle-passed | 0 | O-Tool-1..6 |
+| T1 | (a) étape `prove` froide | codeur | todo | 0 | |
+| T2 | (c) RC et libellés de prove.sh | codeur | todo | 0 | |
+| T3 | (e) PRE_REVIEW_ALLOW + (h) .rc toujours écrit | codeur | todo | 0 | |
+| T4 | (b) étape `build-all-crates` | codeur | todo | 0 | |
+| T5 | (d) MASKING sur unités sans SPARK_Mode | codeur | todo | 0 | |
+| T6 | (g) doc et gabarit runners | codeur (doc) | todo | 0 | |
+| C | Clôture : closing tour + ci-local-fast + sans cache | runner | todo | 0 | |
+
+- T1 : O-Tool-1 (archive mv, PROOF_CACHE=off, pas d'amorçage partagé) ; test faux hôte.
+- T2 : O-Tool-3 (`--unit` RC 0/1/2, « all proved » seulement sans finding) ; test faux alr.
+- T3 : PRE_REVIEW_ALLOW transmis à l'étape pre-review (remote + local) ; local-gate écrit toujours un .rc (trap,
+  refus avant lancement) ; tests.
+- T4 : O-Tool-2 (avant test-cli, `--release` explicite) ; test faux alr ; mesure sur main.
+- T5 : O-Tool-4 ; tests ; mesure sur main et l'historique récent.
+- T6 : gabarit runner (engine/workflow) ; attente au premier plan, pas de moniteur, --resume, pas de
+  `alr toolchain --select` (dev.md ×2, README workflow).
+- C : rebase main, closing sur la tour (créneau parent) puis ci-local-fast ; démonstration du chemin sans cache.
 
 Hors lot : (f) prémisse démentie, aucun changement (O-Tool-5) ; backlog classé en O-Tool-6 ; nettoyage des hôtes
 partagés = Q1 (humain).
