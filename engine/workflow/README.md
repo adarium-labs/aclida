@@ -65,7 +65,8 @@ The workflow is driven by a **main (orchestrating) session**, human-in-the-loop
    1. Dispatch the matching sub-agent (task `hlr` → agent `hlr`, etc.), passing
       the feature slug. Under Paseo, follow the task's **Paseo dispatch**
       section; otherwise use the harness's own sub-agent mechanism.
-   2. Block until it completes.
+   2. Wait for it as [`runner.md`](runner.md) § WAIT says: in the foreground, in bounded
+      polls. Never end your turn while a detached gate still runs.
    3. Read `workflow/<feature>/questions.md`. An unanswered question goes to the
       human; write the answer back as `A<n>:` and re-dispatch so the agent
       resumes. `test-generation` and `review` cannot edit `workflow/`: they put
@@ -74,8 +75,9 @@ The workflow is driven by a **main (orchestrating) session**, human-in-the-loop
    4. **Verify the oracle independently** and read the raw output: fast checks
       (`validate-reqs`, `trace-check`, file existence) yourself; heavy gates
       (build, test, e2e, prove, coverage) through a fresh runner agent that
-      edits no source and reports the exit codes and the commit hash. Advance
-      only when it passes; never take the agent's word.
+      edits no source and reports the exit codes and the commit hash, using
+      the packet in [`runner.md`](runner.md); the `closing` preset goes through
+      the same packet. Advance only when it passes; never take the agent's word.
    5. Update the task's status in `plan.md`; respect the task's human gate.
 4. The feature is done when every task in the chain is `oracle-passed`; then
    present `gmake report` (the verification report, `reports/report/`).

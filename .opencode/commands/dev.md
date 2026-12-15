@@ -130,7 +130,8 @@ For each task in the chain:
 1. Set its line in `workflow/<feature>/plan.md` to `in-progress`.
 2. Dispatch the sub-agent named after the task (see Dispatch Pattern), passing
    the feature slug and the ids and paths from the run state.
-3. Block until it finishes.
+3. Wait for it as `engine/workflow/runner.md` § WAIT says: in the foreground, in bounded polls.
+   Never end your turn while a detached gate still runs.
 4. Read `workflow/<feature>/questions.md` (and, for `test-generation` and
    `review`, a `QUESTION:` at the head of the report — append it to
    `questions.md` yourself). Relay every unanswered question to the user, write
@@ -138,7 +139,8 @@ For each task in the chain:
 5. **Verify the task's oracle independently** and read the raw output: fast checks
    (`validate-reqs`, `trace-check`, file existence) yourself; heavy gates (build, test,
    e2e, prove, coverage) through a fresh runner agent that edits no source and reports
-   the exit codes and the commit hash. Never take the agent's word.
+   the exit codes and the commit hash. The runner packet is `engine/workflow/runner.md`;
+   the `closing` preset goes through the same packet. Never take the agent's word.
 6. Set the line to `oracle-passed` (or `blocked`), update
    `.ai/.dev-state.json`, and respect the task's human gate: present the
    results and STOP when the table says so.

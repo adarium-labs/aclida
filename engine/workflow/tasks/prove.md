@@ -44,6 +44,12 @@ gmake trace-check-proof
 
 **Done when both exit 0** — no unproved check, no proof traceability gap.
 
+While iterating on one unit, `gmake prove-unit UNIT=<file>` exits 1 on any finding, even one that
+`tools/proof_baseline/` already records. Read its `findings = baseline` or `NEW findings vs baseline` line,
+then take the verdict from `gmake prove-diff` on the whole crate. The `prove` step of the `closing` preset
+runs cold (`tools/prove_cold.sh` archives the caches and proves with `PROOF_CACHE=off`), so a closing green is
+not a warm-cache result.
+
 ## Escalation
 
 Append a question to `workflow/<feature>/questions.md` and stop if a check cannot

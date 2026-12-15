@@ -61,6 +61,8 @@ no obvious owner task, or if the report shows an open item a human must accept
 - **Workspace:** the feature worktree workspace.
 - **Agent:** `title: "[validate] <feature>"`, `notifyOnFinish: true`; the prompt
   names the feature slug, whether string handling changed, and this spec.
+- **Heavy runs:** through the runner packet, `engine/workflow/runner.md`. A `closing` gate expands as
+  `AGENTS.md` § Remote hosts says (`build-all-crates` included, `prove` cold).
 - **DO NOT:** fix code, tests, docs or formatting drift — report only; remove
   `.ai/.impl-lock` or `.ai/.dev-state.json` (orchestrator cleanup); write
   `requirements/signoffs.yaml` or run `gmake signoff`.
