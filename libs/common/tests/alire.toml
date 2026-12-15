@@ -10,6 +10,9 @@ tags = ["cli", "framework", "tests"]
 
 project-files = ["aclida_common_tests.gpr"]
 
+[gpr-set-externals."case(os)"]
+windows = { ALIRE_HOST_OS = "windows" }
+
 [[depends-on]]
 aunit = "^26.0.0"
 aclida_common = "*"
