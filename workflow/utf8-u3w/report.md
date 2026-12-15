@@ -20,6 +20,7 @@
 | O-U3w-19 | Échecs W4 Windows = défauts de test (Long_Integer 32 bits, env en processus POSIX-only + couverture Windows par lanceur CreateProcessW) ; overriding Finalize + -gnatyO common | Terra 1e88f8b6 | consensus |
 | O-U3w-20 | Correctif W4 r3 : retrait des `--@covers llr_8_parse.77..86` de `Run` de la sonde (harnais ; LLR déjà couvertes par les splitting_tests) ; copies de chemins bornées dans launch_w4.c (refus si trop long) ; decode_line vérifie la longueur restante et rejette les entrées tronquées | Terra b21ef2a2 | consensus |
 | O-U3w-21 | W5 : attente de l enfant du harnais CI bornée DÈS CreateProcessW, lecture comprise (lecture non bloquante : PeekNamedPipe + délai, ou E/S overlapped), TerminateProcess puis attente confirmée, commentaire corrigé ; `timeout-minutes` d étape (position initiale orchestrateur) jugé insuffisant | Terra a3b39854 | divergence initiale levée par argument (la borne doit couvrir la lecture : exigence O-CIW-8) |
+| O-U3w-22 | Sélection du corps OS d Aclida.OS_Ingress sous Windows sans action utilisateur : `[gpr-set-externals."case(os)"] windows = { ALIRE_HOST_OS = "windows" }` dans libs/common/alire.toml ET libs/style/alire.toml (style compile common/src et porte libs/cli) ; Alire 2.1.1 pose les externals de toute la solution dans l environnement de gprbuild (consommateurs transitifs compris) ; défaut révélé par le run CI 49498514018 (corps POSIX compilé sous Windows, 4 tests KO) ; run-w4.bat ne force plus la variable ; vérif tour sur libs/cli | Astra high d3f83e9b | consensus (emplacement style ajouté par le relecteur) |
 
 ## Exemptions validées par l'humain
 - `PRE_REVIEW_ALLOW=MASKING` — **VALIDÉE** (A-U3w-12, 2026-12-14), limitée au corps Windows de la seam d'ingress,
@@ -37,6 +38,7 @@
 - P2 W2 r4 : Post exact de Trim_Argument (copie 'Old quadratique sous -gnata).
 - P2 W4 r4 (Terra 5470a628) : decode_line de tools/ci/windows_w4/launch_w4.c:93 accepte UTF-8 surlong, surrogates encodés et U+0000 (harnais de test ; vecteurs versionnés non concernés).
 - P3 W5 r2 (Terra f24a8064) : harness_launch.adb:350 confond WAIT_TIMEOUT et WAIT_FAILED après TerminateProcess ; message « terminated » même non confirmé (échec bien rendu).
+- Hors lot (constat diag 0a085cbe) : les switches Compiler d aclida_common (dont -gnatW8) ne sont pas transitifs : un crate consommateur qui compile common/src sans eux échoue (illegal character dans aclida-utf_8-substitution.ads).
 
 ## Gate de clôture VPS (2026-12-14, runner 74f2e3d1) — commit 45dda259, état de preuve propre
 Préparation : `.proof-cache` et 7 `obj/gnatprove` du worktree de slug déplacés (mv) vers
