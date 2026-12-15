@@ -53,3 +53,36 @@ Options :
 
 Recommandation : (a) (orchestrateur et Astra d'accord). C'est un changement de contrat public, d'où la question. Sans
 réponse : S4 attend sur ce point ; les autres sous-lots avancent.
+
+## Q-U5b-3 — 2026-12-15 — codeur S2 — périmètre de S2 trop large pour un seul passage
+Projet Aclida, lot U5b, sous-lot S2 (options, prérequis, observation). Aucun code modifié à ce stade.
+
+Constat mesuré (grep sur libs/, .adb et .ads) :
+- Les `Make_*` de `command-options.ads` (Make_Option, Make_Flag, Make_Long_Option, Make_Multi_Option, Make_Negatable_Flag,
+  Make_Version_Flag, Make_Help_Flag) : 23 fichiers, 324 lignes qui les citent.
+- Les champs publics de `Extended_Option` (Long_Name, Description, Default_Value, Deprecated_Msg, Long_Aliases) : 67 fichiers, 560 lignes.
+- `Stored_Value`, `Option_Values`, `.Values` : 32 fichiers, 149 lignes.
+- Les primitives Get_Value, Add_Value, First_Text, Find_By_*, Matches_*, Add_Long_Alias, Set_Deprecated : 198 fichiers, 2 105 lignes.
+- Au total, environ 221 fichiers de `libs/cli/src` et des tests/exemples.
+
+Cause : sur le backend standard, `String_Type` est `Unbounded_String` (anystring, `strings/standard/string_types.ads:31`),
+pas un sous-type de `String`. `UTF_8_String` (`aclida-utf_8.ads:115`) est un sous-type de `String`. Chaque signature
+migrée oblige donc une conversion explicite à chaque site d'appel. Le changement n'est pas mécanique au sens de O-U5b-1.
+
+Pourquoi je m'arrête : un seul passage, sans compilation intermédiaire ni gate VPS, ne peut pas tenir sur ~220 fichiers.
+Un commit à moitié migré casserait le build.
+
+Options :
+- (a) Découper S2 en sous-lots, chacun compilable, testé et passé au gate VPS :
+  S2a stockage interne de `Option_Values` (Text/Make, octets Raw inchangés, API publique inchangée) ;
+  S2b `Make_*` et primitives publiques de `command-options.ads`, avec les appelants de la liste ci-dessus ;
+  S2c `Extended_Option` (champs → privés + accesseurs) ;
+  S2d `prerequisites.ads` (records → privés + constructeurs + accesseurs) ;
+  S2e `context-observation` (vérification seule, 0 String_Type attendu).
+  Recommandation : (a). Coût : plusieurs gates VPS au lieu d'un. Sans réponse : rien n'est modifié, S2 reste bloqué.
+- (b) Garder S2 en un seul lot et accepter un passage sur plusieurs sessions avec commits intermédiaires non
+  bouclés (le build serait cassé entre deux commits) : déconseillé.
+- (c) Ne migrer que le stockage interne (variante a/S2a) et reporter les signatures publiques : moins conforme à la
+  spécification du lot, qui demande l'API publique migrée.
+
+Effet sans réponse : S2 reste bloqué, aucun commit de code n'est créé. Je n'ai pas commencé la migration.
