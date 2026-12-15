@@ -221,7 +221,7 @@ rm -f "$DEV/untracked.txt"
 CLOSING_PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run closing)
 ORDER=$(sed -n 's/^  \([a-z0-9-]*\) *heavy=.*/\1/p' <<<"$CLOSING_PLAN" | tr '\n' ' ')
 check "closing (real table) expands in order" \
-   [ "$ORDER" = "build-dev build-style-dev build-style-release build-release test-cli e2e prove prove-diff-common prove-diff-style prove-diff-reflow prove-diff-layout prove-diff-aclida-terminal prove-diff-cli prove-diff-docgen flow coverage reqs pot dco pre-review " ]
+   [ "$ORDER" = "build-dev build-style-dev build-style-release build-release build-all-crates test-cli e2e prove prove-diff-common prove-diff-style prove-diff-reflow prove-diff-layout prove-diff-aclida-terminal prove-diff-cli prove-diff-docgen flow coverage reqs pot dco pre-review " ]
 check "closing (real table) pre-review gets BASE=main" \
    grep -Eq 'pre-review +heavy=yes gmake pre-review BASE=main$' <<<"$CLOSING_PLAN"
 check "driver and remote gate read the same table" \

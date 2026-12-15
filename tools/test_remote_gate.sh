@@ -602,11 +602,13 @@ check "env: COLORFGBG absent and REMOTE_GATE_STATE set in the step" \
 CLOSING_PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run tester@fakehost tools/remote-gate closing)
 ORDER=$(sed -n 's/^  \([a-z0-9-]*\) *heavy=.*/\1/p' <<<"$CLOSING_PLAN" | tr '\n' ' ')
 check "closing expands to the closing line, in order (2c rows included)" \
-   [ "$ORDER" = "build-dev build-style-dev build-style-release build-release test-cli e2e prove prove-diff-common prove-diff-style prove-diff-reflow prove-diff-layout prove-diff-aclida-terminal prove-diff-cli prove-diff-docgen flow coverage reqs pot dco pre-review " ]
+   [ "$ORDER" = "build-dev build-style-dev build-style-release build-release build-all-crates test-cli e2e prove prove-diff-common prove-diff-style prove-diff-reflow prove-diff-layout prove-diff-aclida-terminal prove-diff-cli prove-diff-docgen flow coverage reqs pot dco pre-review " ]
 check "closing: style builds run alr build and alr build --release" \
    grep -Eq 'build-style-dev +heavy=yes cd libs/style && alr build$' <<<"$CLOSING_PLAN"
 check "closing: style release build" \
    grep -Eq 'build-style-release +heavy=yes cd libs/style && alr build --release$' <<<"$CLOSING_PLAN"
+check "closing: build-all-crates runs the script, heavy" \
+   grep -Eq 'build-all-crates +heavy=yes tools/ci/build_all_crates.sh$' <<<"$CLOSING_PLAN"
 check "closing: prove-diff runs one row per crate" \
    grep -Eq 'prove-diff-aclida-terminal +heavy=no +tools/prove_diff.sh aclida_terminal$' <<<"$CLOSING_PLAN"
 check "closing: flow runs the CI flow gate with its log in the state dir" \

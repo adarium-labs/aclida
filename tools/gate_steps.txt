@@ -16,6 +16,7 @@ build-dev|yes||gmake build
 build-style-dev|yes||cd libs/style && alr build
 build-style-release|yes||cd libs/style && alr build --release
 build-release|yes||cd libs/cli && alr build --release
+build-all-crates|yes||tools/ci/build_all_crates.sh
 test-cli|yes||cd libs/cli/tests && alr build && ./bin/aclida_cli_tests
 e2e|yes||tools/run_e2e.sh
 prove|yes||tools/prove_cold.sh -- -k
@@ -35,4 +36,4 @@ dco|no||tools/ci/check_dco.sh main HEAD
 pre-review|yes|BASE,PRE_REVIEW_ALLOW|gmake pre-review
 ci-local-fast|yes||gmake ci-local-fast
 
-preset closing build-dev build-style-dev build-style-release build-release test-cli e2e prove prove-diff-common prove-diff-style prove-diff-reflow prove-diff-layout prove-diff-aclida-terminal prove-diff-cli prove-diff-docgen flow coverage reqs pot dco pre-review:BASE=main
+preset closing build-dev build-style-dev build-style-release build-release build-all-crates test-cli e2e prove prove-diff-common prove-diff-style prove-diff-reflow prove-diff-layout prove-diff-aclida-terminal prove-diff-cli prove-diff-docgen flow coverage reqs pot dco pre-review:BASE=main
