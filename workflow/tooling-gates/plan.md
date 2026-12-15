@@ -11,11 +11,11 @@ reproductible dans la suite de tests des scripts (`tools/test_*.sh`, cibles `gma
 | E | Exploration a-h + backlog | Haiku ecb46568 | oracle-passed | 0 | notes § Exploration |
 | D | Avis aveugles conception + classement | Astra 114c7cd8, Terra fac2b246 | oracle-passed | 0 | O-Tool-1..6 |
 | T1 | (a) étape `prove` froide | Haiku 7cabe978 | oracle-passed | 0 | ..14694215, Terra 84caa14e SHIPS |
-| T1b | rétention N=2 archives (A-Tool-1) | Haiku b12d84e7 | in-review | 0 | 250a9c54, 22eaf483 |
+| T1b | rétention N=2 archives (A-Tool-1) | Haiku b12d84e7 | oracle-passed | 0 | 22eaf483, Terra 219997f2 SHIPS |
 | T2 | (c) RC et libellés de prove.sh | codeur | todo | 0 | |
 | T3 | (e) PRE_REVIEW_ALLOW + (h) .rc toujours écrit | codeur | todo | 0 | |
 | T4 | (b) étape `build-all-crates` | codeur | todo | 0 | |
-| T5 | (d) MASKING sur unités sans SPARK_Mode | Haiku 99008fcd ; r2 Haiku neuf | in-progress | 1 | r1 DNS 7c69670e |
+| T5 | (d) MASKING sur unités sans SPARK_Mode | Haiku 99008fcd ; r2 c5620f50 | in-review | 1 | 5aa257a3 |
 | T6 | (g) doc et gabarit runners | codeur (doc) | todo | 0 | |
 | C | Clôture : closing tour + ci-local-fast + sans cache | runner | todo | 0 | |
 

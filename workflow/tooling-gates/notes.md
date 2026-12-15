@@ -184,8 +184,18 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
   plus de découpage naïf sur `;` ; 68 fichiers historiques hors contrôle.
 - T1b (Haiku b12d84e7, archivé) : 250a9c54 (course state_script remote_gate.sh:306-325 : .rc lu puis liveness →
   `lost` ; .pid effacé après .rc ; test : unset PROOF_CACHE_DIR), 22eaf483 (rétention dans prove_cold.sh:174, KEEP
-  défaut 2, invalide → exit 2, tri par nom, trash absent/échec → signalé). test-remote-gate ×3 201/201, prove-cold
-  97, local 51, pre-review 0. trash présent (/usr/bin/trash) sur VPS et tour ; CLI réel non vérifié.
+  défaut 2, invalide → exit 2, tri par nom, trash absent/échec → signalé). test-remote-gate ×3 201/201,
+  prove-cold 97, local 51, pre-review 0. trash présent (/usr/bin/trash) sur VPS et tour ; CLI réel non vérifié.
+
+- T1b r1 Terra 219997f2 (archivé) : SHIPS, aucun finding ; trash-cli 0.24.5.26 sur VPS et tour (`trash FILE...`,
+  chemin absolu donc sûr) ; local_gate sans protocole asynchrone (pas de course) ; tests rejoués verts.
+- T5 r2 (Haiku c5620f50, archivé) : 638db27a, 5aa257a3 ; test-pre-review 83/83, format-selection 20, pre-review 0
+  (MASKING n'exerce pas de vraie unité : branche tools/ seule). Mutants corps/generic/separate détectés. Mesure
+  (snapshot libs/ @86640c81 traité « tout ajouté ») : 371 .ads/.adb sous libs/*/src (le 919 de r1 incluait
+  tests/exemples) ; 80 signalés (79 sans mode explicite dont 43 corps, 31 specs ; 1 indéterminé = instanciation
+  aclida-cli-identities.ads:38) ; 18 ajouts depuis 2026-10-01 échoueraient. Findings r1 : generic NON reproduit,
+  pragmas multiples / separate / sous-programme / RC CONFIRMED et corrigés ; + `private with` corrigé. Non
+  testés : `reader failed`, header + section. Point ouvert : instanciation de bibliothèque → « indéterminé » FAIL.
 
 ## Agents en vol
 
