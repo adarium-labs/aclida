@@ -172,6 +172,21 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
   aujourd'hui. Listes : /tmp/maskm.{nomode,added,hist_fail}. Écarts : sous-programmes sans mode = FAIL (UG :
   Auto dérivé de la légalité) ; heuristique pragma private non testée ; RC non asserté dans les cas MASKING.
 
+- T5 r1 Terra 7c69670e (archivé) : DO NOT SHIP (refus T5 = 1). P1 parseur : generic, plusieurs pragmas en tête,
+  separate (pre_review.sh:447,:499) ; P1 règle sous-programme de bibliothèque (Auto résolu par légalité) ; P2 RC
+  non asserts (test_pre_review.sh:416). Confirme : corps sans mode non analysé (hooks.adb, registry.adb) ; prove.sh
+  :795 --no-subprojects. Constat transmis au parent (trou de preuve 1.0.0, consigne U5b).
+- Position orchestrateur avant avis : politique EXPLICITE. O-Tool-8 (consensus Astra 7a8534d9, archivé) : toute
+  spec/corps/separate ajouté sous libs/<crate>/src/ porte un SPARK_Mode explicite (On ; Off → contrôle existant +
+  dérogation) ; spec enfant et sous-programme de bibliothèque aussi ; générique : déclaration de l'unité et corps,
+  formels ignorés ; forme non analysable → FAIL motif distinct « indéterminé » ; message nomme la convention
+  (pas « GNATprove ignore ») ; reconnaissance lexicale bornée (aspect multiligne, pragma après d'autres pragmas),
+  plus de découpage naïf sur `;` ; 68 fichiers historiques hors contrôle.
+- T1b (Haiku b12d84e7, archivé) : 250a9c54 (course state_script remote_gate.sh:306-325 : .rc lu puis liveness →
+  `lost` ; .pid effacé après .rc ; test : unset PROOF_CACHE_DIR), 22eaf483 (rétention dans prove_cold.sh:174, KEEP
+  défaut 2, invalide → exit 2, tri par nom, trash absent/échec → signalé). test-remote-gate ×3 201/201, prove-cold
+  97, local 51, pre-review 0. trash présent (/usr/bin/trash) sur VPS et tour ; CLI réel non vérifié.
+
 ## Agents en vol
 
 ## Prochaine action
