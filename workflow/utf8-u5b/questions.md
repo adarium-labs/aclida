@@ -93,3 +93,36 @@ primitives publiques + appelants), S2c (`Extended_Option` → privé + accesseur
 `Short_Name` est un champ de ce record, gelé pour U5c), S2d (records de `prerequisites.ads` → privés), S2e
 (`context-observation`, vérification). Précision sur O-U5b-1 : une conversion explicite au site d'appel
 (`To_String_Type (…)`, `To_UTF_8 (…)`, `String'(…)`) EST une adaptation mécanique autorisée.
+
+## Q-U5b-4 — 2026-12-15 — codeur S2a — précondition de bonne formation sur Make/Add_Value impose de modifier des appelants hors périmètre
+
+Sous-lot S2a (stockage interne de `Option_Values`). Aucun code modifié : arrêt avant édition.
+
+Constat (lecture seule) :
+- Le composant texte passe en `Aclida.UTF_8_Storage.Stored_String`, dont l'invariant exige des octets UTF-8 bien
+  formés. `Option_Values.Make (Value : String_Type; Octets : String)` accepte un `String_Type` sans invariant.
+- Le contrat public actuel de `Make` est `Post => Text (Make'Result) = Value and then Raw (Make'Result) = Octets`.
+  Pour une `Value` mal formée, `Stored_String` ne peut pas représenter le texte : ce contrat ne peut donc tenir que
+  si `Make` reçoit une précondition `Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Value))`.
+- Ajouter cette précondition à `Make` oblige `Add_Value` (public, `command-options.ads:474`) et `Make_Occurrence`
+  (`command-options.ads:569`, appelé par `Record_Occurrence` de `aclida-cli-context.adb:340`) à la prouver. Leur
+  `Value` vient d'un `String_Type` sans preuve de bonne formation ; la preuve remonte donc à l'appelant de
+  `Record_Occurrence` (chaîne parser / ingress, plusieurs fichiers hors `command-options.ads`).
+- Les autres voies (substitution `To_Well_Formed` dans le corps de `Make`) changent `Text` pour les valeurs mal formées
+  et affaiblissent le contrat `Text (Make'Result) = Value` : écarté.
+
+Options :
+- (a) Précondition bonne formation sur `Make` et `Add_Value` ; `Make_Occurrence` et `Record_Occurrence` (et leurs
+  appelants) reçoivent la même précondition ou une preuve de bonne formation de l'ingress. Périmètre : plusieurs
+  fichiers src ; un passage de S2a devient S2a + sous-lot ingress.
+- (b) Substitution `To_Well_Formed` dans `Make` : aucun appelant touché, mais `Text` ≠ `Value` pour une valeur mal
+  formée (contrat affaibli, comportement modifié).
+- (c) Garder `Text_Value` en `String_Type` pour S2a et reporter le passage à `Stored_String` après une décision
+  sur la chaîne ingress.
+
+Recommandation du codeur : (a), en précisant que la bonne formation est garantie à l'ingress (`Text` substitué par
+`Aclida.UTF_8.Substitution.To_Well_Formed` avant `Append_Ingress`, cf. `aclida-cli-stored_string_vectors.adb:36-44`).
+Le codeur ne peut pas prouver cette garantie depuis `String_Type` seul sans ce sous-lot.
+
+Question : laquelle des options (a), (b), (c) retenir pour S2a ? Sans réponse : aucune modification de S2a, S2a reste
+bloqué. Le fichier `workflow/utf8-u5b/notes.md` (modifié dans le worktree avant ce lot) n'est pas inclus dans ce commit.
