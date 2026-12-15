@@ -13,6 +13,14 @@
 | O-Tool-6 | classement backlog (9 points) | Terra fac2b246, consensus | accepté parent |
 | O-Tool-7 | Q2 : `flow` reste incrémentale (après le prove froid) | Terra 84caa14e, consensus | écart connu |
 | O-Tool-8 | MASKING : SPARK_Mode EXPLICITE sur toute unité ajoutée | Astra 7a8534d9, consensus | rupture U5b |
+| O-Tool-9 | T5 r3/r4 : findings sur formes refusées par GNAT → P3 | Terra 434d4005, consensus | accepté parent |
+
+O-Tool-9 : T5 avait 4 refus (Haiku ×2, Sonnet ×2). GNAT 16.1.0 (`gcc -c -gnat2022`) rejette les formes en cause :
+`package Extra with SPARK_Mode (On) is` → `error: missing "is"` ; `pragma SPARK_Mode => On;` (configuration, ou
+second pragma de tête de section) → `error: missing "("`. Une telle unité ne compile pas : elle ne peut ni passer la
+clôture ni masquer de preuve. Reclassées P3 (backlog) ; règle de sévérité du lecteur MASKING : P0/P1 seulement si
+une forme acceptée par GNAT neutralise la preuve ou contourne la convention. Appliquée selon la règle humaine du
+2026-12-14 (échelle épuisée + revue Codex bornée qui confirme) ; acceptée par le parent.
 
 O-Tool-3 : divergence initiale (orchestrateur : RC ≠ 0 seulement pour findings nouveaux) levée par ralliement
 argumenté à Astra ; acceptée par le parent (2026-12-15). `prove-unit` rend 1 dès qu'un finding existe, baseline
@@ -37,3 +45,5 @@ Réponse humaine : A-Tool-1 (Q1) = rétention N=2 archives de preuve par slug, a
   sinon MASKING FAIL (O-Tool-8).
 
 ## Backlog
+- P3 O-Tool-9 : le lecteur MASKING accepte `with SPARK_Mode (On)` et ignore un second pragma SPARK_Mode invalide
+  après un mode valide (tools/pre_review.sh:460, :591, :595) ; code non compilable, sans effet sur main.

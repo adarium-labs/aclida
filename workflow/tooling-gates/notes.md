@@ -222,6 +222,21 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
 - T5 r4 (Sonnet 47b22a91, archivé) : c5db7383 ; pragma SPARK_Mode lu sous `;`, `(On);`, `(Off);` seulement (cfg et
   tête de section ; aspect `=> On` inchangé) ; pragma cfg invalide collant ; test-pre-review 110, pre-review 0 ;
   mutant `=>` détecté (4 cas). .adb : extension sans effet.
+- T5 r4 Terra daa695cc (archivé) : DO NOT SHIP (refus 4) : P1 `with SPARK_Mode (On)` accepté (:460) ; P1 second
+  pragma invalide après un mode valide ignoré (:591, :595). 110/110.
+- O-Tool-9 (consensus Terra 434d4005, archivé ; accepté par le parent = règle humaine 2026-12-14, échelle
+  épuisée + revue bornée) : GNAT 16.1.0 rejette (a) `with SPARK_Mode (On)` « missing "is" », (b)/(c) second pragma
+  `=> On` « missing "(" », (d) `pragma SPARK_Mode => On;` « missing "(" » → aucun chemin vers main ni masquage de
+  preuve → P3 (backlog). Règle de sévérité du lecteur : P0/P1 = forme acceptée par GNAT qui neutralise la preuve
+  ou contourne la convention ; P2 = faux blocage sur code compilable ; P3 = code non compilable. T5 accepté.
+- Parent : créneau tour quand T3, T4, T6 acceptés ET ligne VPS (étapes rapides + coverage + ci-local-fast) verte
+  sur la branche rebasée.
+- T3 (Haiku 31fbb0f8, archivé) : 23dd018e, a395e20c ; requête `step:NAME=v[:NAME=v]`, ARGNAME `BASE,
+  PRE_REVIEW_ALLOW` ; virgule → espaces (pre_review lit une liste espacée) ; ligne `waiver:` ; .meta `command=` ;
+  `unset PRE_REVIEW_ALLOW` dans les runners ; local .rc sur INT/TERM/HUP, `lost` signalé (non compté dans le RC) ;
+  remote --resume réutilise seulement si même commit ET même commande (command_b64) ; tests local 98, remote 215
+  ×2, run-detached, prove-cold 97, pre-review 0. Écarts : petits-enfants non signés ; étape lourde (exec flock)
+  garde le verrou jusqu'à sa fin, non testé ; pas de run réel avec dérogation.
 
 ## Agents en vol
 
