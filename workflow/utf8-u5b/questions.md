@@ -126,3 +126,46 @@ Le codeur ne peut pas prouver cette garantie depuis `String_Type` seul sans ce s
 
 Question : laquelle des options (a), (b), (c) retenir pour S2a ? Sans réponse : aucune modification de S2a, S2a reste
 bloqué. Le fichier `workflow/utf8-u5b/notes.md` (modifié dans le worktree avant ce lot) n'est pas inclus dans ce commit.
+
+A-U5b-4 — 2026-12-15 — orchestrateur : S2a n'existe plus. Le stockage et les signatures qui l'alimentent migrent ensemble,
+car un stockage `Stored_String` derrière une API `String_Type` est impossible sans affaiblir `Make`. Consensus avec
+Astra `ba8b658d`. Le choix de la frontière pour les valeurs issues du parsing passe à Q-U5b-5 (divergence).
+
+## Q-U5b-5 — 2026-12-15 — orchestrateur (DIVERGENCE avec Astra ba8b658d) — chaîne des valeurs parsées
+
+Projet Aclida, lot U5b. Le lot fait passer de `String_Type` à `UTF_8_String` l'API publique des arguments, des
+commandes, des options, du contexte, des prérequis et de la validation. Le parsing (lexer, parser, AST) ne migre qu'au
+lot suivant, U5c ; root_command migre en U5e.
+
+Problème. Le texte d'une valeur d'option est bien formé à l'ingress : l'argv est réparé avec U+FFFD. Mais le lexer le
+repasse en `String_Type` (parsing-lexer.adb:443-448) et le découpe (valeur attachée `--opt=é`). root_command le
+transmet ensuite en `String_Type` :
+`Mirror → Context.Record_Occurrence → Option_Values.Make_Occurrence → Make`
+(root_command.adb:5557-5704, context.adb:355). Quand le stockage et `Make` passent à `UTF_8_String`, le type ne prouve
+plus que chaque tranche est bien formée.
+Exemple : `--name=é` donne la tranche `é`. Elle est bien formée, car on a coupé sur `=` (ASCII). Mais aucun contrat
+ne le dit.
+Mêmes sources pour `Add_Value_From_String` et `Add_Value_From_Ingress` d'`Abstract_Argument` (voir Q-U5b-1).
+
+Déjà décidé : `Make`, `Text`, `Add_Value`, `Make_Occurrence` et `Record_Occurrence` passent à `UTF_8_String` ; le
+stockage passe à `Stored_String` ; les octets bruts sont conservés. Pas de code défensif, pas d'Assume, pas de nouveau
+finding de preuve.
+
+Options :
+- (a) Anticiper en U5b un fragment d'U5c : un pont privé dans root_command reprend le texte UTF-8 de l'argument
+  d'origine et en extrait la tranche aux frontières de caractère, avec la preuve que la tranche est identique (avis
+  d'Astra). Coût élevé et non mécanique, dans une unité d'U5e. U5b s'allonge. Réversible.
+- (b) Reporter à U5c toute la chaîne des valeurs parsées : stockage et API de `Option_Values`, `Add_Value`,
+  `Make_Occurrence`, `Record_Occurrence`, et les primitives d'entrée d'`Abstract_Argument` (sous-lot S1a avec
+  Q-U5b-1). Le lexer et l'AST y rendront du texte typé, et la preuve de découpage rejoint les contrats du lexer
+  qu'U5c doit déjà reprendre. U5b migre tout le côté déclaration : noms, descriptions, messages, records, validation,
+  prérequis, commandes. Coût : U5b plus petit, U5c plus gros ; un îlot `String_Type` reste jusqu'à U5c. Le report de
+  S1a déplace l'échéance de la décision humaine A-U5a-9 (contrat Pre'Class prévu « en U5b »). Réversible.
+- (c) Ma première position, écartée par Astra avec des faits vérifiables : convertir au site d'appel par le pont U5a
+  `Text_Seam.To_UTF_8_Text`, qui substitue. Le pont exige `Length ≤ Substitution.MAX_INPUT_LENGTH`
+  (text_seam.ads:74-80). Le texte déjà réparé peut atteindre 3 × `Argv_Limit` et dépasser cette borne. Il faudrait
+  donc une garde défensive ou une nouvelle chaîne de préconditions.
+
+Recommandation de l'orchestrateur : (b). Astra ne tranche pas entre (a) et (b) et demande un arbitrage humain.
+Sans réponse : S2b, S1a et le stockage d'`Option_Values` attendent. Les sous-lots côté déclaration avancent : S2d,
+S3, S5, et S1b sans les primitives d'entrée.
