@@ -86,3 +86,10 @@ Options :
   spécification du lot, qui demande l'API publique migrée.
 
 Effet sans réponse : S2 reste bloqué, aucun commit de code n'est créé. Je n'ai pas commencé la migration.
+
+A-U5b-3 — 2026-12-15 — orchestrateur (planification pure, Règle 7 : décidée sans question) : option (a) retenue,
+S2 découpé en S2a (stockage interne `Option_Values`, API publique inchangée, octets `Raw` exacts), S2b (`Make_*` et
+primitives publiques + appelants), S2c (`Extended_Option` → privé + accesseurs ; arbitrage à faire AVANT S2c :
+`Short_Name` est un champ de ce record, gelé pour U5c), S2d (records de `prerequisites.ads` → privés), S2e
+(`context-observation`, vérification). Précision sur O-U5b-1 : une conversion explicite au site d'appel
+(`To_String_Type (…)`, `To_UTF_8 (…)`, `String'(…)`) EST une adaptation mécanique autorisée.
