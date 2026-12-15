@@ -60,7 +60,11 @@
 #             instantiation (package, procedure or function 'X is new G (...)') takes no SPARK_Mode aspect, so
 #             its only explicit form is the configuration pragma before the unit: 'pragma SPARK_Mode [(On)];'
 #             PASSes, '(Off)' is reported like any Off (waivable by PRE_REVIEW_ALLOW=MASKING), no pragma FAILs
-#             as undetermined; an aspect or a pragma elsewhere in the file is ignored. A renamed file is an
+#             as undetermined; an aspect or a pragma elsewhere in the file is ignored. A pragma SPARK_Mode is
+#             read in its three legal forms only: 'pragma SPARK_Mode;', '(On);' and '(Off);' (case and blanks
+#             free); any other form, such as the aspect association 'pragma SPARK_Mode => On;', FAILs as
+#             undetermined (a later valid configuration pragma does not rescue it). The aspect form
+#             'with SPARK_Mode => On' on a declaration stays accepted. A renamed file is an
 #             added file (--no-renames). A form this reader does not parse (a renaming, a body stub, an
 #             abstract subprogram, an unterminated declaration, a binary file, an awk that fails) FAILs as
 #             "unit SPARK_Mode undetermined (<reason>)";
@@ -442,8 +446,16 @@ function after_paren(k,   d) {
    }
    return nt + 1
 }
-# spark_val(p): the value of a SPARK_Mode whose name ends just before token p: "on", "off" or "?".
-function spark_val(p) {
+# spark_val(p, pr): the value of a SPARK_Mode whose name ends just before token p: "on", "off" or "?".
+# pr = 1 for a pragma, which has exactly three legal forms: "pragma SPARK_Mode;", "(On);" and "(Off);" (the
+# "=>" association is the aspect form and is not a pragma); pr = 0 for an aspect ("with SPARK_Mode => On").
+function spark_val(p, pr) {
+   if (pr) {
+      if (TK[p] == ";") return "on"
+      if (TK[p] == "(" && TK[p + 2] == ")" && TK[p + 3] == ";" && (TK[p + 1] == "on" || TK[p + 1] == "off"))
+         return TK[p + 1]
+      return "?"
+   }
    if (TK[p] == "=>") return (TK[p + 1] == "on" || TK[p + 1] == "off") ? TK[p + 1] : "?"
    if (TK[p] == "(") return (TK[p + 2] == ")" && (TK[p + 1] == "on" || TK[p + 1] == "off")) ? TK[p + 1] : "?"
    if (TK[p] == ";" || TK[p] == "," || TK[p] == "is") return "on"
@@ -514,7 +526,7 @@ END {
       if ((TK[k] == "limited" || TK[k] == "private") && TK[k + 1] == "with") { k = stmt_end(k); continue }
       if (TK[k] == "with" || TK[k] == "use") { k = stmt_end(k); continue }
       if (TK[k] == "pragma") {
-         if (TK[k + 1] == "spark_mode") cfg = spark_val(k + 2)
+         if (TK[k + 1] == "spark_mode" && cfg != "?") cfg = spark_val(k + 2, 1)
          k = stmt_end(k)
          continue
       }
@@ -547,7 +559,7 @@ END {
       else if (t == ")") d--
       else if (d == 0 && (t == "is" || t == ";")) break
       else if (d == 0 && t == "renames") { why = "renaming"; break }
-      else if (d == 0 && t == "spark_mode" && hmode == "") hmode = spark_val(hend + 1)
+      else if (d == 0 && t == "spark_mode" && hmode == "") hmode = spark_val(hend + 1, 0)
       hend++
    }
    if (why == "" && hend > nt) why = "unterminated declaration"
@@ -580,7 +592,7 @@ END {
       sec = ""
       k2 = hend + 1
       while (TK[k2] == "pragma") {
-         if (TK[k2 + 1] == "spark_mode" && sec == "") sec = spark_val(k2 + 2)
+         if (TK[k2 + 1] == "spark_mode" && sec == "") sec = spark_val(k2 + 2, 1)
          k2 = stmt_end(k2)
       }
       fin = sec

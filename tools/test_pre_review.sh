@@ -726,6 +726,110 @@ auto_line="PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:2 unit SPARK_Mode
 auto_line+="(SPARK_Mode value is not on or off)"
 expect "SPARK_Mode undetermined: instantiation after a pragma value that is neither On nor Off" 1 "$auto_line"
 
+# A pragma SPARK_Mode has three legal forms (no argument, (On), (Off)); "=>" is the aspect association, not a
+# pragma form: it is undetermined wherever a pragma is read (configuration pragma, head of a section).
+notval_line="PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads:%s unit SPARK_Mode undetermined "
+notval_line+="(SPARK_Mode value is not on or off)"
+
+new_repo
+printf '%s\n' 'pragma SPARK_Mode => On;' 'package Extra is new Generic_Pkg (Integer);' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+# shellcheck disable=SC2059 # notval_line is the format
+expect "SPARK_Mode undetermined: pragma SPARK_Mode => On before an instantiation" 1 "$(printf "$notval_line" 2)"
+
+new_repo
+printf '%s\n' 'pragma SPARK_Mode => On;' 'package Extra is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+# shellcheck disable=SC2059 # notval_line is the format
+expect "SPARK_Mode undetermined: pragma SPARK_Mode => On as configuration pragma of a spec" 1 \
+   "$(printf "$notval_line" 2)"
+
+new_repo
+printf '%s\n' 'package Extra is' '   pragma SPARK_Mode => On;' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+# shellcheck disable=SC2059 # notval_line is the format
+expect "SPARK_Mode undetermined: pragma SPARK_Mode => On at the head of a section" 1 "$(printf "$notval_line" 1)"
+
+new_repo
+printf '%s\n' 'pragma SPARK_Mode => On;' 'pragma SPARK_Mode (On);' 'package Extra is' 'end Extra;' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+# shellcheck disable=SC2059 # notval_line is the format
+expect "SPARK_Mode undetermined: a later valid configuration pragma does not rescue an invalid one" 1 \
+   "$(printf "$notval_line" 3)"
+
+new_repo
+printf '%s\n' 'pragma SPARK_Mode (On, Off);' 'package Extra is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+# shellcheck disable=SC2059 # notval_line is the format
+expect "SPARK_Mode undetermined: pragma SPARK_Mode with two arguments" 1 "$(printf "$notval_line" 2)"
+
+new_repo
+printf '%s\n' 'pragma spark_mode ( on ) ;' 'package Extra is new Generic_Pkg (Integer);' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: lower case and free blanks in pragma spark_mode ( on ) ;" 0 "$PASS_LINE"
+
+new_repo
+printf '%s\n' 'pragma SPARK_Mode(On);' 'package Extra is new Generic_Pkg (Integer);' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: pragma SPARK_Mode(On); without a blank" 0 "$PASS_LINE"
+
+new_repo
+printf '%s\n' 'package Extra is' '   pragma spark_mode ( ON ) ;' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: lower and upper case pragma at the head of a section" 0 "$PASS_LINE"
+
+# Instantiations: the pragma text only inside a string literal, the pragma after the unit, a body file, a
+# private instantiation.
+new_repo
+printf '%s\n' 'pragma Annotate (Doc, "pragma SPARK_Mode (On);");' 'package Extra is new Generic_Pkg (Integer);' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode undetermined: instantiation with the pragma only inside a string literal" 1 "$comment_line"
+
+new_repo
+printf '%s\n' 'package Extra is new Generic_Pkg (Integer);' 'pragma SPARK_Mode (On);' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode undetermined: pragma placed after the instantiation" 1 "$inst_line"
+
+# The extension does not matter to the reader: an instantiation in a .adb is read like one in a .ads.
+adb_line="${inst_line//extra.ads/extra.adb}"
+new_repo
+printf '%s\n' 'package Extra is new Generic_Pkg (Integer);' > "$REPO/libs/demo/src/extra.adb"
+commit_tested
+run_gate
+expect "SPARK_Mode undetermined: instantiation in a .adb without a configuration pragma" 1 "$adb_line"
+
+new_repo
+printf '%s\n' 'pragma SPARK_Mode (On);' 'package Extra is new Generic_Pkg (Integer);' > "$REPO/libs/demo/src/extra.adb"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: instantiation in a .adb after pragma SPARK_Mode (On)" 0 "$PASS_LINE"
+
+new_repo
+printf '%s\n' 'private package Extra is new Generic_Pkg (Integer);' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode undetermined: private package instantiation without a configuration pragma" 1 "$inst_line"
+
+new_repo
+printf '%s\n' 'pragma SPARK_Mode (On);' 'private package Extra is new Generic_Pkg (Integer);' \
+   > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+run_gate
+expect "SPARK_Mode PASS: private package instantiation after pragma SPARK_Mode (On)" 0 "$PASS_LINE"
+
 # The reader (awk) failing is an explicit FAIL, never a pass: a shim that fails on the reader's program only.
 SHIM="$WORK/awk-shim"
 mkdir -p "$SHIM"
