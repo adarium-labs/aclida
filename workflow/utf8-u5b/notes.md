@@ -1,0 +1,110 @@
+# utf8-u5b — notes de passation
+
+Lot U5b (ADR-0045, `workflow/utf8-string-type/migration-plan.md` l. 47) : migration UTF-8 des unités `arguments*`
+(3), `command.ad?`/`command-options`/`context*`/`prerequisites*` (12), `validation*` (19) de `libs/cli`, avec tests et
+exigences ; reports U5a (`workflow/utf8-u5a/report.md` § e) : `Pre'Class => Length (Value) <= Argv_Limit` sur
+`Add_Value_From_String`/`Add_Value_From_Ingress` d'`Abstract_Argument`, redéfinitions restées en `String_Type`
+(arguments.ads:809, 822, 903, 1060, 1084 à la base U5a). Gate : `prove-diff CRATE=cli` au merge + `closing` complet.
+
+Worktree `/home/heziode/.paseo/worktrees/2sulhz1d/utf8-u5b`, branche `feat/utf8-u5b-arguments-command`,
+base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f8-40f6-9e39-e73bfba5e71e`).
+
+## Périmètre (O-P-1, consensus parent + Astra b99effa8)
+- Possédé : ces unités cli, leurs tests Ada, les traces `requirements/` nécessaires.
+- Interdit : `tools/`, `Makefile`, `.github/`, tout `.gpr`, tout `alire.toml` (besoin → question au parent).
+- `Short_Name` gelé pour U5c : ne pas le basculer ; ne pas toucher help/completion/serialization.
+- Lot outillage `chore/tooling-gates` en parallèle, merge avant U5b : rebase sur main contenant l'outillage avant la
+  clôture ; ne jamais prendre ses scripts candidats.
+
+## Règles permanentes (humain/parent, lancement U5b 2026-12-15)
+1. Délégation (humain 2026-12-14) : revue Codex à l'aveugle avant toute décision (Astra `codex/gpt-6.2-astra`
+   thinking high pour la conception ; Terra, profil Reviewer `codex/gpt-5.6-terra`, pour classification/atteignabilité),
+   problème donné sans options ni recommandation. Avis identique au mien → je décide sans question, en O-U5b-n (verdict
+   + faits), listée dans report.md § « Décisions prises sans l'humain ». Question OBLIGATOIRE (via le parent) seulement
+   pour : merge ou push ; baseline ou exemption (PRE_REVIEW_ALLOW compris) ; API publique non décidée par le plan ou
+   une ADR ; CONOPS ou nouvelle ADR ; fait démenti après une décision humaine ; toute DIVERGENCE moi/Codex. Échelle
+   d'escalade épuisée : si une revue Codex bornée confirme la correction, elle s'applique.
+2. Questions : en français, autoportantes (projet, lot et ce qu'il fait, comportement actuel avec exemple, ce qui est
+   décidé, options avec coût/réversibilité/impact, recommandation, ce qui se passe sans réponse ; aucun sigle seul).
+3. Rôles : codeur Haiku 5.5 neuf par tâche (profil Codeur) ; relecteur Terra neuf par round, à l'aveugle (diff + spec
+   + décisions, jamais ma conclusion) ; seuls P0/P1 bloquent ; escalade 2 refus → Sonnet 5.5 neuf → 2 refus → Opus 5.5
+   → parent. Au plus 2 sous-agents vivants à la fois ; archiver tout agent fini. Chaque prompt codeur exige Serena MCP
+   (symbols overview, find_symbol, références, éditions par symbole, diagnostics).
+4. Builds : tout build/test local sous `flock /tmp/aclida-heavy.lock` et `-j2` ; packet codeur commence par cette
+   commande imposée ; build sans flock = refus du livrable. Versions vérifiées DANS `alr exec -- bash -c` depuis le
+   crate. En local : compilation et tests ciblés seulement ; gates complets (gmake test, e2e, preuve multi-unités) sur
+   le VPS par `gmake remote-gate`. Avant chaque commit et gate : `awk 'length > 120'` sur les fichiers modifiés (vide)
+   + compilation des tests.
+5. Preuve : tout codeur qui touche une spec, un contrat ou du code fantôme passe `prove-diff` de la CRATE ENTIÈRE (cli ;
+   common et style s'il touche common) SUR LE VPS ou la tour ; le local n'est pas un verdict ; une revue ne remplace
+   pas la preuve. Interdits : budget (--steps/Proof_Switches), Assume/Annotate, code défensif (Pre/sous-types/not null
+   à la place des gardes), baseline ou exemption sans accord humain (diff exact). Rendre opaque ou isoler un lemme dans
+   une petite unité privée est permis. Code inatteignable → humain. Jamais Ada.Strings.Unbounded pour stocker (si la
+   preuve l'exige → question). Verdicts de preuve après `--clean`.
+6. Gates distants : `gmake remote-gate REMOTE_ARGS="<hôte> <BRANCHE> <preset>"` — toujours sur la BRANCHE poussée,
+   jamais sur un hash. Clôture : rebase sur main, puis preset `closing` sur la tour (créneau à demander au parent) puis
+   `ci-local-fast`, ligne complète avec TOUS les ratchets ; vérifier moi-même chaque .rc et le SHA testé. Avant une
+   clôture : `mv` (jamais rm) du `.proof-cache` et des `obj/gnatprove` du worktree de slug du lot sur l'hôte vers
+   `~/remote-gate/u5b-proof-cache-backup/<date>/`, puis `.proof-cache` vide (sinon remote_gate.sh:526 le réensemence) ;
+   clone partagé jamais touché. Gates détachés du TTY avec `env -u COLORFGBG` (setsid).
+7. Attente : codeurs/runners attendent au premier plan en boucles bornées (`tail --pid` ou boucle sur .rc, < 10 min par
+   appel), jamais de moniteur en arrière-plan avant de rendre la main ; jamais `pgrep -f` sur un motif de sa propre
+   commande. Moi : pas de polling ; agent muet → vérifier .rc, git log, ps, puis relancer par send_agent_prompt.
+8. Hôtes partagés (VPS paseo-agents, tour pc-amd-wsl) : rien ne se supprime sans accord humain (via parent) ; pas de
+   `alr toolchain --select` ; pas de modif persistante.
+9. Commits Conventional Commits, `git commit -s`, sans Co-Authored-By, sans marqueur breaking, ajout fichier par
+   fichier. Ni merge ni push vers main/origin. Pousser la branche vers les bares VPS/tour pour les gates : permis.
+10. Pas de handoff à 120k tokens (humain 2026-12-15) ; notes.md à jour (décisions, agents en vol, verdicts, refus,
+    prochaine action).
+
+11. (parent 2026-12-15) Le lot outillage fait rendre RC 1 à `gmake prove-unit` dès qu'une unité a un finding, même
+    en baseline. Dans les packets : `prove-unit` = diagnostic seulement ; verdict = `prove-diff` de la crate entière
+    au VPS/tour. Jamais de critère « prove-unit RC 0 » sur une unité cli ayant des findings en baseline
+    (command.adb, command-options.adb, command.ads).
+
+## Journal
+- 2026-12-15 : démarrage. `.proof-cache` ensemencé depuis le checkout principal (1,7 Gio ; obj/ non copié → reprouver
+  common et style d'abord). Skills chargés, lectures faites. CLAUDE.md et parent-handoff non versionnés : lus
+  dans /home/heziode/workspaces/aclida-next/ (parent : ne pas les copier). CLAUDE.md : GNAT 16.1.0 via sparklib, tout
+  `.gpr` en `-gnatwe` (dev + release), binaire de tests appelé directement, pas de `alr build` racine dans libs/cli
+  avant tests ; ligne `String_Type` de CLAUDE.md périmée par ADR-0045 (UTF_8_String).
+
+- Exploration 1 (Haiku `a1d5dd27`, archivé) → exploration.md : 34 fichiers, SS 738 ; API publique quasi toute en
+  String_Type ; consommateurs hors périmètre : help/completion/serialization (~1 057 SS), root_command (594), 57
+  fichiers d'exemples, 2 docgen, 101 tests. Preuve : 23 lignes baseline (command.adb 16, command-options.adb 6).
+- Précédent U5a (b3bfe398..2ec2323e) : ponts minimaux dans les appelants hors périmètre (root_command, 
+  completion-shells-arguments, 37 fichiers d'exemples, docgen, tests). Tension : le brief U5b interdit
+  help/completion/serialization → question probable au parent (pont dans l'API U5b vs édition des appelants).
+
+- Exploration 2 (Haiku `4fd8840c`, archivé) → exploration-2.md : casse réelle dans help-builder (~20 sites : const
+  String_Type, `I18n_Calls.Tr (Msgid : String_Type)`, `Length`), completion-engine:512 (vecteur), serialization
+  (`String_Types.Is_Empty`/`&`), et REDÉFINITIONS des primitives d'Abstract_Argument dans
+  completion-shells-registry.adb:42-58, 344-407 (profil imposé par la base → édition obligatoire si S1a).
+- Ma position AVANT l'avis Astra (non transmise) : (1) ponts minimaux dans help/completion/serialization hors lignes
+  réservées U5c, comme U5a l'a fait (completion-shells-arguments, root_command) → nécessite levée de l'interdit par le
+  parent ; (2) composants de records publics en `Stored_String` + accès `UTF_8_String` ; (3) vecteurs publics →
+  vecteur de `Stored_String` (réutiliser Stored_String_Vectors) ; (4) Wide_Wide inchangé (hors String_Type, YAGNI),
+  sous-types à prédicat rebasés sur UTF_8_String ; (5) Pre'Class Argv_Limit, retrait Within_Limit + seams, tests
+  adaptés ; (6) S1a primitives, S1b reste Arguments, S2 options/prereq, S3 command, S4 context, S5 validation, S6
+  exigences, S7 clôture.
+
+- Parent (2026-12-15, conditionnel à l'absence d'opposition d'Astra ffb0372b, sinon divergence à rapporter) :
+  interdit help/completion/serialization LEVÉ pour les seules adaptations MÉCANIQUES imposées par les profils changés
+  par U5b (redéfinitions dans completion-shells-registry, conversions aux sites d'appel), comme U5a. Restent
+  interdits : tout Short_Name (getter, Character_Type, help-builder ~:398, completion-engine ~:337,
+  command-serialization.ads ~:372, tests completion ~:524), toute migration de fond (U5d), tools/, .gpr, alire.toml,
+  Makefile, CI. Chaque fichier hors périmètre touché → report.md § « Hors périmètre » avec la raison.
+
+- Astra aveugle `ffb0372b` (archivé) : consensus sur 1, 3, 4, ordre ; 2 aligné sur l'ADR A9 (ma position initiale
+  illégale : UTF_8_Storage est enfant privé). Faits nouveaux : (i) le Pre'Class `Length (Value) <= Argv_Limit` n'est
+  pas garanti par les appelants (texte réparé ≤ 3 × Argv_Limit, ingress.ads:33-36) → Q-U5b-1 ; (ii)
+  Bounded_Failure_Text promet une longueur exacte, impossible en coupant à une frontière UTF-8 → Q-U5b-2 ; (iii)
+  `Argument_Specification` n'existe pas (c'est `Category_Description`, arguments.ads:185) ; `Stored_Value` déjà privé.
+  Décisions O-U5b-1..5 dans report.md § c. Q-U5b-1/2 envoyées au parent.
+
+## En vol
+- (aucun) — attente réponse parent (rapport de jalon + Q-U5b-1/2).
+
+## Prochaine action
+- À la réponse : lancer le codeur S2 (Haiku neuf, packet complet, Serena, flock -j2) ; S1a après A-U5b-1.
+
