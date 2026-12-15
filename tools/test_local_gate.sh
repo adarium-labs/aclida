@@ -364,6 +364,35 @@ check "relaunch after SIGKILL: stderr note counts the lost steps" grep -q "2 ste
 gate ok-step bad-step
 check "lost step not requested stays visible on the next run" grep -q "^long-step (lost)" <<<"$OUT"
 
+# ---------------------------------------------------------------------------
+# Refusals before any launch: the state dir is held by another run; the start record cannot be written
+# ---------------------------------------------------------------------------
+rm -f "$STATE/ok-step."*
+mkdir -p "$STATE"
+(
+   exec 9>"$STATE/.lock"
+   flock 9
+   echo held >"$T/lock-held"
+   sleep 3
+) &
+HOLDER=$!
+check "state lock: holder acquired it" wait_file "$T/lock-held"
+gate ok-step
+check "state lock held by another run: exit 2" [ "$RC" -eq 2 ]
+check "state lock held by another run: message" grep -q "another local-gate run holds" "$T/err"
+# shellcheck disable=SC2016 # the single quotes are intended: the inner bash expands its positional parameters
+check "state lock held by another run: no .rc, no .meta" \
+   bash -c '[ ! -e "$1" ] && [ ! -e "$2" ]' _ "$STATE/ok-step.rc" "$STATE/ok-step.meta"
+wait "$HOLDER"
+rm -f "$T/lock-held"
+
+mkdir -p "$STATE/ok-step.meta.tmp"
+gate ok-step
+check "start record not writable: exit 1" [ "$RC" -eq 1 ]
+check "start record not writable: message, step not started" grep -q "ok-step not started" "$T/err"
+check "start record not writable: no .rc" [ ! -e "$STATE/ok-step.rc" ]
+rm -rf "$STATE/ok-step.meta.tmp"
+
 echo "1..$CASES"
 if [ "$FAILS" -gt 0 ]; then
    echo "local gate self-test: $FAILS of $CASES check(s) failed" >&2
