@@ -52,6 +52,23 @@ The crate is inferred from the path; pass it explicitly when the file lives
 somewhere ambiguous (`CRATE=style`). A body also proves its spec, because the
 spec's contracts are part of the unit.
 
+To read the result of a unit run:
+
+1. Read the status line that ends the summary: `findings = baseline (N known)` or
+   `NEW findings vs baseline: N (M known)`. The exit status is:
+
+   | Exit | Meaning |
+   |------|---------|
+   | 0 | the analysis is complete and the unit has no finding |
+   | 1 | the unit has a finding, even one the baseline records, or the analysis failed or is incomplete |
+   | 2 | invalid invocation (`make` reports a failed recipe as 2) |
+
+2. If the line says `NEW`, the unit has a finding the baseline does not know: fix it. Accept it only
+   with a human decision.
+3. Run `gmake prove-diff CRATE=<crate>`. It compares every capture of the crate with
+   `tools/proof_baseline/<crate>.txt` and exits 1 on a NEW finding. It proves nothing itself.
+4. A verdict needs the whole crate: run `gmake prove`, then `gmake prove-diff`. A unit run is not a verdict.
+
 ## Prove one subprogram
 
 ```bash
