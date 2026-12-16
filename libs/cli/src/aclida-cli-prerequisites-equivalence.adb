@@ -13,24 +13,24 @@ is
    begin
       pragma Assert (Failure_Message_Of (X) = Failure_Message_Of (X));
       case X.Kind is
-         when Metadata_Key_Present =>
+         when Metadata_Key_Present           =>
             pragma Assert (Metadata_Presence_Key_Of (X) = Metadata_Presence_Key_Of (X));
 
-         when Metadata_Key_Equals =>
+         when Metadata_Key_Equals            =>
             pragma Assert (Metadata_Equals_Key_Of (X) = Metadata_Equals_Key_Of (X));
             pragma Assert (Metadata_Equals_Value_Of (X) = Metadata_Equals_Value_Of (X));
 
          when File_Exists | Directory_Exists =>
             pragma Assert (Path_Of (X) = Path_Of (X));
 
-         when Environment_Variable_Present =>
+         when Environment_Variable_Present   =>
             pragma Assert (Environment_Presence_Name_Of (X) = Environment_Presence_Name_Of (X));
 
-         when Environment_Variable_Equals =>
+         when Environment_Variable_Equals    =>
             pragma Assert (Environment_Equals_Name_Of (X) = Environment_Equals_Name_Of (X));
             pragma Assert (Environment_Equals_Value_Of (X) = Environment_Equals_Value_Of (X));
 
-         when Custom_Predicate =>
+         when Custom_Predicate               =>
             pragma Assert (Predicate_Of (X) = Predicate_Of (X));
             pragma Assert (Predicate_Name_Of (X) = Predicate_Name_Of (X));
       end case;
@@ -40,24 +40,24 @@ is
    begin
       pragma Assert (Failure_Message_Of (Y) = Failure_Message_Of (X));
       case X.Kind is
-         when Metadata_Key_Present =>
+         when Metadata_Key_Present           =>
             pragma Assert (Metadata_Presence_Key_Of (Y) = Metadata_Presence_Key_Of (X));
 
-         when Metadata_Key_Equals =>
+         when Metadata_Key_Equals            =>
             pragma Assert (Metadata_Equals_Key_Of (Y) = Metadata_Equals_Key_Of (X));
             pragma Assert (Metadata_Equals_Value_Of (Y) = Metadata_Equals_Value_Of (X));
 
          when File_Exists | Directory_Exists =>
             pragma Assert (Path_Of (Y) = Path_Of (X));
 
-         when Environment_Variable_Present =>
+         when Environment_Variable_Present   =>
             pragma Assert (Environment_Presence_Name_Of (Y) = Environment_Presence_Name_Of (X));
 
-         when Environment_Variable_Equals =>
+         when Environment_Variable_Equals    =>
             pragma Assert (Environment_Equals_Name_Of (Y) = Environment_Equals_Name_Of (X));
             pragma Assert (Environment_Equals_Value_Of (Y) = Environment_Equals_Value_Of (X));
 
-         when Custom_Predicate =>
+         when Custom_Predicate               =>
             pragma Assert (Predicate_Of (Y) = Predicate_Of (X));
             pragma Assert (Predicate_Name_Of (Y) = Predicate_Name_Of (X));
             pragma Assert (Spark_Compatible_Of (Y) = Spark_Compatible_Of (X));
@@ -68,24 +68,24 @@ is
    begin
       pragma Assert (Failure_Message_Of (X) = Failure_Message_Of (Z));
       case X.Kind is
-         when Metadata_Key_Present =>
+         when Metadata_Key_Present           =>
             pragma Assert (Metadata_Presence_Key_Of (X) = Metadata_Presence_Key_Of (Z));
 
-         when Metadata_Key_Equals =>
+         when Metadata_Key_Equals            =>
             pragma Assert (Metadata_Equals_Key_Of (X) = Metadata_Equals_Key_Of (Z));
             pragma Assert (Metadata_Equals_Value_Of (X) = Metadata_Equals_Value_Of (Z));
 
          when File_Exists | Directory_Exists =>
             pragma Assert (Path_Of (X) = Path_Of (Z));
 
-         when Environment_Variable_Present =>
+         when Environment_Variable_Present   =>
             pragma Assert (Environment_Presence_Name_Of (X) = Environment_Presence_Name_Of (Z));
 
-         when Environment_Variable_Equals =>
+         when Environment_Variable_Equals    =>
             pragma Assert (Environment_Equals_Name_Of (X) = Environment_Equals_Name_Of (Z));
             pragma Assert (Environment_Equals_Value_Of (X) = Environment_Equals_Value_Of (Z));
 
-         when Custom_Predicate =>
+         when Custom_Predicate               =>
             pragma Assert (Predicate_Of (X) = Predicate_Of (Z));
             pragma Assert (Predicate_Name_Of (X) = Predicate_Name_Of (Z));
             pragma Assert (Spark_Compatible_Of (X) = Spark_Compatible_Of (Z));
