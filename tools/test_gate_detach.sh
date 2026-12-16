@@ -196,6 +196,22 @@ check "launch failure: message" grep -q "cannot create the run state" "$T/launch
 check "launch failure: no state line" [ -z "$LOUT" ]
 
 # ---------------------------------------------------------------------------
+# Case 9b: launch arguments are checked before any state is created: exit 2
+# ---------------------------------------------------------------------------
+set +e
+LOUT=$(python3 "$PY" launch --kind remote --script "$T/fake.sh" --cwd "$T" --sha abc -- ok 2>"$T/launch.err")
+LRC=$?
+set -e
+check "launch bad sha: exit 2" [ "$LRC" -eq 2 ]
+check "launch bad sha: message" grep -q "must be a full commit id" "$T/launch.err"
+set +e
+LOUT=$(python3 "$PY" launch --kind remote --script "$T/missing.sh" --cwd "$T" -- ok 2>"$T/launch.err")
+LRC=$?
+set -e
+check "launch missing script: exit 2" [ "$LRC" -eq 2 ]
+check "launch missing script: message" grep -q "script not found" "$T/launch.err"
+
+# ---------------------------------------------------------------------------
 # Case 10: the pilot cannot write final.rc (run directory read-only): dead, with the error in driver.log
 # ---------------------------------------------------------------------------
 launch slow
