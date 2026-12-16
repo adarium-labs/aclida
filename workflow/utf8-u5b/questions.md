@@ -295,3 +295,30 @@ n'est pas un choix) :
 Escalade : 2 échecs de gate du codeur Haiku sur S2d → codeur Sonnet 5.5 neuf. Il est libre de la technique de preuve
 (lemmes privés, égalité restructurée, instance avec l'égalité prédéfinie si aucun client n'a besoin de l'égalité
 métier). S'il conclut à un changement d'API publique inévitable, il pose une question avec les faits mesurés au VPS.
+
+## Q-U5b-8 — 2026-12-16 — codeur S2b-1 fix — F3 (Lemma_Back_Covered) : preuve bloquée au step limit après retrait de la branche `Assert (False)`
+
+Contexte. Revue Terra r1 sur `Aclida.CLI.Value_Slices` (commit de référence `36b4bf09`). Trois findings à corriger.
+
+Ce qui est fait et prouvé localement (`gmake prove-unit UNIT=libs/cli/src/aclida-cli-value_slices.adb` : 0 finding, RC 0) :
+  F1 — `Scalar_Slice` : Post de contenu ajoutée (`aclida-cli-value_slices.ads`, bloc `(if Octets_Before (S, Before) < Octets_Before (S, Through) then Scalar_Slice'Result = S (Octets_Before (S, Before) + 1 .. Octets_Before (S, Through)))`).
+  F2 — `Octets_Before_Scalars` : Post d'égalité exacte `Octets_Before_Scalars'Result = Aclida.OS_Ingress_Decoding.Octets_Before (S, Scalars)` (`aclida-cli-value_slices.ads`). Implémentation inchangée (le corps renvoyait déjà cette valeur).
+  Build dev `alr build -- -j2` sous flock : RC 0.
+
+Ce qui bloque (F3). Dans `aclida-cli-value_slices-lemmas.ads`, la Pre de `Lemma_Back_Covered` reçoit `Back <= Position` (F3), et le corps de `aclida-cli-value_slices-lemmas.adb` perd la branche `if Position < Back ... pragma Assert (False)`. Pour le faire passer, les appels de `Lemma_Covered` ont été gardés par `Position >= k` (et `Low + Position >= 1` pour k = 1), avec une branche `Lemma_Straddle` quand `Position < k` (contradiction avec la frontière Low). Résultat, `gmake prove-unit UNIT=libs/cli/src/aclida-cli-value_slices-lemmas.adb` : RC 2, 3 checks unproved, tous « provers reached step limit » :
+  + aclida-cli-value_slices-lemmas.ads:116:21 — overflow sur `Low + Position` (conjoint `Low + Position >= Back` que j'ai ajouté après un premier essai : 5 unproved sans lui, dont 129:51 borne basse de `Low + Position - Back` dans le corps)
+  + aclida-cli-value_slices-lemmas.ads:117:17 — precondition might fail à l'appel
+  + aclida-cli-value_slices-lemmas.ads:117:54 — overflow sur `Low + Position - Back` dans `Sequence_Width_At`
+Avant mes changements (commit `a73f6634`, avec la branche `Assert (False)`), l'unité lemmes était à 0 finding.
+
+Ce qui est établi. Ce ne sont pas des contre-exemples : la preuve est présente mais dépasse la limite de pas des prouveurs. La branche `Position < Back` servait de découpage de cas qui aidait le prouveur ; la retirer sans autre lemme fait exploser le contexte (Pre avec `Sequence_Width_At` déplié).
+
+Pistes évaluées, non tentées car elles changent la structure hors F3 :
+  (1) isoler l'arithmétique des décalages dans un lemme fantôme privé (`Lemma_Offset_Bounds`, Post `Low + Position - Back >= Low` et `Low + Position < High`) appelé avant chaque `Lemma_Back_Covered` ;
+  (2) remplacer la Pre `Sequence_Width_At (S, Low + Position - Back) > Back` par une forme qui prend `Offset` en paramètre séparé ;
+  (3) garder le découpage `if Position < Back` (preuve connue à 0 finding) et ne pas supprimer le `Assert (False)`, ce qui contredit F3.
+  Interdits et non utilisés : `--steps`, `Proof_Switches`, `pragma Assume`, exemptions, baseline.
+
+Question. Quelle option : (1), (2), ou (3) avec une dérogation explicite à F3 ? Recommandation de l'agent codeur : (1), qui tient F3 à la lettre (pas d'`Assert (False)`, Pre `Back <= Position`) et n'ajoute aucun sous-programme public. Sans réponse, rien n'est commité pour S2b-1 : le diff reste non commité dans le worktree (F1, F2 prouvés ; F3 à 3 unproved), la gate VPS n'est pas lancée (elle échouerait à `prove`).
+
+Fichiers touchés (non commités) : `libs/cli/src/aclida-cli-value_slices.ads`, `libs/cli/src/aclida-cli-value_slices-lemmas.ads`, `libs/cli/src/aclida-cli-value_slices-lemmas.adb`.
