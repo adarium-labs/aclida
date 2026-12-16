@@ -66,6 +66,9 @@
 #   REMOTE_GATE_HEAVY_LOCK     heavy lock file (default /tmp/aclida-heavy.lock)
 #   REMOTE_GATE_STEP_TABLE     TEST ONLY: a step table replacing tools/gate_steps.txt (shared with
 #                              remote_gate.sh)
+#   LOCAL_GATE_TEST_SIGNAL_AFTER_REAP  TEST ONLY: a signal name (TERM...) the driver sends to itself right
+#                              after it reaps a step, before the step's result is recorded
+#   RUN_DETACHED_GRACE_SECONDS TEST ONLY: grace delay of tools/run_detached.py before SIGKILL (default 10)
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
