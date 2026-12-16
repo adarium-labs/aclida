@@ -306,9 +306,10 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
 - The user is always part of the `<user@host>` argument; no default user.
 - Supersedes `workflow/session-study/remote-host/sync_to_remote.sh`, which hard-codes `heziode@` and force-checks-out the shared clone.
 - Runners launch with `DETACH=1` and call the wait command once per tool call until `state=` is terminal; a runner
-  that ends its turn while a gate runs is never woken. Packet and recipe: `engine/workflow/runner.md`. Local
-  `local-gate` has no `--resume`: with `flock`, a relaunch on a state dir that a live driver holds is refused (exit 2),
-  and a relaunch after the driver ended reruns the requested steps (without `flock` there is no state lock).
+  that ends its turn while a gate runs is never woken (one exception: the ceiling handoff). Packet and recipe:
+  `engine/workflow/runner.md`. Local `local-gate` has no `--resume`: with `flock`, a relaunch on a state dir that a
+  live driver holds is refused (exit 2), and a relaunch after the driver ended reruns the requested steps (without
+  `flock` there is no state lock).
 - A heavy step stopped by a signal keeps `/tmp/aclida-heavy.lock` until its last descendant ends: the step runs under
   `flock -F` (`tools/local_gate.sh`, `tools/remote_gate.sh`), so the lock fd belongs to the command and its
   descendants. The signal goes to the whole process group, and the driver writes the step's `.rc` only after the group
@@ -316,8 +317,9 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
   a descendant that moved to another process group (`setsid`) is not reached; it is not waited for, and it keeps the
   lock until it ends. Wait for the step's `.rc` before relaunching; never delete the lock.
   Operational warning: a forced interruption (the SIGKILL above, or a SIGKILLed driver) can leave gprbuild or GNATprove
-  intermediates in `obj/` inconsistent. Rerun the gate; if a build then fails without explanation, rebuild the affected
-  crate from clean.
+  intermediates in `obj/` inconsistent. Report it to the orchestrator, who decides; a rerun covers only the steps
+  with no `.rc` (`engine/workflow/runner.md` § DEAD). If a build then fails without explanation, rebuild the
+  affected crate from clean.
 - `flow` runs `prove.sh cli -- -k --mode=flow` on the default cache (`tools/ci/run_prove_flow.sh:28`). After the cold
   `prove` of the same `closing` line, that cache starts empty (`tools/prove_cold.sh` recreates it, and `prove` runs with
   `PROOF_CACHE=off`, which writes no VC: `tools/prove.sh:533`). So `flow` does not reuse the VCs of `prove`; it is

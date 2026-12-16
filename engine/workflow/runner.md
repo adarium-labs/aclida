@@ -54,7 +54,8 @@ duration, the host and the tested HEAD. Expected HEAD: `<SHA>` (the tip of `<BRA
 - Remove `/tmp/aclida-heavy.lock`, a `.lock` or an `.owner` file.
 - Move a gate out of its process group or session (no `systemd-run`, no `setsid`, no new cgroup). A detached run
   lives in the cgroup of the agent daemon (see § DEAD).
-- End your turn while the state is `running`, or with a promise to report later.
+- End your turn while the state is `running`, or with a promise to report later. The one exception is the
+  handoff at the call ceiling (§ WAIT): a final report headed `HANDOFF: …`, never a promise.
 
 ## LAUNCH
 
@@ -103,9 +104,13 @@ gmake local-gate-wait RUN=<id> WAIT_SECONDS=90      # after a local launch
 - `state=dead`: go to § DEAD.
 - `state=unknown`: the run id is not under the run state dir (typo, or `ACLIDA_GATE_RUNS` differs). Report it;
   do not relaunch.
-- **Call ceiling.** Count the wait calls of the run. A single step: 60 calls (about 90 min). `closing`: 150 calls
-  (about 3.75 h; a closing takes about 1 h, and the VPS takes longer). Past the ceiling with `state=running`:
-  stop, and report `blocked: still running after <n> waits, run=<id>`. Do not relaunch; the gate keeps running.
+- **Call ceiling = handoff.** Count the wait calls of the run (wait calls only, not the local loops of § DEAD).
+  A single step: 60 calls (about 90 min). `closing`: 150 calls (about 3.75 h; a closing takes about 1 h, and the
+  VPS takes longer). At the ceiling with `state=running`, and only then, you may end your turn. It is a handoff,
+  not a failure and not a block. The gate keeps running; nothing is relaunched or resumed. Send the final report
+  of § REPORT with, on its first line, `HANDOFF: run <id> still running after <n> waits`, and the exact wait
+  command (`gmake <kind>-gate-wait RUN=<id> WAIT_SECONDS=90`, `<kind>` = `remote` or `local`). The orchestrator
+  gives the wait of the same run id to a fresh runner. The wait is re-entrant and starts no step.
 
 ## DEAD
 
@@ -156,7 +161,7 @@ done
 for s in $STEPS; do printf '%s: ' "$s"; cat "$S/$s.rc" 2>/dev/null || echo pending; done
 ```
 
-Count these loops in the report. Past the ceiling of § WAIT, report `blocked`.
+Count these loops in the report. They do not count toward the ceiling of § WAIT (wait calls only).
 
 **Interrupted heavy step.** A heavy step stopped by a signal keeps `/tmp/aclida-heavy.lock` until its last
 descendant ends (`exec flock -F`, `tools/local_gate.sh`: the lock fd belongs to the command and its descendants).
@@ -167,7 +172,9 @@ and can keep the lock after the `.rc`. If the lock is still held when the waits 
 
 ## REPORT
 
-One final message. Nothing else.
+One final message. Nothing else. At the call ceiling (§ WAIT) it starts with the line
+`HANDOFF: run <id> still running after <n> waits` and the wait command. It then gives only the `run=` lines, the
+`wait calls` and `resumes` lines, and the verdict `HANDOFF`; skip the table and the checks below.
 
 | step | RC | duration | host | tested HEAD |
 |------|----|----------|------|-------------|
@@ -184,8 +191,8 @@ Checks you run yourself before you write the table (read-only: `cat`, `grep`, `s
   The run exits 1 on it, as the remote gate does (`AGENTS.md` § Remote hosts).
   A row `(inherited)` is a step of an earlier run: say so.
 - A step interrupted by force (SIGKILL after the grace delay, or a SIGKILLed driver) can leave gprbuild or GNATprove
-  intermediates in `obj/` inconsistent. Rerun the gate; if a build then fails without explanation, rebuild the affected
-  crate from clean.
+  intermediates in `obj/` inconsistent. Rerun nothing from here. Report the forced interruption and this possible
+  effect to the orchestrator, who decides. Any rerun goes through § DEAD (steps with no `.rc` only), on instruction.
 
 Add these lines after the table:
 
@@ -196,7 +203,8 @@ Add these lines after the table:
 Then, in this order:
 
 - **Verdict:** `PASS` only if every requested step has RC 0, the heads match, and no row is lost, inherited or
-  blocked. Otherwise `FAIL` with the first failing step. `blocked: …` when a ceiling or a lock stopped the run.
+  blocked. Otherwise `FAIL` with the first failing step. `blocked: …` when a lock stopped the run. `HANDOFF` (not
+  PASS) at the call ceiling: the run is unfinished, so it has no result table.
 - **Failing steps:** the last 30 lines of `<step>.log`, verbatim (remote: read it on the host; the wait already
   printed the driver tail when the state is `failed`).
 - **Refused commands:** every command the allowlist or a hook refused, with the exact message.
