@@ -834,8 +834,7 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (Code);
 
       Assert
-        (Args.Get_Value (Opt)
-         = ("a" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "b"),
+        (Args.Get_Value (Opt) = ("a" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "b"),
          "each ill-formed octet is replaced by one U+FFFD");
       Assert (Args.Get_Raw_Value (Opt) = Raw, "the raw octets are kept as the provider gave them");
    end Test_Provider_Invalid_Octets_Repaired;
