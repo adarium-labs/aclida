@@ -16,31 +16,31 @@ is
    is (Storage.Value (Item.Failure_Message));
 
    function Metadata_Presence_Key_Of (Item : Prerequisite_Definition) return Aclida.UTF_8.UTF_8_String
-   is (Storage.Value (Item.Metadata_Presence_Key));
+   is (Storage.Value (Item.First_Text));
 
    function Metadata_Equals_Key_Of (Item : Prerequisite_Definition) return Aclida.UTF_8.UTF_8_String
-   is (Storage.Value (Item.Metadata_Equals_Key));
+   is (Storage.Value (Item.First_Text));
 
    function Metadata_Equals_Value_Of (Item : Prerequisite_Definition) return Aclida.UTF_8.UTF_8_String
-   is (Storage.Value (Item.Metadata_Equals_Value));
+   is (Storage.Value (Item.Second_Text));
 
    function Path_Of (Item : Prerequisite_Definition) return Aclida.UTF_8.UTF_8_String
-   is (Storage.Value (Item.Path));
+   is (Storage.Value (Item.First_Text));
 
    function Environment_Presence_Name_Of (Item : Prerequisite_Definition) return Aclida.UTF_8.UTF_8_String
-   is (Storage.Value (Item.Environment_Presence_Name));
+   is (Storage.Value (Item.First_Text));
 
    function Environment_Equals_Name_Of (Item : Prerequisite_Definition) return Aclida.UTF_8.UTF_8_String
-   is (Storage.Value (Item.Environment_Equals_Name));
+   is (Storage.Value (Item.First_Text));
 
    function Environment_Equals_Value_Of (Item : Prerequisite_Definition) return Aclida.UTF_8.UTF_8_String
-   is (Storage.Value (Item.Environment_Equals_Value));
+   is (Storage.Value (Item.Second_Text));
 
    function Predicate_Of (Item : Prerequisite_Definition) return Aclida.CLI.Predicate_Handle.Handle
    is (Item.Predicate);
 
    function Predicate_Name_Of (Item : Prerequisite_Definition) return Aclida.UTF_8.UTF_8_String
-   is (Storage.Value (Item.Predicate_Name));
+   is (Storage.Value (Item.First_Text));
 
    function Spark_Compatible_Of (Item : Prerequisite_Definition) return Boolean
    is (Item.Spark_Compatible);
@@ -84,61 +84,44 @@ is
    function Exception_Name_Of (Result : Evaluation_Result) return Aclida.UTF_8.UTF_8_String
    is (Storage.Value (Result.Exception_Name));
 
-   --  Builders (one per Kind).
+   --  Builders (one per Kind). The texts a kind does not use stay empty.
+   function Build
+     (Kind : Prerequisite_Kind; Message : Aclida.UTF_8.UTF_8_String; First, Second : Aclida.UTF_8.UTF_8_String := "")
+      return Prerequisite_Definition
+   is (Kind             => Kind,
+       Failure_Message  => Storage.To_Stored (Message),
+       First_Text       => Storage.To_Stored (First),
+       Second_Text      => Storage.To_Stored (Second),
+       Predicate        => Aclida.CLI.Predicate_Handle.No_Handle,
+       Spark_Compatible => False);
+
    function Require_Metadata
-     (Key : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition is
-   begin
-      return
-        (Kind                  => Metadata_Key_Present,
-         Failure_Message       => Storage.To_Stored (Message),
-         Metadata_Presence_Key => Storage.To_Stored (Key));
-   end Require_Metadata;
+     (Key : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition
+   is (Build (Metadata_Key_Present, Message, Key));
 
    function Require_Metadata_Value
      (Key            : Aclida.UTF_8.UTF_8_String;
       Expected_Value : Aclida.UTF_8.UTF_8_String;
-      Message        : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition is
-   begin
-      return
-        (Kind                  => Metadata_Key_Equals,
-         Failure_Message       => Storage.To_Stored (Message),
-         Metadata_Equals_Key   => Storage.To_Stored (Key),
-         Metadata_Equals_Value => Storage.To_Stored (Expected_Value));
-   end Require_Metadata_Value;
+      Message        : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition
+   is (Build (Metadata_Key_Equals, Message, Key, Expected_Value));
 
    function Require_File
-     (Path : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition is
-   begin
-      return (Kind => File_Exists, Failure_Message => Storage.To_Stored (Message), Path => Storage.To_Stored (Path));
-   end Require_File;
+     (Path : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition
+   is (Build (File_Exists, Message, Path));
 
    function Require_Directory
-     (Path : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition is
-   begin
-      return
-        (Kind => Directory_Exists, Failure_Message => Storage.To_Stored (Message), Path => Storage.To_Stored (Path));
-   end Require_Directory;
+     (Path : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition
+   is (Build (Directory_Exists, Message, Path));
 
    function Require_Environment
      (Variable_Name : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "")
-      return Prerequisite_Definition is
-   begin
-      return
-        (Kind                      => Environment_Variable_Present,
-         Failure_Message           => Storage.To_Stored (Message),
-         Environment_Presence_Name => Storage.To_Stored (Variable_Name));
-   end Require_Environment;
+      return Prerequisite_Definition
+   is (Build (Environment_Variable_Present, Message, Variable_Name));
 
    function Require_Environment_Value
      (Variable_Name  : Aclida.UTF_8.UTF_8_String;
       Expected_Value : Aclida.UTF_8.UTF_8_String;
-      Message        : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition is
-   begin
-      return
-        (Kind                     => Environment_Variable_Equals,
-         Failure_Message          => Storage.To_Stored (Message),
-         Environment_Equals_Name  => Storage.To_Stored (Variable_Name),
-         Environment_Equals_Value => Storage.To_Stored (Expected_Value));
-   end Require_Environment_Value;
+      Message        : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition
+   is (Build (Environment_Variable_Equals, Message, Variable_Name, Expected_Value));
 
 end Aclida.CLI.Prerequisites;

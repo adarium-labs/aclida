@@ -106,32 +106,10 @@ is
 
    --  Full-payload equality (Track 2 A7 N6 / opus:F24): two prerequisites are equal only when their kind, failure
    --  message and every field of the active variant agree, so the formal vector's "=" (and thus ``Contains`` /
-   --  ``Find``) distinguishes two file prerequisites that carry different paths. It is built from the accessors,
-   --  which are visible here, so that the proof sees an equivalence (the record components are private).
-   function Prerequisites_Equal (Left, Right : Prerequisite_Definition) return Boolean
-   is (Left.Kind = Right.Kind
-       and then Failure_Message_Of (Left) = Failure_Message_Of (Right)
-       and then (case Left.Kind is
-                   when Metadata_Key_Present           =>
-                     Metadata_Presence_Key_Of (Left) = Metadata_Presence_Key_Of (Right),
-
-                   when Metadata_Key_Equals            =>
-                     Metadata_Equals_Key_Of (Left) = Metadata_Equals_Key_Of (Right)
-                     and then Metadata_Equals_Value_Of (Left) = Metadata_Equals_Value_Of (Right),
-
-                   when File_Exists | Directory_Exists => Path_Of (Left) = Path_Of (Right),
-
-                   when Environment_Variable_Present   =>
-                     Environment_Presence_Name_Of (Left) = Environment_Presence_Name_Of (Right),
-
-                   when Environment_Variable_Equals    =>
-                     Environment_Equals_Name_Of (Left) = Environment_Equals_Name_Of (Right)
-                     and then Environment_Equals_Value_Of (Left) = Environment_Equals_Value_Of (Right),
-
-                   when Custom_Predicate               =>
-                     Predicate_Of (Left) = Predicate_Of (Right)
-                     and then Predicate_Name_Of (Left) = Predicate_Name_Of (Right)
-                     and then Spark_Compatible_Of (Left) = Spark_Compatible_Of (Right)));
+   --  ``Find``) distinguishes two file prerequisites that carry different paths. The definition is an expression
+   --  function in the private part, over the stored fields: the proof sees an equivalence relation built from
+   --  one text comparison per field.
+   function Prerequisites_Equal (Left, Right : Prerequisite_Definition) return Boolean;
 
    --  The predefined equality is replaced by the full-payload one, so every instance over the type uses it.
    overriding
@@ -238,33 +216,30 @@ is
 
 private
 
+   --  One flat record for every kind, so that the equality below is a conjunction of one comparison per
+   --  component and the proof of its equivalence needs no case analysis. The texts a kind does not use stay
+   --  empty and its predicate fields keep their defaults (the builders guarantee it). First_Text is the metadata
+   --  key, the path, the variable name or the predicate name; Second_Text is the expected value.
    type Prerequisite_Definition (Kind : Prerequisite_Kind := Metadata_Key_Present) is record
-      Failure_Message : Aclida.UTF_8_Storage.Stored_String;
-
-      case Kind is
-         when Metadata_Key_Present =>
-            Metadata_Presence_Key : Aclida.UTF_8_Storage.Stored_String;
-
-         when Metadata_Key_Equals =>
-            Metadata_Equals_Key   : Aclida.UTF_8_Storage.Stored_String;
-            Metadata_Equals_Value : Aclida.UTF_8_Storage.Stored_String;
-
-         when File_Exists | Directory_Exists =>
-            Path : Aclida.UTF_8_Storage.Stored_String;
-
-         when Environment_Variable_Present =>
-            Environment_Presence_Name : Aclida.UTF_8_Storage.Stored_String;
-
-         when Environment_Variable_Equals =>
-            Environment_Equals_Name  : Aclida.UTF_8_Storage.Stored_String;
-            Environment_Equals_Value : Aclida.UTF_8_Storage.Stored_String;
-
-         when Custom_Predicate =>
-            Predicate        : Aclida.CLI.Predicate_Handle.Handle := Aclida.CLI.Predicate_Handle.No_Handle;
-            Predicate_Name   : Aclida.UTF_8_Storage.Stored_String;
-            Spark_Compatible : Boolean := False;
-      end case;
+      Failure_Message  : Aclida.UTF_8_Storage.Stored_String;
+      First_Text       : Aclida.UTF_8_Storage.Stored_String;
+      Second_Text      : Aclida.UTF_8_Storage.Stored_String;
+      Predicate        : Aclida.CLI.Predicate_Handle.Handle := Aclida.CLI.Predicate_Handle.No_Handle;
+      Spark_Compatible : Boolean := False;
    end record;
+
+   --  Equality of two stored texts, as the equality of the UTF-8 strings they hold: an equivalence by
+   --  construction.
+   function Same_Text (Left, Right : Aclida.UTF_8_Storage.Stored_String) return Boolean
+   is (Aclida.UTF_8_Storage.Value (Left) = Aclida.UTF_8_Storage.Value (Right));
+
+   function Prerequisites_Equal (Left, Right : Prerequisite_Definition) return Boolean
+   is (Left.Kind = Right.Kind
+       and then Same_Text (Left.Failure_Message, Right.Failure_Message)
+       and then Same_Text (Left.First_Text, Right.First_Text)
+       and then Same_Text (Left.Second_Text, Right.Second_Text)
+       and then Left.Predicate = Right.Predicate
+       and then Left.Spark_Compatible = Right.Spark_Compatible);
 
    type Evaluation_Result (Satisfied : Boolean := True) is record
       case Satisfied is

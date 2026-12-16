@@ -36,7 +36,8 @@ is
         (Kind             => Custom_Predicate,
          Failure_Message  => Aclida.UTF_8_Storage.To_Stored (Message),
          Predicate        => Aclida.CLI.Predicate_Handle.Callbacks.To_Handle (Predicate),
-         Predicate_Name   => Aclida.UTF_8_Storage.To_Stored (Predicate_Name),
+         First_Text       => Aclida.UTF_8_Storage.To_Stored (Predicate_Name),
+         Second_Text      => Aclida.UTF_8_Storage.To_Stored (""),
          Spark_Compatible => Spark_Compatible);
    end Require_Predicate;
 
@@ -48,7 +49,8 @@ is
         (Kind             => Custom_Predicate,
          Failure_Message  => Aclida.UTF_8_Storage.To_Stored (Message),
          Predicate        => Aclida.CLI.Predicate_Handle.No_Handle,
-         Predicate_Name   => Aclida.UTF_8_Storage.To_Stored (Predicate_Name),
+         First_Text       => Aclida.UTF_8_Storage.To_Stored (Predicate_Name),
+         Second_Text      => Aclida.UTF_8_Storage.To_Stored (""),
          Spark_Compatible => False);
    end Require_Unregistered_Predicate;
 
