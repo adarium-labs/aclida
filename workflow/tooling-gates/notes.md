@@ -265,6 +265,9 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
   (survivant après SIGKILL) non testée.
 - T6 r2 (Haiku 9892269e, archivé) : 0dd8fbba (prove.sh --unit 1 / gmake prove-unit 2 ; build_all_crates : 14
   builds → 1 + message, normalisation → RC d'alr) ; revue Terra 383649c7 (archivé) SHIPS, aucun finding.
+- T3 r2 Terra 54fcc25b (archivé) : SHIPS. P2 local_gate.sh:325 hook LOCAL_GATE_TEST_SIGNAL_AFTER_REAP actif hors
+  test si la variable est héritée → second opt-in ; P3 runner.md:92 `<BRANCH>` au lieu du slug ; P3 AGENTS.md:286
+  avertir de l'effet du SIGKILL (10 s) sur les intermédiaires gprbuild/gnatprove. → sous-lot P (nettoyage).
 
 ## Agents en vol
 
