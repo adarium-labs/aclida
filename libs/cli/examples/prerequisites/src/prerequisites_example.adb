@@ -82,9 +82,7 @@ begin
    --  Prerequisites MUST be added before the command is registered.
    --  @relation(FUNC-CMD-016) @relation(FUNC-CMD-017) @relation(FUNC-CMD-019)
    Cmd.Add_Prerequisite
-     (Publish_Cmd,
-      Pre.Require_File
-        (Path => Demo.Session_File_Path, Message => "you must log in first"));
+     (Publish_Cmd, Pre.Require_File (Path => Demo.Session_File_Path, Message => "you must log in first"));
 
    --  Register subcommands (after prerequisites are attached)
    Root.Add_Subcommand (App, Login_Cmd, Login_Id, Demo.Handle_Login'Access);

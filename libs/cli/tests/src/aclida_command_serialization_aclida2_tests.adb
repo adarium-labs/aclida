@@ -1237,9 +1237,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Cmd.Add_Prerequisite
         (Net,
          Aclida.CLI.Prerequisites.Predicates.Require_Predicate
-           (Predicate      => Always_Ready'Access,
-            Predicate_Name => "ready-check",
-            Message        => "the service is not ready"));
+           (Predicate => Always_Ready'Access, Predicate_Name => "ready-check", Message => "the service is not ready"));
       Root.Add_Subcommand (App, Net, Net_Id);
       declare
          Text : constant String := Dump (App);

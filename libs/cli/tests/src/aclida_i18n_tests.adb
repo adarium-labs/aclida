@@ -1377,8 +1377,7 @@ package body Aclida_I18n_Tests is
       Context := Make_Prereq_Context (Command_Definition);
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Predicates.Require_Predicate
-           (Failing_Predicate'Access, Predicate_Name => "workspace_clean"));
+         Pri.Predicates.Require_Predicate (Failing_Predicate'Access, Predicate_Name => "workspace_clean"));
       Context.Command_Definition := Command_Definition;
       Pri.Predicates.Evaluate_Predicate (Command_Definition, Context, 1, Result);
       Assert (not Pri.Is_Satisfied (Result), "A failing predicate shall fail the prerequisite chain");
@@ -1462,8 +1461,7 @@ package body Aclida_I18n_Tests is
       --  the msgid is the equals-specific template.
       Reset_Recording;
       Cmd.Add_Prerequisite
-        (Command_Definition,
-         Pri.Require_Metadata_Value (Key => "profile", Expected_Value => "release"));
+        (Command_Definition, Pri.Require_Metadata_Value (Key => "profile", Expected_Value => "release"));
       Context.Command_Definition := Command_Definition;
       Pri.Predicates.Evaluate_Predicate (Command_Definition, Context, 1, Result);
 
@@ -1500,8 +1498,7 @@ package body Aclida_I18n_Tests is
       Reset_Recording;
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Require_Environment_Value
-           (Variable_Name => "ACLIDA_W2RE_ABSENT_MODE", Expected_Value => "release"));
+         Pri.Require_Environment_Value (Variable_Name => "ACLIDA_W2RE_ABSENT_MODE", Expected_Value => "release"));
       Context.Command_Definition := Command_Definition;
       Pri.Predicates.Evaluate_Predicate (Command_Definition, Context, 1, Result);
 

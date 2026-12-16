@@ -11,36 +11,6 @@ is
 
    package Storage renames Aclida.UTF_8_Storage;
 
-   use type Storage.Stored_String;
-
-   function Prerequisites_Equal (Left, Right : Prerequisite_Definition) return Boolean is
-   begin
-      return
-        Left.Kind = Right.Kind
-        and then Left.Failure_Message = Right.Failure_Message
-        and then
-          (case Left.Kind is
-             when Metadata_Key_Present           => Left.Metadata_Presence_Key = Right.Metadata_Presence_Key,
-
-             when Metadata_Key_Equals            =>
-               Left.Metadata_Equals_Key = Right.Metadata_Equals_Key
-               and then Left.Metadata_Equals_Value = Right.Metadata_Equals_Value,
-
-             when File_Exists | Directory_Exists => Left.Path = Right.Path,
-
-             when Environment_Variable_Present   =>
-               Left.Environment_Presence_Name = Right.Environment_Presence_Name,
-
-             when Environment_Variable_Equals    =>
-               Left.Environment_Equals_Name = Right.Environment_Equals_Name
-               and then Left.Environment_Equals_Value = Right.Environment_Equals_Value,
-
-             when Custom_Predicate               =>
-               Left.Predicate = Right.Predicate
-               and then Left.Predicate_Name = Right.Predicate_Name
-               and then Left.Spark_Compatible = Right.Spark_Compatible);
-   end Prerequisites_Equal;
-
    --  Field accessors (ADR-0045 A9): the text is read back as a UTF-8 string with its lower bound 1.
    function Failure_Message_Of (Item : Prerequisite_Definition) return Aclida.UTF_8.UTF_8_String
    is (Storage.Value (Item.Failure_Message));
@@ -83,8 +53,7 @@ is
    is (Satisfied => True);
 
    function Failed_Evaluation
-     (Failed_Index : Natural; Error_Message : Aclida.UTF_8.UTF_8_String) return Evaluation_Result
-   is
+     (Failed_Index : Natural; Error_Message : Aclida.UTF_8.UTF_8_String) return Evaluation_Result is
    begin
       return
         (Satisfied       => False,
@@ -95,11 +64,8 @@ is
    end Failed_Evaluation;
 
    function Raised_Evaluation
-     (Failed_Index    : Natural;
-      Error_Message   : Aclida.UTF_8.UTF_8_String;
-      Exception_Name  : Aclida.UTF_8.UTF_8_String)
-      return Evaluation_Result
-   is
+     (Failed_Index : Natural; Error_Message : Aclida.UTF_8.UTF_8_String; Exception_Name : Aclida.UTF_8.UTF_8_String)
+      return Evaluation_Result is
    begin
       return
         (Satisfied       => False,
@@ -120,9 +86,7 @@ is
 
    --  Builders (one per Kind).
    function Require_Metadata
-     (Key : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "")
-      return Prerequisite_Definition
-   is
+     (Key : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition is
    begin
       return
         (Kind                  => Metadata_Key_Present,
@@ -133,9 +97,7 @@ is
    function Require_Metadata_Value
      (Key            : Aclida.UTF_8.UTF_8_String;
       Expected_Value : Aclida.UTF_8.UTF_8_String;
-      Message        : Aclida.UTF_8.UTF_8_String := "")
-      return Prerequisite_Definition
-   is
+      Message        : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition is
    begin
       return
         (Kind                  => Metadata_Key_Equals,
@@ -145,39 +107,32 @@ is
    end Require_Metadata_Value;
 
    function Require_File
-     (Path : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition
-   is
+     (Path : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition is
    begin
       return (Kind => File_Exists, Failure_Message => Storage.To_Stored (Message), Path => Storage.To_Stored (Path));
    end Require_File;
 
    function Require_Directory
-     (Path : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition
-   is
+     (Path : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition is
    begin
       return
-        (Kind            => Directory_Exists,
-         Failure_Message => Storage.To_Stored (Message),
-         Path            => Storage.To_Stored (Path));
+        (Kind => Directory_Exists, Failure_Message => Storage.To_Stored (Message), Path => Storage.To_Stored (Path));
    end Require_Directory;
 
    function Require_Environment
      (Variable_Name : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "")
-      return Prerequisite_Definition
-   is
+      return Prerequisite_Definition is
    begin
       return
-        (Kind                     => Environment_Variable_Present,
-         Failure_Message          => Storage.To_Stored (Message),
+        (Kind                      => Environment_Variable_Present,
+         Failure_Message           => Storage.To_Stored (Message),
          Environment_Presence_Name => Storage.To_Stored (Variable_Name));
    end Require_Environment;
 
    function Require_Environment_Value
      (Variable_Name  : Aclida.UTF_8.UTF_8_String;
       Expected_Value : Aclida.UTF_8.UTF_8_String;
-      Message        : Aclida.UTF_8.UTF_8_String := "")
-      return Prerequisite_Definition
-   is
+      Message        : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition is
    begin
       return
         (Kind                     => Environment_Variable_Equals,

@@ -45,10 +45,10 @@ is
       return Prerequisite_Definition is
    begin
       return
-        (Kind            => Custom_Predicate,
-         Failure_Message => Aclida.UTF_8_Storage.To_Stored (Message),
-         Predicate       => Aclida.CLI.Predicate_Handle.No_Handle,
-         Predicate_Name  => Aclida.UTF_8_Storage.To_Stored (Predicate_Name),
+        (Kind             => Custom_Predicate,
+         Failure_Message  => Aclida.UTF_8_Storage.To_Stored (Message),
+         Predicate        => Aclida.CLI.Predicate_Handle.No_Handle,
+         Predicate_Name   => Aclida.UTF_8_Storage.To_Stored (Predicate_Name),
          Spark_Compatible => False);
    end Require_Unregistered_Predicate;
 
@@ -181,9 +181,7 @@ is
                 (Msgid   => "the command '{0}' requires the environment variable '{1}' = '{2}'",
                  Ctxt    => "error",
                  Params  =>
-                   [Command_Name,
-                    Text (Environment_Equals_Name_Of (Item)),
-                    Text (Environment_Equals_Value_Of (Item))],
+                   [Command_Name, Text (Environment_Equals_Name_Of (Item)), Text (Environment_Equals_Value_Of (Item))],
                  Default =>
                    To_String_Type ("the command '")
                    & Command_Name
@@ -241,8 +239,7 @@ is
 
       case Item.Kind is
          when Metadata_Key_Present         =>
-            Outcome :=
-              (if Ctx.Has_Metadata (Context, Text (Metadata_Presence_Key_Of (Item))) then Passed else Failed);
+            Outcome := (if Ctx.Has_Metadata (Context, Text (Metadata_Presence_Key_Of (Item))) then Passed else Failed);
 
          when Metadata_Key_Equals          =>
             if Ctx.Has_Metadata (Context, Text (Metadata_Equals_Key_Of (Item)))
@@ -259,8 +256,7 @@ is
             Outcome := (if Path_Matches (Text (Path_Of (Item)), Expect_Directory => True) then Passed else Failed);
 
          when Environment_Variable_Present =>
-            Outcome :=
-              (if Environment_Present (Text (Environment_Presence_Name_Of (Item))) then Passed else Failed);
+            Outcome := (if Environment_Present (Text (Environment_Presence_Name_Of (Item))) then Passed else Failed);
 
          when Environment_Variable_Equals  =>
             Outcome :=
@@ -341,8 +337,7 @@ is
             Evaluation := Satisfied_Evaluation;
 
          when Failed =>
-            Evaluation :=
-              Failed_Evaluation (Index, String_Types.To_UTF_8 (Failure_Message (Command_Definition, Item)));
+            Evaluation := Failed_Evaluation (Index, String_Types.To_UTF_8 (Failure_Message (Command_Definition, Item)));
 
          when Raised =>
             Evaluation :=

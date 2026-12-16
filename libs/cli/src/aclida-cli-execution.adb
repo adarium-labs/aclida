@@ -510,8 +510,7 @@ is
          Pre.Predicates.Evaluate_Predicate (Context.Command_Definition, Context, Index, Evaluation);
 
          if Pre.Is_Satisfied (Evaluation) then
-            Mw_Callbacks.Drive_Report_Predicate
-              (Chain.Run, Mach.Predicate_Holds, Obs.Observe (Context), False);
+            Mw_Callbacks.Drive_Report_Predicate (Chain.Run, Mach.Predicate_Holds, Obs.Observe (Context), False);
 
          else
             Failure := To_String_Type (Pre.Error_Message_Of (Evaluation));

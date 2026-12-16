@@ -1003,8 +1003,7 @@ package body Aclida_Middleware_Outcome_Tests is
    begin
       Clear_Log;
       Cmd.Add_Prerequisite
-        (Command_Definition,
-         Pri.Predicates.Require_Predicate (Gate_Raises'Access, Predicate_Name => "guard"));
+        (Command_Definition, Pri.Predicates.Require_Predicate (Gate_Raises'Access, Predicate_Name => "guard"));
       Context := Create_Context_For (Command_Definition);
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Pre_Stage_Exit_Five'Access, Stage => Exec.Stage_Pre_Prerequisites);
@@ -1205,8 +1204,7 @@ package body Aclida_Middleware_Outcome_Tests is
    begin
       Clear_Log;
       Cmd.Add_Prerequisite
-        (Command_Definition,
-         Pri.Predicates.Require_Predicate (Gate_Closed'Access, Predicate_Name => "gate"));
+        (Command_Definition, Pri.Predicates.Require_Predicate (Gate_Closed'Access, Predicate_Name => "gate"));
       Context := Create_Context_For (Command_Definition);
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Pre_Stage_Logger'Access, Stage => Exec.Stage_Pre_Prerequisites);
@@ -1234,8 +1232,7 @@ package body Aclida_Middleware_Outcome_Tests is
    begin
       Clear_Log;
       Cmd.Add_Prerequisite
-        (Command_Definition,
-         Pri.Predicates.Require_Predicate (Gate_Raises'Access, Predicate_Name => "guard"));
+        (Command_Definition, Pri.Predicates.Require_Predicate (Gate_Raises'Access, Predicate_Name => "guard"));
       Context := Create_Context_For (Command_Definition);
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Handler_Stage_Logger'Access);
@@ -1987,8 +1984,7 @@ package body Aclida_Middleware_Outcome_Tests is
             Test_Driver_Fault_In_Handler_Propagates_Unchanged'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Driver_Next_Wrong_Wait_Is_Driver_Fault",
-            Test_Driver_Next_Wrong_Wait_Is_Driver_Fault'Access));
+           ("Test_Driver_Next_Wrong_Wait_Is_Driver_Fault", Test_Driver_Next_Wrong_Wait_Is_Driver_Fault'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Driver_Chain_Next_Not_Running_Is_Driver_Fault",
@@ -2015,12 +2011,10 @@ package body Aclida_Middleware_Outcome_Tests is
             Test_Driver_Report_Hooks_Wrong_Wait_Is_Driver_Fault'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Driver_Add_Null_Middleware_Is_Driver_Fault",
-            Test_Driver_Add_Null_Middleware_Is_Driver_Fault'Access));
+           ("Test_Driver_Add_Null_Middleware_Is_Driver_Fault", Test_Driver_Add_Null_Middleware_Is_Driver_Fault'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Driver_Add_Full_Chain_Is_Driver_Fault",
-            Test_Driver_Add_Full_Chain_Is_Driver_Fault'Access));
+           ("Test_Driver_Add_Full_Chain_Is_Driver_Fault", Test_Driver_Add_Full_Chain_Is_Driver_Fault'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Driver_Settle_Divergent_Status_Is_Driver_Fault",

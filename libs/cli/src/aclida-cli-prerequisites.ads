@@ -66,13 +66,6 @@ is
    --  whose full view is outside the proof (ADR-0042).
    type Prerequisite_Definition (Kind : Prerequisite_Kind := Metadata_Key_Present) is private;
 
-   --  Full-payload equality (Track 2 A7 N6 / opus:F24): two prerequisites are
-   --  equal only when their kind, failure message and every field of the
-   --  active variant agree, so the formal vector's "=" (and thus
-   --  ``Contains`` / ``Find``) distinguishes two file prerequisites that
-   --  carry different paths.
-   function Prerequisites_Equal (Left, Right : Prerequisite_Definition) return Boolean;
-
    --  The vector instance is Aclida.CLI.Prerequisites.Vectors: it needs the full view of
    --  Prerequisite_Definition, which is declared in the private part of this package.
 
@@ -91,9 +84,7 @@ is
    with Pre => Item.Kind = Metadata_Key_Equals, Post => Metadata_Equals_Value_Of'Result'First = 1;
 
    function Path_Of (Item : Prerequisite_Definition) return Aclida.UTF_8.UTF_8_String
-   with
-     Pre  => Item.Kind = File_Exists or else Item.Kind = Directory_Exists,
-     Post => Path_Of'Result'First = 1;
+   with Pre => Item.Kind = File_Exists or else Item.Kind = Directory_Exists, Post => Path_Of'Result'First = 1;
 
    function Environment_Presence_Name_Of (Item : Prerequisite_Definition) return Aclida.UTF_8.UTF_8_String
    with Pre => Item.Kind = Environment_Variable_Present, Post => Environment_Presence_Name_Of'Result'First = 1;
@@ -112,6 +103,40 @@ is
 
    function Spark_Compatible_Of (Item : Prerequisite_Definition) return Boolean
    with Pre => Item.Kind = Custom_Predicate;
+
+   --  Full-payload equality (Track 2 A7 N6 / opus:F24): two prerequisites are equal only when their kind, failure
+   --  message and every field of the active variant agree, so the formal vector's "=" (and thus ``Contains`` /
+   --  ``Find``) distinguishes two file prerequisites that carry different paths. It is built from the accessors,
+   --  which are visible here, so that the proof sees an equivalence (the record components are private).
+   function Prerequisites_Equal (Left, Right : Prerequisite_Definition) return Boolean
+   is (Left.Kind = Right.Kind
+       and then Failure_Message_Of (Left) = Failure_Message_Of (Right)
+       and then (case Left.Kind is
+                   when Metadata_Key_Present           =>
+                     Metadata_Presence_Key_Of (Left) = Metadata_Presence_Key_Of (Right),
+
+                   when Metadata_Key_Equals            =>
+                     Metadata_Equals_Key_Of (Left) = Metadata_Equals_Key_Of (Right)
+                     and then Metadata_Equals_Value_Of (Left) = Metadata_Equals_Value_Of (Right),
+
+                   when File_Exists | Directory_Exists => Path_Of (Left) = Path_Of (Right),
+
+                   when Environment_Variable_Present   =>
+                     Environment_Presence_Name_Of (Left) = Environment_Presence_Name_Of (Right),
+
+                   when Environment_Variable_Equals    =>
+                     Environment_Equals_Name_Of (Left) = Environment_Equals_Name_Of (Right)
+                     and then Environment_Equals_Value_Of (Left) = Environment_Equals_Value_Of (Right),
+
+                   when Custom_Predicate               =>
+                     Predicate_Of (Left) = Predicate_Of (Right)
+                     and then Predicate_Name_Of (Left) = Predicate_Name_Of (Right)
+                     and then Spark_Compatible_Of (Left) = Spark_Compatible_Of (Right)));
+
+   --  The predefined equality is replaced by the full-payload one, so every instance over the type uses it.
+   overriding
+   function "=" (Left, Right : Prerequisite_Definition) return Boolean
+   is (Prerequisites_Equal (Left, Right));
 
    --  Discriminated evaluation outcome (ADR-0030 amendment, Track 2 A7 N1 /
    --  opus:F19): the failure fields exist only when the chain did not succeed,
@@ -140,9 +165,7 @@ is
    with Post => not Is_Satisfied (Failed_Evaluation'Result) and then not Is_Callback_Raised (Failed_Evaluation'Result);
 
    function Raised_Evaluation
-     (Failed_Index    : Natural;
-      Error_Message   : Aclida.UTF_8.UTF_8_String;
-      Exception_Name  : Aclida.UTF_8.UTF_8_String)
+     (Failed_Index : Natural; Error_Message : Aclida.UTF_8.UTF_8_String; Exception_Name : Aclida.UTF_8.UTF_8_String)
       return Evaluation_Result
    with Post => not Is_Satisfied (Raised_Evaluation'Result) and then Is_Callback_Raised (Raised_Evaluation'Result);
 
@@ -159,8 +182,7 @@ is
 
    --  The builders: one per Kind. Each one stores a copy of its arguments.
    function Require_Metadata
-     (Key : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "")
-      return Prerequisite_Definition
+     (Key : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition
    with
      Post =>
        Require_Metadata'Result.Kind = Metadata_Key_Present
@@ -170,8 +192,7 @@ is
    function Require_Metadata_Value
      (Key            : Aclida.UTF_8.UTF_8_String;
       Expected_Value : Aclida.UTF_8.UTF_8_String;
-      Message        : Aclida.UTF_8.UTF_8_String := "")
-      return Prerequisite_Definition
+      Message        : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition
    with
      Post =>
        Require_Metadata_Value'Result.Kind = Metadata_Key_Equals
@@ -207,8 +228,7 @@ is
    function Require_Environment_Value
      (Variable_Name  : Aclida.UTF_8.UTF_8_String;
       Expected_Value : Aclida.UTF_8.UTF_8_String;
-      Message        : Aclida.UTF_8.UTF_8_String := "")
-      return Prerequisite_Definition
+      Message        : Aclida.UTF_8.UTF_8_String := "") return Prerequisite_Definition
    with
      Post =>
        Require_Environment_Value'Result.Kind = Environment_Variable_Equals

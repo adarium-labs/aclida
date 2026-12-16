@@ -49,10 +49,7 @@ is
    --  predicate is called. Only a record built this way reaches the failure path of an unregistered predicate.
    function Require_Unregistered_Predicate
      (Predicate_Name : Aclida.UTF_8.UTF_8_String := ""; Message : Aclida.UTF_8.UTF_8_String := "")
-      return Prerequisite_Definition
-   with
-     SPARK_Mode => Off,
-     Post       => Aclida.CLI.Predicate_Handle.Is_Null (Predicate_Of (Require_Unregistered_Predicate'Result));
+      return Prerequisite_Definition;
 
    --  Evaluate the prerequisite at Index (declaration order) and nothing else.
    --  The predicate is user code: the effect is declared on User_Code.World

@@ -232,8 +232,7 @@ begin
    Cmd.Add_Prerequisite
      (Sync_Cmd,
       Prereqs.Require_Directory
-        (Path    => "/var/tmp/docprod",
-         Message => "the document staging directory must exist before syncing"));
+        (Path => "/var/tmp/docprod", Message => "the document staging directory must exist before syncing"));
 
    Cmd.Add_Prerequisite
      (Sync_Cmd,
