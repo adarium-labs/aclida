@@ -63,7 +63,18 @@ is
          if Text (Last) = '.' then
             Last := Last - 1;
          end if;
-         return Text (Text'First .. Last);
+         declare
+            Wide : Wide_Wide_String (Text'First .. Last);
+         begin
+            for I in Wide'Range loop
+               Wide (I) := Wide_Wide_Character'Val (Character'Pos (Text (I)));
+            end loop;
+            --  The encoding of Numeric.Image: Wide_Wide text, String_Type, UTF-8, bounded by the seam.
+            return
+              Seam.Message_Text
+                (String_Types.To_UTF_8 (String_Types.From_Wide_Wide_String (Wide)),
+                 Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
+         end;
       end;
    end Implicit_Image;
 
