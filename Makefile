@@ -226,7 +226,7 @@ TEST_ENV := env -u CI -u GITHUB_ACTIONS -u CONTINUOUS_INTEGRATION
 # that answers OSC 11 the two COLORFGBG-guarded background-mode tests would see
 # Dark or Light. Only the style crate is detached; the other suites are not.
 DETACHED_TEST_CRATE := libs/style/tests
-DETACH := python3 $(CURDIR)/tools/run_detached.py --
+DETACH_CMD := python3 $(CURDIR)/tools/run_detached.py --
 
 # gprbuild switches every build passes, so a build tree restored from
 # actions/cache is reused exactly when its sources are unchanged. The three
@@ -241,7 +241,7 @@ test: ## Build and run every library's AUnit suite
 	  name=$$(basename "$$(ls $$crate/*.gpr | head -1)" .gpr)
 	  echo "== $$crate"
 	  (cd "$$crate" && $(ALR) build $(CI_GPRBUILD_SWITCHES))
-	  launch=""; [ "$$crate" = "$(DETACHED_TEST_CRATE)" ] && launch="$(DETACH)"; \
+	  launch=""; [ "$$crate" = "$(DETACHED_TEST_CRATE)" ] && launch="$(DETACH_CMD)"; \
 	  (cd "$$crate" && $(TEST_ENV) $$launch "bin/$$name")
 	done
 	$(MAKE) check-client
@@ -616,7 +616,7 @@ coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the s
 	     && $(ALR) build -- -g -O0 -m2 --src-subdirs=gnatcov-instr --implicit-with="$(GNATCOV_RTS)" \
 	          -cargs:Ada -gnatec="$(GNATCOV_SPARK_ADC)")
 	  exe="bin/$$name"
-	  launch=""; [ "$$crate" = "$(DETACHED_TEST_CRATE)" ] && launch="$(DETACH)"; \
+	  launch=""; [ "$$crate" = "$(DETACHED_TEST_CRATE)" ] && launch="$(DETACH_CMD)"; \
 	  args=""; [ "$$crate" = "libs/common/tests" ] && args="café"; \
 	  (cd "$$crate" && $(TEST_ENV) GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" $$launch "./$$exe" $$args) \
 	    > "$(GNATCOV_TRACES)/$$name.log" 2>&1 || { tail -5 "$(GNATCOV_TRACES)/$$name.log"; exit 1; }

@@ -866,6 +866,11 @@ MAKE_BAD_RC=$?
 set -e
 check "make remote-gate DETACH=2: exit 2" [ "$MAKE_BAD_RC" -eq 2 ]
 check "make remote-gate DETACH=2: message" grep -q "DETACH must be 1 or empty, got '2'" <<<"$MAKE_BAD"
+# A real run of the default make path (no DETACH on the command line): --help runs no step and no ssh
+MAKE_HELP_RC=0
+MAKE_HELP=$(make -s -C "$ROOT" remote-gate REMOTE_ARGS="--help" 2>&1) || MAKE_HELP_RC=$?
+check "make remote-gate without DETACH: the guard lets the default run through" [ "$MAKE_HELP_RC" -eq 0 ]
+check "make remote-gate without DETACH: remote_gate.sh help printed" grep -q "^usage: tools/remote_gate.sh" <<<"$MAKE_HELP"
 
 PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run tester@fakehost tools/remote-gate \
    pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING)
