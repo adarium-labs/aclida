@@ -252,6 +252,17 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
   prove-unit), 3c57e67c (AGENTS.md 5 puces) ; check-workflow 0, pre-review 0. Écarts : local-gate n'a pas de
   --resume ; flow ne réutilise pas de VC (PROOF_CACHE=off n'en écrit pas) mais réutilise obj/gnatprove ; doc
   `lost` non compté → à réaligner au T3 r2 ; verrou après SIGINT formulé « may keep ».
+- T4 r1 Terra 9cf45100 (archivé) : SHIPS. P2 doc : build_all_crates.sh:37 et AGENTS.md:242 annoncent RC 1 pour
+  toute erreur, la normalisation (:75) propage le RC d'alr → passe doc. P2 CLAUDE.md:98 (non versionné) sans
+  build-all-crates ni étapes style → action humaine post-merge.
+- T6 r1 Terra 812cf4cb (archivé) : DO NOT SHIP (refus T6 = 1). P1 : doc dit `gmake prove-unit` RC 1 ; make rend 2
+  (Makefile:315, prove.sh:83) ; prove-incrementally.md:63, tasks/prove.md:47, AGENTS.md:287.
+- T3 r2 (Haiku 7eeceaea, archivé) : f30e8816, 34b103f4 ; run_detached.py relaie au groupe (killpg), attend le
+  groupe vide, SIGKILL après RUN_DETACHED_GRACE_SECONDS=10 ; flock -F (local + remote) ; handler installé avant
+  lancement (bash ignorait SIGINT hérité) ; finish_step unique ; `lost` → exit 1 ; remote `command=` en clair ;
+  local 136 ×2, remote 221 ×2, run-detached, prove-cold 97, pre-review 0, check-workflow 0. Mutants détectés sauf
+  `-F` (masqué par le relais de groupe). Limites : descendant en setsid non atteint ; branche drain_group
+  (survivant après SIGKILL) non testée.
 
 ## Agents en vol
 
