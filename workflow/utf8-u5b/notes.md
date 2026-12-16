@@ -211,6 +211,13 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - Fix r2 Haiku `1c6b30ab` (archivé) : b4619805 (clause nommée, reset) ; VÉRIFIÉ hôte run ac5c7ada head b4619805 :
   build-dev/test-cli/pre-review 0. Terra r4 `85416085` : SHIPS (P2 : brut de l'implicite non asserté → backlog,
   à ajouter dans la tâche fournisseurs). S2b-2 + S2b-3 FINIS.
+- Découpage S1a : S1a-1 = fournisseurs comme entrée externe (A-U5b-6.2, primitives inchangées) ; S1a-2 = primitives
+  d'Abstract_Argument en UTF-8 + Pre'Class ≤ Conversion.MAX_INPUT_LENGTH (A-U5b-1) + retrait Within_Limit.
+- S1a-1 Haiku `dc13c2f1` (archivé) : 79ab4e4b (Bind_Config_Providers : Limit + Rejected, Oversized_Message réutilisé,
+  aucun msgid nouveau, réparation Text_Seam après contrôle de longueur, bruts via Element_Raws ; 3 tests none:, handle
+  seul) ; local 3185 OK ; HANDOFF run 3a453402.
+- En vol : runner `e0d13c7d-07aa-4771-a898-7cfb408be4f9` (run 3a453402, head 79ab4e4b) ; Terra r1 S1a-1
+  `f028cc16-45ee-4e31-a024-91dacbe35ad5`.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
