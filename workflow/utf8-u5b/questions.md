@@ -322,3 +322,10 @@ Pistes évaluées, non tentées car elles changent la structure hors F3 :
 Question. Quelle option : (1), (2), ou (3) avec une dérogation explicite à F3 ? Recommandation de l'agent codeur : (1), qui tient F3 à la lettre (pas d'`Assert (False)`, Pre `Back <= Position`) et n'ajoute aucun sous-programme public. Sans réponse, rien n'est commité pour S2b-1 : le diff reste non commité dans le worktree (F1, F2 prouvés ; F3 à 3 unproved), la gate VPS n'est pas lancée (elle échouerait à `prove`).
 
 Fichiers touchés (non commités) : `libs/cli/src/aclida-cli-value_slices.ads`, `libs/cli/src/aclida-cli-value_slices-lemmas.ads`, `libs/cli/src/aclida-cli-value_slices-lemmas.adb`.
+
+A-U5b-8 — 2026-12-16 — orchestrateur (protocole de revue : seuls P0/P1 bloquent) : option (3). F3 est un P3, non
+bloquant. La revue Terra r1 a établi que la branche `Assert (False)` est fantôme : `Lemma_Back_Covered` est `Ghost`,
+avec la politique `Ghost => Ignore` dans la spec et le corps. Elle n'a donc aucun effet à l'exécution et n'entre pas
+dans la couverture. C'est le cas que le parent juge acceptable sans question humaine.
+Les lemmes reviennent à leur état prouvé d'e3d196a6. F1 et F2 sont gardés. F3 n'est pas appliqué et figure au rapport
+comme P3 refusé, avec la cause : step limit quand la précondition est renforcée.
