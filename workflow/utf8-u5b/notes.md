@@ -226,6 +226,10 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   dans chaque packet `gmake format` APRÈS le dernier edit et AVANT le commit, et vérifier `git status` vide après.
 - VÉRIFIÉ moi-même : commit d2e95c70 (format seul, 1 fichier), build tests « finished successfully », arbre propre
   hors notes.md ; hôte run 5974b3f6 head d2e95c70 : build-dev/test-cli/pre-review 0. S1a-1 FINI.
+- S1a-2 Haiku `1ab5438f` (archivé) : aucun code, arrêt sur la taille (69 fichiers, ~960 occurrences, changement de
+  primitive abstraite atomique). Choix orchestrateur : passage à Sonnet 5.5 pour cette tâche atomique (la plupart des
+  appels de tests compilent via l'identité To_String_Type) — pas un refus de revue.
+- En vol : codeur S1a-2 Sonnet 5.5 `4e94c791-a097-4663-880b-0c35d5f5824c`.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
