@@ -151,7 +151,16 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - 2026-12-16 12:01 : expiration d'auth Claude (orchestrateur + codeur c0a1c21d). État vérifié : branche rebasée sur
   9c53ef20, commits S2b-1 513f4852 + 4398dad2, run VPS détaché 0c5e9303… accepté/running. c0a1c21d relancé pour
   reprendre l'attente (remote-gate-wait), sans relance du run.
-- En vol : codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
+- S2b-1 run 0c5e9303 (head 4398dad2) : FAIL (prove-diff-cli 3 NEW dans value_slices-lemmas ; pre-review MASKING
+  [SPARK_Mode Off ajouté dans un seam de test] + FORMAT). Corrigé en a73f6634 + e3d196a6 (local 3170 tests, prove-unit
+  0/0 sur les 2 unités). Échecs de gate S2b-1 : 1. Re-gate demandé au même codeur (DETACH=1).
+- À FAIRE JUGER par la revue Terra de Value_Slices (parent, 2026-12-16) : la branche fermée par `pragma Assert (False)`
+  dans Lemma_Back_Covered — (1) lemme et branche bien Ghost (hors gnatcov, sans effet à l'exécution) ; (2) la branche
+  ne peut-elle pas disparaître par restructuration (Pre plus forte, case sur sous-type) ; (3) aucune branche
+  inatteignable dans le code non fantôme. Si (1) faux et (2) impossible → question humaine.
+- S2b-1 re-gate run 9aaa2f1d : VÉRIFIÉ hôte 6/6 RC 0, head e3d196a6, prove-diff cli NEW 0. Codeur c0a1c21d archivé.
+- En vol : revue Terra r1 S2b-1 `ea8dddb6-d3ab-44dc-b6e1-95f5e01cb77b` (+ points Assert(False) 1-3, Post de Scalar_Slice).
+- (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
   Is_Covered, Lemma_Equal_Content) ; FAIT : la tranche est prouvée sous-chaîne exacte de l'argv, mais PAS égale à la
