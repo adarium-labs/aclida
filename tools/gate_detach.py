@@ -218,6 +218,44 @@ def cmd_launch(args):
         return usage(f"script not found: {args.script}")
     if not os.path.isdir(args.cwd):
         return usage(f"cwd not found: {args.cwd}")
+    if args.lock is not None and args.kind != "local":
+        return usage("--lock is for the local kind")
+    # The state lock is taken before any run state exists, without waiting: a second launch on the same
+    # state dir is refused here (exit 2, no run dir). The lock then passes to the pilot, which keeps it
+    # while its driver lives; this launcher closes its copy once the pilot is acknowledged (or failed).
+    lock_fd = None
+    if args.lock is not None:
+        try:
+            lock_fd = take_lock(args.lock)
+        except OSError as exc:
+            print(f"gate-detach: cannot take the lock {args.lock}: {exc}", file=sys.stderr)
+            return 1
+        if lock_fd is None:
+            print(f"gate-detach: another local-gate run holds {args.lock}: wait for it to end", file=sys.stderr)
+            return 2
+    try:
+        return launch_pilot(args, lock_fd)
+    finally:
+        if lock_fd is not None:
+            os.close(lock_fd)
+
+
+def take_lock(path):
+    """Takes the state lock of a local run without waiting. Returns the descriptor (not inheritable
+    unless passed on), or None when another run holds it. Creates the state dir and the lock file."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        os.close(fd)
+        if exc.errno in LOCK_BUSY_ERRNOS:
+            return None
+        raise
+    return fd
+
+
+def launch_pilot(args, lock_fd):
     argv = list(args.argv)
     base = runs_base()
     try:
@@ -229,6 +267,7 @@ def cmd_launch(args):
             "argv": argv,
             "sha": args.sha,
             "state": args.state,
+            "state_lock_fd": lock_fd,
             "date": utc_now(),
         }
         write_atomic(os.path.join(run_dir, "request.json"), json.dumps(request, indent=2) + "\n")
@@ -247,6 +286,7 @@ def cmd_launch(args):
             stdout=subprocess.DEVNULL,
             stderr=log_handle,
             start_new_session=True,
+            pass_fds=(lock_fd,) if lock_fd is not None else (),
         )
     deadline = time.monotonic() + accept_timeout
     while True:
@@ -314,23 +354,36 @@ def cmd_pilot(args):
     flag = EXPECT_ARG.get(request["kind"])
     if flag and request.get("sha"):
         expect = [flag, request["sha"]]
+    # The state lock of a local run, taken by the launcher: the driver gets it with --lock-fd (the same
+    # number, passed on), and this pilot keeps its copy until the driver has ended (see below).
+    state_fd = request.get("state_lock_fd")
+    state_args = ["--lock-fd", str(state_fd)] if state_fd is not None else []
+    state_pass = (state_fd,) if state_fd is not None else ()
     final_path = os.path.join(run_dir, "final.rc")
     log(f"pilot {os.getpid()} started {utc_now()}: {request['kind']} {' '.join(request['argv'])}")
     with open(os.path.join(run_dir, "report"), "wb") as report:
         try:
             child = subprocess.Popen(
-                ["bash", request["script"], *expect, *request["argv"]],
+                ["bash", request["script"], *expect, *state_args, *request["argv"]],
                 cwd=request["cwd"],
+                pass_fds=state_pass,
                 stdin=subprocess.DEVNULL,
                 stdout=report,
             )
         except OSError as exc:
             log(f"cannot start the script: {exc}")
+            if state_fd is not None:
+                os.close(state_fd)
             write_atomic(final_path, "127\n")
             return 127
         for signum in pending:
             relay(signum, None)
         code = child.wait()
+    # The state lock ends with the driver (a driver killed by a signal ends the wait too): closed before
+    # the result is written, so that a reader who sees final.rc can start the next run at once. A killed
+    # pilot does not free it while its driver lives: the driver's own copy keeps it.
+    if state_fd is not None:
+        os.close(state_fd)
     status = 128 - code if code < 0 else code
     write_atomic(final_path, f"{status}\n")
     log(f"pilot ended {utc_now()}: script status {status}")
@@ -432,6 +485,7 @@ def build_parser():
     launch.add_argument("--cwd", required=True)
     launch.add_argument("--sha")
     launch.add_argument("--state", help="absolute state dir of a local run (named in the dead message)")
+    launch.add_argument("--lock", help="local runs: the state lock file, taken without waiting before the launch")
     launch.add_argument("argv", nargs="*", help="arguments of the script, after --")
     wait = sub.add_parser("wait", help="wait for a run and print its state")
     wait.add_argument("run")

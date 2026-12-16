@@ -14,6 +14,10 @@
 # script again without --detach, with the same arguments, and the commit frozen by --expect-sha
 # (internal: 40 hex, read from the arguments only, never from the environment; refused with
 # --detach or --dry-run). A HEAD that moved since the launch is exit 3, with no step launched.
+# The state lock (flock on $STATE/.lock) is taken by the launcher before any run state exists, without
+# waiting: a second run on the same state dir is refused (exit 2) while the driver lives. The pilot passes
+# the descriptor on with --lock-fd N (internal, with --expect-sha only; N is checked to be this lock).
+# Without flock there is no lock, in a detached run as in a foreground one.
 #
 # The steps come from tools/gate_steps.txt, the table remote_gate.sh reads too, so the local and
 # the remote closing lines are the same list. What differs is only where a step runs:
@@ -166,6 +170,7 @@ ROOT=""
 DRY_RUN=0
 DETACH=0
 EXPECT_SHA=""      # internal (--expect-sha, the pilot of a --detach run): the commit the launch froze
+LOCK_FD=""         # internal (--lock-fd, with --expect-sha): the state lock descriptor the launcher took
 REQ_NAMES=()
 REQ_CMDS=()
 REQ_HEAVY=()
@@ -382,6 +387,7 @@ main() {
          --dry-run) DRY_RUN=1 ;;
          --detach) DETACH=1 ;;
          --expect-sha) [ $# -ge 2 ] || die_usage "--expect-sha needs a commit id"; EXPECT_SHA=$2; shift ;;
+         --lock-fd) [ $# -ge 2 ] || die_usage "--lock-fd needs a descriptor number"; LOCK_FD=$2; shift ;;
          -h|--help) load_steps; print_help; exit 0 ;;
          -*) die_usage "unknown option '$1' (see --help)" ;;
          *) break ;;
@@ -393,6 +399,13 @@ main() {
       [[ "$EXPECT_SHA" =~ ^[0-9a-f]{40}$ ]] || die_usage "--expect-sha must be a full commit id, got '$EXPECT_SHA'"
       { [ "$DETACH" = 0 ] && [ "$DRY_RUN" = 0 ]; } \
          || die_usage "--expect-sha is internal to the detached pilot: not with --detach or --dry-run"
+   fi
+   if [ -n "$LOCK_FD" ]; then
+      # Internal, with the pilot's --expect-sha only: the state lock descriptor the launcher took.
+      [ -n "$EXPECT_SHA" ] && [ "$DETACH" = 0 ] && [ "$DRY_RUN" = 0 ] \
+         || die_usage "--lock-fd is internal to the detached pilot: with --expect-sha, not with --detach or --dry-run"
+      [[ "$LOCK_FD" =~ ^[0-9]+$ ]] && [ "$LOCK_FD" -ge 3 ] \
+         || die_usage "--lock-fd must be a descriptor number of 3 or more, got '$LOCK_FD'"
    fi
    [ $# -ge 1 ] || die_usage "usage: tools/local_gate.sh [--dry-run] <step>... (see --help)"
    FWD_ARGS=("$@")
@@ -445,23 +458,41 @@ main() {
    done
    if [ "$DETACH" = 1 ]; then
       [[ "$STATE" = /* ]] || die_usage "--detach needs an absolute state dir (LOCAL_GATE_STATE='$STATE_BASE')"
-      # Refused here, not by the pilot: a state dir held by another run (probed, not waited for).
-      if command -v flock >/dev/null 2>&1 && [ -e "$STATE/.lock" ]; then
-         exec 8<"$STATE/.lock"
-         flock -n 8 || die_usage "another local-gate run holds $STATE/.lock: wait for it to end"
-         exec 8<&-
-      fi
+      # The launcher takes the state lock itself, without waiting, before any run state exists (a
+      # refusal is exit 2 from it): the lock passes to the pilot and its driver, so there is no window
+      # between a check and the run. Without flock there is no lock, as in a foreground run.
       # The pilot runs this script with the same steps; --expect-sha freezes the commit (see the head).
-      if ! python3 "$SCRIPT_DIR/gate_detach.py" launch --kind local --script "$SCRIPT_DIR/local_gate.sh" \
-         --cwd "$ROOT" --sha "$HEAD_SHA" --state "$STATE" -- "${FWD_ARGS[@]}"; then
+      launch_rc=0
+      if command -v flock >/dev/null 2>&1; then
+         python3 "$SCRIPT_DIR/gate_detach.py" launch --kind local --script "$SCRIPT_DIR/local_gate.sh" \
+            --cwd "$ROOT" --sha "$HEAD_SHA" --state "$STATE" --lock "$STATE/.lock" -- "${FWD_ARGS[@]}" \
+            || launch_rc=$?
+      else
+         python3 "$SCRIPT_DIR/gate_detach.py" launch --kind local --script "$SCRIPT_DIR/local_gate.sh" \
+            --cwd "$ROOT" --sha "$HEAD_SHA" --state "$STATE" -- "${FWD_ARGS[@]}" || launch_rc=$?
+      fi
+      if [ "$launch_rc" -eq 2 ]; then
+         exit 2
+      elif [ "$launch_rc" -ne 0 ]; then
          echo "local-gate: the detached run did not start (see above)" >&2
          exit 1
       fi
       exit 0
    fi
    mkdir -p "$STATE"
+   if [ -n "$LOCK_FD" ]; then
+      # The pilot of a detached run: the launcher took the state lock and passed its descriptor. It must
+      # be open, and be the lock of this state dir (checked where /proc shows descriptors).
+      (: >&"$LOCK_FD") 2>/dev/null || die_usage "--lock-fd $LOCK_FD is not an open descriptor"
+      if [ -d "/proc/$$/fd" ]; then
+         want="$(cd "$STATE" && pwd -P)/.lock"
+         [ "$(readlink "/proc/$$/fd/$LOCK_FD")" = "$want" ] || die_usage "--lock-fd $LOCK_FD is not the lock $want"
+      fi
+      # The lock stays on fd 9, as a foreground run holds it: the passed copy is moved there and closed.
+      exec 9>&"$LOCK_FD"
+      eval "exec $LOCK_FD>&-"
    # One run per state dir when flock exists: a second run would read the first one's steps as lost.
-   if command -v flock >/dev/null 2>&1; then
+   elif command -v flock >/dev/null 2>&1; then
       exec 9>"$STATE/.lock"
       flock -n 9 || die_usage "another local-gate run holds $STATE/.lock: wait for it to end"
    fi
