@@ -237,7 +237,7 @@ writing `requirements/signoffs.yaml` are forbidden to every agent.
 
 Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-wsl` (tower) with `tools/remote_gate.sh` (`gmake remote-gate REMOTE_ARGS="..."`; self-test `gmake test-remote-gate`). Full description in the script header.
 
-- Usage: `tools/remote_gate.sh [--dry-run] [--resume] <user@host> <branch|commit> <step>...`. It pushes `main` and the commit to the host bare repo `~/git/aclida-next.git`, fast-forwards the host shared clone, runs each step detached in a host worktree `~/workspaces/aclida-<slug>`, and prints `step | RC | duration | host | tested HEAD`. Exit 1 when a step fails.
+- Usage: `tools/remote_gate.sh [--dry-run] [--resume] [--detach] <user@host> <branch|commit> <step>...`. It pushes `main` and the commit to the host bare repo `~/git/aclida-next.git`, fast-forwards the host shared clone, runs each step detached in a host worktree `~/workspaces/aclida-<slug>`, and prints `step | RC | duration | host | tested HEAD`. Exit 1 when a step fails.
 - Preset `closing` (give it alone) expands to the full project closing line, in order: build-dev, build-style-dev, build-style-release, build-release, build-all-crates, test-cli, e2e, prove, prove-diff-<crate> (one row per proved crate: common, style, reflow, layout, aclida-terminal, cli, docgen), flow, coverage, reqs (validate-reqs and trace-check), pot, dco, pre-review BASE=main. The table has one row per expanded step.
 - `build-all-crates` (`tools/ci/build_all_crates.sh`, heavy) builds each `libs/` crate alone, development then
   `--release`, with the CI switches. A failed build of a crate in either mode exits 1 and names the crate and the
@@ -260,8 +260,21 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
   `/tmp/aclida-heavy.lock`, logs and `.rc` in `~/.cache/aclida-local-gate/<slug>/` (`LOCAL_GATE_STATE`; the slug is the
   branch in lowercase, each run of non-alphanumerics as `-`, e.g. `chore/tooling-gates` → `chore-tooling-gates`).
   Self-test: `gmake test-local-gate`. Agents launch gates only through `gmake remote-gate REMOTE_ARGS="..."` or
-  `gmake local-gate LOCAL_ARGS="..."`, never `timeout ... tools/remote_gate.sh` (blocked for agents by the lean-ctx
-  allowlist).
+  `gmake local-gate LOCAL_ARGS="..."` (foreground, or detached with `DETACH=1`, see below), never
+  `timeout ... tools/remote_gate.sh` (blocked for agents by the lean-ctx allowlist).
+- Detached mode (`DETACH=1`, `tools/gate_detach.py`): `gmake remote-gate DETACH=1 REMOTE_ARGS="<user@host> <branch>
+  <steps>"` and `gmake local-gate DETACH=1 LOCAL_ARGS="<steps>"` validate the arguments in the foreground, print
+  `state=accepted run=<id>` and a `wait:` line, and return at once (exit 0; 1 when the pilot did not start; 2 for a
+  refusal, with no run created). The pilot runs the gate without `--detach`, with the commit frozen by `--expect-sha`:
+  a branch or HEAD that moved before the pilot starts the gate ends the run `failed gate_rc=3`, nothing pushed.
+  Read the outcome with `gmake remote-gate-wait RUN=<id> [WAIT_SECONDS=n]` or `gmake local-gate-wait RUN=<id> ...`
+  (`WAIT_SECONDS` 0..90, default 90; no ssh). The last line `state=<ok|failed|running|dead|unknown> run=<id>
+  [gate_rc=<n>]` is the verdict; `make` exits 0 for `running` and 2 for the other states.
+- `state=dead`: the pilot ended without `final.rc` and holds no lock. Typical cause: a restart of the Paseo daemon,
+  which kills the cgroup of its agents, builds and pilot. Remote: the printed `resume:` command (`--resume`, with a
+  new run id) reuses the finished steps and waits for the live ones. Local: no `--resume`; relaunch only the steps
+  that have no `<step>.rc`. Runner packet: `engine/workflow/runner.md` § DEAD.
+- The foreground mode (no `DETACH`) is unchanged, for humans and scripts. Runners use the detached mode only.
 - Waiver (human decision): `pre-review` takes `PRE_REVIEW_ALLOW` as a request argument, e.g. `gmake remote-gate
   REMOTE_ARGS="... pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING"` (categories comma-separated, uppercase; passed to
   `gmake pre-review` as `PRE_REVIEW_ALLOW='MASKING ...'`, the form `tools/pre_review.sh` reads). The value is shown on
@@ -282,14 +295,15 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
 - `--resume` after an SSH drop or an interrupted run: a step with a result for the same commit is reused, a running
   step is waited for, the others run. Without it, a step still running on the slug makes the run fail with exit 3.
   The client pid is the second field of `run=<epoch>-<pid>-<rand>` in the host `~/remote-gate/<slug>/.owner`; after a
-  client death, follow `engine/workflow/runner.md` § WAIT.
+  client death of a foreground run, rerun with `--resume`. A detached run that dies is read as `state=dead` (above).
 - Refusals (exit 3): a sibling HEAD that differs from its pin in `tools/ci/siblings.txt`, or a shared clone whose main cannot fast-forward. Siblings are never modified, and the shared clone is never checked out or reset.
 - Two runs on one slug: the second is refused (exit 3) while a detached runner of the slug is alive on the host (whatever the TTL: `--resume` on the same commit takes over without reset and first waits for every live step before launching any requested one, listing an unrequested live step as an extra `<step> (inherited)` table row; on another commit it is refused), or while the first run heartbeats `~/remote-gate/<slug>/.owner` within `REMOTE_GATE_RESERVE_TTL` (default 600 s; past it, with no live runner, the reservation is taken over). Ctrl-C or a lost SSH keeps the reservation while a step runs and prints the `--resume` command; it never kills the step. Preparations on the host are serialised by `/tmp/aclida-shared-clone.lock`. Controller fence: the run id in `.owner` is the controller token (a takeover replaces it); every step launch checks it under `flock ~/remote-gate/<slug>/.lock`, so a superseded run launches nothing more (exit 3, `controller superseded by run <owner>`) and never touches `.owner`.
 - The user is always part of the `<user@host>` argument; no default user.
 - Supersedes `workflow/session-study/remote-host/sync_to_remote.sh`, which hard-codes `heziode@` and force-checks-out the shared clone.
-- Runners wait for a gate in the foreground, in bounded polls; a runner that ends its turn while a detached gate runs is
-  never woken. Packet and wait recipe: `engine/workflow/runner.md`. Local `local-gate` has no `--resume`: a relaunch
-  on a state dir that a live driver holds is refused (exit 2), and a relaunch after it ended reruns the requested steps.
+- Runners launch with `DETACH=1` and call the wait command once per tool call until `state=` is terminal; a runner
+  that ends its turn while a gate runs is never woken. Packet and recipe: `engine/workflow/runner.md`. Local
+  `local-gate` has no `--resume`: with `flock`, a relaunch on a state dir that a live driver holds is refused (exit 2),
+  and a relaunch after the driver ended reruns the requested steps (without `flock` there is no state lock).
 - A heavy step stopped by a signal keeps `/tmp/aclida-heavy.lock` until its last descendant ends: the step runs under
   `flock -F` (`tools/local_gate.sh`, `tools/remote_gate.sh`), so the lock fd belongs to the command and its
   descendants. The signal goes to the whole process group, and the driver writes the step's `.rc` only after the group
