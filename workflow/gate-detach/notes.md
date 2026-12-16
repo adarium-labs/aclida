@@ -57,7 +57,8 @@ survit-il à la coupure de ctx_shell et à la fin du tour de l'agent (cgroup pas
 6. run_detached.py nouveau mode sans attente.
 
 ## Agents en vol
-(aucun) — T0 Astra 2f0fd0e4 fini, archivé.
+- T1 codeur Haiku 9707c9f2-2b73-475a-85f4-22c126b894f2 (gate_detach.py + remote --detach + tests).
+- T0 Astra 2f0fd0e4 fini, archivé.
 
 ## Décisions
 - O-Detach-1 (interface, consensus Astra 2f0fd0e4 + moi ; ralliement argumenté sur 3 détails) :
@@ -78,6 +79,11 @@ survit-il à la coupure de ctx_shell et à la fin du tour de l'agent (cgroup pas
   - Lanceur Python dédié (ralliement : run_detached.py garde son rôle d'attente/relai de signaux).
   - Rétention/purge des états terminaux (Astra : 30 j) → backlog (planification, YAGNI ; disque local).
 
+- Parent 2026-12-16 : O-Detach-1 accepté. Fait : agents et builds dans le cgroup de paseo.service ; un
+  redémarrage du démon (OOM) tue tout le cgroup, pilote détaché compris → couvert par `dead` + `--resume` ;
+  la doc (T3) doit le dire (étapes distantes survivent sur l'hôte). Interdit sans question : sortir du cgroup
+  (systemd-run --user, etc.).
+
 ## Découpage
 - T1 : tools/gate_detach.py (lanceur + pilote + lecteur) + remote_gate.sh `--detach` + Makefile + tests.
 - T2 : local_gate.sh `--detach` + `local-gate-wait` + tests.
@@ -87,4 +93,4 @@ survit-il à la coupure de ctx_shell et à la fin du tour de l'agent (cgroup pas
 (aucun)
 
 ## Prochaine action
-T0 : avis aveugle Astra sur l'interface.
+T1 retour → vérifier commits/RC, revue Terra aveugle ; puis T2 (local), T3 (doc), T5 (démo VPS).
