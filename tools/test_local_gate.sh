@@ -659,6 +659,101 @@ kill "$(cat "$STATE/long.pid" 2>/dev/null)" 2>/dev/null || true
 check "pilot killed: the orphaned driver wrote its .rc" wait_file "$STATE/long-step.rc"
 rm -f "$STATE/long-step."*
 
+# ---------------------------------------------------------------------------
+# F1: the state lock is taken by the launcher, before the run exists. Two launches at once: one run.
+# The lock lives as long as the driver: a foreground run and a second launch are refused meanwhile.
+# ---------------------------------------------------------------------------
+state_free() { flock -n "$STATE/.lock" true; }
+wait_state_free() { # bounded (5 s): the previous driver has released the state lock
+   local _
+   for _ in $(seq 1 50); do
+      state_free && return 0
+      sleep 0.1
+   done
+   return 1
+}
+check "F1 setup: previous state lock released" wait_state_free
+rm -rf "$T/runs"
+rm -f "$STATE/long-started.txt" "$STATE/long.pid" "$STATE/long-step."*
+( cd "$DEV" && exec bash "$SCRIPT" --detach long-step ) >"$T/par1.out" 2>"$T/par1.err" &
+P1=$!
+( cd "$DEV" && exec bash "$SCRIPT" --detach long-step ) >"$T/par2.out" 2>"$T/par2.err" &
+P2=$!
+set +e
+wait "$P1"
+R1=$?
+wait "$P2"
+R2=$?
+set -e
+ACC=$(grep -l "^state=accepted" "$T/par1.out" "$T/par2.out" 2>/dev/null | wc -l)
+check "F1 parallel: exactly one launch accepted" [ "$ACC" -eq 1 ]
+if grep -q "^state=accepted" "$T/par1.out"; then
+   LOSE_RC=$R2
+   LOSE_ERR=$T/par2.err
+   RUN_P=$(sed -n 's/^state=accepted run=//p' "$T/par1.out")
+else
+   LOSE_RC=$R1
+   LOSE_ERR=$T/par1.err
+   RUN_P=$(sed -n 's/^state=accepted run=//p' "$T/par2.out")
+fi
+check "F1 parallel: the other launch exit 2" [ "$LOSE_RC" -eq 2 ]
+check "F1 parallel: the other launch names the held lock" \
+   grep -qF "another local-gate run holds $STATE/.lock: wait for it to end" "$LOSE_ERR"
+check "F1 parallel: one run directory only" [ "$(find "$T/runs" -mindepth 1 -maxdepth 1 | wc -l)" -eq 1 ]
+check "F1 parallel: the step started (the winner runs)" wait_file "$STATE/long-started.txt"
+
+gate ok-step
+check "F1 foreground run refused while the detached run lives: exit 2" [ "$RC" -eq 2 ]
+check "F1 foreground run refused: message" grep -qF "another local-gate run holds" "$T/err"
+gate --detach ok-step
+check "F1 second detach refused while the run lives: exit 2" [ "$RC" -eq 2 ]
+check "F1 second detach refused: still one run directory" [ "$(find "$T/runs" -mindepth 1 -maxdepth 1 | wc -l)" -eq 1 ]
+
+# SIGKILL of the pilot alone: its driver lives on and keeps the lock
+PILOT_P=$(cat "$ACLIDA_GATE_RUNS/$RUN_P/pid")
+KIDS_P=$(pgrep -P "$PILOT_P" || true)
+kill -KILL "$PILOT_P"
+sleep 1
+gate --detach ok-step
+check "F1 pilot SIGKILLed, driver alive: lock still held, launch refused: exit 2" [ "$RC" -eq 2 ]
+
+# The driver ends (it relays the signal to its step): the lock is freed, a new launch is accepted
+for kid in $KIDS_P; do kill "$kid" 2>/dev/null || true; done
+kill "$(cat "$STATE/long.pid" 2>/dev/null)" 2>/dev/null || true
+check "F1 driver ended: its step .rc written" wait_file "$STATE/long-step.rc"
+check "F1 driver ended: state lock free (its copy closed at exit)" wait_state_free
+gate --detach ok-step
+check "F1 after the end: a new launch is accepted: exit 0" [ "$RC" -eq 0 ]
+RUN_N=$(sed -n 's/^state=accepted run=//p' <<<"$OUT")
+wait_run "$RUN_N" 90
+check "F1 after the end: the new run ends ok" [ "$(tail -1 <<<"$WOUT")" = "state=ok run=$RUN_N gate_rc=0" ]
+check "F1 after the end: the new run has its own run directory" [ -d "$ACLIDA_GATE_RUNS/$RUN_N" ]
+check "F1 after the end: the state lock is free again" wait_state_free
+
+# --lock-fd is internal: with --expect-sha only, a descriptor of 3 or more that is the state lock
+gate --lock-fd 5 ok-step
+check "lock-fd without expect-sha: exit 2" [ "$RC" -eq 2 ]
+gate --expect-sha "$SHA" --lock-fd abc ok-step
+check "lock-fd malformed: exit 2" [ "$RC" -eq 2 ]
+gate --expect-sha "$SHA" --lock-fd 2 ok-step
+check "lock-fd below 3: exit 2" [ "$RC" -eq 2 ]
+gate --detach --expect-sha "$SHA" --lock-fd 5 ok-step
+check "lock-fd with detach: exit 2" [ "$RC" -eq 2 ]
+gate --expect-sha "$SHA" --dry-run --lock-fd 5 ok-step
+check "lock-fd with dry run: exit 2" [ "$RC" -eq 2 ]
+gate --expect-sha "$SHA" --lock-fd 99 ok-step
+check "lock-fd not an open descriptor: exit 2" [ "$RC" -eq 2 ]
+exec 77>"$T/other.lock"
+gate --expect-sha "$SHA" --lock-fd 77 ok-step
+check "lock-fd of another file: exit 2" [ "$RC" -eq 2 ]
+check "lock-fd of another file: message" grep -qF "is not the lock" "$T/err"
+exec 77>&-
+exec 78>"$STATE/.lock"
+gate --expect-sha "$SHA" --lock-fd 78 ok-step
+check "lock-fd of this state lock, pilot path: exit 0" [ "$RC" -eq 0 ]
+check "lock-fd of this state lock, pilot path: row at the frozen commit" has_row ok-step 0 "$SHA12"
+exec 78>&-
+
 echo "1..$CASES"
 if [ "$FAILS" -gt 0 ]; then
    echo "local gate self-test: $FAILS of $CASES check(s) failed" >&2

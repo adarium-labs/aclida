@@ -426,6 +426,56 @@ EOF
 check "F2: shlex.split of the value gives back exactly the argv" python3 "$T/f2expect.py" "$JOINED_F2"
 check "F2: no PWNED file after the check" [ ! -e "$T/PWNED" ]
 
+# ---------------------------------------------------------------------------
+# Case 19 (F1): the launcher takes --lock before any run state: a lock held elsewhere is exit 2, and
+# no run directory is created; a free lock is taken and the run is accepted (the pilot inherits it)
+# ---------------------------------------------------------------------------
+wait_file() { # $1: file  (bounded wait, 10 s)
+   local _
+   for _ in $(seq 1 100); do
+      [ -s "$1" ] && return 0
+      sleep 0.1
+   done
+   return 1
+}
+LK_DIR=$T/lockdir
+LK=$LK_DIR/.lock
+RUNS_BEFORE=$(find "$ACLIDA_GATE_RUNS" -mindepth 1 -maxdepth 1 2>/dev/null | wc -l)
+mkdir -p "$LK_DIR"
+(
+   exec 81>"$LK"
+   flock 81
+   echo held >"$T/lk-held"
+   sleep 4
+) &
+LK_HOLDER=$!
+check "lock holder acquired it" wait_file "$T/lk-held"
+set +e
+LOUT=$(python3 "$PY" launch --kind local --script "$T/fake.sh" --cwd "$T" --lock "$LK" -- ok 2>"$T/launch.err")
+LRC=$?
+set -e
+check "lock held: launch exit 2" [ "$LRC" -eq 2 ]
+check "lock held: message names the lock" grep -qF "another local-gate run holds $LK" "$T/launch.err"
+check "lock held: no state line" [ -z "$LOUT" ]
+check "lock held: no run directory created" \
+   [ "$(find "$ACLIDA_GATE_RUNS" -mindepth 1 -maxdepth 1 | wc -l)" -eq "$RUNS_BEFORE" ]
+wait "$LK_HOLDER"
+set +e
+LOUT=$(python3 "$PY" launch --kind local --script "$T/fake.sh" --cwd "$T" --lock "$LK" -- ok 2>"$T/launch.err")
+LRC=$?
+set -e
+check "lock free: launch exit 0" [ "$LRC" -eq 0 ]
+check "lock free: accepted" grep -Eqx 'state=accepted run=[0-9a-f]{32}' <<<"$LOUT"
+RUN_LK=${LOUT%%$'\n'*}
+RUN_LK=${RUN_LK#state=accepted run=}
+wait_run "$RUN_LK" 90
+check "lock free: the run ends ok (the launcher's copy was closed)" \
+   [ "$(tail -1 <<<"$WOUT")" = "state=ok run=$RUN_LK gate_rc=0" ]
+# shellcheck disable=SC2016 # the single quotes are intended: the inner bash expands its positional parameters
+check "lock --lock is local only: remote kind refused (exit 2)" \
+   bash -c 'set +e; python3 "$1" launch --kind remote --script "$2" --cwd "$3" --lock "$4" -- ok >/dev/null 2>&1
+      [ $? -eq 2 ]' _ "$PY" "$T/fake.sh" "$T" "$LK"
+
 echo "1..$CASES"
 if [ "$FAILS" -gt 0 ]; then
    echo "gate-detach self-test: $FAILS of $CASES check(s) failed" >&2
