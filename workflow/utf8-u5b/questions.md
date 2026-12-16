@@ -286,3 +286,12 @@ ajouter une entrée `prove-baseline` (décision humaine, interdite à l'agent sa
 `private package` échoue en build : l'enfant public `Prerequisites.Vectors` ne peut pas la `with`. Les options sont : (i) déclarer les lemmes
 en sous-programmes séparés (`is separate`) dans le corps de `Aclida.CLI.Prerequisites` (retouche de `aclida-cli-prerequisites.adb`, sans nouvelle
 unité publique) ; (ii) garder l'unité publique et l'acter ; (iii) autre. Recommandation : (i), à valider avant toute nouvelle gate VPS.
+
+A-U5b-7 — 2026-12-16 — orchestrateur (pas une question humaine à ce stade, Règle 7 : « je n'ai pas fini la preuve »
+n'est pas un choix) :
+- (1) Pas de helper public `Custom_Predicates_Equal`. Le livrable n'ajoute aucune API publique non décidée.
+- (2) L'unité enfant PUBLIQUE `Aclida.CLI.Prerequisites.Equivalence` ne reste pas en l'état : lemmes privés (`is
+  separate`, partie privée ou corps).
+Escalade : 2 échecs de gate du codeur Haiku sur S2d → codeur Sonnet 5.5 neuf. Il est libre de la technique de preuve
+(lemmes privés, égalité restructurée, instance avec l'égalité prédéfinie si aucun client n'a besoin de l'égalité
+métier). S'il conclut à un changement d'API publique inévitable, il pose une question avec les faits mesurés au VPS.
