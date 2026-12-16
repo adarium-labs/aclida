@@ -4,13 +4,15 @@
 1. Délégation (humain 2026-12-14) : revue Codex à l'aveugle avant toute décision (Astra `codex/gpt-6.2-astra`
    thinking high pour la conception ; Terra, profil Reviewer `codex/gpt-5.6-terra`, pour la classification),
    problème donné sans options ni recommandation. Avis identique au mien → je décide, en O-Detach-n, listé dans
-   report.md § « Décisions prises sans l'humain ». Question OBLIGATOIRE via le parent seulement pour : merge ou push ;
+   report.md § « Décisions prises sans l'humain ». Question OBLIGATOIRE via le parent seulement pour : merge ou
+   push ;
    baseline ou exemption ; API publique non décidée ; CONOPS / nouvelle ADR ; fait démenti après une décision
    humaine ; toute DIVERGENCE. Échelle épuisée : une revue Codex bornée qui confirme la correction suffit.
 2. Questions en français, autoportantes (projet, lot et objet, comportement actuel avec exemple, acquis, options avec
    coût/réversibilité, recommandation, conséquence sans réponse ; aucun sigle seul).
 3. Rôles : codeur Haiku 5.5 neuf par tâche (profil Codeur) ; relecteur Terra neuf par round, à l'aveugle ; seuls
-   P0/P1 bloquent ; escalade 2 refus → Sonnet 5.5 neuf → 2 refus → Opus 5.5 → parent. Au plus 2 sous-agents vivants ;
+   P0/P1 bloquent ; escalade 2 refus → Sonnet 5.5 neuf → 2 refus → Opus 5.5 → parent. Au plus 2 sous-agents
+   vivants ;
    un seul écrivain par worktree ; archive tout agent fini.
 4. Builds locaux éventuels sous `flock /tmp/aclida-heavy.lock` et `-j2`. Avant chaque commit : `awk 'length > 120'`
    vide sur les fichiers modifiés ; shellcheck sur les scripts touchés.
@@ -67,7 +69,8 @@ survit-il à la coupure de ctx_shell et à la fin du tour de l'agent (cgroup pas
     driver.log (stderr), report (stdout), final.rc (renommage atomique). `--resume` = nouvelle tentative, nouvel id.
   - `gmake remote-gate-wait RUN=<id> [WAIT_SECONDS=90]` (0..90, échéance monotone ; `local-gate-wait` = même
     lecteur) ; ligne stable `state=<ok|failed|running|dead|unknown> run=<id> [gate_rc=<n>]` ; codes lecteur
-    0/1/10/11/12, usage 2 ; recette make : running → 0 (make ramène toute erreur à 2) ; l'agent décide sur `state=`.
+    0/1/10/11/12, usage 2 ; recette make : running → 0 (make ramène toute erreur à 2) ; l'agent décide sur
+    `state=`.
     Rejeu identique du rapport à chaque attente terminale. Aucun ssh pendant l'attente.
   - Vivacité : verrou fcntl tenu par le pilote (ralliement : plus sûr que pid + ligne de commande contre la
     réutilisation de pid et le redémarrage) ; verrou libre sans final.rc (relu sous verrou) → `dead` + message
