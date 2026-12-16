@@ -164,7 +164,7 @@ check "dead: state line" [ "$(tail -1 <<<"$WOUT")" = "state=dead run=$RUN_H" ]
 check "dead: message names the remaining step" \
    grep -qx "dead: pilote terminé sans résultat ; une étape distante peut encore tourner" <<<"$WOUT"
 check "dead: exact resume command" \
-   grep -qxF "resume: gmake remote-gate DETACH=1 REMOTE_ARGS=\"--resume hang\"" <<<"$WOUT"
+   grep -qxF "resume: gmake remote-gate DETACH=1 REMOTE_ARGS='--resume hang'" <<<"$WOUT"
 
 # ---------------------------------------------------------------------------
 # Case 7: unknown and malformed run ids
@@ -391,6 +391,40 @@ check "local dead: relaunch rule, not closing, no --resume" \
 check "local launch: --state must be absolute (exit 2, no run)" \
    bash -c 'set +e; python3 "$1" launch --kind local --script "$2" --cwd "$3" --state rel -- ok >/dev/null 2>&1
       [ $? -eq 2 ]' _ "$PY" "$T/fake.sh" "$T"
+
+# ---------------------------------------------------------------------------
+# Case 18 (F2): the resume line of a dead run with hostile arguments. Copied into a shell, its value
+# runs no substitution (no PWNED file) and gives back exactly the arguments: shlex.split and bash agree
+# ---------------------------------------------------------------------------
+# shellcheck disable=SC2016 # the single quotes are intended: the argument is the literal text $(touch PWNED)
+launch "x y" "a'b" 'c"d' '$(touch PWNED)' hang
+RUN_F2=${LOUT%%$'\n'*}
+RUN_F2=${RUN_F2#state=accepted run=}
+PID_F2=$(cat "$ACLIDA_GATE_RUNS/$RUN_F2/pid")
+KIDS_F2=$(pgrep -P "$PID_F2" || true)
+kill -9 "$PID_F2"
+wait_run "$RUN_F2" 5
+for kid in $KIDS_F2; do
+   pkill -P "$kid" 2>/dev/null || true
+   kill "$kid" 2>/dev/null || true
+done
+RESUME_F2=$(sed -n 's/^resume: //p' <<<"$WOUT")
+check "F2: the dead run prints a resume line" [ -n "$RESUME_F2" ]
+check "F2: the value is one single-quoted word after REMOTE_ARGS=" \
+   grep -qF "gmake remote-gate DETACH=1 REMOTE_ARGS='" <<<"$RESUME_F2"
+VALUE_F2=${RESUME_F2#gmake remote-gate DETACH=1 REMOTE_ARGS=}
+# the value, read by bash in the scratch dir of the test: the one layer of quotes is removed, nothing runs
+JOINED_F2=$(cd "$T" && bash -c "printf '%s' $VALUE_F2")
+check "F2: bash reading the value runs no substitution (no PWNED)" [ ! -e "$T/PWNED" ]
+cat >"$T/f2expect.py" <<'EOF'
+import shlex
+import sys
+
+want = ["--resume", "x y", "a'b", 'c"d', "$(touch PWNED)", "hang"]
+sys.exit(0 if shlex.split(sys.argv[1]) == want else 1)
+EOF
+check "F2: shlex.split of the value gives back exactly the argv" python3 "$T/f2expect.py" "$JOINED_F2"
+check "F2: no PWNED file after the check" [ ! -e "$T/PWNED" ]
 
 echo "1..$CASES"
 if [ "$FAILS" -gt 0 ]; then

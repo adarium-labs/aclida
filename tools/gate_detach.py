@@ -359,10 +359,13 @@ def finish(run_dir, run_id, gate_rc):
 
 
 def resume_command(request):
-    """The make command that resumes a run whose pilot died, without a second --resume."""
+    """The make command that resumes a run whose pilot died, without a second --resume.
+
+    The value is the argv joined for a shell, then quoted as one word: a copied line runs no
+    substitution, and `shlex.split` of the value gives back exactly the arguments."""
     target, variable = RESUME_MAKE.get(request["kind"], ("remote-gate", "REMOTE_ARGS"))
     argv = [token for token in request["argv"] if token != "--resume"]
-    return f'gmake {target} DETACH=1 {variable}="{shlex.join(["--resume", *argv])}"'
+    return f"gmake {target} DETACH=1 {variable}={shlex.quote(shlex.join(['--resume', *argv]))}"
 
 
 def dead_lines(request):
