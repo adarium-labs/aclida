@@ -279,7 +279,10 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
   A lost step fails the run that reports it (exit 1), as on the remote gate; running the step again clears it. A
   refusal (dirty checkout, usage, missing `python3` or `flock`, another run holding the state dir) happens before any
   launch: no `.rc`, exit 2. A `.rc` that cannot be written makes the run exit 1.
-- `--resume` after an SSH drop or an interrupted run: a step with a result for the same commit is reused, a running step is waited for, the others run. Without it, a step still running on the slug makes the run fail with exit 3.
+- `--resume` after an SSH drop or an interrupted run: a step with a result for the same commit is reused, a running
+  step is waited for, the others run. Without it, a step still running on the slug makes the run fail with exit 3.
+  The client pid is the second field of `run=<epoch>-<pid>-<rand>` in the host `~/remote-gate/<slug>/.owner`; after a
+  client death, follow `engine/workflow/runner.md` § WAIT.
 - Refusals (exit 3): a sibling HEAD that differs from its pin in `tools/ci/siblings.txt`, or a shared clone whose main cannot fast-forward. Siblings are never modified, and the shared clone is never checked out or reset.
 - Two runs on one slug: the second is refused (exit 3) while a detached runner of the slug is alive on the host (whatever the TTL: `--resume` on the same commit takes over without reset and first waits for every live step before launching any requested one, listing an unrequested live step as an extra `<step> (inherited)` table row; on another commit it is refused), or while the first run heartbeats `~/remote-gate/<slug>/.owner` within `REMOTE_GATE_RESERVE_TTL` (default 600 s; past it, with no live runner, the reservation is taken over). Ctrl-C or a lost SSH keeps the reservation while a step runs and prints the `--resume` command; it never kills the step. Preparations on the host are serialised by `/tmp/aclida-shared-clone.lock`. Controller fence: the run id in `.owner` is the controller token (a takeover replaces it); every step launch checks it under `flock ~/remote-gate/<slug>/.lock`, so a superseded run launches nothing more (exit 3, `controller superseded by run <owner>`) and never touches `.owner`.
 - The user is always part of the `<user@host>` argument; no default user.
