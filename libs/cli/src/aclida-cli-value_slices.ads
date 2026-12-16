@@ -84,9 +84,12 @@ is
                 = Aclida.OS_Ingress_Decoding.Octets_Before (S, Through)
                   - Aclida.OS_Ingress_Decoding.Octets_Before (S, Before)
        and then (if Aclida.OS_Ingress_Decoding.Octets_Before (S, Before)
-                    < Aclida.OS_Ingress_Decoding.Octets_Before (S, Through)
-                 then Scalar_Slice'Result
-                      = S (Aclida.OS_Ingress_Decoding.Octets_Before (S, Before) + 1
-                           .. Aclida.OS_Ingress_Decoding.Octets_Before (S, Through)));
+                   < Aclida.OS_Ingress_Decoding.Octets_Before (S, Through)
+                 then
+                   Scalar_Slice'Result
+                   = S
+                       (Aclida.OS_Ingress_Decoding.Octets_Before (S, Before)
+                        + 1
+                        .. Aclida.OS_Ingress_Decoding.Octets_Before (S, Through)));
 
 end Aclida.CLI.Value_Slices;
