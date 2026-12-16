@@ -57,14 +57,12 @@ survit-il à la coupure de ctx_shell et à la fin du tour de l'agent (cgroup pas
 6. run_detached.py nouveau mode sans attente.
 
 ## Agents en vol
-- T1 codeur Haiku 9707c9f2-2b73-475a-85f4-22c126b894f2 : livré 20b79007..9b7958a1, gates 1-6 RC 0, pre-review
-  RC 0 sur worktree propre ; en attente des findings (gardé vivant pour les correctifs).
-- T1 r1 Terra ca9a33f0 (archivé) : DO NOT SHIP — F1 P1 EXPECT_SHA honorée en mode défaut (repro exit 3) ;
-  F2 P2 tests de panne manquants. Correctif r2 envoyé au codeur 9707c9f2 : option interne `--expect-sha`,
-  plus de lecture d'env ; tests (a)-(e).
-- Ouverts T1 : REMOTE_GATE_EXPECT_SHA lue de l'environnement (fuite vers le mode par défaut) ; tests manquants
-  (verrou tenu ailleurs, 127, pilote mort avant acquittement, acquittement > 10 s, relais TERM/HUP).
-- T0 Astra 2f0fd0e4 fini, archivé.
+- Démo précoce VPS (dérisquage) : runner Haiku 49259c2f-d6e8-4c28-8422-048e285c13d2, build-dev détaché @38d6b67e,
+  attente par remote-gate-wait, 0 reprise attendue. T2 attend la démo (gate_detach.py partagé).
+- Archivés : Astra 2f0fd0e4, codeur T1 9707c9f2, Terra r1 ca9a33f0, Terra r2 3003925b.
+
+## Verdicts
+- T1 : r1 DO NOT SHIP (F1 P1 env EXPECT_SHA, F2 P2 tests) ; r2 SHIPS (Terra 3003925b) @24a160a0.
 
 ## Décisions
 - O-Detach-1 (interface, consensus Astra 2f0fd0e4 + moi ; ralliement argumenté sur 3 détails) :
@@ -99,4 +97,5 @@ survit-il à la coupure de ctx_shell et à la fin du tour de l'agent (cgroup pas
 - T1 : 1 (Haiku)
 
 ## Prochaine action
-T1 retour → vérifier commits/RC, revue Terra aveugle ; puis T2 (local), T3 (doc), T5 (démo VPS).
+Démo VPS → si OK : T2 (local --detach), T3 (doc, dont cgroup), T5 ligne VPS rapide sur le commit final.
+Leçon : committer notes.md aussitôt après chaque édition (pre-review TREE des codeurs).
