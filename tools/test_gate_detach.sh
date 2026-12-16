@@ -14,6 +14,9 @@ FAILS=0
 CASES=0
 
 export ACLIDA_GATE_RUNS=$T/runs
+# the fake script appends one line per `hang` launch: a count shows whether a script was launched
+export FAKE_LOG=$T/fake-runs.log
+: >"$FAKE_LOG"
 
 cleanup() {
    # restore a run directory made read-only by a case, stop the fake scripts still running
@@ -47,7 +50,7 @@ case "$mode" in
       exit 0 ;;
    fail1) echo "no table here"; exit 1 ;;
    fail3) exit 3 ;;
-   hang) sleep 60; exit 0 ;;
+   hang) echo started >>"$FAKE_LOG"; exec sleep 60 ;;
    *) echo "unknown fixture mode $mode" >&2; exit 9 ;;
 esac
 EOF
@@ -254,6 +257,104 @@ MRC=$?
 set -e
 check "make wait without RUN: exit 2" [ "$MRC" -eq 2 ]
 check "make wait without RUN: message" grep -q "set RUN=<id>" <<<"$MOUT"
+
+# ---------------------------------------------------------------------------
+# Case 12: a second pilot finds the run lock held: it launches nothing and writes no result
+# ---------------------------------------------------------------------------
+FAKE_START=$(wc -l <"$FAKE_LOG")
+launch hang
+RUN_L=${LOUT%%$'\n'*}
+RUN_L=${RUN_L#state=accepted run=}
+DIR_L=$ACLIDA_GATE_RUNS/$RUN_L
+PID_L=$(cat "$DIR_L/pid")
+for _ in $(seq 50); do
+   [ "$(wc -l <"$FAKE_LOG")" -gt "$FAKE_START" ] && break
+   sleep 0.1
+done
+FAKE_BEFORE=$(wc -l <"$FAKE_LOG")
+set +e
+python3 "$PY" pilot "$DIR_L" 2>"$T/second.err"
+SRC=$?
+set -e
+check "lock held: second pilot exit 1" [ "$SRC" -eq 1 ]
+check "lock held: message, nothing launched" \
+   grep -qx "gate-detach: another pilot holds the run lock; nothing launched" "$T/second.err"
+check "lock held: script not launched again" [ "$(wc -l <"$FAKE_LOG")" -eq "$FAKE_BEFORE" ]
+check "lock held: pid still the first pilot" [ "$(cat "$DIR_L/pid")" = "$PID_L" ]
+check "lock held: no final.rc written by the second pilot" [ ! -e "$DIR_L/final.rc" ]
+wait_run "$RUN_L" 0
+check "lock held: the first pilot still runs" [ "$WOUT" = "state=running run=$RUN_L" ]
+KIDS=$(pgrep -P "$PID_L" || true)
+kill -9 "$PID_L"
+for kid in $KIDS; do kill "$kid" 2>/dev/null || true; done
+
+# ---------------------------------------------------------------------------
+# Case 13: the script has vanished after validation: bash exits 127, the run is failed with gate_rc=127
+# ---------------------------------------------------------------------------
+RUN_G=$(printf '%032x' 7)
+mkdir "$ACLIDA_GATE_RUNS/$RUN_G"
+printf '{"kind": "remote", "script": "%s", "cwd": "%s", "argv": ["ok"], "sha": null, "date": "test"}\n' \
+   "$T/gone.sh" "$T" >"$ACLIDA_GATE_RUNS/$RUN_G/request.json"
+set +e
+python3 "$PY" pilot "$ACLIDA_GATE_RUNS/$RUN_G" 2>>"$ACLIDA_GATE_RUNS/$RUN_G/driver.log"
+GRC=$?
+set -e
+check "script gone: the pilot ends normally" [ "$GRC" -eq 0 ]
+check "script gone: final.rc is 127" [ "$(cat "$ACLIDA_GATE_RUNS/$RUN_G/final.rc")" = 127 ]
+wait_run "$RUN_G" 0
+check "script gone: wait exit 1 (failed)" [ "$WRC" -eq 1 ]
+check "script gone: state=failed gate_rc=127" [ "$(tail -1 <<<"$WOUT")" = "state=failed run=$RUN_G gate_rc=127" ]
+check "script gone: bash reason in the driver tail" grep -q "No such file or directory" <<<"$WOUT"
+
+# ---------------------------------------------------------------------------
+# Case 14: the pilot dies before its acknowledgement: the launcher exits 1 with a message, no accepted line
+# ---------------------------------------------------------------------------
+set +e
+LOUT=$(GATE_DETACH_TEST_HOOKS=1 GATE_DETACH_TEST_CRASH_BEFORE_ACK=3 python3 "$PY" launch --kind remote \
+   --script "$T/fake.sh" --cwd "$T" -- ok 2>"$T/launch.err")
+LRC=$?
+set -e
+check "pilot dies before ack: launcher exit 1" [ "$LRC" -eq 1 ]
+check "pilot dies before ack: message with the pilot code" \
+   grep -q "the pilot ended before it was acknowledged (code 3)" "$T/launch.err"
+check "pilot dies before ack: no accepted line" [ -z "$LOUT" ]
+
+# ---------------------------------------------------------------------------
+# Case 15: the pilot is not acknowledged within the (test) timeout: the launcher exits 1 and the
+# stalled pilot launches no script
+# ---------------------------------------------------------------------------
+FAKE_START=$(wc -l <"$FAKE_LOG")
+set +e
+LOUT=$(GATE_DETACH_TEST_HOOKS=1 GATE_DETACH_TEST_ACCEPT_TIMEOUT=1 GATE_DETACH_TEST_PILOT_STALL=5 \
+   python3 "$PY" launch --kind remote --script "$T/fake.sh" --cwd "$T" -- hang 2>"$T/launch.err")
+LRC=$?
+set -e
+check "not acknowledged in time: launcher exit 1" [ "$LRC" -eq 1 ]
+check "not acknowledged in time: message names the timeout" \
+   grep -q "the pilot was not acknowledged within 1 s" "$T/launch.err"
+check "not acknowledged in time: no accepted line" [ -z "$LOUT" ]
+check "not acknowledged in time: no script launched" [ "$(wc -l <"$FAKE_LOG")" -eq "$FAKE_START" ]
+
+# ---------------------------------------------------------------------------
+# Case 16: SIGTERM and SIGHUP sent to the pilot are relayed to the script: final.rc 143 / 129, state=failed
+# ---------------------------------------------------------------------------
+launch hang
+RUN_T=${LOUT%%$'\n'*}
+RUN_T=${RUN_T#state=accepted run=}
+kill -TERM "$(cat "$ACLIDA_GATE_RUNS/$RUN_T/pid")"
+wait_run "$RUN_T" 10
+check "relay TERM: wait exit 1 (failed)" [ "$WRC" -eq 1 ]
+check "relay TERM: state=failed gate_rc=143" [ "$(tail -1 <<<"$WOUT")" = "state=failed run=$RUN_T gate_rc=143" ]
+check "relay TERM: relayed to the script" grep -q "relayed signal 15 to the script" <<<"$WOUT"
+
+launch hang
+RUN_U=${LOUT%%$'\n'*}
+RUN_U=${RUN_U#state=accepted run=}
+kill -HUP "$(cat "$ACLIDA_GATE_RUNS/$RUN_U/pid")"
+wait_run "$RUN_U" 10
+check "relay HUP: wait exit 1 (failed)" [ "$WRC" -eq 1 ]
+check "relay HUP: state=failed gate_rc=129" [ "$(tail -1 <<<"$WOUT")" = "state=failed run=$RUN_U gate_rc=129" ]
+check "relay HUP: relayed to the script" grep -q "relayed signal 1 to the script" <<<"$WOUT"
 
 echo "1..$CASES"
 if [ "$FAILS" -gt 0 ]; then

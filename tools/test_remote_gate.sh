@@ -873,6 +873,34 @@ check "make remote-gate without DETACH: the guard lets the default run through" 
 check "make remote-gate without DETACH: remote_gate.sh help printed" \
    grep -q "^usage: tools/remote_gate.sh" <<<"$MAKE_HELP"
 
+# ---------------------------------------------------------------------------
+# Case E: the expected commit is the pilot's internal --expect-sha option. No environment variable is read:
+# an exported REMOTE_GATE_EXPECT_SHA leaves the default mode unchanged.
+# ---------------------------------------------------------------------------
+export REMOTE_GATE_EXPECT_SHA=0000000000000000000000000000000000000000
+gate --dry-run tester@fakehost tools/remote-gate build-dev
+check "exported expect sha, dry run: exit 0 as without it" [ "$RC" -eq 0 ]
+gate tester@fakehost tools/remote-gate build-dev
+check "exported expect sha, real run: exit 0 as without it" [ "$RC" -eq 0 ]
+check "exported expect sha, real run: no moved message" [ -z "$(grep moved "$T/err" || true)" ]
+unset REMOTE_GATE_EXPECT_SHA
+
+ZERO_SHA=0000000000000000000000000000000000000000
+E_CALLS=$(ssh_calls)
+gate --expect-sha "$ZERO_SHA" tester@fakehost tools/remote-gate ok-step
+check "expect-sha wrong: exit 3" [ "$RC" -eq 3 ]
+check "expect-sha wrong: message" grep -q "moved since the detached launch" "$T/err"
+check "expect-sha wrong: no ssh call, nothing pushed" [ "$(ssh_calls)" -eq "$E_CALLS" ]
+gate --expect-sha abc tester@fakehost tools/remote-gate ok-step
+check "expect-sha malformed: exit 2" [ "$RC" -eq 2 ]
+check "expect-sha malformed: message" grep -q "must be a full commit id" "$T/err"
+gate --detach --expect-sha "$ZERO_SHA" tester@fakehost tools/remote-gate ok-step
+check "expect-sha with detach: exit 2" [ "$RC" -eq 2 ]
+check "expect-sha with detach: message" grep -q "internal to the detached pilot" "$T/err"
+gate --dry-run --expect-sha "$ZERO_SHA" tester@fakehost tools/remote-gate ok-step
+check "expect-sha with dry run: exit 2" [ "$RC" -eq 2 ]
+check "expect-sha refusals: no ssh call" [ "$(ssh_calls)" -eq "$E_CALLS" ]
+
 PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run tester@fakehost tools/remote-gate \
    pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING)
 check "waiver dry run (real table): planned command" \

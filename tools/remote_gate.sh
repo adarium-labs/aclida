@@ -67,8 +67,11 @@
 #              The arguments are validated here first (usage, host, steps, ref to commit): an error is
 #              exit 2 with no ssh and no state. Then tools/gate_detach.py starts a pilot that runs this
 #              script without --detach, with the same arguments and the commit frozen: a ref that moved
-#              meanwhile is exit 3 (REMOTE_GATE_EXPECT_SHA). Read the outcome with
+#              meanwhile is exit 3 (the pilot passes --expect-sha). Read the outcome with
 #              `gmake remote-gate-wait RUN=<id>` (bounded wait, no ssh). Not with --dry-run (exit 2).
+#   --expect-sha <commit>  INTERNAL: posed by the detached pilot (tools/gate_detach.py). The run refuses
+#              (exit 3, nothing pushed) when the ref no longer resolves to this commit. Not with
+#              --detach or --dry-run (exit 2). No environment variable is read for this.
 #
 # Exit codes
 #   0  every step RC 0
@@ -806,6 +809,7 @@ load_pins() {
 DRY_RUN=0
 RESUME=0
 DETACH=0
+EXPECT_SHA=""
 FWD_ARGS=()
 HOST=""
 REF=""
@@ -824,6 +828,7 @@ main() {
          --dry-run) DRY_RUN=1; FWD_ARGS+=("$1") ;;
          --resume) RESUME=1; FWD_ARGS+=("$1") ;;
          --detach) DETACH=1 ;;
+         --expect-sha) [ $# -ge 2 ] || die_usage "--expect-sha needs a commit id"; EXPECT_SHA=$2; shift ;;
          -h|--help) load_step_table; print_help; exit 0 ;;
          -*) die_usage "unknown option '$1' (see --help)" ;;
          *) break ;;
@@ -832,6 +837,11 @@ main() {
    done
    FWD_ARGS+=("$@")
    [ "$DETACH" = 0 ] || [ "$DRY_RUN" = 0 ] || die_usage "--detach cannot be combined with --dry-run"
+   if [ -n "$EXPECT_SHA" ]; then
+      [[ "$EXPECT_SHA" =~ ^[0-9a-f]{40}$ ]] || die_usage "--expect-sha must be a full commit id, got '$EXPECT_SHA'"
+      { [ "$DETACH" = 0 ] && [ "$DRY_RUN" = 0 ]; } \
+         || die_usage "--expect-sha is internal to the detached pilot: not with --detach or --dry-run"
+   fi
    [ $# -ge 3 ] || die_usage "usage: tools/remote_gate.sh [--dry-run] [--resume] <user@host> <branch|commit> <step>... (see --help)"
    HOST=$1
    REF=$2
@@ -866,9 +876,9 @@ main() {
       MODE=commit
       BRANCH="remote-gate/${SHA:0:12}"
    fi
-   # A detached run pins the commit its launch resolved: a ref that moved since is refused, nothing pushed.
-   if [ -n "${REMOTE_GATE_EXPECT_SHA:-}" ] && [ "$REMOTE_GATE_EXPECT_SHA" != "$SHA" ]; then
-      die "ref '$REF' moved since the detached launch: launched at ${REMOTE_GATE_EXPECT_SHA:0:12}, now ${SHA:0:12}"
+   # A detached pilot pins the commit its launch resolved (--expect-sha): a moved ref is refused, nothing pushed.
+   if [ -n "$EXPECT_SHA" ] && [ "$EXPECT_SHA" != "$SHA" ]; then
+      die "ref '$REF' moved since the detached launch: launched at ${EXPECT_SHA:0:12}, now ${SHA:0:12}"
    fi
    SLUG=$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')
    [ -n "$SLUG" ] || die_usage "cannot derive a host directory name from '$BRANCH'"
@@ -878,7 +888,7 @@ main() {
    load_pins
 
    # Detached: everything above is local validation. The pilot runs this script again without --detach,
-   # with the same arguments; the commit it must run is frozen in REMOTE_GATE_EXPECT_SHA.
+   # with the same arguments; the commit it must run is frozen by the pilot's --expect-sha.
    if [ "$DETACH" = 1 ]; then
       if ! python3 "$HERE/gate_detach.py" launch --kind remote --script "$HERE/remote_gate.sh" \
          --cwd "$ROOT" --sha "$SHA" -- "${FWD_ARGS[@]}"; then

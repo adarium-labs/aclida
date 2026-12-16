@@ -12,9 +12,10 @@ Subcommands
 -----------
     gate_detach.py launch --kind {remote,local} --script PATH --cwd DIR [--sha SHA] -- ARGV...
         Creates the run state, starts the pilot in a new session and waits (at most
-        10 s) for its acknowledgement: the pilot holds the run lock and wrote its pid.
-        Prints `state=accepted run=<id>` and a `wait:` hint, exit 0. An acknowledgement
-        that does not come (or a pilot that dies first) prints a message, exit 1.
+        10 s) for its acknowledgement: the pilot wrote its pid, which it does only
+        once it holds the run lock. Prints `state=accepted run=<id>` and a `wait:`
+        hint, exit 0. An acknowledgement that does not come (or a pilot that dies
+        first) prints a message, exit 1.
 
     gate_detach.py wait RUN [--seconds N]
         Waits at most N seconds (0..90, default 90; 0 = look once) and prints the state.
@@ -22,9 +23,14 @@ Subcommands
 
     gate_detach.py pilot RUNDIR
         Internal: started by `launch`. Holds the run lock for its whole life, runs
-        `bash SCRIPT ARGV...` (cwd and extra environment from request.json), relays
-        SIGINT, SIGTERM and SIGHUP to that script, and writes final.rc after the report
-        is closed. The script's own traps and detached host steps are not touched.
+        `bash SCRIPT [--expect-sha SHA] ARGV...` (cwd and the kind's option from
+        request.json), relays SIGINT, SIGTERM and SIGHUP to that script, and writes
+        final.rc after the report is closed. The script's own traps and detached host
+        steps are not touched.
+
+Test hooks: GATE_DETACH_TEST_ACCEPT_TIMEOUT (seconds), GATE_DETACH_TEST_PILOT_STALL (seconds
+before the pilot acknowledges) and GATE_DETACH_TEST_CRASH_BEFORE_ACK (exit code of a pilot that
+dies before acknowledging) are honoured only when GATE_DETACH_TEST_HOOKS=1, as in run_detached.py.
 
 Run state: $ACLIDA_GATE_RUNS, or ~/.cache/aclida-gate/runs; one directory per run,
 created 0700 and exclusively (uuid4 hex id):
@@ -62,8 +68,8 @@ RUN_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 TABLE_HEADER_RE = re.compile(r"^step\s+\|\s+RC\s+\|", re.MULTILINE)
 KINDS = ("remote", "local")
-# Environment variable through which a kind receives the commit it must run (ref-moved check).
-EXPECT_ENV = {"remote": "REMOTE_GATE_EXPECT_SHA"}
+# Option through which a kind receives the commit its pilot must run (ref-moved check).
+EXPECT_ARG = {"remote": "--expect-sha"}
 # How a run of a kind is resumed by hand: make target and its argument variable.
 RESUME_MAKE = {"remote": ("remote-gate", "REMOTE_ARGS")}
 NOT_DONE_NOTE = {"remote": "une étape distante peut encore tourner", "local": "une étape locale peut encore tourner"}
@@ -73,6 +79,13 @@ POLL_SECONDS = 2.0
 TAIL_LINES = 30
 STATE_CODES = {"ok": 0, "failed": 1, "running": 10, "dead": 11, "unknown": 12}
 LOCK_BUSY_ERRNOS = (errno.EAGAIN, errno.EACCES)
+
+
+def test_hook(name):
+    """Value of a test-only variable; None unless GATE_DETACH_TEST_HOOKS=1 is set too."""
+    if os.environ.get("GATE_DETACH_TEST_HOOKS") != "1":
+        return None
+    return os.environ.get(name) or None
 
 
 def runs_base():
@@ -181,6 +194,11 @@ def replay_report(run_dir):
     return data
 
 
+def usage(message):
+    print(f"gate-detach: {message}", file=sys.stderr)
+    return 2
+
+
 # ---------------------------------------------------------------------------
 # launch
 # ---------------------------------------------------------------------------
@@ -210,6 +228,10 @@ def cmd_launch(args):
         print(f"gate-detach: cannot create the run state under {base}: {exc}", file=sys.stderr)
         return 1
     driver_log = os.path.join(run_dir, "driver.log")
+    accept_timeout = ACCEPT_TIMEOUT
+    override = test_hook("GATE_DETACH_TEST_ACCEPT_TIMEOUT")
+    if override:
+        accept_timeout = float(override)
     with open(driver_log, "ab") as log_handle:
         pilot = subprocess.Popen(
             [sys.executable, os.path.abspath(__file__), "pilot", run_dir],
@@ -218,7 +240,7 @@ def cmd_launch(args):
             stderr=log_handle,
             start_new_session=True,
         )
-    deadline = time.monotonic() + ACCEPT_TIMEOUT
+    deadline = time.monotonic() + accept_timeout
     while True:
         # The pilot writes its pid only once it holds the run lock: the pid file is the acknowledgement,
         # and it stays valid even when a fast script has already ended the pilot.
@@ -231,7 +253,7 @@ def cmd_launch(args):
             return 1
         if time.monotonic() >= deadline:
             pilot.terminate()
-            print(f"gate-detach: the pilot was not acknowledged within {ACCEPT_TIMEOUT:g} s; see {driver_log}",
+            print(f"gate-detach: the pilot was not acknowledged within {accept_timeout:g} s; see {driver_log}",
                   file=sys.stderr)
             return 1
         time.sleep(0.1)
@@ -246,27 +268,51 @@ def cmd_launch(args):
 def cmd_pilot(args):
     run_dir = args.run_dir
     request = read_request(run_dir)
+    stall = test_hook("GATE_DETACH_TEST_PILOT_STALL")
+    if stall:
+        time.sleep(float(stall))
+    crash = test_hook("GATE_DETACH_TEST_CRASH_BEFORE_ACK")
+    if crash:
+        log("test hook: the pilot ends before its acknowledgement")
+        return int(crash)
+    child = None
+    pending = []
+
+    def relay(signum, _frame):
+        # Installed before the acknowledgement, so no signal can reach the default action first.
+        # A signal that comes before the script exists is kept and forwarded once it does.
+        if child is None:
+            pending.append(signum)
+            return
+        log(f"relayed signal {signum} to the script")
+        try:
+            child.send_signal(signum)
+        except ProcessLookupError:
+            pass
+
+    for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(signum, relay)
     lock_fd = os.open(os.path.join(run_dir, "lock"), os.O_RDWR | os.O_CREAT, 0o600)
     try:
         fcntl.lockf(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError as exc:
         if exc.errno in LOCK_BUSY_ERRNOS:
             log("another pilot holds the run lock; nothing launched")
+            os.close(lock_fd)
             return 1
         raise
     write_atomic(os.path.join(run_dir, "pid"), f"{os.getpid()}\n")
-    env = dict(os.environ)
-    expect = EXPECT_ENV.get(request["kind"])
-    if expect and request.get("sha"):
-        env[expect] = request["sha"]
+    expect = []
+    flag = EXPECT_ARG.get(request["kind"])
+    if flag and request.get("sha"):
+        expect = [flag, request["sha"]]
     final_path = os.path.join(run_dir, "final.rc")
     log(f"pilot {os.getpid()} started {utc_now()}: {request['kind']} {' '.join(request['argv'])}")
     with open(os.path.join(run_dir, "report"), "wb") as report:
         try:
             child = subprocess.Popen(
-                ["bash", request["script"], *request["argv"]],
+                ["bash", request["script"], *expect, *request["argv"]],
                 cwd=request["cwd"],
-                env=env,
                 stdin=subprocess.DEVNULL,
                 stdout=report,
             )
@@ -274,16 +320,8 @@ def cmd_pilot(args):
             log(f"cannot start the script: {exc}")
             write_atomic(final_path, "127\n")
             return 127
-
-        def relay(signum, _frame):
-            log(f"relayed signal {signum} to the script")
-            try:
-                child.send_signal(signum)
-            except ProcessLookupError:
-                pass
-
-        for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
-            signal.signal(signum, relay)
+        for signum in pending:
+            relay(signum, None)
         code = child.wait()
     status = 128 - code if code < 0 else code
     write_atomic(final_path, f"{status}\n")
@@ -327,11 +365,6 @@ def finish_dead(run_dir, run_id):
     print(f"dead: pilote terminé sans résultat ; {note}")
     print(f"resume: {resume_command(request)}")
     return state_line("dead", run_id)
-
-
-def usage(message):
-    print(f"gate-detach: {message}", file=sys.stderr)
-    return 2
 
 
 def cmd_wait(args):
