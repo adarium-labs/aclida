@@ -79,6 +79,10 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
     à un runner neuf, rien relancé ; pilote mort → commande --resume du message. Idem local-gate. Tous mes packets
     runner passent à ce flux (engine/workflow/runner.md). Rebase sur 9c53ef20 confié au codeur S2b-1 avant son VPS.
 
+15. (parent 2026-12-16) L'orchestrateur ne code plus lui-même, même un reformatage : tout passe par un codeur. Il a
+    codé 3 fois inline (formats 340c2de4, value_providers_tests, et format du 16/12) : à ne plus faire.
+    Packets : `gmake format` APRÈS le dernier edit et AVANT le commit, puis `git status` vide.
+
 ## Journal
 - 2026-12-15 : démarrage. `.proof-cache` ensemencé depuis le checkout principal (1,7 Gio ; obj/ non copié → reprouver
   common et style d'abord). Skills chargés, lectures faites. CLAUDE.md et parent-handoff non versionnés : lus
@@ -216,8 +220,12 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - S1a-1 Haiku `dc13c2f1` (archivé) : 79ab4e4b (Bind_Config_Providers : Limit + Rejected, Oversized_Message réutilisé,
   aucun msgid nouveau, réparation Text_Seam après contrôle de longueur, bruts via Element_Raws ; 3 tests none:, handle
   seul) ; local 3185 OK ; HANDOFF run 3a453402.
-- En vol : runner `e0d13c7d-07aa-4771-a898-7cfb408be4f9` (run 3a453402, head 79ab4e4b) ; Terra r1 S1a-1
-  `f028cc16-45ee-4e31-a024-91dacbe35ad5`.
+- Terra r1 S1a-1 `f028cc16` : SHIPS, 0 finding (Run_With_Limit = seam préexistant, none: justes). Runner `e0d13c7d` :
+  run 3a453402 head 79ab4e4b : 8/9 RC 0 (prove-diff cli 112=112), pre-review FORMAT FAIL (value_providers_tests).
+  Format corrigé inline (commit style en cours, build tests sous flock). LEÇON : 4e échec FORMAT de codeur → exiger
+  dans chaque packet `gmake format` APRÈS le dernier edit et AVANT le commit, et vérifier `git status` vide après.
+- VÉRIFIÉ moi-même : commit d2e95c70 (format seul, 1 fichier), build tests « finished successfully », arbre propre
+  hors notes.md ; hôte run 5974b3f6 head d2e95c70 : build-dev/test-cli/pre-review 0. S1a-1 FINI.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
