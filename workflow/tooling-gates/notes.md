@@ -263,6 +263,8 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
   local 136 ×2, remote 221 ×2, run-detached, prove-cold 97, pre-review 0, check-workflow 0. Mutants détectés sauf
   `-F` (masqué par le relais de groupe). Limites : descendant en setsid non atteint ; branche drain_group
   (survivant après SIGKILL) non testée.
+- T6 r2 (Haiku 9892269e, archivé) : 0dd8fbba (prove.sh --unit 1 / gmake prove-unit 2 ; build_all_crates : 14
+  builds → 1 + message, normalisation → RC d'alr) ; revue Terra 383649c7 (archivé) SHIPS, aucun finding.
 
 ## Agents en vol
 
