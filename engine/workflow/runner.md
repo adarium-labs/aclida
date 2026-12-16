@@ -148,7 +148,7 @@ it. So the runner waits **in the foreground**, in bounded polls, until every req
      kill -0 "$CPID" 2>/dev/null && ps -o args= -p "$CPID" | grep -q remote_gate.sh \
        || { echo "client $CPID gone or pid reused: go to step 4"; break; }
      missing=0
-     for s in $STEPS; do ssh -o BatchMode=yes "$H" "test -f ~/remote-gate/$SLUG/$s.rc" || missing=1; done
+     for s in $STEPS; do ssh -o BatchMode=yes -o ConnectTimeout=10 "$H" "test -f ~/remote-gate/$SLUG/$s.rc" || missing=1; done
      [ "$missing" = 0 ] && { echo "all results present: go to § REPORT"; break; }
      sleep 20
    done
