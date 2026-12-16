@@ -724,6 +724,9 @@ package body Aclida_Argv_Ingress_Tests is
          Label & ": the exact implicit text in the context");
    end Check_Implicit_Bridge;
 
+   --  Test_Implicit_Bridge_Integer verifies the clause "bind the implicit values on a bare optional-value
+   --  occurrence" of llr_8_parse.46, for an integer implicit value; the value source, the arity, the next
+   --  word and the blocking of the lower sources are not asserted here.
    procedure Test_Implicit_Bridge_Integer (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.46
       pragma Unreferenced (T);
@@ -732,6 +735,9 @@ package body Aclida_Argv_Ingress_Tests is
         (Counts.Create_Optional_Value_Option (Long_Name => "name", Implicit_Value => 42), "42", "integer 42");
    end Test_Implicit_Bridge_Integer;
 
+   --  Test_Implicit_Bridge_Float verifies the clause "bind the implicit values on a bare optional-value
+   --  occurrence" of llr_8_parse.46, for a float implicit value; the value source, the arity, the next
+   --  word and the blocking of the lower sources are not asserted here.
    procedure Test_Implicit_Bridge_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.46
       pragma Unreferenced (T);
@@ -741,6 +747,8 @@ package body Aclida_Argv_Ingress_Tests is
    end Test_Implicit_Bridge_Float;
 
    --  é (C3 A9), an arrow (E2 86 92) and an emoji (F0 9F 98 80): a constrained string keeps them all.
+   --  Verifies the clause "bind the implicit values on a bare optional-value occurrence" of llr_8_parse.46,
+   --  for a constrained string implicit value; the value source, the arity and the next word are not asserted.
    procedure Test_Implicit_Bridge_Constrained_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.46
       pragma Unreferenced (T);
@@ -761,6 +769,9 @@ package body Aclida_Argv_Ingress_Tests is
    end Test_Implicit_Bridge_Constrained_String;
 
    --  An enumeration whose representation is non-ASCII: "été" (C3 A9 74 C3 A9) is the implicit value Summer.
+   --  Verifies the clause "bind the implicit values on a bare optional-value occurrence" of llr_8_parse.46,
+   --  for an enumeration implicit value; the value source, the arity and the next word are not asserted.
+   --  Restores the default representation configuration of Season_Args at the end.
    procedure Test_Implicit_Bridge_Enumeration_Non_Ascii (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.46
       pragma Unreferenced (T);
@@ -772,6 +783,7 @@ package body Aclida_Argv_Ingress_Tests is
         (Season_Args.Create_Optional_Value_Option (Long_Name => "name", Implicit_Value => Summer),
          Summer_Text,
          "enumeration e-acute t e-acute");
+      Season_Args.Reset_Representation_Configuration;
    end Test_Implicit_Bridge_Enumeration_Non_Ascii;
 
    --  Test_Text_Bridge_Long_Accent: "--name=E_ACUTE", the value follows the '=' at the end of its element.
