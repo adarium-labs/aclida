@@ -240,8 +240,10 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
 - Usage: `tools/remote_gate.sh [--dry-run] [--resume] <user@host> <branch|commit> <step>...`. It pushes `main` and the commit to the host bare repo `~/git/aclida-next.git`, fast-forwards the host shared clone, runs each step detached in a host worktree `~/workspaces/aclida-<slug>`, and prints `step | RC | duration | host | tested HEAD`. Exit 1 when a step fails.
 - Preset `closing` (give it alone) expands to the full project closing line, in order: build-dev, build-style-dev, build-style-release, build-release, build-all-crates, test-cli, e2e, prove, prove-diff-<crate> (one row per proved crate: common, style, reflow, layout, aclida-terminal, cli, docgen), flow, coverage, reqs (validate-reqs and trace-check), pot, dco, pre-review BASE=main. The table has one row per expanded step.
 - `build-all-crates` (`tools/ci/build_all_crates.sh`, heavy) builds each `libs/` crate alone, development then
-  `--release`, with the CI switches; a failure exits 1 and names the crate and the mode. Warnings are errors through
-  each crate's `-gnatwe`.
+  `--release`, with the CI switches. A failed build of a crate in either mode exits 1 and names the crate and the
+  mode (`<crate> (<mode>) build failed`). A failure in the final release normalisation of `libs/cli` and
+  `libs/docgen` propagates alr's return code, with no dedicated message. Warnings are errors through each crate's
+  `-gnatwe`.
 - Steps: the single table `tools/gate_steps.txt` (name|heavy|ARG|command, plus the `preset` lines), read by both `remote_gate.sh` and `local_gate.sh`, so the remote and local closing lines cannot drift; `--help` lists it. `pre-review:BASE=<ref>` passes `BASE`. Heavy steps take `flock /tmp/aclida-heavy.lock` on the host, so one heavy job runs per host. Each step runs with `COLORFGBG` unset. Scratch files of a step go to `$REMOTE_GATE_STATE` (the step's state dir, outside the worktree); the `flow` step's log is there, and a `prove.sh: dependency` line in it fails the step.
 - `prove-diff-<crate>` fails (exit 1) when that crate has no usable capture, or its capture has no `Summary logged in` line (the proof run died): see `tools/prove_diff.sh`.
 - The `prove` step (in `closing`) proves cold: `tools/prove_cold.sh` moves the VC cache (`.proof-cache`)
@@ -290,8 +292,9 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
   incremental across closings.
 - `pre-review` MASKING FAILs an added `libs/*/src/` `.ads`/`.adb` that does not state its `SPARK_Mode` explicitly
   (`tools/pre_review.sh:43`). `SPARK_Mode => Off` stays allowed under the human waiver.
-- `gmake prove-unit` exits 1 on any finding, even one `tools/proof_baseline/` records (`tools/prove.sh:74-82`). Read its
-  `findings = baseline` or `NEW findings` line, then take the verdict from `gmake prove-diff`.
+- `tools/prove.sh --unit` exits 1 on any finding, even one `tools/proof_baseline/` records (`tools/prove.sh:74-82`);
+  `gmake prove-unit` exits 2 for the same case (make reports a failed recipe). Read its `findings = baseline` or
+  `NEW findings` line, then take the verdict from `gmake prove-diff`.
 
 ## NOTES
 - Roadmap: **67/81 features done** (11 pending, 3 skipped); **no feature has status `next`**. Pending: DOC-PIVOT-OPENCLI (T3) and ten T4 features (prompts, progress, terminal integration, Unicode, layout)

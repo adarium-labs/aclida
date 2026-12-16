@@ -34,8 +34,10 @@
 # no switch today: the `--release` flag of the release pass is what selects the
 # profile.
 #
-# Exit codes: 0 every crate built in both modes; 1 a build failed (the message
-# names the crate and the mode).
+# Exit codes: 0 every crate built in both modes and the closure normalised; 1 a
+# build of one crate in one mode failed (`<crate> (<mode>) build failed`). A
+# failure of the final release normalisation (libs/cli, libs/docgen) exits with
+# alr's return code and prints no dedicated message.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

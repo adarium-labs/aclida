@@ -60,8 +60,8 @@ To read the result of a unit run:
    | Exit | Meaning |
    |------|---------|
    | 0 | the analysis is complete and the unit has no finding |
-   | 1 | the unit has a finding, even one the baseline records, or the analysis failed or is incomplete |
-   | 2 | invalid invocation (`make` reports a failed recipe as 2) |
+   | 1 | a finding (even a baseline one), or a failed or incomplete analysis: `tools/prove.sh --unit` exits 1 |
+   | 2 | the same case through `gmake prove-unit` (make reports a failed recipe), or an invalid invocation |
 
 2. If the line says `NEW`, the unit has a finding the baseline does not know: fix it. Accept it only
    with a human decision.
