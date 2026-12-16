@@ -20,7 +20,9 @@ duration, the host and the tested HEAD. Expected HEAD: `<SHA>` (the tip of `<BRA
   table). Do not read or copy any other file for this run.
 - Hosts: `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-wsl` (tower) are shared. Heavy steps take
   `/tmp/aclida-heavy.lock`: one heavy job runs per host.
-- Gate state: remote `~/remote-gate/<slug>/` on the host; local `~/.cache/aclida-local-gate/<BRANCH>/`.
+- Gate state: remote `~/remote-gate/<slug>/` on the host; local `~/.cache/aclida-local-gate/<slug>/`, where the slug is
+  the branch in lowercase with each run of non-alphanumerics as `-` (`chore/tooling-gates` → `chore-tooling-gates`;
+  a detached HEAD → `detached-<sha12>`).
   Each step leaves `<step>.log`, `<step>.rc`, `<step>.meta` and `<step>.runner` (remote also `<step>.pid`).
 
 ## DO NOT
@@ -99,6 +101,9 @@ Checks you run yourself before you write the table:
 - A row `<step> (lost)` (a `.meta` with no `.rc`, from an earlier driver killed with SIGKILL) is a **failure**.
   The run exits 1 on it, as the remote gate does (`AGENTS.md` § Remote hosts).
   A row `(inherited)` is a step of an earlier run: say so.
+- A step interrupted by force (SIGKILL after the grace delay, or a SIGKILLed driver) can leave gprbuild or GNATprove
+  intermediates in `obj/` inconsistent. Rerun the gate; if a build then fails without explanation, rebuild the affected
+  crate from clean.
 
 Then, in this order:
 

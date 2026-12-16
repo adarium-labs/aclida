@@ -254,7 +254,14 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
   (`REMOTE_GATE_PROOF_ARCHIVES_KEEP`; 0 or a non-integer is refused) and moves the older ones to `trash`, never
   rm; without `trash` on the host it warns and deletes nothing.
 - Slug worktrees never get the shared clone's `alire.lock` files (untracked and stale): each crate resolves its own dependencies at its first `alr build`.
-- Local closing line: `gmake local-gate LOCAL_ARGS="closing"` runs the same steps on this machine in this checkout (clean tracked tree required; tested HEAD = checkout HEAD), each step detached in a new POSIX session via `tools/run_detached.py` (portable Linux/macOS, no `setsid` needed; stdin `</dev/null`), heavy steps under the same `/tmp/aclida-heavy.lock`, logs and `.rc` in `~/.cache/aclida-local-gate/<branch>/` (`LOCAL_GATE_STATE`). Self-test: `gmake test-local-gate`. Agents launch gates only through `gmake remote-gate REMOTE_ARGS="..."` or `gmake local-gate LOCAL_ARGS="..."`, never `timeout ... tools/remote_gate.sh` (blocked for agents by the lean-ctx allowlist).
+- Local closing line: `gmake local-gate LOCAL_ARGS="closing"` runs the same steps on this machine in this checkout
+  (clean tracked tree required; tested HEAD = checkout HEAD), each step detached in a new POSIX session via
+  `tools/run_detached.py` (portable Linux/macOS, no `setsid` needed; stdin `</dev/null`), heavy steps under the same
+  `/tmp/aclida-heavy.lock`, logs and `.rc` in `~/.cache/aclida-local-gate/<slug>/` (`LOCAL_GATE_STATE`; the slug is the
+  branch in lowercase, each run of non-alphanumerics as `-`, e.g. `chore/tooling-gates` → `chore-tooling-gates`).
+  Self-test: `gmake test-local-gate`. Agents launch gates only through `gmake remote-gate REMOTE_ARGS="..."` or
+  `gmake local-gate LOCAL_ARGS="..."`, never `timeout ... tools/remote_gate.sh` (blocked for agents by the lean-ctx
+  allowlist).
 - Waiver (human decision): `pre-review` takes `PRE_REVIEW_ALLOW` as a request argument, e.g. `gmake remote-gate
   REMOTE_ARGS="... pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING"` (categories comma-separated, uppercase; passed to
   `gmake pre-review` as `PRE_REVIEW_ALLOW='MASKING ...'`, the form `tools/pre_review.sh` reads). The value is shown on
@@ -286,6 +293,9 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
   is empty; a descendant that ignores the signal is SIGKILLed after `RUN_DETACHED_GRACE_SECONDS` (default 10 s). Limit:
   a descendant that moved to another process group (`setsid`) is not reached; it is not waited for, and it keeps the
   lock until it ends. Wait for the step's `.rc` before relaunching; never delete the lock.
+  Operational warning: a forced interruption (the SIGKILL above, or a SIGKILLed driver) can leave gprbuild or GNATprove
+  intermediates in `obj/` inconsistent. Rerun the gate; if a build then fails without explanation, rebuild the affected
+  crate from clean.
 - `flow` runs `prove.sh cli -- -k --mode=flow` on the default cache (`tools/ci/run_prove_flow.sh:28`). After the cold
   `prove` of the same `closing` line, that cache starts empty (`tools/prove_cold.sh` recreates it, and `prove` runs with
   `PROOF_CACHE=off`, which writes no VC: `tools/prove.sh:533`). So `flow` does not reuse the VCs of `prove`; it is
