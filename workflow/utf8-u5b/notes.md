@@ -141,6 +141,9 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - S2d-fix2 Sonnet `0e4e258c` (archivé) : d15886f6 (record privé à plat, égalité = conjonction Same_Text,
   Equivalence supprimé, API = 155906d9), branche rebasée sur d6ae9d44. VÉRIFIÉ hôte : 9/9 RC 0, head d15886f6,
   prove-diff cli 112 = baseline 112, NEW 0. Tests 3162/3162. S2d = oracle-passed en attente de revue Terra r1.
+- Revue Terra r1 S2d `16c09134` (archivé) : SHIPS, 0 finding ; API a-e = A9 → O-U5b-6 (consensus). S2d FINI.
+- En vol : codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
+  Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
   Is_Covered, Lemma_Equal_Content) ; FAIT : la tranche est prouvée sous-chaîne exacte de l'argv, mais PAS égale à la
   valeur AST (Assign_Locations Off) ; fournisseurs sans garantie UTF-8/borne → Q-U5b-6 (79cf1ae8), reco (a)/(a)

@@ -10,7 +10,7 @@ root_command, en U5b). A-U5b-3/4 : découpage de S2 (orchestrateur, consensus As
 
 | # | Sous-lot | Contenu | Agent / rôle | Statut | Refus | Preuve |
 |---|----------|---------|--------------|--------|-------|--------|
-| S2d | Prérequis, observation | `prerequisites.ad?` (record public → privé + constructeurs + accesseurs UTF-8), vérification de `context-observation` | codeur Haiku 7d07bc3a | in-progress | 0 | |
+| S2d | Prérequis, observation | `prerequisites.ad?` (record public → privé + constructeurs + accesseurs UTF-8), vérification de `context-observation` | Haiku 7d07bc3a, 1cb53e49 → Sonnet 0e4e258c | oracle-passed (Terra r1 SHIPS 16c09134) | 2 (gate) | d15886f6 ; VPS 9/9 RC 0 ; prove-diff cli NEW 0 |
 | S2p | Conception du pont de tranches | avis aveugle Astra high : extraire de l'argument UTF-8 d'origine la tranche d'une valeur parsée, aux frontières de caractère, avec preuve d'identité (A-U5b-5) ; sortie = spec du pont, unités, contrats, lemmes | Astra | todo | 0 | |
 | S2b | Chaîne des valeurs parsées | `Option_Values` (stockage `Stored_String`, `Make`/`Text` en UTF-8, `Raw` exact), `Add_Value`, `Make_Occurrence`, `Context.Record_Occurrence`, factories `Make_*` et primitives publiques de `Command.Options` ; pont privé root_command (S2p) et ses sites d'appel seulement | codeur Haiku (2 tâches : pont, puis chaîne) | todo | 0 | |
 | S2c | `Extended_Option` privé | record public de 67 fichiers, contient `Short_Name` (gelé U5c) : avis Astra avant | codeur Haiku | todo | 0 | |

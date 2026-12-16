@@ -13,12 +13,17 @@
 | O-U5b-2 | Records publics porteurs de texte → privés + constructeurs + accesseurs `UTF_8_String` (ADR-0045 A9, § 3 l. 216-220) ; `Stored_Value` déjà privé : migrer `Text`/`Make`, `Raw` préservé à l'octet | Astra ffb0372b (consensus après correction : ma position initiale « composant Stored_String visible » est illégale, `Aclida.UTF_8_Storage` étant enfant privé) |
 | O-U5b-3 | Collections publiques de chaînes → type collection privé à `Element` UTF-8 ; `Aclida.Containers.String_Vectors` pour les résultats de taille connue | Astra ffb0372b (consensus) |
 | O-U5b-4 | Constructeurs `Wide_Wide_String` gardés (frontière littéraux), `Hint`/`Delimiters` en texte UTF-8, test d'un délimiteur multi-octet ; sous-types `Declarable_Name`, `Failure_Text`, `Reported_Key` rebasés sur `UTF_8_String`, prédicats métier gardés | Astra ffb0372b (consensus) |
+| O-U5b-6 | API de S2d classée conséquence d'A9 (record privé ⇒ constructeurs, accesseurs, emplacement) : enfant public `Prerequisites.Vectors`, `"="` = `Prerequisites_Equal` (préexistant), `Require_Unregistered_Predicate` (remplace l'agrégat `No_Handle`), `Satisfied/Failed/Raised_Evaluation`, accesseurs `<Champ>_Of` | Terra 16c09134 (consensus, SHIPS r1) |
 | O-U5b-5 | Ordre : S2 → S1b → S1a → S3 → S4 → S5 → S6 → S7 ; rechiffrage après S2 | planification (orchestrateur), Astra : ordre feuilles d'abord, convergent |
 
 ## Hors périmètre
 Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par le parent, 2026-12-15) :
 | Fichier | Raison |
 |---------|--------|
+| libs/cli/src/aclida-cli-execution.adb | S2d : une conversion `To_String_Type` au site d'appel (accesseur UTF-8) |
+| libs/cli/src/aclida-cli-command-serialization.adb | S2d : lecture par accesseurs (record privé) |
+| libs/cli/tests/src/aclida_command_serialization_aclida2_tests.adb, aclida_i18n_tests.adb, aclida_middleware_outcome_tests.adb | S2d : constructeurs/accesseurs à la place des agrégats/composants |
+| libs/cli/examples/{prerequisites,doc_producer_demo,showcase_app} | S2d : constructeurs à la place des agrégats |
 
 ## d. Exemptions et baselines
 (aucune)
