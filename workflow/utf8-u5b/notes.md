@@ -170,7 +170,7 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   release, test-cli, prove, prove-diff-cli (112=112) = 0 ; pre-review = 2 (FORMAT value_slices.ads seul). Format fait
   inline (gmake format, 1 fichier, build 0) → 340c2de4. Choix : re-gate build-dev/build-release/pre-review seulement
   (changement d'espaces ; prove/test couverts par la clôture).
-- En vol : runner Haiku gate format 340c2de4.
+- Runner `1ab7e5af` : run 60fafd0e, head d4592d6d : build-dev/release, pre-review = 0 (vérifié hôte). S2b-1 FINI.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
