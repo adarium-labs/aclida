@@ -14,8 +14,8 @@ reproductible dans la suite de tests des scripts (`tools/test_*.sh`, cibles `gma
 | T1b | rétention N=2 archives (A-Tool-1) | Haiku b12d84e7 | oracle-passed | 0 | 22eaf483, Terra 219997f2 SHIPS |
 | T2 | (c) RC et libellés de prove.sh | Haiku ×2 | oracle-passed | 1 | 1287eb45, Terra 026d7789 SHIPS |
 | T3 | (e) PRE_REVIEW_ALLOW + (h) .rc toujours écrit | Haiku ×2 | oracle-passed | 1 | 34b103f4, Terra 54fcc25b SHIPS |
-| P | Nettoyage P2/P3 T3 r2 + F4 (client mort) | Haiku ×2 | in-review | 0 | 4eddd425 (r1 SHIPS 74f743e5) |
-| V | Ligne VPS (closing sans prove + ci-local-fast) | runner | in-progress | 0 | |
+| P | Nettoyage P2/P3 T3 r2 + F4 (client mort) | Haiku ×2 | oracle-passed | 0 | 4eddd425, Terra 2d80fcb6 SHIPS |
+| V | Ligne VPS (closing sans prove + ci-local-fast) | runner e9f938fc | oracle-passed | 0 | 14/14 RC 0 @18d8c21c |
 | T4 | (b) étape `build-all-crates` | Haiku 939e3b72 | oracle-passed | 0 | 38e6b50f, Terra 9cf45100 SHIPS |
 | T5 | (d) MASKING sur unités sans SPARK_Mode | Haiku ×2 ; Sonnet ×2 | oracle-passed | 4 | c5db7383, O-Tool-9 |
 | T6 | (g) doc et gabarit runners | Haiku ×2 | oracle-passed | 1 | 0dd8fbba, Terra 383649c7 SHIPS |

@@ -280,6 +280,14 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
   Parent : consigne RETIRÉE, A + C (backlog). P r2 (Haiku 3b14ea4d, archivé) : 4eddd425 runner.md seul (kill -0 +
   ps args, borne 30 × 20 s liée à REMOTE_GATE_RESERVE_TTL, flock gardé par command -v) ; check-workflow 0,
   pre-review 0.
+- P r2 Terra 2d80fcb6 (archivé) : SHIPS ; P2 runner.md:151 ssh sans ConnectTimeout → ajouté par l'orchestrateur
+  (une option, doc) après la ligne VPS.
+- V (runner Haiku e9f938fc, archivé) : VPS heziode@paseo-agents, 14/14 RC 0, head 18d8c21c18c4 ; vérifié par
+  l'orchestrateur (ssh : 14 .rc = 0, 14 .meta head=18d8c21c18c4311f…). build-all-crates 316 s, coverage 89,79 %
+  ≥ 87,34 %, pre-review PASS, ci-local-fast PASS 2053 s, aucune dérogation. Incident : client coupé 3 fois par
+  ctx_shell (~110 s), 2 reprises --resume, puis 3e reprise lancée en tâche de fond Bash (écart au gabarit
+  § DO NOT) → preuve que § WAIT seul est coûteux ; renforce la piste backlog C. Run U5b concurrent sur l'hôte
+  (verrou lourd partagé, normal).
 
 ## Agents en vol
 
