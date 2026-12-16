@@ -57,14 +57,7 @@ survit-il à la coupure de ctx_shell et à la fin du tour de l'agent (cgroup pas
 6. run_detached.py nouveau mode sans attente.
 
 ## Agents en vol
-- T3 r1 Terra 767d9e87 (archivé) : DO NOT SHIP — F1 P1 « dernière ligne state= » faux via make, F2 P1
-  LOCAL_GATE_STATE ignoré, F3 P2 limite $(…), F4 P2 lecture d'état contradictoire. Correctif 5eee8b48 (codeur
-  1ac2705a, archivé) + 41b55bf3 (moi, commentaires Makefile).
-  r2 Terra ce59314b (archivé) : F1-F4 corrigés mais DO NOT SHIP — P1 plafond d'appels
-  contradictoire, P1 « Rerun the gate » dans REPORT. Escalade Sonnet 4923ef45 (archivé) : 7f18a2ab. r3 Terra
-  5e27088e (archivé) : SHIPS ; P2 README.md:68 (orchestrateur « poll ») corrigé par moi en 44607197.
-- Archivés : Astra 2f0fd0e4 ; T1 codeur 9707c9f2, Terra ca9a33f0 / 3003925b ; runner démo 49259c2f ;
-  T2 codeur 21f75d0f, Terra 5adb8578 / c3bd966c, classif c7a9dcf0 ; T3 codeur 4a0c91f7.
+(aucun) — tous archivés (dernier : runner ligne VPS 59c3f177, relecteur borné ae29e236).
 
 ## Démo précoce VPS (runner 49259c2f, archivé)
 Run 782fe91c14c34688a1885a5c3d9a755e, `build-dev` détaché @f7922ad7 : pilote 09:22:05 → 09:24:53 UTC (168 s,
@@ -110,7 +103,5 @@ au début des appels.
 - T3 : 2 (Haiku) → escalade Sonnet → SHIPS r3
 
 ## Prochaine action
-Backlog : même course théorique en distant (2 lancements détachés, 1er fini pendant le démarrage du 2e) ;
-verif fd par /proc Linux seulement.
-Revue T2 → T3 (doc, dont cgroup) → T5 ligne VPS rapide détachée sur le commit final (démo longue ci-local-fast).
-Leçon : committer notes.md aussitôt après chaque édition (pre-review TREE des codeurs).
+Lot livré : report.md « prêt à merger » (testé à 8a3acd5e ; VPS + local détachés verts, 0 reprise).
+Attente de la décision humaine de merge via le parent.

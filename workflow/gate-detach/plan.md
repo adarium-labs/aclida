@@ -17,5 +17,5 @@ détecte un pilote mort (consigne `--resume`). Mode premier plan inchangé (U5b 
 | T2 | local_gate `--detach` + local-gate-wait | Haiku | test-local-gate, test-gate-detach | oracle-passed (3c04926e) |
 | T3 | Doc : runner.md § WAIT, AGENTS.md, aide Makefile | Haiku | awk 120, revue | oracle-passed (7f18a2ab) |
 | T4 | Revue Terra aveugle par sous-lot (SHIPS) | Terra neuf/round | SHIPS | oracle-passed |
-| T5 | Démo VPS (> 110 s, 0 reprise) + pre-review, dco, ci-local-fast | runner Haiku | .rc, head= | running |
-| T6 | report.md « prêt à merger » → parent | moi | — | todo |
+| T5 | Démo VPS (> 110 s, 0 reprise) + pre-review, dco, ci-local-fast | runner | .rc, head= | oracle-passed |
+| T6 | report.md « prêt à merger » → parent | moi | — | oracle-passed |
