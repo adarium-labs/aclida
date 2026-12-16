@@ -870,7 +870,8 @@ check "make remote-gate DETACH=2: message" grep -q "DETACH must be 1 or empty, g
 MAKE_HELP_RC=0
 MAKE_HELP=$(make -s -C "$ROOT" remote-gate REMOTE_ARGS="--help" 2>&1) || MAKE_HELP_RC=$?
 check "make remote-gate without DETACH: the guard lets the default run through" [ "$MAKE_HELP_RC" -eq 0 ]
-check "make remote-gate without DETACH: remote_gate.sh help printed" grep -q "^usage: tools/remote_gate.sh" <<<"$MAKE_HELP"
+check "make remote-gate without DETACH: remote_gate.sh help printed" \
+   grep -q "^usage: tools/remote_gate.sh" <<<"$MAKE_HELP"
 
 PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run tester@fakehost tools/remote-gate \
    pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING)
