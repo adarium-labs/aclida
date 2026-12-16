@@ -329,3 +329,42 @@ avec la politique `Ghost => Ignore` dans la spec et le corps. Elle n'a donc aucu
 dans la couverture. C'est le cas que le parent juge acceptable sans question humaine.
 Les lemmes reviennent à leur état prouvé d'e3d196a6. F1 et F2 sont gardés. F3 n'est pas appliqué et figure au rapport
 comme P3 refusé, avec la cause : step limit quand la précondition est renforcée.
+
+## Q-U5b-9 — 2026-12-16 — codeur S2b-2 fix — F1 : les valeurs implicites ne peuvent pas passer en UTF-8 dans ce sous-lot sans une migration de six paquets types-constrained et un lemme nouveau
+
+Contexte. Le finding F1 (Terra r1, DO NOT SHIP) demande que `Get_Implicit_Value` retourne un `UTF_8_String` sans conversion
+non prouvée `String_Type` → UTF-8, et que `Lexed_Text` ne contienne plus `Text_Seam.To_UTF_8_Text` pour le flux des
+implicites. J'ai vérifié la faisabilité. Ce n'est pas un changement mécanique dans ce sous-lot. Je ne l'ai pas commencé.
+
+Faits mesurés (worktree utf8-u5b, HEAD 0e28464e, avant ce fix) :
+1. Aucun lemme ASCII → bien formé n'existe. `libs/common/src/aclida-utf_8.ads` (140 lignes) ne fournit que `Octet_At`,
+   `Is_Covered`, `Is_Well_Formed`, le sous-type `UTF_8_String` (prédicat dynamique, l.115) et un lemme d'append (l.132).
+   Il faudrait un lemme privé neuf (chaîne dont tous les octets < 128 ⇒ `Is_Well_Formed`), preuve par boucle.
+2. Les images d'implicites viennent de `Display_Image` des six paquets `types-constrained-{integers,modular,floats,
+   fixed_point,enumerations,strings}`. Ils renvoient `String_Type` (ex. `floats.adb:45`, `fixed_point.adb:182`), et la même
+   fonction sert aux bornes de l'aide (`floats.adb:605`, `:1633`). Il faudrait donc des variantes UTF-8 en plus, pas un remplacement.
+3. Stockage et setter : `Set_Optional_Value` (`arguments.adb:501`) prend `String_Type_Vectors`, `Implicit_Values` est en
+   `String_Type_Vectors.Vector` (`arguments.ads:1741`), et `Get_Implicit_Value_As_String` (`arguments.adb:529`) doit rester `String_Type`
+   pour la sérialisation (`command-serialization.adb:1384`).
+4. Fabriques des chaînes contraintes : `Implicit_Value : String_Type` (`types-constrained-strings.ads`, 22 occurrences).
+   Il faudrait `UTF_8_String`, ce qui est prévu par le brief mais touche l'API publique des chaînes contraintes.
+5. Périmètre estimé : environ 18 fichiers `src` (arguments.ads/adb, command.ads/adb, root_command.adb, serialization.adb,
+   six paquets types × ads/adb), 12 fichiers de tests, 13 exemples. Chaque cycle build + tests coûte environ 7 min,
+   et chaque paquet `types` est en SPARK : un lemme ou une variante prouvée peut retomber au step limit (cf. Q-U5b-7, Q-U5b-8).
+
+Fait annexe pour F2 : le contexte public n'expose pas le brut des champs multiples. `Get_Option_Chain` renvoie des
+`String_Type` (le texte seul), `Option_Result` ne porte qu'une valeur. Le test du délimiteur (champs vides) lit donc le
+texte des trois champs dans le contexte, et le brut des champs est vérifié sur le handle (test existant). Le brut des
+champs 2+ dans le contexte demanderait un accesseur public nouveau.
+
+Ce qui est fait dans ce fix : F3 (type seul de `Consistent_Occurrence`), F2 texte et brut lus dans le contexte pour les cas
+d'un seul champ, raccourci qui décale argv, délimiteur multi-octet (texte seul dans le contexte). Build lib et tests verts
+(3178 réussis, 0 échec, 0 erreur).
+
+Question. Pour F1, quelle voie retenir ?
+(A) Faire F1 dans ce lot : lemme privé ASCII + variantes UTF-8 des six paquets types + migration des stockages et
+    fabriques + ~43 fichiers d'appelants. Le VPS risque le step limit sur les nouveaux lemmes.
+(B) Sortir F1 dans un sous-lot dédié S2b-3, après ce commit, avec ce périmètre mesuré. Ce commit reste DO NOT SHIP sur F1.
+(C) Garder le pont String_Type → UTF-8 à l'arrivée des implicites, documenté comme transitoire (exception à A-U5b-6.2).
+    C'est une dérogation à la consigne du brief : il faut votre accord explicite.
+Recommandation : (B). Le brief dit « s'arrêter si la preuve échoue » ; le coût mesuré justifie un sous-lot isolé.
