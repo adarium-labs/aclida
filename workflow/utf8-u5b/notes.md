@@ -61,6 +61,17 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
     en baseline. Dans les packets : `prove-unit` = diagnostic seulement ; verdict = `prove-diff` de la crate entière
     au VPS/tour. Jamais de critère « prove-unit RC 0 » sur une unité cli ayant des findings en baseline
     (command.adb, command-options.adb, command.ads).
+12. (parent 2026-12-15, outillage T5) Toute unité AJOUTÉE sous libs/<crate>/src/ déclare son SPARK_Mode, spec ET
+    corps (un corps n'hérite pas du On de sa spec ; sinon pre-review MASKING échoue). Ne PAS ajouter de SPARK_Mode
+    aux corps existants qui n'en ont pas (ex. completion-shells-registry.adb) : sujet séparé porté par le parent.
+
+13. (parent 2026-12-16, outillage fusionné, main = origin/main = d6ae9d44) : prove-unit RC 1/2 dès qu'un finding
+    reste (diagnostic) ; étape `prove` de remote-gate FROIDE par construction (archive du cache du slug) → la partie
+    « mv du .proof-cache avant clôture » de la règle 6 est CADUQUE ; `closing` gagne build-all-crates ; MASKING :
+    SPARK_Mode explicite sur toute unité ajoutée (instanciation : `pragma SPARK_Mode (On);` de configuration) ;
+    dérogation seulement `pre-review:BASE=main:PRE_REVIEW_ALLOW=<CAT>` ; `--resume` = même commit ET même commande ;
+    gabarit runner : engine/workflow/runner.md § WAIT (y pointer les packets runner). Rebase sur d6ae9d44 confié au
+    codeur Sonnet S2d-fix2 avant son gate VPS.
 
 ## Journal
 - 2026-12-15 : démarrage. `.proof-cache` ensemencé depuis le checkout principal (1,7 Gio ; obj/ non copié → reprouver
@@ -105,7 +116,38 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - A-U5b-1 = (b) Pre'Class ≤ 3×Argv_Limit, Within_Limit retirés, repli (c) si prove-diff échoue (rapporté) ;
   A-U5b-2 = (a) Post ≤ MAX (7601c64e). S1a reste lié à Q-U5b-5 (son `Value` vient de la même chaîne parsée).
 
+- A-U5b-5 = (a) pont privé de tranches dans root_command en U5b (d54d8bab) ; plan rechiffré ~10 j (21618afa).
+
+- 2026-12-16 01:16 (parent) : client remote_gate de S2d mort après « launched prove » ; VPS HEAD 2c5f1fcb :
+  build-dev/release, test-cli, e2e, prove = 0 ; prove-diff + pre-review non lancés. Codeur interrompu, relance
+  --resume des étapes manquantes avec surveillance kill -0 (/tmp/u5b-s2d/vps2.log, pid2). Méthode retenue (parent,
+  2026-12-16) : gmake remote-gate AU PREMIER PLAN seulement (setsid/nohup/& bloqués par l'allowlist, interdits) ;
+  appel coupé ou client mort → lire l'état hôte (~/remote-gate/<slug>/*.rc, head= des .meta, .owner run=<e>-<pid>-<r>)
+  puis relancer --resume sur la branche ; réservation qui bloque → attente bornée de son expiration, une relance.
+
+- S2d Haiku `7d07bc3a` (archivé) : 2c5f1fcb + 155906d9 ; vérifié moi-même (hôte, head 155906d9) : build-dev,
+  build-release, test-cli, e2e, prove, prove-diff common/style, pre-review = 0 ; prove-diff-cli = 1 (5 NEW :
+  égalité Prerequisites_Equal non prouvée équivalence dans l'instance Prerequisites.Vectors). Tests 3162/3162.
+  API à faire classer par Terra à la revue : Prerequisites.Vectors (enfant public, déplacé), `=` surchargé,
+  Require_Unregistered_Predicate (nouveau, remplace un agrégat No_Handle), Satisfied/Failed/Raised_Evaluation.
+  Hors lot : execution.adb, command-serialization.adb, 3 tests, exemples prerequisites/doc_producer_demo/showcase_app.
+  Écart : Context.Prerequisite_State.Failure_Message reste String_Type (S4).
+
 ## En vol
+- S2d-fix Haiku `1cb53e49` (archivé) : b1f6df83 + 9dceb773 ; 5 NEW → 2 NEW (step limit, Predicate_Name_Of,
+  branche Custom_Predicate) au VPS ; a ajouté un enfant PUBLIC `Prerequisites.Equivalence` (non décidé) ; a rendu
+  la main sur un job de fond (relancé) ; pas de Serena. Q-U5b-7 → A-U5b-7 (51ea1733) : pas de helper public, lemmes
+  privés. Échecs de gate S2d : 2 → ESCALADE Sonnet 5.5.
+- S2d-fix2 Sonnet `0e4e258c` (archivé) : d15886f6 (record privé à plat, égalité = conjonction Same_Text,
+  Equivalence supprimé, API = 155906d9), branche rebasée sur d6ae9d44. VÉRIFIÉ hôte : 9/9 RC 0, head d15886f6,
+  prove-diff cli 112 = baseline 112, NEW 0. Tests 3162/3162. S2d = oracle-passed en attente de revue Terra r1.
+- Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
+  Is_Covered, Lemma_Equal_Content) ; FAIT : la tranche est prouvée sous-chaîne exacte de l'argv, mais PAS égale à la
+  valeur AST (Assign_Locations Off) ; fournisseurs sans garantie UTF-8/borne → Q-U5b-6 (79cf1ae8), reco (a)/(a)
+  (précédent A12 de U3 : Native_Value, lien lexer en précondition testée).
+- ERREUR orchestrateur corrigée : codeur S2b-1 `85222040` lancé dans le même worktree que S2d (2 écrivains,
+  builds croisés sur fichiers à moitié édités) → archivé aussitôt, aucun fichier créé. Relance après S2d, en
+  unité autonome `private package Aclida.CLI.Value_Slices` (pas d'enfant de root_command : petit contexte de preuve).
 - S2 Haiku `6fcb9958` (archivé) : aucun code ; ripple ~220 fichiers → Q-U5b-3 (477850e7) ; A-U5b-3 orchestrateur
   (b813d925) : S2 → S2a..S2e ; conversion au site d'appel = mécanique. Avant S2c : arbitrage Extended_Option
   (record public de 67 fichiers, contient Short_Name gelé) → avis Astra.

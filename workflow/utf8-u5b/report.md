@@ -24,4 +24,8 @@ Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par l
 (aucune)
 
 ## e. Backlog et reports
+- Vers U5c (A-U5b-6.1) : prouver le lien entre la tranche typée du pont `Value_Slices` et la valeur de l'AST
+  (contrats de position du lexer et du parser, `Assign_Locations`) ; retirer la précondition testée et le pont.
+
+## Nouveaux msgid .pot (verbatim)
 (à remplir)
