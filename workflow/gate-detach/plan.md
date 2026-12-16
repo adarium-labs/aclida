@@ -14,7 +14,7 @@ détecte un pilote mort (consigne `--resume`). Mode premier plan inchangé (U5b 
 |---|---|---|---|---|
 | T0 | Interface : avis aveugle Astra high | Astra 2f0fd0e4 | consensus O-Detach-1 | oracle-passed |
 | T1 | gate_detach.py, remote `--detach`, tests | Haiku | tests remote + detach | oracle-passed (24a160a0) |
-| T2 | local_gate `--detach` + local-gate-wait | Haiku | test-local-gate, test-gate-detach | todo |
+| T2 | local_gate `--detach` + local-gate-wait | Haiku | test-local-gate, test-gate-detach | in-progress |
 | T3 | Doc : runner.md § WAIT, AGENTS.md, aide Makefile | Haiku | awk 120, revue | todo |
 | T4 | Revue Terra aveugle par sous-lot (SHIPS) | Terra neuf/round | SHIPS | todo |
 | T5 | Démo VPS (étape > 110 s, 0 reprise) + pre-review, dco, ci-local-fast | runner Haiku | .rc, head= | todo |

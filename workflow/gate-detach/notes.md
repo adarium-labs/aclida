@@ -57,9 +57,16 @@ survit-il à la coupure de ctx_shell et à la fin du tour de l'agent (cgroup pas
 6. run_detached.py nouveau mode sans attente.
 
 ## Agents en vol
-- Démo précoce VPS (dérisquage) : runner Haiku 49259c2f-d6e8-4c28-8422-048e285c13d2, build-dev détaché @38d6b67e,
-  attente par remote-gate-wait, 0 reprise attendue. T2 attend la démo (gate_detach.py partagé).
-- Archivés : Astra 2f0fd0e4, codeur T1 9707c9f2, Terra r1 ca9a33f0, Terra r2 3003925b.
+- T2 codeur Haiku 21f75d0f-47df-4bcc-82c2-87cf7bccb117 : livré ff299d23..d5ed59fd, gates 1-7 RC 0 (pre-review dans
+  le worktree) ; gardé vivant pour correctifs.
+- T2 relecteur Terra r1 5adb8578-3565-49c8-b13b-d7ad765210ac.
+- Archivés : Astra 2f0fd0e4, codeur T1 9707c9f2, Terra ca9a33f0 / 3003925b, runner démo 49259c2f.
+
+## Démo précoce VPS (runner 49259c2f, archivé)
+Run 782fe91c14c34688a1885a5c3d9a755e, `build-dev` détaché @f7922ad7 : pilote 09:22:05 → 09:24:53 UTC (168 s,
+vérifié sur les mtimes de l'état local), 2 appels remote-gate-wait (running, puis ok gate_rc=0), 0 --resume ;
+build-dev RC 0 en 147 s ; head= du .meta = sha du request.json = f7922ad7. Écart « 102 s » du runner : heures prises
+au début des appels.
 
 ## Verdicts
 - T1 : r1 DO NOT SHIP (F1 P1 env EXPECT_SHA, F2 P2 tests) ; r2 SHIPS (Terra 3003925b) @24a160a0.
@@ -97,5 +104,5 @@ survit-il à la coupure de ctx_shell et à la fin du tour de l'agent (cgroup pas
 - T1 : 1 (Haiku)
 
 ## Prochaine action
-Démo VPS → si OK : T2 (local --detach), T3 (doc, dont cgroup), T5 ligne VPS rapide sur le commit final.
+Revue T2 → T3 (doc, dont cgroup) → T5 ligne VPS rapide détachée sur le commit final (démo longue ci-local-fast).
 Leçon : committer notes.md aussitôt après chaque édition (pre-review TREE des codeurs).
