@@ -275,6 +275,11 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
   client relu dans le run id de réservation `run=<epoch>-<pid>-<rand>` remote_gate.sh:595,:831 ; kill -0 ; ssh .rc/
   head=/.pid ; `gmake remote-gate REMOTE_ARGS="--resume …"` Makefile:263 ; local : flock -n "$S/.lock", relancer
   seulement les étapes sans .rc). check-workflow 0, pre-review 0. Non vérifié : commandes ssh sur un vrai hôte.
+- P r1 Terra 74f743e5 (archivé) : SHIPS ; P2 borne anti-réutilisation de PID ; P3 flock absent. Déconseille le
+  lancement détaché (consigne parent) : règle gmake seul + allowlist setsid ; run_detached attend son enfant.
+  Parent : consigne RETIRÉE, A + C (backlog). P r2 (Haiku 3b14ea4d, archivé) : 4eddd425 runner.md seul (kill -0 +
+  ps args, borne 30 × 20 s liée à REMOTE_GATE_RESERVE_TTL, flock gardé par command -v) ; check-workflow 0,
+  pre-review 0.
 
 ## Agents en vol
 

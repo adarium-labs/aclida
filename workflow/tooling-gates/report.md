@@ -49,6 +49,7 @@ Réponse humaine : A-Tool-1 (Q1) = rétention N=2 archives de preuve par slug, a
   aucun tableau final) : cause plausible côté outils agent, pas script — coupure à ~110 s d'une commande au
   premier plan par `ctx_shell`, ou fin de tour de l'agent qui tue son shell. Mitigé par la doc (runner.md § WAIT :
   `kill -0` du client, lecture des .rc hôte, `--resume`). Piste : un client qui se détache lui-même et rend un
-  identifiant d'attente (non traité).
+  identifiant d'attente, ou exception d'allowlist humaine pour `setsid`/`nohup` (option C du parent, 2026-12-16 ;
+  décision humaine éventuelle ; la consigne de lancement détaché a été retirée : allowlist + règle gmake seul).
 - P3 O-Tool-9 : le lecteur MASKING accepte `with SPARK_Mode (On)` et ignore un second pragma SPARK_Mode invalide
   après un mode valide (tools/pre_review.sh:460, :591, :595) ; code non compilable, sans effet sur main.
