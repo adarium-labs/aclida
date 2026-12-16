@@ -208,6 +208,37 @@ check "unwritable run dir: exit 11 (dead)" [ "$WRC" -eq 11 ]
 check "unwritable run dir: the write error is in driver.log" \
    grep -q "Permission denied" "$ACLIDA_GATE_RUNS/$RUN_R/driver.log"
 
+# ---------------------------------------------------------------------------
+# Case 11: the make target remote-gate-wait: running is exit 0 (make), a failed run comes through
+# make's error exit (the state line is what the caller reads)
+# ---------------------------------------------------------------------------
+ROOT=$(cd "$HERE/.." && pwd)
+launch slow
+RUN_W=${LOUT%%$'\n'*}
+RUN_W=${RUN_W#state=accepted run=}
+set +e
+MOUT=$(make -s -C "$ROOT" remote-gate-wait RUN="$RUN_W" WAIT_SECONDS=0 2>&1)
+MRC=$?
+set -e
+check "make wait: a running run is exit 0" [ "$MRC" -eq 0 ]
+check "make wait: state line running" grep -qx "state=running run=$RUN_W" <<<"$MOUT"
+wait_run "$RUN_W" 90
+launch fail3
+RUN_W3=${LOUT%%$'\n'*}
+RUN_W3=${RUN_W3#state=accepted run=}
+set +e
+MOUT=$(make -s -C "$ROOT" remote-gate-wait RUN="$RUN_W3" WAIT_SECONDS=90 2>/dev/null)
+MRC=$?
+set -e
+check "make wait: a failed run is not exit 0" [ "$MRC" -ne 0 ]
+check "make wait: last line is the failed state" [ "$(tail -1 <<<"$MOUT")" = "state=failed run=$RUN_W3 gate_rc=3" ]
+set +e
+MOUT=$(make -s -C "$ROOT" remote-gate-wait 2>&1)
+MRC=$?
+set -e
+check "make wait without RUN: exit 2" [ "$MRC" -eq 2 ]
+check "make wait without RUN: message" grep -q "set RUN=<id>" <<<"$MOUT"
+
 echo "1..$CASES"
 if [ "$FAILS" -gt 0 ]; then
    echo "gate-detach self-test: $FAILS of $CASES check(s) failed" >&2
