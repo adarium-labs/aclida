@@ -79,7 +79,8 @@
 # tools/local_gate.sh). PRE_REVIEW_ALLOW is a human waiver passed on the step's command line; the
 # caller's environment is never forwarded (the runner unsets it), and a waiver shows as a "waiver"
 # line under the table. --resume reuses a result only for the same commit and the same command
-# (the .meta carries command_b64). The steps that matter for the closing line:
+# (the .runner and the .meta carry the command in clear as command=, and command_b64 is what a
+# --resume compares). The steps that matter for the closing line:
 #
 #   build-style-dev / build-style-release   cd libs/style && alr build [--release]   heavy yes
 #   prove-diff-<crate>   tools/prove_diff.sh <crate>, one row per proved crate        heavy no
@@ -367,6 +368,8 @@ runner_script() { # $1: step  $2: command  $3: heavy
    cmd_b64=$(printf '%s' "$2" | base64 | tr -d '\n')
    printf 'SLUG=%q\nSTEP=%q\nHEAVY=%q\nHEAVY_LOCK=%q\nCMD_B64=%q\n' \
       "$SLUG" "$1" "$3" "${REMOTE_GATE_HEAVY_LOCK:-/tmp/aclida-heavy.lock}" "$cmd_b64"
+   # The command in clear, for whoever reads the runner (a waiver is visible here); CMD_B64 is what runs.
+   printf '# command=%s\n' "$2"
    cat <<'EOF'
 export PATH="$HOME/.alire/bin:$HOME/.local/bin:$PATH"
 D="$HOME/remote-gate/$SLUG"
@@ -382,13 +385,14 @@ head=$(git rev-parse HEAD)
 printf '== %s at %s\n' "$STEP" "$head" > "$D/$STEP.log"
 start=$(date +%s)
 if [ "$HEAVY" = yes ]; then
-  flock "$HEAVY_LOCK" bash -c "$CMD" >> "$D/$STEP.log" 2>&1
+  flock -F "$HEAVY_LOCK" bash -c "$CMD" >> "$D/$STEP.log" 2>&1
 else
   bash -c "$CMD" >> "$D/$STEP.log" 2>&1
 fi
 rc=$?
 end=$(date +%s)
-printf 'start=%s\nend=%s\nhead=%s\ncommand_b64=%s\n' "$start" "$end" "$head" "$CMD_B64" > "$D/$STEP.meta.tmp"
+printf 'start=%s\nend=%s\nhead=%s\ncommand=%s\ncommand_b64=%s\n' \
+  "$start" "$end" "$head" "$CMD" "$CMD_B64" > "$D/$STEP.meta.tmp"
 mv -f "$D/$STEP.meta.tmp" "$D/$STEP.meta"
 printf '%s\n' "$rc" > "$D/$STEP.rc.tmp"
 mv -f "$D/$STEP.rc.tmp" "$D/$STEP.rc"

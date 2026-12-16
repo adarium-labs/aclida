@@ -75,10 +75,12 @@ it. So the runner waits **in the foreground**, in bounded polls, until every req
 
    Repeat the call while it prints `pending`. Read `<state>` from § CONTEXT.
 4. Liveness, when needed: `ps -p <pid>` with the pid written in the state files. Never `pgrep -f`.
-5. **Interrupted heavy step.** A heavy step stopped by SIGINT may keep `/tmp/aclida-heavy.lock` until its command
-   ends: the signal reaches the `flock` wrapper (`tools/local_gate.sh:213`, `exec flock`), and the command it
-   started can keep the lock. Wait for that step's `.rc`, or for its process to end, before any relaunch. If it
-   takes longer than your polls allow, report it as `blocked: heavy lock held by <step>`. Never delete the lock.
+5. **Interrupted heavy step.** A heavy step stopped by a signal keeps `/tmp/aclida-heavy.lock` until its last
+   descendant ends (`exec flock -F`, `tools/local_gate.sh`: the lock fd belongs to the command and its descendants).
+   The driver writes the step's `.rc` only after its process group is empty. Wait for that `.rc`, then check the lock
+   once (`flock -n /tmp/aclida-heavy.lock true`): a descendant that left the process group (`setsid`) is not waited
+   for and can keep the lock after the `.rc`. If the lock is still held when your polls end, report it as
+   `blocked: heavy lock held by <step>`. Never delete the lock.
 6. Do not finish while a requested step has neither `.rc` nor a `lost` row.
 
 ## REPORT
@@ -95,7 +97,7 @@ Checks you run yourself before you write the table:
 - The `head=` line of every `<step>.meta` equals `<SHA>`. A different head means the gate tested another commit:
   report it as a failure.
 - A row `<step> (lost)` (a `.meta` with no `.rc`, from an earlier driver killed with SIGKILL) is a **failure**.
-  The exit code does not show it: it is counted in the stderr note only (`AGENTS.md` § Remote hosts).
+  The run exits 1 on it, as the remote gate does (`AGENTS.md` § Remote hosts).
   A row `(inherited)` is a step of an earlier run: say so.
 
 Then, in this order:

@@ -746,6 +746,14 @@ check "waiver remote: the exported environment is not forwarded" \
    grep -qF "env=unset args=BASE=main" "$RG_DIR/argstep.log"
 check "waiver remote: waiver line in the table" \
    grep -qF "waiver: argstep BASE=main PRE_REVIEW_ALLOW='MASKING SPARK_X' (human decision" <<<"$OUT"
+# The waiver is readable in clear in the host state files (the runner and the meta), not only as base64
+check "waiver remote: the runner shows the command in clear" \
+   grep -qF "# command=" "$RG_DIR/argstep.runner"
+check "waiver remote: the runner shows the waiver in clear" \
+   grep -qF "PRE_REVIEW_ALLOW='MASKING SPARK_X'" "$RG_DIR/argstep.runner"
+check "waiver remote: the meta shows the waiver in clear (command=)" \
+   grep -q "^command=.*PRE_REVIEW_ALLOW='MASKING SPARK_X'$" "$RG_DIR/argstep.meta"
+check "waiver remote: the meta keeps command_b64 (used by --resume)" grep -q "^command_b64=" "$RG_DIR/argstep.meta"
 
 export PRE_REVIEW_ALLOW=EXPORTED_ONLY
 gate tester@fakehost tools/remote-gate argstep

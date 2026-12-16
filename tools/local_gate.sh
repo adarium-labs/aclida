@@ -21,14 +21,18 @@
 # Results, per launched step (the contract of AGENTS.md § Remote hosts)
 #   - <step>.meta is written BEFORE the launch (start, head, command) and completed after the
 #     step (end); <step>.rc holds the step's exit code, written after the .meta end.
-#   - every launched step gets a .rc. A signal (SIGINT, SIGTERM, SIGHUP) received by this driver
-#     while a step runs is relayed to the step by tools/run_detached.py; the step is recorded
-#     with RC 128+N (130 INT, 143 TERM, 129 HUP), the partial table is printed and the run exits 1.
-#     The steps not reached are listed as "not run". A SIGKILL cannot be caught: the step then has
-#     a .meta without a .rc, and the next run of the same state dir reports it as "lost" (a row
-#     "<step> (lost)" when it is not requested again; a note when it is requested again, which
-#     runs it anew). A step that outlives a lost driver is not stopped: check the host before
-#     rerunning. A .rc that cannot be written makes the run exit 1 ("cannot write").
+#   - every launched step gets a .rc, written once, by the driver, when it reaps the step. A signal
+#     (SIGINT, SIGTERM, SIGHUP) received by this driver while the step is alive is relayed to the
+#     step's process group by tools/run_detached.py; the step is recorded with RC 128+N (130 INT,
+#     143 TERM, 129 HUP) once its descendants have ended, the partial table is printed and the run
+#     exits 1. A heavy step (under flock -F) keeps /tmp/aclida-heavy.lock until its last descendant
+#     ends. A signal that arrives after the driver reaped the step does not change its result: the
+#     driver then stops before the next step. The steps not reached are listed as "not run".
+#     A SIGKILL cannot be caught: the step then has a .meta without a .rc, and the next run of the
+#     same state dir reports it as "lost" (a row "<step> (lost)" when it is not requested again; a
+#     note when it is requested again, which runs it anew). A lost step fails the run that reports
+#     it (exit 1), as on the remote gate. A step that outlives a lost driver is not stopped: check
+#     the host before rerunning. A .rc that cannot be written makes the run exit 1 ("cannot write").
 #   - a refusal happens BEFORE the first launch, so it leaves no .rc and no .meta: the usage
 #     errors (exit 2), a dirty checkout (exit 2), python3 missing, flock missing for a heavy
 #     step, and another run holding the state dir (exit 2, when flock exists).
@@ -51,8 +55,9 @@
 #
 # Exit codes
 #   0  every step RC 0
-#   1  a step of this run failed or was interrupted (its .rc is 128+N), or a state file could not
-#      be written. A step "lost" by an earlier run is reported in the table, not counted here
+#   1  a step of this run failed or was interrupted (its .rc is 128+N), a step "lost" by an earlier
+#      run is listed in the table (its .rc never came: the run fails until it is run again), or a
+#      state file could not be written
 #   2  usage: unknown step or argument, invalid value, preset with another step, dirty checkout,
 #      not in a git checkout, python3 or (for a heavy step) flock missing, state dir in use
 #
@@ -130,11 +135,14 @@ REQ_CMDS=()
 REQ_HEAVY=()
 REQ_ARGS=()
 WRITE_FAILED=0
-RUN_STEP=""
 RUN_CMD=""
 RUN_START=0
 RUN_PID=""
-CURRENT=0
+STOP_SIG=""        # name of the first signal received by the driver (INT, TERM, HUP), empty when none
+STOP_NUM=0         # its number
+INTERRUPT_RC=""    # RC forced on the step in progress (128+N) when the signal reached it alive
+INTERRUPTED=""     # the step whose RC was forced by a signal
+NOT_RUN_FROM=0     # index of the first request whose step has not been recorded
 R_STEP=()
 R_RC=()
 R_DUR=()
@@ -210,7 +218,9 @@ write_runner() { # $1: step  $2: command  $3: heavy  $4: file
       printf 'cd %q || exit 125\n' "$ROOT"
       printf 'CMD=%q\n' "$2"
       if [ "$3" = yes ]; then
-         printf 'exec flock %q bash -c "$CMD"\n' "$HEAVY_LOCK"
+         # -F (--no-fork): flock execs the command, so the lock fd is held by the command and its
+         # descendants (released only when the last one ends) and a signal reaches the command itself.
+         printf 'exec flock -F %q bash -c "$CMD"\n' "$HEAVY_LOCK"
       else
          printf 'exec bash -c "$CMD"\n'
       fi
@@ -271,17 +281,19 @@ finish_step() { # $1: step  $2: rc
    record_row "$1" "$2" "$((end - RUN_START))s" "${HEAD_SHA:0:12}"
 }
 
-# Runs one step in its own session and records it. Sets RUN_PID while the step runs, so that a
-# signal arriving meanwhile (on_signal) can relay it.
+# Runs one step in its own session and records it, once. The driver reaps the step in the wait loop;
+# the result is acquired at that point, and finish_step is the only writer of its .meta, .rc and row.
+# While the step is alive, a signal is relayed to it (on_signal) and its RC is forced to 128+N. A
+# signal that arrives once the step is reaped does not change the result (the main loop then stops).
 run_step() { # $1: step  $2: command  $3: heavy
    local step=$1 cmd=$2 heavy=$3 runner rc
    runner="$STATE/$step.runner"
    rm -f "$STATE/$step.rc" "$STATE/$step.meta"
    write_runner "$step" "$cmd" "$heavy" "$runner"
    printf '== %s at %s\n' "$step" "$HEAD_SHA" >"$STATE/$step.log"
-   RUN_STEP=$step
    RUN_CMD=$cmd
    RUN_START=$(date +%s)
+   INTERRUPT_RC=""
    # The start record comes before the launch: a driver killed after it leaves a .meta without a .rc.
    if ! put_state "$STATE/$step.meta" "$(printf 'start=%s\nhead=%s\ncommand=%s' \
       "$RUN_START" "$HEAD_SHA" "$cmd")"; then
@@ -290,39 +302,41 @@ run_step() { # $1: step  $2: command  $3: heavy
    fi
    # A new POSIX session, portable (Linux and macOS): run_detached.py, not setsid(1), which macOS
    # lacks. The step is the session leader, has no controlling terminal, and its status is exact.
-   # Started in the background so that the wait can be interrupted by on_signal.
+   # Started in the background so that the driver can receive a signal while it waits.
    set +e
    python3 "$SCRIPT_DIR/run_detached.py" -- bash "$runner" </dev/null >>"$STATE/$step.log" 2>&1 9>&- &
    RUN_PID=$!
-   wait "$RUN_PID"
-   rc=$?
+   if [ -n "$STOP_SIG" ]; then
+      # a signal that came before RUN_PID was set is relayed now
+      INTERRUPT_RC=$((128 + STOP_NUM))
+      kill -"$STOP_SIG" "$RUN_PID" 2>/dev/null || true
+   fi
+   # wait returns early when a trapped signal arrives: the step is reaped only once kill -0 fails
+   while :; do
+      wait "$RUN_PID"
+      rc=$?
+      kill -0 "$RUN_PID" 2>/dev/null || break
+   done
    set -e
+   # TEST ONLY: a signal sent here lands after the reap and before RUN_PID is reset
+   [ -z "${LOCAL_GATE_TEST_SIGNAL_AFTER_REAP:-}" ] || kill -"$LOCAL_GATE_TEST_SIGNAL_AFTER_REAP" $$
    RUN_PID=""
+   if [ -n "$INTERRUPT_RC" ]; then
+      rc=$INTERRUPT_RC
+      INTERRUPTED=$step
+   fi
    finish_step "$step" "$rc"
 }
 
-# Signal during the run: relayed to the step through run_detached.py, the step is recorded as
-# 128+N, the table is printed with the steps reached, and the run exits 1.
+# Signal (INT, TERM, HUP): recorded, and relayed to the step while it is alive (its RC is then
+# forced to 128+N by run_step). Writes no result itself: the main loop reports the interruption.
 on_signal() { # $1: name (INT, TERM, HUP)  $2: number
-   trap '' INT TERM HUP
-   local rc=$((128 + $2)) i start=$CURRENT
-   if [ -n "$RUN_PID" ]; then
+   STOP_SIG=$1
+   STOP_NUM=$2
+   if [ -n "$RUN_PID" ] && kill -0 "$RUN_PID" 2>/dev/null; then
+      INTERRUPT_RC=$((128 + $2))
       kill -"$1" "$RUN_PID" 2>/dev/null || true
-      wait "$RUN_PID" 2>/dev/null || true
-      RUN_PID=""
-      finish_step "$RUN_STEP" "$rc"
-      echo "local-gate: interrupted by SIG$1 during $RUN_STEP (its RC is $rc)" >&2
-      start=$((CURRENT + 1))
-   else
-      echo "local-gate: interrupted by SIG$1 between two steps" >&2
    fi
-   local pending=""
-   for ((i = start; i < ${#REQ_NAMES[@]}; i++)); do
-      pending+=" ${REQ_NAMES[$i]}"
-   done
-   [ -z "$pending" ] || echo "local-gate: not run:$pending" >&2
-   print_table
-   exit 1
 }
 
 main() {
@@ -404,20 +418,35 @@ main() {
       fi
    done
 
-   local i
+   local i pending=""
    trap 'on_signal INT 2' INT
    trap 'on_signal TERM 15' TERM
    trap 'on_signal HUP 1' HUP
    for i in "${!REQ_NAMES[@]}"; do
-      CURRENT=$i
+      NOT_RUN_FROM=$i
+      [ -z "$STOP_SIG" ] || break
       echo "local-gate: running ${REQ_NAMES[$i]}" >&2
       run_step "${REQ_NAMES[$i]}" "${REQ_CMDS[$i]}" "${REQ_HEAVY[$i]}"
-      CURRENT=$((i + 1))
+      NOT_RUN_FROM=$((i + 1))
    done
+   if [ -n "$STOP_SIG" ]; then
+      if [ -n "$INTERRUPTED" ]; then
+         echo "local-gate: interrupted by SIG$STOP_SIG during $INTERRUPTED (its RC is $((128 + STOP_NUM)))" >&2
+      else
+         echo "local-gate: interrupted by SIG$STOP_SIG between two steps" >&2
+      fi
+      for ((i = NOT_RUN_FROM; i < ${#REQ_NAMES[@]}; i++)); do
+         pending+=" ${REQ_NAMES[$i]}"
+      done
+      [ -z "$pending" ] || echo "local-gate: not run:$pending" >&2
+      print_table
+      exit 1
+   fi
    trap - INT TERM HUP
 
    print_table
-   # A "(lost)" row of an earlier run is reported, not counted: it does not fail this run's steps.
+   # A "(lost)" row of an earlier run is counted as a failure of this run, as on the remote gate:
+   # its RC is unknown (no .rc). Running the step again clears it.
    local failed=0 lost=0
    for k in "${!R_RC[@]}"; do
       if [ "${R_RC[$k]}" = lost ]; then
@@ -427,11 +456,11 @@ main() {
       fi
    done
    if [ "$lost" != 0 ]; then
-      echo "local-gate: $lost step(s) lost by an earlier run (see the table; run them again to clear)" >&2
+      echo "local-gate: $lost step(s) lost by an earlier run (no .rc; see the table; run them again to clear)" >&2
    fi
-   if [ "$failed" -gt 0 ] || [ "$WRITE_FAILED" = 1 ]; then
+   if [ "$failed" -gt 0 ] || [ "$lost" -gt 0 ] || [ "$WRITE_FAILED" = 1 ]; then
       [ "$WRITE_FAILED" = 0 ] || echo "local-gate: a state file could not be written (see above)" >&2
-      echo "local-gate: $failed of ${#REQ_NAMES[@]} step(s) failed (logs in $STATE)" >&2
+      [ "$failed" = 0 ] || echo "local-gate: $failed of ${#REQ_NAMES[@]} step(s) failed (logs in $STATE)" >&2
       exit 1
    fi
    echo "local-gate: all ${#REQ_NAMES[@]} step(s) passed (logs in $STATE)"

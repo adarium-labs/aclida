@@ -27,6 +27,8 @@ export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
 export GIT_CONFIG_NOSYSTEM=1
 # A terminal colour hint the steps must not see: the driver removes it.
 export COLORFGBG='15;0'
+# Grace delay of run_detached.py before a descendant that ignores the signal is killed (test only)
+export RUN_DETACHED_GRACE_SECONDS=3
 
 check() { # name command...
    local name=$1
@@ -91,9 +93,22 @@ echo "$$" >"$REMOTE_GATE_STATE/long.pid"
 echo started >>"$REMOTE_GATE_STATE/long-started.txt"
 exec sleep 30
 EOF
+# heavy-tree: a heavy step with two descendants. One ignores TERM, INT and HUP (only SIGKILL after the
+# grace delay ends it); the other, a plain sleep started by python3 (default dispositions), must be
+# ended by the relayed signal at once. The heavy lock must stay held until the first one is gone.
+cat >"$T/heavy-tree.sh" <<'EOF'
+#!/usr/bin/env bash
+# self-test fixture: a heavy step with a descendant that ignores the signals and a plain one
+(trap '' TERM INT HUP; exec sleep 60) &
+echo "$!" >"$REMOTE_GATE_STATE/tree.pid"
+python3 -c 'import subprocess; print(subprocess.Popen(["sleep", "60"]).pid)' >"$REMOTE_GATE_STATE/plain.pid"
+echo started >"$REMOTE_GATE_STATE/tree-started.txt"
+wait
+EOF
 cat >>"$T/steps.table" <<EOF
 argstep|no|BASE,PRE_REVIEW_ALLOW|bash $T/argstep.sh stub
 long-step|no||bash $T/long-step.sh
+heavy-tree|yes||bash $T/heavy-tree.sh
 dirty-probe|no||true
 EOF
 export REMOTE_GATE_STEP_TABLE=$T/steps.table
@@ -171,19 +186,22 @@ mkdir -p "$NOFLOCK_BIN"
 for tool in bash git sed tr date mkdir cat rm mv printf python3 grep sort dirname; do
    ln -s "$(command -v "$tool")" "$NOFLOCK_BIN/$tool"
 done
+# Its own state base: a refused heavy step must leave no .rc, and the main state keeps the results
+# of the runs above (a removed .rc there would read as a lost step, which is tested on its own)
+NF_BASE=$T/noflock-state
 set +e
-OUT=$(cd "$DEV" && PATH="$NOFLOCK_BIN" bash "$SCRIPT" ok-step 2>"$T/err")
+OUT=$(cd "$DEV" && LOCAL_GATE_STATE=$NF_BASE PATH="$NOFLOCK_BIN" bash "$SCRIPT" ok-step 2>"$T/err")
 RC=$?
 set -e
 check "no flock, light step: exit 0" [ "$RC" -eq 0 ]
-rm -f "$STATE/heavy-step.rc"
 set +e
-OUT=$(cd "$DEV" && PATH="$NOFLOCK_BIN" bash "$SCRIPT" heavy-step 2>"$T/err")
+OUT=$(cd "$DEV" && LOCAL_GATE_STATE=$NF_BASE PATH="$NOFLOCK_BIN" bash "$SCRIPT" heavy-step 2>"$T/err")
 RC=$?
 set -e
 check "no flock, heavy step: exit 2" [ "$RC" -eq 2 ]
 check "no flock, heavy step: names the missing tool" grep -q "local-gate: flock not found" "$T/err"
-check "no flock, heavy step: not run" [ ! -e "$STATE/heavy-step.rc" ]
+check "no flock, heavy step: not run (no .rc)" [ ! -e "$NF_BASE/feat-local/heavy-step.rc" ]
+check "no flock, heavy step: main state untouched" [ "$(cat "$STATE/heavy-step.rc")" = 0 ]
 
 # ---------------------------------------------------------------------------
 # Preset and argument
@@ -338,6 +356,63 @@ check "SIGINT: driver exits 1" [ "$IRC" -eq 1 ]
 check "SIGINT: step .rc is 130" [ "$(cat "$STATE/long-step.rc")" = 130 ]
 check "SIGINT: table row RC 130" grep -Eq '^long-step +\| +130 \|' "$T/int.out"
 
+# ---------------------------------------------------------------------------
+# Heavy step under a signal: the signal reaches the descendants (a sleep that ignores TERM, INT and
+# HUP), the heavy lock stays held until the last descendant ends, and the .rc comes after them
+# ---------------------------------------------------------------------------
+lock_held() { ! flock -n "$REMOTE_GATE_HEAVY_LOCK" true; }
+lock_free() { flock -n "$REMOTE_GATE_HEAVY_LOCK" true; }
+descendant_gone() { # $1: pid (a zombie left by an init that does not reap counts as gone)
+   ! kill -0 "$1" 2>/dev/null || grep -q '^State:.*Z' "/proc/$1/status" 2>/dev/null
+}
+
+heavy_case() { # $1: signal name  $2: RC expected for the step
+   local sig=$1 want=$2 tpid dpid ppid trc
+   rm -f "$STATE/tree-started.txt" "$STATE/tree.pid" "$STATE/plain.pid" "$STATE/heavy-tree."*
+   set -m
+   (cd "$DEV" && exec bash "$SCRIPT" heavy-tree) >"$T/h.out" 2>"$T/h.err" &
+   tpid=$!
+   set +m
+   check "heavy $sig: the step started" wait_file "$STATE/tree-started.txt"
+   check "heavy $sig: the heavy lock is held while the step runs" lock_held
+   dpid=$(cat "$STATE/tree.pid")
+   ppid=$(cat "$STATE/plain.pid")
+   kill -"$sig" "$tpid"
+   sleep 1
+   # 1 s after the signal, well before the 3 s grace delay: the relayed signal has ended the plain
+   # descendant (a driver that signals only the step would leave it until the SIGKILL)
+   check "heavy $sig: the plain descendant ended on the relayed signal" descendant_gone "$ppid"
+   check "heavy $sig: the lock stays held while the other descendant lives (grace delay)" lock_held
+   set +e
+   wait "$tpid"
+   trc=$?
+   set -e
+   check "heavy $sig: driver exits 1" [ "$trc" -eq 1 ]
+   check "heavy $sig: step .rc is $want" [ "$(cat "$STATE/heavy-tree.rc")" = "$want" ]
+   check "heavy $sig: step .meta completed (end)" grep -q '^end=' "$STATE/heavy-tree.meta"
+   check "heavy $sig: descendant ended (killed after the grace delay)" descendant_gone "$dpid"
+   check "heavy $sig: heavy lock free once the descendant ended" lock_free
+}
+
+heavy_case TERM 143
+heavy_case INT 130
+heavy_case HUP 129
+
+# A signal that lands after the driver reaped a step does not rewrite its result: the step keeps its own
+# RC (one .rc, one row) and the driver stops before the next step
+rm -f "$STATE/ok-step."* "$STATE/bad-step."*
+export LOCAL_GATE_TEST_SIGNAL_AFTER_REAP=TERM
+gate ok-step bad-step
+unset LOCAL_GATE_TEST_SIGNAL_AFTER_REAP
+check "reap race: exit 1 (the run stops after the signal)" [ "$RC" -eq 1 ]
+check "reap race: ok-step keeps its own RC 0, not 143" [ "$(cat "$STATE/ok-step.rc")" = 0 ]
+check "reap race: ok-step has one row, RC 0" [ "$(grep -c '^ok-step ' <<<"$OUT")" -eq 1 ]
+check "reap race: ok-step row RC 0 at the tested HEAD" has_row ok-step 0 "$SHA12"
+check "reap race: ok-step .meta completed (end)" grep -q '^end=' "$STATE/ok-step.meta"
+check "reap race: bad-step not run (no .rc)" [ ! -e "$STATE/bad-step.rc" ]
+check "reap race: stderr: stopped between two steps" grep -q "interrupted by SIGTERM between two steps" "$T/err"
+check "reap race: stderr: bad-step not run" grep -q "not run: bad-step" "$T/err"
+
 # SIGKILL cannot be caught: the next run reports the step as lost (its .meta has no .rc)
 rm -f "$STATE/long-started.txt" "$STATE/long.pid" "$STATE/long-step."*
 set -m
@@ -355,11 +430,16 @@ check "SIGKILL: start record kept, no .rc" \
    bash -c '[ -f "$1" ] && [ ! -e "$2" ]' _ "$STATE/long-step.meta" "$STATE/long-step.rc"
 kill "$(cat "$STATE/long.pid")" 2>/dev/null || true
 gate ok-step
-check "relaunch after SIGKILL: exit 0 (a lost step of an earlier run is not counted)" [ "$RC" -eq 0 ]
+# A lost step fails the run that reports it (as on the remote gate): the run is not green with a
+# step whose RC is unknown. The requested step itself passes, so the lost one is the only cause.
+check "relaunch after SIGKILL: exit 1 (a lost step fails the run)" [ "$RC" -eq 1 ]
+check "relaunch after SIGKILL: requested ok-step passed" has_row ok-step 0 "$SHA12"
 check "relaunch after SIGKILL: lost row" \
    grep -Eq "^long-step \(lost\) +\| +lost \| +- \| local +\| $SHA12\$" <<<"$OUT"
-# two lost: long-step (killed) and heavy-step (its .rc removed by the no-flock case above)
-check "relaunch after SIGKILL: stderr note counts the lost steps" grep -q "2 step(s) lost by an earlier run" "$T/err"
+check "relaunch after SIGKILL: stderr counts the lost step" grep -q "1 step(s) lost by an earlier run" "$T/err"
+# shellcheck disable=SC2016 # the single quotes are intended: the inner bash expands its positional parameter
+check "relaunch after SIGKILL: no failed step (the loss is the cause)" \
+   bash -c '! grep -q "step(s) failed" "$1"' _ "$T/err"
 
 gate ok-step bad-step
 check "lost step not requested stays visible on the next run" grep -q "^long-step (lost)" <<<"$OUT"

@@ -3,8 +3,10 @@
 #
 # Cases: the child's exit status is propagated exactly (0 and 3), a signal death
 # gives 128+signo (never 0), SIGTERM sent to the launcher reaches the child, the
-# child really starts as a session leader (no controlling terminal), a missing
-# command is a usage error (2) and an unstartable command gives 127.
+# child really starts as a session leader (no controlling terminal), a signal sent to the
+# launcher reaches the whole process group (a grandchild ignoring TERM is killed after the
+# grace delay, and the launcher returns only after it), a missing command is a usage error (2)
+# and an unstartable command gives 127.
 # Nothing is written outside a throw-away directory.
 #
 # Usage: tools/test_run_detached.sh        (also: gmake test-run-detached)
@@ -51,6 +53,36 @@ kill -TERM "$launcher_pid"
 rc=0
 wait "$launcher_pid" || rc=$?
 check "SIGTERM to launcher forwarded; 128+15 reported" 143 "$rc"
+
+# A SIGINT ignored by the caller (bash does so for a background job) is not inherited by the command:
+# the command gets the default disposition, so 'kill -INT $$' stops it (128+2), it does not print.
+inherit_rc=0
+(trap '' INT; exec python3 "$LAUNCHER" -- sh -c 'kill -INT $$; echo alive') >"$WORK/inherit.out" 2>&1 \
+  || inherit_rc=$?
+check "SIGINT ignored by the caller is not inherited: the command stops (128+2)" 130 "$inherit_rc"
+check "SIGINT ignored by the caller is not inherited: the command did not print" \
+  0 "$(grep -c alive "$WORK/inherit.out" 2>/dev/null || true)"
+
+# The signal reaches the whole process group, and the launcher returns only once the group is empty:
+# a grandchild that ignores TERM is killed after the grace delay (1 s here), before the launcher returns.
+# shellcheck disable=SC2016 # the single quotes are intended: the inner sh expands its positional parameter
+RUN_DETACHED_GRACE_SECONDS=1 python3 "$LAUNCHER" -- sh -c \
+  '(trap "" TERM; exec sleep 30) & echo "$!" > "$1"; wait' _ "$WORK/gc.pid" &
+group_pid=$!
+for _ in $(seq 1 100); do
+  [ -s "$WORK/gc.pid" ] && break
+  sleep 0.1
+done
+gc=$(cat "$WORK/gc.pid")
+kill -TERM "$group_pid"
+rc=0
+wait "$group_pid" || rc=$?
+check "group: launcher reports the child's death by TERM (128+15)" 143 "$rc"
+gone=yes
+if kill -0 "$gc" 2>/dev/null && ! grep -q '^State:.*Z' "/proc/$gc/status" 2>/dev/null; then
+  gone=no
+fi
+check "group: grandchild that ignores TERM is gone when the launcher returns" yes "$gone"
 
 if ((failures > 0)); then
   echo "test_run_detached: $failures failure(s)" >&2

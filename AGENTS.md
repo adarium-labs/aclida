@@ -256,17 +256,20 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
 - Waiver (human decision): `pre-review` takes `PRE_REVIEW_ALLOW` as a request argument, e.g. `gmake remote-gate
   REMOTE_ARGS="... pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING"` (categories comma-separated, uppercase; passed to
   `gmake pre-review` as `PRE_REVIEW_ALLOW='MASKING ...'`, the form `tools/pre_review.sh` reads). The value is shown on
-  the step's command line, in the `.runner`/`.meta` files and as a `waiver:` line under the table. It is never taken
+  the step's command line, in clear in the host `.runner`/`.meta` files (`command=`; `command_b64` is what runs and what
+  `--resume` compares) and as a `waiver:` line under the table. It is never taken
   from the caller's environment: an exported `PRE_REVIEW_ALLOW` reaches no step (the runner unsets it). A `--resume`
   reuses a result only for the same commit and the same command, so a waiver added or dropped reruns the step. Agents
   do not set a waiver on their own.
-- Local results contract (`tools/local_gate.sh`): every launched step gets a `<step>.rc`. A `.meta` (start, head,
-  command) is written before the launch, and completed with its end. A SIGINT, SIGTERM or SIGHUP to the driver is
-  relayed to the step, which is recorded with RC 128+N (130, 143, 129), the partial table is printed and the run exits
-  1. A SIGKILL cannot be caught: the next run reports the step as `<step> (lost)` (a `.meta` without `.rc`), counted
-  in the stderr note but not in the exit code. A refusal (dirty checkout, usage, missing `python3` or `flock`, another
-  run holding the state dir) happens before any launch: no `.rc`, exit 2. A `.rc` that cannot be written makes the run
-  exit 1.
+- Local results contract (`tools/local_gate.sh`): every launched step gets a `<step>.rc`, written once, when the driver
+  reaps the step. A `.meta` (start, head, command) is written before the launch, and completed with its end. A SIGINT,
+  SIGTERM or SIGHUP to the driver is relayed to the step's whole process group (`tools/run_detached.py`), and the
+  driver records the step with RC 128+N (130, 143, 129) only once the group is empty; the partial table is printed and
+  the run exits 1. A signal that arrives after the step was reaped does not change its RC: the run stops before the
+  next step. A SIGKILL cannot be caught: the next run reports the step as `<step> (lost)` (a `.meta` without `.rc`).
+  A lost step fails the run that reports it (exit 1), as on the remote gate; running the step again clears it. A
+  refusal (dirty checkout, usage, missing `python3` or `flock`, another run holding the state dir) happens before any
+  launch: no `.rc`, exit 2. A `.rc` that cannot be written makes the run exit 1.
 - `--resume` after an SSH drop or an interrupted run: a step with a result for the same commit is reused, a running step is waited for, the others run. Without it, a step still running on the slug makes the run fail with exit 3.
 - Refusals (exit 3): a sibling HEAD that differs from its pin in `tools/ci/siblings.txt`, or a shared clone whose main cannot fast-forward. Siblings are never modified, and the shared clone is never checked out or reset.
 - Two runs on one slug: the second is refused (exit 3) while a detached runner of the slug is alive on the host (whatever the TTL: `--resume` on the same commit takes over without reset and first waits for every live step before launching any requested one, listing an unrequested live step as an extra `<step> (inherited)` table row; on another commit it is refused), or while the first run heartbeats `~/remote-gate/<slug>/.owner` within `REMOTE_GATE_RESERVE_TTL` (default 600 s; past it, with no live runner, the reservation is taken over). Ctrl-C or a lost SSH keeps the reservation while a step runs and prints the `--resume` command; it never kills the step. Preparations on the host are serialised by `/tmp/aclida-shared-clone.lock`. Controller fence: the run id in `.owner` is the controller token (a takeover replaces it); every step launch checks it under `flock ~/remote-gate/<slug>/.lock`, so a superseded run launches nothing more (exit 3, `controller superseded by run <owner>`) and never touches `.owner`.
@@ -275,9 +278,12 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
 - Runners wait for a gate in the foreground, in bounded polls; a runner that ends its turn while a detached gate runs is
   never woken. Packet and wait recipe: `engine/workflow/runner.md`. Local `local-gate` has no `--resume`: a relaunch
   on a state dir that a live driver holds is refused (exit 2), and a relaunch after it ended reruns the requested steps.
-- A heavy step stopped by SIGINT may keep `/tmp/aclida-heavy.lock` until its command ends: the signal reaches the
-  `flock` wrapper (`tools/local_gate.sh:213`), not the command. Wait for that step's `.rc` before relaunching; never
-  delete the lock.
+- A heavy step stopped by a signal keeps `/tmp/aclida-heavy.lock` until its last descendant ends: the step runs under
+  `flock -F` (`tools/local_gate.sh`, `tools/remote_gate.sh`), so the lock fd belongs to the command and its
+  descendants. The signal goes to the whole process group, and the driver writes the step's `.rc` only after the group
+  is empty; a descendant that ignores the signal is SIGKILLed after `RUN_DETACHED_GRACE_SECONDS` (default 10 s). Limit:
+  a descendant that moved to another process group (`setsid`) is not reached; it is not waited for, and it keeps the
+  lock until it ends. Wait for the step's `.rc` before relaunching; never delete the lock.
 - `flow` runs `prove.sh cli -- -k --mode=flow` on the default cache (`tools/ci/run_prove_flow.sh:28`). After the cold
   `prove` of the same `closing` line, that cache starts empty (`tools/prove_cold.sh` recreates it, and `prove` runs with
   `PROOF_CACHE=off`, which writes no VC: `tools/prove.sh:533`). So `flow` does not reuse the VCs of `prove`; it is
