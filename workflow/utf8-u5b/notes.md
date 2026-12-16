@@ -175,8 +175,18 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   Text_Seam.To_UTF_8_Text (Pre non prouvée) pour valeurs sans origine/vides ; tests du TEXTE stocké manquants
   (--clé=é, délimiteur multi-octet, raccourci) ; Consistent_Occurrence public (String_Type → Value_Length) ; gmake
   format non lancé.
-- En vol : runner `39f02c94-f2d6-46f6-b612-75291be2fde7` (run 3501bb37) ; Terra r1 S2b-2
-  `92beafb7-643b-4946-a4c5-1e379910670f`.
+- Terra r1 S2b-2 `92beafb7` (archivé) : DO NOT SHIP. F1 P1 Text_Seam non prouvé pour implicites (Get_Implicit_Value
+  String_Type) ; F2 P1 tests ne lisent pas le texte du CONTEXTE + cas manquants ; F3 P2 Consistent_Occurrence
+  (Value_Length). Décisions orchestrateur : F1 → migrer Get_Implicit_Value(+setters/stockage) en UTF-8 maintenant
+  (unité du lot) ; F3 → garder `Value`, type UTF_8_String seulement (ADR-0045) = O-U5b-7. Refus revue S2b-2 : 1.
+- Runner `39f02c94` (archivé) : run 3501bb37 head 4c73569a : 8/9 RC 0 (prove-diff cli 112=112, e2e 0) ; pre-review
+  FORMAT FAIL (root_command.adb + 3 tests) → transmis au codeur fix.
+- Fix r1 Haiku `4561a085` (archivé) : 322350ec (format), 5b55131c (F3 type seul, F2 texte lu dans le contexte ;
+  brut des champs 2+ non exposé par le contexte → S4), dadd7ff6 (Q-U5b-9). F1 NON fait. HANDOFF run ba1434e0.
+  Écart à relire : Post de Classify_Occurrence réécrite avec un littéral "x". A-U5b-9 (10c131b5) : F1 → S2b-3 ;
+  revue r2 sur S2b-2 + S2b-3 ensemble.
+- En vol : runner `27a21f1f-1889-47f3-96ef-bfdf253f94fd` (run ba1434e0, head dadd7ff6) ; codeur S2b-3 Haiku
+  `af294e10-3e8c-4b75-ab6d-ad3ed44a9337` (implicites UTF-8 ; VPS après fin de ba1434e0).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
