@@ -66,7 +66,7 @@ check "SIGINT ignored by the caller is not inherited: the command did not print"
 # The signal reaches the whole process group, and the launcher returns only once the group is empty:
 # a grandchild that ignores TERM is killed after the grace delay (1 s here), before the launcher returns.
 # shellcheck disable=SC2016 # the single quotes are intended: the inner sh expands its positional parameter
-RUN_DETACHED_GRACE_SECONDS=1 python3 "$LAUNCHER" -- sh -c \
+RUN_DETACHED_TEST_HOOKS=1 RUN_DETACHED_GRACE_SECONDS=1 python3 "$LAUNCHER" -- sh -c \
   '(trap "" TERM; exec sleep 30) & echo "$!" > "$1"; wait' _ "$WORK/gc.pid" &
 group_pid=$!
 for _ in $(seq 1 100); do
@@ -83,6 +83,19 @@ if kill -0 "$gc" 2>/dev/null && ! grep -q '^State:.*Z' "/proc/$gc/status" 2>/dev
   gone=no
 fi
 check "group: grandchild that ignores TERM is gone when the launcher returns" yes "$gone"
+
+# The grace override is a test hook: honoured only with RUN_DETACHED_TEST_HOOKS=1, otherwise the default
+# (10 s) applies. Read through grace_seconds() so no process is started (bytecode writing disabled: tools/ stays clean)
+grace_of() { # env... : the grace delay the launcher would use
+  env "$@" PYTHONDONTWRITEBYTECODE=1 python3 -c \
+    'import sys; sys.path.insert(0, sys.argv[1]); import run_detached; print(run_detached.grace_seconds())' "$HERE"
+}
+check "grace override ignored without RUN_DETACHED_TEST_HOOKS=1" 10.0 \
+  "$(grace_of -u RUN_DETACHED_TEST_HOOKS RUN_DETACHED_GRACE_SECONDS=1)"
+check "grace override ignored when the opt-in is not exactly 1" 10.0 \
+  "$(grace_of RUN_DETACHED_TEST_HOOKS=yes RUN_DETACHED_GRACE_SECONDS=1)"
+check "grace override honoured with RUN_DETACHED_TEST_HOOKS=1" 1.0 \
+  "$(grace_of RUN_DETACHED_TEST_HOOKS=1 RUN_DETACHED_GRACE_SECONDS=1)"
 
 if ((failures > 0)); then
   echo "test_run_detached: $failures failure(s)" >&2

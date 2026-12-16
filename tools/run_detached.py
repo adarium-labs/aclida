@@ -30,7 +30,8 @@ Usage
 -----
     tools/run_detached.py -- ARGV...
 
-Test override: RUN_DETACHED_GRACE_SECONDS (seconds, a non-negative number).
+Test override: RUN_DETACHED_GRACE_SECONDS (seconds, a non-negative number). It is a test hook: it is
+honoured only when RUN_DETACHED_TEST_HOOKS=1 is set too; otherwise the default (10 s) applies.
 
 Portable: Python 3 standard library only (Linux and macOS).
 """
@@ -46,12 +47,16 @@ EXIT_USAGE = 2
 EXIT_NOT_STARTED = 127
 FORWARDED_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 GRACE_ENV = "RUN_DETACHED_GRACE_SECONDS"
+TEST_HOOKS_ENV = "RUN_DETACHED_TEST_HOOKS"
 DEFAULT_GRACE_SECONDS = 10.0
 KILL_WAIT_SECONDS = 5.0
 POLL_SECONDS = 0.1
 
 
 def grace_seconds():
+    """The grace delay. RUN_DETACHED_GRACE_SECONDS is ignored unless RUN_DETACHED_TEST_HOOKS=1."""
+    if os.environ.get(TEST_HOOKS_ENV) != "1":
+        return DEFAULT_GRACE_SECONDS
     try:
         value = float(os.environ.get(GRACE_ENV, ""))
     except ValueError:

@@ -64,17 +64,32 @@
 # Environment (test and ops overrides)
 #   LOCAL_GATE_STATE           state base directory (see above)
 #   REMOTE_GATE_HEAVY_LOCK     heavy lock file (default /tmp/aclida-heavy.lock)
-#   REMOTE_GATE_STEP_TABLE     TEST ONLY: a step table replacing tools/gate_steps.txt (shared with
-#                              remote_gate.sh)
-#   LOCAL_GATE_TEST_SIGNAL_AFTER_REAP  TEST ONLY: a signal name (TERM...) the driver sends to itself right
-#                              after it reaps a step, before the step's result is recorded
-#   RUN_DETACHED_GRACE_SECONDS TEST ONLY: grace delay of tools/run_detached.py before SIGKILL (default 10)
+#   LOCAL_GATE_TEST_HOOKS      must be 1 for the TEST ONLY hooks below to be honoured. Without it
+#                              they are unset at start, with a WARNING, and the run is normal.
+#   REMOTE_GATE_STEP_TABLE     TEST ONLY (needs LOCAL_GATE_TEST_HOOKS=1): a step table replacing
+#                              tools/gate_steps.txt (shared with remote_gate.sh)
+#   LOCAL_GATE_TEST_SIGNAL_AFTER_REAP  TEST ONLY (needs LOCAL_GATE_TEST_HOOKS=1): a signal name (TERM...)
+#                              the driver sends to itself right after it reaps a step, before the
+#                              step's result is recorded
+#   RUN_DETACHED_GRACE_SECONDS TEST ONLY (needs RUN_DETACHED_TEST_HOOKS=1, see tools/run_detached.py):
+#                              grace delay before SIGKILL (default 10)
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 GATE_STEPS_FILE=$SCRIPT_DIR/gate_steps.txt
 HEAVY_LOCK=${REMOTE_GATE_HEAVY_LOCK:-/tmp/aclida-heavy.lock}
 STATE_BASE=${LOCAL_GATE_STATE:-$HOME/.cache/aclida-local-gate}
+
+# Test hooks are honoured only with the explicit opt-in: a variable inherited from the environment
+# must not change a normal run. Without LOCAL_GATE_TEST_HOOKS=1 they are unset here, and say so.
+if [ "${LOCAL_GATE_TEST_HOOKS:-}" != 1 ]; then
+   for hook in REMOTE_GATE_STEP_TABLE LOCAL_GATE_TEST_SIGNAL_AFTER_REAP; do
+      if [ -n "${!hook:-}" ]; then
+         echo "local-gate: WARNING: $hook ignored (a test hook: needs LOCAL_GATE_TEST_HOOKS=1)" >&2
+         unset "$hook"
+      fi
+   done
+fi
 
 die_usage() { echo "local-gate: $*" >&2; exit 2; }
 

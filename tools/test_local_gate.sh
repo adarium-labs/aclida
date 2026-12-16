@@ -27,6 +27,9 @@ export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
 export GIT_CONFIG_NOSYSTEM=1
 # A terminal colour hint the steps must not see: the driver removes it.
 export COLORFGBG='15;0'
+# Test hooks are honoured only with their opt-in (this self-test is the one place that sets them)
+export LOCAL_GATE_TEST_HOOKS=1
+export RUN_DETACHED_TEST_HOOKS=1
 # Grace delay of run_detached.py before a descendant that ignores the signal is killed (test only)
 export RUN_DETACHED_GRACE_SECONDS=3
 
@@ -412,6 +415,35 @@ check "reap race: ok-step .meta completed (end)" grep -q '^end=' "$STATE/ok-step
 check "reap race: bad-step not run (no .rc)" [ ! -e "$STATE/bad-step.rc" ]
 check "reap race: stderr: stopped between two steps" grep -q "interrupted by SIGTERM between two steps" "$T/err"
 check "reap race: stderr: bad-step not run" grep -q "not run: bad-step" "$T/err"
+
+# Test hooks without the opt-in (LOCAL_GATE_TEST_HOOKS unset) are ignored, each one named on stderr.
+# The signal case runs a copy of the driver and of the fixture table in $NEG (the driver reads its
+# table next to itself), because without the opt-in the fixture table is ignored too.
+NEG=$T/neg
+mkdir -p "$NEG"
+cp "$SCRIPT" "$HERE/run_detached.py" "$NEG/"
+cp "$T/steps.table" "$NEG/gate_steps.txt"
+rm -f "$STATE/ok-step."*
+set +e
+OUT=$(cd "$DEV" && env -u LOCAL_GATE_TEST_HOOKS LOCAL_GATE_TEST_SIGNAL_AFTER_REAP=TERM \
+   bash "$NEG/local_gate.sh" ok-step 2>"$T/err")
+RC=$?
+set -e
+check "hook without opt-in: signal not sent (exit 0, not 143)" [ "$RC" -eq 0 ]
+check "hook without opt-in: ok-step RC 0" [ "$(cat "$STATE/ok-step.rc")" = 0 ]
+check "hook without opt-in: warning names LOCAL_GATE_TEST_SIGNAL_AFTER_REAP" \
+   grep -q "LOCAL_GATE_TEST_SIGNAL_AFTER_REAP ignored" "$T/err"
+# shellcheck disable=SC2016 # the single quotes are intended: the inner bash expands its positional parameters
+check "hook without opt-in: no interruption reported" \
+   bash -c '! grep -q "interrupted by" "$1"' _ "$T/err"
+unset LOCAL_GATE_TEST_HOOKS
+gate --help
+# shellcheck disable=SC2016 # the single quotes are intended: the inner bash expands its positional parameters
+check "step table hook without opt-in: fixture table ignored (no ok-step listed)" \
+   bash -c '! grep -q "^  ok-step " <<<"$1"' _ "$OUT"
+check "step table hook without opt-in: warning names REMOTE_GATE_STEP_TABLE" \
+   grep -q "REMOTE_GATE_STEP_TABLE ignored" "$T/err"
+export LOCAL_GATE_TEST_HOOKS=1
 
 # SIGKILL cannot be caught: the next run reports the step as lost (its .meta has no .rc)
 rm -f "$STATE/long-started.txt" "$STATE/long.pid" "$STATE/long-step."*
