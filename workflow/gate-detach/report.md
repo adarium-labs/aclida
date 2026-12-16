@@ -32,7 +32,7 @@ Décision humaine mise en œuvre : A-Detach-1 (client auto-détaché). Le mode p
 | `DETACH :=` préexistant du Makefile cassait `gmake remote-gate` | 6c51a82a (`DETACH_CMD`) | test M | T1 r2 SHIPS |
 | T1 F1 P1 : SHA figé lu de l'env aussi en mode défaut | 24a160a0 (`--expect-sha`) | remote bloc D | T1 r2 SHIPS |
 | T1 F2 P2 : pannes non testées (verrou, 127, ack, signaux) | 24a160a0 | detach cas 12-16 | T1 r2 SHIPS |
-| T2 F1 P1 : TOCTOU du verrou local (étape exécutée 2×) | 2f679909, 3c04926e | lancements parallèles | T2 r2 SHIPS |
+| T2 F1 P1 : TOCTOU verrou local (étape lancée 2×) | 2f679909, 3c04926e | lancements parallèles | T2 r2 SHIPS |
 | T2 F2 P1 : commande de reprise injectable `$(…)` | d2ea1925 (`shlex.quote`) | argv hostile | T2 r2 SHIPS |
 | T3 r1 : dernière ligne, LOCAL_GATE_STATE, `$(…)`, lectures | 5eee8b48, 41b55bf3 | sortie réelle | T3 r2 |
 | T3 r2 : plafond contradictoire, « Rerun the gate » | 7f18a2ab (Sonnet) | check-workflow | T3 r3 SHIPS |
