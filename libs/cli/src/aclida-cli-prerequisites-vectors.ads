@@ -20,6 +20,7 @@
 --  SPARK Status:     Compatible surface (generic instance of the SPARK formal vectors).
 
 with SPARK.Containers.Formal.Vectors;
+with Aclida.CLI.Prerequisites.Equivalence;
 
 package Aclida.CLI.Prerequisites.Vectors
   with SPARK_Mode
@@ -27,9 +28,12 @@ is
 
    package Prerequisite_Vectors is new
      SPARK.Containers.Formal.Vectors
-       (Index_Type   => Positive,
-        Element_Type => Prerequisite_Definition,
-        "="          => Prerequisites_Equal);
+       (Index_Type    => Positive,
+        Element_Type  => Prerequisite_Definition,
+        "="           => Prerequisites_Equal,
+        Eq_Reflexive  => Aclida.CLI.Prerequisites.Equivalence.Reflexive,
+        Eq_Symmetric  => Aclida.CLI.Prerequisites.Equivalence.Symmetric,
+        Eq_Transitive => Aclida.CLI.Prerequisites.Equivalence.Transitive);
 
    subtype Prerequisite_Vector is Prerequisite_Vectors.Vector;
 
