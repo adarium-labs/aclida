@@ -185,8 +185,12 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   brut des champs 2+ non exposé par le contexte → S4), dadd7ff6 (Q-U5b-9). F1 NON fait. HANDOFF run ba1434e0.
   Écart à relire : Post de Classify_Occurrence réécrite avec un littéral "x". A-U5b-9 (10c131b5) : F1 → S2b-3 ;
   revue r2 sur S2b-2 + S2b-3 ensemble.
-- En vol : runner `27a21f1f-1889-47f3-96ef-bfdf253f94fd` (run ba1434e0, head dadd7ff6) ; codeur S2b-3 Haiku
-  `af294e10-3e8c-4b75-ab6d-ad3ed44a9337` (implicites UTF-8 ; VPS après fin de ba1434e0).
+- Runner `27a21f1f` (archivé) : run ba1434e0 head dadd7ff6 : 9/9 RC 0, prove-diff cli 112=112 (vérifié hôte).
+- S2b-3 Haiku `af294e10` (archivé) : 62a47996 (Get_Implicit_Value UTF-8, Set_Optional_Value → Containers.String_Vectors,
+  stockage Stored_String_Vectors ; floats Implicit_Image par prédicat dynamique dans corps Off ; pas de test enum
+  non ASCII) ; local 3181 OK ; HANDOFF run c3b20f41.
+- En vol : runner `ef17b0fc-e5d0-4353-bdf4-8b66895ca48c` (run c3b20f41, head 62a47996) ; Terra r2 S2b-2+3
+  `eaaf04f7-aa3d-4e08-b008-50c7c6ac3030`.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
