@@ -6,6 +6,10 @@ runner's prompt; the runner starts with a fresh context, so the packet must be s
 steps of a task oracle (`build`, `test`, `e2e`, `prove`, `coverage`) and the `closing` preset go through this
 packet; see [`README.md`](README.md) and `.claude/commands/dev.md` (`/dev` step 5).
 
+The runner uses the **detached** mode of the gate (`DETACH=1`): the launch returns in seconds with a run id, and
+the runner reads the outcome with bounded wait calls. The foreground mode (no `DETACH`) stays available for humans
+and scripts; a runner does not use it, because a foreground command is cut by the agent shell at about 110 s.
+
 ---
 
 ## GOAL
@@ -22,8 +26,11 @@ duration, the host and the tested HEAD. Expected HEAD: `<SHA>` (the tip of `<BRA
   `/tmp/aclida-heavy.lock`: one heavy job runs per host.
 - Gate state: remote `~/remote-gate/<slug>/` on the host; local `~/.cache/aclida-local-gate/<slug>/`, where the slug is
   the branch in lowercase with each run of non-alphanumerics as `-` (`chore/tooling-gates` → `chore-tooling-gates`;
-  a detached HEAD → `detached-<sha12>`).
-  Each step leaves `<step>.log`, `<step>.rc`, `<step>.meta` and `<step>.runner` (remote also `<step>.pid`).
+  a detached HEAD → `detached-<sha12>`). Each step leaves `<step>.log`, `<step>.rc`, `<step>.meta` and
+  `<step>.runner` (remote also `<step>.pid`).
+- Run state of the detached run (on the machine where the runner runs, not on the host):
+  `${ACLIDA_GATE_RUNS:-~/.cache/aclida-gate/runs}/<run-id>/` (`request.json`, `pid`, `lock`, `report`,
+  `driver.log`, `final.rc`). Nothing purges it automatically; remove it by hand with `trash`, never `rm`.
 
 ## DO NOT
 
@@ -31,154 +38,127 @@ duration, the host and the tested HEAD. Expected HEAD: `<SHA>` (the tip of `<BRA
   no push, no merge, no `git stash`.
 - Set or export `PRE_REVIEW_ALLOW`, or add a waiver to `pre-review`. A waiver is a human decision.
 - Run `gmake signoff` or write `requirements/signoffs.yaml`.
-- Launch a gate by any other route: never `tools/remote_gate.sh`, `tools/local_gate.sh` or `timeout … tools/…`
-  directly. Only the two commands of § LAUNCH.
-- Run anything in the background: no `&`, `nohup`, `run_in_background`, `Monitor`, or a detached `tail -f`.
+- Launch a gate by any other route: never `tools/remote_gate.sh`, `tools/local_gate.sh`,
+  `tools/gate_detach.py` or `timeout … tools/…` directly. Only the commands of § LAUNCH and § DEAD.
+- Add `--resume` to a command unless § DEAD says so (a dead remote pilot). A live run is never resumed.
+- Run anything in the background: no `&`, `nohup`, `run_in_background`, `Monitor`, a detached `tail -f`.
+  No `sleep` between tool calls: the waits are the wait commands of § WAIT. The only `sleep` allowed is the bounded
+  check of a live local step in § DEAD, inside one call.
+- Use `pgrep -f`, or `kill` on a pid. Use the state files of § WAIT and § DEAD only.
 - On a shared host, delete nothing (no `rm`, no `trash` of host state), run no `alr toolchain --select`, and
   change nothing outside the slug worktree `~/workspaces/aclida-<slug>`. Never touch the shared clone.
 - Remove `/tmp/aclida-heavy.lock`, a `.lock` or an `.owner` file.
-- Use `pgrep -f` with a pattern that appears in your own command line: it matches itself.
-- End your turn with a promise to report later.
+- Move a gate out of its process group or session (no `systemd-run`, no `setsid`, no new cgroup). A detached run
+  lives in the cgroup of the agent daemon (see § DEAD).
+- End your turn while the state is `running`, or with a promise to report later.
 
 ## LAUNCH
 
-Only these two commands. Use the branch name.
+Only these two commands. Use the branch name. Both return in a few seconds.
 
 ```bash
-gmake remote-gate REMOTE_ARGS="<user@host> <BRANCH> <steps | closing>"
-gmake local-gate LOCAL_ARGS="<steps | closing>"
+gmake remote-gate DETACH=1 REMOTE_ARGS="<user@host> <BRANCH> <steps | closing>"
+gmake local-gate DETACH=1 LOCAL_ARGS="<steps | closing>"
 ```
 
+- Output: `state=accepted run=<id>` and a `wait:` line naming the wait command (`run` is 32 hex characters).
+  Exit 0. Keep the run id; every later call uses it.
+- Exit 1: the pilot did not start (`the detached run did not start`). Its `driver.log` is named on the
+  screen. Report it and stop; do not launch again.
+- Exit 2: a refusal before any run (usage, unknown step, `--detach needs an absolute state dir`, dirty local
+  checkout, missing `python3` or `flock` for a heavy step, or a local state dir held by a live driver:
+  `another local-gate run holds …`). No run was created. Fix the arguments if they are wrong; otherwise report.
+- The commit is frozen at the launch. Remote: a branch that moves before the pilot starts the gate ends the run
+  `failed gate_rc=3`, with nothing pushed. Local: a HEAD that moves ends it the same way. The waits report it; the
+  runner does not relaunch.
 - `closing` is given alone (preset). It already expands `pre-review` with `BASE=main`; do not add arguments.
   Pass `pre-review:BASE=<ref>` only when the orchestrator names the base. Never pass `PRE_REVIEW_ALLOW`.
-- Remote resume after an interruption: `gmake remote-gate REMOTE_ARGS="--resume <user@host> <BRANCH> <steps>"`.
-  `--resume` reuses a result for the same commit and waits for a running step. Without it, a step still
-  running on the slug makes the run exit 3.
-- Local has **no** `--resume`. A driver still alive on the state dir refuses a second run (exit 2, `another
-  local-gate run holds …`): wait for it (§ WAIT). A relaunch after it ended reruns each requested step; the old
-  `<step>.rc` and `<step>.meta` are removed before the step starts (`tools/local_gate.sh:279`).
+- Local has no `--resume`, and no `DETACH` route to it. A relaunch on a state dir whose driver is alive is refused
+  (exit 2). A relaunch after the driver ended reruns each requested step; the old `<step>.rc` and `<step>.meta`
+  are removed before the step starts.
+- Without `flock` (macOS without util-linux) a local run has no state lock: a second launch is not refused. The
+  runner then does not launch a second run on the same slug.
 
 ## WAIT
 
-A runner that ends its turn while a detached gate still runs is never woken up: the Paseo daemon does not wake
-it. So the runner waits **in the foreground**, in bounded polls, until every requested step has its `<step>.rc`.
+Every wait is one call of the make target below, with the run id from the launch. It never runs `ssh` and
+never sleeps on its own: the wait itself polls for up to 90 s.
 
-1. Run the launch command in the foreground. If it prints the table, go to § REPORT.
-2. **Note the client pid (remote).** Do not background the gate (§ DO NOT): the pid is read from the host
-   reservation right after the launch. Its run id is `<epoch>-<pid>-<rand>` (`tools/remote_gate.sh:831`), and the
-   pid is the second field. The run id sits in `~/remote-gate/<slug>/.owner` as `run=` (`tools/remote_gate.sh:595`).
+```bash
+gmake remote-gate-wait RUN=<id> WAIT_SECONDS=90     # after a remote launch
+gmake local-gate-wait RUN=<id> WAIT_SECONDS=90      # after a local launch
+```
 
-   ```bash
-   RUN=$(ssh <user@host> 'sed -n "s/^run=//p" ~/remote-gate/<slug>/.owner') && CPID=$(echo "$RUN" | cut -d- -f2)
-   echo "client pid: $CPID"
-   ```
+- One call per tool call. Each call stays under 100 s of the agent shell.
+- **Decide on the last line only**: `state=<s> run=<id> [gate_rc=<n>]`. The exit code of `make` is not the verdict
+  (`make` exits 0 for `running` and 2 for every other state).
+- `state=running`: call again (same command). Do not end the turn.
+- `state=ok` or `state=failed`: the gate table (remote) or the step lines (local) were printed above the last line,
+  and are printed again on every call. Go to § REPORT. `failed` is a result, not a reason to relaunch.
+- `state=dead`: go to § DEAD.
+- `state=unknown`: the run id is not under the run state dir (typo, or `ACLIDA_GATE_RUNS` differs). Report it;
+  do not relaunch.
+- **Call ceiling.** Count the wait calls of the run. A single step: 60 calls (about 90 min). `closing`: 150 calls
+  (about 3.75 h; a closing takes about 1 h, and the VPS takes longer). Past the ceiling with `state=running`:
+  stop, and report `blocked: still running after <n> waits, run=<id>`. Do not relaunch; the gate keeps running.
 
-   `<slug>` is the branch normalised as in § LAUNCH (`chore/tooling-gates` → `chore-tooling-gates`; a bare commit →
-   `remote-gate-<short12>`). Local has no such record: use the lock check of step 5.
-3. Each call of the loop: check the client first. `kill -0` alone is not proof, since a pid can be reused, so
-   also check its command line (remote: `remote_gate.sh`; local is checked by `flock`, step 5):
+## DEAD
 
-   ```bash
-   kill -0 "$CPID" 2>/dev/null && ps -o args= -p "$CPID" | grep -q remote_gate.sh && echo alive || echo gone
-   ```
+`state=dead` means the detached pilot ended without a result: no `final.rc`, and no process holds its run lock
+(`tools/gate_detach.py`, `dead_lines`). The wait prints the next command. The usual cause is a restart of the
+agent daemon (Paseo): the agents, their builds and the detached pilot run in the systemd cgroup of `paseo.service`,
+so a cgroup kill (for example an OOM kill) ends them all, the new session included (decided fact, recorded in
+`workflow/gate-detach/notes.md`). The runner does not try to leave that cgroup.
 
-   A cut call (the agent shell kills a foreground command at about 110 s; observed, not a repository fact) does
-   not mean the client died: check it. If the client is alive and no table came, poll again (step 6). If it is
-   gone, the gate stopped: do not keep sleeping. Go to step 4 (remote) or step 5 (local). Steps on the host may
-   still run.
-   **Poll bound:** count the polls across calls. After 30 polls (30 × 20 s = 600 s, the default
-   `REMOTE_GATE_RESERVE_TTL`, `AGENTS.md` § Remote hosts) with no new `.rc`, also go to step 4 or 5 and read the
-   state. The bound only ends the wait; it does not stop the gate, and `--resume` waits for any live step.
-4. **Remote, client dead.** Read the host state of each requested step, then resume. Nothing is re-run by hand.
+**Remote (`dead` with a `resume:` line).** The host steps are detached on the host, so they may survive the pilot.
+Run the printed command as it is. It is `gmake remote-gate DETACH=1 REMOTE_ARGS='--resume …'`: it gets a **new**
+run id. It reuses each step whose result matches the commit, waits for each live step, and runs the others.
+Take the new id and go back to § WAIT. This is the only case where `--resume` is used by a runner. The count of
+resumes goes in the report (expected 0).
 
-   ```bash
-   ssh <user@host> 'cat ~/remote-gate/<slug>/<step>.rc 2>/dev/null || echo none'        # no .rc: not finished
-   ssh <user@host> 'sed -n "s/^head=//p" ~/remote-gate/<slug>/<step>.meta'               # must be the expected <SHA>
-   ssh <user@host> 'p=$(cat ~/remote-gate/<slug>/<step>.pid); kill -0 $p 2>/dev/null &&
-     ps -o args= -p $p | grep -q "<step>.runner" && echo alive || echo ended'
-   ```
+**Local (`dead` with a `lire … .rc` line).** No `--resume` exists locally, and the steps ran in the same cgroup as
+the pilot: they may have died with it. Check each requested step in the state dir
+`~/.cache/aclida-local-gate/<slug>/` (the path printed by the wait, `LOCAL_GATE_STATE` when set):
 
-   The third line is the detached runner (`<step>.pid` on the host); it is never found with `pgrep`. Then resume with
-   the **same** step list as the launch:
+```bash
+S="$HOME/.cache/aclida-local-gate/<slug>"
+for s in <step1> <step2>; do printf '%s: ' "$s"; cat "$S/$s.rc" 2>/dev/null || echo "no .rc"; done
+ps -eo pid=,args= | awk -v p="$S/<step>.runner" 'index($0,p) && $0 !~ /awk/' # empty: no runner alive
+```
 
-   ```bash
-   gmake remote-gate REMOTE_ARGS="--resume <user@host> <BRANCH> <step1> <step2>"
-   ```
+- A step with a `.rc`: finished. Do not list it again.
+- A step with no `.rc` and a live runner (the `ps` line is not empty): still running. Wait for its `.rc` with the
+  bounded loop below; never relaunch it, it would run twice.
+- A step with no `.rc` and no live runner: lost (or never started). Relaunch only these steps, with explicit names,
+  never `closing`:
 
-   `--resume` is `tools/remote_gate.sh [--dry-run] [--resume] <user@host> <branch|commit> <step>...` (its
-   `--resume` option, header lines 62-65). A step whose `.rc` matches the commit and the command is reused; a live
-   step (runner alive) is waited for; any other step runs. On another commit the run is refused (exit 3). The resumed
-   run replaces the `run=` token, so take the new client pid again (step 2) if this call is cut too.
-5. **Local, client dead.** Local has no `--resume`, and no pid file. Its driver holds `$S/.lock` for its whole life
-   (`tools/local_gate.sh:416`); its steps close that fd (`9>&-`, `tools/local_gate.sh:325`). The lock exists only
-   when `flock` is installed (`tools/local_gate.sh:414-417`). So the lock tells whether a driver is alive only if
-   `command -v flock` succeeds. Without `flock` the state is ambiguous: do not relaunch anything, report it.
+  ```bash
+  gmake local-gate DETACH=1 LOCAL_ARGS="<step-without-rc-1> <step-without-rc-2>"
+  ```
 
-   ```bash
-   S="$HOME/.cache/aclida-local-gate/<slug>"
-   if command -v flock >/dev/null 2>&1; then
-     flock -n "$S/.lock" -c true && echo "driver gone" || echo "driver alive"
-   else
-     echo "no flock: driver state unknown, do not relaunch: report"
-   fi
-   for s in <step1> <step2>; do printf '%s: ' "$s"; cat "$S/$s.rc" 2>/dev/null || echo "no .rc"; done
-   ps -eo pid=,args= | awk -v p="$S/<step>.runner" 'index($0,p) && $0 !~ /awk/'
-   ```
+  This is a new run id: go back to § WAIT with it. Running a lost step again clears its `(lost)` row.
+- Without `flock` on the machine there is no lock to read: report the state, do not relaunch.
 
-   - driver alive: wait (step 6); a relaunch is refused (exit 2).
-   - a step with a `.rc`: finished. Do not list it again: a relaunch removes its `.rc` and `.meta`
-     (`tools/local_gate.sh:309`) and runs it anew.
-   - a step with a `.meta` and no `.rc`, and a line from `ps` (its runner is alive): the step is still running on
-     its own. Wait for its `.rc`. Never relaunch it: it would run twice.
-   - a step with no `.rc` and no `ps` line: lost (`tools/local_gate.sh` reports `<step> (lost)`) or never started.
-     Relaunch only these steps:
+Bounded loop for a live local step (one call, under 100 s; no ssh):
 
-   ```bash
-   gmake local-gate LOCAL_ARGS="<step-without-rc-1> <step-without-rc-2>"
-   ```
+```bash
+S="$HOME/.cache/aclida-local-gate/<slug>"; STEPS="<step1> <step2>"
+for i in 1 2 3 4; do
+  missing=0; for s in $STEPS; do test -f "$S/$s.rc" || missing=1; done
+  [ "$missing" = 0 ] && { echo "all results present"; break; }
+  sleep 20
+done
+for s in $STEPS; do printf '%s: ' "$s"; cat "$S/$s.rc" 2>/dev/null || echo pending; done
+```
 
-   Running a lost step again clears its `(lost)` row. Use explicit step names: never `closing`, which would rerun
-   every step.
-6. **Bounded poll, one call under 100 s (remote).** Three rounds of 20 s plus the ssh checks. The call prints one
-   line when it stops early; if it prints nothing, the results are still pending: repeat the call.
+Count these loops in the report. Past the ceiling of § WAIT, report `blocked`.
 
-   ```bash
-   H=<user@host>; SLUG=<slug>; CPID=<pid from step 2>; STEPS="<step1> <step2>"
-   for i in 1 2 3; do
-     kill -0 "$CPID" 2>/dev/null && ps -o args= -p "$CPID" | grep -q remote_gate.sh \
-       || { echo "client $CPID gone or pid reused: go to step 4"; break; }
-     missing=0
-     for s in $STEPS; do
-       ssh -o BatchMode=yes -o ConnectTimeout=10 "$H" "test -f ~/remote-gate/$SLUG/$s.rc" || missing=1
-     done
-     [ "$missing" = 0 ] && { echo "all results present: go to § REPORT"; break; }
-     sleep 20
-   done
-   ```
-
-   **Bounded poll (local).** Same shape, no ssh:
-
-   ```bash
-   S="$HOME/.cache/aclida-local-gate/<slug>"; STEPS="<step1> <step2>"
-   for i in 1 2 3; do
-     # A driver killed by SIGKILL leaves no .rc: with flock, stop waiting and go to step 5 (bounded as step 3).
-     command -v flock >/dev/null 2>&1 && flock -n "$S/.lock" -c true && { echo "driver gone: go to step 5"; break; }
-     missing=0
-     for s in $STEPS; do test -f "$S/$s.rc" || missing=1; done
-     [ "$missing" = 0 ] && { echo "all results present"; break; }
-     sleep 20
-   done
-   for s in $STEPS; do printf '%s: ' "$s"; cat "$S/$s.rc" 2>/dev/null || echo pending; done
-   ```
-
-   Never `pgrep -f`. A `ps` line that matches your own command is the `awk` filter, not a step.
-7. **Interrupted heavy step.** A heavy step stopped by a signal keeps `/tmp/aclida-heavy.lock` until its last
-   descendant ends (`exec flock -F`, `tools/local_gate.sh`: the lock fd belongs to the command and its descendants).
-   The driver writes the step's `.rc` only after its process group is empty. Wait for that `.rc`, then check the lock
-   once (`flock -n /tmp/aclida-heavy.lock true`): a descendant that left the process group (`setsid`) is not waited
-   for and can keep the lock after the `.rc`. If the lock is still held when your polls end, report it as
-   `blocked: heavy lock held by <step>`. Never delete the lock.
-8. Do not finish while a requested step has neither `.rc` nor a `lost` row.
+**Interrupted heavy step.** A heavy step stopped by a signal keeps `/tmp/aclida-heavy.lock` until its last
+descendant ends (`exec flock -F`, `tools/local_gate.sh`: the lock fd belongs to the command and its descendants).
+The driver writes the step's `.rc` only after its process group is empty. Wait for that `.rc`, then check the lock
+once (`flock -n /tmp/aclida-heavy.lock true`): a descendant that left the process group (`setsid`) is not waited for
+and can keep the lock after the `.rc`. If the lock is still held when the waits end, report it as
+`blocked: heavy lock held by <step>`. Never delete the lock.
 
 ## REPORT
 
@@ -190,7 +170,9 @@ One final message. Nothing else.
 
 Checks you run yourself before you write the table:
 
-- Every `<step>.rc` equals the RC printed in the table.
+- Every `<step>.rc` equals the RC printed in the table. The table of a remote run is the one printed by the last
+  `state=ok|failed` wait; on the host it is `~/remote-gate/<slug>/<step>.rc`, and on this machine it is
+  `~/.cache/aclida-local-gate/<slug>/<step>.rc`.
 - The `head=` line of every `<step>.meta` equals `<SHA>`. A different head means the gate tested another commit:
   report it as a failure.
 - A row `<step> (lost)` (a `.meta` with no `.rc`, from an earlier driver killed with SIGKILL) is a **failure**.
@@ -200,11 +182,18 @@ Checks you run yourself before you write the table:
   intermediates in `obj/` inconsistent. Rerun the gate; if a build then fails without explanation, rebuild the affected
   crate from clean.
 
+Add these lines after the table:
+
+- `run=<id>` of every run launched (the first, and each resume or relaunch), and the final `state=` of each.
+- `wait calls: <n>` (the wait calls and the local loops of § DEAD), and `resumes: <n>` (expected 0; a
+  `--resume` is allowed only after `dead`).
+
 Then, in this order:
 
 - **Verdict:** `PASS` only if every requested step has RC 0, the heads match, and no row is lost, inherited or
-  blocked. Otherwise `FAIL` with the first failing step.
-- **Failing steps:** the last 30 lines of `<step>.log`, verbatim.
+  blocked. Otherwise `FAIL` with the first failing step. `blocked: …` when a ceiling or a lock stopped the run.
+- **Failing steps:** the last 30 lines of `<step>.log`, verbatim (remote: read it on the host; the wait already
+  printed the driver tail when the state is `failed`).
 - **Refused commands:** every command the allowlist or a hook refused, with the exact message.
-- **Files:** `no source edited` (or the list of what you changed, which must be nothing outside `<state>`).
+- **Files:** `no source edited` (or the list of what you changed, which must be nothing outside the run state).
 - **Waiver:** `none` (agents never set one).
