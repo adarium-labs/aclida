@@ -368,3 +368,12 @@ Question. Pour F1, quelle voie retenir ?
 (C) Garder le pont String_Type → UTF-8 à l'arrivée des implicites, documenté comme transitoire (exception à A-U5b-6.2).
     C'est une dérogation à la consigne du brief : il faut votre accord explicite.
 Recommandation : (B). Le brief dit « s'arrêter si la preuve échoue » ; le coût mesuré justifie un sous-lot isolé.
+
+A-U5b-9 — 2026-12-16 — orchestrateur (planification pure, Règle 7) : (B). F1 devient le sous-lot S2b-3 : migration
+UTF-8 de la chaîne des valeurs implicites. Elle couvre les fabriques `Implicit_Value` des types contraints, le
+stockage et le setter dans Arguments, et `Get_Implicit_Value`. Les images UTF-8 sont produites sans conversion non
+prouvée : lemme privé ASCII ⇒ bien formé, ou représentations UTF-8 de U5a. Le pont `Text_Seam` disparaît de
+`Lexed_Text` pour les implicites. S2b-2 et S2b-3 sont relus ensemble : la revue r2 porte sur les deux, et F1 reste
+ouvert jusque-là. (C) est écarté.
+Le brut des champs 2+ absent de l'API publique du contexte (`Get_Option_Chain`) est noté pour S4 (migration de
+Context), sans accesseur nouveau.
