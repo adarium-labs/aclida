@@ -59,7 +59,13 @@ survit-il à la coupure de ctx_shell et à la fin du tour de l'agent (cgroup pas
 ## Agents en vol
 - T2 codeur Haiku 21f75d0f-47df-4bcc-82c2-87cf7bccb117 : livré ff299d23..d5ed59fd, gates 1-7 RC 0 (pre-review dans
   le worktree) ; gardé vivant pour correctifs.
-- T2 relecteur Terra r1 5adb8578-3565-49c8-b13b-d7ad765210ac.
+- T2 r1 Terra 5adb8578 (archivé) : DO NOT SHIP — F1 P1 TOCTOU $STATE/.lock au lancement, F2 P1 quoting
+  de la commande de reprise. Classif F1 Terra c7a9dcf0 : P1 (étape exécutée deux fois si le 1er run finit avant
+  que le 2e pilote verrouille) ; mon avis initial P2 (je n'avais vu que l'échec propre) → ralliement sur preuve.
+- T2 r2 : correctifs d2ea1925 (F2), 2f679909 + 3c04926e (F1, flock au lancement + --lock-fd) ; relecteur Terra
+  c3bd966c-7236-47ee-bb28-f73d844e5d59.
+- F2b (codeur) : make développe `$(shell …)` dans REMOTE_ARGS/LOCAL_ARGS — propriété de make, préexistante,
+  argv déjà validés (hôte, ref, étapes) → P3 accepté, à documenter (limite).
 - Archivés : Astra 2f0fd0e4, codeur T1 9707c9f2, Terra ca9a33f0 / 3003925b, runner démo 49259c2f.
 
 ## Démo précoce VPS (runner 49259c2f, archivé)
@@ -101,8 +107,11 @@ au début des appels.
 - T3 : doc (runner.md § WAIT, AGENTS.md, aide).
 
 ## Compteurs de refus
-- T1 : 1 (Haiku)
+- T1 : 1 (Haiku) — clos SHIPS
+- T2 : 1 (Haiku)
 
 ## Prochaine action
+Backlog : même course théorique en distant (2 lancements détachés, 1er fini pendant le démarrage du 2e) ;
+verif fd par /proc Linux seulement.
 Revue T2 → T3 (doc, dont cgroup) → T5 ligne VPS rapide détachée sur le commit final (démo longue ci-local-fast).
 Leçon : committer notes.md aussitôt après chaque édition (pre-review TREE des codeurs).
