@@ -605,7 +605,7 @@ is
    with
      Pre  =>
        (Length (Long) > 0 or else Short /= Opt.No_Short)
-       and then Opt.Consistent_Occurrence (Is_Flag_Node, Occurrence_State, Has_Value, Value'Length, Is_Continuation),
+       and then Opt.Consistent_Occurrence (Is_Flag_Node, Occurrence_State, Has_Value, Value, Is_Continuation),
      Post =>
        Added = (Option_Count (Ctx'Old) < Max_Options)
        and then Option_Count (Ctx) = Option_Count (Ctx'Old) + (if Added then 1 else 0);

@@ -554,7 +554,7 @@ is
      (Is_Flag_Node    : Boolean;
       State           : Vs.Value_State;
       Has_Value       : Boolean;
-      Value_Length    : Natural;
+      Value           : Aclida.UTF_8.UTF_8_String;
       Is_Continuation : Boolean) return Boolean
    is (State /= Vs.Absent
        and then (if Is_Flag_Node
@@ -562,12 +562,15 @@ is
                  else
                    (Has_Value or else State = Vs.Bare)
                    and then (if Is_Continuation then Has_Value)
-                   and then (if State = Vs.Empty then Is_Continuation or else Value_Length = 0)));
+                   and then (if State = Vs.Empty then Is_Continuation or else Value'Length = 0)));
 
    --  Total classifier: the state is derived from the token the parser owns
    --  (no token = Bare, empty token = Empty, any other token or a flag = Given)
    function Classify_Occurrence (Is_Flag_Node, Has_Token : Boolean; Token : String_Type) return Vs.Value_State
-   with Post => Consistent_Occurrence (Is_Flag_Node, Classify_Occurrence'Result, Has_Token, Length (Token), False);
+   with
+     Post =>
+       Consistent_Occurrence
+         (Is_Flag_Node, Classify_Occurrence'Result, Has_Token, (if Length (Token) = 0 then "" else "x"), False);
 
    --  The one constructor of recorded entries.  A negated flag occurrence (--no-X) is a Flag_Negatable entry with
    --  Is_Negated True, so that its boolean value reads False (A28); Is_Negated is ignored for an option.
@@ -585,7 +588,7 @@ is
    with
      Pre =>
        (Length (Long) > 0 or else Short /= No_Short)
-       and then Consistent_Occurrence (Is_Flag_Node, State, Has_Value, Value'Length, Is_Continuation);
+       and then Consistent_Occurrence (Is_Flag_Node, State, Has_Value, Value, Is_Continuation);
 
    ---------------------------------------------------------------------------
    --  Option Collection Operations

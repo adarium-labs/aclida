@@ -19,6 +19,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Value_State;
+with Aclida.UTF_8;
 
 package body Aclida_Command_Options_Tests is
 
@@ -286,8 +287,7 @@ package body Aclida_Command_Options_Tests is
             declare
                Item_Text : constant String := (if I = 1 then First else "more");
             begin
-               Opt.Stored_Value_Vectors.Append
-                 (Result.Values, Opt.Option_Values.Make (Item_Text, Item_Text));
+               Opt.Stored_Value_Vectors.Append (Result.Values, Opt.Option_Values.Make (Item_Text, Item_Text));
             end;
          end loop;
       end if;
@@ -349,12 +349,12 @@ package body Aclida_Command_Options_Tests is
          Flag      : Boolean;
          State     : Vs.Value_State;
          Has_Value : Boolean;
-         Value     : String;
+         Value     : Aclida.UTF_8.UTF_8_String;
          Continues : Boolean;
          Expected  : Boolean) is
       begin
          Assert
-           (Opt.Consistent_Occurrence (Flag, State, Has_Value, Value'Length, Continues) = Expected,
+           (Opt.Consistent_Occurrence (Flag, State, Has_Value, Value, Continues) = Expected,
             "Consistent_Occurrence: " & Label);
       end Check;
    begin
@@ -437,16 +437,7 @@ package body Aclida_Command_Options_Tests is
       Received : constant String := Character'Val (16#C3#) & Character'Val (16#28#);
       Recorded : constant Opt.Recorded_Option :=
         Opt.Make_Occurrence
-          ('n',
-           To_String_Type ("name"),
-           False,
-           Vs.Given,
-           True,
-           Text,
-           Received,
-           Cmd.No_Command,
-           False,
-           False);
+          ('n', To_String_Type ("name"), False, Vs.Given, True, Text, Received, Cmd.No_Command, False, False);
    begin
       Assert (Opt.Get_Value_At (Recorded, 1) = To_String_Type (Text), "The text is the replacement of the octets");
       Assert (Opt.Get_Raw_Value_At (Recorded, 1) = Received, "The raw value is the octets received, C3 28");

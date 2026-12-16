@@ -11,6 +11,7 @@ with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Context;
+with Aclida.CLI.Command.Options;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Commands.Root_Command;
@@ -29,6 +30,7 @@ package body Aclida_Argv_Ingress_Tests is
    package Occ renames Aclida_Occurrence_Test_Support;
    package Term renames Aclida_Test_Terminal;
    package SC renames Aclida.CLI.Shortcuts;
+   package Opt renames Aclida.CLI.Command.Options;
    package CO renames Aclida.CLI.Callback_Outcome;
    package Native renames Aclida.CLI.Native_Vectors;
 
@@ -328,6 +330,50 @@ package body Aclida_Argv_Ingress_Tests is
       Assert (Occ.String_Args.Get_Raw_Value (Handle) = E_ACUTE, "the raw value is the UTF-8 of the literal's text");
    end Test_Shortcut_Literal_Is_Text;
 
+   --  The option result the handler read back from the execution context (Get_Local_Option, name "name") in
+   --  the text bridge runs: the context side of the check, not the handle side.
+   Bridge_Result : Aclida.CLI.Context.Option_Result := Aclida.CLI.Context.No_Option;
+
+   procedure Bridge_Read_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
+   begin
+      Bridge_Result := Aclida.CLI.Context.Get_Local_Option (Context, To_String_Type ("name"));
+   end Bridge_Read_Handler;
+
+   --  A shortcut expansion inserts an argv element: the value after it (C3 28) is shifted to the next element.
+   --  The execution context holds the same exact text and raw octets as the handle.
+   procedure Test_Shortcut_Shift_Context (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.59
+      pragma Unreferenced (T);
+      App       : constant Root.Root_Command_Access := Occ.New_App;
+      Out_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Handle    : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => "name");
+      Provider  : aliased SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("ingress.shift"));
+      Expansion : SC.Token_Vector := SC.Empty_Tokens;
+      Result    : SC.Result_Type := SC.Make_Success;
+      Outcome   : CO.Outcome;
+      Argv      : Native.Vector;
+   begin
+      Bridge_Result := Aclida.CLI.Context.No_Option;
+      Root.Add_Option (App, Handle);
+      Root.Set_Handler (App, Bridge_Read_Handler'Access);
+      SC.Append (Expansion, To_String_Type ("--name"));
+      SC.Add (Provider, To_String_Type ("go"), Expansion, Result);
+      Assert (SC.Is_Success (Result), "the shortcut is added");
+      Root.Enable_Shortcuts (App);
+      Root.Register_Shortcut_Provider (App, Provider'Unchecked_Access, Result, Outcome);
+      Assert (SC.Is_Success (Result) and then CO.Is_Ok (Outcome), "the provider registers");
+      Native.Append (Argv, "go");
+      Native.Append (Argv, C3_28);
+      Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
+      Assert (Occ.String_Args.Get_Value (Handle) = Replacement & "(", "the handle: exact text");
+      Assert (Occ.String_Args.Get_Raw_Value (Handle) = C3_28, "the handle: raw octets");
+      Assert (Aclida.CLI.Context.Has_Bound_Value (Bridge_Result), "the context holds a bound value");
+      Assert
+        (Aclida.CLI.Context.Get_Value (Bridge_Result) = To_String_Type (Replacement & "("), "the context: exact text");
+      Assert (Aclida.CLI.Context.Get_Raw_Value (Bridge_Result) = C3_28, "the context: raw octets");
+   end Test_Shortcut_Shift_Context;
+
    --  A non-ASCII prefix before the value (the option name) does not hide the octets received.
    procedure Test_Non_ASCII_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.59
@@ -480,6 +526,42 @@ package body Aclida_Argv_Ingress_Tests is
       Assert (Occ.String_Args.Get_Raw_Value_At (Handle, 3) = "", "final empty field raw is empty");
    end Test_Multibyte_Delimiter_Edge_Empty;
 
+   --  The option entries the context recorded for "list" (Get_Option_Chain), read by the handler.
+   Bridge_Chain : Opt.Value_Vector (Opt.Max_Stored_Values);
+
+   procedure Bridge_Chain_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
+   begin
+      Bridge_Chain := Aclida.CLI.Context.Get_Option_Chain (Context, To_String_Type ("list"));
+   end Bridge_Chain_Handler;
+
+   --  The same argv as Test_Multibyte_Delimiter_Edge_Empty, read back from the context: three fields, the edge
+   --  ones empty, each with its exact text. The context's public chain (Get_Option_Chain) exposes the texts only;
+   --  the raw octets of these fields are checked on the handle by Test_Multibyte_Delimiter_Edge_Empty.
+   procedure Test_Multibyte_Delimiter_Edge_Empty_Context (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.59
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Handle   : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Option
+          (Long_Name   => "list",
+           Arity_In    => Args.One_Plus,
+           Delimiters  => Args.Delimiters (To_String_Type (E_ACUTE)),
+           Occurrences => Args.Repeatable);
+      Argv     : Native.Vector;
+   begin
+      Bridge_Chain := Opt.Value_Vectors.Empty_Vector (Opt.Max_Stored_Values);
+      Root.Add_Option (App, Handle);
+      Root.Set_Handler (App, Bridge_Chain_Handler'Access);
+      Native.Append (Argv, "--list=" & E_ACUTE & "b" & E_ACUTE);
+      Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
+      Assert (Natural (Opt.Value_Vectors.Length (Bridge_Chain)) = 3, "the context records three fields");
+      Assert (Opt.Value_Vectors.Element (Bridge_Chain, 1) = To_String_Type (""), "context field 1: exact empty text");
+      Assert (Opt.Value_Vectors.Element (Bridge_Chain, 2) = To_String_Type ("b"), "context field 2: exact text");
+      Assert (Opt.Value_Vectors.Element (Bridge_Chain, 3) = To_String_Type (""), "context field 3: exact empty text");
+   end Test_Multibyte_Delimiter_Edge_Empty_Context;
+
    --  The explicit overload without sinks takes native octets as the one with sinks does:
    --  the text is the substitution, the raw value the octets received.
    procedure Test_Plain_Overload_Keeps_Raw (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -580,25 +662,23 @@ package body Aclida_Argv_Ingress_Tests is
    end Test_Short_Equals_Prefix_Multi_Scalar_Value;
 
    --  The text bridge (Lexed_Text in root_command): one run with the given argv elements; the
-   --  value handed down, read back as text and as raw octets, must be exactly the expected ones.
+   --  value handed down, read back as text and as raw octets, must be exactly the expected ones,
+   --  both in the handle and in the execution context.
    procedure Check_Text_Bridge
-     (Short_Form  : Boolean;
-      First_Item  : String;
-      Second_Item : String;
-      Expected    : String;
-      Raw         : String;
-      Label       : String)
+     (Short_Form : Boolean; First_Item : String; Second_Item : String; Expected : String; Raw : String; Label : String)
    is
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle   : constant Args.Argument_Access :=
         (if Short_Form
-         then Occ.String_Args.Create_Option (Short_Name => 'o')
+         then Occ.String_Args.Create_Option (Short_Name => 'o', Long_Name => "name")
          else Occ.String_Args.Create_Option (Long_Name => "name"));
       Argv     : Native.Vector;
    begin
+      Bridge_Result := Aclida.CLI.Context.No_Option;
       Root.Add_Option (App, Handle);
+      Root.Set_Handler (App, Bridge_Read_Handler'Access);
       Native.Append (Argv, First_Item);
       if Second_Item'Length > 0 then
          Native.Append (Argv, Second_Item);
@@ -606,6 +686,12 @@ package body Aclida_Argv_Ingress_Tests is
       Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, Label & ": the run must succeed");
       Assert (Occ.String_Args.Get_Value (Handle) = Expected, Label & ": the exact text");
       Assert (Occ.String_Args.Get_Raw_Value (Handle) = Raw, Label & ": the raw octets");
+      --  The same value, read back from the execution context by the handler
+      Assert (Aclida.CLI.Context.Has_Bound_Value (Bridge_Result), Label & ": the context holds a bound value");
+      Assert
+        (Aclida.CLI.Context.Get_Value (Bridge_Result) = To_String_Type (Expected),
+         Label & ": the exact text in the context");
+      Assert (Aclida.CLI.Context.Get_Raw_Value (Bridge_Result) = Raw, Label & ": the raw octets in the context");
    end Check_Text_Bridge;
 
    --  Test_Text_Bridge_Long_Accent: "--name=E_ACUTE", the value follows the '=' at the end of its element.
@@ -677,6 +763,14 @@ package body Aclida_Argv_Ingress_Tests is
       AUnit.Test_Cases.Add_Routine (T, (Test_F4_90_80_80'Access, AUnit.Format ("argv F4 90 80 80 gives four U+FFFD")));
       AUnit.Test_Cases.Add_Routine (T, (Test_ED_A0_80'Access, AUnit.Format ("argv ED A0 80 gives three U+FFFD")));
       AUnit.Test_Cases.Add_Routine (T, (Test_E2_82'Access, AUnit.Format ("argv truncated E2 82 gives one U+FFFD")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Shortcut_Shift_Context'Access,
+          AUnit.Format ("a shortcut that shifts argv keeps the context text and octets")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Multibyte_Delimiter_Edge_Empty_Context'Access,
+          AUnit.Format ("multi-octet delimiter edge fields keep their context text and octets")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Separate_Token'Access, AUnit.Format ("a separate value token keeps its raw octets")));
       AUnit.Test_Cases.Add_Routine
