@@ -13,7 +13,9 @@ with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Shortcuts;
+with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Commands.Root_Command.Internal;
 with Aclida.UTF_8.Substitution;
@@ -36,6 +38,9 @@ package body Aclida_Argv_Ingress_Tests is
 
    type Count_Value is range 0 .. 65_535;
    package Counts is new Aclida.CLI.Types.Constrained.Integers (T => Count_Value);
+   package Text_Args is new Aclida.CLI.Types.Constrained.Strings;
+   type Ratio_Value is digits 15 range -1.0E6 .. 1.0E6;
+   package Ratio is new Aclida.CLI.Types.Constrained.Floats (T => Ratio_Value);
 
    use type Root.Exit_Code;
 
@@ -694,6 +699,60 @@ package body Aclida_Argv_Ingress_Tests is
       Assert (Aclida.CLI.Context.Get_Raw_Value (Bridge_Result) = Raw, Label & ": the raw octets in the context");
    end Check_Text_Bridge;
 
+   --  An implicit value (declared UTF-8 text, FUNC-PARSE-029) of a bare "--name" occurrence: the text of the
+   --  handle and of the execution context is exactly the declared text.
+   procedure Check_Implicit_Bridge (Handle : Args.Argument_Access; Expected : Aclida.UTF_8.UTF_8_String; Label : String)
+   is
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Argv     : Native.Vector;
+   begin
+      Bridge_Result := Aclida.CLI.Context.No_Option;
+      Root.Add_Option (App, Handle);
+      Root.Set_Handler (App, Bridge_Read_Handler'Access);
+      Native.Append (Argv, "--name");
+      Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, Label & ": the run must succeed");
+      Assert (Args.Get_Implicit_Value (Handle, 1) = Expected, Label & ": the implicit text on the handle");
+      Assert (Aclida.CLI.Context.Has_Bound_Value (Bridge_Result), Label & ": the context holds a bound value");
+      Assert
+        (Aclida.CLI.Context.Get_Value (Bridge_Result) = To_String_Type (Expected),
+         Label & ": the exact implicit text in the context");
+   end Check_Implicit_Bridge;
+
+   procedure Test_Implicit_Bridge_Integer (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Implicit_Bridge
+        (Counts.Create_Optional_Value_Option (Long_Name => "name", Implicit_Value => 42), "42", "integer 42");
+   end Test_Implicit_Bridge_Integer;
+
+   procedure Test_Implicit_Bridge_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Implicit_Bridge
+        (Ratio.Create_Optional_Value_Option (Long_Name => "name", Implicit_Value => 2.5), "2.5", "float 2.5");
+   end Test_Implicit_Bridge_Float;
+
+   --  é (C3 A9), an arrow (E2 86 92) and an emoji (F0 9F 98 80): a constrained string keeps them all.
+   procedure Test_Implicit_Bridge_Constrained_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Text : constant Aclida.UTF_8.UTF_8_String :=
+        E_ACUTE
+        & Character'Val (16#E2#)
+        & Character'Val (16#86#)
+        & Character'Val (16#92#)
+        & Character'Val (16#F0#)
+        & Character'Val (16#9F#)
+        & Character'Val (16#98#)
+        & Character'Val (16#80#);
+   begin
+      Check_Implicit_Bridge
+        (Text_Args.Create_Optional_Value_Option (Long_Name => "name", Implicit_Value => Text),
+         Text,
+         "constrained string e-acute arrow emoji");
+   end Test_Implicit_Bridge_Constrained_String;
+
    --  Test_Text_Bridge_Long_Accent: "--name=E_ACUTE", the value follows the '=' at the end of its element.
    procedure Test_Text_Bridge_Long_Accent (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.70
@@ -841,6 +900,14 @@ package body Aclida_Argv_Ingress_Tests is
         (T,
          (Test_Text_Bridge_Invalid_Octets'Access,
           AUnit.Format ("text bridge: invalid octets give U+FFFD with the raw octets kept")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Implicit_Bridge_Integer'Access, AUnit.Format ("implicit text bridge: integer 42")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Implicit_Bridge_Float'Access, AUnit.Format ("implicit text bridge: float 2.5")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Implicit_Bridge_Constrained_String'Access,
+          AUnit.Format ("implicit text bridge: constrained string e-acute, arrow, emoji")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

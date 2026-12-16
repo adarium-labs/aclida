@@ -5617,15 +5617,19 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Bind one value (a field after splitting) onto the handle of
          --  Custom_Args (J): counted toward the open occurrence (Step 7.6),
          --  located, converted, mirrored.
+         --  Text_Value is the text of the value as UTF-8 (the typed slice of the lexed element for
+         --  an argv value, Lexed_Text; the declared text for an implicit value); Value is its String_Type view.
          procedure Bind_One_Value
-           (J : Positive; Value : String_Type; Word_Loc, Value_Loc : Source_Loc; Origin : Value_Origin)
+           (J                   : Positive;
+            Value               : String_Type;
+            Text_Value          : Aclida.UTF_8.UTF_8_String;
+            Word_Loc, Value_Loc : Source_Loc;
+            Origin              : Value_Origin)
          with Pre => Open_Entry > 0
          is
             Reg_Arg    : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
             --  The octets the value was received as (ADR-0045 section 4), by provenance
             Raw_Octets : constant String := Native_Value (Native_Argv, To_UTF_8 (Value), Origin);
-            --  The text of the value, as UTF-8 (Lexed_Text: the typed slice of the lexed element)
-            Text_Value : constant Aclida.UTF_8.UTF_8_String := Lexed_Text (Lexed_Argv, Value, Origin);
          begin
             --  Open_Entry is the entry of the open occurrence (precondition).
             Occurrence_Log.Entries (Open_Entry).Value_Count := Occurrence_Log.Entries (Open_Entry).Value_Count + 1;
@@ -5733,7 +5737,13 @@ package body Aclida.CLI.Commands.Root_Command is
             Count      : constant Natural := Natural (Ari.Delimited_Field_Vectors.Length (Pieces.Fields));
          begin
             if Count = 1 then
-               Bind_One_Value (J, Value, Word_Loc, Value_Loc, Token_Origin (Value_Loc));
+               Bind_One_Value
+                 (J,
+                  Value,
+                  Lexed_Text (Lexed_Argv, Value, Token_Origin (Value_Loc)),
+                  Word_Loc,
+                  Value_Loc,
+                  Token_Origin (Value_Loc));
                return;
             end if;
             for K in 1 .. Count loop
@@ -5743,7 +5753,12 @@ package body Aclida.CLI.Commands.Root_Command is
                   Field : constant Ari.Delimited_Field := Ari.Delimited_Field_Vectors.Element (Pieces.Fields, K);
                begin
                   Bind_One_Value
-                    (J, Field.Value, Word_Loc, Field_Loc (Value_Loc, Field.Span), Field_Origin (Value_Loc, Field.Span));
+                    (J,
+                     Field.Value,
+                     Lexed_Text (Lexed_Argv, Field.Value, Field_Origin (Value_Loc, Field.Span)),
+                     Word_Loc,
+                     Field_Loc (Value_Loc, Field.Span),
+                     Field_Origin (Value_Loc, Field.Span));
                end;
             end loop;
          end Bind_Option_Value;
@@ -5758,7 +5773,12 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             for K in 1 .. Args.Implicit_Count (Reg_Arg) loop
                exit when not Is_Empty (Context_Overflow);
-               Bind_One_Value (J, Args.Get_Implicit_Value (Reg_Arg, K), Word_Loc, Word_Loc, No_Origin);
+               declare
+                  --  The implicit value is UTF-8 from its factory: no String_Type to UTF-8 conversion here
+                  Text : constant Aclida.UTF_8.UTF_8_String := Args.Get_Implicit_Value (Reg_Arg, K);
+               begin
+                  Bind_One_Value (J, To_String_Type (Text), Text, Word_Loc, Word_Loc, No_Origin);
+               end;
             end loop;
             --  No implicit value: the bare occurrence is recorded once, without a
             --  value (ADR-0043 D16e, through the Record_Occurrence shim)

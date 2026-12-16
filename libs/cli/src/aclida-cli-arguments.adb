@@ -498,17 +498,22 @@ package body Aclida.CLI.Arguments is
    end Get_Word_Capture;
 
    --  @relation(FUNC-PARSE-029)
-   procedure Set_Optional_Value (Argument_Instance : in out Option'Class; Values : String_Type_Vectors.Vector) is
+   procedure Set_Optional_Value
+     (Argument_Instance : in out Option'Class; Values : Aclida.Containers.String_Vectors.Vector) is
    begin
       Argument_Instance.Optional_Value := True;
-      Argument_Instance.Implicit_Values := Values;
+      Stored_String_Vectors.Clear (Argument_Instance.Implicit_Values);
+      for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Values)) loop
+         Stored_String_Vectors.Append_Text
+           (Argument_Instance.Implicit_Values, Aclida.Containers.String_Vectors.Element (Values, I));
+      end loop;
    end Set_Optional_Value;
 
    --  @relation(FUNC-PARSE-029)
    function Implicit_Count (Argument_Instance : Argument_Access) return Natural is
    begin
       if Argument_Instance.all in Option'Class then
-         return Natural (String_Type_Vectors.Length (Option'Class (Argument_Instance.all).Implicit_Values));
+         return Natural (Stored_String_Vectors.Length (Option'Class (Argument_Instance.all).Implicit_Values));
       end if;
       return 0;
    end Implicit_Count;
@@ -520,9 +525,10 @@ package body Aclida.CLI.Arguments is
    end Is_Optional_Value;
 
    --  @relation(FUNC-PARSE-029)
-   function Get_Implicit_Value (Argument_Instance : Argument_Access; Index : Positive) return String_Type is
+   function Get_Implicit_Value (Argument_Instance : Argument_Access; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   is
    begin
-      return String_Type_Vectors.Element (Option'Class (Argument_Instance.all).Implicit_Values, Index);
+      return Stored_String_Vectors.Text_At (Option'Class (Argument_Instance.all).Implicit_Values, Index);
    end Get_Implicit_Value;
 
    --  @relation(FUNC-PARSE-029, REQ-IRJSON-018)
@@ -540,7 +546,7 @@ package body Aclida.CLI.Arguments is
                Result := Result & From_Wide_Wide_String (Wide (Wide'First .. Wide'First));
             end;
          end if;
-         Result := Result & Get_Implicit_Value (Argument_Instance, I);
+         Result := Result & To_String_Type (Get_Implicit_Value (Argument_Instance, I));
       end loop;
       return Result;
    end Get_Implicit_Value_As_String;

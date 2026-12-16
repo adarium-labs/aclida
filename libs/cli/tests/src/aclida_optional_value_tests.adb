@@ -291,18 +291,18 @@ package body Aclida_Optional_Value_Tests is
       --  A
       Assert (Args.Is_Optional_Value (A), "029 A: an optional-value option");
       Assert (Args.Implicit_Count (A) = 1, "029 A: one implicit value");
-      Assert (Args.Get_Implicit_Value (A, 1) = +"x", "029 A: the implicit value is 'x'");
+      Assert (Args.Get_Implicit_Value (A, 1) = "x", "029 A: the implicit value is 'x'");
       Assert (Args.Get_Default_Hint (A) = +"the user name", "029 A / HELP-020: the default hint is stored verbatim");
       Assert (Args.Get_Default_Display (A) = +"the user name", "029 A / HELP-020: the display falls back to the hint");
       --  B
       Assert (Args.Is_Optional_Value (B) and then Args.Implicit_Count (B) = 1, "029 B: one implicit value");
-      Assert (Args.Get_Implicit_Value (B, 1) = +"x", "029 B: the implicit value is 'x'");
+      Assert (Args.Get_Implicit_Value (B, 1) = "x", "029 B: the implicit value is 'x'");
       Assert (Args.Get_Default_Value_As_String (B) = +"d", "029 B: the default is 'd' (independent of 'x')");
       Assert (Args.Get_Default_Hint (B) = Empty_String, "029 B: no default hint");
       --  C
       Assert (Args.Is_Optional_Value (C) and then Args.Implicit_Count (C) = 2, "029 C: two implicit values");
       Assert
-        (Args.Get_Implicit_Value (C, 1) = +"a" and then Args.Get_Implicit_Value (C, 2) = +"b",
+        (Args.Get_Implicit_Value (C, 1) = "a" and then Args.Get_Implicit_Value (C, 2) = "b",
          "029 C: implicit values 'a', 'b' in declaration order");
       Assert (Args.Get_Default_Hint (C) = +"none", "029 C / HELP-020: the default hint is stored");
       Assert (Args.Get_Delimiters (C) = +",", "029 C: the delimiters are stored");
@@ -338,7 +338,7 @@ package body Aclida_Optional_Value_Tests is
    begin
       Assert (Args.Is_Optional_Value (A) and then Args.Implicit_Count (A) = 1, "029 A (enum): one implicit value");
       Assert
-        (Args.Get_Implicit_Value (A, 1) = To_String_Type (Color_Args.Representation_Of (Always)),
+        (Args.Get_Implicit_Value (A, 1) = Color_Args.Representation_Of (Always),
          "029 A (enum): the implicit value is the representation of Always");
       Assert (Args.Get_Default_Hint (A) = +"terminal-dependent", "029 A (enum): the hint is stored");
       Assert (Args.Is_Optional_Value (B) and then Args.Implicit_Count (B) = 1, "029 B (enum): one implicit value");
@@ -347,7 +347,7 @@ package body Aclida_Optional_Value_Tests is
          "029 B (enum): the default is Auto, independent of the implicit value");
       Assert (Args.Is_Optional_Value (C) and then Args.Implicit_Count (C) = 2, "029 C (enum): two implicit values");
       Assert
-        (Args.Get_Implicit_Value (C, 2) = To_String_Type (Color_Args.Representation_Of (Never)),
+        (Args.Get_Implicit_Value (C, 2) = Color_Args.Representation_Of (Never),
          "029 C (enum): the second implicit value is Never");
       Assert (Args.Get_Default_Hint (C) = +"none", "029 C (enum): the hint is stored");
       Assert (Args.Is_Optional_Value (D) and then Args.Implicit_Count (D) = 2, "029 D (enum): two implicit values");
@@ -380,7 +380,7 @@ package body Aclida_Optional_Value_Tests is
               Implicit_Values => Byte_Implicit);
       begin
          Assert (Args.Is_Optional_Value (Level) and then Args.Implicit_Count (Level) = 1, "029: integer declaration");
-         Assert (Args.Get_Implicit_Value (Level, 1) = +"3", "029: the integer implicit value is stored as '3'");
+         Assert (Args.Get_Implicit_Value (Level, 1) = "3", "029: the integer implicit value is stored as '3'");
          Assert (Args.Is_Optional_Value (Ratio) and then Args.Implicit_Count (Ratio) = 1, "029: float declaration");
          Assert (Args.Is_Optional_Value (Step) and then Args.Implicit_Count (Step) = 1, "029: fixed-point declaration");
          Assert (Args.Get_Default_Hint (Step) = +"automatic", "029: fixed-point Default_Hint is stored");

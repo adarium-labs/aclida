@@ -11,6 +11,7 @@
 --    @relation(FUNC-VAL-010)
 --    @relation(FUNC-VAL-011)
 
+with Aclida.Containers.String_Vectors;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
@@ -42,12 +43,14 @@ is
 
    --  A decimal image for messages and help: "0.1", "3600" (no exponent,
    --  no trailing zero); the exponent form from 1.0E15 on.
-   function Display_Image (Value : T) return String_Type is
+   --  The same image as UTF-8 text (ASCII by construction): the factories store it
+   --  as the implicit value (Aclida.CLI.Arguments), with no String_Type detour.
+   function Implicit_Image (Value : T) return Aclida.UTF_8.UTF_8_String is
       package F_IO is new Ada.Text_IO.Float_IO (T);
       Buffer : String (1 .. 64);
    begin
       if abs Long_Long_Float (Value) >= 1.0E15 then
-         return To_String_Type (Numeric.Image (Value));
+         return Numeric.Image (Value);
       end if;
       F_IO.Put (Buffer, Value, Aft => Natural'Min (T'Digits - 1, 15), Exp => 0);
       declare
@@ -60,9 +63,12 @@ is
          if Text (Last) = '.' then
             Last := Last - 1;
          end if;
-         return To_String_Type (Text (Text'First .. Last));
+         return Text (Text'First .. Last);
       end;
-   end Display_Image;
+   end Implicit_Image;
+
+   function Display_Image (Value : T) return String_Type
+   is (To_String_Type (Implicit_Image (Value)));
 
    ---------------------------------------------------------------------------
    --  Validator dispatch (ADR-0042 layer 8)
@@ -1451,9 +1457,9 @@ is
            Sensitive           => Sensitive,
            Allow_Empty_Env     => Allow_Empty_Env,
            Default_Hint        => Default_Hint);
-      Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+      Images : Aclida.Containers.String_Vectors.Vector (Capacity => 1);
    begin
-      Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Display_Image (Implicit_Value));
+      Aclida.Containers.String_Vectors.Append (Images, Implicit_Image (Implicit_Value));
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
    end Create_Optional_Value_Option;
@@ -1504,9 +1510,9 @@ is
            Sensitive           => Sensitive,
            Allow_Empty_Env     => Allow_Empty_Env,
            Default             => Default);
-      Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+      Images : Aclida.Containers.String_Vectors.Vector (Capacity => 1);
    begin
-      Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Display_Image (Implicit_Value));
+      Aclida.Containers.String_Vectors.Append (Images, Implicit_Image (Implicit_Value));
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
    end Create_Optional_Value_Option;
@@ -1557,10 +1563,10 @@ is
            Sensitive           => Sensitive,
            Allow_Empty_Env     => Allow_Empty_Env,
            Default_Hint        => Default_Hint);
-      Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+      Images : Aclida.Containers.String_Vectors.Vector (Capacity => Value_Vectors.Length (Implicit_Values));
    begin
       for V of Implicit_Values loop
-         Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Display_Image (V));
+         Aclida.Containers.String_Vectors.Append (Images, Implicit_Image (V));
       end loop;
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
@@ -1612,10 +1618,10 @@ is
            Sensitive           => Sensitive,
            Allow_Empty_Env     => Allow_Empty_Env,
            Defaults            => Defaults);
-      Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+      Images : Aclida.Containers.String_Vectors.Vector (Capacity => Value_Vectors.Length (Implicit_Values));
    begin
       for V of Implicit_Values loop
-         Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Display_Image (V));
+         Aclida.Containers.String_Vectors.Append (Images, Implicit_Image (V));
       end loop;
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;

@@ -122,6 +122,7 @@ with Aclida.CLI.Native_Vectors;
 private with Aclida.CLI.Stored_String_Vectors;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Callback_Outcome;
+with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Types;
@@ -1181,7 +1182,9 @@ package Aclida.CLI.Arguments is
    --  @param Argument_Instance The option to update
    --  @param Values            The implicit values as text ([] for none)
    --  @relation(FUNC-PARSE-029)
-   procedure Set_Optional_Value (Argument_Instance : in out Option'Class; Values : String_Type_Vectors.Vector);
+   procedure Set_Optional_Value
+     (Argument_Instance : in out Option'Class; Values : Aclida.Containers.String_Vectors.Vector)
+   with Pre => Natural (Aclida.Containers.String_Vectors.Length (Values)) < Positive'Last;
 
    --  Returns True for an optional-value option, whatever its number of
    --  implicit values (only an attached value is a value; a bare occurrence
@@ -1198,8 +1201,8 @@ package Aclida.CLI.Arguments is
    --  Returns the Index-th implicit value as text (1-based, declaration
    --  order).  It re-enters the standard Add_Value_From_String path.
    --  @relation(FUNC-PARSE-029)
-   function Get_Implicit_Value (Argument_Instance : Argument_Access; Index : Positive) return String_Type
-   with Pre => Index <= Implicit_Count (Argument_Instance);
+   function Get_Implicit_Value (Argument_Instance : Argument_Access; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   with Pre => Index <= Implicit_Count (Argument_Instance), Post => Get_Implicit_Value'Result'First = 1;
 
    --  Returns the implicit values joined with the canonical delimiter (one
    --  value: its text; none: "").  This is the attached spelling that would
@@ -1738,7 +1741,7 @@ private
 
       --  Implicit values of an optional-value option, rendered as text in
       --  declaration order; empty = a bare occurrence binds no value
-      Implicit_Values : String_Type_Vectors.Vector;  --  @relation(FUNC-PARSE-029)
+      Implicit_Values : Stored_String_Vectors.Vector;  --  @relation(FUNC-PARSE-029)
    end record;
 
    --  Options report their Required declaration rather than the arity

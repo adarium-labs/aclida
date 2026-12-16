@@ -10,6 +10,7 @@
 --    @relation(FUNC-VAL-002)
 --    @relation(FUNC-VAL-010)
 
+with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Ingress;
 with Aclida.CLI.Stored_String_Vectors;
 with Aclida.UTF_8.Substitution;
@@ -1820,9 +1821,9 @@ is
            Sensitive           => Sensitive,
            Allow_Empty_Env     => Allow_Empty_Env,
            Default_Hint        => Default_Hint);
-      Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+      Images : Aclida.Containers.String_Vectors.Vector (Capacity => 1);
    begin
-      Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, To_String_Type (Representation_Of (Implicit_Value)));
+      Aclida.Containers.String_Vectors.Append (Images, Representation_Of (Implicit_Value));
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
    end Create_Optional_Value_Option;
@@ -1873,9 +1874,9 @@ is
            Sensitive           => Sensitive,
            Allow_Empty_Env     => Allow_Empty_Env,
            Default             => Default);
-      Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+      Images : Aclida.Containers.String_Vectors.Vector (Capacity => 1);
    begin
-      Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, To_String_Type (Representation_Of (Implicit_Value)));
+      Aclida.Containers.String_Vectors.Append (Images, Representation_Of (Implicit_Value));
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
    end Create_Optional_Value_Option;
@@ -1926,10 +1927,10 @@ is
            Sensitive           => Sensitive,
            Allow_Empty_Env     => Allow_Empty_Env,
            Default_Hint        => Default_Hint);
-      Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+      Images : Aclida.Containers.String_Vectors.Vector (Capacity => Value_Vectors.Length (Implicit_Values));
    begin
       for V of Implicit_Values loop
-         Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, To_String_Type (Representation_Of (V)));
+         Aclida.Containers.String_Vectors.Append (Images, Representation_Of (V));
       end loop;
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
@@ -1981,10 +1982,10 @@ is
            Sensitive           => Sensitive,
            Allow_Empty_Env     => Allow_Empty_Env,
            Defaults            => Defaults);
-      Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+      Images : Aclida.Containers.String_Vectors.Vector (Capacity => Value_Vectors.Length (Implicit_Values));
    begin
       for V of Implicit_Values loop
-         Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, To_String_Type (Representation_Of (V)));
+         Aclida.Containers.String_Vectors.Append (Images, Representation_Of (V));
       end loop;
       Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
