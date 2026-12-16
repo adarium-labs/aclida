@@ -73,6 +73,12 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
     gabarit runner : engine/workflow/runner.md § WAIT (y pointer les packets runner). Rebase sur d6ae9d44 confié au
     codeur Sonnet S2d-fix2 avant son gate VPS.
 
+14. (parent 2026-12-16, gate-detach fusionné, main = 9c53ef20) : flux runner = `gmake remote-gate DETACH=1
+    REMOTE_ARGS="…"` → `state=accepted run=<id>` ; puis `gmake remote-gate-wait RUN=<id>` répété (≤ 90 s par
+    appel, sans ssh) ; décider sur la ligne `state=` ; plafond d'appels → rapport HANDOFF avec l'id, attente confiée
+    à un runner neuf, rien relancé ; pilote mort → commande --resume du message. Idem local-gate. Tous mes packets
+    runner passent à ce flux (engine/workflow/runner.md). Rebase sur 9c53ef20 confié au codeur S2b-1 avant son VPS.
+
 ## Journal
 - 2026-12-15 : démarrage. `.proof-cache` ensemencé depuis le checkout principal (1,7 Gio ; obj/ non copié → reprouver
   common et style d'abord). Skills chargés, lectures faites. CLAUDE.md et parent-handoff non versionnés : lus
@@ -142,6 +148,9 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   Equivalence supprimé, API = 155906d9), branche rebasée sur d6ae9d44. VÉRIFIÉ hôte : 9/9 RC 0, head d15886f6,
   prove-diff cli 112 = baseline 112, NEW 0. Tests 3162/3162. S2d = oracle-passed en attente de revue Terra r1.
 - Revue Terra r1 S2d `16c09134` (archivé) : SHIPS, 0 finding ; API a-e = A9 → O-U5b-6 (consensus). S2d FINI.
+- 2026-12-16 12:01 : expiration d'auth Claude (orchestrateur + codeur c0a1c21d). État vérifié : branche rebasée sur
+  9c53ef20, commits S2b-1 513f4852 + 4398dad2, run VPS détaché 0c5e9303… accepté/running. c0a1c21d relancé pour
+  reprendre l'attente (remote-gate-wait), sans relance du run.
 - En vol : codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
