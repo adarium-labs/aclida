@@ -6430,8 +6430,10 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Bind_Config_Providers
      (Root_Cmd       : Root_Command_Access;
       Diags          : in out Diag.Diagnostic_List;
+      Limit          : Natural;
       Raised         : out Boolean;
-      Raised_Message : out String_Type)
+      Raised_Message : out String_Type;
+      Rejected       : out Boolean)
    is
       use type Aclida.CLI.Value_Source.Value_Source;
       Provider_Count : constant Natural := Natural (Value_Provider_Vectors.Length (Root_Cmd.Value_Providers));
@@ -6452,13 +6454,14 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       Raised := False;
       Raised_Message := Empty_String;
+      Rejected := False;
 
       if Provider_Count = 0 then
          return;
       end if;
 
       for J in 1 .. Root_Cmd.Custom_Args.Count loop
-         exit when Raised;
+         exit when Raised or else Rejected;
 
          declare
             Entity : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
@@ -6471,7 +6474,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Resolved  : Boolean := False;
                begin
                   for P in 1 .. Provider_Count loop
-                     exit when Resolved or else Raised;
+                     exit when Resolved or else Raised or else Rejected;
                      declare
                         Handle        : constant Value_Provider_Handle :=
                           Value_Provider_Vectors.Element (Root_Cmd.Value_Providers, P);
@@ -6509,6 +6512,9 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  diagnostics (FUNC-DIAG-005)
                               Provider_Note : Translated_Text;
                               Elements      : Args.String_Type_Vectors.Vector;
+                              Raws          : Raw_Element_Vectors.Vector;
+                              --  A value above the ingress limit (A-U5b-6.2) is not bound.
+                              Too_Long      : Boolean := False;
                            begin
                               --  The note names the provider twice, Params first: Name is called here,
                               --  before the note is built, as the binding always did.
@@ -6526,26 +6532,51 @@ package body Aclida.CLI.Commands.Root_Command is
                                      & Quoted (Display_Name (Entity))
                                      & To_String_Type (" comes from the configuration provider ")
                                      & Quoted (Name_Default));
+                              --  A value is an external input, as an argv value is at the ingress (A-U5b-6.2):
+                              --  above the limit it is rejected, and nothing is bound; within it, its text is
+                              --  repaired to well-formed UTF-8 (U+FFFD) and its raw octets are kept beside it.
                               for K in 1 .. VP.Length (Vals) loop
-                                 Args.String_Type_Vectors.Append (Elements, VP.Element (Vals, K));
+                                 declare
+                                    Value : constant String_Type := VP.Element (Vals, K);
+                                 begin
+                                    if Aclida.CLI.Ingress.Length_OK (Length (Value), Limit) then
+                                       Args.String_Type_Vectors.Append
+                                         (Elements, To_String_Type (Aclida.CLI.Text_Seam.To_UTF_8_Text (Value)));
+                                       Raw_Element_Vectors.Append (Raws, To_UTF_8 (Value));
+                                    else
+                                       Too_Long := True;
+                                    end if;
+                                 end;
                               end loop;
                               --  Split -> count -> convert; source arity: the
                               --  provider list is ONE occurrence of a Single /
                               --  Last_Wins option (FUNC-PARSE-024 AC10/11,
                               --  FUNC-SHELL-003-F).
                               --  The source label names the provider once, after the elements are built.
-                              Read_Name (Handle, Name_Source);
-                              exit when Raised;
-                              Bind_Source_Elements
-                                (Root_Cmd,
-                                 Entity,
-                                 Elements,
-                                 Aclida.CLI.Value_Source.Configuration_Provider,
-                                 Provider_Note,
-                                 Env_Var      => Empty_String,
-                                 Stamp_Always => True,
-                                 Source_Label => Name_Source,
-                                 Diags        => Diags);
+                              if Too_Long then
+                                 --  The usage diagnostic of an oversized env value (Oversized_Env_Diagnostic):
+                                 --  the run ends with it (Rejected).
+                                 Append_Reserved
+                                   (Diags,
+                                    Diag.Error
+                                      ("invalid-provider-value", To_String_Type (Aclida.CLI.Ingress.Oversized_Message)),
+                                    Aclida.CLI.Recording.Take_Sequence);
+                                 Rejected := True;
+                              else
+                                 Read_Name (Handle, Name_Source);
+                                 exit when Raised;
+                                 Bind_Source_Elements
+                                   (Root_Cmd,
+                                    Entity,
+                                    Elements,
+                                    Aclida.CLI.Value_Source.Configuration_Provider,
+                                    Provider_Note,
+                                    Env_Var      => Empty_String,
+                                    Stamp_Always => True,
+                                    Source_Label => Name_Source,
+                                    Element_Raws => Raws,
+                                    Diags        => Diags);
+                              end if;
                            end;
                            --  The validation-failure source note must name this
                            --  provider too (llr_20_shell.15).
@@ -7431,6 +7462,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Shortcut_Outcome  : CO.Outcome := CO.Success;
       --  A value provider that raised while the arguments were bound (llr_20_shell.54).
       Provider_Raised   : Boolean := False;
+      Provider_Rejected : Boolean := False;
       Provider_Message  : String_Type := Empty_String;
       --  An oversized environment value bound to an entity (Q-U3-3, A3): the run stops after the
       --  usage diagnostic, with no provider or default substitution and no handler.
@@ -8286,12 +8318,13 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  phases (Configuration_Provider precedence slot).
                      --  @relation(FUNC-SHELL-003-C) @relation(FUNC-SHELL-003-D)
                      if not Env_Rejected then
-                        Bind_Config_Providers (Root_Cmd, Diags, Provider_Raised, Provider_Message);
+                        Bind_Config_Providers
+                          (Root_Cmd, Diags, Limit, Provider_Raised, Provider_Message, Provider_Rejected);
                      end if;
                      --  A provider that raised ends the run (llr_20_shell.54, .56, .57). The
                      --  defaults and the post-parse hooks do not run for it; a help or
                      --  version request is still handled (Step 7.5), and the stop follows it.
-                     if Env_Rejected then
+                     if Env_Rejected or else Provider_Rejected then
                         Pending_Failure := (Env_Value_Rejected, Empty_String, Aclida.CLI.Recording.Take_Sequence);
                      elsif Provider_Raised then
                         Pending_Failure :=

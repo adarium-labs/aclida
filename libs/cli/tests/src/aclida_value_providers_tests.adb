@@ -34,6 +34,9 @@ with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Commands.Root_Command.Internal;
+with Aclida.CLI.Native_Vectors;
+with Aclida_Test_Terminal;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
@@ -779,6 +782,91 @@ package body Aclida_Value_Providers_Tests is
         (Args.Get_Value_Source (Opt) = VS.Configuration_Provider,
          "the source of a provider-bound value must be Configuration_Provider");
    end Test_Provider_Value_Validator_Acceptance;
+
+   --  The octets of "é→😀", well-formed UTF-8.
+   function Utf8_Sample return String
+   is (Character'Val (16#C3#)
+       & Character'Val (16#A9#)
+       & Character'Val (16#E2#)
+       & Character'Val (16#86#)
+       & Character'Val (16#92#)
+       & Character'Val (16#F0#)
+       & Character'Val (16#9F#)
+       & Character'Val (16#98#)
+       & Character'Val (16#80#));
+
+   procedure Test_Provider_Utf8_Value_Kept_Exact (T : in out Value_Providers_Test) is
+      --@covers none: A-U5b-6.2 provider binding (ADR-0045 section 4); no LLR clause names the provider text
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
+      Opt  : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "text", Description => "Text");
+      P    : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type (Utf8_Sample), others => <>);
+      Code : Root.Exit_Code;
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      Code := Root.Run (R);
+      pragma Unreferenced (Code);
+
+      Assert
+        (Args.Get_Value_Source (Opt) = VS.Configuration_Provider,
+         "a provider value is bound with the Configuration_Provider source");
+      Assert (Args.Get_Value (Opt) = Utf8_Sample, "the well-formed text is kept exactly");
+      Assert (Args.Get_Raw_Value (Opt) = Utf8_Sample, "the raw octets are the provider octets, exactly");
+   end Test_Provider_Utf8_Value_Kept_Exact;
+
+   procedure Test_Provider_Invalid_Octets_Repaired (T : in out Value_Providers_Test) is
+      --@covers none: A-U5b-6.2 provider binding (ADR-0045 section 4); no LLR clause names the provider text
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
+      Opt  : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "text", Description => "Text");
+      Raw  : constant String := "a" & Character'Val (16#FF#) & "b";
+      P    : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type (Raw), others => <>);
+      Code : Root.Exit_Code;
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      Code := Root.Run (R);
+      pragma Unreferenced (Code);
+
+      Assert
+        (Args.Get_Value (Opt)
+         = ("a" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "b"),
+         "each ill-formed octet is replaced by one U+FFFD");
+      Assert (Args.Get_Raw_Value (Opt) = Raw, "the raw octets are kept as the provider gave them");
+   end Test_Provider_Invalid_Octets_Repaired;
+
+   procedure Test_Provider_Oversized_Value_Rejected (T : in out Value_Providers_Test) is
+      --@covers none: A-U5b-6.2 provider binding; the limit is injected small through Run_With_Limit
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type (""));
+      Opt      : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => "text", Description => "Text");
+      P        : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type ("abcdefghi"), others => <>);
+      Argv     : Aclida.CLI.Native_Vectors.Vector;
+      Out_Sink : aliased Aclida_Test_Terminal.Terminal :=
+        Aclida_Test_Terminal.Open (Aclida_Test_Terminal.Capture, Aclida_Test_Terminal.Never);
+      Err_Sink : aliased Aclida_Test_Terminal.Terminal :=
+        Aclida_Test_Terminal.Open (Aclida_Test_Terminal.Capture, Aclida_Test_Terminal.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      Code := Root.Internal.Run_With_Limit (R, Argv, 4, Out_Sink, Err_Sink);
+
+      Assert (Code = Root.Exit_Usage_Error, "an oversized provider value ends the run with the usage exit code");
+      Assert (Args.Get_Value_Source (Opt) = VS.Unset, "no value of the oversized provider result is bound");
+      Assert
+        (String_Types.To_UTF_8 (Aclida_Test_Terminal.Captured (Err_Sink))
+         = "error: argument value exceeds the length limit" & ASCII.LF,
+         "the rejection line is written once, exactly");
+   end Test_Provider_Oversized_Value_Rejected;
 
    --  llr_20_shell.14: a Found result marked Sensitive that fails coercion
    --  must not leak the raw value, even though the application did NOT declare
@@ -2451,6 +2539,11 @@ package body Aclida_Value_Providers_Tests is
            ("Test_Provider_Value_Validator_Rejection_Named", Test_Provider_Value_Validator_Rejection_Named'Access));
       S.Add_Test
         (Caller.Create ("Test_Provider_Value_Validator_Acceptance", Test_Provider_Value_Validator_Acceptance'Access));
+      S.Add_Test (Caller.Create ("Test_Provider_Utf8_Value_Kept_Exact", Test_Provider_Utf8_Value_Kept_Exact'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Invalid_Octets_Repaired", Test_Provider_Invalid_Octets_Repaired'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Oversized_Value_Rejected", Test_Provider_Oversized_Value_Rejected'Access));
       S.Add_Test
         (Caller.Create ("Test_Provider_Sensitive_Conversion_Masked", Test_Provider_Sensitive_Conversion_Masked'Access));
       S.Add_Test
