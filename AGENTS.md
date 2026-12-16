@@ -257,8 +257,9 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
 - Local closing line: `gmake local-gate LOCAL_ARGS="closing"` runs the same steps on this machine in this checkout
   (clean tracked tree required; tested HEAD = checkout HEAD), each step detached in a new POSIX session via
   `tools/run_detached.py` (portable Linux/macOS, no `setsid` needed; stdin `</dev/null`), heavy steps under the same
-  `/tmp/aclida-heavy.lock`, logs and `.rc` in `~/.cache/aclida-local-gate/<slug>/` (`LOCAL_GATE_STATE`; the slug is the
-  branch in lowercase, each run of non-alphanumerics as `-`, e.g. `chore/tooling-gates` → `chore-tooling-gates`).
+  `/tmp/aclida-heavy.lock`, logs and `.rc` in `<root>/<slug>/` (`<root>` is `LOCAL_GATE_STATE`, else
+  `~/.cache/aclida-local-gate`; the slug is the branch in lowercase, each run of non-alphanumerics as `-`, e.g.
+  `chore/tooling-gates` → `chore-tooling-gates`).
   Self-test: `gmake test-local-gate`. Agents launch gates only through `gmake remote-gate REMOTE_ARGS="..."` or
   `gmake local-gate LOCAL_ARGS="..."` (foreground, or detached with `DETACH=1`, see below), never
   `timeout ... tools/remote_gate.sh` (blocked for agents by the lean-ctx allowlist).
@@ -268,8 +269,12 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
   refusal, with no run created). The pilot runs the gate without `--detach`, with the commit frozen by `--expect-sha`:
   a branch or HEAD that moved before the pilot starts the gate ends the run `failed gate_rc=3`, nothing pushed.
   Read the outcome with `gmake remote-gate-wait RUN=<id> [WAIT_SECONDS=n]` or `gmake local-gate-wait RUN=<id> ...`
-  (`WAIT_SECONDS` 0..90, default 90; no ssh). The last line `state=<ok|failed|running|dead|unknown> run=<id>
-  [gate_rc=<n>]` is the verdict; `make` exits 0 for `running` and 2 for the other states.
+  (`WAIT_SECONDS` 0..90, default 90; no ssh). The verdict is the line that starts with `state=`
+  (`state=<ok|failed|running|dead|unknown> run=<id> [gate_rc=<n>]`; `grep '^state='`). For a terminal state other
+  than `ok`, `make` then prints `gmake: *** [Makefile:…] Error <n>` after it: ignore that line. `make` exits 0 for
+  `ok` and `running`, 2 for the others.
+- Make expands `$(…)` in `REMOTE_ARGS` and `LOCAL_ARGS` (the recipes use `$(REMOTE_ARGS)`): never put `$(` or a
+  backquote in them. Their words are names only (host, branch, steps). If unsure, stop and report to the orchestrator.
 - `state=dead`: the pilot ended without `final.rc` and holds no lock. Typical cause: a restart of the Paseo daemon,
   which kills the cgroup of its agents, builds and pilot. Remote: the printed `resume:` command (`--resume`, with a
   new run id) reuses the finished steps and waits for the live ones. Local: no `--resume`; relaunch only the steps

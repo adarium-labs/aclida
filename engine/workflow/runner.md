@@ -21,11 +21,13 @@ duration, the host and the tested HEAD. Expected HEAD: `<SHA>` (the tip of `<BRA
 
 - Feature or lot: `<slug>`. Branch `<BRANCH>` is pushed to `origin`; pass the branch name, never a hash.
 - Read first: `AGENTS.md` § Remote hosts (steps, presets, exit codes) and `tools/gate_steps.txt` (the step
-  table). Do not read or copy any other file for this run.
+  table). Do not read or copy any other file for this run, except the read-only state files that § WAIT, § DEAD
+  and § REPORT name.
 - Hosts: `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-wsl` (tower) are shared. Heavy steps take
   `/tmp/aclida-heavy.lock`: one heavy job runs per host.
-- Gate state: remote `~/remote-gate/<slug>/` on the host; local `~/.cache/aclida-local-gate/<slug>/`, where the slug is
-  the branch in lowercase with each run of non-alphanumerics as `-` (`chore/tooling-gates` → `chore-tooling-gates`;
+- Gate state: remote `~/remote-gate/<slug>/` on the host; local `<root>/<slug>/` (`<root>` is `$LOCAL_GATE_STATE`,
+  else `$HOME/.cache/aclida-local-gate`), where the slug is the branch in lowercase with each run of
+  non-alphanumerics as `-` (`chore/tooling-gates` → `chore-tooling-gates`;
   a detached HEAD → `detached-<sha12>`). Each step leaves `<step>.log`, `<step>.rc`, `<step>.meta` and
   `<step>.runner` (remote also `<step>.pid`).
 - Run state of the detached run (on the machine where the runner runs, not on the host):
@@ -44,7 +46,9 @@ duration, the host and the tested HEAD. Expected HEAD: `<SHA>` (the tip of `<BRA
 - Run anything in the background: no `&`, `nohup`, `run_in_background`, `Monitor`, a detached `tail -f`.
   No `sleep` between tool calls: the waits are the wait commands of § WAIT. The only `sleep` allowed is the bounded
   check of a live local step in § DEAD, inside one call.
-- Use `pgrep -f`, or `kill` on a pid. Use the state files of § WAIT and § DEAD only.
+- Use `pgrep -f`, or `kill` on a pid. Read state files only where § WAIT, § DEAD or § REPORT name them, read-only.
+- Put `$(` or a backquote in `REMOTE_ARGS` or `LOCAL_ARGS`: make expands `$(…)` there (the `$(REMOTE_ARGS)` recipe).
+  Their words are names only (host, branch, steps). If one is unclear, stop and report it to the orchestrator.
 - On a shared host, delete nothing (no `rm`, no `trash` of host state), run no `alr toolchain --select`, and
   change nothing outside the slug worktree `~/workspaces/aclida-<slug>`. Never touch the shared clone.
 - Remove `/tmp/aclida-heavy.lock`, a `.lock` or an `.owner` file.
@@ -90,10 +94,11 @@ gmake local-gate-wait RUN=<id> WAIT_SECONDS=90      # after a local launch
 ```
 
 - One call per tool call. Each call stays under 100 s of the agent shell.
-- **Decide on the last line only**: `state=<s> run=<id> [gate_rc=<n>]`. The exit code of `make` is not the verdict
-  (`make` exits 0 for `running` and 2 for every other state).
+- **Decide on the `state=` line only**: the line that starts with `state=` (`state=<s> run=<id> [gate_rc=<n>]`;
+  `grep '^state='`). For a terminal state other than `ok`, `make` then prints `gmake: *** [Makefile:…] Error <n>`:
+  ignore it. `make` exits 0 for `ok` and `running`, 2 for the others; that exit code is not the verdict.
 - `state=running`: call again (same command). Do not end the turn.
-- `state=ok` or `state=failed`: the gate table (remote) or the step lines (local) were printed above the last line,
+- `state=ok` or `state=failed`: the gate table (remote) or the step lines (local) were printed above the `state=` line,
   and are printed again on every call. Go to § REPORT. `failed` is a result, not a reason to relaunch.
 - `state=dead`: go to § DEAD.
 - `state=unknown`: the run id is not under the run state dir (typo, or `ACLIDA_GATE_RUNS` differs). Report it;
@@ -118,10 +123,10 @@ resumes goes in the report (expected 0).
 
 **Local (`dead` with a `lire … .rc` line).** No `--resume` exists locally, and the steps ran in the same cgroup as
 the pilot: they may have died with it. Check each requested step in the state dir
-`~/.cache/aclida-local-gate/<slug>/` (the path printed by the wait, `LOCAL_GATE_STATE` when set):
+`<root>/<slug>/` (`<root>` as in § CONTEXT; the directory that the `lire …` line of `dead` names):
 
 ```bash
-S="$HOME/.cache/aclida-local-gate/<slug>"
+S="${LOCAL_GATE_STATE:-$HOME/.cache/aclida-local-gate}/<slug>"
 for s in <step1> <step2>; do printf '%s: ' "$s"; cat "$S/$s.rc" 2>/dev/null || echo "no .rc"; done
 ps -eo pid=,args= | awk -v p="$S/<step>.runner" 'index($0,p) && $0 !~ /awk/' # empty: no runner alive
 ```
@@ -142,7 +147,7 @@ ps -eo pid=,args= | awk -v p="$S/<step>.runner" 'index($0,p) && $0 !~ /awk/' # e
 Bounded loop for a live local step (one call, under 100 s; no ssh):
 
 ```bash
-S="$HOME/.cache/aclida-local-gate/<slug>"; STEPS="<step1> <step2>"
+S="${LOCAL_GATE_STATE:-$HOME/.cache/aclida-local-gate}/<slug>"; STEPS="<step1> <step2>"
 for i in 1 2 3 4; do
   missing=0; for s in $STEPS; do test -f "$S/$s.rc" || missing=1; done
   [ "$missing" = 0 ] && { echo "all results present"; break; }
@@ -168,11 +173,11 @@ One final message. Nothing else.
 |------|----|----------|------|-------------|
 | `<step>` | `<rc from the table>` | `<s>` | `<host or local>` | `<head from <step>.meta>` |
 
-Checks you run yourself before you write the table:
+Checks you run yourself before you write the table (read-only: `cat`, `grep`, `ssh <user@host> cat …`; write nothing):
 
 - Every `<step>.rc` equals the RC printed in the table. The table of a remote run is the one printed by the last
   `state=ok|failed` wait; on the host it is `~/remote-gate/<slug>/<step>.rc`, and on this machine it is
-  `~/.cache/aclida-local-gate/<slug>/<step>.rc`.
+  `<root>/<slug>/<step>.rc` (`<root>` as in § CONTEXT).
 - The `head=` line of every `<step>.meta` equals `<SHA>`. A different head means the gate tested another commit:
   report it as a failure.
 - A row `<step> (lost)` (a `.meta` with no `.rc`, from an earlier driver killed with SIGKILL) is a **failure**.
