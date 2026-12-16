@@ -280,3 +280,9 @@ Question. Acceptez-vous (2) — une fonction publique supplémentaire `Aclida.CL
 choisi par vous) dans la partie publique, sans autre changement public — ? Sinon, quelle alternative : (a) garder les 2 checks NEW et
 ajouter une entrée `prove-baseline` (décision humaine, interdite à l'agent sans votre accord) ; (b) accepter une API publique différente ;
 (c) autre. Sans réponse, le lot S2d reste à `b1f6df83`/`9dceb773` avec 2 NEW ; rien d'autre n'est bloqué.
+
+Écart d'API à trancher (ajouté après revue). Le commit `b1f6df83` ajoute une unité enfant PUBLIQUE `Aclida.CLI.Prerequisites.Equivalence`
+(spec `aclida-cli-prerequisites-equivalence.ads`, lemmes fantômes seulement). Elle n'est pas dans la surface de 155906d9. Tenter de la rendre
+`private package` échoue en build : l'enfant public `Prerequisites.Vectors` ne peut pas la `with`. Les options sont : (i) déclarer les lemmes
+en sous-programmes séparés (`is separate`) dans le corps de `Aclida.CLI.Prerequisites` (retouche de `aclida-cli-prerequisites.adb`, sans nouvelle
+unité publique) ; (ii) garder l'unité publique et l'acter ; (iii) autre. Recommandation : (i), à valider avant toute nouvelle gate VPS.
