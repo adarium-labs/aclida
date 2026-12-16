@@ -57,7 +57,9 @@ survit-il à la coupure de ctx_shell et à la fin du tour de l'agent (cgroup pas
 6. run_detached.py nouveau mode sans attente.
 
 ## Agents en vol
-- T3 relecteur Terra r1 767d9e87-0474-4f5c-afa9-c9ec8d106a0e (doc 0c9825ad, 3301586e).
+- T3 r1 Terra 767d9e87 (archivé) : DO NOT SHIP — F1 P1 « dernière ligne state= » faux via make, F2 P1
+  LOCAL_GATE_STATE ignoré, F3 P2 limite $(…), F4 P2 lecture d'état contradictoire. Correctif 5eee8b48 (codeur
+  1ac2705a, archivé) + 41b55bf3 (moi, commentaires Makefile). Relecteur r2 Terra ce59314b-8d1f-46d2-87f8-70eacf0f1a69.
 - Archivés : Astra 2f0fd0e4 ; T1 codeur 9707c9f2, Terra ca9a33f0 / 3003925b ; runner démo 49259c2f ;
   T2 codeur 21f75d0f, Terra 5adb8578 / c3bd966c, classif c7a9dcf0 ; T3 codeur 4a0c91f7.
 
@@ -102,7 +104,7 @@ au début des appels.
 ## Compteurs de refus
 - T1 : 1 (Haiku) — clos SHIPS
 - T2 : 1 (Haiku) — clos SHIPS
-- T3 : 0
+- T3 : 1 (Haiku)
 
 ## Prochaine action
 Backlog : même course théorique en distant (2 lancements détachés, 1er fini pendant le démarrage du 2e) ;
