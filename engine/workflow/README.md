@@ -65,8 +65,9 @@ The workflow is driven by a **main (orchestrating) session**, human-in-the-loop
    1. Dispatch the matching sub-agent (task `hlr` → agent `hlr`, etc.), passing
       the feature slug. Under Paseo, follow the task's **Paseo dispatch**
       section; otherwise use the harness's own sub-agent mechanism.
-   2. Wait for it as [`runner.md`](runner.md) § WAIT says: in the foreground, in bounded
-      polls. Never end your turn while a detached gate still runs.
+   2. Wait for its completion notification; do not poll. A gate runner waits for its detached gate
+      itself ([`runner.md`](runner.md) § WAIT). A runner report headed `HANDOFF: run <id>` means the
+      gate still runs: give the same run id to a fresh runner, which resumes the wait; never relaunch.
    3. Read `workflow/<feature>/questions.md`. An unanswered question goes to the
       human; write the answer back as `A<n>:` and re-dispatch so the agent
       resumes. `test-generation` and `review` cannot edit `workflow/`: they put
