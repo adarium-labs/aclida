@@ -64,6 +64,7 @@ is
      Pre    => S'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH,
      Post   =>
        Octets_Before_Scalars'Result <= S'Length
+       and then Octets_Before_Scalars'Result = Aclida.OS_Ingress_Decoding.Octets_Before (S, Scalars)
        and then Boundary (S, Octets_Before_Scalars'Result)
        and then (if Scalars = 0 then Octets_Before_Scalars'Result = 0);
 
@@ -81,6 +82,11 @@ is
        Scalar_Slice'Result'First = 1
        and then Scalar_Slice'Result'Length
                 = Aclida.OS_Ingress_Decoding.Octets_Before (S, Through)
-                  - Aclida.OS_Ingress_Decoding.Octets_Before (S, Before);
+                  - Aclida.OS_Ingress_Decoding.Octets_Before (S, Before)
+       and then (if Aclida.OS_Ingress_Decoding.Octets_Before (S, Before)
+                    < Aclida.OS_Ingress_Decoding.Octets_Before (S, Through)
+                 then Scalar_Slice'Result
+                      = S (Aclida.OS_Ingress_Decoding.Octets_Before (S, Before) + 1
+                           .. Aclida.OS_Ingress_Decoding.Octets_Before (S, Through)));
 
 end Aclida.CLI.Value_Slices;

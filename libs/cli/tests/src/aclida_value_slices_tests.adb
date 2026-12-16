@@ -131,6 +131,24 @@ package body Aclida_Value_Slices_Tests is
       Assert (Slices.Scalar_Slice ("", 0, 0) = "", "empty range of the empty text");
    end Test_Scalar_Slice_Empty_Text;
 
+   --  Test_Scalar_Slice_To_End: the text --name=é→😀 has sixteen octets and
+   --  ten characters; the octet count of every rank and the slices that end
+   --  on the last character (the emoji) are exact.
+   procedure Test_Scalar_Slice_To_End (T : in out Slice_Test) is
+      --@covers none: unit test of the scalar-range slice, stated by the value-slices design (sub-lot S2b-1)
+      pragma Unreferenced (T);
+      Text : constant String := "--name=" & ACUTE & ARROW & GRIN;
+   begin
+      Assert (Text'Length = 16, "sixteen octets");
+      Assert (Slices.Octets_Before_Scalars (Text, 7) = 7, "seven scalars: the sign, seven octets");
+      Assert (Slices.Octets_Before_Scalars (Text, 8) = 9, "eight scalars: after the accented letter");
+      Assert (Slices.Octets_Before_Scalars (Text, 9) = 12, "nine scalars: after the arrow");
+      Assert (Slices.Octets_Before_Scalars (Text, 10) = 16, "all ten scalars: the whole text");
+      Assert (Slices.Scalar_Slice (Text, 9, 10) = GRIN, "slice ending on the emoji");
+      Assert (Slices.Scalar_Slice (Text, 7, 10) = ACUTE & ARROW & GRIN, "slice from the accent to the emoji");
+      Assert (Slices.Scalar_Slice (Text, 10, 10) = "", "empty slice at the very end");
+   end Test_Scalar_Slice_To_End;
+
    package Caller is new AUnit.Test_Caller (Slice_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -146,6 +164,7 @@ package body Aclida_Value_Slices_Tests is
       Result.Add_Test (Caller.Create ("UTF-8 slices: scalar slice of a token", Test_Scalar_Slice_Name'Access));
       Result.Add_Test
         (Caller.Create ("UTF-8 slices: scalar slice of the empty text", Test_Scalar_Slice_Empty_Text'Access));
+      Result.Add_Test (Caller.Create ("UTF-8 slices: scalar slice to the end", Test_Scalar_Slice_To_End'Access));
       return Result;
    end Suite;
 
