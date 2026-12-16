@@ -75,16 +75,27 @@ it. So the runner waits **in the foreground**, in bounded polls, until every req
 
    `<slug>` is the branch normalised as in § LAUNCH (`chore/tooling-gates` → `chore-tooling-gates`; a bare commit →
    `remote-gate-<short12>`). Local has no such record: use the lock check of step 5.
-3. Each call of the loop: check the client first, `kill -0 "$CPID"`. A cut call (the agent shell kills a foreground
-   command at about 110 s; observed, not a repository fact) does not mean the client died: check it. If the client is
-   alive and no table came, poll again (step 6). If it is dead, the gate stopped: do not keep sleeping. Go to step 4
-   (remote) or step 5 (local). Steps on the host may still run.
+3. Each call of the loop: check the client first. `kill -0` alone is not proof, since a pid can be reused, so
+   also check its command line (remote: `remote_gate.sh`; local is checked by `flock`, step 5):
+
+   ```bash
+   kill -0 "$CPID" 2>/dev/null && ps -o args= -p "$CPID" | grep -q remote_gate.sh && echo alive || echo gone
+   ```
+
+   A cut call (the agent shell kills a foreground command at about 110 s; observed, not a repository fact) does
+   not mean the client died: check it. If the client is alive and no table came, poll again (step 6). If it is
+   gone, the gate stopped: do not keep sleeping. Go to step 4 (remote) or step 5 (local). Steps on the host may
+   still run.
+   **Poll bound:** count the polls across calls. After 30 polls (30 × 20 s = 600 s, the default
+   `REMOTE_GATE_RESERVE_TTL`, `AGENTS.md` § Remote hosts) with no new `.rc`, also go to step 4 or 5 and read the
+   state. The bound only ends the wait; it does not stop the gate, and `--resume` waits for any live step.
 4. **Remote, client dead.** Read the host state of each requested step, then resume. Nothing is re-run by hand.
 
    ```bash
    ssh <user@host> 'cat ~/remote-gate/<slug>/<step>.rc 2>/dev/null || echo none'        # no .rc: not finished
    ssh <user@host> 'sed -n "s/^head=//p" ~/remote-gate/<slug>/<step>.meta'               # must be the expected <SHA>
-   ssh <user@host> 'kill -0 $(cat ~/remote-gate/<slug>/<step>.pid) 2>/dev/null && echo alive || echo ended'
+   ssh <user@host> 'p=$(cat ~/remote-gate/<slug>/<step>.pid); kill -0 $p 2>/dev/null &&
+     ps -o args= -p $p | grep -q "<step>.runner" && echo alive || echo ended'
    ```
 
    The third line is the detached runner (`<step>.pid` on the host); it is never found with `pgrep`. Then resume with
@@ -99,12 +110,17 @@ it. So the runner waits **in the foreground**, in bounded polls, until every req
    step (runner alive) is waited for; any other step runs. On another commit the run is refused (exit 3). The resumed
    run replaces the `run=` token, so take the new client pid again (step 2) if this call is cut too.
 5. **Local, client dead.** Local has no `--resume`, and no pid file. Its driver holds `$S/.lock` for its whole life
-   (`tools/local_gate.sh:416`); its steps close that fd. So the lock tells whether a driver is alive (Linux: `flock`;
-   without it a heavy step is refused anyway).
+   (`tools/local_gate.sh:416`); its steps close that fd (`9>&-`, `tools/local_gate.sh:325`). The lock exists only
+   when `flock` is installed (`tools/local_gate.sh:414-417`). So the lock tells whether a driver is alive only if
+   `command -v flock` succeeds. Without `flock` the state is ambiguous: do not relaunch anything, report it.
 
    ```bash
    S="$HOME/.cache/aclida-local-gate/<slug>"
-   flock -n "$S/.lock" -c true && echo "driver gone" || echo "driver alive"
+   if command -v flock >/dev/null 2>&1; then
+     flock -n "$S/.lock" -c true && echo "driver gone" || echo "driver alive"
+   else
+     echo "no flock: driver state unknown, do not relaunch: report"
+   fi
    for s in <step1> <step2>; do printf '%s: ' "$s"; cat "$S/$s.rc" 2>/dev/null || echo "no .rc"; done
    ps -eo pid=,args= | awk -v p="$S/<step>.runner" 'index($0,p) && $0 !~ /awk/'
    ```
@@ -129,7 +145,8 @@ it. So the runner waits **in the foreground**, in bounded polls, until every req
    ```bash
    H=<user@host>; SLUG=<slug>; CPID=<pid from step 2>; STEPS="<step1> <step2>"
    for i in 1 2 3; do
-     kill -0 "$CPID" 2>/dev/null || { echo "client $CPID dead: go to step 4"; break; }
+     kill -0 "$CPID" 2>/dev/null && ps -o args= -p "$CPID" | grep -q remote_gate.sh \
+       || { echo "client $CPID gone or pid reused: go to step 4"; break; }
      missing=0
      for s in $STEPS; do ssh -o BatchMode=yes "$H" "test -f ~/remote-gate/$SLUG/$s.rc" || missing=1; done
      [ "$missing" = 0 ] && { echo "all results present: go to § REPORT"; break; }
@@ -142,6 +159,8 @@ it. So the runner waits **in the foreground**, in bounded polls, until every req
    ```bash
    S="$HOME/.cache/aclida-local-gate/<slug>"; STEPS="<step1> <step2>"
    for i in 1 2 3; do
+     # A driver killed by SIGKILL leaves no .rc: with flock, stop waiting and go to step 5 (bounded as step 3).
+     command -v flock >/dev/null 2>&1 && flock -n "$S/.lock" -c true && { echo "driver gone: go to step 5"; break; }
      missing=0
      for s in $STEPS; do test -f "$S/$s.rc" || missing=1; done
      [ "$missing" = 0 ] && { echo "all results present"; break; }
