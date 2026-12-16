@@ -45,14 +45,14 @@ is
 
    package body Option_Values is
 
-      function Text (Item : Stored_Value) return String_Type
-      is (Item.Text_Value);
+      function Text (Item : Stored_Value) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.UTF_8_Storage.Value (Item.Text_Value));
 
       function Raw (Item : Stored_Value) return String
       is (Text_Octets (Item.Raw_Value));
 
-      function Make (Value : String_Type; Octets : String) return Stored_Value
-      is (Stored_Value'(Text_Value => Value, Raw_Value => To_String_Type (Octets)));
+      function Make (Value : Aclida.UTF_8.UTF_8_String; Octets : String) return Stored_Value
+      is (Stored_Value'(Text_Value => Aclida.UTF_8_Storage.To_Stored (Value), Raw_Value => To_String_Type (Octets)));
 
       function Equal (Left, Right : Stored_Value) return Boolean
       is (Text (Left) = Text (Right) and then Raw (Left) = Raw (Right));
@@ -389,10 +389,10 @@ is
       Opt.Is_Negated := True;
    end Set_Negated;
 
-   procedure Add_Value (Opt : in out Extended_Option; Value : String_Type) is
+   procedure Add_Value (Opt : in out Extended_Option; Value : Aclida.UTF_8.UTF_8_String) is
    begin
       Opt.Is_Present := True;
-      Stored_Value_Vectors.Append (Opt.Values, Option_Values.Make (Value, Text_Octets (Value)));
+      Stored_Value_Vectors.Append (Opt.Values, Option_Values.Make (Value, Value));
    end Add_Value;
 
    procedure Clear_State (Opt : in out Extended_Option) is
@@ -427,7 +427,7 @@ is
       Is_Flag_Node    : Boolean;
       State           : Vs.Value_State;
       Has_Value       : Boolean;
-      Value           : String_Type;
+      Value           : Aclida.UTF_8.UTF_8_String;
       Raw             : String;
       Origin_Id       : Command_Id_Extended;
       Is_Continuation : Boolean;

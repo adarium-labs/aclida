@@ -57,6 +57,9 @@ with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Value_State;
+with Aclida.UTF_8;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Command.Options
   with SPARK_Mode
@@ -156,15 +159,16 @@ is
 
       type Stored_Value is private;
 
-      --  The text of a stored value.
-      function Text (Item : Stored_Value) return String_Type;
+      --  The text of a stored value (well-formed UTF-8, lower bound 1).
+      function Text (Item : Stored_Value) return Aclida.UTF_8.UTF_8_String
+      with Post => Text'Result'First = 1;
 
       --  The octets a stored value was received as (lower bound 1).
       function Raw (Item : Stored_Value) return String
       with Post => Raw'Result'First = 1;
 
       --  The stored value of Value, received as the octets Octets.
-      function Make (Value : String_Type; Octets : String) return Stored_Value
+      function Make (Value : Aclida.UTF_8.UTF_8_String; Octets : String) return Stored_Value
       with
         --@covers llr_8_parse.63
         Post => Text (Make'Result) = Value and then Raw (Make'Result) = Octets;
@@ -175,9 +179,10 @@ is
 
    private
 
-      --  The text, and the octets it was received as, stored as String_Type (no invariant)
+      --  The text, well-formed by the Stored_String invariant, and the octets it
+      --  was received as (possibly ill-formed, kept exactly)
       type Stored_Value is record
-         Text_Value : String_Type := Empty_String;
+         Text_Value : Aclida.UTF_8_Storage.Stored_String;
          Raw_Value  : String_Type := Empty_String;
       end record;
 
@@ -446,7 +451,7 @@ is
 
    --  Get value by index (1-based)
    function Get_Value_At (Opt : Extended_Option; Index : Positive) return String_Type
-   is (Option_Values.Text (Stored_Value_Vectors.Element (Opt.Values, Index)))
+   is (To_String_Type (Option_Values.Text (Stored_Value_Vectors.Element (Opt.Values, Index))))
    with Pre => Index <= Value_Count (Opt);
 
    --  Get the raw value of the option (ADR-0045 section 4): the octets its first value was received
@@ -471,7 +476,7 @@ is
    with Pre => Is_Negatable (Opt);
 
    --  Add a value to the option
-   procedure Add_Value (Opt : in out Extended_Option; Value : String_Type)
+   procedure Add_Value (Opt : in out Extended_Option; Value : Aclida.UTF_8.UTF_8_String)
    with Pre => not Is_Flag (Opt) and then Value_Count (Opt) < Max_Stored_Values;
 
    --  Clear all stored values and state
@@ -549,7 +554,7 @@ is
      (Is_Flag_Node    : Boolean;
       State           : Vs.Value_State;
       Has_Value       : Boolean;
-      Value           : String_Type;
+      Value_Length    : Natural;
       Is_Continuation : Boolean) return Boolean
    is (State /= Vs.Absent
        and then (if Is_Flag_Node
@@ -557,12 +562,12 @@ is
                  else
                    (Has_Value or else State = Vs.Bare)
                    and then (if Is_Continuation then Has_Value)
-                   and then (if State = Vs.Empty then Is_Continuation or else Length (Value) = 0)));
+                   and then (if State = Vs.Empty then Is_Continuation or else Value_Length = 0)));
 
    --  Total classifier: the state is derived from the token the parser owns
    --  (no token = Bare, empty token = Empty, any other token or a flag = Given)
    function Classify_Occurrence (Is_Flag_Node, Has_Token : Boolean; Token : String_Type) return Vs.Value_State
-   with Post => Consistent_Occurrence (Is_Flag_Node, Classify_Occurrence'Result, Has_Token, Token, False);
+   with Post => Consistent_Occurrence (Is_Flag_Node, Classify_Occurrence'Result, Has_Token, Length (Token), False);
 
    --  The one constructor of recorded entries.  A negated flag occurrence (--no-X) is a Flag_Negatable entry with
    --  Is_Negated True, so that its boolean value reads False (A28); Is_Negated is ignored for an option.
@@ -572,7 +577,7 @@ is
       Is_Flag_Node    : Boolean;
       State           : Vs.Value_State;
       Has_Value       : Boolean;
-      Value           : String_Type;
+      Value           : Aclida.UTF_8.UTF_8_String;
       Raw             : String;
       Origin_Id       : Command_Id_Extended;
       Is_Continuation : Boolean;
@@ -580,7 +585,7 @@ is
    with
      Pre =>
        (Length (Long) > 0 or else Short /= No_Short)
-       and then Consistent_Occurrence (Is_Flag_Node, State, Has_Value, Value, Is_Continuation);
+       and then Consistent_Occurrence (Is_Flag_Node, State, Has_Value, Value'Length, Is_Continuation);
 
    ---------------------------------------------------------------------------
    --  Option Collection Operations

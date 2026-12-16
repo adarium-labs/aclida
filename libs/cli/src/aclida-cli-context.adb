@@ -345,7 +345,7 @@ is
       Is_Flag_Node     : Boolean;
       Occurrence_State : Vs.Value_State;
       Has_Value        : Boolean;
-      Value            : String_Type;
+      Value            : Aclida.UTF_8.UTF_8_String;
       Raw              : String;
       Is_Continuation  : Boolean;
       Is_Negated       : Boolean;

@@ -222,8 +222,8 @@ package body Aclida_Command_Options_Tests is
       Assert (Opt.Accepts_Multiple (O), "Should accept multiple values");
       Assert (not Opt.Has_Long (O), "Should not have a long name");
 
-      Opt.Add_Value (O, To_String_Type ("file1.txt"));
-      Opt.Add_Value (O, To_String_Type ("file2.txt"));
+      Opt.Add_Value (O, "file1.txt");
+      Opt.Add_Value (O, "file2.txt");
       Assert (Opt.Value_Count (O) = 2, "Should have 2 values");
    end Test_Make_Short_Only_Multi_Option;
 
@@ -278,16 +278,16 @@ package body Aclida_Command_Options_Tests is
       Result.Is_Continuation := Continues;
       if not Flag then
          for I in 1 .. Values loop
-            Opt.Add_Value (Result, To_String_Type (if I = 1 then First else "more"));
+            Opt.Add_Value (Result, (if I = 1 then First else "more"));
          end loop;
       else
          --  A flag stores no value: Values > 0 on a flag is set directly on the vector
          for I in 1 .. Values loop
             declare
-               Item_Text : constant String_Type := To_String_Type (if I = 1 then First else "more");
+               Item_Text : constant String := (if I = 1 then First else "more");
             begin
                Opt.Stored_Value_Vectors.Append
-                 (Result.Values, Opt.Option_Values.Make (Item_Text, To_UTF_8 (Item_Text)));
+                 (Result.Values, Opt.Option_Values.Make (Item_Text, Item_Text));
             end;
          end loop;
       end if;
@@ -354,7 +354,7 @@ package body Aclida_Command_Options_Tests is
          Expected  : Boolean) is
       begin
          Assert
-           (Opt.Consistent_Occurrence (Flag, State, Has_Value, To_String_Type (Value), Continues) = Expected,
+           (Opt.Consistent_Occurrence (Flag, State, Has_Value, Value'Length, Continues) = Expected,
             "Consistent_Occurrence: " & Label);
       end Check;
    begin
@@ -387,20 +387,20 @@ package body Aclida_Command_Options_Tests is
       declare
          Flag_Entry   : constant Opt.Recorded_Option :=
            Opt.Make_Occurrence
-             ('v', To_String_Type ("verbose"), True, Vs.Given, False, Empty, "", Cmd.No_Command, False, False);
+             ('v', To_String_Type ("verbose"), True, Vs.Given, False, "", "", Cmd.No_Command, False, False);
          Option_Entry : constant Opt.Recorded_Option :=
            Opt.Make_Occurrence
-             ('o', To_String_Type ("out"), False, Vs.Given, True, Token, "x", Cmd.No_Command, False, False);
+             ('o', To_String_Type ("out"), False, Vs.Given, True, "x", "x", Cmd.No_Command, False, False);
          Bare_Entry   : constant Opt.Recorded_Option :=
            Opt.Make_Occurrence
-             ('o', To_String_Type ("out"), False, Vs.Bare, False, Empty, "", Cmd.No_Command, False, False);
+             ('o', To_String_Type ("out"), False, Vs.Bare, False, "", "", Cmd.No_Command, False, False);
       begin
          Assert (Opt.Is_Recorded (Flag_Entry), "A flag entry should be recorded");
          Assert (Opt.Get_Flag_Value (Flag_Entry), "A flag entry reads true");
          Assert
            (not Opt.Get_Flag_Value
                   (Opt.Make_Occurrence
-                     ('v', To_String_Type ("verbose"), True, Vs.Given, False, Empty, "", Cmd.No_Command, False, True)),
+                     ('v', To_String_Type ("verbose"), True, Vs.Given, False, "", "", Cmd.No_Command, False, True)),
             "A negated flag entry reads false");
          Assert (Opt.Value_Count (Flag_Entry) = 0, "A flag entry stores no value");
          Assert (Opt.Value_Count (Option_Entry) = 1, "An option entry stores its value");
@@ -415,16 +415,16 @@ package body Aclida_Command_Options_Tests is
    procedure Test_Stored_Value_Equal_Needs_Same_Raw (T : in out Options_Test) is
       --@covers none: Option_Values.Equal, the stored-value equality of ADR-0045 section 4; no LLR states it
       pragma Unreferenced (T);
-      Received_A : constant Opt.Option_Values.Stored_Value := Opt.Option_Values.Make (To_String_Type ("x"), "a");
-      Received_B : constant Opt.Option_Values.Stored_Value := Opt.Option_Values.Make (To_String_Type ("x"), "b");
-      Same_A     : constant Opt.Option_Values.Stored_Value := Opt.Option_Values.Make (To_String_Type ("x"), "a");
+      Received_A : constant Opt.Option_Values.Stored_Value := Opt.Option_Values.Make ("x", "a");
+      Received_B : constant Opt.Option_Values.Stored_Value := Opt.Option_Values.Make ("x", "b");
+      Same_A     : constant Opt.Option_Values.Stored_Value := Opt.Option_Values.Make ("x", "a");
    begin
       Assert
         (not Opt.Option_Values.Equal (Received_A, Received_B),
          "The same text received as other octets is not an equal stored value");
       Assert (Opt.Option_Values.Equal (Received_A, Same_A), "The same text and the same octets are equal");
       Assert
-        (not Opt.Option_Values.Equal (Received_A, Opt.Option_Values.Make (To_String_Type ("y"), "a")),
+        (not Opt.Option_Values.Equal (Received_A, Opt.Option_Values.Make ("y", "a")),
          "The same octets with another text are not an equal stored value");
    end Test_Stored_Value_Equal_Needs_Same_Raw;
 
@@ -442,7 +442,7 @@ package body Aclida_Command_Options_Tests is
            False,
            Vs.Given,
            True,
-           To_String_Type (Text),
+           Text,
            Received,
            Cmd.No_Command,
            False,
@@ -466,8 +466,8 @@ package body Aclida_Command_Options_Tests is
    begin
       Assert (Opt.Get_Raw_Value (Option) = Accent, "A default without a stored value has the UTF-8 of its text");
 
-      Opt.Add_Value (Option, To_String_Type ("a"));
-      Opt.Stored_Value_Vectors.Append (Option.Values, Opt.Option_Values.Make (To_String_Type ("?("), Repeat));
+      Opt.Add_Value (Option, "a");
+      Opt.Stored_Value_Vectors.Append (Option.Values, Opt.Option_Values.Make ("?(", Repeat));
 
       Assert (Opt.Get_Raw_Value_At (Option, 1) = "a", "An added value has the UTF-8 of its text");
       Assert (Opt.Get_Raw_Value_At (Option, 2) = Repeat, "The second value keeps its own received octets");
@@ -663,7 +663,7 @@ package body Aclida_Command_Options_Tests is
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output"));
    begin
-      Opt.Add_Value (O, To_String_Type ("myfile.txt"));
+      Opt.Add_Value (O, "myfile.txt");
 
       Assert (Opt.Was_Provided (O), "Should be marked as provided");
       Assert (Opt.Value_Count (O) = 1, "Should have 1 value");
@@ -690,9 +690,9 @@ package body Aclida_Command_Options_Tests is
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Files"));
    begin
-      Opt.Add_Value (O, To_String_Type ("file1.txt"));
-      Opt.Add_Value (O, To_String_Type ("file2.txt"));
-      Opt.Add_Value (O, To_String_Type ("file3.txt"));
+      Opt.Add_Value (O, "file1.txt");
+      Opt.Add_Value (O, "file2.txt");
+      Opt.Add_Value (O, "file3.txt");
 
       Assert (Opt.Value_Count (O) = 3, "Should have 3 values");
       Assert (Opt.Get_Value (O) = To_String_Type ("file1.txt"), "First value via Get_Value");
@@ -706,8 +706,8 @@ package body Aclida_Command_Options_Tests is
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Files"));
    begin
-      Opt.Add_Value (O, To_String_Type ("file1.txt"));
-      Opt.Add_Value (O, To_String_Type ("file2.txt"));
+      Opt.Add_Value (O, "file1.txt");
+      Opt.Add_Value (O, "file2.txt");
 
       Opt.Clear_State (O);
 
@@ -928,8 +928,8 @@ package body Aclida_Command_Options_Tests is
    begin
       Cmd.Initialize_Root (Registry, Root, Root_Id);
 
-      Opt.Add_Value (O, To_String_Type ("file1.txt"));
-      Opt.Add_Value (O, To_String_Type ("file2.txt"));
+      Opt.Add_Value (O, "file1.txt");
+      Opt.Add_Value (O, "file2.txt");
       Opt.Extended_Option_Vectors.Append (Opts, O);
 
       Chain := Opt.Get_Option_Chain (Registry, Root_Id, To_String_Type ("file"), Opts);

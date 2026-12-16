@@ -89,6 +89,7 @@
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
+with Aclida.UTF_8;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Arguments;
@@ -596,7 +597,7 @@ is
       Is_Flag_Node     : Boolean;
       Occurrence_State : Vs.Value_State;
       Has_Value        : Boolean;
-      Value            : String_Type;
+      Value            : Aclida.UTF_8.UTF_8_String;
       Raw              : String;
       Is_Continuation  : Boolean;
       Is_Negated       : Boolean;
@@ -604,7 +605,7 @@ is
    with
      Pre  =>
        (Length (Long) > 0 or else Short /= Opt.No_Short)
-       and then Opt.Consistent_Occurrence (Is_Flag_Node, Occurrence_State, Has_Value, Value, Is_Continuation),
+       and then Opt.Consistent_Occurrence (Is_Flag_Node, Occurrence_State, Has_Value, Value'Length, Is_Continuation),
      Post =>
        Added = (Option_Count (Ctx'Old) < Max_Options)
        and then Option_Count (Ctx) = Option_Count (Ctx'Old) + (if Added then 1 else 0);

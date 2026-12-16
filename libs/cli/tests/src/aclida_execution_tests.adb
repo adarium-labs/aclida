@@ -505,7 +505,10 @@ package body Aclida_Execution_Tests is
          Is_Flag_Node     => Opt.Is_Flag (Option),
          Occurrence_State => Aclida.CLI.Value_State.Given,
          Has_Value        => not Opt.Is_Flag (Option),
-         Value            => (if Opt.Is_Flag (Option) then Empty_String else Opt.Get_Value_At (Option, 1)),
+         Value            =>
+            (if Opt.Is_Flag (Option)
+             then ""
+             else Opt.Option_Values.Text (Opt.Stored_Value_Vectors.Element (Option.Values, 1))),
          Raw              => (if Opt.Is_Flag (Option) then "" else Opt.Get_Raw_Value_At (Option, 1)),
          Is_Continuation  => False,
          Is_Negated       => False,
@@ -526,7 +529,7 @@ package body Aclida_Execution_Tests is
 
       --  Act
       Test_Opt := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
-      Opt.Add_Value (Test_Opt, To_String_Type ("result.txt"));
+      Opt.Add_Value (Test_Opt, "result.txt");
       Record_Option (Context, Test_Opt);
 
       --  Assert
@@ -545,7 +548,7 @@ package body Aclida_Execution_Tests is
    begin
       --  Arrange: populate context via Add_Option (retained mutator)
       Test_Opt := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
-      Opt.Add_Value (Test_Opt, To_String_Type ("result.txt"));
+      Opt.Add_Value (Test_Opt, "result.txt");
       Record_Option (Context, Test_Opt);
 
       --  Act: look up using Get_Option with explicit Strategy (retained FUNC-PARSE-005 API)
@@ -566,7 +569,7 @@ package body Aclida_Execution_Tests is
    begin
       --  Arrange
       Test_Opt := Opt.Make_Option ('c', To_String_Type ("config"), To_String_Type ("Config file"));
-      Opt.Add_Value (Test_Opt, To_String_Type ("app.conf"));
+      Opt.Add_Value (Test_Opt, "app.conf");
       Record_Option (Context, Test_Opt);
 
       --  Act

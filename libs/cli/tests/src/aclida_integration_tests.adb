@@ -89,7 +89,10 @@ package body Aclida_Integration_Tests is
          Is_Flag_Node     => Opt.Is_Flag (Option),
          Occurrence_State => Aclida.CLI.Value_State.Given,
          Has_Value        => not Opt.Is_Flag (Option),
-         Value            => (if Opt.Is_Flag (Option) then Empty_String else Opt.Get_Value_At (Option, 1)),
+         Value            =>
+           (if Opt.Is_Flag (Option)
+            then ""
+            else Opt.Option_Values.Text (Opt.Stored_Value_Vectors.Element (Option.Values, 1))),
          Raw              => (if Opt.Is_Flag (Option) then "" else Opt.Get_Raw_Value_At (Option, 1)),
          Is_Continuation  => False,
          Is_Negated       => False,
@@ -370,7 +373,7 @@ package body Aclida_Integration_Tests is
          --  Add parsed option to context
          Ext_Opt := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
          Opt.Set_Present (Ext_Opt);
-         Opt.Add_Value (Ext_Opt, To_String_Type ("result.txt"));
+         Opt.Add_Value (Ext_Opt, "result.txt");
          Record_Option (Ctx_Obj, Ext_Opt);
 
          --  Add flag — also populate captured handle so handler can read it

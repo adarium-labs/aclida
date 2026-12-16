@@ -579,6 +579,75 @@ package body Aclida_Argv_Ingress_Tests is
       Check_Short_Equals_Prefix ("-=a" & Character'Val (16#80#), "a" & Character'Val (16#80#), "-= then a 80");
    end Test_Short_Equals_Prefix_Multi_Scalar_Value;
 
+   --  The text bridge (Lexed_Text in root_command): one run with the given argv elements; the
+   --  value handed down, read back as text and as raw octets, must be exactly the expected ones.
+   procedure Check_Text_Bridge
+     (Short_Form  : Boolean;
+      First_Item  : String;
+      Second_Item : String;
+      Expected    : String;
+      Raw         : String;
+      Label       : String)
+   is
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Handle   : constant Args.Argument_Access :=
+        (if Short_Form
+         then Occ.String_Args.Create_Option (Short_Name => 'o')
+         else Occ.String_Args.Create_Option (Long_Name => "name"));
+      Argv     : Native.Vector;
+   begin
+      Root.Add_Option (App, Handle);
+      Native.Append (Argv, First_Item);
+      if Second_Item'Length > 0 then
+         Native.Append (Argv, Second_Item);
+      end if;
+      Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, Label & ": the run must succeed");
+      Assert (Occ.String_Args.Get_Value (Handle) = Expected, Label & ": the exact text");
+      Assert (Occ.String_Args.Get_Raw_Value (Handle) = Raw, Label & ": the raw octets");
+   end Check_Text_Bridge;
+
+   --  Test_Text_Bridge_Long_Accent: "--name=E_ACUTE", the value follows the '=' at the end of its element.
+   procedure Test_Text_Bridge_Long_Accent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.70
+      pragma Unreferenced (T);
+   begin
+      Check_Text_Bridge (False, "--name=" & E_ACUTE, "", E_ACUTE, E_ACUTE, "--name=E_ACUTE");
+   end Test_Text_Bridge_Long_Accent;
+
+   --  Test_Text_Bridge_Short_Empty_Attached: "-o=", the empty tranche at the end of its element.
+   procedure Test_Text_Bridge_Short_Empty_Attached (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.70
+      pragma Unreferenced (T);
+   begin
+      Check_Text_Bridge (True, "-o=", "", "", "", "-o=");
+   end Test_Text_Bridge_Short_Empty_Attached;
+
+   --  Test_Text_Bridge_Short_Separate_Accent: "-o" then "E_ACUTE" as its own element.
+   procedure Test_Text_Bridge_Short_Separate_Accent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.70
+      pragma Unreferenced (T);
+   begin
+      Check_Text_Bridge (True, "-o", E_ACUTE, E_ACUTE, E_ACUTE, "-o E_ACUTE");
+   end Test_Text_Bridge_Short_Separate_Accent;
+
+   --  Test_Text_Bridge_Short_Attached_Accent: "-ovE_ACUTE", the attached value after a one-octet option.
+   procedure Test_Text_Bridge_Short_Attached_Accent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.70
+      pragma Unreferenced (T);
+   begin
+      Check_Text_Bridge (True, "-o" & "v" & E_ACUTE, "", "v" & E_ACUTE, "v" & E_ACUTE, "-ovE_ACUTE");
+   end Test_Text_Bridge_Short_Attached_Accent;
+
+   --  Test_Text_Bridge_Invalid_Octets: "-o" then C3 28: the text is U+FFFD and "(", the raw octets are kept.
+   procedure Test_Text_Bridge_Invalid_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.70
+      pragma Unreferenced (T);
+   begin
+      Check_Text_Bridge (True, "-o" & C3_28, "", Replacement & "(", C3_28, "-o C3 28");
+   end Test_Text_Bridge_Invalid_Octets;
+
    type Ingress_Test is new AUnit.Test_Cases.Test_Case with null record;
 
    overriding
@@ -662,6 +731,22 @@ package body Aclida_Argv_Ingress_Tests is
         (T,
          (Test_Short_Equals_Prefix_Multi_Scalar_Value'Access,
           AUnit.Format ("an undeclared '=' prefix then several scalars keeps the value's octets")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Text_Bridge_Long_Accent'Access, AUnit.Format ("text bridge: --name=E_ACUTE gives the text")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Text_Bridge_Short_Empty_Attached'Access, AUnit.Format ("text bridge: -o= gives the empty text")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Text_Bridge_Short_Separate_Accent'Access,
+          AUnit.Format ("text bridge: -o then an accented element gives that text")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Text_Bridge_Short_Attached_Accent'Access,
+          AUnit.Format ("text bridge: an attached accented value after -o gives that text")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Text_Bridge_Invalid_Octets'Access,
+          AUnit.Format ("text bridge: invalid octets give U+FFFD with the raw octets kept")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

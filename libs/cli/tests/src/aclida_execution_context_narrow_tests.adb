@@ -79,7 +79,10 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Is_Flag_Node     => Opt.Is_Flag (Option),
          Occurrence_State => Aclida.CLI.Value_State.Given,
          Has_Value        => not Opt.Is_Flag (Option),
-         Value            => (if Opt.Is_Flag (Option) then Empty_String else Opt.Get_Value_At (Option, 1)),
+         Value            =>
+           (if Opt.Is_Flag (Option)
+            then ""
+            else Opt.Option_Values.Text (Opt.Stored_Value_Vectors.Element (Option.Values, 1))),
          Raw              => (if Opt.Is_Flag (Option) then "" else Opt.Get_Raw_Value_At (Option, 1)),
          Is_Continuation  => False,
          Is_Negated       => False,
@@ -186,7 +189,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    begin
       --  Arrange
       Test_Opt := Opt.Make_Option ('v', To_String_Type ("verbose"), To_String_Type ("Verbose mode"));
-      Opt.Add_Value (Test_Opt, To_String_Type ("true"));
+      Opt.Add_Value (Test_Opt, "true");
       Record_Option (Context, Test_Opt);
 
       --  Act: use retained level-aware overload (with Strategy discriminant)
@@ -210,7 +213,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    begin
       --  Arrange: add an option representing a root-level flag
       Root_Opt := Opt.Make_Option ('r', To_String_Type ("root-flag"), To_String_Type ("Root-level option"));
-      Opt.Add_Value (Root_Opt, To_String_Type ("enabled"));
+      Opt.Add_Value (Root_Opt, "enabled");
       Record_Option (Context, Root_Opt);
 
       --  Act: use Global_Priority strategy to find the root-level option
@@ -234,7 +237,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    begin
       --  Arrange: add an option at the context level (simulating root-level)
       Root_Opt := Opt.Make_Option ('d', To_String_Type ("debug"), To_String_Type ("Debug mode"));
-      Opt.Add_Value (Root_Opt, To_String_Type ("yes"));
+      Opt.Add_Value (Root_Opt, "yes");
       Record_Option (Context, Root_Opt);
 
       --  Act
@@ -254,7 +257,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    begin
       --  Arrange
       Test_Opt := Opt.Make_Option ('c', To_String_Type ("config"), To_String_Type ("Config file"));
-      Opt.Add_Value (Test_Opt, To_String_Type ("prod.conf"));
+      Opt.Add_Value (Test_Opt, "prod.conf");
       Record_Option (Context, Test_Opt);
 
       --  Act
@@ -287,7 +290,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    begin
       --  Arrange
       Test_Opt := Opt.Make_Option ('l', To_String_Type ("log-level"), To_String_Type ("Log level"));
-      Opt.Add_Value (Test_Opt, To_String_Type ("info"));
+      Opt.Add_Value (Test_Opt, "info");
       Record_Option (Context, Test_Opt);
 
       --  Act
@@ -306,7 +309,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    begin
       --  Arrange: add the same option name at one level
       Test_Opt := Opt.Make_Option ('f', To_String_Type ("format"), To_String_Type ("Output format"));
-      Opt.Add_Value (Test_Opt, To_String_Type ("json"));
+      Opt.Add_Value (Test_Opt, "json");
       Record_Option (Context, Test_Opt);
 
       --  Act: Get_Option_Chain collects all values root-to-leaf
@@ -430,7 +433,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Result   : Ctx.Option_Result;
    begin
       Test_Opt := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
-      Opt.Add_Value (Test_Opt, To_String_Type ("result.bin"));
+      Opt.Add_Value (Test_Opt, "result.bin");
       Record_Option (Context, Test_Opt);
 
       --  The retained strategized overload, not the removed by-name one.
@@ -665,7 +668,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Is_Flag_Node     => False,
          Occurrence_State => Aclida.CLI.Value_State.Given,
          Has_Value        => True,
-         Value            => To_String_Type ("old"),
+         Value            => "old",
          Raw              => "old",
          Is_Continuation  => False,
          Is_Negated       => False,
@@ -680,7 +683,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Is_Flag_Node     => False,
          Occurrence_State => Aclida.CLI.Value_State.Given,
          Has_Value        => True,
-         Value            => To_String_Type ("new"),
+         Value            => "new",
          Raw              => "new",
          Is_Continuation  => False,
          Is_Negated       => False,
@@ -726,7 +729,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          False,
          Aclida.CLI.Value_State.Given,
          True,
-         To_String_Type ("v"),
+         "v",
          "v",
          False,
          False,
@@ -739,7 +742,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          False,
          Aclida.CLI.Value_State.Empty,
          True,
-         Empty_String,
+         "",
          "",
          False,
          False,
@@ -752,7 +755,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          False,
          Aclida.CLI.Value_State.Bare,
          False,
-         Empty_String,
+         "",
          "",
          False,
          False,
@@ -765,7 +768,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          True,
          Aclida.CLI.Value_State.Given,
          False,
-         Empty_String,
+         "",
          "",
          False,
          False,
@@ -829,7 +832,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          False,
          Aclida.CLI.Value_State.Given,
          True,
-         To_String_Type ("a"),
+         "a",
          "a",
          False,
          False,
@@ -842,7 +845,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          False,
          Aclida.CLI.Value_State.Given,
          True,
-         To_String_Type ("b"),
+         "b",
          "b",
          False,
          False,
@@ -855,7 +858,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          False,
          Aclida.CLI.Value_State.Given,
          True,
-         To_String_Type ("c"),
+         "c",
          "c",
          False,
          False,
@@ -868,7 +871,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          False,
          Aclida.CLI.Value_State.Given,
          True,
-         To_String_Type ("d"),
+         "d",
          "d",
          False,
          False,
@@ -910,7 +913,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
             False,
             Aclida.CLI.Value_State.Given,
             True,
-            To_String_Type ("v"),
+            "v",
             "v",
             False,
             False,
@@ -926,7 +929,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          False,
          Aclida.CLI.Value_State.Given,
          True,
-         To_String_Type ("v"),
+         "v",
          "v",
          False,
          False,
@@ -958,7 +961,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          False,
          Aclida.CLI.Value_State.Given,
          True,
-         To_String_Type ("a"),
+         "a",
          "a",
          False,
          False,
@@ -971,7 +974,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          False,
          Aclida.CLI.Value_State.Given,
          True,
-         To_String_Type ("b"),
+         "b",
          "b",
          True,
          False,

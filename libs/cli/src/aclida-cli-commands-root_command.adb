@@ -47,6 +47,7 @@ with Aclida.CLI.Value_State;
 with Aclida.CLI.Ingress;
 with Aclida.CLI.Ingress_Rejection;
 with Aclida.CLI.Text_Seam;
+with Aclida.CLI.Value_Slices;
 with Aclida.OS_Ingress;
 with Aclida.OS_Ingress_Decoding;
 with Aclida.UTF_8.Substitution;
@@ -204,6 +205,45 @@ package body Aclida.CLI.Commands.Root_Command is
          return Aclida.OS_Ingress_Decoding.Raw_Slice (Element, Origin.Before, Through);
       end;
    end Native_Value;
+
+   --  The text of a value bound from argv (ADR-0045 section 4, decision A-U5b-6.1, precedent A12): the
+   --  typed slice of the element of the lexed argv, cut at the scalars of Origin by
+   --  Aclida.CLI.Value_Slices.Scalar_Slice. The slice is well-formed and an exact substring of its
+   --  element (proved). Its equality with Text, the value the lexer gave the AST, is a precondition of
+   --  the bridge, not a proof: the lexer's Assign_Locations is not in SPARK. It is TESTED by the named
+   --  tests of the lot (Aclida_Argv_Ingress_Tests, Test_Text_Bridge_*). Without an origin, or for an
+   --  empty value, the text is Text's own: a transitional bridge (Text_Seam) for declared values.
+   function Lexed_Text (Lexed_Argv : Str_Vec.Vector; Text : String_Type; Origin : Value_Origin)
+     return Aclida.UTF_8.UTF_8_String
+   with
+     Pre  =>
+       (for all I in 1 .. Natural (Str_Vec.Length (Lexed_Argv)) =>
+          Str_Vec.Element (Lexed_Argv, Positive (I))'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
+       and then (if Origin.Arg in 1 .. Natural (Str_Vec.Length (Lexed_Argv))
+                 then
+                   (if Origin.To_End
+                    then
+                      Origin.Before
+                      <= Aclida.OS_Ingress_Decoding.Scalar_Count (Str_Vec.Element (Lexed_Argv, Positive (Origin.Arg)))
+                    else
+                      Origin.Before <= Origin.Through
+                      and then Origin.Through
+                               <= Aclida.OS_Ingress_Decoding.Scalar_Count
+                                    (Str_Vec.Element (Lexed_Argv, Positive (Origin.Arg))))),
+     Post => Lexed_Text'Result'First = 1
+   is
+   begin
+      if Origin.Arg not in 1 .. Natural (Str_Vec.Length (Lexed_Argv)) or else Length (Text) = 0 then
+         return Aclida.CLI.Text_Seam.To_UTF_8_Text (Text);
+      end if;
+      declare
+         Element : constant Aclida.UTF_8.UTF_8_String := Str_Vec.Element (Lexed_Argv, Positive (Origin.Arg));
+         Through : constant Natural :=
+           (if Origin.To_End then Aclida.OS_Ingress_Decoding.Scalar_Count (Element) else Origin.Through);
+      begin
+         return Aclida.CLI.Value_Slices.Scalar_Slice (Element, Origin.Before, Through);
+      end;
+   end Lexed_Text;
    package VP renames Aclida.CLI.Value_Providers;
    package VPH renames Aclida.CLI.Value_Providers.Handle;
    package VPC renames Aclida.CLI.Value_Providers.Handle.Callbacks;
@@ -5336,6 +5376,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Resolved_Cmd_Id     : Cmd.Command_Id;
       Parse_Tree          : AST.Parse_Tree;
       Native_Argv         : Native_Vectors.Vector;
+      Lexed_Argv          : Str_Vec.Vector;
       Remaining_Args      : Natural;
       Context             : in out Ctx.Execution_Context;
       Diags               : in out Diag.Diagnostic_List;
@@ -5546,7 +5587,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Origin_Id        : Cmd.Command_Id_Extended;
             Occurrence_State : Aclida.CLI.Value_State.Value_State;
             Has_Value        : Boolean;
-            Value            : String_Type;
+            Value            : Aclida.UTF_8.UTF_8_String;
             Raw              : String;
             Is_Continuation  : Boolean;
             Label            : String_Type;
@@ -5583,6 +5624,8 @@ package body Aclida.CLI.Commands.Root_Command is
             Reg_Arg    : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
             --  The octets the value was received as (ADR-0045 section 4), by provenance
             Raw_Octets : constant String := Native_Value (Native_Argv, To_UTF_8 (Value), Origin);
+            --  The text of the value, as UTF-8 (Lexed_Text: the typed slice of the lexed element)
+            Text_Value : constant Aclida.UTF_8.UTF_8_String := Lexed_Text (Lexed_Argv, Value, Origin);
          begin
             --  Open_Entry is the entry of the open occurrence (precondition).
             Occurrence_Log.Entries (Open_Entry).Value_Count := Occurrence_Log.Entries (Open_Entry).Value_Count + 1;
@@ -5670,7 +5713,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Origin_Id        => Root_Cmd.Custom_Args.Args (J).Command_Id,
                Occurrence_State => Open_State,
                Has_Value        => True,
-               Value            => Value,
+               Value            => Text_Value,
                Raw              => Raw_Octets,
                Is_Continuation  => Open_Entries > 0,
                Label            => Display_Name (Reg_Arg));
@@ -5727,7 +5770,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Origin_Id        => Root_Cmd.Custom_Args.Args (J).Command_Id,
                   Occurrence_State => Aclida.CLI.Value_State.Bare,
                   Has_Value        => False,
-                  Value            => Empty_String,
+                  Value            => "",
                   Raw              => "",
                   Is_Continuation  => False,
                   Label            => Display_Name (Reg_Arg));
@@ -5756,7 +5799,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Origin_Id        => Root_Cmd.Custom_Args.Args (J).Command_Id,
                Occurrence_State => Aclida.CLI.Value_State.Given,
                Has_Value        => False,
-               Value            => Empty_String,
+               Value            => "",
                Raw              => (if Present then "true" else "false"),
                Is_Continuation  => False,
                Label            => Display_Name (Reg_Arg),
@@ -5817,7 +5860,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Origin_Id        => Cmd.No_Command,
                            Occurrence_State => Aclida.CLI.Value_State.Given,
                            Has_Value        => False,
-                           Value            => Empty_String,
+                           Value            => "",
                            Raw              => "true",
                            Is_Continuation  => False,
                            Label            => To_String_Type ("--") & AST.Get_Name (Node.Flag_Data));
@@ -7389,6 +7432,9 @@ package body Aclida.CLI.Commands.Root_Command is
       --  shortcut expansion (ADR-0045 section 4), else the argv as received.
       Parse_Native_Argv : constant Native_Vectors.Vector :=
         (if Shortcut_Expanded then Expanded_Native (Args_Vector, Raw_Argv, Native_Argv) else Native_Argv);
+      --  The lexed argv the parser reads as text, parallel to Parse_Native_Argv (the text of a bound value
+      --  is cut from its element, see Lexed_Text).
+      Parse_Lexed_Argv : constant Str_Vec.Vector := (if Shortcut_Expanded then Args_Vector else Raw_Argv);
 
       --  The hooks of an error point (On_Parse_Error, On_Command_Not_Found),
       --  fired before the diagnostic is printed.  Their context carries what
@@ -8105,6 +8151,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         Resolved_Cmd_Id,
                         Parse_Result.Tree,
                         Parse_Native_Argv,
+                        Parse_Lexed_Argv,
                         Resolution.Remaining_Args,
                         Context,
                         Diags,
