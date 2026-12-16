@@ -20,12 +20,10 @@ package body Aclida_Value_Slices_Tests is
 
    --  Well-formed UTF-8 octets of the code points used below.
    ACUTE : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
-   ARROW : constant String :=
-     Character'Val (16#E2#) & Character'Val (16#86#) & Character'Val (16#92#);
+   ARROW : constant String := Character'Val (16#E2#) & Character'Val (16#86#) & Character'Val (16#92#);
    GRIN  : constant String :=
      Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
-   REPL  : constant String :=
-     Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#);
+   REPL  : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#);
 
    --  Test_Cut_Ascii: an ASCII text cut at each boundary.
    procedure Test_Cut_Ascii (T : in out Slice_Test) is
@@ -144,8 +142,7 @@ package body Aclida_Value_Slices_Tests is
       Result.Add_Test (Caller.Create ("UTF-8 slices: cut after an equal sign", Test_Cut_After_Equal_Sign'Access));
       Result.Add_Test
         (Caller.Create ("UTF-8 slices: cut of a replacement character", Test_Cut_Replacement_Character'Access));
-      Result.Add_Test
-        (Caller.Create ("UTF-8 slices: octets before scalars", Test_Octets_Before_Scalars'Access));
+      Result.Add_Test (Caller.Create ("UTF-8 slices: octets before scalars", Test_Octets_Before_Scalars'Access));
       Result.Add_Test (Caller.Create ("UTF-8 slices: scalar slice of a token", Test_Scalar_Slice_Name'Access));
       Result.Add_Test
         (Caller.Create ("UTF-8 slices: scalar slice of the empty text", Test_Scalar_Slice_Empty_Text'Access));

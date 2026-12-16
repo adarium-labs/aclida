@@ -8,9 +8,7 @@
 with Aclida.CLI.Value_Slices;
 with Aclida.UTF_8;
 
-package body Aclida.CLI.Value_Slices_Test_Seam
-  with SPARK_Mode => Off
-is
+package body Aclida.CLI.Value_Slices_Test_Seam is
 
    function Cut (S : String; Low, High : Natural) return String is
       Text : constant Aclida.UTF_8.UTF_8_String := S;
