@@ -100,7 +100,7 @@ ALL_TEST_CRATES := $(TEST_CRATES)
 
 .PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format format-all test-format-selection clean check-workflow pre-review test-pre-review test-prove-tools test-prove-cold test-run-detached check-client check-readme-example check-unicode-version \
         test-build-all-crates \
-        ci-local-fast ci-local-full ci-local-plan remote-gate test-remote-gate test-gate-detach \
+        ci-local-fast ci-local-full ci-local-plan remote-gate remote-gate-wait test-remote-gate test-gate-detach \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
@@ -258,9 +258,23 @@ check-client: ## Build a fresh `alr init` client against aclida_cli with no -gna
 # Runs gate steps on a remote host (tools/remote_gate.sh). REMOTE_ARGS carries the
 # script arguments, for example:
 #   gmake remote-gate REMOTE_ARGS="--dry-run heziode@paseo-agents tools/remote-gate build-dev test-cli"
-remote-gate: ## Run gate steps on a remote host over SSH (REMOTE_ARGS="[--dry-run] [--resume] user@host branch|commit step...")
+# DETACH=1 starts the run detached: it returns a run id in seconds. Read the outcome with
+# remote-gate-wait (WAIT_SECONDS: 0..90, default 90):
+#   gmake remote-gate DETACH=1 REMOTE_ARGS="heziode@paseo-agents tools/remote-gate closing"
+#   gmake remote-gate-wait RUN=<id> [WAIT_SECONDS=n]
+remote-gate: ## Run gate steps on a remote host (REMOTE_ARGS="[--dry-run] [--resume] user@host ref step..."; DETACH=1)
 	@test -n "$(REMOTE_ARGS)" || { echo "remote-gate: set REMOTE_ARGS (see tools/remote_gate.sh --help)" >&2; exit 2; }
-	bash tools/remote_gate.sh $(REMOTE_ARGS)
+	@test -z "$(DETACH)" || test "$(DETACH)" = 1 \
+	   || { echo "remote-gate: DETACH must be 1 or empty, got '$(DETACH)'" >&2; exit 2; }
+	bash tools/remote_gate.sh $(if $(filter 1,$(DETACH)),--detach )$(REMOTE_ARGS)
+
+# Waits for a detached remote run (no ssh). The last line of output is `state=<s> run=<id>`, the
+# authority. Exit 10 (running) is turned into 0 here; the other codes (ok 0, failed 1, dead 11,
+# unknown 12) reach make, which turns any failing recipe into exit 2: read the state line.
+remote-gate-wait: ## Wait for a detached remote run (RUN=<id>, WAIT_SECONDS=0..90, default 90) and print its state
+	@test -n "$(RUN)" || { echo "remote-gate-wait: set RUN=<id> (printed by gmake remote-gate DETACH=1)" >&2; exit 2; }
+	@rc=0; python3 tools/gate_detach.py wait "$(RUN)" --seconds "$(or $(WAIT_SECONDS),90)" \
+	   || rc=$$?; if [ $$rc -eq 10 ]; then exit 0; fi; exit $$rc
 
 test-remote-gate: ## Self-test of the remote gate (fake host via an ssh shim; no network)
 	bash tools/test_remote_gate.sh

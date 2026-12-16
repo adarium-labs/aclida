@@ -119,8 +119,10 @@ swap-step|no||printf 'run=intruder-run\nsha=x\nstarted=0\n' > "$HOME/remote-gate
 grab-step|no||(flock "$HOME/remote-gate/tools-remote-gate/.lock" sh -c 'touch "$HOME/grabbed"; sleep 6' </dev/null >/dev/null 2>&1 &); while [ ! -e "$HOME/grabbed" ]; do sleep 0.05; done
 EOF
 # hold-step: raises the poll failure, then keeps running; flash-step: ends right after it
-printf 'hold-step|no||printf "state poll\\n" > %s; sleep 4\n' "$SSH_SHIM_FAIL" >>"$T/steps.table"
-printf 'flash-step|no||sleep 1; printf "state poll\\n" > %s\n' "$SSH_SHIM_FAIL" >>"$T/steps.table"
+{
+   printf 'hold-step|no||printf "state poll\\n" > %s; sleep 4\n' "$SSH_SHIM_FAIL"
+   printf 'flash-step|no||sleep 1; printf "state poll\\n" > %s\n' "$SSH_SHIM_FAIL"
+} >>"$T/steps.table"
 # 2a/2c/env fixtures: env-step reports the environment a step gets; the per-crate prove-diff rows
 # fail or pass on their own; flow is the real command line of gate_steps.txt
 cat >>"$T/steps.table" <<'EOF'
@@ -611,6 +613,7 @@ check "closing: build-all-crates runs the script, heavy" \
    grep -Eq 'build-all-crates +heavy=yes tools/ci/build_all_crates.sh$' <<<"$CLOSING_PLAN"
 check "closing: prove-diff runs one row per crate" \
    grep -Eq 'prove-diff-aclida-terminal +heavy=no +tools/prove_diff.sh aclida_terminal$' <<<"$CLOSING_PLAN"
+# shellcheck disable=SC2016 # the regex is single-quoted on purpose: "$REMOTE_GATE_STATE" is literal text
 check "closing: flow runs the CI flow gate with its log in the state dir" \
    grep -Eq 'flow +heavy=yes tools/ci/run_prove_flow.sh "\$REMOTE_GATE_STATE/prove-flow.txt"$' <<<"$CLOSING_PLAN"
 check "closing: coverage runs coverage-test, coverage-report-xml, check-coverage" \
@@ -775,6 +778,94 @@ check "resume with a waiver: the result without it is not reused" [ "$(wc -l <"$
 gate --resume tester@fakehost tools/remote-gate argstep:BASE=main:PRE_REVIEW_ALLOW=MASKING
 check "resume with the same command: reused" [ "$(wc -l <"$RG_DIR/argruns.txt")" -eq 2 ]
 check "resume with the same command: reuse reported" grep -q "reused argstep" "$T/err"
+
+# ---------------------------------------------------------------------------
+# Case D: --detach. Invalid arguments are refused here (exit 2, no ssh, no run state).
+# A valid one returns at once, and its pilot runs the gate to the same table as the foreground mode.
+# ---------------------------------------------------------------------------
+export ACLIDA_GATE_RUNS=$T/detach-runs
+DETACH_CALLS=$(ssh_calls)
+gate --detach tester@fakehost tools/remote-gate nosuchstep
+check "detach unknown step: exit 2" [ "$RC" -eq 2 ]
+check "detach unknown step: message" grep -q "unknown step 'nosuchstep'" "$T/err"
+gate --detach tester@fakehost no-such-ref build-dev
+check "detach unknown ref: exit 2" [ "$RC" -eq 2 ]
+check "detach unknown ref: message" grep -q "neither a local branch nor a commit" "$T/err"
+gate --detach --dry-run tester@fakehost tools/remote-gate build-dev
+check "detach with dry run: exit 2" [ "$RC" -eq 2 ]
+check "detach with dry run: message" grep -q "cannot be combined with --dry-run" "$T/err"
+check "detach invalid: no ssh call" [ "$(ssh_calls)" -eq "$DETACH_CALLS" ]
+check "detach invalid: no run state" [ ! -e "$ACLIDA_GATE_RUNS" ]
+
+# shellcheck disable=SC2016 # the table line is written verbatim: $FIXTURE_HOME expands when the step runs
+printf 'slow-detach|no||echo run >> "$FIXTURE_HOME/slow-count.txt"; sleep 3\n' >>"$T/steps.table"
+: >>"$FIX/count.txt"
+: >>"$FIX/slow-count.txt"
+COUNT_BEFORE=$(wc -l <"$FIX/count.txt")
+SLOW_BEFORE=$(wc -l <"$FIX/slow-count.txt")
+START=$SECONDS
+set +e
+LAUNCH=$(cd "$DEV" && bash "$SCRIPT" --detach tester@fakehost tools/remote-gate slow-detach count-step 2>"$T/err")
+LRC=$?
+set -e
+ELAPSED=$((SECONDS - START))
+RUN_D=${LAUNCH%%$'\n'*}
+RUN_D=${RUN_D#state=accepted run=}
+check "detach valid: exit 0" [ "$LRC" -eq 0 ]
+check "detach valid: returns in under 5 s while the host prepares and the step sleeps" [ "$ELAPSED" -lt 5 ]
+check "detach valid: first line is state=accepted run=<32 hex>" \
+   grep -Eqx 'state=accepted run=[0-9a-f]{32}' <<<"$LAUNCH"
+set +e
+WAIT=$(cd "$DEV" && python3 "$HERE/gate_detach.py" wait "$RUN_D" --seconds 90 2>"$T/wait.err")
+WRC=$?
+set -e
+check "detach valid: wait ends with exit 0" [ "$WRC" -eq 0 ]
+check "detach valid: state line ok gate_rc=0" [ "$(tail -1 <<<"$WAIT")" = "state=ok run=$RUN_D gate_rc=0" ]
+C_D=$(git -C "$DEV" rev-parse tools/remote-gate)
+OUT=$WAIT
+check "detach valid: table row slow-detach" has_row slow-detach 0 tester@fakehost "${C_D:0:12}"
+check "detach valid: table row count-step" has_row count-step 0 tester@fakehost "${C_D:0:12}"
+check "detach valid: step slow-detach ran once" [ "$(wc -l <"$FIX/slow-count.txt")" -eq $((SLOW_BEFORE + 1)) ]
+check "detach valid: step count-step ran once" [ "$(wc -l <"$FIX/count.txt")" -eq $((COUNT_BEFORE + 1)) ]
+check "detach valid: worktree at the commit" \
+   [ "$(git -C "$FIX/workspaces/aclida-tools-remote-gate" rev-parse HEAD)" = "$C_D" ]
+
+# The ref moved between the launch and the pilot: the pilot refuses before any push (exit 3 -> gate_rc=3)
+BOGUS=0000000000000000000000000000000000000000
+MOVED_CALLS=$(ssh_calls)
+set +e
+LAUNCH_M=$(cd "$DEV" && python3 "$HERE/gate_detach.py" launch --kind remote --script "$SCRIPT" --cwd "$DEV" \
+   --sha "$BOGUS" -- tester@fakehost tools/remote-gate ok-step 2>/dev/null)
+set -e
+RUN_M=${LAUNCH_M%%$'\n'*}
+RUN_M=${RUN_M#state=accepted run=}
+set +e
+WAIT_M=$(cd "$DEV" && python3 "$HERE/gate_detach.py" wait "$RUN_M" --seconds 90 2>"$T/wait.err")
+WRC=$?
+set -e
+check "ref moved: wait exit 1 (failed)" [ "$WRC" -eq 1 ]
+check "ref moved: state line gate_rc=3" [ "$(tail -1 <<<"$WAIT_M")" = "state=failed run=$RUN_M gate_rc=3" ]
+check "ref moved: message names the moved ref" \
+   grep -q "ref 'tools/remote-gate' moved since the detached launch" <<<"$WAIT_M"
+check "ref moved: no ssh call, nothing pushed" [ "$(ssh_calls)" -eq "$MOVED_CALLS" ]
+
+# ---------------------------------------------------------------------------
+# Case M: the make wrapper. make -n prints the command without running it: DETACH=1 adds --detach,
+# the default command line is unchanged, any other DETACH value is a usage error.
+# ---------------------------------------------------------------------------
+ROOT=$(cd "$HERE/.." && pwd)
+MAKE_PLAIN=$(make -n -C "$ROOT" remote-gate REMOTE_ARGS="tester@fakehost tools/remote-gate build-dev" 2>&1)
+check "make remote-gate: default command line unchanged" \
+   grep -qxF "bash tools/remote_gate.sh tester@fakehost tools/remote-gate build-dev" <<<"$MAKE_PLAIN"
+MAKE_DETACH=$(make -n -C "$ROOT" remote-gate DETACH=1 REMOTE_ARGS="tester@fakehost tools/remote-gate build-dev" 2>&1)
+check "make remote-gate DETACH=1: command passes --detach" \
+   grep -qxF "bash tools/remote_gate.sh --detach tester@fakehost tools/remote-gate build-dev" <<<"$MAKE_DETACH"
+set +e
+MAKE_BAD=$(make -s -C "$ROOT" remote-gate DETACH=2 REMOTE_ARGS="tester@fakehost tools/remote-gate build-dev" 2>&1)
+MAKE_BAD_RC=$?
+set -e
+check "make remote-gate DETACH=2: exit 2" [ "$MAKE_BAD_RC" -eq 2 ]
+check "make remote-gate DETACH=2: message" grep -q "DETACH must be 1 or empty, got '2'" <<<"$MAKE_BAD"
 
 PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run tester@fakehost tools/remote-gate \
    pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # remote_gate.sh - run Aclida gate steps on a remote host over SSH, reliably.
 #
-#   tools/remote_gate.sh [--dry-run] [--resume] <user@host> <branch|commit> <step>...
+#   tools/remote_gate.sh [--dry-run] [--resume] [--detach] <user@host> <branch|commit> <step>...
 #   tools/remote_gate.sh --help
 #
 # Run it from inside the Aclida checkout (any subdirectory). What it does, in order:
@@ -63,6 +63,12 @@
 #              (runner alive) is waited for; any other step runs. Without --resume, the stale
 #              .rc/.meta of the requested steps are removed first, and a runner still alive on the
 #              slug makes the run fail with exit 3 (before anything is reset or cleared).
+#   --detach   start the run detached and return at once (a few seconds) with `state=accepted run=<id>`.
+#              The arguments are validated here first (usage, host, steps, ref to commit): an error is
+#              exit 2 with no ssh and no state. Then tools/gate_detach.py starts a pilot that runs this
+#              script without --detach, with the same arguments and the commit frozen: a ref that moved
+#              meanwhile is exit 3 (REMOTE_GATE_EXPECT_SHA). Read the outcome with
+#              `gmake remote-gate-wait RUN=<id>` (bounded wait, no ssh). Not with --dry-run (exit 2).
 #
 # Exit codes
 #   0  every step RC 0
@@ -127,7 +133,8 @@ SHARED_LOCK=${REMOTE_GATE_SHARED_LOCK:-/tmp/aclida-shared-clone.lock}
 LOCK_WAIT=${REMOTE_GATE_LOCK_WAIT:-300}
 RESERVE_TTL=${REMOTE_GATE_RESERVE_TTL:-600}
 # The step table (shared with tools/local_gate.sh) and its presets.
-GATE_STEPS_FILE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gate_steps.txt
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+GATE_STEPS_FILE=$HERE/gate_steps.txt
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=6)
 # The remote shell expands $HOME and $PATH, so the single quotes are intended.
 # shellcheck disable=SC2016
@@ -178,9 +185,10 @@ load_step_table() {
 
 print_help() {
    cat <<EOF
-usage: tools/remote_gate.sh [--dry-run] [--resume] <user@host> <branch|commit> <step>...
+usage: tools/remote_gate.sh [--dry-run] [--resume] [--detach] <user@host> <branch|commit> <step>...
 
 Runs gate steps on a remote host over SSH. Full description: head of tools/remote_gate.sh.
+--detach starts the run in the background and returns a run id (read it with gmake remote-gate-wait RUN=<id>).
 
 steps (heavy steps run under flock /tmp/aclida-heavy.lock):
 EOF
@@ -797,6 +805,8 @@ load_pins() {
 # ---------------------------------------------------------------------------
 DRY_RUN=0
 RESUME=0
+DETACH=0
+FWD_ARGS=()
 HOST=""
 REF=""
 ROOT=""
@@ -811,14 +821,17 @@ ARG_STEPS=()
 main() {
    while [ $# -gt 0 ]; do
       case "$1" in
-         --dry-run) DRY_RUN=1 ;;
-         --resume) RESUME=1 ;;
+         --dry-run) DRY_RUN=1; FWD_ARGS+=("$1") ;;
+         --resume) RESUME=1; FWD_ARGS+=("$1") ;;
+         --detach) DETACH=1 ;;
          -h|--help) load_step_table; print_help; exit 0 ;;
          -*) die_usage "unknown option '$1' (see --help)" ;;
          *) break ;;
       esac
       shift
    done
+   FWD_ARGS+=("$@")
+   [ "$DETACH" = 0 ] || [ "$DRY_RUN" = 0 ] || die_usage "--detach cannot be combined with --dry-run"
    [ $# -ge 3 ] || die_usage "usage: tools/remote_gate.sh [--dry-run] [--resume] <user@host> <branch|commit> <step>... (see --help)"
    HOST=$1
    REF=$2
@@ -853,12 +866,27 @@ main() {
       MODE=commit
       BRANCH="remote-gate/${SHA:0:12}"
    fi
+   # A detached run pins the commit its launch resolved: a ref that moved since is refused, nothing pushed.
+   if [ -n "${REMOTE_GATE_EXPECT_SHA:-}" ] && [ "$REMOTE_GATE_EXPECT_SHA" != "$SHA" ]; then
+      die "ref '$REF' moved since the detached launch: launched at ${REMOTE_GATE_EXPECT_SHA:0:12}, now ${SHA:0:12}"
+   fi
    SLUG=$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')
    [ -n "$SLUG" ] || die_usage "cannot derive a host directory name from '$BRANCH'"
    MAIN_SHA=$(git -C "$ROOT" rev-parse --verify -q "refs/heads/main^{commit}") \
       || die_usage "no local main branch to publish"
    URL="ssh://$HOST/~/git/aclida-next.git"
    load_pins
+
+   # Detached: everything above is local validation. The pilot runs this script again without --detach,
+   # with the same arguments; the commit it must run is frozen in REMOTE_GATE_EXPECT_SHA.
+   if [ "$DETACH" = 1 ]; then
+      if ! python3 "$HERE/gate_detach.py" launch --kind remote --script "$HERE/remote_gate.sh" \
+         --cwd "$ROOT" --sha "$SHA" -- "${FWD_ARGS[@]}"; then
+         echo "remote-gate: the detached run did not start (see above)" >&2
+         exit 1
+      fi
+      exit 0
+   fi
 
    if [ "$DRY_RUN" = 1 ]; then
       print_plan
