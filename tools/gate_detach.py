@@ -1,0 +1,394 @@
+#!/usr/bin/env python3
+"""gate_detach.py - detached gate runs: launch them, wait for them, read their state.
+
+Why this exists
+---------------
+An agent's shell cuts any foreground command at about 110 s, and a gate client that
+waits for its steps in the foreground dies with it. This tool lets the client start
+itself detached (remote_gate.sh --detach) and returns at once with a run id; the
+state of the run is then read with `wait`, in bounded polls, without any ssh.
+
+Subcommands
+-----------
+    gate_detach.py launch --kind {remote,local} --script PATH --cwd DIR [--sha SHA] -- ARGV...
+        Creates the run state, starts the pilot in a new session and waits (at most
+        10 s) for its acknowledgement: the pilot holds the run lock and wrote its pid.
+        Prints `state=accepted run=<id>` and a `wait:` hint, exit 0. An acknowledgement
+        that does not come (or a pilot that dies first) prints a message, exit 1.
+
+    gate_detach.py wait RUN [--seconds N]
+        Waits at most N seconds (0..90, default 90; 0 = look once) and prints the state.
+        Polls every 2 s. Never runs ssh.
+
+    gate_detach.py pilot RUNDIR
+        Internal: started by `launch`. Holds the run lock for its whole life, runs
+        `bash SCRIPT ARGV...` (cwd and extra environment from request.json), relays
+        SIGINT, SIGTERM and SIGHUP to that script, and writes final.rc after the report
+        is closed. The script's own traps and detached host steps are not touched.
+
+Run state: $ACLIDA_GATE_RUNS, or ~/.cache/aclida-gate/runs; one directory per run,
+created 0700 and exclusively (uuid4 hex id):
+    request.json  kind, script, cwd, argv, sha, date
+    pid           pid of the pilot
+    lock          write lock (fcntl.lockf) held by the pilot until it ends
+    report        stdout of the script
+    driver.log    stderr of the script and of the pilot
+    final.rc      exit status of the script (128+N when it died from signal N)
+
+`wait` prints the report and, when the script failed or left no table, the last 30
+lines of driver.log, then the final line `state=<s> run=<id>` (plus ` gate_rc=<n>`
+once final.rc exists). States and exit codes of `wait`:
+    ok 0 | failed 1 | running 10 | dead 11 | unknown 12 | usage 2
+dead: no final.rc and no lock holder (the pilot ended without a result).
+
+Portable: Python 3 standard library only (Linux and macOS).
+"""
+
+import argparse
+import errno
+import fcntl
+import json
+import os
+import re
+import shlex
+import signal
+import subprocess
+import sys
+import time
+import uuid
+from datetime import datetime, timezone
+
+RUN_ID_RE = re.compile(r"^[0-9a-f]{32}$")
+SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+TABLE_HEADER_RE = re.compile(r"^step\s+\|\s+RC\s+\|", re.MULTILINE)
+KINDS = ("remote", "local")
+# Environment variable through which a kind receives the commit it must run (ref-moved check).
+EXPECT_ENV = {"remote": "REMOTE_GATE_EXPECT_SHA"}
+# How a run of a kind is resumed by hand: make target and its argument variable.
+RESUME_MAKE = {"remote": ("remote-gate", "REMOTE_ARGS")}
+NOT_DONE_NOTE = {"remote": "une étape distante peut encore tourner", "local": "une étape locale peut encore tourner"}
+ACCEPT_TIMEOUT = 10.0
+WAIT_MAX = 90
+POLL_SECONDS = 2.0
+TAIL_LINES = 30
+STATE_CODES = {"ok": 0, "failed": 1, "running": 10, "dead": 11, "unknown": 12}
+LOCK_BUSY_ERRNOS = (errno.EAGAIN, errno.EACCES)
+
+
+def runs_base():
+    """Directory holding one state directory per run."""
+    return os.environ.get("ACLIDA_GATE_RUNS") or os.path.join(os.path.expanduser("~"), ".cache", "aclida-gate", "runs")
+
+
+def log(message):
+    """Message of the pilot or of a launcher, on stderr (driver.log for the pilot)."""
+    print(f"gate-detach: {message}", file=sys.stderr, flush=True)
+
+
+def utc_now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def create_run_dir(base):
+    """Creates a fresh 0700 run directory; returns (run_id, path). Raises OSError."""
+    os.makedirs(base, mode=0o700, exist_ok=True)
+    for _ in range(8):
+        run_id = uuid.uuid4().hex
+        path = os.path.join(base, run_id)
+        try:
+            os.mkdir(path, 0o700)
+        except FileExistsError:
+            continue
+        return run_id, path
+    raise OSError(f"no free run id under {base}")
+
+
+def write_atomic(path, text):
+    """Writes a file through a temporary name and renames it: readers see all or nothing."""
+    tmp = f"{path}.tmp.{os.getpid()}"
+    try:
+        with open(tmp, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        os.replace(tmp, path)
+    except OSError:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def lock_held(run_dir):
+    """True while a pilot holds the run lock. A missing lock file counts as free."""
+    try:
+        fd = os.open(os.path.join(run_dir, "lock"), os.O_RDWR)
+    except FileNotFoundError:
+        return False
+    try:
+        try:
+            fcntl.lockf(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            if exc.errno in LOCK_BUSY_ERRNOS:
+                return True
+            raise
+        fcntl.lockf(fd, fcntl.LOCK_UN)
+        return False
+    finally:
+        os.close(fd)
+
+
+def read_final(run_dir):
+    """Exit status of the script once final.rc exists, else None."""
+    try:
+        with open(os.path.join(run_dir, "final.rc"), encoding="utf-8") as handle:
+            return int(handle.read().strip())
+    except FileNotFoundError:
+        return None
+
+
+def read_request(run_dir):
+    with open(os.path.join(run_dir, "request.json"), encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def tail_lines(path, count):
+    """Last `count` lines of a text file as bytes, each ending with a newline; b'' when absent."""
+    try:
+        with open(path, "rb") as handle:
+            lines = handle.read().splitlines(keepends=True)
+    except FileNotFoundError:
+        return b""
+    data = b"".join(lines[-count:])
+    if data and not data.endswith(b"\n"):
+        data += b"\n"
+    return data
+
+
+def emit(data):
+    sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
+
+
+def replay_report(run_dir):
+    """The script's stdout, as it was printed; b'' when there is none."""
+    try:
+        with open(os.path.join(run_dir, "report"), "rb") as handle:
+            data = handle.read()
+    except FileNotFoundError:
+        return b""
+    if data and not data.endswith(b"\n"):
+        data += b"\n"
+    return data
+
+
+# ---------------------------------------------------------------------------
+# launch
+# ---------------------------------------------------------------------------
+def cmd_launch(args):
+    if args.kind not in KINDS:
+        return usage(f"unknown kind '{args.kind}'")
+    if args.sha is not None and not SHA_RE.match(args.sha):
+        return usage(f"--sha must be a full commit id, got '{args.sha}'")
+    if not os.path.isfile(args.script):
+        return usage(f"script not found: {args.script}")
+    if not os.path.isdir(args.cwd):
+        return usage(f"cwd not found: {args.cwd}")
+    argv = list(args.argv)
+    base = runs_base()
+    try:
+        run_id, run_dir = create_run_dir(base)
+        request = {
+            "kind": args.kind,
+            "script": os.path.abspath(args.script),
+            "cwd": os.path.abspath(args.cwd),
+            "argv": argv,
+            "sha": args.sha,
+            "date": utc_now(),
+        }
+        write_atomic(os.path.join(run_dir, "request.json"), json.dumps(request, indent=2) + "\n")
+    except OSError as exc:
+        print(f"gate-detach: cannot create the run state under {base}: {exc}", file=sys.stderr)
+        return 1
+    driver_log = os.path.join(run_dir, "driver.log")
+    with open(driver_log, "ab") as log_handle:
+        pilot = subprocess.Popen(
+            [sys.executable, os.path.abspath(__file__), "pilot", run_dir],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=log_handle,
+            start_new_session=True,
+        )
+    deadline = time.monotonic() + ACCEPT_TIMEOUT
+    while True:
+        # The pilot writes its pid only once it holds the run lock: the pid file is the acknowledgement,
+        # and it stays valid even when a fast script has already ended the pilot.
+        if os.path.exists(os.path.join(run_dir, "pid")):
+            break
+        code = pilot.poll()
+        if code is not None:
+            print(f"gate-detach: the pilot ended before it was acknowledged (code {code}); see {driver_log}",
+                  file=sys.stderr)
+            return 1
+        if time.monotonic() >= deadline:
+            pilot.terminate()
+            print(f"gate-detach: the pilot was not acknowledged within {ACCEPT_TIMEOUT:g} s; see {driver_log}",
+                  file=sys.stderr)
+            return 1
+        time.sleep(0.1)
+    print(f"state=accepted run={run_id}")
+    print(f"wait: gmake remote-gate-wait RUN={run_id}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# pilot (internal)
+# ---------------------------------------------------------------------------
+def cmd_pilot(args):
+    run_dir = args.run_dir
+    request = read_request(run_dir)
+    lock_fd = os.open(os.path.join(run_dir, "lock"), os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.lockf(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        if exc.errno in LOCK_BUSY_ERRNOS:
+            log("another pilot holds the run lock; nothing launched")
+            return 1
+        raise
+    write_atomic(os.path.join(run_dir, "pid"), f"{os.getpid()}\n")
+    env = dict(os.environ)
+    expect = EXPECT_ENV.get(request["kind"])
+    if expect and request.get("sha"):
+        env[expect] = request["sha"]
+    final_path = os.path.join(run_dir, "final.rc")
+    log(f"pilot {os.getpid()} started {utc_now()}: {request['kind']} {' '.join(request['argv'])}")
+    with open(os.path.join(run_dir, "report"), "wb") as report:
+        try:
+            child = subprocess.Popen(
+                ["bash", request["script"], *request["argv"]],
+                cwd=request["cwd"],
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=report,
+            )
+        except OSError as exc:
+            log(f"cannot start the script: {exc}")
+            write_atomic(final_path, "127\n")
+            return 127
+
+        def relay(signum, _frame):
+            log(f"relayed signal {signum} to the script")
+            try:
+                child.send_signal(signum)
+            except ProcessLookupError:
+                pass
+
+        for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            signal.signal(signum, relay)
+        code = child.wait()
+    status = 128 - code if code < 0 else code
+    write_atomic(final_path, f"{status}\n")
+    log(f"pilot ended {utc_now()}: script status {status}")
+    os.close(lock_fd)
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# wait
+# ---------------------------------------------------------------------------
+def state_line(state, run_id, gate_rc=None):
+    line = f"state={state} run={run_id}"
+    if gate_rc is not None:
+        line += f" gate_rc={gate_rc}"
+    print(line)
+    return STATE_CODES[state]
+
+
+def finish(run_dir, run_id, gate_rc):
+    """Terminal state: the report, the driver tail when there is no table or the script failed."""
+    report = replay_report(run_dir)
+    emit(report)
+    if gate_rc != 0 or not TABLE_HEADER_RE.search(report.decode("utf-8", "replace")):
+        emit(tail_lines(os.path.join(run_dir, "driver.log"), TAIL_LINES))
+    return state_line("ok" if gate_rc == 0 else "failed", run_id, gate_rc)
+
+
+def resume_command(request):
+    """The make command that resumes a run whose pilot died, without a second --resume."""
+    target, variable = RESUME_MAKE.get(request["kind"], ("remote-gate", "REMOTE_ARGS"))
+    argv = [token for token in request["argv"] if token != "--resume"]
+    return f'gmake {target} DETACH=1 {variable}="{shlex.join(["--resume", *argv])}"'
+
+
+def finish_dead(run_dir, run_id):
+    emit(replay_report(run_dir))
+    emit(tail_lines(os.path.join(run_dir, "driver.log"), TAIL_LINES))
+    request = read_request(run_dir)
+    note = NOT_DONE_NOTE.get(request["kind"], "une étape peut encore tourner")
+    print(f"dead: pilote terminé sans résultat ; {note}")
+    print(f"resume: {resume_command(request)}")
+    return state_line("dead", run_id)
+
+
+def usage(message):
+    print(f"gate-detach: {message}", file=sys.stderr)
+    return 2
+
+
+def cmd_wait(args):
+    if not re.fullmatch(r"[0-9]+", args.seconds) or int(args.seconds) > WAIT_MAX:
+        return usage(f"--seconds must be an integer from 0 to {WAIT_MAX}, got '{args.seconds}'")
+    seconds = int(args.seconds)
+    run_id = args.run
+    if not RUN_ID_RE.match(run_id):
+        return state_line("unknown", run_id)
+    run_dir = os.path.join(runs_base(), run_id)
+    if not os.path.isdir(run_dir):
+        return state_line("unknown", run_id)
+    deadline = time.monotonic() + seconds
+    while True:
+        gate_rc = read_final(run_dir)
+        if gate_rc is not None:
+            return finish(run_dir, run_id, gate_rc)
+        if not lock_held(run_dir):
+            # The pilot may have written final.rc between the two looks: read it once more.
+            gate_rc = read_final(run_dir)
+            if gate_rc is not None:
+                return finish(run_dir, run_id, gate_rc)
+            return finish_dead(run_dir, run_id)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return state_line("running", run_id)
+        time.sleep(min(POLL_SECONDS, remaining))
+
+
+# ---------------------------------------------------------------------------
+# entry point
+# ---------------------------------------------------------------------------
+def build_parser():
+    parser = argparse.ArgumentParser(prog="gate_detach.py", description=__doc__.split("\n")[0])
+    sub = parser.add_subparsers(dest="command", required=True)
+    launch = sub.add_parser("launch", help="start a detached run")
+    launch.add_argument("--kind", required=True)
+    launch.add_argument("--script", required=True)
+    launch.add_argument("--cwd", required=True)
+    launch.add_argument("--sha")
+    launch.add_argument("argv", nargs="*", help="arguments of the script, after --")
+    wait = sub.add_parser("wait", help="wait for a run and print its state")
+    wait.add_argument("run")
+    wait.add_argument("--seconds", default=str(WAIT_MAX))
+    pilot_parser = sub.add_parser("pilot", help=argparse.SUPPRESS)
+    pilot_parser.add_argument("run_dir")
+    return parser
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    if args.command == "launch":
+        return cmd_launch(args)
+    if args.command == "wait":
+        return cmd_wait(args)
+    return cmd_pilot(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

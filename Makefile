@@ -100,7 +100,7 @@ ALL_TEST_CRATES := $(TEST_CRATES)
 
 .PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format format-all test-format-selection clean check-workflow pre-review test-pre-review test-prove-tools test-prove-cold test-run-detached check-client check-readme-example check-unicode-version \
         test-build-all-crates \
-        ci-local-fast ci-local-full ci-local-plan remote-gate test-remote-gate \
+        ci-local-fast ci-local-full ci-local-plan remote-gate test-remote-gate test-gate-detach \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
@@ -264,6 +264,9 @@ remote-gate: ## Run gate steps on a remote host over SSH (REMOTE_ARGS="[--dry-ru
 
 test-remote-gate: ## Self-test of the remote gate (fake host via an ssh shim; no network)
 	bash tools/test_remote_gate.sh
+
+test-gate-detach: ## Self-test of the detached gate driver (tools/gate_detach.py with a fake script; no network)
+	bash tools/test_gate_detach.sh
 
 # The local closing line: the same step table as the remote gate (tools/gate_steps.txt), run on
 # this machine in this checkout. LOCAL_ARGS takes the same step names and presets.
