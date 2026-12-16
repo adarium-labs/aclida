@@ -72,12 +72,12 @@ is
    procedure Lemma_Scalar_Order (S : String; Before, Through : Natural) is
       Slice : constant String := Aclida.OS_Ingress_Decoding.Raw_Slice (S, Before, Through);
    begin
-      pragma Assert
-        (Aclida.OS_Ingress_Decoding.Octets_Before (S, Before)
-         <= Aclida.OS_Ingress_Decoding.Octets_Before (S, Through)
-         and then Slice'Length
-                  = Aclida.OS_Ingress_Decoding.Octets_Before (S, Through)
-                    - Aclida.OS_Ingress_Decoding.Octets_Before (S, Before));
+      pragma
+        Assert
+          (Aclida.OS_Ingress_Decoding.Octets_Before (S, Before) <= Aclida.OS_Ingress_Decoding.Octets_Before (S, Through)
+             and then Slice'Length
+                      = Aclida.OS_Ingress_Decoding.Octets_Before (S, Through)
+                        - Aclida.OS_Ingress_Decoding.Octets_Before (S, Before));
    end Lemma_Scalar_Order;
 
    -------------------
@@ -116,11 +116,13 @@ is
          --  boundary: impossible.
          Lemma_Straddle (S, Offset, Low);
          Lemma_Step_Definition (S, Offset);
+         pragma Assert (False);
       else
          Lemma_Straddle (S, Offset, High);
          Lemma_Step_Definition (S, Offset);
          Lemma_Step_Local (S, Offset, S (Low + 1 .. High), Position - Back);
          Lemma_Step_Definition (S (Low + 1 .. High), Position - Back);
+         pragma Assert (Sequence_Width_At (S (Low + 1 .. High), Position - Back) > Back);
       end if;
    end Lemma_Back_Covered;
 

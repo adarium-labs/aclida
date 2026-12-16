@@ -40,10 +40,7 @@ is
      Ghost,
      Global => null,
      Pre    =>
-       Back in 1 .. 3
-       and then Back <= Position
-       and then Position <= S'Length
-       and then Is_Boundary (S, Position),
+       Back in 1 .. 3 and then Back <= Position and then Position <= S'Length and then Is_Boundary (S, Position),
      Post   => Sequence_Width_At (S, Position - Back) <= Back;
 
    --  A boundary Position below the end is the start of a well-formed sequence.
@@ -82,8 +79,7 @@ is
        and then Before <= Through
        and then Through <= Aclida.OS_Ingress_Decoding.Scalar_Count (S),
      Post   =>
-       Aclida.OS_Ingress_Decoding.Octets_Before (S, Before)
-       <= Aclida.OS_Ingress_Decoding.Octets_Before (S, Through);
+       Aclida.OS_Ingress_Decoding.Octets_Before (S, Before) <= Aclida.OS_Ingress_Decoding.Octets_Before (S, Through);
 
    --  The offset Position of the cut S (Low + 1 .. High) is covered by a
    --  well-formed sequence of the cut.
@@ -93,6 +89,7 @@ is
      Global => null,
      Pre    =>
        S'First = 1
+       and then S'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
        and then Low <= High
        and then High <= S'Length
        and then Boundary (S, Low)
@@ -108,6 +105,7 @@ is
      Global => null,
      Pre    =>
        S'First = 1
+       and then S'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
        and then Low <= High
        and then High <= S'Length
        and then Boundary (S, Low)
@@ -125,6 +123,7 @@ is
      Global => null,
      Pre    =>
        S'First = 1
+       and then S'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
        and then Low <= High
        and then High <= S'Length
        and then Boundary (S, Low)

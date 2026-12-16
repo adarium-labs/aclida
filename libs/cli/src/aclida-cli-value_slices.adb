@@ -42,9 +42,7 @@ is
    -- Scalar_Slice --
    -------------------
 
-   function Scalar_Slice (S : Aclida.UTF_8.UTF_8_String; Before, Through : Natural)
-                          return Aclida.UTF_8.UTF_8_String
-   is
+   function Scalar_Slice (S : Aclida.UTF_8.UTF_8_String; Before, Through : Natural) return Aclida.UTF_8.UTF_8_String is
       Low  : constant Natural := Aclida.OS_Ingress_Decoding.Octets_Before (S, Before);
       High : constant Natural := Aclida.OS_Ingress_Decoding.Octets_Before (S, Through);
    begin

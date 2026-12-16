@@ -36,8 +36,7 @@ is
    --  Offset Position is a character boundary of S: the end of S, or the
    --  start of a well-formed sequence.
    function Boundary (S : Aclida.UTF_8.UTF_8_String; Position : Natural) return Boolean
-   is (Position = S'Length
-       or else (Position < S'Length and then Aclida.UTF_8.Sequence_Width_At (S, Position) > 0))
+   is (Position = S'Length or else (Position < S'Length and then Aclida.UTF_8.Sequence_Width_At (S, Position) > 0))
    with Global => null;
 
    --  The octets of S between the boundaries Low and High, with lower bound
@@ -70,8 +69,7 @@ is
 
    --  The characters Before to Through - 1 of S (zero-based character ranks),
    --  as octets with lower bound 1.
-   function Scalar_Slice (S : Aclida.UTF_8.UTF_8_String; Before, Through : Natural)
-                          return Aclida.UTF_8.UTF_8_String
+   function Scalar_Slice (S : Aclida.UTF_8.UTF_8_String; Before, Through : Natural) return Aclida.UTF_8.UTF_8_String
    with
      Global => null,
      Pre    =>
