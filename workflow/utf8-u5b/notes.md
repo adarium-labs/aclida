@@ -200,7 +200,12 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   l'encodeur UTF-8 déjà utilisé par `Numeric.Image` (Image_Of Wide_Wide → UTF_8_String, précédent U5a
   numeric_conversions.ads:39), donc aucune conversion String → UTF_8_String contrôlée dynamiquement ; + test enum
   non ASCII. (Pas de lemme possible sur la sortie de Float_IO : aucun contrat de contenu.)
-- En vol : runner `ef17b0fc-e5d0-4353-bdf4-8b66895ca48c` (run c3b20f41, head 62a47996).
+- Runner `ef17b0fc` (archivé) : run c3b20f41 head 62a47996 : 8/9 RC 0 (prove-diff cli 112=112) ; pre-review TESTS
+  FAIL (3 tests implicites sans --@covers). Échecs de gate S2b-3 : 1.
+- S2b-3 fix Haiku `f2a73d6d` (archivé) : a5c8cfd6 (Implicit_Image via chaîne de Numeric.Image : Wide_Wide →
+  String_Types → Seam.Message_Text), 82d144a9 (covers llr_8_parse.46 ×4, test enum « été »). Local 3182 OK.
+  VÉRIFIÉ hôte run 74c3ff7e head 82d144a9 : 9/9 RC 0, prove-diff cli NEW 0.
+- En vol : Terra r3 delta S2b-3 (a5c8cfd6, 82d144a9).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
