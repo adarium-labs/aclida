@@ -288,6 +288,14 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
   ctx_shell (~110 s), 2 reprises --resume, puis 3e reprise lancée en tâche de fond Bash (écart au gabarit
   § DO NOT) → preuve que § WAIT seul est coûteux ; renforce la piste backlog C. Run U5b concurrent sur l'hôte
   (verrou lourd partagé, normal).
+- Clôture (parent : créneau tour, gel 65432074, ci-local-fast re-run VPS, pas de tâche de fond) : tour c919076a
+  21/21 RC 0 ; VPS a1362b78 ci-local-fast RC 0 (écart : `timeout 95/90`) ; tour fcd76226 prove froid réel (archive
+  8 sources, moves.txt complet) + prove-diff ×7 RC 0 ; tout vérifié par ssh (rc, head=65432074, archive, clone
+  partagé intact). report.md « prêt à merger ».
+
+## Prochaine action
+Rapport final au parent ; attendre la décision de merge (humaine). Aucun agent en vol.
+
 
 ## Agents en vol
 

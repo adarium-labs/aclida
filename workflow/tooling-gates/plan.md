@@ -19,7 +19,7 @@ reproductible dans la suite de tests des scripts (`tools/test_*.sh`, cibles `gma
 | T4 | (b) étape `build-all-crates` | Haiku 939e3b72 | oracle-passed | 0 | 38e6b50f, Terra 9cf45100 SHIPS |
 | T5 | (d) MASKING sur unités sans SPARK_Mode | Haiku ×2 ; Sonnet ×2 | oracle-passed | 4 | c5db7383, O-Tool-9 |
 | T6 | (g) doc et gabarit runners | Haiku ×2 | oracle-passed | 1 | 0dd8fbba, Terra 383649c7 SHIPS |
-| C | Clôture : closing tour + ci-local-fast + sans cache | runner | todo | 0 | |
+| C | Clôture tour + ci-local-fast + sans cache | 3 runners | oracle-passed | 0 | 65432074, report.md |
 
 - T1 : O-Tool-1 (archive mv, PROOF_CACHE=off, pas d'amorçage partagé) ; test faux hôte.
 - T1b : A-Tool-1 : remote_gate.sh garde les 2 dernières archives `proof-archive/<UTC>` par slug, les autres →
