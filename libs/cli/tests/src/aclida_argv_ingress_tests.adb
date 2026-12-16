@@ -13,6 +13,7 @@ with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Shortcuts;
+with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Strings;
@@ -41,6 +42,9 @@ package body Aclida_Argv_Ingress_Tests is
    package Text_Args is new Aclida.CLI.Types.Constrained.Strings;
    type Ratio_Value is digits 15 range -1.0E6 .. 1.0E6;
    package Ratio is new Aclida.CLI.Types.Constrained.Floats (T => Ratio_Value);
+
+   type Season is (Summer, Winter);
+   package Season_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Season);
 
    use type Root.Exit_Code;
 
@@ -721,6 +725,7 @@ package body Aclida_Argv_Ingress_Tests is
    end Check_Implicit_Bridge;
 
    procedure Test_Implicit_Bridge_Integer (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.46
       pragma Unreferenced (T);
    begin
       Check_Implicit_Bridge
@@ -728,6 +733,7 @@ package body Aclida_Argv_Ingress_Tests is
    end Test_Implicit_Bridge_Integer;
 
    procedure Test_Implicit_Bridge_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.46
       pragma Unreferenced (T);
    begin
       Check_Implicit_Bridge
@@ -736,6 +742,7 @@ package body Aclida_Argv_Ingress_Tests is
 
    --  é (C3 A9), an arrow (E2 86 92) and an emoji (F0 9F 98 80): a constrained string keeps them all.
    procedure Test_Implicit_Bridge_Constrained_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.46
       pragma Unreferenced (T);
       Text : constant Aclida.UTF_8.UTF_8_String :=
         E_ACUTE
@@ -752,6 +759,20 @@ package body Aclida_Argv_Ingress_Tests is
          Text,
          "constrained string e-acute arrow emoji");
    end Test_Implicit_Bridge_Constrained_String;
+
+   --  An enumeration whose representation is non-ASCII: "été" (C3 A9 74 C3 A9) is the implicit value Summer.
+   procedure Test_Implicit_Bridge_Enumeration_Non_Ascii (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.46
+      pragma Unreferenced (T);
+      Summer_Text : constant Aclida.UTF_8.UTF_8_String := E_ACUTE & "t" & E_ACUTE;
+   begin
+      Season_Args.Reset_Representation_Configuration;
+      Season_Args.Set_Value_Representation (Summer, Summer_Text);
+      Check_Implicit_Bridge
+        (Season_Args.Create_Optional_Value_Option (Long_Name => "name", Implicit_Value => Summer),
+         Summer_Text,
+         "enumeration e-acute t e-acute");
+   end Test_Implicit_Bridge_Enumeration_Non_Ascii;
 
    --  Test_Text_Bridge_Long_Accent: "--name=E_ACUTE", the value follows the '=' at the end of its element.
    procedure Test_Text_Bridge_Long_Accent (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -908,6 +929,10 @@ package body Aclida_Argv_Ingress_Tests is
         (T,
          (Test_Implicit_Bridge_Constrained_String'Access,
           AUnit.Format ("implicit text bridge: constrained string e-acute, arrow, emoji")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Implicit_Bridge_Enumeration_Non_Ascii'Access,
+          AUnit.Format ("implicit text bridge: enumeration with a non-ASCII representation")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
