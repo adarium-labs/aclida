@@ -2,7 +2,18 @@
 # local_gate.sh - run the gate steps on this machine, with the step table of remote_gate.sh.
 #
 #   tools/local_gate.sh [--dry-run] <step>...      a preset (closing) is given alone
+#   tools/local_gate.sh --detach <step>...         the same run, detached (see below)
 #   tools/local_gate.sh --help
+#
+# Detached (--detach): the run starts in the background and the command returns at once (a few
+# seconds) with `state=accepted run=<id>` and a `wait:` hint. Read the outcome, in bounded polls,
+# with `gmake local-gate-wait RUN=<id> [WAIT_SECONDS=n]` (tools/gate_detach.py wait; no ssh). Every
+# check of the foreground run that needs no launch is made first (usage, steps, arguments, clean
+# checkout, python3, flock for a heavy step, state dir not held by another run): a refusal there is
+# exit 2 and leaves no run state. Then tools/gate_detach.py launch starts a pilot that runs this
+# script again without --detach, with the same arguments, and the commit frozen by --expect-sha
+# (internal: 40 hex, read from the arguments only, never from the environment; refused with
+# --detach or --dry-run). A HEAD that moved since the launch is exit 3, with no step launched.
 #
 # The steps come from tools/gate_steps.txt, the table remote_gate.sh reads too, so the local and
 # the remote closing lines are the same list. What differs is only where a step runs:
@@ -59,7 +70,9 @@
 #      run is listed in the table (its .rc never came: the run fails until it is run again), or a
 #      state file could not be written
 #   2  usage: unknown step or argument, invalid value, preset with another step, dirty checkout,
-#      not in a git checkout, python3 or (for a heavy step) flock missing, state dir in use
+#      not in a git checkout, python3 or (for a heavy step) flock missing, state dir in use,
+#      --detach with --dry-run, --expect-sha malformed or with --detach / --dry-run
+#   3  HEAD moved since the detached launch (--expect-sha given: the pilot of a --detach run only)
 #
 # Environment (test and ops overrides)
 #   LOCAL_GATE_STATE           state base directory (see above)
@@ -139,6 +152,9 @@ EOF
       printf '  %-24s heavy=%-3s %s\n' "$name" "${T_HEAVY[$name]}" "${T_CMD[$name]}"
    done
    echo
+   echo "--detach: start the run in the background; it returns at once with state=accepted run=<id>."
+   echo "          Read it with: gmake local-gate-wait RUN=<id> [WAIT_SECONDS=n]"
+   echo
    echo "presets (give a preset alone):"
    local p
    for p in "${PRESET_NAMES[@]}"; do
@@ -148,6 +164,8 @@ EOF
 
 ROOT=""
 DRY_RUN=0
+DETACH=0
+EXPECT_SHA=""      # internal (--expect-sha, the pilot of a --detach run): the commit the launch froze
 REQ_NAMES=()
 REQ_CMDS=()
 REQ_HEAVY=()
@@ -361,16 +379,30 @@ main() {
    while [ $# -gt 0 ]; do
       case "$1" in
          --dry-run) DRY_RUN=1 ;;
+         --detach) DETACH=1 ;;
+         --expect-sha) [ $# -ge 2 ] || die_usage "--expect-sha needs a commit id"; EXPECT_SHA=$2; shift ;;
          -h|--help) load_steps; print_help; exit 0 ;;
          -*) die_usage "unknown option '$1' (see --help)" ;;
          *) break ;;
       esac
       shift
    done
+   [ "$DETACH" = 0 ] || [ "$DRY_RUN" = 0 ] || die_usage "--detach cannot be combined with --dry-run"
+   if [ -n "$EXPECT_SHA" ]; then
+      [[ "$EXPECT_SHA" =~ ^[0-9a-f]{40}$ ]] || die_usage "--expect-sha must be a full commit id, got '$EXPECT_SHA'"
+      { [ "$DETACH" = 0 ] && [ "$DRY_RUN" = 0 ]; } \
+         || die_usage "--expect-sha is internal to the detached pilot: not with --detach or --dry-run"
+   fi
    [ $# -ge 1 ] || die_usage "usage: tools/local_gate.sh [--dry-run] <step>... (see --help)"
+   FWD_ARGS=("$@")
 
    ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || die_usage "run from inside the Aclida checkout"
    HEAD_SHA=$(git -C "$ROOT" rev-parse HEAD)
+   # The pilot of a --detach run: the commit it runs is the one the launch froze (a moved HEAD is refused).
+   if [ -n "$EXPECT_SHA" ] && [ "$EXPECT_SHA" != "$HEAD_SHA" ]; then
+      echo "local-gate: HEAD moved since the detached launch: launched at ${EXPECT_SHA:0:12}, now ${HEAD_SHA:0:12}" >&2
+      exit 3
+   fi
 
    load_steps
    local tok
@@ -410,6 +442,22 @@ main() {
          die_usage "flock not found: heavy step ${REQ_NAMES[$k]} runs under flock $HEAVY_LOCK (macOS: brew install flock); refusing to run it unlocked"
       fi
    done
+   if [ "$DETACH" = 1 ]; then
+      [[ "$STATE" = /* ]] || die_usage "--detach needs an absolute state dir (LOCAL_GATE_STATE='$STATE_BASE')"
+      # Refused here, not by the pilot: a state dir held by another run (probed, not waited for).
+      if command -v flock >/dev/null 2>&1 && [ -e "$STATE/.lock" ]; then
+         exec 8<"$STATE/.lock"
+         flock -n 8 || die_usage "another local-gate run holds $STATE/.lock: wait for it to end"
+         exec 8<&-
+      fi
+      # The pilot runs this script with the same steps; --expect-sha freezes the commit (see the head).
+      if ! python3 "$SCRIPT_DIR/gate_detach.py" launch --kind local --script "$SCRIPT_DIR/local_gate.sh" \
+         --cwd "$ROOT" --sha "$HEAD_SHA" --state "$STATE" -- "${FWD_ARGS[@]}"; then
+         echo "local-gate: the detached run did not start (see above)" >&2
+         exit 1
+      fi
+      exit 0
+   fi
    mkdir -p "$STATE"
    # One run per state dir when flock exists: a second run would read the first one's steps as lost.
    if command -v flock >/dev/null 2>&1; then

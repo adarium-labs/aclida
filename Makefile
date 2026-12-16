@@ -100,7 +100,8 @@ ALL_TEST_CRATES := $(TEST_CRATES)
 
 .PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format format-all test-format-selection clean check-workflow pre-review test-pre-review test-prove-tools test-prove-cold test-run-detached check-client check-readme-example check-unicode-version \
         test-build-all-crates \
-        ci-local-fast ci-local-full ci-local-plan remote-gate remote-gate-wait test-remote-gate test-gate-detach \
+        ci-local-fast ci-local-full ci-local-plan remote-gate remote-gate-wait local-gate-wait \
+        test-remote-gate test-gate-detach \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
@@ -285,8 +286,20 @@ test-gate-detach: ## Self-test of the detached gate driver (tools/gate_detach.py
 # The local closing line: the same step table as the remote gate (tools/gate_steps.txt), run on
 # this machine in this checkout. LOCAL_ARGS takes the same step names and presets.
 #   gmake local-gate LOCAL_ARGS="closing"
-local-gate: ## Run gate steps on this machine (LOCAL_ARGS="[--dry-run] step...", closing alone)
-	bash tools/local_gate.sh $(LOCAL_ARGS)
+# DETACH=1 starts the run detached and returns a run id in seconds; read it with local-gate-wait:
+#   gmake local-gate DETACH=1 LOCAL_ARGS="closing"
+#   gmake local-gate-wait RUN=<id> [WAIT_SECONDS=n]
+local-gate: ## Run gate steps on this machine (LOCAL_ARGS="[--dry-run] step..."; DETACH=1; closing alone)
+	@test -z "$(DETACH)" || test "$(DETACH)" = 1 \
+	   || { echo "local-gate: DETACH must be 1 or empty, got '$(DETACH)'" >&2; exit 2; }
+	bash tools/local_gate.sh $(if $(filter 1,$(DETACH)),--detach )$(LOCAL_ARGS)
+
+# Waits for a detached local run (no ssh; same reader as remote-gate-wait). Exit 10 (running) is
+# turned into 0 here, as for the remote gate: read the last line, `state=<s> run=<id>`.
+local-gate-wait: ## Wait for a detached local run (RUN=<id>, WAIT_SECONDS=0..90, default 90) and print its state
+	@test -n "$(RUN)" || { echo "local-gate-wait: set RUN=<id> (printed by gmake local-gate DETACH=1)" >&2; exit 2; }
+	@rc=0; python3 tools/gate_detach.py wait "$(RUN)" --seconds "$(or $(WAIT_SECONDS),90)" \
+	   || rc=$$?; if [ $$rc -eq 10 ]; then exit 0; fi; exit $$rc
 
 test-local-gate: ## Self-test of the local gate driver (fixture repository; no network, no heavy step)
 	bash tools/test_local_gate.sh

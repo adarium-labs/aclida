@@ -10,12 +10,13 @@ state of the run is then read with `wait`, in bounded polls, without any ssh.
 
 Subcommands
 -----------
-    gate_detach.py launch --kind {remote,local} --script PATH --cwd DIR [--sha SHA] -- ARGV...
+    gate_detach.py launch --kind {remote,local} --script PATH --cwd DIR [--sha SHA] [--state DIR] -- ARGV...
         Creates the run state, starts the pilot in a new session and waits (at most
         10 s) for its acknowledgement: the pilot wrote its pid, which it does only
         once it holds the run lock. Prints `state=accepted run=<id>` and a `wait:`
-        hint, exit 0. An acknowledgement that does not come (or a pilot that dies
-        first) prints a message, exit 1.
+        hint (remote-gate-wait or local-gate-wait), exit 0. An acknowledgement that
+        does not come (or a pilot that dies first) prints a message, exit 1.
+        --state (local runs) is the absolute state dir the dead message names.
 
     gate_detach.py wait RUN [--seconds N]
         Waits at most N seconds (0..90, default 90; 0 = look once) and prints the state.
@@ -69,10 +70,14 @@ SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 TABLE_HEADER_RE = re.compile(r"^step\s+\|\s+RC\s+\|", re.MULTILINE)
 KINDS = ("remote", "local")
 # Option through which a kind receives the commit its pilot must run (ref-moved check).
-EXPECT_ARG = {"remote": "--expect-sha"}
+EXPECT_ARG = {"remote": "--expect-sha", "local": "--expect-sha"}
+# make target that reads a run of a kind (printed as the wait hint).
+WAIT_TARGET = {"remote": "remote-gate-wait", "local": "local-gate-wait"}
 # How a run of a kind is resumed by hand: make target and its argument variable.
 RESUME_MAKE = {"remote": ("remote-gate", "REMOTE_ARGS")}
 NOT_DONE_NOTE = {"remote": "une étape distante peut encore tourner", "local": "une étape locale peut encore tourner"}
+# Where a local run keeps its per-step results when the launcher did not say (see cmd_launch --state).
+LOCAL_STATE_DEFAULT = "~/.cache/aclida-local-gate/<branche>"
 ACCEPT_TIMEOUT = 10.0
 WAIT_MAX = 90
 POLL_SECONDS = 2.0
@@ -207,6 +212,8 @@ def cmd_launch(args):
         return usage(f"unknown kind '{args.kind}'")
     if args.sha is not None and not SHA_RE.match(args.sha):
         return usage(f"--sha must be a full commit id, got '{args.sha}'")
+    if args.state is not None and not os.path.isabs(args.state):
+        return usage(f"--state must be an absolute path, got '{args.state}'")
     if not os.path.isfile(args.script):
         return usage(f"script not found: {args.script}")
     if not os.path.isdir(args.cwd):
@@ -221,6 +228,7 @@ def cmd_launch(args):
             "cwd": os.path.abspath(args.cwd),
             "argv": argv,
             "sha": args.sha,
+            "state": args.state,
             "date": utc_now(),
         }
         write_atomic(os.path.join(run_dir, "request.json"), json.dumps(request, indent=2) + "\n")
@@ -258,7 +266,7 @@ def cmd_launch(args):
             return 1
         time.sleep(0.1)
     print(f"state=accepted run={run_id}")
-    print(f"wait: gmake remote-gate-wait RUN={run_id}")
+    print(f"wait: gmake {WAIT_TARGET[args.kind]} RUN={run_id}")
     return 0
 
 
@@ -357,13 +365,28 @@ def resume_command(request):
     return f'gmake {target} DETACH=1 {variable}="{shlex.join(["--resume", *argv])}"'
 
 
+def dead_lines(request):
+    """What `wait` prints for a run whose pilot died without a result, before the state line."""
+    if request["kind"] == "local":
+        # No --resume locally: the steps that still lack a .rc are launched again by hand, nothing else.
+        state = request.get("state") or LOCAL_STATE_DEFAULT
+        return [
+            "dead: pilote terminé sans résultat ; une étape locale peut encore tourner",
+            "les étapes locales tournent dans le groupe de contrôle du pilote : elles ont pu mourir avec lui "
+            "(redémarrage du démon d'agents)",
+            f"lire {state}/<étape>.rc ; une étape sans .rc dont le runner tourne encore : attendre",
+            "resume: relancer seulement les étapes sans .rc : "
+            'gmake local-gate DETACH=1 LOCAL_ARGS="<étapes sans .rc>" (jamais closing entier)',
+        ]
+    note = NOT_DONE_NOTE.get(request["kind"], "une étape peut encore tourner")
+    return [f"dead: pilote terminé sans résultat ; {note}", f"resume: {resume_command(request)}"]
+
+
 def finish_dead(run_dir, run_id):
     emit(replay_report(run_dir))
     emit(tail_lines(os.path.join(run_dir, "driver.log"), TAIL_LINES))
-    request = read_request(run_dir)
-    note = NOT_DONE_NOTE.get(request["kind"], "une étape peut encore tourner")
-    print(f"dead: pilote terminé sans résultat ; {note}")
-    print(f"resume: {resume_command(request)}")
+    for line in dead_lines(read_request(run_dir)):
+        print(line)
     return state_line("dead", run_id)
 
 
@@ -405,6 +428,7 @@ def build_parser():
     launch.add_argument("--script", required=True)
     launch.add_argument("--cwd", required=True)
     launch.add_argument("--sha")
+    launch.add_argument("--state", help="absolute state dir of a local run (named in the dead message)")
     launch.add_argument("argv", nargs="*", help="arguments of the script, after --")
     wait = sub.add_parser("wait", help="wait for a run and print its state")
     wait.add_argument("run")
