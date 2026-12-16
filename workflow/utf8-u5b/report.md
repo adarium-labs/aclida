@@ -14,6 +14,7 @@
 | O-U5b-3 | Collections publiques de chaînes → type collection privé à `Element` UTF-8 ; `Aclida.Containers.String_Vectors` pour les résultats de taille connue | Astra ffb0372b (consensus) |
 | O-U5b-4 | Constructeurs `Wide_Wide_String` gardés (frontière littéraux), `Hint`/`Delimiters` en texte UTF-8, test d'un délimiteur multi-octet ; sous-types `Declarable_Name`, `Failure_Text`, `Reported_Key` rebasés sur `UTF_8_String`, prédicats métier gardés | Astra ffb0372b (consensus) |
 | O-U5b-6 | API de S2d classée conséquence d'A9 (record privé ⇒ constructeurs, accesseurs, emplacement) : enfant public `Prerequisites.Vectors`, `"="` = `Prerequisites_Equal` (préexistant), `Require_Unregistered_Predicate` (remplace l'agrégat `No_Handle`), `Satisfied/Failed/Raised_Evaluation`, accesseurs `<Champ>_Of` | Terra 16c09134 (consensus, SHIPS r1) |
+| O-U5b-7 | `Consistent_Occurrence` (prédicat public, utilisé dans la Pre publique de `Context.Record_Occurrence`) : paramètre `Value` gardé, type `String_Type` → `UTF_8_String` seulement (et non `Value_Length : Natural`) | Terra 92beafb7 F3 (« conséquence mécanique, hors surface annoncée ») ; correction = changement de type décidé par ADR-0045 |
 | O-U5b-5 | Ordre : S2 → S1b → S1a → S3 → S4 → S5 → S6 → S7 ; rechiffrage après S2 | planification (orchestrateur), Astra : ordre feuilles d'abord, convergent |
 
 ## Hors périmètre
@@ -31,6 +32,9 @@ Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par l
 ## e. Backlog et reports
 - Vers U5c (A-U5b-6.1) : prouver le lien entre la tranche typée du pont `Value_Slices` et la valeur de l'AST
   (contrats de position du lexer et du parser, `Assign_Locations`) ; retirer la précondition testée et le pont.
+
+- Terra r4 S2b-3 (P2, non bloquant) : les 4 tests `Test_Implicit_Bridge_*` n'assertent pas le brut exact de
+  l'implicite.
 
 ## Nouveaux msgid .pot (verbatim)
 (à remplir)

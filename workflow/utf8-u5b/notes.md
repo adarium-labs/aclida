@@ -205,7 +205,12 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - S2b-3 fix Haiku `f2a73d6d` (archivé) : a5c8cfd6 (Implicit_Image via chaîne de Numeric.Image : Wide_Wide →
   String_Types → Seam.Message_Text), 82d144a9 (covers llr_8_parse.46 ×4, test enum « été »). Local 3182 OK.
   VÉRIFIÉ hôte run 74c3ff7e head 82d144a9 : 9/9 RC 0, prove-diff cli NEW 0.
-- En vol : Terra r3 delta S2b-3 (a5c8cfd6, 82d144a9).
+- Terra r3 delta S2b-3 `125e5d92` (archivé) : DO NOT SHIP. F1 P1 --@covers llr_8_parse.46 sans clause nommée (mon
+  packet n'avait pas rappelé la règle humaine du covers partiel 2026-11-23 — LEÇON : la rappeler dans CHAQUE packet
+  de revue) ; F2 P2 config des représentations non restaurée. Refus revue S2b-3 : 1.
+- Fix r2 Haiku `1c6b30ab` (archivé) : b4619805 (clause nommée, reset) ; VÉRIFIÉ hôte run ac5c7ada head b4619805 :
+  build-dev/test-cli/pre-review 0. Terra r4 `85416085` : SHIPS (P2 : brut de l'implicite non asserté → backlog,
+  à ajouter dans la tâche fournisseurs). S2b-2 + S2b-3 FINIS.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
