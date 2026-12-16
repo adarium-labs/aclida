@@ -269,9 +269,10 @@ remote-gate: ## Run gate steps on a remote host (REMOTE_ARGS="[--dry-run] [--res
 	   || { echo "remote-gate: DETACH must be 1 or empty, got '$(DETACH)'" >&2; exit 2; }
 	bash tools/remote_gate.sh $(if $(filter 1,$(DETACH)),--detach )$(REMOTE_ARGS)
 
-# Waits for a detached remote run (no ssh). The last line of output is `state=<s> run=<id>`, the
-# authority. Exit 10 (running) is turned into 0 here; the other codes (ok 0, failed 1, dead 11,
-# unknown 12) reach make, which turns any failing recipe into exit 2: read the state line.
+# Waits for a detached remote run (no ssh). The line `state=<s> run=<id>` (the reader's last line,
+# before any make diagnostic) is the authority. Exit 10 (running) is turned into 0 here; the other
+# codes (ok 0, failed 1, dead 11, unknown 12) reach make, which turns any failing recipe into exit 2:
+# read the state line.
 remote-gate-wait: ## Wait for a detached remote run (RUN=<id>, WAIT_SECONDS=0..90, default 90) and print its state
 	@test -n "$(RUN)" || { echo "remote-gate-wait: set RUN=<id> (printed by gmake remote-gate DETACH=1)" >&2; exit 2; }
 	@rc=0; python3 tools/gate_detach.py wait "$(RUN)" --seconds "$(or $(WAIT_SECONDS),90)" \
@@ -295,7 +296,7 @@ local-gate: ## Run gate steps on this machine (LOCAL_ARGS="[--dry-run] step...";
 	bash tools/local_gate.sh $(if $(filter 1,$(DETACH)),--detach )$(LOCAL_ARGS)
 
 # Waits for a detached local run (no ssh; same reader as remote-gate-wait). Exit 10 (running) is
-# turned into 0 here, as for the remote gate: read the last line, `state=<s> run=<id>`.
+# turned into 0 here, as for the remote gate: read the line `state=<s> run=<id>`.
 local-gate-wait: ## Wait for a detached local run (RUN=<id>, WAIT_SECONDS=0..90, default 90) and print its state
 	@test -n "$(RUN)" || { echo "local-gate-wait: set RUN=<id> (printed by gmake local-gate DETACH=1)" >&2; exit 2; }
 	@rc=0; python3 tools/gate_detach.py wait "$(RUN)" --seconds "$(or $(WAIT_SECONDS),90)" \
