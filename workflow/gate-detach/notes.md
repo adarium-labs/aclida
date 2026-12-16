@@ -59,7 +59,9 @@ survit-il à la coupure de ctx_shell et à la fin du tour de l'agent (cgroup pas
 ## Agents en vol
 - T3 r1 Terra 767d9e87 (archivé) : DO NOT SHIP — F1 P1 « dernière ligne state= » faux via make, F2 P1
   LOCAL_GATE_STATE ignoré, F3 P2 limite $(…), F4 P2 lecture d'état contradictoire. Correctif 5eee8b48 (codeur
-  1ac2705a, archivé) + 41b55bf3 (moi, commentaires Makefile). Relecteur r2 Terra ce59314b-8d1f-46d2-87f8-70eacf0f1a69.
+  1ac2705a, archivé) + 41b55bf3 (moi, commentaires Makefile). r2 Terra ce59314b (archivé) : F1-F4 corrigés mais DO NOT SHIP — P1 plafond d'appels
+  contradictoire, P1 « Rerun the gate » dans REPORT. Escalade Sonnet 4923ef45 (archivé) : 7f18a2ab. r3 Terra
+  5e27088e-8672-4959-b854-047b9622a08e.
 - Archivés : Astra 2f0fd0e4 ; T1 codeur 9707c9f2, Terra ca9a33f0 / 3003925b ; runner démo 49259c2f ;
   T2 codeur 21f75d0f, Terra 5adb8578 / c3bd966c, classif c7a9dcf0 ; T3 codeur 4a0c91f7.
 
@@ -104,7 +106,7 @@ au début des appels.
 ## Compteurs de refus
 - T1 : 1 (Haiku) — clos SHIPS
 - T2 : 1 (Haiku) — clos SHIPS
-- T3 : 1 (Haiku)
+- T3 : 2 (Haiku) → escalade Sonnet
 
 ## Prochaine action
 Backlog : même course théorique en distant (2 lancements détachés, 1er fini pendant le démarrage du 2e) ;
