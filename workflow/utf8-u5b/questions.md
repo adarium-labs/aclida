@@ -245,3 +245,38 @@ A-U5b-6.2 — 2026-12-15 — humain (via parent) : (a). Les fournisseurs sont tr
 liaison dans root_command : réparation U+FFFD, valeur trop longue → diagnostic ordinaire. L'API publique des
 fournisseurs est inchangée. Tout nouveau msgid .pot est donné verbatim dans report.md, et le pot est régénéré au
 gate.
+
+## Q-U5b-7 — 2026-12-16 — codeur S2d-fix — preuve de l'égalité des prérequis : 2 checks medium restants (step limit) sur le VPS, une seule piste exige un changement d'API publique
+
+Contexte. Commits : `b1f6df83` (lemmes fantômes `Aclida.CLI.Prerequisites.Equivalence`, passés comme `Eq_Reflexive`,
+`Eq_Symmetric`, `Eq_Transitive` à l'instance `Aclida.CLI.Prerequisites.Vectors`) et `9dceb773` (mise en forme). Build dev et release
+RC 0, `test-cli` RC 0 (3162 réussis, 0 échec, 0 erreur inattendue) sur le VPS. La gate
+VPS à `b1f6df83` (sans le reformatage `9dceb773`) : `e2e` RC 0, `prove` RC 0, `prove-diff-common` et `prove-diff-style` RC 0.
+
+Résultat VPS à `b1f6df83` (`prove-diff-cli`, RC 1) : 5 NEW → 2 NEW. Les 3 `medium` du formal vector (`Container_Aggregates`,
+`Append`, `Get`) ont disparu. Les 2 restants :
+  + spark-containers-parameter_checks.ads:99:50 | postcondition might fail, cannot prove Predicate_Name_Of (Left) = Predicate_Name_Of (Right),
+    in instantiation at spark-containers-functional-vectors.ads:389, … aclida-cli-prerequisites-vectors.ads:29
+    [provers reached step limit before completing the proof]
+  + spark-containers-parameter_checks.ads:99:50 | in inlined expression function body at aclida-cli-prerequisites.ads:133
+    [step limit] — ligne 133 = `and then Predicate_Name_Of (Left) = Predicate_Name_Of (Right)` de `Prerequisites_Equal`, branche `Custom_Predicate`.
+Le lemme binaire `Eq_Reflexive (X, Y)` de `Equivalence_Checks_Eq` (Pre `X = Y`, Post `Eq (X, Y)`) est généré par SPARK.Containers.Parameter_Checks ;
+`Equivalent_Elements` des vecteurs fonctionnels est `"="`, donc le but est identique à la précondition, mais le prouveur atteint sa limite
+de pas en dépliant `Prerequisites_Equal` (dont la branche Custom_Predicate dépend du discriminant `Right.Kind`).
+
+Ce qui est établi. Les checks ne sont pas des contre-exemples : la raison est « step limit ». Localement (GNAT/gnatprove 16.x, prove.sh
+cli --clean après style) le crate passe à 112 findings, tous dans la baseline, sans NEW : ce run ne reproduit donc pas le VPS, la
+chaîne d'outils diffère (le VPS est la référence de la gate).
+
+Pistes essayées ou évaluées :
+  (1) faite : lemmes fantômes avec corps découpés par `Kind` (Equivalence.adb) : les 3 lemmes unaires sont prouvés localement (29/32/32 checks).
+  (2) à faire : isoler la branche Custom_Predicate dans une fonction à précondition `Left.Kind = Custom_Predicate and Right.Kind = Custom_Predicate`,
+      pour réduire le contexte du prouveur. Cette fonction doit être visible depuis l'expression publique `"="` : elle devrait donc être
+      DÉCLARÉE DANS LA PARTIE PUBLIQUE d'Aclida.CLI.Prerequisites, ce qui ajoute un sous-programme public (API nouvelle, interdite sans accord).
+  (3) rejetée : `--steps`, `Proof_Switches`, `pragma Assume`, exemptions — interdits.
+  (4) rejetée : instance dans la partie privée du parent (retire le nom public `Prerequisites.Vectors`) — changement d'API.
+
+Question. Acceptez-vous (2) — une fonction publique supplémentaire `Aclida.CLI.Prerequisites.Custom_Predicates_Equal` (ou un nom
+choisi par vous) dans la partie publique, sans autre changement public — ? Sinon, quelle alternative : (a) garder les 2 checks NEW et
+ajouter une entrée `prove-baseline` (décision humaine, interdite à l'agent sans votre accord) ; (b) accepter une API publique différente ;
+(c) autre. Sans réponse, le lot S2d reste à `b1f6df83`/`9dceb773` avec 2 NEW ; rien d'autre n'est bloqué.
