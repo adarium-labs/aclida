@@ -159,7 +159,15 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   ne peut-elle pas disparaître par restructuration (Pre plus forte, case sur sous-type) ; (3) aucune branche
   inatteignable dans le code non fantôme. Si (1) faux et (2) impossible → question humaine.
 - S2b-1 re-gate run 9aaa2f1d : VÉRIFIÉ hôte 6/6 RC 0, head e3d196a6, prove-diff cli NEW 0. Codeur c0a1c21d archivé.
-- En vol : revue Terra r1 S2b-1 `ea8dddb6-d3ab-44dc-b6e1-95f5e01cb77b` (+ points Assert(False) 1-3, Post de Scalar_Slice).
+- Terra r1 S2b-1 `ea8dddb6` (archivé) : DO NOT SHIP. F1 P1 Post de Scalar_Slice sans contenu ; F2 P1 Post
+  d'Octets_Before_Scalars non déterminante ; F3 P3 Assert(False) supprimable (Pre `Back <= Position`). Points parent :
+  (1) lemme Ghost + Ghost=>Ignore → pas d'effet ni de couverture ; (2) branche supprimable → à supprimer ;
+  (3) aucune branche inatteignable non fantôme. Pas de question humaine. Refus revue S2b-1 : 1.
+- Fix r1 Haiku `75d2612a` (archivé) : 4187f2bf (F1, F2 prouvés ; F3 non appliqué, A-U5b-8 895d561e : P3, branche
+  Ghost=>Ignore ; Pre renforcée → step limit) ; test fin de chaîne 😀 ; local 3171/3171, prove-unit 0/0. HANDOFF :
+  run VPS 9b43f6ef… encore running.
+- En vol : runner Haiku `8b6bd20d-08d8-45e4-9842-989d9c8d68fa` (attente run 9b43f6ef, head 4187f2bf) ; revue Terra r2
+  `e9124aa5-cbe1-4d7f-a5e0-db837a7c72ee` (F1/F2).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
