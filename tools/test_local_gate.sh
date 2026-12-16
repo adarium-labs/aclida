@@ -181,6 +181,7 @@ gate session-step
 check "session: step exit 0" [ "$RC" -eq 0 ]
 check "session: step runs in a new session (not the test's)" \
    [ "$(cat "$STATE/sid.txt")" != "$(python3 -c 'import os; print(os.getsid(0))')" ]
+# shellcheck disable=SC2016 # the single quotes are intended: the text searched is the driver's source
 check "session: driver starts steps through run_detached.py" \
    grep -qF 'run_detached.py" -- bash "$runner"' "$SCRIPT"
 check "session: no setsid(1) call left in the driver" \

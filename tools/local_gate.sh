@@ -253,6 +253,7 @@ write_runner() { # $1: step  $2: command  $3: heavy  $4: file
       printf 'unset COLORFGBG PRE_REVIEW_ALLOW\n'
       printf 'cd %q || exit 125\n' "$ROOT"
       printf 'CMD=%q\n' "$2"
+      # shellcheck disable=SC2016 # the single quotes are intended: the runner expands $CMD itself
       if [ "$3" = yes ]; then
          # -F (--no-fork): flock execs the command, so the lock fd is held by the command and its
          # descendants (released only when the last one ends) and a signal reaches the command itself.
