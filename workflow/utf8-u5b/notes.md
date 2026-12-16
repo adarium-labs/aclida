@@ -189,8 +189,18 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - S2b-3 Haiku `af294e10` (archivé) : 62a47996 (Get_Implicit_Value UTF-8, Set_Optional_Value → Containers.String_Vectors,
   stockage Stored_String_Vectors ; floats Implicit_Image par prédicat dynamique dans corps Off ; pas de test enum
   non ASCII) ; local 3181 OK ; HANDOFF run c3b20f41.
-- En vol : runner `ef17b0fc-e5d0-4353-bdf4-8b66895ca48c` (run c3b20f41, head 62a47996) ; Terra r2 S2b-2+3
-  `eaaf04f7-aa3d-4e08-b008-50c7c6ac3030`.
+- Vérif parent (floats) : corps `Aclida.CLI.Types.Constrained.Floats` en `SPARK_Mode => Off` PRÉEXISTANT
+  (1d8ae99c:floats.adb:27, inchangé, aujourd'hui l.28) ; aucun `SPARK_Mode` ajouté par 1d8ae99c..62a47996 (grep vide) ;
+  comptes Off inchangés dans les 5 autres types. MAIS code nouveau dans ce corps : `Implicit_Image` (l.48-68, ex-corps
+  de Display_Image) retourne `UTF_8_String` → contrôle dynamique du prédicat au retour (peut lever en théorie ;
+  image ASCII). Préférence parent : lemme ASCII prouvé en SPARK On. → à arbitrer avec Terra r2 (point b).
+- Terra r2 S2b-2+3 `eaaf04f7` (archivé) : SHIPS, F1-F3 CONFIRMED FIXED ; (a) branche Text_Seam de Lexed_Text non
+  atteignable sauf texte vide ; (b) floats : Off préexistant, image ASCII, « frontière acceptable » ; (c) test enum non
+  bloquant ; (d) pont correct. Règle parent plus stricte sur (b) → correctif choisi : produire le texte Float_IO via
+  l'encodeur UTF-8 déjà utilisé par `Numeric.Image` (Image_Of Wide_Wide → UTF_8_String, précédent U5a
+  numeric_conversions.ads:39), donc aucune conversion String → UTF_8_String contrôlée dynamiquement ; + test enum
+  non ASCII. (Pas de lemme possible sur la sortie de Float_IO : aucun contrat de contenu.)
+- En vol : runner `ef17b0fc-e5d0-4353-bdf4-8b66895ca48c` (run c3b20f41, head 62a47996).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
