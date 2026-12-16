@@ -356,6 +356,42 @@ check "relay HUP: wait exit 1 (failed)" [ "$WRC" -eq 1 ]
 check "relay HUP: state=failed gate_rc=129" [ "$(tail -1 <<<"$WOUT")" = "state=failed run=$RUN_U gate_rc=129" ]
 check "relay HUP: relayed to the script" grep -q "relayed signal 1 to the script" <<<"$WOUT"
 
+# ---------------------------------------------------------------------------
+# Case 17: kind local: the wait hint names local-gate-wait; a dead local run gives the local message,
+# names its state dir and the relaunch rule (no --resume, no remote wording)
+# ---------------------------------------------------------------------------
+LSTATE=$T/local-state/feat-x
+set +e
+LOUT=$(python3 "$PY" launch --kind local --script "$T/fake.sh" --cwd "$T" --state "$LSTATE" -- hang \
+   2>"$T/launch.err")
+LRC=$?
+set -e
+RUN_LD=${LOUT%%$'\n'*}
+RUN_LD=${RUN_LD#state=accepted run=}
+check "local launch: exit 0" [ "$LRC" -eq 0 ]
+check "local launch: wait hint names local-gate-wait" grep -qx "wait: gmake local-gate-wait RUN=$RUN_LD" <<<"$LOUT"
+PID_LD=$(cat "$ACLIDA_GATE_RUNS/$RUN_LD/pid")
+KIDS_LD=$(pgrep -P "$PID_LD" || true)
+kill -9 "$PID_LD"
+wait_run "$RUN_LD" 5
+for kid in $KIDS_LD; do
+   pkill -P "$kid" 2>/dev/null || true
+   kill "$kid" 2>/dev/null || true
+done
+check "local dead: exit 11" [ "$WRC" -eq 11 ]
+check "local dead: state line" [ "$(tail -1 <<<"$WOUT")" = "state=dead run=$RUN_LD" ]
+check "local dead: message" \
+   grep -qxF "dead: pilote terminé sans résultat ; une étape locale peut encore tourner" <<<"$WOUT"
+check "local dead: names the state dir" grep -qF "lire $LSTATE/<étape>.rc" <<<"$WOUT"
+# shellcheck disable=SC2016 # the single quotes are intended: the inner bash expands its positional parameters
+check "local dead: relaunch rule, not closing, no --resume" \
+   bash -c 'grep -qF "gmake local-gate DETACH=1 LOCAL_ARGS=\"<étapes sans .rc>\"" <<<"$1" \
+      && ! grep -q -e remote -e --resume <<<"$1"' _ "$WOUT"
+# shellcheck disable=SC2016 # the single quotes are intended: the inner bash expands its positional parameters
+check "local launch: --state must be absolute (exit 2, no run)" \
+   bash -c 'set +e; python3 "$1" launch --kind local --script "$2" --cwd "$3" --state rel -- ok >/dev/null 2>&1
+      [ $? -eq 2 ]' _ "$PY" "$T/fake.sh" "$T"
+
 echo "1..$CASES"
 if [ "$FAILS" -gt 0 ]; then
    echo "gate-detach self-test: $FAILS of $CASES check(s) failed" >&2

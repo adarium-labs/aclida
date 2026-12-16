@@ -32,6 +32,8 @@ export LOCAL_GATE_TEST_HOOKS=1
 export RUN_DETACHED_TEST_HOOKS=1
 # Grace delay of run_detached.py before a descendant that ignores the signal is killed (test only)
 export RUN_DETACHED_GRACE_SECONDS=3
+# Run state of the detached runs (--detach): a private directory, so "no run state" is checkable
+export ACLIDA_GATE_RUNS=$T/runs
 
 check() { # name command...
    local name=$1
@@ -79,6 +81,7 @@ heavy-step|yes||printf 'heavy\n' > "$REMOTE_GATE_STATE/heavy-ran.txt"
 env-step|no||printf '%s|%s|%s\n' "${COLORFGBG-unset}" "$( [ -t 0 ] && echo tty || echo notty )" "$REMOTE_GATE_STATE" > "$REMOTE_GATE_STATE/env.txt"
 session-step|no||python3 -c 'import os, sys; open(sys.argv[1], "w").write(str(os.getsid(0)))' "$REMOTE_GATE_STATE/sid.txt"
 pre-review|yes|BASE|echo pre-review-stub
+count-step|no||echo x >> "$REMOTE_GATE_STATE/count.txt"; sleep 2
 preset pair ok-step env-step
 EOF
 # Request arguments: argstep echoes what it received (the caller's environment and its arguments);
@@ -504,6 +507,156 @@ check "start record not writable: exit 1" [ "$RC" -eq 1 ]
 check "start record not writable: message, step not started" grep -q "ok-step not started" "$T/err"
 check "start record not writable: no .rc" [ ! -e "$STATE/ok-step.rc" ]
 rm -rf "$STATE/ok-step.meta.tmp"
+
+# ---------------------------------------------------------------------------
+# Detached run (--detach): refusals leave no run state; a run returns at once and reports the
+# foreground table; a moved HEAD is refused; a killed pilot is reported dead, with the local message
+# ---------------------------------------------------------------------------
+wait_run() { # $1: run  $2: seconds  (tools/gate_detach.py wait): sets WRC and WOUT
+   set +e
+   WOUT=$(python3 "$HERE/gate_detach.py" wait "$1" --seconds "$2" 2>"$T/wait.err")
+   WRC=$?
+   set -e
+}
+ZERO_SHA=$(printf '0%.0s' $(seq 40))
+SHA_ZEROS12=${ZERO_SHA:0:12}
+# The SIGKILL case above leaves long-step as lost (a .meta without .rc): a lost step fails a run, so
+# this section starts without it
+rm -f "$STATE/long-step."*
+
+gate --detach nope
+check "detach unknown step: exit 2" [ "$RC" -eq 2 ]
+check "detach unknown step: no run state" [ ! -e "$T/runs" ]
+gate --detach --dry-run ok-step
+check "detach with dry run: exit 2" [ "$RC" -eq 2 ]
+check "detach with dry run: message" grep -q -- "--detach cannot be combined with --dry-run" "$T/err"
+gate --detach --expect-sha "$SHA" ok-step
+check "expect-sha with detach: exit 2" [ "$RC" -eq 2 ]
+gate --expect-sha "$SHA" --dry-run ok-step
+check "expect-sha with dry run: exit 2" [ "$RC" -eq 2 ]
+gate --expect-sha abc ok-step
+check "expect-sha malformed: exit 2" [ "$RC" -eq 2 ]
+check "expect-sha malformed: message" grep -q "must be a full commit id" "$T/err"
+gate --expect-sha
+check "expect-sha without value: exit 2" [ "$RC" -eq 2 ]
+check "refusals: no run state created" [ ! -e "$T/runs" ]
+
+echo change >>"$DEV/README"
+gate --detach ok-step
+check "detach on a dirty checkout: exit 2" [ "$RC" -eq 2 ]
+check "detach on a dirty checkout: message" grep -q "uncommitted tracked changes" "$T/err"
+check "detach on a dirty checkout: no run state" [ ! -e "$T/runs" ]
+git -C "$DEV" checkout -q -- README
+
+rm -f "$T/lock-held2"
+(
+   exec 9>"$STATE/.lock"
+   flock 9
+   echo held >"$T/lock-held2"
+   sleep 4
+) &
+HOLDER2=$!
+check "detach state lock: holder acquired it" wait_file "$T/lock-held2"
+gate --detach ok-step
+check "detach, state dir held by another run: exit 2" [ "$RC" -eq 2 ]
+check "detach, state dir held by another run: message" grep -q "another local-gate run holds" "$T/err"
+check "detach, state dir held by another run: no run state" [ ! -e "$T/runs" ]
+wait "$HOLDER2"
+rm -f "$T/lock-held2"
+
+# A moved HEAD (the frozen commit of a launch is not the checkout's): refused before any step
+rm -f "$STATE/count.txt" "$STATE/count-step."*
+gate --expect-sha "$ZERO_SHA" count-step
+check "HEAD moved: exit 3" [ "$RC" -eq 3 ]
+check "HEAD moved: message names both commits" \
+   grep -qF "HEAD moved since the detached launch: launched at $SHA_ZEROS12, now $SHA12" "$T/err"
+check "HEAD moved: no step launched" [ ! -e "$STATE/count.txt" ]
+check "HEAD moved: no .rc" [ ! -e "$STATE/count-step.rc" ]
+
+# The same commit frozen: the pilot path runs the steps as the foreground run does
+gate --expect-sha "$SHA" ok-step
+check "expect-sha of HEAD: exit 0" [ "$RC" -eq 0 ]
+check "expect-sha of HEAD: row at the frozen commit" has_row ok-step 0 "$SHA12"
+
+# Foreground reference table, then the detached run of the same steps
+rm -f "$STATE/count.txt" "$STATE/count-step."*
+gate ok-step count-step
+check "foreground reference: exit 0" [ "$RC" -eq 0 ]
+FG_REPORT=$OUT
+rm -f "$STATE/count.txt"
+START=$SECONDS
+gate --detach ok-step count-step
+ELAPSED=$((SECONDS - START))
+RUN_D=$(sed -n 's/^state=accepted run=//p' <<<"$OUT")
+check "detach: exit 0" [ "$RC" -eq 0 ]
+check "detach: returns in under 5 s while the steps run" [ "$ELAPSED" -lt 5 ]
+check "detach: first line state=accepted run=<32 hex>" \
+   [ "$(head -1 <<<"$OUT")" = "state=accepted run=$RUN_D" ]
+check "detach: run id is 32 hex" grep -Eqx '[0-9a-f]{32}' <<<"$RUN_D"
+check "detach: wait hint names local-gate-wait" grep -qx "wait: gmake local-gate-wait RUN=$RUN_D" <<<"$OUT"
+wait_run "$RUN_D" 0
+check "detach: wait 0 while running: exit 10" [ "$WRC" -eq 10 ]
+check "detach: wait 0 while running: state line only" [ "$WOUT" = "state=running run=$RUN_D" ]
+wait_run "$RUN_D" 90
+check "detach: wait to the end: exit 0" [ "$WRC" -eq 0 ]
+check "detach: last line state=ok gate_rc=0" [ "$(tail -1 <<<"$WOUT")" = "state=ok run=$RUN_D gate_rc=0" ]
+check "detach: each step launched once" [ "$(wc -l <"$STATE/count.txt")" -eq 1 ]
+norm() { sed -E 's/\| +[0-9]+s \|/| Ns |/'; }
+DET_REPORT=$(sed '$d' <<<"$WOUT")
+check "detach: report is the foreground table (durations aside)" \
+   [ "$(norm <<<"$DET_REPORT")" = "$(norm <<<"$FG_REPORT")" ]
+wait_run "$RUN_D" 0
+check "detach: a finished run is read again the same way" [ "$(tail -1 <<<"$WOUT")" = "state=ok run=$RUN_D gate_rc=0" ]
+
+# make: the default command is unchanged; DETACH=1 adds --detach; the wait target reads the run
+ROOT=$(cd "$HERE/.." && pwd)
+MPLAN=$(make -n -C "$ROOT" local-gate LOCAL_ARGS="--dry-run ok-step" 2>/dev/null)
+check "make default: the command is unchanged (no --detach)" \
+   grep -qxF "bash tools/local_gate.sh --dry-run ok-step" <<<"$MPLAN"
+MPLAN=$(make -n -C "$ROOT" local-gate DETACH=1 LOCAL_ARGS="ok-step" 2>/dev/null)
+check "make DETACH=1: the command carries --detach" grep -qxF "bash tools/local_gate.sh --detach ok-step" <<<"$MPLAN"
+set +e
+MOUT=$(make -s -C "$ROOT" local-gate DETACH=yes LOCAL_ARGS=ok-step 2>&1)
+MRC=$?
+set -e
+check "make DETACH=yes: exit 2" [ "$MRC" -eq 2 ]
+check "make DETACH=yes: message" grep -q "DETACH must be 1 or empty" <<<"$MOUT"
+set +e
+MOUT=$(make -s -C "$ROOT" local-gate-wait RUN="$RUN_D" WAIT_SECONDS=0 2>&1)
+MRC=$?
+set -e
+check "make local-gate-wait on a finished run: exit 0" [ "$MRC" -eq 0 ]
+check "make local-gate-wait: last line is state=ok" [ "$(tail -1 <<<"$MOUT")" = "state=ok run=$RUN_D gate_rc=0" ]
+set +e
+MOUT=$(make -s -C "$ROOT" local-gate-wait 2>&1)
+MRC=$?
+set -e
+check "make local-gate-wait without RUN: exit 2" [ "$MRC" -eq 2 ]
+
+# A pilot SIGKILLed while its step runs: the wait reports dead (exit 11) with the local message
+rm -f "$STATE/long-started.txt" "$STATE/long.pid" "$STATE/long-step."*
+gate --detach long-step
+RUN_K=$(sed -n 's/^state=accepted run=//p' <<<"$OUT")
+check "pilot killed: the step started" wait_file "$STATE/long-started.txt"
+PILOT_K=$(cat "$ACLIDA_GATE_RUNS/$RUN_K/pid")
+KIDS_K=$(pgrep -P "$PILOT_K" || true)
+kill -KILL "$PILOT_K"
+wait_run "$RUN_K" 5
+check "pilot killed: exit 11 (dead)" [ "$WRC" -eq 11 ]
+check "pilot killed: last line state=dead" [ "$(tail -1 <<<"$WOUT")" = "state=dead run=$RUN_K" ]
+check "pilot killed: local dead message" \
+   grep -qxF "dead: pilote terminé sans résultat ; une étape locale peut encore tourner" <<<"$WOUT"
+check "pilot killed: names the state dir for the .rc files" grep -qF "lire $STATE/<étape>.rc" <<<"$WOUT"
+# shellcheck disable=SC2016 # the single quotes are intended: the inner bash expands its positional parameters
+check "pilot killed: relaunch rule with the steps without .rc, not closing" \
+   bash -c 'grep -qF "gmake local-gate DETACH=1 LOCAL_ARGS=\"<étapes sans .rc>\"" <<<"$1" \
+      && ! grep -q remote-gate <<<"$1"' _ "$WOUT"
+# clean up: stop the orphaned driver (it relays the signal to its step), and wait for its .rc, the last
+# file it writes, so that no write races the removal of the test directory
+for kid in $KIDS_K; do kill "$kid" 2>/dev/null || true; done
+kill "$(cat "$STATE/long.pid" 2>/dev/null)" 2>/dev/null || true
+check "pilot killed: the orphaned driver wrote its .rc" wait_file "$STATE/long-step.rc"
+rm -f "$STATE/long-step."*
 
 echo "1..$CASES"
 if [ "$FAILS" -gt 0 ]; then
