@@ -171,6 +171,12 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   inline (gmake format, 1 fichier, build 0) → 340c2de4. Choix : re-gate build-dev/build-release/pre-review seulement
   (changement d'espaces ; prove/test couverts par la clôture).
 - Runner `1ab7e5af` : run 60fafd0e, head d4592d6d : build-dev/release, pre-review = 0 (vérifié hôte). S2b-1 FINI.
+- S2b-2 Haiku `9db2fac7` (archivé) : 4c73569a ; local 3176 OK ; HANDOFF run 3501bb37. Écarts signalés par le codeur :
+  Text_Seam.To_UTF_8_Text (Pre non prouvée) pour valeurs sans origine/vides ; tests du TEXTE stocké manquants
+  (--clé=é, délimiteur multi-octet, raccourci) ; Consistent_Occurrence public (String_Type → Value_Length) ; gmake
+  format non lancé.
+- En vol : runner `39f02c94-f2d6-46f6-b612-75291be2fde7` (run 3501bb37) ; Terra r1 S2b-2
+  `92beafb7-643b-4946-a4c5-1e379910670f`.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
