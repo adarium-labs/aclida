@@ -268,6 +268,13 @@ remote-gate = question humaine. Hors lot d'office : ~/.alire/bin/gnatprove FSF 1
 - T3 r2 Terra 54fcc25b (archivé) : SHIPS. P2 local_gate.sh:325 hook LOCAL_GATE_TEST_SIGNAL_AFTER_REAP actif hors
   test si la variable est héritée → second opt-in ; P3 runner.md:92 `<BRANCH>` au lieu du slug ; P3 AGENTS.md:286
   avertir de l'effet du SIGKILL (10 s) sur les intermédiaires gprbuild/gnatprove. → sous-lot P (nettoyage).
+- Parent : cas réel U5b (client remote_gate mort après « launched prove », agent 1 h sur sleep/cat) → F4 doc
+  runner.md § WAIT (kill -0 du client, lecture des .rc hôte, --resume) ; cause plausible au backlog.
+- P (Haiku 8193b343, archivé) : de3f76bb (hooks de test seulement avec LOCAL_GATE_TEST_HOOKS=1 / équivalent
+  run_detached, test hook ignoré sans opt-in), eca41883 (slug local, avertissement SIGKILL), 3359e70a (F4 : PID du
+  client relu dans le run id de réservation `run=<epoch>-<pid>-<rand>` remote_gate.sh:595,:831 ; kill -0 ; ssh .rc/
+  head=/.pid ; `gmake remote-gate REMOTE_ARGS="--resume …"` Makefile:263 ; local : flock -n "$S/.lock", relancer
+  seulement les étapes sans .rc). check-workflow 0, pre-review 0. Non vérifié : commandes ssh sur un vrai hôte.
 
 ## Agents en vol
 
