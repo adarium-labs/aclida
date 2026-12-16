@@ -506,9 +506,9 @@ package body Aclida_Execution_Tests is
          Occurrence_State => Aclida.CLI.Value_State.Given,
          Has_Value        => not Opt.Is_Flag (Option),
          Value            =>
-            (if Opt.Is_Flag (Option)
-             then ""
-             else Opt.Option_Values.Text (Opt.Stored_Value_Vectors.Element (Option.Values, 1))),
+           (if Opt.Is_Flag (Option)
+            then ""
+            else Opt.Option_Values.Text (Opt.Stored_Value_Vectors.Element (Option.Values, 1))),
          Raw              => (if Opt.Is_Flag (Option) then "" else Opt.Get_Raw_Value_At (Option, 1)),
          Is_Continuation  => False,
          Is_Negated       => False,

@@ -213,8 +213,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  the bridge, not a proof: the lexer's Assign_Locations is not in SPARK. It is TESTED by the named
    --  tests of the lot (Aclida_Argv_Ingress_Tests, Test_Text_Bridge_*). Without an origin, or for an
    --  empty value, the text is Text's own: a transitional bridge (Text_Seam) for declared values.
-   function Lexed_Text (Lexed_Argv : Str_Vec.Vector; Text : String_Type; Origin : Value_Origin)
-     return Aclida.UTF_8.UTF_8_String
+   function Lexed_Text
+     (Lexed_Argv : Str_Vec.Vector; Text : String_Type; Origin : Value_Origin) return Aclida.UTF_8.UTF_8_String
    with
      Pre  =>
        (for all I in 1 .. Natural (Str_Vec.Length (Lexed_Argv)) =>
@@ -7434,7 +7434,7 @@ package body Aclida.CLI.Commands.Root_Command is
         (if Shortcut_Expanded then Expanded_Native (Args_Vector, Raw_Argv, Native_Argv) else Native_Argv);
       --  The lexed argv the parser reads as text, parallel to Parse_Native_Argv (the text of a bound value
       --  is cut from its element, see Lexed_Text).
-      Parse_Lexed_Argv : constant Str_Vec.Vector := (if Shortcut_Expanded then Args_Vector else Raw_Argv);
+      Parse_Lexed_Argv  : constant Str_Vec.Vector := (if Shortcut_Expanded then Args_Vector else Raw_Argv);
 
       --  The hooks of an error point (On_Parse_Error, On_Command_Not_Found),
       --  fired before the diagnostic is printed.  Their context carries what
