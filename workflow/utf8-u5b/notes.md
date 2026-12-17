@@ -358,7 +358,9 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   (Assertion_Error attendu). LLR citant des signatures : llr_9, 12, 17, 18, 20, 21 (à vérifier en S6).
 - Terra r1 S1b-2a `6564debc` (archivé) : SHIPS ; API toute couverte ; conversions totales ; pas de régression ; test
   mal formé légitime (P2 : renommer le test → glissé dans S1b-2b).
-- En vol : runner gate VPS `12f53c98-b923-4ead-805b-a660e7135659` ; codeur S1b-2b.
+- Runner `12f53c98` (archivé) : run cb532856 head ff6d0041 (S3 + c035ec76 + S1b-2a) : 8/9 RC 0, prove-diff-cli = 2 NEW
+  attendus (Q-U5b-22) + 3 FIXED, aucun autre. S3 et S1b-2a = gate vert hors Q-U5b-22.
+- En vol : codeur S1b-2b `942fdfba-d328-421b-8cab-4929d3807efc`.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
