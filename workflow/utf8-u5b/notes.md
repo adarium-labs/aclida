@@ -320,7 +320,10 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   (incluse au prochain run avec S3).
 - A-U5b-17 (be35786a) : alias courts = vecteur privé de Character_Type (gel U5c), sans contrat nouveau (sans avis
   Codex préalable ; revue Terra S3 vérifiera).
-- En vol : codeur S3 `61857a13`.
+- S3 `61857a13` (archivé) : arrêt Q-U5b-18 (4d0baf34) : wrappers publics de root_command en String_Type → Command
+  UTF-8 ; garde Is_Well_Formed ajoutée dans completion-engine (~150). WIP /tmp/u5b-s3-wip3.patch (1 428 lignes).
+  Classification Terra aveugle avant décision (leçon A-U5b-11..13).
+- En vol : Terra classification Q-U5b-18.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
