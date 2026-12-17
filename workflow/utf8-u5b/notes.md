@@ -325,7 +325,11 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   Classification Terra aveugle avant décision (leçon A-U5b-11..13).
 - Terra d5c12308 + Astra e022ae69 (archivés) : O-U5b-15 (wrappers Root_Command mécaniques), O-U5b-16 (lookup par
   octets dans un enfant privé d'Aclida.CLI, garde refusée) — 18cef0ee, 1531c72b.
-- En vol : codeur S3 fin Haiku `a9d17806-1a6a-4a16-a4fd-a34bc89f96d9` (depuis wip3).
+- S3 fin Haiku `a9d17806` (archivé) : WIP complet non commité (102 fichiers + command_lookup neuf ; sauvegarde
+  /tmp/u5b-s3-wip5.patch + /tmp/u5b-s3-wip5-new/) ; dev/release/tests 3186/exemples/docgen OK ; preuve : command
+  4 NEW, command_lookup 2 NEW → Q-U5b-20 → A-U5b-20 (44e411eb). A-U5b-19 (b94af948) : Add_Exit_Code ×4 + règle
+  générale des wrappers de transmission. Échecs de preuve S3 : 1.
+- En vol : codeur S3 preuve Haiku `ba98f79d-0aae-4463-8131-e0b78740dd20`.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
