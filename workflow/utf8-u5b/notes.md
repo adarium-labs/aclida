@@ -266,6 +266,11 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - Astra S2c `d9b2c4a1` (archivé) : usage réel d'Extended_Option = 30 accès externes (6 unités), aucun Short_Name sur
   une ligne réservée U5c ; reco : record public + composant de type privé pour textes/alias → O-U5b-10 (consensus).
 - Gate S1a-3 BLOQUÉ (disque VPS plein) : attente de l'accord humain via le parent.
+- S2c Haiku `ea431083` (archivé) : eae3d213 (Option_Text imbriqué visible à type privé, profils UTF-8, Context
+  adapté, 5 sites root_command via Text_Seam — À REVOIR en revue) ; local 3175 OK ; prove-unit command-options :
+  77 non prouvés (71 NOUVEAUX). VPS non lancé (disque plein). Q-U5b-11 → A-U5b-11 (53c50ea7) : forme ratifiée,
+  baseline refusée, correction par complétions en fonctions-expressions. Échecs S2c : 1.
+- En vol : codeur S2c fix Haiku `191cf24e-d8d3-40ca-9497-6ad1ca7109e5` (preuve locale vs baseline).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
