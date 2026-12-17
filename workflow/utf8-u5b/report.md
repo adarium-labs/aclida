@@ -25,7 +25,7 @@
 | O-U5b-15 | Wrappers publics `Root_Command.New_Root_Command` (ads:180) et `Find_Subcommand` ×2 (ads:1255, 1265) en `UTF_8_String` : propagation mécanique du profil de `Command` (précédent S1b-1) | Terra d5c12308 (consensus) |
 | O-U5b-17 | Extension d'O-U5b-15 (A-U5b-19) : `Root_Command.Add_Exit_Code` ×4 (ads:1596, 1603, 1613, 1620) et tout wrapper public de `Root_Command` qui transmet un texte à `Command` sans le transformer suivent le type de l'appelé (liste exhaustive au rapport de S3) | règle Terra d5c12308 appliquée (pas de nouvel avis) |
 | O-U5b-16 | Garde `Is_Well_Formed` dans completion-engine refusée (défensive) ; recherche par octets dans un enfant PRIVÉ d'`Aclida.CLI` partagé par `Command` et `Completion.Engine` ; mot de complétion non converti | Terra d5c12308 + Astra e022ae69 (consensus) |
-| A-U5b-23/24/25 | Conversions totales par `Text_Seam.Message_Text` (précédent Numeric.Image / S2b-3) au lieu de `To_UTF_8_Text` ; `Type_Info` public + composant privé `Type_Info_Text` ; contraintes chaîne en `Stored_String` ; records déclaratifs privés (`Make_*`, `*_Of`, `Value_Texts`) | SANS avis Codex préalable (par précédent) ; à vérifier par la revue Terra de S1b-2a |
+| A-U5b-23/24/25 | Conversions totales par `Text_Seam.Message_Text` (précédent Numeric.Image / S2b-3) au lieu de `To_UTF_8_Text` ; `Type_Info` public + composant privé `Type_Info_Text` ; contraintes chaîne en `Stored_String` ; records déclaratifs privés (`Make_*`, `*_Of`, `Value_Texts`) | SANS avis Codex préalable (par précédent) ; validées a posteriori par Terra r1 S1b-2a `6564debc` (points 1, 2, 4 : couverts, chemin total sans précondition non établie, octets identiques) |
 | O-U5b-18 | `Category_Description` (révision de A-U5b-25 pour ce record) : record public, vue complète avant `Category_Access`, textes dans un composant de type privé (limitation GNATprove `unsupported-type-inv-access-type`) ; identité d'accès préservée | Astra 43ae1e5a (consensus) |
 | A-U5b-16 | `Unknown_Command_Name` (type privé visible sans opération) accepté ; suppression publique d'`Exit_Code_Vectors` (A9) | SANS avis Codex préalable (écart de méthode) ; validée a posteriori par Terra r1 S3 `f51a469a` (point 1 : « couverts par ADR-0045/A9 et A-U5b-14/16/19 ») |
 | A-U5b-17 | Alias courts d'option = vecteur privé de `Character_Type`, profils inchangés (gel U5c) | SANS avis Codex préalable (écart de méthode) ; vérifiée par Terra r1/r2 S3 (`f51a469a` a relevé l'écart du code, `26dadf07` a confirmé la correction) |
@@ -51,6 +51,13 @@
   usage hors command.ads, A-U5b-16) ; `Alias_Vector` → `Aclida.Containers.String_Vectors.Vector` (O-U5b-3) ;
   `Unknown_Command_Name` (type privé visible, sans opération, composant `Error_Name`, O-U5b-14 / A-U5b-16) :
   ACCÈS DIRECT à `Resolution_Result.Error_Name` RETIRÉ jusqu'à U5c (décision humaine A-U5b-15).
+- `Aclida.CLI.Arguments` (S1b-2a, 2e748731) : `Category_Description` perd ses champs `Name`/`Description` au
+  profit de `Texts : Category_Text.Texts` (privé) + `Make_Category`, `Name_Of`, `Description_Of` ; `Allowed_Value_Detail`
+  et `Enumeration_Value_Info` privés dans `Value_Texts` (`Make_*`, `*_Of`, égalités) ; `Type_Info` : 9 champs texte →
+  `Texts : Type_Info_Text.Texts` ; getters/setters Description, Group_ID, Deprecation_Message, Default_Hint, Env_Name,
+  Delimiters, `Hint`/`Delimiter_String`, `Split_Option_Value`, `New_Flag`, `Create_Selector.Description` en UTF-8.
+  Comportement : une description aux octets mal formés est désormais REFUSÉE par le prédicat `UTF_8_String`
+  (`Set_Description`), elle n'est plus réparée en U+FFFD à l'affichage (Terra r1 : conséquence légitime de l'ADR-0045).
 - (à compléter à chaque sous-lot)
 
 ## Hors périmètre

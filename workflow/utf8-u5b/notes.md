@@ -356,7 +356,9 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - A-U5b-15 humain = (a) report U5c (inscrit). O-U5b-18 (36207d2b) : Category_Description composite, Astra 43ae1e5a.
 - S1b-2a `bdc6163e` (archivé) : 2e748731 ; local 3186 OK, preuve 0 sur 25 unités ; test help mal formé réécrit
   (Assertion_Error attendu). LLR citant des signatures : llr_9, 12, 17, 18, 20, 21 (à vérifier en S6).
-- En vol : runner gate VPS (head avec c035ec76 + 2e748731) ; Terra r1 S1b-2a.
+- Terra r1 S1b-2a `6564debc` (archivé) : SHIPS ; API toute couverte ; conversions totales ; pas de régression ; test
+  mal formé légitime (P2 : renommer le test → glissé dans S1b-2b).
+- En vol : runner gate VPS `12f53c98-b923-4ead-805b-a660e7135659` ; codeur S1b-2b.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
