@@ -674,3 +674,41 @@ Dans la partie privée d'`Option_Text` (command-options.ads ~l.278), `Short_Alia
 Les profils publics `Add_Short_Alias (Alias : Character_Type)`, `Has_Short_Alias` et `Short_Alias_Count` sont
 inchangés. Le comportement est identique : tout `Character` reste admis, sans conversion. U5c migrera ces caractères
 avec `Short_Name`. La revue Terra vérifiera ce point à l'aveugle.
+
+## Q-U5b-18 — 2026-12-17 — codeur S3 — API `String_Type` des wrappers de `Aclida.CLI.Commands.Root_Command` : que migre-t-on ?
+
+Projet Aclida, lot U5b, sous-lot S3. Suite de A-U5b-17. Question bloquante : elle décide d'une conversion ou d'une API.
+
+Constat. Le bloc `Command` (command.ads/adb, command-options, sérialisation, aide, contexte, prérequis, middleware, moteur
+de complétion) compile avec les décisions acceptées (A-U5b-16 pour `Unknown_Command_Name`, A-U5b-17 pour les alias courts).
+Il reste `libs/cli/src/aclida-cli-commands-root_command.adb` (88 erreurs), hors périmètre à migrer. Deux familles :
+
+1. Mécanique, sans décision : `String_Type` → UTF-8 au retour des accesseurs (`To_String_Type`), littéraux enveloppés
+   dans `To_String_Type` passés aux constructeurs UTF-8 (enlever l'enveloppe), `Exit_Code_Entry.Code/.Description`
+   (`Entry_Code`, `Entry_Description`). Je les fais sans demander.
+
+2. Décision : les wrappers PUBLICS de `root_command` reçoivent un `String_Type` et le passent à `Command` (UTF-8) sans
+   conversion prouvée :
+   - `Find_Subcommand (…; Name : String_Type)` (root_command.adb:2358, 2364) → `Cmd.Find_Subcommand` ;
+   - `Make_Root_Command (Name, Description : String_Type)` (root_command.adb:1659, et ses homologues) ;
+   - le reste des entrées publiques `String_Type` de l'API racine (cf. root_command.ads, ~l.73-75 dans les exemples).
+   Une conversion String_Type → UTF-8 n'est pas prouvable sans garde ; le sens inverse est sûr.
+
+Options :
+  (a) migrer les paramètres publics de root_command en UTF-8 (`UTF_8_String`) : changement d'API publique de root_command,
+      avec des appelants à corriger (tests, exemples, docs). Conforme à ADR-0045 (A9) ; c'est ma recommandation, mais le
+      changement dépasse le texte du lot S3 et touche l'API racine.
+  (b) garder le `String_Type` en entrée et ajouter une précondition `Is_Well_Formed (To_UTF_8 (Name))` sur chaque wrapper,
+      avec conversion prouvée dans le corps. Contrat public nouveau (précondition), appelants inchangés.
+  (c) ajouter une surcharge `Find_Subcommand (…; Name : String_Type)` dans `command.ads` : viole « plus aucun String_Type
+      visible dans command.ads ». Déconseillé.
+
+Question : quelle option (a, b ou c) ? Sans réponse, S3 ne peut pas être gaté ni committé.
+
+Ajout non prévu, à valider aussi : dans `aclida-cli-completion-engine.adb` (~l.150, `Find_Subcommand` sur un mot de
+complétion `String_Type`), j'ai mis une garde `Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Word))` : un mot mal formé ne nomme
+aucune sous-commande (les noms de commandes sont bien formés), donc le résultat est inchangé, et la conversion est prouvée
+par la garde. Confirmez-vous cette garde (hors lot, dans un module hors périmètre) ?
+
+État : aucun fichier modifié n'est commité (`git status` propre après restauration à HEAD). Le WIP complet est dans
+`/tmp/u5b-s3-wip3.patch` (1 428 lignes). Pas de gate, pas de tests, pas de format sur ce WIP.
