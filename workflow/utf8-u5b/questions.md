@@ -1090,3 +1090,12 @@ et la migration se fera en U5e. Les options (B) suppression, (C) common et (D) e
 **Question.** Quelle option pour `Decode_Multi_Value` ? Mon défaut si rien n'est tranché : aucun changement de code. Je commite cette question seule et je m'arrête. Le code S1b-2b reste non commité dans le worktree.
 
 **État.** 40 fichiers modifiés non commités, formatés (`gmake format`). Rien commité hors ce fichier de question.
+
+A-U5b-28 — 2026-12-17 — orchestrateur : avant de choisir une option, il faut un verdict. Le corps et
+l'instance (`SPARK.Containers.Formal.Unbounded_Vectors (Positive, String_Type)`) sont IDENTIQUES à la base. La base
+n'a aucune ligne de baseline pour environment, et les gates VPS successifs du lot n'ont signalé aucun finding dans
+cette unité. Or le local n'est pas le verdict (règle 5) : un écart de preuve entre hôtes est déjà connu.
+Décision : commiter S1b-2b tel quel, puis faire trancher par `prove-diff-cli` au VPS.
+- Si le VPS ne signale aucun nouveau finding dans environment.adb, rien à faire.
+- Sinon, Q-U5b-28 sera posée à l'humain avec les findings du VPS. Ses options (1) exemption et (2) baseline sont des
+  décisions humaines.
