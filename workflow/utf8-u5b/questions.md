@@ -973,3 +973,28 @@ Quelle option ?
 **Hors de cette question, déjà décidé.** `Get_Implicit_Value_As_String` et `Get_Default_Display` restent en `String_Type` (rendu d'affichage, hors liste de S1b-2a).
 
 **État du WIP** (non committé, à reprendre après réponse) : `libs/cli` compile en développement (`alr build` RC 0). Restent : environ 370 erreurs dans une trentaine de fichiers de tests, les exemples, `libs/docgen`, la release, `prove-unit`. Patch de sauvegarde : `/tmp/u5b_s1b2a/wip-s1b2a.patch`.
+
+A-U5b-23/24/25 — 2026-12-17 — orchestrateur. Ces réponses appliquent des précédents déjà revus ; elles n'ont pas eu d'avis
+Codex préalable, et la revue Terra de S1b-2a les vérifiera à l'aveugle.
+- A-U5b-23 et A-U5b-24 :
+  - Aucune option A, B ou D. Le chemin TOTAL existe déjà :
+    `Aclida.CLI.Text_Seam.Message_Text (String_Types.To_UTF_8 (…), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)`
+    (text_seam.ads:102-111).
+  - Sa seule précondition porte sur `Limit` ; elle tient avec la constante. Le résultat est toujours un
+    `UTF_8_String`. Ses `Contract_Cases` garantissent les octets EXACTS quand l'entrée est bien formée, quelle que
+    soit sa longueur. C'est le chemin de `Numeric.Image` (types-numeric_conversions.adb:19-27) et de
+    `Implicit_Image` des flottants (S2b-3, a5c8cfd6, vérifié par Terra r3 S2b-3).
+  - À employer pour les 3 cas suivants, avec `To_UTF_8_Text` RETIRÉ partout :
+    - `To_Hint_Text` / `To_Delimiter_Set` : `Wide_Wide_String` → `From_Wide_Wide_String`, puis `Message_Text` ;
+    - `T'Image` d'énumération : ou `Numeric.Image`, ou équivalent ;
+    - `Delta_Image` : texte ASCII.
+  - `Shell_Backend.Name` et `Description` (hors lot, U5d) passent par le même chemin total. Pour des noms constants
+    bien formés, les octets restent identiques. Aucune migration des backends.
+- A-U5b-25 :
+  - (1) `Type_Info` reste public, ses 9 textes vont dans un composant privé `Type_Info_Text` : accepté (motif
+    O-U5b-10).
+  - (2) Les 5 contraintes de `String_Constraint_Set` passent en `Stored_String` dans la partie privée : accepté. C'est
+    un stockage interne, sans API, avec des sources déjà en UTF-8 et sans conversion inverse.
+  - (3) `Category_Description`, `Allowed_Value_Detail` et `Enumeration_Value_Info` deviennent privés, avec
+    `Make_*`, `Name_Of`, `Description_Of`, `Label_Of`, `Value_Of`, `Image_Of`, `Aliases_Of`, et le paquet
+    imbriqué `Value_Texts` : accepté. Ce sont des conséquences d'A9, à lister dans report.md.
