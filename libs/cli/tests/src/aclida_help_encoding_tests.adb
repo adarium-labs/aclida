@@ -79,7 +79,7 @@ package body Aclida_Help_Encoding_Tests is
       Root.Add_Flag
         (App,
          Args.New_Flag
-           (Long_Name   => +"all",
+           (Long_Name   => "all",
             Short_Name  => 'a',
             Description => +"Include directory entries whose names begin with a dot (`.`)"));
       Root.Add_Argument

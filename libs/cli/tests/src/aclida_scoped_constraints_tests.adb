@@ -55,7 +55,7 @@ package body Aclida_Scoped_Constraints_Tests is
 
    function Switch (Long : String; Inheritable : Boolean := True) return Args.Argument_Access
    is (Args.Argument_Access
-         (Args.New_Flag (Long_Name => +Long, Description => +("flag " & Long), Inheritable => Inheritable)));
+         (Args.New_Flag (Long_Name => Long, Description => +("flag " & Long), Inheritable => Inheritable)));
 
    ---------------------------------------------------------------------------
    --  Fixture: app [--verbose] { config [--prod --staging --local] { get }, other }

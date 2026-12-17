@@ -941,7 +941,7 @@ package body Aclida_Help_Pipeline_Tests is
           (Long_Name => "port", Short_Name => 'p', Description => "TCP port to listen on", Default => 8080);
       Legacy : constant Args.Flag_Access :=
         Args.New_Flag
-          (Long_Name           => To_String_Type ("legacy-flag"),
+          (Long_Name           => "legacy-flag",
            Description         => To_String_Type ("Old name for --verbose"),
            Is_Deprecated       => True,
            Deprecation_Message => To_String_Type ("use --verbose"));
@@ -969,7 +969,7 @@ package body Aclida_Help_Pipeline_Tests is
       Sources : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "sources", Description => "Source inputs", Arity_In => Ari.One_Plus);
       Verbose : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => To_String_Type ("verbose"), Description => To_String_Type ("Enable verbose mode"));
+        Args.New_Flag (Long_Name => "verbose", Description => To_String_Type ("Enable verbose mode"));
    begin
       Root.Set_Direct_Mode (R);
       Root.Add_Option (R, Input);
@@ -1198,7 +1198,7 @@ package body Aclida_Help_Pipeline_Tests is
           (Name => To_String_Type ("flagdemo"), Description => To_String_Type ("Flag defaults fixture"));
       Color_Flag : constant Aclida.CLI.Arguments.Flag_Access :=
         Aclida.CLI.Arguments.New_Flag
-          (Long_Name          => To_String_Type ("color"),
+          (Long_Name          => "color",
            Description        => To_String_Type ("Enable colors"),
            Default_Value      => True,
            No_Negation        => False,

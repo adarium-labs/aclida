@@ -53,11 +53,11 @@ package body Aclida_Occurrence_Policy_Tests is
 
    --  --verbose / -v flag with the given policy (negatable).
    function New_Verbose (Policy : Occ.Occurrence_Declaration := Occ.Root_Default) return Args.Flag_Access
-   is (Args.New_Flag (Long_Name => +"verbose", Short_Name => 'v', Description => +"Verbosity", Occurrences => Policy));
+   is (Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => +"Verbosity", Occurrences => Policy));
 
    --  --color flag with the given policy (negatable: --no-color).
    function New_Color (Policy : Occ.Occurrence_Declaration := Occ.Root_Default) return Args.Flag_Access
-   is (Args.New_Flag (Long_Name => +"color", Description => +"Colorize", Occurrences => Policy));
+   is (Args.New_Flag (Long_Name => "color", Description => +"Colorize", Occurrences => Policy));
 
    --  The repeat parameter names the option as typed, quoted, with the long
    --  name after a short form (FUNC-DIAG-010).

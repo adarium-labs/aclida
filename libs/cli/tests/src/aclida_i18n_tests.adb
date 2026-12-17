@@ -366,20 +366,17 @@ package body Aclida_I18n_Tests is
    --  Mock arguments for the typed-rule sweep: 'gamma' plays the present
    --  option; 'alpha' and 'beta' are the missing ones.
    Alpha_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access
-       (Args.New_Flag (Long_Name => To_String_Type ("alpha"), Description => To_String_Type ("Alpha")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "alpha", Description => To_String_Type ("Alpha")));
 
    Beta_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access
-       (Args.New_Flag (Long_Name => To_String_Type ("beta"), Description => To_String_Type ("Beta")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "beta", Description => To_String_Type ("Beta")));
 
    Gamma_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access
-       (Args.New_Flag (Long_Name => To_String_Type ("gamma"), Description => To_String_Type ("Gamma")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "gamma", Description => To_String_Type ("Gamma")));
 
    --  Presence mock: only 'gamma' is recognized as present.
    function Rule_Is_Present (Argument_Ref : Args.Argument_Access) return Boolean is
-      Name : constant String := To_Latin_1 (Args.Get_Name (Argument_Ref));
+      Name : constant String := Args.Get_Name (Argument_Ref);
    begin
       return Name = "gamma";
    end Rule_Is_Present;

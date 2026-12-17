@@ -311,9 +311,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "SERVER_PORT");
    begin
-      Assert
-        (To_Latin_1 (Args.Get_Name (Entity)) = "SERVER_PORT",
-         "Entity name must equal the Name param passed to factory");
+      Assert (Args.Get_Name (Entity) = "SERVER_PORT", "Entity name must equal the Name param passed to factory");
    end Test_Factory_Stores_Name_In_Entity;
 
    procedure Test_Factory_Stores_Description_In_Entity (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1162,7 +1160,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       RC.Add_Environment_Variable (Root, Entity);
       Assert (RC.Get_Env_Entity_Count (Root) = 1, "Count must be 1");
       Assert
-        (To_Latin_1 (Args.Get_Name (RC.Get_Env_Entity (Root, 1))) = "INDEXED_PORT",
+        (Args.Get_Name (RC.Get_Env_Entity (Root, 1)) = "INDEXED_PORT",
          "Get_Env_Entity (Root, 1) must return the registered entity by name");
    end Test_Entity_Retrievable_By_Index;
 
@@ -1179,14 +1177,11 @@ package body Aclida_Typed_Env_Vars_Tests is
       RC.Add_Environment_Variable (Root, Entity3);
       Assert (RC.Get_Env_Entity_Count (Root) = 3, "Count must be 3");
       Assert
-        (To_Latin_1 (Args.Get_Name (RC.Get_Env_Entity (Root, 1))) = "FIRST_PORT",
-         "Index 1 must be the first registered entity");
+        (Args.Get_Name (RC.Get_Env_Entity (Root, 1)) = "FIRST_PORT", "Index 1 must be the first registered entity");
       Assert
-        (To_Latin_1 (Args.Get_Name (RC.Get_Env_Entity (Root, 2))) = "SECOND_LEVEL",
-         "Index 2 must be the second registered entity");
+        (Args.Get_Name (RC.Get_Env_Entity (Root, 2)) = "SECOND_LEVEL", "Index 2 must be the second registered entity");
       Assert
-        (To_Latin_1 (Args.Get_Name (RC.Get_Env_Entity (Root, 3))) = "THIRD_FLAG",
-         "Index 3 must be the third registered entity");
+        (Args.Get_Name (RC.Get_Env_Entity (Root, 3)) = "THIRD_FLAG", "Index 3 must be the third registered entity");
    end Test_Registration_Order_Preserved;
 
    procedure Test_Sixty_Five_Entities_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -2741,13 +2736,13 @@ package body Aclida_Typed_Env_Vars_Tests is
       App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Force  : constant Args.Flag_Access :=
         Args.New_Flag
-          (Long_Name           => +"force",
+          (Long_Name           => "force",
            Description         => +"Force secret",
            Default_Value       => True,
            Is_Deprecated       => True,
            Deprecation_Message => +"FLAG-DEPRECATION-MARKER");
       Rotate : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"rotate-force", Description => +"Rotating force", Occurrences => Args.Repeatable);
+        Args.New_Flag (Long_Name => "rotate-force", Description => +"Rotating force", Occurrences => Args.Repeatable);
    begin
       Args.Set_Env_Name (Force.all, +ENV_SENS_FLAG);
       Args.Set_Sensitive (Force.all, True);

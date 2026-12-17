@@ -171,9 +171,7 @@ package body Aclida_Conflict_Resolution_Tests is
       Child_Id : Cmd.Command_Id;
       Verbose  : constant Args.Flag_Access :=
         Args.New_Flag
-          (Long_Name   => To_String_Type ("verbose"),
-           Short_Name  => 'v',
-           Description => To_String_Type ("Enable verbose output"));
+          (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Enable verbose output"));
    begin
       Make_App_With_Sub (App, Child_Id);
       Root.Add_Flag (App, Child_Id, Verbose);
@@ -628,9 +626,7 @@ package body Aclida_Conflict_Resolution_Tests is
       App     : constant Root.Root_Command_Access := Make_Test_App;
       Verbose : constant Args.Flag_Access :=
         Args.New_Flag
-          (Long_Name   => To_String_Type ("verbose"),
-           Short_Name  => 'v',
-           Description => To_String_Type ("Enable verbose output"));
+          (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Enable verbose output"));
    begin
       --  Existing API: Add_Flag(Root, Flag) without Command_Id
       Root.Add_Flag (App, Verbose);

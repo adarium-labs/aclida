@@ -608,10 +608,10 @@ is
       --  "--long" (or "-s" for a short-only option) for an option or a
       --  flag, the name for a positional.
       function Display_Name (Handle : Args.Argument_Access) return String_Type is
-         Long : constant String_Type := Args.Get_Long_Name (Handle);
+         Long : constant String_Type := To_String_Type (Args.Get_Long_Name (Handle));
       begin
          if Args.Is_Argument (Handle) then
-            return Args.Get_Name (Handle);
+            return To_String_Type (Args.Get_Name (Handle));
          elsif String_Types.Length (Long) > 0 then
             return Dashed_Long_Name (Long);
          else
@@ -685,7 +685,7 @@ is
       function Same_Option_Key (Def_Rec : Par.Option_Def; Handle : Args.Argument_Access) return Boolean is
          None     : constant Character_Type := Character_Type'Val (0);
          Def_Long : constant String_Type := Strip_Leading_Dashes (Def_Rec.Long_Name);
-         Arg_Long : constant String_Type := Strip_Leading_Dashes (Args.Get_Long_Name (Handle));
+         Arg_Long : constant String_Type := Strip_Leading_Dashes (To_String_Type (Args.Get_Long_Name (Handle)));
       begin
          if String_Types.Length (Def_Long) > 0 and then String_Types.Length (Arg_Long) > 0 then
             return Def_Long = Arg_Long;
@@ -703,7 +703,7 @@ is
          end if;
          return
            Env.Resolve_Effective_Name
-             (Long_Name       => Args.Get_Long_Name (Handle),
+             (Long_Name       => To_String_Type (Args.Get_Long_Name (Handle)),
               Prefix          => Walk_Input.Env_Prefix,
               Env_Name        => Args.Get_Env_Name (Handle),
               Env_Is_Explicit => Args.Is_Env_Explicit (Handle));
@@ -1329,7 +1329,7 @@ is
       procedure Emit_Feed_Option
         (O_Level : Natural; Handle : Args.Argument_Access; Env_Bound : Boolean; Builtin : Boolean)
       is
-         Long            : constant String_Type := Args.Get_Long_Name (Handle);
+         Long            : constant String_Type := To_String_Type (Args.Get_Long_Name (Handle));
          --  The only Builtin feed entry is the root version flag: its object
          --  keeps the stable default 'V', so emit the run-time resolved spelling
          --  (follow-up D review).
@@ -1515,7 +1515,7 @@ is
          Arg_Eff_Env : constant String_Type := Feed_Env_Name (Handle, Env_Bound);
          Allowed_S   : constant String_Type := To_String_Type (Args.Get_Allowed_Values_Description (Handle.all));
       begin
-         Emit_Str (A_Level, "name", Args.Get_Name (Handle));
+         Emit_Str (A_Level, "name", To_String_Type (Args.Get_Name (Handle)));
          if Args.Is_Required (Handle) then
             Emit_Bool (A_Level, "required", True);
          end if;

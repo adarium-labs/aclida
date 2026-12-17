@@ -133,7 +133,7 @@ package body Help_Demo_Scenarios is
       Root.Add_Flag
         (App,
          Args.New_Flag
-           (Long_Name   => To_String_Type ("verbose"),
+           (Long_Name   => "verbose",
             Short_Name  => 'v',
             Description => To_String_Type ("Enable verbose diagnostic output"),
             Category    => Output_Cat_Storage'Access));

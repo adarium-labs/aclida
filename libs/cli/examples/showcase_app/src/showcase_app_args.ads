@@ -78,7 +78,7 @@ package Showcase_App_Args is
    --  Mutually exclusive verbosity pair (constraint added at the root level).
    Verbose_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("verbose"),
+       (Long_Name   => "verbose",
         Short_Name  => 'v',
         Description => To_String_Type ("Enable verbose diagnostics"),
         Category    => Output_Cat,
@@ -86,7 +86,7 @@ package Showcase_App_Args is
 
    Quiet_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("quiet"),
+       (Long_Name   => "quiet",
         Short_Name  => 'q',
         Description => To_String_Type ("Suppress all non-error output"),
         Category    => Output_Cat,
@@ -103,7 +103,7 @@ package Showcase_App_Args is
    --  Deprecated flag — shows up with a deprecation banner in help and usage.
    Use_Cache_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name           => To_String_Type ("use-cache"),
+       (Long_Name           => "use-cache",
         Description         => To_String_Type ("Use the on-disk cache"),
         Is_Deprecated       => True,
         Deprecation_Message => To_String_Type ("on by default since 0.4.0 drop the flag"),
@@ -113,7 +113,7 @@ package Showcase_App_Args is
    --  Hidden flag — accepted on the command line but absent from help.
    Internal_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("internal"),
+       (Long_Name   => "internal",
         Description => To_String_Type ("Reserved for internal use"),
         Hidden      => True,
         Inheritable => True);
@@ -123,7 +123,7 @@ package Showcase_App_Args is
    --  a second -d is a usage error under the framework default (Single).
    Debug_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("debug"),
+       (Long_Name   => "debug",
         Short_Name  => 'd',
         Description => To_String_Type ("Increase debug verbosity (repeat for more)"),
         Inheritable => True,
@@ -220,13 +220,13 @@ package Showcase_App_Args is
 
    Remove_Force_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("force"),
+       (Long_Name   => "force",
         Short_Name  => 'F',
         Description => To_String_Type ("Skip confirmation and ignore dependents"));
 
    Remove_Dry_Run_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("dry-run"),
+       (Long_Name   => "dry-run",
         Short_Name  => 'n',
         Description => To_String_Type ("Print the plan without removing anything"));
 

@@ -1110,7 +1110,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   if Root.Custom_Args.Args (I).Command_Id = Cmd.Command_Id_Extended (Cmd.Path_Element (Path, Depth + 1))
                     and then (Depth = Level or else Args.Is_Inheritable (Reg_Arg))
                   then
-                     Add (To_String_Type ("--") & Args.Get_Name (Reg_Arg));
+                     Add (To_String_Type ("--") & To_String_Type (Args.Get_Name (Reg_Arg)));
                   end if;
                end loop;
             end if;
@@ -1298,7 +1298,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return
         Args.New_Flag
-          (Long_Name          => To_String_Type (Builtin_Help_Long),
+          (Long_Name          => Builtin_Help_Long,
            Short_Name         => 'h',
            Description        => To_String_Type ("Display this help message and exit"),
            Default_Value      => False,
@@ -1310,7 +1310,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return
         Args.New_Flag
-          (Long_Name          => To_String_Type (Builtin_Version_Long),
+          (Long_Name          => Builtin_Version_Long,
            Short_Name         => 'V',
            Description        => To_String_Type ("Display version information and exit"),
            Default_Value      => False,
@@ -1324,7 +1324,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Use -? as fallback when -h is already taken by user
       return
         Args.New_Flag
-          (Long_Name          => To_String_Type (Builtin_Help_Long),
+          (Long_Name          => Builtin_Help_Long,
            Short_Name         => '?',
            Description        => To_String_Type ("Display this help message and exit"),
            Default_Value      => False,
@@ -1337,7 +1337,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Version flag without short form when -V is already taken by user
       return
         Args.New_Flag
-          (Long_Name          => To_String_Type (Builtin_Version_Long),
+          (Long_Name          => Builtin_Version_Long,
            Description        => To_String_Type ("Display version information and exit"),
            Default_Value      => False,
            No_Negation        => True,
@@ -1448,7 +1448,9 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (I).Arg;
          begin
-            if not Args.Is_Argument (Arg) and then String_Types."=" (Args.Get_Long_Name (Arg), Long_Name) then
+            if not Args.Is_Argument (Arg)
+              and then String_Types."=" (To_String_Type (Args.Get_Long_Name (Arg)), Long_Name)
+            then
                return Arg;
             end if;
          end;
@@ -1846,12 +1848,12 @@ package body Aclida.CLI.Commands.Root_Command is
 
    function Builtin_Help_Long_Name (Root : Root_Command_Access) return String_Type
    is (if Get_Help_Flag (Root) /= null
-       then Args.Get_Long_Name (Get_Help_Flag (Root))
+       then To_String_Type (Args.Get_Long_Name (Get_Help_Flag (Root)))
        else To_String_Type (Builtin_Help_Long));
 
    function Builtin_Version_Long_Name (Root : Root_Command_Access) return String_Type
    is (if Get_Version_Flag (Root) /= null
-       then Args.Get_Long_Name (Get_Version_Flag (Root))
+       then To_String_Type (Args.Get_Long_Name (Get_Version_Flag (Root)))
        else To_String_Type (Builtin_Version_Long));
 
    ---------------------------------------------------------------------------
@@ -1869,7 +1871,7 @@ package body Aclida.CLI.Commands.Root_Command is
    is
       The_Command : Cmd.Command := Cmd.Get_Command (Registry, Command_Id);
       Short       : constant Character_Type := Args.Get_Short_Name (Arg);
-      Long        : constant String_Type := Args.Get_Long_Name (Arg);
+      Long        : constant String_Type := To_String_Type (Args.Get_Long_Name (Arg));
       Desc        : constant String_Type := Args.Get_Description (Arg);
    begin
       if Args.Is_Argument (Arg) then
@@ -3797,7 +3799,8 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  True when A shares its long name with B.
    function Same_Long_Name (A, B : Args.Argument_Access) return Boolean
-   is (Length (Args.Get_Name (A)) > 0 and then String_Types."=" (Args.Get_Name (A), Args.Get_Name (B)));
+   is (Length (To_String_Type (Args.Get_Name (A))) > 0
+       and then String_Types."=" (To_String_Type (Args.Get_Name (A)), To_String_Type (Args.Get_Name (B))));
 
    --  @relation(FUNC-PARSE-028)
    function Has_Declaration_Capacity (Root : Root_Command_Access) return Boolean
@@ -3930,7 +3933,7 @@ package body Aclida.CLI.Commands.Root_Command is
       for I in 1 .. Root_Cmd.Custom_Args.Count loop
          declare
             Reg_Arg    : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
-            Long_Name  : constant String_Type := Args.Get_Name (Reg_Arg);
+            Long_Name  : constant String_Type := To_String_Type (Args.Get_Name (Reg_Arg));
             Short_Name : constant Character_Type := Args.Get_Short_Name (Reg_Arg);
             Depth      : constant Natural := Path_Depth (Path, Root_Cmd.Custom_Args.Args (I).Command_Id);
             Inherited  : constant Boolean := Depth /= NOT_ON_PATH and then Args.Is_Inheritable (Reg_Arg);
@@ -4335,9 +4338,9 @@ package body Aclida.CLI.Commands.Root_Command is
    function Display_Name (Arg : Args.Argument_Access) return String_Type is
    begin
       if Args.Is_Argument (Arg) then
-         return To_String_Type ("<") & Args.Get_Name (Arg) & To_String_Type (">");
-      elsif Length (Args.Get_Name (Arg)) > 0 then
-         return To_String_Type ("--") & Args.Get_Name (Arg);
+         return To_String_Type ("<") & To_String_Type (Args.Get_Name (Arg)) & To_String_Type (">");
+      elsif Length (To_String_Type (Args.Get_Name (Arg))) > 0 then
+         return To_String_Type ("--") & To_String_Type (Args.Get_Name (Arg));
       else
          return To_String_Type ("-") & From_Character (Args.Get_Short_Name (Arg));
       end if;
@@ -4815,7 +4818,8 @@ package body Aclida.CLI.Commands.Root_Command is
       begin
          if Cond_If.Length (Witnesses) = 1 and then Cond_If.Element (Witnesses, 1).Role = Cond_If.Role_Absent then
             declare
-               Name : constant String_Type := Args.Get_Display_Name (Cond_If.Element (Witnesses, 1).Arg);
+               Name : constant String_Type :=
+                 To_String_Type (Args.Get_Display_Name (Cond_If.Element (Witnesses, 1).Arg));
             begin
                return
                  I18n_Calls.Tr_Template
@@ -5195,7 +5199,7 @@ package body Aclida.CLI.Commands.Root_Command is
             begin
                if Item.Role = Cond_If.Role_Absent then
                   declare
-                     Name : constant String_Type := Args.Get_Display_Name (Item.Arg);
+                     Name : constant String_Type := To_String_Type (Args.Get_Display_Name (Item.Arg));
                   begin
                      if Index (Rule.Message, Name) = 0 then
                         Diag.Add_Note
@@ -5332,10 +5336,12 @@ package body Aclida.CLI.Commands.Root_Command is
                              and then Args.Get_Short_Name (Reg_Arg) = Element (Name, 1);
                         elsif Negated then
                            Matches :=
-                             String_Types."=" (Args.Get_Name (Reg_Arg), Name)
+                             String_Types."=" (To_String_Type (Args.Get_Name (Reg_Arg)), Name)
                              and then not Args.Has_Negation_Suppressed (Reg_Arg);
                         else
-                           Matches := Length (Name) > 0 and then String_Types."=" (Args.Get_Name (Reg_Arg), Name);
+                           Matches :=
+                             Length (Name) > 0
+                             and then String_Types."=" (To_String_Type (Args.Get_Name (Reg_Arg)), Name);
                         end if;
 
                         if Matches then
@@ -5637,7 +5643,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  caller ends the run with a usage error (llr_8_parse.53).
          procedure Mirror
            (Short            : Character_Type;
-            Long             : String_Type;
+            Long             : Aclida.UTF_8.UTF_8_String;
             Is_Flag_Node     : Boolean;
             Origin_Id        : Cmd.Command_Id_Extended;
             Occurrence_State : Aclida.CLI.Value_State.Value_State;
@@ -5653,7 +5659,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Ctx.Record_Occurrence
               (Ctx              => Context,
                Short            => Short,
-               Long             => Aclida.CLI.Text_Seam.To_UTF_8_Text (Long),
+               Long             => Long,
                Origin_Id        => Origin_Id,
                Is_Flag_Node     => Is_Flag_Node,
                Occurrence_State => Occurrence_State,
@@ -5932,7 +5938,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Node.Kind = AST.Node_Flag and then Node.Flag_Data.Present then
                         Mirror
                           (Character_Type'Val (0),
-                           AST.Get_Name (Node.Flag_Data),
+                           Aclida.CLI.Text_Seam.To_UTF_8_Text (AST.Get_Name (Node.Flag_Data)),
                            Is_Flag_Node     => True,
                            Origin_Id        => Cmd.No_Command,
                            Occurrence_State => Aclida.CLI.Value_State.Given,
@@ -5999,7 +6005,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Ctx.Remove_Option_Entries
                                    (Context,
                                     Short     => Args.Get_Short_Name (Reg_Arg),
-                                    Long      => Aclida.CLI.Text_Seam.To_UTF_8_Text (Args.Get_Name (Reg_Arg)),
+                                    Long      => Args.Get_Name (Reg_Arg),
                                     Origin_Id => Root_Cmd.Custom_Args.Args (Target).Command_Id);
                                  Args.Reset (Reg_Arg.all);
 
@@ -6512,7 +6518,7 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Unset then
                declare
-                  Long_Name : constant String_Type := Args.Get_Long_Name (Entity);
+                  Long_Name : constant String_Type := To_String_Type (Args.Get_Long_Name (Entity));
                   Path      : constant VP.Command_Path :=
                     Build_Declared_Path (Root_Cmd, Root_Cmd.Custom_Args.Args (J).Command_Id);
                   Resolved  : Boolean := False;
@@ -6718,7 +6724,7 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   Effective : constant String_Type :=
                     Env.Resolve_Effective_Name
-                      (Long_Name       => Args.Get_Long_Name (Entity),
+                      (Long_Name       => To_String_Type (Args.Get_Long_Name (Entity)),
                        Prefix          => Get_Env_Prefix (Root_Cmd),
                        Env_Name        => Args.Get_Env_Name (Entity),
                        Env_Is_Explicit => Args.Is_Env_Explicit (Entity));
@@ -7626,7 +7632,7 @@ package body Aclida.CLI.Commands.Root_Command is
             begin
                if not Args.Is_Argument (Reg_Arg)
                  and then (if Is_Long
-                           then String_Types."=" (Args.Get_Name (Reg_Arg), Name)
+                           then String_Types."=" (To_String_Type (Args.Get_Name (Reg_Arg)), Name)
                            else Args.Get_Short_Name (Reg_Arg) = Element (Name, 1))
                then
                   Owner := Root_Cmd.Custom_Args.Args (I).Command_Id;
@@ -8770,10 +8776,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                             I18n_Calls.Tr_Text
                                               (Msgid   => "argument {0} is deprecated",
                                                Ctxt    => "warning",
-                                               Params  => [1 => Quoted (Args.Get_Name (Reg_Arg))],
+                                               Params  => [1 => Quoted (To_String_Type (Args.Get_Name (Reg_Arg)))],
                                                Default =>
                                                  To_String_Type ("argument ")
-                                                 & Quoted (Args.Get_Name (Reg_Arg))
+                                                 & Quoted (To_String_Type (Args.Get_Name (Reg_Arg)))
                                                  & To_String_Type (" is deprecated")))
                                        else
                                          Diag.Warning
@@ -8820,7 +8826,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               Given_On_CLI : Boolean := False;
                               Env_Name     : constant String_Type :=
                                 Env.Resolve_Effective_Name
-                                  (Long_Name       => Args.Get_Long_Name (Reg_Arg),
+                                  (Long_Name       => To_String_Type (Args.Get_Long_Name (Reg_Arg)),
                                    Prefix          => Get_Env_Prefix (Root_Cmd),
                                    Env_Name        => Args.Get_Env_Name (Reg_Arg),
                                    Env_Is_Explicit => Args.Is_Env_Explicit (Reg_Arg));
@@ -9857,7 +9863,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Root.Builtins.Completion_Shell_Arg :=
         Shell_Registry.Create_Selector
           (Registry    => Root_Command (Root.all).Shell_Backends'Access,
-           Name        => To_String_Type ("shell"),
+           Name        => "shell",
            Description => To_String_Type ("Shell to generate completions for (auto-detected when omitted)"),
            Arity_In    => Ari.Optional);
 
@@ -9870,7 +9876,7 @@ package body Aclida.CLI.Commands.Root_Command is
       declare
          Install_Flag : constant Args.Flag_Access :=
            Args.New_Flag
-             (Long_Name          => To_String_Type ("install"),
+             (Long_Name          => "install",
               Description        => To_String_Type ("Auto-install the completion script to the per-shell XDG path"),
               Default_Value      => False,
               No_Negation        => True,
@@ -10321,7 +10327,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  root) and the framework-generated commands, the shortcut
       --  sub-commands included.
       if Current_Root.Help_Flag /= null then
-         Options.Help_Long_Name := Args.Get_Long_Name (Args.Argument_Access (Current_Root.Help_Flag));
+         Options.Help_Long_Name := To_String_Type (Args.Get_Long_Name (Args.Argument_Access (Current_Root.Help_Flag)));
       end if;
       --  The version flag object keeps its stable default spelling; the IR
       --  carries the root-level resolved spelling (follow-up D review).
@@ -10441,7 +10447,7 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             Ser.Add_Environment_Entity
               (Input,
-               (Name        => Args.Get_Long_Name (E),
+               (Name        => To_String_Type (Args.Get_Long_Name (E)),
                 Description => Args.Get_Description (E),
                 Command_Id  => Cmd.Command_Id_Extended (Get_Env_Entity_Owner (Current_Root, I)),
                 Inheritable => Is_Env_Entity_Inheritable (Current_Root, I),

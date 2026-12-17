@@ -555,7 +555,7 @@ package body Aclida_Completion_Tests is
       Positional    : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "input", Description => "Input value");
       Flag_Argument : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"verbose", Description => +"Verbose output");
+        Args.New_Flag (Long_Name => "verbose", Description => +"Verbose output");
    begin
       Assert (Args.Get_Value_Hint (Positional) = No_Hint, "Default Value_Hint should be No_Hint");
       Assert (Args.Get_Completion_Provider (Positional) = null, "Default Completion_Provider should be null");
@@ -3373,7 +3373,7 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Reg : constant Shell_Registry.Shell_Backend_Registry_Access := Builtin_Registry;
       Arg : constant Args.Argument_Access :=
-        Shell_Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Aclida.CLI.Arity.Optional);
+        Shell_Registry.Create_Selector (Reg, "shell", +"Shell to generate completions for", Aclida.CLI.Arity.Optional);
    begin
       Assert (not Args.Is_Set (Arg), "A fresh shell argument must be unset");
       Assert (Args.Rejection_Message (Arg.all, "pwsh") = "", "pwsh must be accepted by the selector");
@@ -3389,7 +3389,7 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Reg     : constant Shell_Registry.Shell_Backend_Registry_Access := Builtin_Registry;
       Arg     : constant Args.Argument_Access :=
-        Shell_Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Aclida.CLI.Arity.Optional);
+        Shell_Registry.Create_Selector (Reg, "shell", +"Shell to generate completions for", Aclida.CLI.Arity.Optional);
       Message : String_Type;
    begin
 

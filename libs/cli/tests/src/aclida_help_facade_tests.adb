@@ -239,10 +239,7 @@ package body Aclida_Help_Facade_Tests is
       Quiet   : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "quiet", Short_Name => 'q', Description => "Suppress output");
       Verbose : constant Args.Flag_Access :=
-        Args.New_Flag
-          (Long_Name   => To_String_Type ("verbose"),
-           Short_Name  => 'v',
-           Description => To_String_Type ("Verbose output"));
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Verbose output"));
       Input   : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "input", Description => "Input file path");
       Output  : constant Args.Argument_Access :=
@@ -649,7 +646,7 @@ package body Aclida_Help_Facade_Tests is
       Beta  : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "beta", Description => "Beta option");
       Loose : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => To_String_Type ("loose"), Description => To_String_Type ("Uncategorised flag"));
+        Args.New_Flag (Long_Name => "loose", Description => To_String_Type ("Uncategorised flag"));
       Alpha : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "alpha", Description => "Alpha option");
       Doc   : Help.Help_Document;

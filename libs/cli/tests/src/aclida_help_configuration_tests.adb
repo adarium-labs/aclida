@@ -138,7 +138,7 @@ package body Aclida_Help_Configuration_Tests is
       --  is 31 columns with the -- prefix, so a 60 % cap keeps it on one line.
       Longopt : constant Arg.Flag_Access :=
         Arg.New_Flag
-          (Long_Name => +"the-thirty-column-option-name", Description => +"ZDESCRIPTION", No_Negation => True);
+          (Long_Name => "the-thirty-column-option-name", Description => +"ZDESCRIPTION", No_Negation => True);
       Input   : constant Arg.Argument_Access :=
         String_Args.Create_Argument (Name => "input", Description => "Input file", Arity_In => Ari.Exactly (1));
       Cat     : constant Arg.Category_Access := new Arg.Category_Description'(Name => +"Group:", Description => +"");
@@ -906,8 +906,8 @@ package body Aclida_Help_Configuration_Tests is
          null;
       end;
       declare
-         Help_Name    : constant String := To_Latin_1 (Arg.Get_Long_Name (Root.Get_Help_Flag (R)));
-         Version_Name : constant String := To_Latin_1 (Arg.Get_Long_Name (Root.Get_Version_Flag (R)));
+         Help_Name    : constant String := Arg.Get_Long_Name (Root.Get_Help_Flag (R));
+         Version_Name : constant String := Arg.Get_Long_Name (Root.Get_Version_Flag (R));
          Text         : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 100));
       begin
          Assert (Has (Text, "--" & Help_Name), "the help shows the parser's help long name");
@@ -940,10 +940,12 @@ package body Aclida_Help_Configuration_Tests is
          Ignored : constant Integ.Captured_Run := Integ.Run_Captured (R2, "--help");
       begin
          Assert
-           (Root.Builtin_Help_Long_Name (R2) = Arg.Get_Long_Name (Root.Get_Help_Flag (R2)),
+           (Root.Builtin_Help_Long_Name (R2)
+            = String_Types.To_String_Type (Arg.Get_Long_Name (Root.Get_Help_Flag (R2))),
             "after Run the pre-Run name equals the flag object's long name");
          Assert
-           (Root.Builtin_Version_Long_Name (R2) = Arg.Get_Long_Name (Root.Get_Version_Flag (R2)),
+           (Root.Builtin_Version_Long_Name (R2)
+            = String_Types.To_String_Type (Arg.Get_Long_Name (Root.Get_Version_Flag (R2))),
             "after Run the pre-Run version name equals the flag object's long name");
       end;
    end Test_Builtin_Long_Names_Before_Run;

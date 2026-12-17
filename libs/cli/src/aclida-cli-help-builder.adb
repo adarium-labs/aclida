@@ -378,7 +378,7 @@ is
    --  @relation(FUNC-HELP-013)
    --  @relation(FUNC-HELP-014)
    function Build_Positional_Placeholder (Arg : Args.Argument_Access) return String_Type is
-      Name   : constant String_Type := Args.Get_Name (Arg);
+      Name   : constant String_Type := To_String_Type (Args.Get_Name (Arg));
       Open   : constant String_Type := (if Args.Is_Required (Arg) then To_String_Type ("<") else To_String_Type ("["));
       Close  : constant String_Type := (if Args.Is_Required (Arg) then To_String_Type (">") else To_String_Type ("]"));
       Suffix : constant String_Type := (if Args.Is_Variadic (Arg) then Variadic_Ellipsis else Empty_String);
@@ -394,7 +394,7 @@ is
    function Build_Left_Column
      (Arg : Args.Argument_Access; Default_Policy : Occ.Occurrence_Policy := Occ.Single) return String_Type
    is
-      Long_Name  : constant String_Type := Args.Get_Name (Arg);
+      Long_Name  : constant String_Type := To_String_Type (Args.Get_Name (Arg));
       Short_CT   : constant Character_Type := Args.Get_Short_Name (Arg);
       Short_Null : constant Character_Type := Character_Type'Val (0);
       Has_Short  : constant Boolean := Short_CT /= Short_Null;
@@ -547,7 +547,7 @@ is
           and then (Arg.all in Args.Environment_Variable'Class
                     or else Length
                               (Env.Resolve_Effective_Name
-                                 (Long_Name       => Args.Get_Long_Name (Arg),
+                                 (Long_Name       => To_String_Type (Args.Get_Long_Name (Arg)),
                                   Prefix          => Env_Prefix,
                                   Env_Name        => Args.Get_Env_Name (Arg),
                                   Env_Is_Explicit => Args.Is_Env_Explicit (Arg)))
@@ -655,7 +655,7 @@ is
       declare
          Effective : constant String_Type :=
            Env.Resolve_Effective_Name
-             (Long_Name       => Args.Get_Long_Name (Arg),
+             (Long_Name       => To_String_Type (Args.Get_Long_Name (Arg)),
               Prefix          => Env_Prefix,
               Env_Name        => Args.Get_Env_Name (Arg),
               Env_Is_Explicit => Args.Is_Env_Explicit (Arg));
@@ -814,7 +814,7 @@ is
       is (not Args.Is_Hidden (A) and then not Args.Is_Argument (A));
 
       function Same_Name (A, B : Args.Argument_Access) return Boolean
-      is (if Length (Args.Get_Long_Name (A)) > 0
+      is (if Length (To_String_Type (Args.Get_Long_Name (A))) > 0
           then Args.Get_Long_Name (A) = Args.Get_Long_Name (B)
           else Args.Get_Short_Name (A) = Args.Get_Short_Name (B));
 
@@ -1337,7 +1337,7 @@ is
                         --  @relation(REQ-ENVPREF-002) @relation(REQ-ENVPREF-001)
                         Effective : constant String_Type :=
                           Env.Resolve_Effective_Name
-                            (Long_Name       => Args.Get_Long_Name (A),
+                            (Long_Name       => To_String_Type (Args.Get_Long_Name (A)),
                              Prefix          => Env_Prefix,
                              Env_Name        => Args.Get_Env_Name (A),
                              Env_Is_Explicit => Args.Is_Env_Explicit (A));

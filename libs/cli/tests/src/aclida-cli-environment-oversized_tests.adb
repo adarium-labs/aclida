@@ -531,7 +531,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       Aclida.CLI.Commands.Root_Command.Add_Option (App, Name_Opt);
       --  A second short flag, so that "-Vq" is a bundle that misses the fast path.
       Aclida.CLI.Commands.Root_Command.Add_Flag
-        (App, Aclida.CLI.Arguments.New_Flag (Long_Name => String_Types.To_String_Type ("quiet"), Short_Name => 'q'));
+        (App, Aclida.CLI.Arguments.New_Flag (Long_Name => "quiet", Short_Name => 'q'));
       Occ.Reset_Spies;
       Occ.Set_Env (Bound_Name, "abcdefghi");
       Code := Aclida.CLI.Commands.Root_Command.Internal.Run_With_Limit (App, Occ.Argv (Line), 4, Out_Sink, Err_Sink);

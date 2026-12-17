@@ -350,7 +350,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    begin
       Assert (not Log_Args.Has_Value (Log_Opt), "Option without default should have no value");
       Assert (Log_Args.Value_Count (Log_Opt) = 0, "Value count should be 0");
-      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Log_Opt)) = "log-level", "Name should be 'log-level'");
+      Assert (Aclida.CLI.Arguments.Get_Name (Log_Opt) = "log-level", "Name should be 'log-level'");
       Assert (Aclida.CLI.Arguments.Get_Short_Name (Log_Opt) = 'l', "Short name should be 'l'");
    end Test_Create_Option_No_Default;
 
@@ -1057,8 +1057,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       --@covers none: a flag is not a value-bearing handle; no LLR states this boundary, it is not a clause
       pragma Unreferenced (T);
       Flag : constant Aclida.CLI.Arguments.Argument_Access :=
-        Aclida.CLI.Arguments.To_Argument_Access
-          (Aclida.CLI.Arguments.New_Flag (Long_Name => To_String_Type ("verbose")));
+        Aclida.CLI.Arguments.To_Argument_Access (Aclida.CLI.Arguments.New_Flag (Long_Name => "verbose"));
       Raws : constant Aclida.CLI.Native_Vectors.Vector := Log_Args.Get_Raw_Values (Flag);
    begin
       Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 0, "A handle of another kind has no raw values");

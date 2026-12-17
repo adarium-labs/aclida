@@ -122,13 +122,11 @@ package body Aclida_Types_Constrained_Modular_Tests is
       pragma Unreferenced (T);
       Hash_Opt : constant Hash_Args.Argument_Access :=
         Hash_Args.Create_Option
-          (Long_Name   => To_String_Type ("hash"),
-           Short_Name  => 'h',
-           Description => To_String_Type ("Hash value (32-bit)"));
+          (Long_Name => "hash", Short_Name => 'h', Description => To_String_Type ("Hash value (32-bit)"));
    begin
       Assert (not Hash_Args.Has_Value (Hash_Opt), "Option without default should have no value");
       Assert (Hash_Args.Value_Count (Hash_Opt) = 0, "Value count should be 0");
-      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Hash_Opt)) = "hash", "Name should be 'hash'");
+      Assert (Aclida.CLI.Arguments.Get_Name (Hash_Opt) = "hash", "Name should be 'hash'");
       Assert (Aclida.CLI.Arguments.Get_Short_Name (Hash_Opt) = 'h', "Short name should be 'h'");
    end Test_Create_Option_No_Default;
 
@@ -138,10 +136,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       pragma Unreferenced (T);
       Hash_Opt : constant Hash_Args.Argument_Access :=
         Hash_Args.Create_Option
-          (Long_Name   => To_String_Type ("hash"),
-           Short_Name  => 'h',
-           Description => To_String_Type ("Hash value"),
-           Default     => 12345);
+          (Long_Name => "hash", Short_Name => 'h', Description => To_String_Type ("Hash value"), Default => 12345);
    begin
       Assert (Hash_Args.Has_Value (Hash_Opt), "Option with default should have a value");
       Assert (Hash_Args.Value_Count (Hash_Opt) = 1, "Value count should be 1");
@@ -152,7 +147,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       --@covers none: conversion of a valid literal through the constrained modular package is not governed by a
       --  test-verified LLR
       pragma Unreferenced (T);
-      Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
+      Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => "hash");
    begin
       Aclida_Value_Support.Add_Accepted (Hash_Opt.all, "1000000");
       Assert (Hash_Args.Has_Value (Hash_Opt), "Should have a value after successful parse");
@@ -163,7 +158,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       --@covers none: conversion of a valid literal through the constrained modular package is not governed by a
       --  test-verified LLR
       pragma Unreferenced (T);
-      Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
+      Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => "hash");
    begin
       --  Maximum value for 32-bit: 4294967295
       Aclida_Value_Support.Add_Accepted (Hash_Opt.all, "4294967295");
@@ -173,7 +168,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    procedure Test_Parse_Invalid_Hash_Negative (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
+      Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => "hash");
    begin
       Assert
         (Aclida_Value_Support.Rejection_Message (Hash_Opt.all'Access, "-1")
@@ -184,7 +179,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    procedure Test_Parse_Invalid_Hash_Too_Large (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
+      Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => "hash");
    begin
       --  Exceeds 32-bit max: 4294967296
       Assert
@@ -196,7 +191,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    procedure Test_Parse_Invalid_Hash_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: rejection of a non-numeric literal is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
+      Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => "hash");
    begin
       Assert
         (Aclida_Value_Support.Rejection_Message (Hash_Opt.all'Access, "abcd")
@@ -207,7 +202,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: multi-value storage on the constrained modular package is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
+      Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => "hash");
    begin
       Aclida_Value_Support.Add_Accepted (Hash_Opt.all, "100");
       Aclida_Value_Support.Add_Accepted (Hash_Opt.all, "200");
@@ -224,7 +219,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       pragma Unreferenced (T);
       Hash_Opt : constant Hash_Args.Argument_Access :=
         Hash_Args.Create_Option
-          (Long_Name           => To_String_Type ("hash"),
+          (Long_Name           => "hash",
            Short_Name          => 'h',
            Description         => To_String_Type ("Hash value (32-bit)"),
            Is_Deprecated       => True,
@@ -282,7 +277,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       pragma Unreferenced (T);
       Defaults : constant Hash_Args.Value_Vector := Make_Hash_Vector (100, 200);
       Hash_Opt : constant Hash_Args.Argument_Access :=
-        Hash_Args.Create_Option (Long_Name => To_String_Type ("hashes"), Defaults => Defaults);
+        Hash_Args.Create_Option (Long_Name => "hashes", Defaults => Defaults);
    begin
       Assert (Hash_Args.Has_Value (Hash_Opt), "Option with defaults should have value");
       Assert (Hash_Args.Value_Count (Hash_Opt) = 2, "Option should expose both default values");
@@ -332,7 +327,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Byte_Opt : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("byte"));
+      Byte_Opt : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => "byte");
    begin
       Byte_Args.Add_Validator (Byte_Opt, Validate_Not_Reserved'Access);
       Aclida_Value_Support.Add_Accepted (Byte_Opt.all, "100");
@@ -345,7 +340,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Byte_Opt : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("byte"));
+      Byte_Opt : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => "byte");
       Result   : Validation_Result;
    begin
       Byte_Args.Add_Validator (Byte_Opt, Validate_Not_Reserved'Access);
@@ -390,7 +385,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    procedure Test_Byte_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Byte_Opt : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("byte"));
+      Byte_Opt : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => "byte");
    begin
       --  Valid byte values
       Aclida_Value_Support.Add_Accepted (Byte_Opt.all, "0");
@@ -515,7 +510,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Default_Option : constant Byte_Args.Argument_Access :=
-        Byte_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Byte'(255));
+        Byte_Args.Create_Option (Long_Name => "share", Default => Byte'(255));
    begin
       Assert (Byte_Args.Get_Raw_Value (Default_Option) = "255", "The raw value of a default must be its rendered text");
    end Test_Empty_Received_Octets_Use_Text;
@@ -556,7 +551,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Option_Arg : constant Byte_Args.Argument_Access :=
-        Byte_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Byte'(255));
+        Byte_Args.Create_Option (Long_Name => "share", Default => Byte'(255));
       Outcome    : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, "7", "", Outcome);
@@ -577,8 +572,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       --@covers none: a flag is not a value-bearing handle; no LLR states this boundary, it is not a clause
       pragma Unreferenced (T);
       Flag : constant Aclida.CLI.Arguments.Argument_Access :=
-        Aclida.CLI.Arguments.To_Argument_Access
-          (Aclida.CLI.Arguments.New_Flag (Long_Name => To_String_Type ("verbose")));
+        Aclida.CLI.Arguments.To_Argument_Access (Aclida.CLI.Arguments.New_Flag (Long_Name => "verbose"));
       Raws : constant Aclida.CLI.Native_Vectors.Vector := Byte_Args.Get_Raw_Values (Flag);
    begin
       Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 0, "A handle of another kind has no raw values");
@@ -629,7 +623,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Option_Arg : constant Byte_Args.Argument_Access :=
-        Byte_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Byte'(255));
+        Byte_Args.Create_Option (Long_Name => "share", Default => Byte'(255));
    begin
       Assert (Byte_Args.Get_Raw_Value_At (Option_Arg, 1) = "255", "The raw value at 1 of a default must be its text");
    end Test_Get_Raw_Value_At_Default;

@@ -210,7 +210,7 @@ package body Aclida_Run_Reset_Tests is
       App     : constant Root.Root_Command_Access := New_App;
       Verbose : constant Args.Flag_Access :=
         Args.New_Flag
-          (Long_Name => +"verbose", Short_Name => 'v', Description => +"Verbosity", Occurrences => Occ.Repeatable);
+          (Long_Name => "verbose", Short_Name => 'v', Description => +"Verbosity", Occurrences => Occ.Repeatable);
       Handle  : constant Args.Argument_Access := Args.Argument_Access (Verbose);
    begin
       Root.Add_Flag (App, Verbose);
@@ -406,7 +406,7 @@ package body Aclida_Run_Reset_Tests is
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Host : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"host", Short_Name => 'h', Description => +"Host");
+        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => +"Host");
    begin
       Root.Clear_Translation_Function (App);
       Root.Add_Flag (App, Host);
@@ -438,7 +438,7 @@ package body Aclida_Run_Reset_Tests is
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Host : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"host", Short_Name => 'h', Description => +"Host");
+        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => +"Host");
    begin
       Root.Clear_Translation_Function (App);
 
@@ -516,7 +516,7 @@ package body Aclida_Run_Reset_Tests is
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Verbose : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"verbose", Short_Name => 'V', Description => +"Verbose");
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'V', Description => +"Verbose");
    begin
       Root.Clear_Translation_Function (App);
       Root.Set_Version (App, +"1.0");
@@ -566,9 +566,9 @@ package body Aclida_Run_Reset_Tests is
       Assert (H = Root.Get_Help_Flag (App), Label & ": same help access value");
       Assert (V = Root.Get_Version_Flag (App), Label & ": same version access value");
       Assert (Args.Get_Short_Name (H) = 'h', Label & ": help handle own short is the default 'h'");
-      Assert (Args.Get_Long_Name (H) = +"help", Label & ": help handle long name");
+      Assert (Args.Get_Long_Name (H) = "help", Label & ": help handle long name");
       Assert (Args.Get_Short_Name (V) = 'V', Label & ": version handle own short is the default 'V'");
-      Assert (Args.Get_Long_Name (V) = +"version", Label & ": version handle long name");
+      Assert (Args.Get_Long_Name (V) = "version", Label & ": version handle long name");
       --  Public API reads the object: a use-after-free would crash or lie.
       Assert (not Args.Is_Set (H), Label & ": the help flag is not set by the built-in dispatch");
       Assert (Args.Get_Flag_Count (V) = 0, Label & ": the version flag has no occurrence");
@@ -581,9 +581,9 @@ package body Aclida_Run_Reset_Tests is
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Host    : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"host", Short_Name => 'h', Description => +"Host");
+        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => +"Host");
       Verbose : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"verbose", Short_Name => 'V', Description => +"Verbose");
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'V', Description => +"Verbose");
       H       : Args.Flag_Access;
       V       : Args.Flag_Access;
    begin
@@ -627,9 +627,9 @@ package body Aclida_Run_Reset_Tests is
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Host    : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"host", Short_Name => 'h', Description => +"Host");
+        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => +"Host");
       Verbose : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"verbose", Short_Name => 'V', Description => +"Verbose");
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'V', Description => +"Verbose");
       H       : Args.Flag_Access;
       V       : Args.Flag_Access;
    begin
@@ -711,7 +711,7 @@ package body Aclida_Run_Reset_Tests is
       App    : constant Root.Root_Command_Access := New_App;
       Deploy : constant Cmd.Command_Id := Add_Sub (App, "deploy", Sub_Handler'Access);
       Host   : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"host", Short_Name => 'h', Description => +"Host");
+        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => +"Host");
    begin
       Root.Clear_Translation_Function (App);
       Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 1 must succeed");
@@ -725,7 +725,7 @@ package body Aclida_Run_Reset_Tests is
       App    : constant Root.Root_Command_Access := New_App;
       Deploy : constant Cmd.Command_Id := Add_Sub (App, "deploy", Sub_Handler'Access);
       Host   : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"host", Short_Name => 'h', Description => +"Host");
+        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => +"Host");
    begin
       Root.Clear_Translation_Function (App);
       Root.Add_Flag (App, Deploy, Host);

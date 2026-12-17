@@ -179,7 +179,7 @@ package body Aclida_Arguments_Tests is
    procedure Test_Get_Flag_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: unit counter without a policy; llr_8_parse.12/.35 count Repeatable occurrences via parsing
       pragma Unreferenced (T);
-      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
+      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => "verbose");
    begin
       Assert (Args.Get_Flag_Count (Flag) = 0, "Initial flag count should be 0");
 
@@ -198,10 +198,8 @@ package body Aclida_Arguments_Tests is
    procedure Test_Get_Default_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: reads the stored default; llr_9_val.8 (applied when the value is absent) is not run
       pragma Unreferenced (T);
-      Flag_False : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => To_String_Type ("flag1"), Default_Value => False);
-      Flag_True  : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => To_String_Type ("flag2"), Default_Value => True);
+      Flag_False : constant Args.Flag_Access := Args.New_Flag (Long_Name => "flag1", Default_Value => False);
+      Flag_True  : constant Args.Flag_Access := Args.New_Flag (Long_Name => "flag2", Default_Value => True);
    begin
       Assert (not Args.Get_Default_Value (Flag_False), "Flag with default false should return false");
       Assert (Args.Get_Default_Value (Flag_True), "Flag with default true should return true");
@@ -210,7 +208,7 @@ package body Aclida_Arguments_Tests is
    procedure Test_Set_Flag_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: the Set_Flag_Value state accessor is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("test"), Default_Value => False);
+      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => "test", Default_Value => False);
    begin
       Assert (not Args.Get_Flag (Flag), "Flag should initially be false (default)");
 
@@ -228,7 +226,7 @@ package body Aclida_Arguments_Tests is
       --@covers none: the Is_Set state accessor is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Arg  : constant Args.Argument_Access := String_Args.Create_Argument (Name => "test");
-      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
+      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => "verbose");
    begin
       Assert (not Args.Is_Set (Arg), "Argument should not be set initially");
       Assert (not Args.Is_Set (Flag), "Flag should not be set initially");
@@ -245,11 +243,9 @@ package body Aclida_Arguments_Tests is
       --@covers none: the default's string image; llr_9_val.9's help output is not rendered
       pragma Unreferenced (T);
       --  Flag with default False
-      Flag_False : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => To_String_Type ("verbose"), Default_Value => False);
+      Flag_False : constant Args.Flag_Access := Args.New_Flag (Long_Name => "verbose", Default_Value => False);
       --  Flag with default True
-      Flag_True  : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => To_String_Type ("color"), Default_Value => True);
+      Flag_True  : constant Args.Flag_Access := Args.New_Flag (Long_Name => "color", Default_Value => True);
       --  Argument (positional) has no default value by default
       Positional : constant Args.Argument_Access := String_Args.Create_Argument (Name => "input");
    begin
@@ -275,7 +271,7 @@ package body Aclida_Arguments_Tests is
    procedure Test_Flag_Occurrence_Counting (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: unit counter without a policy; llr_8_parse.12/.35 count Repeatable occurrences via parsing
       pragma Unreferenced (T);
-      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"), Short_Name => 'v');
+      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => "verbose", Short_Name => 'v');
    begin
       --  Initial count should be 0
       Assert (Args.Get_Flag_Count (Flag) = 0, "Initial flag count should be 0");
@@ -315,11 +311,9 @@ package body Aclida_Arguments_Tests is
       Positional : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "input", Description => "Input file");
       Flag_1     : constant Args.Flag_Access :=
-        Args.New_Flag
-          (Long_Name => To_String_Type ("verbose"), Short_Name => 'v', Description => To_String_Type ("Verbose mode"));
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Verbose mode"));
       Flag_2     : constant Args.Flag_Access :=
-        Args.New_Flag
-          (Long_Name => To_String_Type ("debug"), Short_Name => 'd', Description => To_String_Type ("Debug mode"));
+        Args.New_Flag (Long_Name => "debug", Short_Name => 'd', Description => To_String_Type ("Debug mode"));
 
       --  Store all in a uniform array of Argument_Access
       type Arg_Array is array (1 .. 3) of Args.Argument_Access;
@@ -336,9 +330,9 @@ package body Aclida_Arguments_Tests is
       Assert (Args.Is_Flag (Storage (3)), "Third element should be a flag");
 
       --  Verify names are preserved through polymorphic storage
-      Assert (To_Latin_1 (Args.Get_Name (Storage (1))) = "input", "Positional name preserved");
-      Assert (To_Latin_1 (Args.Get_Long_Name (Storage (2))) = "verbose", "Flag 1 long name preserved");
-      Assert (To_Latin_1 (Args.Get_Long_Name (Storage (3))) = "debug", "Flag 2 long name preserved");
+      Assert (Args.Get_Name (Storage (1)) = "input", "Positional name preserved");
+      Assert (Args.Get_Long_Name (Storage (2)) = "verbose", "Flag 1 long name preserved");
+      Assert (Args.Get_Long_Name (Storage (3)) = "debug", "Flag 2 long name preserved");
 
       --  Verify descriptions are preserved through polymorphic storage
       Assert (To_Latin_1 (Args.Get_Description (Storage (1))) = "Input file", "Positional desc preserved");
@@ -351,8 +345,7 @@ package body Aclida_Arguments_Tests is
       pragma Unreferenced (T);
 
       Positional  : constant Args.Argument_Access := String_Args.Create_Argument (Name => "file");
-      Flag        : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => To_String_Type ("debug"), Short_Name => 'd');
+      Flag        : constant Args.Flag_Access := Args.New_Flag (Long_Name => "debug", Short_Name => 'd');
       Flag_As_Arg : constant Args.Argument_Access := Args.To_Argument_Access (Flag);
 
       type Arg_Array is array (1 .. 2) of Args.Argument_Access;
@@ -383,22 +376,18 @@ package body Aclida_Arguments_Tests is
       Positional : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "source", Description => "Source file path");
       Flag_1     : constant Args.Flag_Access :=
-        Args.New_Flag
-          (Long_Name => To_String_Type ("force"), Short_Name => 'f', Description => To_String_Type ("Force overwrite"));
+        Args.New_Flag (Long_Name => "force", Short_Name => 'f', Description => To_String_Type ("Force overwrite"));
       Flag_2     : constant Args.Flag_Access :=
-        Args.New_Flag
-          (Long_Name   => To_String_Type ("recursive"),
-           Short_Name  => 'r',
-           Description => To_String_Type ("Recursive mode"));
+        Args.New_Flag (Long_Name => "recursive", Short_Name => 'r', Description => To_String_Type ("Recursive mode"));
 
       --  Store uniformly via Argument_Access
       type Arg_Array is array (1 .. 3) of Args.Argument_Access;
       All_Args : constant Arg_Array := [Positional, Args.To_Argument_Access (Flag_1), Args.To_Argument_Access (Flag_2)];
    begin
       --  Get_Name works on positional; Get_Long_Name works on flags
-      Assert (To_Latin_1 (Args.Get_Name (All_Args (1))) = "source", "Get_Name on positional");
-      Assert (To_Latin_1 (Args.Get_Long_Name (All_Args (2))) = "force", "Get_Long_Name on flag 1");
-      Assert (To_Latin_1 (Args.Get_Long_Name (All_Args (3))) = "recursive", "Get_Long_Name on flag 2");
+      Assert (Args.Get_Name (All_Args (1)) = "source", "Get_Name on positional");
+      Assert (Args.Get_Long_Name (All_Args (2)) = "force", "Get_Long_Name on flag 1");
+      Assert (Args.Get_Long_Name (All_Args (3)) = "recursive", "Get_Long_Name on flag 2");
 
       --  Get_Description works uniformly on all argument types
       Assert (To_Latin_1 (Args.Get_Description (All_Args (1))) = "Source file path", "Get_Description on positional");

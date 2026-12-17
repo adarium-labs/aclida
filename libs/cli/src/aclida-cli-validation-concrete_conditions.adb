@@ -42,7 +42,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
         I18n_Calls.Tr_Template
           (Msgid   => "'{0}' is present",
            Ctxt    => "error",
-           Params  => [1 => Aclida.CLI.Arguments.Get_Display_Name (Self.Target)],
+           Params  => [1 => To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Target))],
            Default =>
              To_String_Type ("'")
              & Aclida.CLI.Arguments.Get_Display_Name (Self.Target)
@@ -52,7 +52,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    overriding
    function Get_Primary_Option_Name (Self : Present_Condition) return String_Type is
    begin
-      return Aclida.CLI.Arguments.Get_Long_Name (Self.Target);
+      return To_String_Type (Aclida.CLI.Arguments.Get_Long_Name (Self.Target));
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------
@@ -78,7 +78,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
         I18n_Calls.Tr_Template
           (Msgid   => "'{0}' is absent",
            Ctxt    => "error",
-           Params  => [1 => Aclida.CLI.Arguments.Get_Display_Name (Self.Target)],
+           Params  => [1 => To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Target))],
            Default =>
              To_String_Type ("'")
              & Aclida.CLI.Arguments.Get_Display_Name (Self.Target)
@@ -88,7 +88,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    overriding
    function Get_Primary_Option_Name (Self : Absent_Condition) return String_Type is
    begin
-      return Aclida.CLI.Arguments.Get_Long_Name (Self.Target);
+      return To_String_Type (Aclida.CLI.Arguments.Get_Long_Name (Self.Target));
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------
@@ -442,8 +442,10 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
          Right_Outcome : constant Cond_If.Condition_Outcome :=
            Self.Right.Explain (Is_Present, Get_Value, Conversion_Failed, Right_Into);
          Outcome       : constant Cond_If.Condition_Outcome :=
-           (if Left_Outcome = Cond_If.Condition_True then Right_Outcome
-            elsif Right_Outcome = Cond_If.Condition_False then Cond_If.Condition_False
+           (if Left_Outcome = Cond_If.Condition_True
+            then Right_Outcome
+            elsif Right_Outcome = Cond_If.Condition_False
+            then Cond_If.Condition_False
             else Cond_If.Condition_Unknown);
       begin
          if Outcome = Cond_If.Condition_True then
@@ -480,8 +482,10 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
          Right_Outcome : constant Cond_If.Condition_Outcome :=
            Self.Right.Explain (Is_Present, Get_Value, Conversion_Failed, Right_Into);
          Outcome       : constant Cond_If.Condition_Outcome :=
-           (if Left_Outcome = Cond_If.Condition_False then Right_Outcome
-            elsif Right_Outcome = Cond_If.Condition_True then Cond_If.Condition_True
+           (if Left_Outcome = Cond_If.Condition_False
+            then Right_Outcome
+            elsif Right_Outcome = Cond_If.Condition_True
+            then Cond_If.Condition_True
             else Cond_If.Condition_Unknown);
       begin
          if Outcome = Cond_If.Condition_True then

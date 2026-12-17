@@ -530,7 +530,7 @@ package body Aclida_Option_Arity_Tests is
       Wide     : constant Args.Argument_Access := New_Opt ("wide", Arity_In => Ari.At_Least (3));
       Declared : constant Args.Argument_Access := New_Opt ("declared", Is_Required => True);
       Int_Req  : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "n", Required => True);
-      Flg      : constant Args.Argument_Access := Args.To_Argument_Access (Args.New_Flag (Long_Name => +"verbose"));
+      Flg      : constant Args.Argument_Access := Args.To_Argument_Access (Args.New_Flag (Long_Name => "verbose"));
       Req_Pos  : constant Args.Argument_Access := New_Pos ("target");
       Opt_Pos  : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "maybe", Arity_In => Ari.Optional);

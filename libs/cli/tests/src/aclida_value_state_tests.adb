@@ -715,15 +715,15 @@ package body Aclida_Value_State_Tests is
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Verbose : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"verbose", Short_Name => 'v', Description => +"verbose");
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => +"verbose");
       Handle  : constant Args.Argument_Access := Args.Argument_Access (Verbose);
       App_Env : constant Root.Root_Command_Access := New_App;
       Env_Fl  : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"verbose", Short_Name => 'v', Description => +"verbose");
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => +"verbose");
       Env_H   : constant Args.Argument_Access := Args.Argument_Access (Env_Fl);
       App_Def : constant Root.Root_Command_Access := New_App;
       Def_Fl  : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"verbose", Short_Name => 'v', Description => +"verbose", Default_Value => True);
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => +"verbose", Default_Value => True);
       Def_H   : constant Args.Argument_Access := Args.Argument_Access (Def_Fl);
    begin
       Root.Add_Flag (App, Verbose);
@@ -756,7 +756,7 @@ package body Aclida_Value_State_Tests is
       declare
          Rep     : constant Args.Flag_Access :=
            Args.New_Flag
-             (Long_Name => +"quiet", Short_Name => 'q', Description => +"quiet", Occurrences => Occ.Repeatable);
+             (Long_Name => "quiet", Short_Name => 'q', Description => +"quiet", Occurrences => Occ.Repeatable);
          App_Rep : constant Root.Root_Command_Access := New_App;
       begin
          Root.Add_Flag (App_Rep, Rep);

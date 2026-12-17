@@ -44,8 +44,7 @@ package body Aclida_Argument_Arena_Tests is
    NEGATIVE_SLOT : constant Arena.Descriptor := (Kind => Arena.Integer_Family, First => -5, Last => -1);
 
    --  The argument object every Insert copies (the arena owns its copies).
-   Sample : constant Aclida.CLI.Arguments.Flag_Access :=
-     Aclida.CLI.Arguments.New_Flag (Long_Name => To_String_Type ("verbose"));
+   Sample : constant Aclida.CLI.Arguments.Flag_Access := Aclida.CLI.Arguments.New_Flag (Long_Name => "verbose");
 
    --  A fresh identity from the issuer.
    function Fresh_Identity return Ids.Root_Identity is

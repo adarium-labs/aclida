@@ -114,7 +114,7 @@ package Doc_Producer_Demo_Args is
    --  carries deprecated + deprecationMessage.
    Use_Legacy_Cache_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name           => To_String_Type ("use-legacy-cache"),
+       (Long_Name           => "use-legacy-cache",
         Description         => To_String_Type ("Render using the pre-1.1 cache layout"),
         Is_Deprecated       => True,
         Deprecation_Message => To_String_Type ("the cache layout is always current since 1.1; drop the flag"));
@@ -123,7 +123,7 @@ package Doc_Producer_Demo_Args is
    --  man pages (hidden options are excluded from generation).
    Internal_Census_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("internal-census"),
+       (Long_Name   => "internal-census",
         Description => To_String_Type ("Reserved for internal usage statistics"),
         Hidden      => True);
 
@@ -234,7 +234,7 @@ package Doc_Producer_Demo_Args is
 
    Sync_Dry_Run_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("dry-run"),
+       (Long_Name   => "dry-run",
         Short_Name  => 'n',
         Description => To_String_Type ("Report the sync plan without transferring anything"));
 

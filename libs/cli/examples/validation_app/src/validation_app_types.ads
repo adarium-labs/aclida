@@ -81,7 +81,7 @@ package Validation_App_Types is
 
    Old_Verbose_Flag : Aclida.CLI.Arguments.Flag_Access :=
      Aclida.CLI.Arguments.New_Flag
-       (Long_Name           => To_String_Type ("old-verbose"),
+       (Long_Name           => "old-verbose",
         Short_Name          => 'V',
         Description         => To_String_Type ("Old verbose mode"),
         Is_Deprecated       => True,

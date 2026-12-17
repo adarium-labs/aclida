@@ -154,13 +154,11 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       pragma Unreferenced (T);
       Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option
-          (Long_Name   => To_String_Type ("amount"),
-           Short_Name  => 'a',
-           Description => To_String_Type ("Transaction amount"));
+          (Long_Name => "amount", Short_Name => 'a', Description => To_String_Type ("Transaction amount"));
    begin
       Assert (not Currency_Args.Has_Value (Amount_Opt), "Option without default should have no value");
       Assert (Currency_Args.Value_Count (Amount_Opt) = 0, "Value count should be 0");
-      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Amount_Opt)) = "amount", "Name should be 'amount'");
+      Assert (Aclida.CLI.Arguments.Get_Name (Amount_Opt) = "amount", "Name should be 'amount'");
       Assert (Aclida.CLI.Arguments.Get_Short_Name (Amount_Opt) = 'a', "Short name should be 'a'");
    end Test_Create_Option_No_Default;
 
@@ -170,7 +168,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       pragma Unreferenced (T);
       Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option
-          (Long_Name   => To_String_Type ("amount"),
+          (Long_Name   => "amount",
            Short_Name  => 'a',
            Description => To_String_Type ("Transaction amount"),
            Default     => 100.00);
@@ -184,8 +182,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       --@covers none: conversion of a valid literal through the constrained fixed-point package is not governed by a
       --  test-verified LLR
       pragma Unreferenced (T);
-      Amount_Opt : constant Currency_Args.Argument_Access :=
-        Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
+      Amount_Opt : constant Currency_Args.Argument_Access := Currency_Args.Create_Option (Long_Name => "amount");
    begin
       Aclida_Value_Support.Add_Accepted (Amount_Opt.all, "99.99");
       Assert (Currency_Args.Has_Value (Amount_Opt), "Should have a value after successful parse");
@@ -197,8 +194,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Parse_Invalid_Currency_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Amount_Opt : constant Currency_Args.Argument_Access :=
-        Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
+      Amount_Opt : constant Currency_Args.Argument_Access := Currency_Args.Create_Option (Long_Name => "amount");
    begin
       --  Exceeds maximum
       Assert
@@ -216,8 +212,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Parse_Invalid_Currency_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: rejection of a non-numeric literal is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Amount_Opt : constant Currency_Args.Argument_Access :=
-        Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
+      Amount_Opt : constant Currency_Args.Argument_Access := Currency_Args.Create_Option (Long_Name => "amount");
    begin
       Assert
         (Aclida_Value_Support.Rejection_Message (Amount_Opt.all'Access, "abc")
@@ -228,8 +223,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: multi-value storage on the constrained fixed-point package is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Amount_Opt : constant Currency_Args.Argument_Access :=
-        Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
+      Amount_Opt : constant Currency_Args.Argument_Access := Currency_Args.Create_Option (Long_Name => "amount");
    begin
       Aclida_Value_Support.Add_Accepted (Amount_Opt.all, "10.50");
       Aclida_Value_Support.Add_Accepted (Amount_Opt.all, "25.00");
@@ -250,7 +244,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       pragma Unreferenced (T);
       Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option
-          (Long_Name           => To_String_Type ("amount"),
+          (Long_Name           => "amount",
            Short_Name          => 'a',
            Description         => To_String_Type ("Transaction amount"),
            Is_Deprecated       => True,
@@ -308,7 +302,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       pragma Unreferenced (T);
       Defaults   : constant Currency_Args.Value_Vector := Make_Currency_Vector (10.00, 25.00);
       Amount_Opt : constant Currency_Args.Argument_Access :=
-        Currency_Args.Create_Option (Long_Name => To_String_Type ("amounts"), Defaults => Defaults);
+        Currency_Args.Create_Option (Long_Name => "amounts", Defaults => Defaults);
    begin
       Assert (Currency_Args.Has_Value (Amount_Opt), "Option with defaults should have value");
       Assert (Currency_Args.Value_Count (Amount_Opt) = 2, "Option should expose both default values");
@@ -358,8 +352,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Amount_Opt : constant Currency_Args.Argument_Access :=
-        Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
+      Amount_Opt : constant Currency_Args.Argument_Access := Currency_Args.Create_Option (Long_Name => "amount");
    begin
       Currency_Args.Add_Validator (Amount_Opt, Validate_Min_Transaction'Access);
       Aclida_Value_Support.Add_Accepted (Amount_Opt.all, "5.00");
@@ -372,8 +365,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Amount_Opt : constant Currency_Args.Argument_Access :=
-        Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
+      Amount_Opt : constant Currency_Args.Argument_Access := Currency_Args.Create_Option (Long_Name => "amount");
       Result     : Validation_Result;
    begin
       Currency_Args.Add_Validator (Amount_Opt, Validate_Min_Transaction'Access);
@@ -419,8 +411,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Duration_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Dur_Opt : constant Duration_Args.Argument_Access :=
-        Duration_Args.Create_Option (Long_Name => To_String_Type ("duration"));
+      Dur_Opt : constant Duration_Args.Argument_Access := Duration_Args.Create_Option (Long_Name => "duration");
    begin
       --  Valid duration
       Aclida_Value_Support.Add_Accepted (Dur_Opt.all, "3600.5");
@@ -757,8 +748,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       pragma Unreferenced (T);
       Argument_Value    : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Argument (Name => To_String_Type ("amount"));
-      Option_Value      : constant Currency_Args.Argument_Access :=
-        Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
+      Option_Value      : constant Currency_Args.Argument_Access := Currency_Args.Create_Option (Long_Name => "amount");
       Environment_Value : constant Duration_Args.Argument_Access :=
         Duration_Args.Create_Environment_Variable (Name => To_String_Type ("TIMEOUT"));
       Outcome           : Aclida.CLI.Types.Validation_Result;
@@ -789,10 +779,9 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Empty_Received_Octets_Use_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
-      Option_Value   : constant Currency_Args.Argument_Access :=
-        Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
+      Option_Value   : constant Currency_Args.Argument_Access := Currency_Args.Create_Option (Long_Name => "amount");
       Default_Option : constant Currency_Args.Argument_Access :=
-        Currency_Args.Create_Option (Long_Name => To_String_Type ("fee"), Default => Currency'(1.5));
+        Currency_Args.Create_Option (Long_Name => "fee", Default => Currency'(1.5));
       Outcome        : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_String (Option_Value.all, "19.25", Outcome);
@@ -846,7 +835,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Option_Value : constant Currency_Args.Argument_Access :=
-        Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"), Default => Currency'(1.5));
+        Currency_Args.Create_Option (Long_Name => "amount", Default => Currency'(1.5));
       Outcome      : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Value.all, "19.25", "", Outcome);
@@ -868,8 +857,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       --@covers none: a flag is not a value-bearing handle; no LLR states this boundary, it is not a clause
       pragma Unreferenced (T);
       Flag : constant Aclida.CLI.Arguments.Argument_Access :=
-        Aclida.CLI.Arguments.To_Argument_Access
-          (Aclida.CLI.Arguments.New_Flag (Long_Name => To_String_Type ("verbose")));
+        Aclida.CLI.Arguments.To_Argument_Access (Aclida.CLI.Arguments.New_Flag (Long_Name => "verbose"));
       Raws : constant Aclida.CLI.Native_Vectors.Vector := Currency_Args.Get_Raw_Values (Flag);
    begin
       Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 0, "A handle of another kind has no raw values");
@@ -925,7 +913,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Option_Arg : constant Currency_Args.Argument_Access :=
-        Currency_Args.Create_Option (Long_Name => To_String_Type ("fee"), Default => Currency'(1.5));
+        Currency_Args.Create_Option (Long_Name => "fee", Default => Currency'(1.5));
    begin
       Assert
         (Currency_Args.Get_Raw_Value_At (Option_Arg, 1) = Aclida.CLI.Arguments.Get_Default_Value_As_String (Option_Arg),

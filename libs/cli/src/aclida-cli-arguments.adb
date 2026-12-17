@@ -27,9 +27,9 @@ package body Aclida.CLI.Arguments is
    --  Common Primitives (Non-Abstract) for Abstract_Argument
    ---------------------------------------------------------------------------
 
-   function Get_Name (Argument_Instance : access Abstract_Argument) return String_Type is
+   function Get_Name (Argument_Instance : access Abstract_Argument) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Argument_Instance.Name;
+      return Aclida.UTF_8_Storage.Value (Argument_Instance.Name);
    end Get_Name;
 
    function Get_Description (Argument_Instance : access Abstract_Argument) return String_Type is
@@ -69,25 +69,26 @@ package body Aclida.CLI.Arguments is
 
    procedure Set_Name (Argument_Instance : in out Abstract_Argument'Class; Name : Declarable_Name) is
    begin
-      Argument_Instance.Name := Name;
+      Argument_Instance.Name := Aclida.UTF_8_Storage.To_Stored (Name);
    end Set_Name;
 
-   function Is_Declarable_Name (Name : String_Type) return Boolean is
+   function Is_Declarable_Name (Name : Aclida.UTF_8.UTF_8_String) return Boolean is
    begin
-      if Length (Name) = 0 then
+      if Name'Length = 0 then
          return True;
       end if;
-      for Index in 1 .. Length (Name) loop
-         if Element (Name, Index) /= '-' then
+      for Index in Name'Range loop
+         if Name (Index) /= '-' then
             return True;
          end if;
       end loop;
       return False;
    end Is_Declarable_Name;
 
-   function Is_Declarable_Option_Name (Long_Name : String_Type; Short_Name : Character_Type) return Boolean is
+   function Is_Declarable_Option_Name
+     (Long_Name : Aclida.UTF_8.UTF_8_String; Short_Name : Character_Type) return Boolean is
    begin
-      if Length (Long_Name) = 0 then
+      if Long_Name'Length = 0 then
          return Short_Name /= Character_Type'Val (0);
       end if;
       return Is_Declarable_Name (Long_Name);
@@ -654,7 +655,7 @@ package body Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    function New_Flag
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Default_Value       : Boolean := False;
@@ -864,9 +865,9 @@ package body Aclida.CLI.Arguments is
    --  Name Accessors for Options and Flags
    ---------------------------------------------------------------------------
 
-   function Get_Long_Name (Argument_Instance : Argument_Access) return String_Type is
+   function Get_Long_Name (Argument_Instance : Argument_Access) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Argument_Instance.Name;
+      return Aclida.UTF_8_Storage.Value (Argument_Instance.Name);
    end Get_Long_Name;
 
    function Get_Short_Name (Argument_Instance : Argument_Access) return Character_Type is
@@ -915,15 +916,15 @@ package body Aclida.CLI.Arguments is
       return Argument_Instance.all in Option'Class;
    end Is_Option;
 
-   function Get_Display_Name (Argument_Instance : Argument_Access) return String_Type is
-      Name : constant String_Type := Get_Name (Argument_Instance);
+   function Get_Display_Name (Argument_Instance : Argument_Access) return Aclida.UTF_8.UTF_8_String is
+      Name : constant Aclida.UTF_8.UTF_8_String := Get_Name (Argument_Instance);
    begin
       if Is_Argument (Argument_Instance) then
-         return To_String_Type ("<") & Name & To_String_Type (">");
-      elsif Length (Name) > 0 then
-         return To_String_Type ("--") & Name;
+         return "<" & Name & ">";
+      elsif Name'Length > 0 then
+         return "--" & Name;
       else
-         return To_String_Type ("-") & From_Character (Get_Short_Name (Argument_Instance));
+         return "-" & String'[1 => Get_Short_Name (Argument_Instance)];
       end if;
    end Get_Display_Name;
 

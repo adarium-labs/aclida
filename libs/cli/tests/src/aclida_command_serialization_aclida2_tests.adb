@@ -427,10 +427,10 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Empty : constant Args.Argument_Access := new Empty_Enum_Option;
       Blank : constant Args.Argument_Access := new Image_Less_Enum_Option;
    begin
-      Args.Set_Name (Empty.all, To_String_Type ("empty"));
+      Args.Set_Name (Empty.all, "empty");
       Args.Set_Description (Empty.all, +"Empty");
       Args.Set_Arity (Empty.all, Aclida.CLI.Arity.Exactly (1));
-      Args.Set_Name (Blank.all, To_String_Type ("blank"));
+      Args.Set_Name (Blank.all, "blank");
       Args.Set_Description (Blank.all, +"Blank");
       Args.Set_Arity (Blank.all, Aclida.CLI.Arity.Exactly (1));
       Root.Add_Option (App, Empty);
@@ -474,10 +474,10 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       App : constant Root.Root_Command_Access := Root.New_Root_Command (+"silentapp", +"Silent flag fixture");
       Sil : constant Silent_Flag_Access := new Silent_Flag;
    begin
-      Args.Set_Name (Sil.all, To_String_Type ("silent"));
+      Args.Set_Name (Sil.all, "silent");
       Args.Set_Description (Sil.all, +"Silent");
       Root.Add_Flag (App, Args.Flag_Access (Sil));
-      Root.Add_Flag (App, Args.New_Flag (Long_Name => +"loud", Description => +"Loud", Default_Value => True));
+      Root.Add_Flag (App, Args.New_Flag (Long_Name => "loud", Description => +"Loud", Default_Value => True));
       declare
          Text     : constant String := Dump (App);
          Silent_O : constant String := Option_Object (Text, "--silent");
@@ -497,7 +497,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Root.New_Root_Command (+"flagenv", +"Flag environment fixture");
-      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"quiet", Description => +"Quiet");
+      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => "quiet", Description => +"Quiet");
    begin
       Root.Add_Environment_Variable (App, Args.To_Argument_Access (Flag));
       declare
@@ -523,7 +523,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Color  : constant Args.Argument_Access := Shades.Create_Option (Long_Name => "color", Description => "Color");
       Word   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "word", Description => "Word");
       Mode   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "mode", Description => "Mode");
-      Quiet  : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"quiet", Description => +"Quiet");
+      Quiet  : constant Args.Flag_Access := Args.New_Flag (Long_Name => "quiet", Description => +"Quiet");
       Allow  : Strs.Value_Vector;
       Banned : Strs.Value_Vector;
    begin
@@ -760,8 +760,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Up      : Cmd.Command := Cmd.Make_Command (+"up", +"Bring up");
       Net_Id  : Cmd.Command_Id;
       Up_Id   : Cmd.Command_Id;
-      Verbose : constant Args.Argument_Access := Args.Argument_Access (Args.New_Flag (Long_Name => +"verbose"));
-      Quiet   : constant Args.Argument_Access := Args.Argument_Access (Args.New_Flag (Long_Name => +"quiet"));
+      Verbose : constant Args.Argument_Access := Args.Argument_Access (Args.New_Flag (Long_Name => "verbose"));
+      Quiet   : constant Args.Argument_Access := Args.Argument_Access (Args.New_Flag (Long_Name => "quiet"));
       Port    : constant Args.Argument_Access := Ports.Create_Option (Long_Name => "port", Description => "Port");
       Host    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "host", Description => "Host");
       Color   : constant Args.Argument_Access := Shades.Create_Option (Long_Name => "color", Description => "Color");
@@ -1513,12 +1513,14 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
         Ser.Make_Dump_Input
           (Reg,
            Root_Id,
-           (Help_Long_Name => +"help", Default_Occurrences => Aclida.CLI.Occurrences.Repeatable, others => <>));
+           (Help_Long_Name      => To_String_Type ("help"),
+            Default_Occurrences => Aclida.CLI.Occurrences.Repeatable,
+            others              => <>));
       Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.Command_Id_Extended (Root_Id), Merged);
       --  A captured "help" on the sub-command: its registry help definition
       --  merges with it (emitted there, unlike the unmatched one).
       Aclida_Dump_Feed_Support.Add_Arg
-        (Input, Cmd.Command_Id_Extended (Child_Id), Args.Argument_Access (Args.New_Flag (Long_Name => +"help")));
+        (Input, Cmd.Command_Id_Extended (Child_Id), Args.Argument_Access (Args.New_Flag (Long_Name => "help")));
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
 
@@ -1712,7 +1714,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
            (Input, Root_Ext, Strs.Create_Option (Short_Name => 'w', Description => "Short w"));
          Aclida_Dump_Feed_Support.Add_Arg
            (Input, Root_Ext, Strs.Create_Option (Short_Name => 'u', Description => "Short u"));
-         Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Ext, Args.Argument_Access (Args.New_Flag (Long_Name => +"zed")));
+         Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Ext, Args.Argument_Access (Args.New_Flag (Long_Name => "zed")));
       end;
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);

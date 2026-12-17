@@ -37,22 +37,18 @@ package Flags_Demo_Handler is
    --  Negatable flag: --verbose or --no-verbose
    --  @relation(FUNC-HCAA-001)
    Verbose_Flag : constant Args.Flag_Access :=
-     Args.New_Flag
-       (Long_Name   => To_String_Type ("verbose"),
-        Short_Name  => 'v',
-        Description => To_String_Type ("Enable verbose output"));
+     Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Enable verbose output"));
 
    --  Negatable flag: --debug or --no-debug
    --  @relation(FUNC-HCAA-001)
    Debug_Flag : constant Args.Flag_Access :=
-     Args.New_Flag
-       (Long_Name => To_String_Type ("debug"), Short_Name => 'd', Description => To_String_Type ("Enable debug mode"));
+     Args.New_Flag (Long_Name => "debug", Short_Name => 'd', Description => To_String_Type ("Enable debug mode"));
 
    --  Non-negatable flag: only --force (not --no-force)
    --  @relation(FUNC-HCAA-001)
    Force_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("force"),
+       (Long_Name   => "force",
         Short_Name  => 'f',
         Description => To_String_Type ("Force operation without confirmation"),
         No_Negation => True);
@@ -61,7 +57,7 @@ package Flags_Demo_Handler is
    --  @relation(FUNC-HCAA-001)
    Quiet_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name          => To_String_Type ("quiet"),
+       (Long_Name          => "quiet",
         Short_Name         => 'q',
         Description        => To_String_Type ("Suppress non-essential output"),
         Hide_Default_Value => True);

@@ -41,46 +41,36 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    package Args renames Aclida.CLI.Arguments;
 
    Verbose_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access
-       (Args.New_Flag (Long_Name => To_String_Type ("verbose"), Description => To_String_Type ("Verbose output")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "verbose", Description => To_String_Type ("Verbose output")));
 
    Debug_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access
-       (Args.New_Flag (Long_Name => To_String_Type ("debug"), Description => To_String_Type ("Debug mode")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "debug", Description => To_String_Type ("Debug mode")));
 
    Output_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access
-       (Args.New_Flag (Long_Name => To_String_Type ("output"), Description => To_String_Type ("Output file")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "output", Description => To_String_Type ("Output file")));
 
    --  Mock arguments for "missing" cases (not recognized by Is_Present)
    Nonexistent_Arg : constant Args.Argument_Access :=
      Args.Argument_Access
-       (Args.New_Flag
-          (Long_Name => To_String_Type ("nonexistent"), Description => To_String_Type ("Nonexistent option")));
+       (Args.New_Flag (Long_Name => "nonexistent", Description => To_String_Type ("Nonexistent option")));
 
    Missing_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access
-       (Args.New_Flag (Long_Name => To_String_Type ("missing"), Description => To_String_Type ("Missing option")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "missing", Description => To_String_Type ("Missing option")));
 
    Missing1_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access
-       (Args.New_Flag (Long_Name => To_String_Type ("missing1"), Description => To_String_Type ("Missing option 1")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "missing1", Description => To_String_Type ("Missing option 1")));
 
    Missing2_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access
-       (Args.New_Flag (Long_Name => To_String_Type ("missing2"), Description => To_String_Type ("Missing option 2")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "missing2", Description => To_String_Type ("Missing option 2")));
 
    Missing3_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access
-       (Args.New_Flag (Long_Name => To_String_Type ("missing3"), Description => To_String_Type ("Missing option 3")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "missing3", Description => To_String_Type ("Missing option 3")));
 
    None1_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access
-       (Args.New_Flag (Long_Name => To_String_Type ("none1"), Description => To_String_Type ("None option 1")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "none1", Description => To_String_Type ("None option 1")));
 
    None2_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access
-       (Args.New_Flag (Long_Name => To_String_Type ("none2"), Description => To_String_Type ("None option 2")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "none2", Description => To_String_Type ("None option 2")));
 
    ---------------------------------------------------------------------------
    --  Test Helper Functions
@@ -92,14 +82,14 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    --  @relation(FUNC-VCAR-001)
    function Is_Present (Argument_Ref : Args.Argument_Access) return Boolean is
-      Name : constant String := To_Latin_1 (Args.Get_Name (Argument_Ref));
+      Name : constant String := Args.Get_Name (Argument_Ref);
    begin
       return Name = "verbose" or else Name = "debug" or else Name = "output";
    end Is_Present;
 
    --  @relation(FUNC-VCAR-001)
    function Get_Value (Argument_Ref : Args.Argument_Access) return String_Type is
-      Name : constant String := To_Latin_1 (Args.Get_Name (Argument_Ref));
+      Name : constant String := Args.Get_Name (Argument_Ref);
    begin
       if Name = "output" then
          return To_String_Type ("file.txt");

@@ -67,7 +67,7 @@ package body Aclida_Help_Stack_Probe_Tests is
       Root.Add_Flag
         (App,
          Args.New_Flag
-           (Long_Name   => +"verbose",
+           (Long_Name   => "verbose",
             Short_Name  => 'v',
             Description => +"Verbose output",
             Category    => Output_Cat'Access));

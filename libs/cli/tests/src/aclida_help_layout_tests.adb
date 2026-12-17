@@ -203,7 +203,7 @@ package body Aclida_Help_Layout_Tests is
 
    function Plain_Flag (Long : String; Short : Character; Description : String) return Args.Flag_Access
    is (Args.New_Flag
-         (Long_Name          => +Long,
+         (Long_Name          => Long,
           Short_Name         => Character_Type'Val (Character'Pos (Short)),
           Description        => +Description,
           No_Negation        => True,
@@ -736,7 +736,7 @@ package body Aclida_Help_Layout_Tests is
       Root.Add_Flag
         (App,
          Args.New_Flag
-           (Long_Name   => +"debug",
+           (Long_Name   => "debug",
             Short_Name  => 'd',
             Description => +"Debug",
             No_Negation => True,
@@ -801,7 +801,7 @@ package body Aclida_Help_Layout_Tests is
    is (Dump_Root (Root_C, Arg, With_Arg => True));
 
    function Dump (Root_C : Cmd.Command) return String
-   is (Dump_Root (Root_C, Args.To_Argument_Access (Args.New_Flag (Long_Name => +"unused")), With_Arg => False));
+   is (Dump_Root (Root_C, Args.To_Argument_Access (Args.New_Flag (Long_Name => "unused")), With_Arg => False));
 
    procedure Test_IR_Builtin_Help_Has_No_Negation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.18
@@ -820,8 +820,8 @@ package body Aclida_Help_Layout_Tests is
       --@covers llr_21_command_ir_json_dump.18
       pragma Unreferenced (T);
       Counter : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"debug", Description => +"Debug", Occurrences => Args.Repeatable);
-      Plain   : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"quiet", Description => +"Quiet");
+        Args.New_Flag (Long_Name => "debug", Description => +"Debug", Occurrences => Args.Repeatable);
+      Plain   : constant Args.Flag_Access := Args.New_Flag (Long_Name => "quiet", Description => +"Quiet");
    begin
       declare
          Json : constant String :=

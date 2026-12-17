@@ -232,9 +232,9 @@ package body Aclida_Doc_Facts_Tests is
       App     : constant Root.Root_Command_Access := New_App;
       Deploy  : constant Cmd.Command_Id := Add_Sub (App, "deploy", Sub_Handler'Access);
       Host    : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"host", Short_Name => 'h', Description => +"Host");
+        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => +"Host");
       Verbose : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"verbose", Short_Name => 'V', Description => +"Verbose");
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'V', Description => +"Verbose");
    begin
       Root.Clear_Translation_Function (App);
       Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 1 must succeed");

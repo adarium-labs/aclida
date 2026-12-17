@@ -152,7 +152,7 @@ package body Aclida_Emergency_Exit_Tests is
       if Translate then
          Root.Set_Translation_Function (App, Failing_Translation'Access);
       end if;
-      Args.Set_Name (Probe.all, To_String_Type ("probe"));
+      Args.Set_Name (Probe.all, "probe");
       Root.Add_Argument (App, Probe);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Finalize_Hook'Access);
       Root.Set_Section_Renderer (App, Help.Section_Usage, Raising_Section'Access);

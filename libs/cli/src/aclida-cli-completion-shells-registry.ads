@@ -79,6 +79,7 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Completion.Shells.Backend;
+with Aclida.UTF_8;
 with Aclida.Errors;
 with Aclida.Results;
 with SPARK.Containers.Formal.Unbounded_Vectors;
@@ -242,7 +243,7 @@ is
    --  @relation(FUNC-SHELL-009)
    function Create_Selector
      (Registry    : not null Shell_Backend_Registry_Access;
-      Name        : String_Type;
+      Name        : Aclida.UTF_8.UTF_8_String;
       Description : String_Type;
       Arity_In    : Aclida.CLI.Arity.Arity) return Aclida.CLI.Arguments.Argument_Access
    with SPARK_Mode => Off;

@@ -194,7 +194,7 @@ package body Aclida_Run_Core_Tests is
       --@covers llr_15_diagnostics.12
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Plain_App;
-      Old : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"old", Description => +"old flag");
+      Old : constant Args.Flag_Access := Args.New_Flag (Long_Name => "old", Description => +"old flag");
    begin
       Args.Set_Deprecated (Old.all, True);
       Root.Add_Flag (App, Old);
@@ -348,7 +348,7 @@ package body Aclida_Run_Core_Tests is
       App    : constant Root.Root_Command_Access := Plain_App;
       Sub    : Cmd.Command := Cmd.Make_Command (+"sub", +"Sub command");
       Sub_Id : Cmd.Command_Id;
-      Flag   : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"verbose", Description => +"verbose output");
+      Flag   : constant Args.Flag_Access := Args.New_Flag (Long_Name => "verbose", Description => +"verbose output");
    begin
       Root.Add_Subcommand (App, Sub, Sub_Id, null);
       Root.Add_Flag (App, Sub_Id, Flag);
@@ -481,7 +481,7 @@ package body Aclida_Run_Core_Tests is
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Plain_App;
       Verb : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"verbose", Short_Name => 'V', Description => +"verbose output");
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'V', Description => +"verbose output");
    begin
       Root.Add_Flag (App, Verb);
       Root.Set_Handler (App, Count_Root'Access);

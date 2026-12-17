@@ -193,10 +193,7 @@ package body Test_Category_Descriptions is
       R         : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Host_Flag : constant Args.Flag_Access :=
-        Args.New_Flag
-          (Long_Name   => To_String_Type ("host-mode"),
-           Short_Name  => 'H',
-           Description => To_String_Type ("Enable host mode"));
+        Args.New_Flag (Long_Name => "host-mode", Short_Name => 'H', Description => To_String_Type ("Enable host mode"));
    begin
       Args.Set_Category (Host_Flag.all, Network_Options_Desc_Cat'Access);
       Root.Add_Flag (R, Host_Flag);

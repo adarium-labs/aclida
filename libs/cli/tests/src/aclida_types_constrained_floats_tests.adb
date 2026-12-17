@@ -91,9 +91,8 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Huge_Literal_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.28
       pragma Unreferenced (T);
-      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
-      Huge_Opt : constant Temp_Args.Argument_Access :=
-        Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
+      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => "temperature");
+      Huge_Opt : constant Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => "temperature");
    begin
       --  8e39 is above Float'Last but well inside Long_Float: the conversion
       --  succeeds and the Temperature constraint reports the range, with the
@@ -114,12 +113,9 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Literal_Rounds_Exactly (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.29
       pragma Unreferenced (T);
-      Long_Opt  : constant Temp_Args.Argument_Access :=
-        Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
-      Plain_Opt : constant Temp_Args.Argument_Access :=
-        Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
-      Zero_Opt  : constant Temp_Args.Argument_Access :=
-        Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
+      Long_Opt  : constant Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => "temperature");
+      Plain_Opt : constant Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => "temperature");
+      Zero_Opt  : constant Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => "temperature");
    begin
       --  A 17-digit numeral is rounded from its exact value: it converts to the
       --  same Temperature as the short numeral it equals.
@@ -206,13 +202,11 @@ package body Aclida_Types_Constrained_Floats_Tests is
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
-          (Long_Name   => To_String_Type ("temperature"),
-           Short_Name  => 't',
-           Description => To_String_Type ("Temperature in Celsius"));
+          (Long_Name => "temperature", Short_Name => 't', Description => To_String_Type ("Temperature in Celsius"));
    begin
       Assert (not Temp_Args.Has_Value (Temp_Opt), "Option without default should have no value");
       Assert (Temp_Args.Value_Count (Temp_Opt) = 0, "Value count should be 0");
-      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Temp_Opt)) = "temperature", "Name should be 'temperature'");
+      Assert (Aclida.CLI.Arguments.Get_Name (Temp_Opt) = "temperature", "Name should be 'temperature'");
       Assert (Aclida.CLI.Arguments.Get_Short_Name (Temp_Opt) = 't', "Short name should be 't'");
    end Test_Create_Option_No_Default;
 
@@ -222,7 +216,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
-          (Long_Name   => To_String_Type ("temperature"),
+          (Long_Name   => "temperature",
            Short_Name  => 't',
            Description => To_String_Type ("Temperature in Celsius"),
            Default     => 20.0);
@@ -235,7 +229,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Parse_Valid_Temp (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.27
       pragma Unreferenced (T);
-      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
+      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => "temperature");
    begin
       Aclida_Value_Support.Add_Accepted (Temp_Opt.all, "36.6");
       Assert (Temp_Args.Has_Value (Temp_Opt), "Should have a value after successful parse");
@@ -245,7 +239,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Parse_Negative_Temp (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.27
       pragma Unreferenced (T);
-      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
+      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => "temperature");
    begin
       Aclida_Value_Support.Add_Accepted (Temp_Opt.all, "-40.5");
       Assert (abs (Temp_Args.Get_Value (Temp_Opt) - (-40.5)) < 0.001, "Parsed value should be -40.5");
@@ -254,7 +248,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Parse_Invalid_Temp_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
+      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => "temperature");
    begin
       --  Below absolute zero
       Assert
@@ -266,7 +260,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Parse_Invalid_Temp_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: rejection of a non-numeric literal is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
+      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => "temperature");
    begin
       Assert
         (Aclida_Value_Support.Rejection_Message (Temp_Opt.all'Access, "hot") = "value 'hot' is not a number",
@@ -276,7 +270,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: multi-value storage on the constrained float package is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
+      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => "temperature");
    begin
       Aclida_Value_Support.Add_Accepted (Temp_Opt.all, "20.0");
       Aclida_Value_Support.Add_Accepted (Temp_Opt.all, "25.5");
@@ -293,7 +287,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
-          (Long_Name           => To_String_Type ("temperature"),
+          (Long_Name           => "temperature",
            Short_Name          => 't',
            Description         => To_String_Type ("Temperature in Celsius"),
            Is_Deprecated       => True,
@@ -351,7 +345,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       pragma Unreferenced (T);
       Defaults : constant Temp_Args.Value_Vector := Make_Temperature_Vector (20.0, 25.5);
       Temp_Opt : Temp_Args.Argument_Access :=
-        Temp_Args.Create_Option (Long_Name => To_String_Type ("temperatures"), Defaults => Defaults);
+        Temp_Args.Create_Option (Long_Name => "temperatures", Defaults => Defaults);
    begin
       Assert (Temp_Args.Has_Value (Temp_Opt), "Option with defaults should have value");
       Assert (Temp_Args.Value_Count (Temp_Opt) = 2, "Option should expose both default values");
@@ -401,8 +395,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Prob_Opt : constant Prob_Args.Argument_Access :=
-        Prob_Args.Create_Option (Long_Name => To_String_Type ("probability"));
+      Prob_Opt : constant Prob_Args.Argument_Access := Prob_Args.Create_Option (Long_Name => "probability");
    begin
       Prob_Args.Add_Validator (Prob_Opt, Validate_Non_Zero'Access);
       Aclida_Value_Support.Add_Accepted (Prob_Opt.all, "0.5");
@@ -415,8 +408,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Prob_Opt : constant Prob_Args.Argument_Access :=
-        Prob_Args.Create_Option (Long_Name => To_String_Type ("probability"));
+      Prob_Opt : constant Prob_Args.Argument_Access := Prob_Args.Create_Option (Long_Name => "probability");
       Result   : Validation_Result;
    begin
       Prob_Args.Add_Validator (Prob_Opt, Validate_Non_Zero'Access);
@@ -462,7 +454,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Percentage_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Pct_Opt : constant Pct_Args.Argument_Access := Pct_Args.Create_Option (Long_Name => To_String_Type ("percent"));
+      Pct_Opt : constant Pct_Args.Argument_Access := Pct_Args.Create_Option (Long_Name => "percent");
    begin
       --  Valid percentage
       Aclida_Value_Support.Add_Accepted (Pct_Opt.all, "50.0");
@@ -550,7 +542,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       --@covers llr_8_parse.58 llr_17_env.35
       pragma Unreferenced (T);
       Arg     : constant Pct_Args.Argument_Access := Pct_Args.Create_Argument (Name => To_String_Type ("pct"));
-      Opt     : constant Prob_Args.Argument_Access := Prob_Args.Create_Option (Long_Name => To_String_Type ("prob"));
+      Opt     : constant Prob_Args.Argument_Access := Prob_Args.Create_Option (Long_Name => "prob");
       Env     : constant Temp_Args.Argument_Access :=
         Temp_Args.Create_Environment_Variable (Name => To_String_Type ("TEMP"));
       Outcome : Aclida.CLI.Types.Validation_Result;
@@ -575,10 +567,9 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Empty_Received_Octets_Use_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
-      Option_Value   : constant Pct_Args.Argument_Access :=
-        Pct_Args.Create_Option (Long_Name => To_String_Type ("pct"));
+      Option_Value   : constant Pct_Args.Argument_Access := Pct_Args.Create_Option (Long_Name => "pct");
       Default_Option : constant Pct_Args.Argument_Access :=
-        Pct_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Percentage'(50.0));
+        Pct_Args.Create_Option (Long_Name => "share", Default => Percentage'(50.0));
       Outcome        : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_String (Option_Value.all, "33.25", Outcome);
@@ -627,7 +618,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Option_Arg : constant Pct_Args.Argument_Access :=
-        Pct_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Percentage'(50.0));
+        Pct_Args.Create_Option (Long_Name => "share", Default => Percentage'(50.0));
       Outcome    : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, "12.5", "", Outcome);
@@ -647,8 +638,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       --@covers none: a flag is not a value-bearing handle; no LLR states this boundary, it is not a clause
       pragma Unreferenced (T);
       Flag : constant Aclida.CLI.Arguments.Argument_Access :=
-        Aclida.CLI.Arguments.To_Argument_Access
-          (Aclida.CLI.Arguments.New_Flag (Long_Name => To_String_Type ("verbose")));
+        Aclida.CLI.Arguments.To_Argument_Access (Aclida.CLI.Arguments.New_Flag (Long_Name => "verbose"));
       Raws : constant Aclida.CLI.Native_Vectors.Vector := Pct_Args.Get_Raw_Values (Flag);
    begin
       Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 0, "A handle of another kind has no raw values");

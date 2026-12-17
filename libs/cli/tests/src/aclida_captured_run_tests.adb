@@ -1968,7 +1968,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       All_Flag : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"all", Short_Name => 'a', Description => +"All entries");
+        Args.New_Flag (Long_Name => "all", Short_Name => 'a', Description => +"All entries");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Env      : constant Args.Argument_Access :=
@@ -3699,7 +3699,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Verbose : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"verbose", Short_Name => 'v', Description => +"Verbose output");
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => +"Verbose output");
    begin
       Root.Add_Flag (App, Verbose);
       declare
@@ -4772,7 +4772,7 @@ package body Aclida_Captured_Run_Tests is
         (App,
          Sub,
          Args.New_Flag
-           (Long_Name          => +"quiet",
+           (Long_Name          => "quiet",
             Short_Name         => Character_Type'Val (Character'Pos ('q')),
             Description        => +"Quiet",
             No_Negation        => True,

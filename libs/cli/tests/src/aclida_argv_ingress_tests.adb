@@ -108,13 +108,14 @@ package body Aclida_Argv_Ingress_Tests is
       Assert (Occ.String_Args.Get_Raw_Value (Handle) = Octets, Label & ": exact raw octets");
    end Check;
 
-   C3_28    : constant String := Character'Val (16#C3#) & "(";
-   E0_80_80 : constant String := Character'Val (16#E0#) & Character'Val (16#80#) & Character'Val (16#80#);
-   F4_90    : constant String :=
+   C3_28     : constant String := Character'Val (16#C3#) & "(";
+   E0_80_80  : constant String := Character'Val (16#E0#) & Character'Val (16#80#) & Character'Val (16#80#);
+   F4_90     : constant String :=
      Character'Val (16#F4#) & Character'Val (16#90#) & Character'Val (16#80#) & Character'Val (16#80#);
-   ED_A0_80 : constant String := Character'Val (16#ED#) & Character'Val (16#A0#) & Character'Val (16#80#);
-   E2_82    : constant String := Character'Val (16#E2#) & Character'Val (16#82#);
-   E_ACUTE  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+   ED_A0_80  : constant String := Character'Val (16#ED#) & Character'Val (16#A0#) & Character'Val (16#80#);
+   E2_82     : constant String := Character'Val (16#E2#) & Character'Val (16#82#);
+   E_ACUTE   : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+   Cafe_Name : constant String := "caf" & E_ACUTE;
 
    --  The octets an argv option is given, and whether the handler read them back through the option
    --  result of the command line (ADR-0045 section 4, the level-aware accessor of the context)
@@ -150,6 +151,41 @@ package body Aclida_Argv_Ingress_Tests is
       Assert (Option_Raw_Matches, "the option result of the command line keeps the octets C3 28 received from argv");
    end Test_Option_Result_Keeps_Octets_From_Argv;
 
+   --  A non-ASCII long name (ADR-0045, lot U5b): the declared name reads back
+   --  exactly, and the run records the option under that exact spelling.
+   Cafe_Value_Matches : Boolean := False;
+
+   procedure Read_Cafe_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
+      Result : constant Aclida.CLI.Context.Option_Result := Aclida.CLI.Context.Get_Local_Option (Context, Cafe_Name);
+   begin
+      Cafe_Value_Matches :=
+        Aclida.CLI.Context.Has_Bound_Value (Result) and then To_UTF_8 (Aclida.CLI.Context.Get_Value (Result)) = "x";
+   end Read_Cafe_Handler;
+
+   procedure Test_Non_ASCII_Long_Name_Recorded (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: end-to-end check of the non-ASCII spelling through the root command; no LLR names it
+      pragma Unreferenced (T);
+      Cafe     : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => Cafe_Name);
+      App      : constant Root.Root_Command_Access := Occ.New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Argv     : Native.Vector;
+      Code     : Root.Exit_Code;
+   begin
+      Cafe_Value_Matches := False;
+      Assert (Args.Get_Long_Name (Cafe) = Cafe_Name, "the declared long name must read back exactly");
+      Assert (Args.Get_Display_Name (Cafe) = "--" & Cafe_Name, "the display name must be the dashed name");
+      Root.Add_Option (App, Cafe);
+      Root.Set_Handler (App, Read_Cafe_Handler'Access);
+      Native.Append (Argv, "--" & Cafe_Name);
+      Native.Append (Argv, "x");
+      Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
+      Assert
+        (Code = Root.Exit_Success,
+         "the run must succeed, got" & Code'Image & "; stderr: " & To_UTF_8 (Term.Captured (Err_Sink)));
+      Assert (Cafe_Value_Matches, "the option must be recorded under the non-ASCII spelling with the value x");
+   end Test_Non_ASCII_Long_Name_Recorded;
+
    --  A flag has no received octets: its raw value is the UTF-8 of its text, "true" (ADR-0045 section 4).
    Flag_Raw_Is_True : Boolean := False;
 
@@ -165,7 +201,7 @@ package body Aclida_Argv_Ingress_Tests is
       --@covers llr_8_parse.66
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Occ.New_App;
-      Flag     : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
+      Flag     : constant Args.Flag_Access := Args.New_Flag (Long_Name => "verbose");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Argv     : Native.Vector;
@@ -852,6 +888,10 @@ package body Aclida_Argv_Ingress_Tests is
         (T,
          (Test_Option_Result_Keeps_Octets_From_Argv'Access,
           AUnit.Format ("argv C3 28 reaches the option result of the context as raw C3 28")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Non_ASCII_Long_Name_Recorded'Access,
+          AUnit.Format ("a non-ASCII long name reads back exactly and is recorded under that spelling")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Flag_Raw_Value_Is_True'Access, AUnit.Format ("a flag's raw value is the text true")));
       AUnit.Test_Cases.Add_Routine (T, (Test_E0_80_80'Access, AUnit.Format ("argv E0 80 80 gives three U+FFFD")));

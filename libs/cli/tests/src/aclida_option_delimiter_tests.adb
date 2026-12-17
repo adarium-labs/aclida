@@ -117,7 +117,7 @@ package body Aclida_Option_Delimiter_Tests is
       Capture  : Ari.Word_Capture_Mode := Ari.One_Word;
       Delims   : String := ",;") return Args.Argument_Access
    is (String_Args.Create_Option
-         (Long_Name    => +"tag",
+         (Long_Name    => "tag",
           Short_Name   => 't',
           Description  => +"tag",
           Arity_In     => Arity_In,
@@ -128,7 +128,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  A plain string option of the given arity (no delimiters).
    function New_Plain
      (Long : String; Arity_In : Ari.Option_Arity := Args.Single_Value_Arity) return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +Long, Description => +"option", Arity_In => Arity_In));
+   is (String_Args.Create_Option (Long_Name => Long, Description => +"option", Arity_In => Arity_In));
 
    --  A root "app" without the translation spy (the text a user sees).
    function New_Plain_App return Root.Root_Command_Access is
@@ -399,7 +399,7 @@ package body Aclida_Option_Delimiter_Tests is
       Pos   : constant Args.Argument_Access := New_Variadic_Pos ("rest");
       Dot   : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"dot", Arity_In => Ari.One_Plus, Delimiters => Args.Delimiters (Decoded (MIDDLE_DOT_UTF_8)));
+          (Long_Name => "dot", Arity_In => Ari.One_Plus, Delimiters => Args.Delimiters (Decoded (MIDDLE_DOT_UTF_8)));
    begin
       Assert (Args.Get_Delimiters (Tag) = +",;", "015: the set is stored as declared, order kept");
       Assert (Args.Has_Delimiters (Tag), "015: Has_Delimiters on a delimited option");
@@ -435,7 +435,7 @@ package body Aclida_Option_Delimiter_Tests is
       MACRON_A_UTF_8 : constant String := Character'Val (16#C4#) & Character'Val (16#80#);
       Macron         : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"macron", Arity_In => Ari.One_Plus, Delimiters => Args.Delimiters (Decoded (MACRON_A_UTF_8)));
+          (Long_Name => "macron", Arity_In => Ari.One_Plus, Delimiters => Args.Delimiters (Decoded (MACRON_A_UTF_8)));
       Above_Last     : constant Natural := 16#100#;
       Canonical      : constant Character_Type := Args.Canonical_Delimiter (Macron);
    begin
@@ -461,7 +461,7 @@ package body Aclida_Option_Delimiter_Tests is
       Tag   : constant Args.Argument_Access := New_Tag;
       Dot   : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"dot", Arity_In => Ari.One_Plus, Delimiters => Args.Delimiters (Decoded (MIDDLE_DOT_UTF_8)));
+          (Long_Name => "dot", Arity_In => Ari.One_Plus, Delimiters => Args.Delimiters (Decoded (MIDDLE_DOT_UTF_8)));
 
       procedure Check (Arg : Args.Argument_Access; Raw : String_Type; Expected : String; Label : String) is
          Got : constant String := Image (Args.Split_Option_Value (Arg, Raw));
@@ -502,7 +502,7 @@ package body Aclida_Option_Delimiter_Tests is
       Pos       : constant Args.Argument_Access := New_Variadic_Pos ("rest");
       Opt_Val   : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name => +"colors", Arity_In => Ari.One_Plus, Delimiters => ",", Implicit_Value => +"all");
+          (Long_Name => "colors", Arity_In => Ari.One_Plus, Delimiters => ",", Implicit_Value => +"all");
    begin
       Assert (not Args.Captures_Following_Words (Single), "015/024: maximum 1: no capture");
       Assert (Args.Captures_Following_Words (Multi), "024: maximum > 1 without delimiter: captures");
@@ -677,23 +677,23 @@ package body Aclida_Option_Delimiter_Tests is
         Float_Args.Create_Option
           (Long_Name => "ratios", Arity_In => Ari.One_Plus, Delimiters => ",", Word_Capture => Args.Variadic);
       Fix_Opt   : constant Args.Argument_Access :=
-        Fixed_Args.Create_Option (Long_Name => +"prices", Arity_In => Ari.Exactly (2), Delimiters => ":");
+        Fixed_Args.Create_Option (Long_Name => "prices", Arity_In => Ari.Exactly (2), Delimiters => ":");
       Mod_Opt   : constant Args.Argument_Access :=
         Mod_Args.Create_Option
           (Long_Name => "bytes", Arity_In => Ari.At_Least (1), Delimiters => ",", Word_Capture => Args.One_Word);
       Enum_Opt  : constant Args.Argument_Access :=
         Color_Args.Create_Option
-          (Long_Name    => +"colors",
+          (Long_Name    => "colors",
            Arity_In     => Ari.One_Plus,
            Delimiters   => ",;",
            Word_Capture => Args.Variadic,
            Default      => Green);
       Enum_Dfts : constant Args.Argument_Access :=
         Color_Args.Create_Option
-          (Long_Name => +"palette", Arity_In => Ari.One_Plus, Delimiters => ",", Defaults => Red_And_Blue);
+          (Long_Name => "palette", Arity_In => Ari.One_Plus, Delimiters => ",", Defaults => Red_And_Blue);
       Str_Opt   : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name    => +"names",
+          (Long_Name    => "names",
            Arity_In     => Ari.One_Plus,
            Delimiters   => "|",
            Word_Capture => Args.Variadic,
@@ -721,13 +721,13 @@ package body Aclida_Option_Delimiter_Tests is
    ---------------------------------------------------------------------------
 
    function Make_Delimited_Default_Arity return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +"tag", Delimiters => ","));
+   is (String_Args.Create_Option (Long_Name => "tag", Delimiters => ","));
    function Make_Delimited_Exactly_One return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +"tag", Arity_In => Ari.Exactly (1), Delimiters => ","));
+   is (String_Args.Create_Option (Long_Name => "tag", Arity_In => Ari.Exactly (1), Delimiters => ","));
    function Make_Delimited_Integer_One return Args.Argument_Access
    is (Port_Args.Create_Option (Long_Name => "port", Delimiters => ",", Default => 80));
    function Make_Variadic_No_Delimiter return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +"tag", Arity_In => Ari.One_Plus, Word_Capture => Args.Variadic));
+   is (String_Args.Create_Option (Long_Name => "tag", Arity_In => Ari.One_Plus, Word_Capture => Args.Variadic));
    function Make_Variadic_No_Delimiter_Integer return Args.Argument_Access
    is (Port_Args.Create_Option (Long_Name => "port", Arity_In => Ari.One_Plus, Word_Capture => Args.Variadic));
 
@@ -845,7 +845,7 @@ package body Aclida_Option_Delimiter_Tests is
 
       function New_Pair return Args.Argument_Access
       is (String_Args.Create_Option
-            (Long_Name => +"pair", Description => +"pair", Arity_In => Ari.Exactly (2), Delimiters => ","));
+            (Long_Name => "pair", Description => +"pair", Arity_In => Ari.Exactly (2), Delimiters => ","));
    begin
       declare
          App  : constant Root.Root_Command_Access := New_App;

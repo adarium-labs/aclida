@@ -121,6 +121,7 @@ with Aclida.Conversion;
 with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Native_Vectors;
 private with Aclida.CLI.Stored_String_Vectors;
+private with Aclida.UTF_8_Storage;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.Containers.String_Vectors;
@@ -354,7 +355,8 @@ package Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    --  Returns the argument name (positional) or long name (option/flag)
-   function Get_Name (Argument_Instance : access Abstract_Argument) return String_Type;
+   function Get_Name (Argument_Instance : access Abstract_Argument) return Aclida.UTF_8.UTF_8_String
+   with Post => Get_Name'Result'First = 1;
 
    --  Returns the argument description for help text
    function Get_Description (Argument_Instance : access Abstract_Argument) return String_Type;
@@ -406,13 +408,13 @@ package Aclida.CLI.Arguments is
    --  (a short-only option) or a name with at least one character other than
    --  '-'. A name made only of dashes has no name after its prefix.
    --  @relation(FUNC-PARSE-004)
-   function Is_Declarable_Name (Name : String_Type) return Boolean;
+   function Is_Declarable_Name (Name : Aclida.UTF_8.UTF_8_String) return Boolean;
 
    --  The name contract of every argument name, enforced at the one place
    --  that stores a name (Set_Name, llr_8_parse.5; New_Flag stores through
    --  it too). Not a precondition: a type contract, so it holds for every
    --  caller of Set_Name.
-   subtype Declarable_Name is String_Type with Dynamic_Predicate => Is_Declarable_Name (Declarable_Name);
+   subtype Declarable_Name is Aclida.UTF_8.UTF_8_String with Dynamic_Predicate => Is_Declarable_Name (Declarable_Name);
 
    --  Sets the argument name. The parameter subtype Declarable_Name refuses a
    --  name made only of dashes (human decision 2026-11-24, KI-048 P7e-2a).
@@ -424,7 +426,8 @@ package Aclida.CLI.Arguments is
    --  prefix). The single source of the name contract of every option factory
    --  (llr_8_parse.5).
    --  @relation(FUNC-PARSE-004)
-   function Is_Declarable_Option_Name (Long_Name : String_Type; Short_Name : Character_Type) return Boolean;
+   function Is_Declarable_Option_Name
+     (Long_Name : Aclida.UTF_8.UTF_8_String; Short_Name : Character_Type) return Boolean;
 
    --  Sets the argument description
    procedure Set_Description (Argument_Instance : in out Abstract_Argument'Class; Description : String_Type);
@@ -1327,7 +1330,7 @@ package Aclida.CLI.Arguments is
    --  @return Capturable Flag_Access handle; retain for handler use
    --  @relation(FUNC-HCAA-001) @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-010)
    function New_Flag
-     (Long_Name           : String_Type := Empty_String;
+     (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Default_Value       : Boolean := False;
@@ -1455,7 +1458,8 @@ package Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    --  Returns the long name (same as Get_Name for options/flags).
-   function Get_Long_Name (Argument_Instance : Argument_Access) return String_Type;
+   function Get_Long_Name (Argument_Instance : Argument_Access) return Aclida.UTF_8.UTF_8_String
+   with Post => Get_Long_Name'Result'First = 1;
 
    --  Returns the short name character (NUL if none).
    function Get_Short_Name (Argument_Instance : Argument_Access) return Character_Type;
@@ -1464,7 +1468,7 @@ package Aclida.CLI.Arguments is
    procedure Set_Short_Name (Argument_Instance : in out Option'Class; Short_Name : Character_Type);
 
    --  Convenience overloads for Flag_Access
-   function Get_Long_Name (Flag_Instance : Flag_Access) return String_Type
+   function Get_Long_Name (Flag_Instance : Flag_Access) return Aclida.UTF_8.UTF_8_String
    is (Get_Long_Name (Argument_Access (Flag_Instance)));
 
    function Get_Short_Name (Flag_Instance : Flag_Access) return Character_Type;
@@ -1488,7 +1492,7 @@ package Aclida.CLI.Arguments is
 
    --  How a message names the argument: "--long" for an option or a flag
    --  ("-c" when it has no long name), "<name>" for a positional argument.
-   function Get_Display_Name (Argument_Instance : Argument_Access) return String_Type;
+   function Get_Display_Name (Argument_Instance : Argument_Access) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Flag Display Control
@@ -1594,7 +1598,7 @@ private
 
    type Abstract_Argument is abstract tagged record
       --  Name (positional) or Long_Name (option/flag)
-      Name : String_Type := Empty_String;
+      Name : Aclida.UTF_8_Storage.Stored_String;
 
       --  Help text description
       Description : String_Type := Empty_String;

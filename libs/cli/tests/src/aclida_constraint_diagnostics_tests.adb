@@ -135,7 +135,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    end New_Plain_App;
 
    function Switch (Long : String) return Args.Flag_Access
-   is (Args.New_Flag (Long_Name => +Long, Description => +"flag"));
+   is (Args.New_Flag (Long_Name => Long, Description => +"flag"));
 
    function Value_Option (Long : String) return Args.Argument_Access
    is (String_Args.Create_Option (Long_Name => Long, Description => "option"));
@@ -2750,7 +2750,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_15_diagnostics.14
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
-      X   : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"x", Short_Name => 'x', Description => +"x");
+      X   : constant Args.Flag_Access := Args.New_Flag (Long_Name => "x", Short_Name => 'x', Description => +"x");
       O   : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "o", Short_Name => 'o', Description => "o", Sensitive => True);
    begin
@@ -2824,7 +2824,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App     : constant Root.Root_Command_Access := New_Plain_App;
       Token   : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "token", Sensitive => True);
-      Visible : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"visible", Description => +"visible");
+      Visible : constant Args.Flag_Access := Args.New_Flag (Long_Name => "visible", Description => +"visible");
    begin
       Root.Add_Option (App, Token);
       Root.Add_Flag (App, Visible);
@@ -2999,7 +2999,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App : constant Root.Root_Command_Access := New_Plain_App;
       Arg : constant Args.Argument_Access := new Rejecting_Option;
    begin
-      Args.Set_Name (Arg.all, To_String_Type ("mode"));
+      Args.Set_Name (Arg.all, "mode");
       Args.Set_Description (Arg.all, +"mode");
       Args.Set_Arity (Arg.all, Aclida.CLI.Arity.Exactly (1));
       Root.Add_Option (App, Arg);
@@ -3044,7 +3044,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App : constant Root.Root_Command_Access := New_Plain_App;
       Arg : constant Args.Argument_Access := new Bad_Default_Option;
    begin
-      Args.Set_Name (Arg.all, To_String_Type ("mode"));
+      Args.Set_Name (Arg.all, "mode");
       Args.Set_Description (Arg.all, +"mode");
       Args.Set_Arity (Arg.all, Aclida.CLI.Arity.Exactly (1));
       Root.Add_Option (App, Arg);

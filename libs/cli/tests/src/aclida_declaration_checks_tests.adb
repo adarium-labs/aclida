@@ -56,7 +56,7 @@ package body Aclida_Declaration_Checks_Tests is
 
    function New_Switch (Long : String; Short : Character := ASCII.NUL) return Args.Flag_Access
    is (Args.New_Flag
-         (Long_Name => +Long, Short_Name => Character_Type'Val (Character'Pos (Short)), Description => +"flag"));
+         (Long_Name => Long, Short_Name => Character_Type'Val (Character'Pos (Short)), Description => +"flag"));
 
    --  "o1", "o2", ... (distinct long names)
    function Nth_Name (N : Positive) return String is
@@ -166,13 +166,13 @@ package body Aclida_Declaration_Checks_Tests is
    procedure Rename_To_Dashes is
       Handle : constant Args.Argument_Access := New_Option ("mode");
    begin
-      Args.Set_Name (Handle.all, To_String_Type ("---"));
+      Args.Set_Name (Handle.all, "---");
    end Rename_To_Dashes;
 
    procedure Rename_To_Name is
       Handle : constant Args.Argument_Access := New_Option ("mode");
    begin
-      Args.Set_Name (Handle.all, To_String_Type ("mode2"));
+      Args.Set_Name (Handle.all, "mode2");
    end Rename_To_Name;
 
    function Rename_To_Dashes_Fails is new Fails_Precondition (Rename_To_Dashes);

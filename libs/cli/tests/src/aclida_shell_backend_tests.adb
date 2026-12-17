@@ -1248,7 +1248,7 @@ package body Aclida_Shell_Backend_Tests is
       pragma Unreferenced (T);
       Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
       Arg : constant Args.Argument_Access :=
-        Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Ari.Optional);
+        Registry.Create_Selector (Reg, "shell", +"Shell to generate completions for", Ari.Optional);
    begin
       Assert (Args.Rejection_Message (Arg.all, "bash") = "", "The canonical name bash must be accepted");
       Assert (Args.Rejection_Message (Arg.all, "BASH") = "", "Canonical matching must be case-insensitive");
@@ -1266,7 +1266,7 @@ package body Aclida_Shell_Backend_Tests is
       App  : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
       Reg  : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
       Arg  : constant Args.Argument_Access :=
-        Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Ari.Optional);
+        Registry.Create_Selector (Reg, "shell", +"Shell to generate completions for", Ari.Optional);
       Info : Args.Type_Info;
    begin
       declare
@@ -1294,7 +1294,7 @@ package body Aclida_Shell_Backend_Tests is
       pragma Unreferenced (T);
       Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
       Arg : constant Args.Argument_Access :=
-        Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Ari.Optional);
+        Registry.Create_Selector (Reg, "shell", +"Shell to generate completions for", Ari.Optional);
       Msg : String_Type;
    begin
       Msg := To_String_Type (Args.Rejection_Message (Arg.all, "csh"));
@@ -1322,7 +1322,7 @@ package body Aclida_Shell_Backend_Tests is
       Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
       App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"app");
       Arg : constant Args.Argument_Access :=
-        Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Ari.Optional);
+        Registry.Create_Selector (Reg, "shell", +"Shell to generate completions for", Ari.Optional);
    begin
       Args.Set_Sensitive (Arg.all, True);
       Root.Add_Argument (App, Arg);
@@ -1350,7 +1350,7 @@ package body Aclida_Shell_Backend_Tests is
       Registry.Register (Reg.all, Toy_Ptr, Ignored);
       declare
          Arg : constant Args.Argument_Access :=
-           Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Ari.Optional);
+           Registry.Create_Selector (Reg, "shell", +"Shell to generate completions for", Ari.Optional);
       begin
 
          Assert (Args.Rejection_Message (Arg.all, "toy") = "", "The registered canonical name must be accepted");
@@ -1835,7 +1835,7 @@ package body Aclida_Shell_Backend_Tests is
       pragma Unreferenced (T);
       Reg     : constant Registry.Shell_Backend_Registry_Access := new Registry.Shell_Backend_Registry;
       Ignored : Registry.Result_Type;
-      Arg     : constant Args.Argument_Access := Registry.Create_Selector (Reg, +"shell", +"", Ari.Optional);
+      Arg     : constant Args.Argument_Access := Registry.Create_Selector (Reg, "shell", +"", Ari.Optional);
       Details : Args.Allowed_Value_Details;
    begin
       Registry.Register (Reg.all, Silent_Object'Access, Ignored);

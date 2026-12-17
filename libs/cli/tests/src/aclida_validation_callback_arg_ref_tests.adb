@@ -53,27 +53,22 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    --  "Present" arguments — mock callbacks will treat these as provided
    Present_Arg : constant Args.Argument_Access :=
      Args.Argument_Access
-       (Args.New_Flag
-          (Long_Name   => To_String_Type ("present-arg"),
-           Description => To_String_Type ("Mock argument that is present")));
+       (Args.New_Flag (Long_Name => "present-arg", Description => To_String_Type ("Mock argument that is present")));
 
    Present_Arg_2 : constant Args.Argument_Access :=
      Args.Argument_Access
        (Args.New_Flag
-          (Long_Name   => To_String_Type ("present-arg-2"),
-           Description => To_String_Type ("Second mock argument that is present")));
+          (Long_Name => "present-arg-2", Description => To_String_Type ("Second mock argument that is present")));
 
    --  "Absent" arguments — mock callbacks will treat these as not provided
    Absent_Arg : constant Args.Argument_Access :=
      Args.Argument_Access
-       (Args.New_Flag
-          (Long_Name => To_String_Type ("absent-arg"), Description => To_String_Type ("Mock argument that is absent")));
+       (Args.New_Flag (Long_Name => "absent-arg", Description => To_String_Type ("Mock argument that is absent")));
 
    Absent_Arg_2 : constant Args.Argument_Access :=
      Args.Argument_Access
        (Args.New_Flag
-          (Long_Name   => To_String_Type ("absent-arg-2"),
-           Description => To_String_Type ("Second mock argument that is absent")));
+          (Long_Name => "absent-arg-2", Description => To_String_Type ("Second mock argument that is absent")));
 
    --  Argument with a known value — used for value-retrieval callback tests
    Value_Arg : constant Args.Argument_Access :=
@@ -91,7 +86,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    --  @relation(FUNC-VCAR-004)
    --  @relation(FUNC-VCAR-005)
    function Mock_Is_Present (Argument_Ref : Args.Argument_Access) return Boolean is
-      Name : constant String := To_Latin_1 (Args.Get_Name (Argument_Ref));
+      Name : constant String := Args.Get_Name (Argument_Ref);
    begin
       return Name = "present-arg" or else Name = "present-arg-2" or else Name = "value-arg";
    end Mock_Is_Present;
@@ -99,7 +94,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    --  @relation(FUNC-VCAR-001)
    --  @relation(FUNC-VCAR-004)
    function Mock_Get_Value (Argument_Ref : Args.Argument_Access) return String_Type is
-      Name : constant String := To_Latin_1 (Args.Get_Name (Argument_Ref));
+      Name : constant String := Args.Get_Name (Argument_Ref);
    begin
       if Name = "value-arg" then
          return To_String_Type ("hello-value");
@@ -208,9 +203,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
       pragma Unreferenced (T);
       Flag_Handle : constant Args.Argument_Access :=
         Args.Argument_Access
-          (Args.New_Flag
-             (Long_Name   => To_String_Type ("present-arg"),
-              Description => To_String_Type ("Flag used to test dispatch")));
+          (Args.New_Flag (Long_Name => "present-arg", Description => To_String_Type ("Flag used to test dispatch")));
       Present_Fn  : constant Cond_If.Argument_Present_Function := Mock_Is_Present'Access;
       Result      : constant Boolean := Present_Fn (Flag_Handle);
    begin

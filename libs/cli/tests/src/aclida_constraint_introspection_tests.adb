@@ -94,7 +94,7 @@ package body Aclida_Constraint_Introspection_Tests is
    ---------------------------------------------------------------------------
 
    function Switch (Long : String) return Args.Flag_Access
-   is (Args.New_Flag (Long_Name => +Long, Description => +"flag"));
+   is (Args.New_Flag (Long_Name => Long, Description => +"flag"));
 
    function Handle (F : Args.Flag_Access) return Args.Argument_Access
    is (Args.To_Argument_Access (F));
@@ -168,20 +168,13 @@ package body Aclida_Constraint_Introspection_Tests is
 
    procedure T_Argument (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Depth : Natural) is
    begin
-      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "(" & To_UTF_8 (Args.Get_Long_Name (Arg)) & ")");
+      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "(" & Args.Get_Long_Name (Arg) & ")");
    end T_Argument;
 
    procedure T_Compared (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Value : String_Type; Depth : Natural) is
    begin
       Emit
-        (Dsc.Rule_Op'Image (Op)
-         & "@"
-         & Digit (Depth)
-         & "("
-         & To_UTF_8 (Args.Get_Long_Name (Arg))
-         & ","
-         & To_UTF_8 (Value)
-         & ")");
+        (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "(" & Args.Get_Long_Name (Arg) & "," & To_UTF_8 (Value) & ")");
    end T_Compared;
 
    procedure T_Bounded (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Minimum, Maximum : String_Type; Depth : Natural)
@@ -192,7 +185,7 @@ package body Aclida_Constraint_Introspection_Tests is
          & "@"
          & Digit (Depth)
          & "("
-         & To_UTF_8 (Args.Get_Long_Name (Arg))
+         & Args.Get_Long_Name (Arg)
          & ","
          & To_UTF_8 (Minimum)
          & ","
@@ -203,7 +196,7 @@ package body Aclida_Constraint_Introspection_Tests is
    procedure T_Listed (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Values : Dsc.Value_Vectors.Vector; Depth : Natural)
    is
    begin
-      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "(" & To_UTF_8 (Args.Get_Long_Name (Arg)) & ",");
+      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "(" & Args.Get_Long_Name (Arg) & ",");
       for I in 1 .. Natural (Dsc.Value_Vectors.Length (Values)) loop
          if I > 1 then
             Emit ("|");
@@ -220,7 +213,7 @@ package body Aclida_Constraint_Introspection_Tests is
          if I > 1 then
             Emit (",");
          end if;
-         Emit (To_UTF_8 (Args.Get_Long_Name (Dsc.Handle_Vectors.Element (Handles, I))));
+         Emit (Args.Get_Long_Name (Dsc.Handle_Vectors.Element (Handles, I)));
       end loop;
       Emit (")");
    end T_Handles;
@@ -282,7 +275,7 @@ package body Aclida_Constraint_Introspection_Tests is
    function Mentions_Target is new Dsc.Some_Handle (Is_Target);
 
    function Name_Of (Arg : Args.Argument_Access) return String
-   is (To_UTF_8 (Args.Get_Long_Name (Arg)));
+   is (Args.Get_Long_Name (Arg));
 
    function Cond_Trace (R : Rules.Typed_Rule) return String
    is (Traced (Rules.Describe_Condition (R)));
@@ -494,7 +487,7 @@ package body Aclida_Constraint_Introspection_Tests is
    procedure Test_Float_Helper (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.36
       pragma Unreferenced (T);
-      Ratio_O : constant Args.Argument_Access := Ratio_Args.Create_Option (Long_Name => +"ratio");
+      Ratio_O : constant Args.Argument_Access := Ratio_Args.Create_Option (Long_Name => "ratio");
       Fast    : constant Args.Argument_Access := Handle (Switch ("fast"));
       R       : constant Rules.Typed_Rule := Ratio_Args.When_In_Range_Forbids (Ratio_O, 0.5, 1.5, [Fast]);
    begin
@@ -505,7 +498,7 @@ package body Aclida_Constraint_Introspection_Tests is
    procedure Test_Fixed_Helper (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.36
       pragma Unreferenced (T);
-      Price : constant Args.Argument_Access := Money_Args.Create_Option (Long_Name => +"price");
+      Price : constant Args.Argument_Access := Money_Args.Create_Option (Long_Name => "price");
       Audit : constant Args.Argument_Access := Handle (Switch ("audit"));
       R     : constant Rules.Typed_Rule := Money_Args.When_Greater_Than_Requires (Price, 99.5, [Audit]);
    begin
@@ -527,7 +520,7 @@ package body Aclida_Constraint_Introspection_Tests is
    procedure Test_Enumeration_Helper (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.36
       pragma Unreferenced (T);
-      Fmt    : constant Args.Argument_Access := Format_Args.Create_Option (Long_Name => +"format");
+      Fmt    : constant Args.Argument_Access := Format_Args.Create_Option (Long_Name => "format");
       Schema : constant Args.Argument_Access := Handle (Switch ("schema"));
       R      : constant Rules.Typed_Rule := Format_Args.When_Value_Requires (Fmt, Yaml, [Schema]);
    begin
@@ -542,7 +535,7 @@ package body Aclida_Constraint_Introspection_Tests is
    procedure Test_String_Helpers (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.9 llr_9_val.36
       pragma Unreferenced (T);
-      Name  : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => +"name");
+      Name  : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => "name");
       Extra : constant Args.Argument_Access := Handle (Switch ("extra"));
       Picks : Text_Args.Value_Vector;
       NName : constant String := Name_Of (Name);
@@ -622,7 +615,7 @@ package body Aclida_Constraint_Introspection_Tests is
       --@covers llr_9_val.13 llr_9_val.14 llr_9_val.15 llr_10_constrained_strings.8 llr_9_val.36
       pragma Unreferenced (T);
       Age    : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age");
-      Name   : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => +"name");
+      Name   : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => "name");
       X      : constant Args.Argument_Access := Handle (Switch ("x"));
       Y      : constant Args.Argument_Access := Handle (Switch ("y"));
       Opaque : constant Cond_If.Condition_Interface_Ref := new Opaque_Condition;
@@ -659,8 +652,8 @@ package body Aclida_Constraint_Introspection_Tests is
       pragma Unreferenced (T);
       A      : constant Args.Argument_Access := Handle (Switch ("alpha"));
       B      : constant Args.Argument_Access := Handle (Switch ("beta"));
-      NA     : constant String := To_UTF_8 (Args.Get_Long_Name (A));
-      NB     : constant String := To_UTF_8 (Args.Get_Long_Name (B));
+      NA     : constant String := Args.Get_Long_Name (A);
+      NB     : constant String := Args.Get_Long_Name (B);
       Pair   : Dsc.Handle_Vectors.Vector;
       Values : Dsc.Value_Vectors.Vector;
    begin
@@ -704,8 +697,8 @@ package body Aclida_Constraint_Introspection_Tests is
       pragma Unreferenced (T);
       A     : constant Args.Argument_Access := Handle (Switch ("alpha"));
       B     : constant Args.Argument_Access := Handle (Switch ("beta"));
-      NA    : constant String := To_UTF_8 (Args.Get_Long_Name (A));
-      NB    : constant String := To_UTF_8 (Args.Get_Long_Name (B));
+      NA    : constant String := Args.Get_Long_Name (A);
+      NB    : constant String := Args.Get_Long_Name (B);
       Empty : Dsc.Description;
       Sub   : constant Dsc.Description := Dsc.Present (A);
    begin

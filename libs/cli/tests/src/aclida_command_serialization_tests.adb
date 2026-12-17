@@ -1862,7 +1862,7 @@ package body Aclida_Command_Serialization_Tests is
       Reg            : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Root_Id        : constant Cmd.Command_Id := Cmd.Command_Id (1);
       Sample_Flag    : constant Args.Argument_Access :=
-        Args.To_Argument_Access (Args.New_Flag (Long_Name => +"verbose", Description => +"Verbose output"));
+        Args.To_Argument_Access (Args.New_Flag (Long_Name => "verbose", Description => +"Verbose output"));
       Minimal_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
       Input          : Ser.Dump_Input;
    begin
@@ -2838,9 +2838,9 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Quiet : constant Args.Argument_Access :=
         Args.Argument_Access
-          (Args.New_Flag (Long_Name => +"quiet", Description => +"Quiet", Hide_Default_Value => True));
+          (Args.New_Flag (Long_Name => "quiet", Description => +"Quiet", Hide_Default_Value => True));
       Loud  : constant Args.Argument_Access :=
-        Args.Argument_Access (Args.New_Flag (Long_Name => +"loud", Description => +"Loud"));
+        Args.Argument_Access (Args.New_Flag (Long_Name => "loud", Description => +"Loud"));
       Text  : constant String := Dump_Of (Quiet, Loud);
    begin
       Assert

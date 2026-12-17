@@ -72,7 +72,7 @@ package body Aclida_Parse_Diagnostics_Tests is
    is (Workers_Args.Create_Option (Long_Name => "workers", Description => "workers"));
 
    function Switch (Long : String) return Args.Flag_Access
-   is (Args.New_Flag (Long_Name => +Long, Description => +"flag"));
+   is (Args.New_Flag (Long_Name => Long, Description => +"flag"));
 
    procedure Assert_Text (Actual : String; Expected : String; Label : String) is
    begin

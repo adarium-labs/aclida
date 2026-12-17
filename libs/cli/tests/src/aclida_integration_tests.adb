@@ -378,7 +378,7 @@ package body Aclida_Integration_Tests is
          --  Add flag — also populate captured handle so handler can read it
          Shared_Verbose_Flag :=
            Args.New_Flag
-             (Long_Name   => To_String_Type ("verbose"),
+             (Long_Name   => "verbose",
               Short_Name  => Character_Type'Val (0),
               Description => To_String_Type ("Verbose output"));
          Aclida_Value_Support.Add_Accepted (Shared_Verbose_Flag.all, "true");

@@ -81,7 +81,7 @@ package body Aclida_Optional_Value_Tests is
      (Policy : Occ.Occurrence_Declaration := Occ.Root_Default; Allow_Empty : Boolean := False)
       return Args.Argument_Access
    is (Color_Args.Create_Optional_Value_Option
-         (Long_Name       => +"color",
+         (Long_Name       => "color",
           Short_Name      => 'c',
           Description     => +"when to colorize the output",
           Implicit_Value  => Always,
@@ -91,7 +91,7 @@ package body Aclida_Optional_Value_Tests is
 
    --  -v / --verbose flag
    function New_Verbose return Args.Flag_Access
-   is (Args.New_Flag (Long_Name => +"verbose", Short_Name => 'v', Description => +"verbose output"));
+   is (Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => +"verbose output"));
 
    --  A string value vector of one or two elements ("" second = one element)
    function Str_Values (First : String; Second : String := "") return String_Args.Value_Vector is
@@ -117,7 +117,7 @@ package body Aclida_Optional_Value_Tests is
    --  (overload C), given policy.
    function New_Tags (Policy : Occ.Occurrence_Declaration := Occ.Root_Default) return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name       => +"tags",
+         (Long_Name       => "tags",
           Description     => +"tags",
           Arity_In        => Ari.One_Plus,
           Delimiters      => ",",
@@ -270,19 +270,19 @@ package body Aclida_Optional_Value_Tests is
       pragma Unreferenced (T);
       A : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name => +"name", Implicit_Value => +"x", Default_Hint => "the user name");
+          (Long_Name => "name", Implicit_Value => +"x", Default_Hint => "the user name");
       B : constant Args.Argument_Access :=
-        String_Args.Create_Optional_Value_Option (Long_Name => +"name", Implicit_Value => +"x", Default => +"d");
+        String_Args.Create_Optional_Value_Option (Long_Name => "name", Implicit_Value => +"x", Default => +"d");
       C : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name       => +"tags",
+          (Long_Name       => "tags",
            Arity_In        => Ari.One_Plus,
            Delimiters      => ",",
            Implicit_Values => Str_Values ("a", "b"),
            Default_Hint    => "none");
       D : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name       => +"tags",
+          (Long_Name       => "tags",
            Arity_In        => Ari.One_Plus,
            Delimiters      => ",",
            Implicit_Values => Str_Values ("a", "b"),
@@ -319,18 +319,18 @@ package body Aclida_Optional_Value_Tests is
       pragma Unreferenced (T);
       A : constant Args.Argument_Access :=
         Color_Args.Create_Optional_Value_Option
-          (Long_Name => +"color", Implicit_Value => Always, Default_Hint => "terminal-dependent");
+          (Long_Name => "color", Implicit_Value => Always, Default_Hint => "terminal-dependent");
       B : constant Args.Argument_Access := New_Color;
       C : constant Args.Argument_Access :=
         Color_Args.Create_Optional_Value_Option
-          (Long_Name       => +"colors",
+          (Long_Name       => "colors",
            Arity_In        => Ari.One_Plus,
            Delimiters      => ",",
            Implicit_Values => Color_Values (Always, Never),
            Default_Hint    => "none");
       D : constant Args.Argument_Access :=
         Color_Args.Create_Optional_Value_Option
-          (Long_Name       => +"colors",
+          (Long_Name       => "colors",
            Arity_In        => Ari.One_Plus,
            Delimiters      => ",",
            Implicit_Values => Color_Values (Always, Never),
@@ -371,7 +371,7 @@ package body Aclida_Optional_Value_Tests is
            Float_Args.Create_Optional_Value_Option (Long_Name => "ratio", Implicit_Value => 1.5);
          Step  : constant Args.Argument_Access :=
            Fixed_Args.Create_Optional_Value_Option
-             (Long_Name => +"step", Implicit_Value => 0.5, Default_Hint => "automatic");
+             (Long_Name => "step", Implicit_Value => 0.5, Default_Hint => "automatic");
          Bytes : constant Args.Argument_Access :=
            Mod_Args.Create_Optional_Value_Option
              (Long_Name       => "bytes",
@@ -407,26 +407,25 @@ package body Aclida_Optional_Value_Tests is
 
       Name  : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name => +"name", Implicit_Values => String_Args.No_Implicit_Values);
+          (Long_Name => "name", Implicit_Values => String_Args.No_Implicit_Values);
       Tags  : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name => +"tags", Implicit_Values => String_Args.No_Implicit_Values, Defaults => Str_Values ("c"));
+          (Long_Name => "tags", Implicit_Values => String_Args.No_Implicit_Values, Defaults => Str_Values ("c"));
       Level : constant Args.Argument_Access :=
         Int_Args.Create_Optional_Value_Option (Long_Name => "level", Implicit_Values => Int_Args.No_Implicit_Values);
       Ratio : constant Args.Argument_Access :=
         Float_Args.Create_Optional_Value_Option
-          (Long_Name => +"ratio", Implicit_Values => Float_Args.No_Implicit_Values);
+          (Long_Name => "ratio", Implicit_Values => Float_Args.No_Implicit_Values);
       Step  : constant Args.Argument_Access :=
-        Fixed_Args.Create_Optional_Value_Option
-          (Long_Name => +"step", Implicit_Values => Fixed_Args.No_Implicit_Values);
+        Fixed_Args.Create_Optional_Value_Option (Long_Name => "step", Implicit_Values => Fixed_Args.No_Implicit_Values);
       Bytes : constant Args.Argument_Access :=
         Mod_Args.Create_Optional_Value_Option (Long_Name => "bytes", Implicit_Values => Mod_Args.No_Implicit_Values);
       Color : constant Args.Argument_Access :=
         Color_Args.Create_Optional_Value_Option
-          (Long_Name => +"color", Implicit_Values => Color_Args.No_Implicit_Values);
+          (Long_Name => "color", Implicit_Values => Color_Args.No_Implicit_Values);
       Pair  : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name       => +"pair",
+          (Long_Name       => "pair",
            Arity_In        => Ari.Exactly (2),
            Delimiters      => ",",
            Implicit_Values => String_Args.No_Implicit_Values);
@@ -452,11 +451,11 @@ package body Aclida_Optional_Value_Tests is
       Tags  : constant Args.Argument_Access := New_Tags;
       Multi : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name       => +"multi",
+          (Long_Name       => "multi",
            Arity_In        => Ari.One_Plus,
            Delimiters      => ";,",
            Implicit_Values => Str_Values ("a", "b"));
-      Plain : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"plain");
+      Plain : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "plain");
       Pos   : constant Args.Argument_Access := New_Pos ("word");
    begin
       Assert
@@ -480,9 +479,9 @@ package body Aclida_Optional_Value_Tests is
       Tags   : constant Args.Argument_Access := New_Tags;
       Ranged : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name => +"span", Arity_In => Ari.In_Range (1, 3), Delimiters => ",", Implicit_Value => +"a");
+          (Long_Name => "span", Arity_In => Ari.In_Range (1, 3), Delimiters => ",", Implicit_Value => +"a");
       Greedy : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"files", Arity_In => Ari.One_Plus);
+        String_Args.Create_Option (Long_Name => "files", Arity_In => Ari.One_Plus);
    begin
       Assert (Args.Is_Variadic (Tags), "029: --tags has an arity maximum > 1 (Is_Variadic)");
       Assert (not Args.Captures_Following_Words (Tags), "029: --tags (One_Plus) never captures following words");
@@ -502,7 +501,7 @@ package body Aclida_Optional_Value_Tests is
       Tags      : constant Args.Argument_Access := New_Tags;
       Hinted    : constant Args.Argument_Access :=
         Color_Args.Create_Optional_Value_Option
-          (Long_Name => +"color", Implicit_Value => Always, Default_Hint => "terminal-dependent");
+          (Long_Name => "color", Implicit_Value => Always, Default_Hint => "terminal-dependent");
    begin
       Assert (Args.Has_Consistent_Value_Surface (Color_Opt), "factory output is consistent (--color)");
       Assert (Args.Has_Consistent_Value_Surface (Tags), "factory output is consistent (--tags)");
@@ -548,21 +547,21 @@ package body Aclida_Optional_Value_Tests is
    --  AC10: preconditions of the declaration.
    function Make_Pair_No_Delimiters return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name => +"pair", Arity_In => Ari.Exactly (2), Implicit_Values => Str_Values ("a", "b")));
+         (Long_Name => "pair", Arity_In => Ari.Exactly (2), Implicit_Values => Str_Values ("a", "b")));
    function Make_Enum_Pair_No_Delimiters return Args.Argument_Access
    is (Color_Args.Create_Optional_Value_Option
-         (Long_Name => +"color", Arity_In => Ari.Exactly (2), Implicit_Value => Always, Default => Auto));
+         (Long_Name => "color", Arity_In => Ari.Exactly (2), Implicit_Value => Always, Default => Auto));
    function Make_Pair_Single_Implicit return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name => +"pair", Arity_In => Ari.Exactly (2), Delimiters => ",", Implicit_Value => +"a"));
+         (Long_Name => "pair", Arity_In => Ari.Exactly (2), Delimiters => ",", Implicit_Value => +"a"));
    function Make_Delimiters_Max_One return Args.Argument_Access
-   is (String_Args.Create_Optional_Value_Option (Long_Name => +"name", Delimiters => ",", Implicit_Value => +"a"));
+   is (String_Args.Create_Optional_Value_Option (Long_Name => "name", Delimiters => ",", Implicit_Value => +"a"));
    function Make_Required_With_Hint return Args.Argument_Access
    is (Color_Args.Create_Optional_Value_Option
-         (Long_Name => +"color", Implicit_Value => Always, Required => True, Default_Hint => "auto"));
+         (Long_Name => "color", Implicit_Value => Always, Required => True, Default_Hint => "auto"));
    function Make_Pair_Accepted return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name       => +"pair",
+         (Long_Name       => "pair",
           Arity_In        => Ari.Exactly (2),
           Delimiters      => ",",
           Implicit_Values => Str_Values ("a", "b")));
@@ -577,22 +576,22 @@ package body Aclida_Optional_Value_Tests is
    --  --opt with no implicit value (ADR-0043 D16a).
    function New_Without_Implicit return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name => +"opt", Implicit_Values => String_Args.No_Implicit_Values));
+         (Long_Name => "opt", Implicit_Values => String_Args.No_Implicit_Values));
 
    --  --pair: Exactly (2), delimited, no implicit value (ADR-0043 D16a).
    function New_Pair_Without_Implicit return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name       => +"pair",
+         (Long_Name       => "pair",
           Arity_In        => Ari.Exactly (2),
           Delimiters      => ",",
           Implicit_Values => String_Args.No_Implicit_Values));
 
    function Make_Pair_No_Implicit_No_Delimiters return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name => +"pair", Arity_In => Ari.Exactly (2), Implicit_Values => String_Args.No_Implicit_Values));
+         (Long_Name => "pair", Arity_In => Ari.Exactly (2), Implicit_Values => String_Args.No_Implicit_Values));
    function Make_Pair_One_Implicit_Delimited return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name => +"pair", Arity_In => Ari.Exactly (2), Delimiters => ",", Implicit_Values => Str_Values ("a")));
+         (Long_Name => "pair", Arity_In => Ari.Exactly (2), Delimiters => ",", Implicit_Values => Str_Values ("a")));
 
    function Pair_No_Implicit_No_Delimiters_Raises is new Raises_Assertion (Make_Pair_No_Implicit_No_Delimiters);
    function Pair_One_Implicit_Delimited_Raises is new Raises_Assertion (Make_Pair_One_Implicit_Delimited);
@@ -643,20 +642,20 @@ package body Aclida_Optional_Value_Tests is
    begin
       Root.Add_Option (App, New_Color);
       Assert
-        (Root.Has_Conflicting_Declaration (App, String_Args.Create_Option (Long_Name => +"color")),
+        (Root.Has_Conflicting_Declaration (App, String_Args.Create_Option (Long_Name => "color")),
          "028: a required-value --color conflicts with the optional-value --color of the same command");
       Assert
         (Root.Has_Conflicting_Declaration (App, New_Color), "028: two optional-value --color on one command conflict");
       Assert
         (not Root.Has_Conflicting_Declaration
-               (App, Sub_Id, String_Args.Create_Option (Long_Name => +"color", Short_Name => 'c')),
+               (App, Sub_Id, String_Args.Create_Option (Long_Name => "color", Short_Name => 'c')),
          "029 / 028: a required-value --color / -c on sub is accepted next to the root optional-value --color");
-      Root.Add_Option (App, Sub_Id, String_Args.Create_Option (Long_Name => +"output", Short_Name => 'o'));
+      Root.Add_Option (App, Sub_Id, String_Args.Create_Option (Long_Name => "output", Short_Name => 'o'));
       Assert
         (not Root.Has_Conflicting_Declaration
                (App,
                 Color_Args.Create_Optional_Value_Option
-                  (Long_Name => +"output", Implicit_Value => Always, Default => Auto))
+                  (Long_Name => "output", Implicit_Value => Always, Default => Auto))
          and then not Root.Has_Conflicting_Declaration (App, Sub_Id, New_Color),
          "029 / 028: an optional-value spelling on the root next to a required-value one on sub is accepted");
    end Test_Spelling_Shape_Declarations;
@@ -677,7 +676,7 @@ package body Aclida_Optional_Value_Tests is
       begin
          App := New_Root;
          Root_Color := New_Color;
-         Sub_Color := String_Args.Create_Option (Long_Name => +"color", Description => +"sub color");
+         Sub_Color := String_Args.Create_Option (Long_Name => "color", Description => +"sub color");
          Root.Add_Option (App, Root_Color);
          Root.Add_Option (App, Sub_Id, Sub_Color);
       end Build;
@@ -1067,7 +1066,7 @@ package body Aclida_Optional_Value_Tests is
       declare
          Opt : constant Args.Argument_Access :=
            String_Args.Create_Optional_Value_Option
-             (Long_Name => +"opt", Implicit_Values => String_Args.No_Implicit_Values, Defaults => Str_Values ("d"));
+             (Long_Name => "opt", Implicit_Values => String_Args.No_Implicit_Values, Defaults => Str_Values ("d"));
          App : constant Root.Root_Command_Access := New_App;
       begin
          Root.Add_Option (App, Opt);
@@ -1118,7 +1117,7 @@ package body Aclida_Optional_Value_Tests is
          declare
             Opt : constant Args.Argument_Access :=
               Float_Args.Create_Optional_Value_Option
-                (Long_Name => +"opt", Implicit_Values => Float_Args.No_Implicit_Values, Defaults => Defaults);
+                (Long_Name => "opt", Implicit_Values => Float_Args.No_Implicit_Values, Defaults => Defaults);
             App : constant Root.Root_Command_Access := New_App;
          begin
             Root.Add_Option (App, Opt);
@@ -1144,7 +1143,7 @@ package body Aclida_Optional_Value_Tests is
          declare
             Opt : constant Args.Argument_Access :=
               Fixed_Args.Create_Optional_Value_Option
-                (Long_Name => +"opt", Implicit_Values => Fixed_Args.No_Implicit_Values, Defaults => Defaults);
+                (Long_Name => "opt", Implicit_Values => Fixed_Args.No_Implicit_Values, Defaults => Defaults);
             App : constant Root.Root_Command_Access := New_App;
          begin
             Root.Add_Option (App, Opt);
@@ -1196,7 +1195,7 @@ package body Aclida_Optional_Value_Tests is
          declare
             Opt : constant Args.Argument_Access :=
               Color_Args.Create_Optional_Value_Option
-                (Long_Name => +"opt", Implicit_Values => Color_Args.No_Implicit_Values, Defaults => Defaults);
+                (Long_Name => "opt", Implicit_Values => Color_Args.No_Implicit_Values, Defaults => Defaults);
             App : constant Root.Root_Command_Access := New_App;
          begin
             Root.Add_Option (App, Opt);
@@ -1401,7 +1400,7 @@ package body Aclida_Optional_Value_Tests is
 
       function New_Required_Color return Args.Argument_Access
       is (Color_Args.Create_Optional_Value_Option
-            (Long_Name => +"color", Short_Name => 'c', Implicit_Value => Always, Required => True));
+            (Long_Name => "color", Short_Name => 'c', Implicit_Value => Always, Required => True));
    begin
       declare
          App : constant Root.Root_Command_Access := New_App;
@@ -1449,7 +1448,7 @@ package body Aclida_Optional_Value_Tests is
 
       function New_D return Args.Argument_Access
       is (String_Args.Create_Optional_Value_Option
-            (Long_Name       => +"tags",
+            (Long_Name       => "tags",
              Arity_In        => Ari.One_Plus,
              Delimiters      => ",",
              Implicit_Values => Str_Values ("a", "b"),

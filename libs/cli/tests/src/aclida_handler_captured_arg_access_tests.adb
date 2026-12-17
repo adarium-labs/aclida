@@ -165,9 +165,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       pragma Unreferenced (T);
       Handle : constant Args.Flag_Access :=
         Args.New_Flag
-          (Long_Name   => To_String_Type ("verbose"),
-           Short_Name  => 'v',
-           Description => To_String_Type ("Enable verbose output"));
+          (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Enable verbose output"));
    begin
       Assert (Handle /= null, "New_Flag SHALL return a non-null capturable Flag_Access");
    end Test_New_Flag_Returns_Capturable_Handle;
@@ -213,10 +211,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       --@covers llr_4_handler_captured_arg_access.3
       pragma Unreferenced (T);
       Handle : constant Args.Flag_Access :=
-        Args.New_Flag
-          (Long_Name   => To_String_Type ("debug"),
-           Short_Name  => 'd',
-           Description => To_String_Type ("Enable debug mode"));
+        Args.New_Flag (Long_Name => "debug", Short_Name => 'd', Description => To_String_Type ("Enable debug mode"));
    begin
       Assert (not Handle.Is_Set, "Captured flag handle SHALL report Is_Set = False before being set");
 
@@ -260,8 +255,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       Shared_Port_Option :=
         String_Args.Create_Option (Long_Name => "port", Short_Name => 'p', Description => "Port number");
       Shared_Verbose_Flag :=
-        Args.New_Flag
-          (Long_Name => To_String_Type ("verbose"), Short_Name => 'v', Description => To_String_Type ("Verbose mode"));
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Verbose mode"));
 
       --  Simulate parser populating the handles
       Aclida_Value_Support.Add_Accepted (Shared_Name_Arg.all, "myapp");

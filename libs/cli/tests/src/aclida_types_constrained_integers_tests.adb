@@ -139,13 +139,11 @@ package body Aclida_Types_Constrained_Integers_Tests is
       pragma Unreferenced (T);
       Port_Opt : constant Port_Args.Argument_Access :=
         Port_Args.Create_Option
-          (Long_Name   => To_String_Type ("port"),
-           Short_Name  => 'p',
-           Description => To_String_Type ("Server port number"));
+          (Long_Name => "port", Short_Name => 'p', Description => To_String_Type ("Server port number"));
    begin
       Assert (not Port_Args.Has_Value (Port_Opt), "Option without default should have no value");
       Assert (Port_Args.Value_Count (Port_Opt) = 0, "Value count should be 0");
-      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Port_Opt)) = "port", "Name should be 'port'");
+      Assert (Aclida.CLI.Arguments.Get_Name (Port_Opt) = "port", "Name should be 'port'");
       Assert (Aclida.CLI.Arguments.Get_Short_Name (Port_Opt) = 'p', "Short name should be 'p'");
    end Test_Create_Option_No_Default;
 
@@ -185,7 +183,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Opt : constant Aclida.CLI.Arguments.Argument_Access :=
-        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
+        Port_Args.Create_Option (Long_Name => "port", Default => 8080);
    begin
       Assert (Port_Args.Get_Value (Opt) = 8080, "the default must bind 8080");
       Assert (Port_Args.Get_Raw_Value (Opt) = "8080", "a default's raw value is the text of Get_Value");
@@ -210,7 +208,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       pragma Unreferenced (T);
       Port_Opt : constant Port_Args.Argument_Access :=
         Port_Args.Create_Option
-          (Long_Name   => To_String_Type ("port"),
+          (Long_Name   => "port",
            Short_Name  => 'p',
            Description => To_String_Type ("Server port number"),
            Default     => 8080);
@@ -224,7 +222,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --@covers none: conversion of a valid literal through the constrained signed-integer package is not governed by a
       --  test-verified LLR
       pragma Unreferenced (T);
-      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port");
    begin
       Aclida_Value_Support.Add_Accepted (Port_Opt.all, "443");
       Assert (Port_Args.Has_Value (Port_Opt), "Should have a value after successful parse");
@@ -234,7 +232,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Parse_Invalid_Port_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port");
    begin
       Assert
         (Aclida_Value_Support.Rejection_Message (Port_Opt.all'Access, "70000")
@@ -247,7 +245,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Parse_Invalid_Port_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: rejection of a non-numeric literal is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port");
    begin
       Assert
         (Aclida_Value_Support.Rejection_Message (Port_Opt.all'Access, "abc")
@@ -259,7 +257,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --@covers none: multi-value storage on the constrained signed-integer package is not governed by a test-verified
       --  LLR
       pragma Unreferenced (T);
-      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port");
    begin
       Aclida_Value_Support.Add_Accepted (Port_Opt.all, "80");
       Aclida_Value_Support.Add_Accepted (Port_Opt.all, "443");
@@ -274,8 +272,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Reset_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: value-reset semantics are not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Port_Opt : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port", Default => 8080);
    begin
       Assert (Port_Args.Has_Value (Port_Opt), "Should have default value");
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
@@ -288,7 +285,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       pragma Unreferenced (T);
       Port_Opt : constant Port_Args.Argument_Access :=
         Port_Args.Create_Option
-          (Long_Name           => To_String_Type ("port"),
+          (Long_Name           => "port",
            Short_Name          => 'p',
            Description         => To_String_Type ("Server port number"),
            Is_Deprecated       => True,
@@ -346,7 +343,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       end loop;
       declare
          Opt : constant Port_Args.Argument_Access :=
-           Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Description => Desc, Default => 8080);
+           Port_Args.Create_Option (Long_Name => "port", Description => Desc, Default => 8080);
       begin
          Assert
            (Desc'Length = 180_000 and then As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Opt)) = Desc,
@@ -374,7 +371,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       pragma Unreferenced (T);
       Defaults : constant Port_Args.Value_Vector := Make_Port_Vector (8080, 8443);
       Port_Opt : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Option (Long_Name => To_String_Type ("ports"), Defaults => Defaults);
+        Port_Args.Create_Option (Long_Name => "ports", Defaults => Defaults);
    begin
       Assert (Port_Args.Has_Value (Port_Opt), "Option with defaults should have value");
       Assert (Port_Args.Value_Count (Port_Opt) = 2, "Option should expose both default values");
@@ -448,7 +445,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Rejected_Value_Leaves_Argument_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.32
       pragma Unreferenced (T);
-      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port");
       Outcome  : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, "8080", Outcome);
@@ -474,7 +471,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Validator_Exception_Is_Callback_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.33
       pragma Unreferenced (T);
-      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port");
       Result   : Validation_Result;
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Defect'Access);
@@ -507,7 +504,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port");
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
       Aclida_Value_Support.Add_Accepted (Port_Opt.all, "8443");
@@ -520,7 +517,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port");
       Result   : Validation_Result;
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
@@ -537,7 +534,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Multiple_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port");
       Result   : Validation_Result;
    begin
       --  Add both validators
@@ -576,7 +573,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Type_Validator (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port");
       Result   : Validation_Result;
    begin
       --  Set type-level validator
@@ -634,9 +631,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
-          (Long_Name   => To_String_Type ("temperature"),
-           Short_Name  => 't',
-           Description => To_String_Type ("Temperature in Celsius"));
+          (Long_Name => "temperature", Short_Name => 't', Description => To_String_Type ("Temperature in Celsius"));
    begin
       --  Parse negative value
       Aclida_Value_Support.Add_Accepted (Temp_Opt.all, "-20");
@@ -699,7 +694,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
         Percent_Args.Create_Argument
           (Name => To_String_Type ("quality"), Description => To_String_Type ("Quality percentage (0-100)"));
    begin
-      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Pct_Arg)) = "quality", "Name should be 'quality'");
+      Assert (Aclida.CLI.Arguments.Get_Name (Pct_Arg) = "quality", "Name should be 'quality'");
    end Test_Create_Argument;
 
    ---------------------------------------------------------------------------
@@ -785,7 +780,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
       Default_Option : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
+        Port_Args.Create_Option (Long_Name => "port", Default => 8080);
    begin
       Assert
         (Port_Args.Get_Raw_Value (Default_Option) = "8080", "The raw value of a default must be its rendered text");
@@ -796,7 +791,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Option_Arg : constant Aclida.CLI.Arguments.Argument_Access :=
-        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
+        Port_Args.Create_Option (Long_Name => "port", Default => 8080);
       Outcome    : Aclida.CLI.Types.Validation_Result;
    begin
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, "9000", "", Outcome);
@@ -838,8 +833,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --@covers none: a flag is not a value-bearing handle; no LLR states this boundary, it is not a clause
       pragma Unreferenced (T);
       Flag : constant Aclida.CLI.Arguments.Argument_Access :=
-        Aclida.CLI.Arguments.To_Argument_Access
-          (Aclida.CLI.Arguments.New_Flag (Long_Name => To_String_Type ("verbose")));
+        Aclida.CLI.Arguments.To_Argument_Access (Aclida.CLI.Arguments.New_Flag (Long_Name => "verbose"));
       Raws : constant Aclida.CLI.Native_Vectors.Vector := Port_Args.Get_Raw_Values (Flag);
    begin
       Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 0, "A handle of another kind has no raw values");
@@ -861,8 +855,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Get_Raw_Value_At_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
-      Option_Arg : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
+      Option_Arg : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port", Default => 8080);
    begin
       Assert
         (Port_Args.Get_Raw_Value_At (Option_Arg, 1) = "8080",
@@ -881,8 +874,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Get_Raw_Value_At_Without_Default_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.60
       pragma Unreferenced (T);
-      Base : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
+      Base : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port", Default => 8080);
       Zero : constant Port_Args.Argument_Access :=
         new Zero_Default_Count_Option'(Port_Args.Integer_Option (Base.all) with null record);
    begin

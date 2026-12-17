@@ -989,7 +989,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Env_Var  : constant String := "MYAPP_WEBHOOK";
       App      : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Flag_Hdl : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"webhook", Description => +"Enable the webhook");
+        Args.New_Flag (Long_Name => "webhook", Description => +"Enable the webhook");
       Argv     : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code     : Root.Exit_Code;
    begin
@@ -1020,7 +1020,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Env_Var  : constant String := "MYAPP_QUIET_MODE";
       App      : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Flag_Hdl : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => +"quiet-mode", Description => +"Reduce output");
+        Args.New_Flag (Long_Name => "quiet-mode", Description => +"Reduce output");
       Argv     : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code     : Root.Exit_Code;
    begin

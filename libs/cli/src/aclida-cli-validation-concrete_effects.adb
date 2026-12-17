@@ -102,7 +102,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
            I18n_Calls.Tr_Template
              (Msgid   => "'{0}' must be present",
               Ctxt    => "error",
-              Params  => [1 => Args.Get_Display_Name (Self.Arguments (1))],
+              Params  => [1 => To_String_Type (Args.Get_Display_Name (Self.Arguments (1)))],
               Default => Quoted_Name (Self.Arguments (1)) & To_String_Type (" must be present"));
       else
          --  §4.6.R (D4): the joined list is framework-composed (each name
@@ -125,7 +125,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       Result : String_Type_Array (1 .. Self.Count);
    begin
       for I in 1 .. Self.Count loop
-         Result (I) := Args.Get_Long_Name (Self.Arguments (I));
+         Result (I) := To_String_Type (Args.Get_Long_Name (Self.Arguments (I)));
       end loop;
       return Result;
    end Get_Referenced_Arguments;
@@ -186,7 +186,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       Result : String_Type_Array (1 .. Self.Count);
    begin
       for I in 1 .. Self.Count loop
-         Result (I) := Args.Get_Long_Name (Self.Arguments (I));
+         Result (I) := To_String_Type (Args.Get_Long_Name (Self.Arguments (I)));
       end loop;
       return Result;
    end Get_Referenced_Arguments;
@@ -253,7 +253,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
            I18n_Calls.Tr_Template
              (Msgid   => "'{0}' must not be present",
               Ctxt    => "error",
-              Params  => [1 => Args.Get_Display_Name (Self.Arguments (1))],
+              Params  => [1 => To_String_Type (Args.Get_Display_Name (Self.Arguments (1)))],
               Default => Quoted_Name (Self.Arguments (1)) & To_String_Type (" must not be present"));
       else
          --  §4.6.R (D4): joined list as one parameter (§4.6.G limitation).
@@ -274,7 +274,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       Result : String_Type_Array (1 .. Self.Count);
    begin
       for I in 1 .. Self.Count loop
-         Result (I) := Args.Get_Long_Name (Self.Arguments (I));
+         Result (I) := To_String_Type (Args.Get_Long_Name (Self.Arguments (I)));
       end loop;
       return Result;
    end Get_Referenced_Arguments;
@@ -651,7 +651,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       Result : String_Type_Array (1 .. Self.Count);
    begin
       for I in 1 .. Self.Count loop
-         Result (I) := Args.Get_Long_Name (Self.Arguments (I));
+         Result (I) := To_String_Type (Args.Get_Long_Name (Self.Arguments (I)));
       end loop;
       return Result;
    end Get_Referenced_Arguments;

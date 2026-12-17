@@ -353,7 +353,7 @@ package Aclida.CLI.Types.Constrained.Booleans is
       Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    with
      Pre =>
-       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (To_String_Type (Long_Name), Short_Name)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -409,7 +409,7 @@ package Aclida.CLI.Types.Constrained.Booleans is
       Default             : Boolean) return Argument_Access
    with
      Pre =>
-       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (To_String_Type (Long_Name), Short_Name)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -464,7 +464,7 @@ package Aclida.CLI.Types.Constrained.Booleans is
       Defaults            : Bool_Enums.Value_Vector) return Argument_Access
    with
      Pre =>
-       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (To_String_Type (Long_Name), Short_Name)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)

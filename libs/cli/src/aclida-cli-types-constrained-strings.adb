@@ -795,7 +795,7 @@ is
    is
       Result : constant String_Argument_Access := new String_Argument;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
@@ -837,7 +837,7 @@ is
    is
       Result : constant String_Argument_Access := new String_Argument;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
@@ -880,7 +880,7 @@ is
    is
       Result : constant String_Argument_Access := new String_Argument;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
@@ -929,7 +929,7 @@ is
    is
       Result : constant String_Option_Access := new String_Option;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Long_Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
@@ -986,7 +986,7 @@ is
    is
       Result : constant String_Option_Access := new String_Option;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Long_Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
@@ -1042,7 +1042,7 @@ is
    is
       Result : constant String_Option_Access := new String_Option;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Long_Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
@@ -1733,7 +1733,7 @@ is
    overriding
    function Get_Primary_Option_Name (Self : String_Equals_Condition) return String_Type is
    begin
-      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
+      return To_String_Type (Aclida.CLI.Arguments.Get_Name (Self.Option_Ref));
    end Get_Primary_Option_Name;
 
    --  -----------------------------------------------------------------------
@@ -1811,7 +1811,7 @@ is
            I18n_Calls.Tr_Template
              (Msgid   => "the value of '{0}' is not one of the allowed values",
               Ctxt    => "error",
-              Params  => [1 => Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)],
+              Params  => [1 => To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref))],
               Default =>
                 To_String_Type ("the value of '")
                 & Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)
@@ -1821,7 +1821,7 @@ is
            I18n_Calls.Tr_Template
              (Msgid   => "the value of '{0}' is one of the allowed values",
               Ctxt    => "error",
-              Params  => [1 => Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)],
+              Params  => [1 => To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref))],
               Default =>
                 To_String_Type ("the value of '")
                 & Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)
@@ -1832,7 +1832,7 @@ is
    overriding
    function Get_Primary_Option_Name (Self : String_One_Of_Condition) return String_Type is
    begin
-      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
+      return To_String_Type (Aclida.CLI.Arguments.Get_Name (Self.Option_Ref));
    end Get_Primary_Option_Name;
 
    --  -----------------------------------------------------------------------
@@ -1913,7 +1913,7 @@ is
    function To_String (Self : String_Length_Condition) return String_Type is
       --  I18N-LOCALIZATION (§4.6.Z, D4 identity): one msgid per comparison;
       --  the bounds travel AS-IS.
-      Name : constant String_Type := Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref);
+      Name : constant String_Type := To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref));
       Low  : constant String_Type := To_String_Type (Ada.Strings.Fixed.Trim (Self.Threshold'Image, Ada.Strings.Left));
       High : constant String_Type :=
         To_String_Type (Ada.Strings.Fixed.Trim (Self.Max_Threshold'Image, Ada.Strings.Left));
@@ -1965,7 +1965,7 @@ is
    overriding
    function Get_Primary_Option_Name (Self : String_Length_Condition) return String_Type is
    begin
-      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
+      return To_String_Type (Aclida.CLI.Arguments.Get_Name (Self.Option_Ref));
    end Get_Primary_Option_Name;
 
    --  -----------------------------------------------------------------------
@@ -2062,7 +2062,7 @@ is
               I18n_Calls.Tr_Template
                 (Msgid   => "the value of '{0}' starts with '{1}'",
                  Ctxt    => "error",
-                 Params  => [Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref), Self.Pattern],
+                 Params  => [To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)), Self.Pattern],
                  Default =>
                    To_String_Type ("the value of '")
                    & Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)
@@ -2075,7 +2075,7 @@ is
               I18n_Calls.Tr_Template
                 (Msgid   => "the value of '{0}' ends with '{1}'",
                  Ctxt    => "error",
-                 Params  => [Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref), Self.Pattern],
+                 Params  => [To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)), Self.Pattern],
                  Default =>
                    To_String_Type ("the value of '")
                    & Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)
@@ -2088,7 +2088,7 @@ is
               I18n_Calls.Tr_Template
                 (Msgid   => "the value of '{0}' contains '{1}'",
                  Ctxt    => "error",
-                 Params  => [Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref), Self.Pattern],
+                 Params  => [To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)), Self.Pattern],
                  Default =>
                    To_String_Type ("the value of '")
                    & Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)
@@ -2101,7 +2101,7 @@ is
    overriding
    function Get_Primary_Option_Name (Self : String_Pattern_Condition) return String_Type is
    begin
-      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
+      return To_String_Type (Aclida.CLI.Arguments.Get_Name (Self.Option_Ref));
    end Get_Primary_Option_Name;
 
    --  -----------------------------------------------------------------------
@@ -2194,7 +2194,7 @@ is
    overriding
    function Get_Primary_Option_Name (Self : String_Char_Set_Condition) return String_Type is
    begin
-      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
+      return To_String_Type (Aclida.CLI.Arguments.Get_Name (Self.Option_Ref));
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------
@@ -2642,7 +2642,7 @@ is
       Result : constant Argument_Access := new String_Environment_Variable;
    begin
       Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Group_ID
@@ -2670,7 +2670,7 @@ is
       Result : constant Argument_Access := new String_Environment_Variable;
    begin
       Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Group_ID
@@ -2697,7 +2697,7 @@ is
       Result : constant Argument_Access := new String_Environment_Variable;
    begin
       Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Group_ID

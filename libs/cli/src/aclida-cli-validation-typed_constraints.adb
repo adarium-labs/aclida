@@ -18,7 +18,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    ---------------------------------------------------------------------------
 
    function Get_Option_Name (Option_Ref : Argument_Access) return String_Type
-   is (Aclida.CLI.Arguments.Get_Display_Name (Option_Ref));
+   is (To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Option_Ref)));
 
    ---------------------------------------------------------------------------
    --  Helper: Get Typed Value from Option
@@ -174,7 +174,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    overriding
    function Get_Primary_Option_Name (Self : Typed_Comparison_Condition) return String_Type is
    begin
-      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
+      return To_String_Type (Aclida.CLI.Arguments.Get_Name (Self.Option_Ref));
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------
@@ -244,7 +244,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    overriding
    function Get_Primary_Option_Name (Self : Typed_Range_Condition) return String_Type is
    begin
-      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
+      return To_String_Type (Aclida.CLI.Arguments.Get_Name (Self.Option_Ref));
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------
@@ -306,8 +306,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
      (Option     : Argument_Access;
       Outcome    : Cond_If.Condition_Outcome;
       Is_Present : not null Cond_If.Argument_Present_Function;
-      Into       : in out Cond_If.Involvement_List)
-   is
+      Into       : in out Cond_If.Involvement_List) is
    begin
       case Outcome is
          when Cond_If.Condition_True    =>
@@ -334,8 +333,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
       Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
    is
-      Outcome : constant Cond_If.Condition_Outcome :=
-        Self.Evaluate_Outcome (Is_Present, Get_Value, Conversion_Failed);
+      Outcome : constant Cond_If.Condition_Outcome := Self.Evaluate_Outcome (Is_Present, Get_Value, Conversion_Failed);
    begin
       Name_Value_Witness (Self.Option_Ref, Outcome, Is_Present, Into);
       return Outcome;
@@ -349,8 +347,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
       Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
    is
-      Outcome : constant Cond_If.Condition_Outcome :=
-        Self.Evaluate_Outcome (Is_Present, Get_Value, Conversion_Failed);
+      Outcome : constant Cond_If.Condition_Outcome := Self.Evaluate_Outcome (Is_Present, Get_Value, Conversion_Failed);
    begin
       Name_Value_Witness (Self.Option_Ref, Outcome, Is_Present, Into);
       return Outcome;

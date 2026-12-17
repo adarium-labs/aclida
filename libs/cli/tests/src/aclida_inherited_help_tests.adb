@@ -37,7 +37,7 @@ package body Aclida_Inherited_Help_Tests is
 
    function Plain_Flag (Long : String; Short : Character; Description : String) return Args.Flag_Access
    is (Args.New_Flag
-         (Long_Name          => +Long,
+         (Long_Name          => Long,
           Short_Name         => Character_Type'Val (Character'Pos (Short)),
           Description        => +Description,
           No_Negation        => True,

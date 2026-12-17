@@ -7,7 +7,6 @@
 --  Requirements Implementation:
 --    @relation(FUNC-SHELL-009)
 
-with Aclida.UTF_8;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Types;
@@ -312,7 +311,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
 
    function Create_Selector
      (Registry    : not null Shell_Backend_Registry_Access;
-      Name        : String_Type;
+      Name        : Aclida.UTF_8.UTF_8_String;
       Description : String_Type;
       Arity_In    : Aclida.CLI.Arity.Arity) return Args.Argument_Access
    is

@@ -219,10 +219,7 @@ package body Aclida_Help_Tests is
       Uncategorized_Opt : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "verbose", Short_Name => 'v', Description => "Enable verbose output");
       Uncategorized_Flg : constant Arg.Flag_Access :=
-        Arg.New_Flag
-          (Long_Name   => To_String_Type ("debug"),
-           Short_Name  => 'd',
-           Description => To_String_Type ("Enable debug mode"));
+        Arg.New_Flag (Long_Name => "debug", Short_Name => 'd', Description => To_String_Type ("Enable debug mode"));
    begin
       --  Assign category to one option via Set_Category
       Arg.Set_Category (Categorized_Opt.all, Connection_Options_Cat'Access);

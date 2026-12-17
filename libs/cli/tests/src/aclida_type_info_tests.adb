@@ -110,7 +110,7 @@ package body Aclida_Type_Info_Tests is
       --  serialized, so the x-aclida-type omission rule of llr_21_command_ir_json_dump.22 is not exercised
       pragma Unreferenced (T);
       Plain : Plain_Argument;
-      Flag  : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"verbose");
+      Flag  : constant Args.Flag_Access := Args.New_Flag (Long_Name => "verbose");
    begin
       Assert
         (Args.Get_Type_Info (Args.Abstract_Argument'Class (Plain)).Kind = Args.Kind_Untyped,

@@ -80,7 +80,7 @@ package Hello_World_Handler is
    --  @relation(FUNC-HCAA-001)
    Excited_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("excited"),
+       (Long_Name   => "excited",
         Short_Name  => 'e',
         Description => To_String_Type ("Add exclamation mark to the greeting"));
 

@@ -13,7 +13,6 @@ with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Modular;
-with String_Types;     use String_Types;
 with Aclida_Value_Support;
 
 package body Aclida_Conversion_Failure_Tests is

@@ -83,7 +83,7 @@ is
    is
       Result : constant Integer_Argument_Access := new Integer_Argument;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
@@ -121,7 +121,7 @@ is
    is
       Result : constant Integer_Argument_Access := new Integer_Argument;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
@@ -160,7 +160,7 @@ is
    is
       Result : constant Integer_Argument_Access := new Integer_Argument;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
@@ -205,7 +205,7 @@ is
    is
       Result : constant Integer_Option_Access := new Integer_Option;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Long_Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
@@ -258,7 +258,7 @@ is
    is
       Result : constant Integer_Option_Access := new Integer_Option;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Long_Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
@@ -310,7 +310,7 @@ is
    is
       Result : constant Integer_Option_Access := new Integer_Option;
    begin
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Long_Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
@@ -1262,7 +1262,7 @@ is
       Result : constant Argument_Access := new Integer_Environment_Variable;
    begin
       Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Group_ID
@@ -1290,7 +1290,7 @@ is
       Result : constant Argument_Access := new Integer_Environment_Variable;
    begin
       Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Group_ID
@@ -1317,7 +1317,7 @@ is
       Result : constant Argument_Access := new Integer_Environment_Variable;
    begin
       Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
-      Aclida.CLI.Arguments.Set_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Group_ID

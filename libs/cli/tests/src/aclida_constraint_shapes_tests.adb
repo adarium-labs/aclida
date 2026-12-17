@@ -60,7 +60,7 @@ package body Aclida_Constraint_Shapes_Tests is
    end New_Plain_App;
 
    function Switch (Long : String) return Args.Flag_Access
-   is (Args.New_Flag (Long_Name => +Long, Description => +"flag"));
+   is (Args.New_Flag (Long_Name => Long, Description => +"flag"));
 
    procedure Assert_Usage_Error (Run : Integ.Captured_Run; Expected : String; Label : String) is
    begin

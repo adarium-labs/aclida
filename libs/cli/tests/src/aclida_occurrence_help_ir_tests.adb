@@ -195,8 +195,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
 
    function Flag_With (Policy : Occ.Occurrence_Declaration) return Args.Argument_Access
    is (Args.To_Argument_Access
-         (Args.New_Flag
-            (Long_Name => +"verbose", Short_Name => 'v', Description => +"Verbose", Occurrences => Policy)));
+         (Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => +"Verbose", Occurrences => Policy)));
 
    ---------------------------------------------------------------------------
    --  Test case
@@ -462,9 +461,9 @@ package body Aclida_Occurrence_Help_IR_Tests is
       App : constant Root.Root_Command_Access := New_App;
    begin
       Root.Add_Flag
-        (App, Args.New_Flag (Long_Name => +"verbose", Description => +"Verbose", Occurrences => Occ.Repeatable));
-      Root.Add_Flag (App, Args.New_Flag (Long_Name => +"quiet", Description => +"Quiet", Occurrences => Occ.Single));
-      Root.Add_Flag (App, Args.New_Flag (Long_Name => +"color", Description => +"Color", Occurrences => Occ.Last_Wins));
+        (App, Args.New_Flag (Long_Name => "verbose", Description => +"Verbose", Occurrences => Occ.Repeatable));
+      Root.Add_Flag (App, Args.New_Flag (Long_Name => "quiet", Description => +"Quiet", Occurrences => Occ.Single));
+      Root.Add_Flag (App, Args.New_Flag (Long_Name => "color", Description => +"Color", Occurrences => Occ.Last_Wins));
       declare
          Text    : constant String := Help_Text (App);
          Verbose : constant String := Entry_Of (Text, "--[no-]verbose");

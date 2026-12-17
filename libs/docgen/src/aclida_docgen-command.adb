@@ -150,7 +150,7 @@ is
 
       Current.Verbose :=
         Aclida.CLI.Arguments.New_Flag
-          (Long_Name   => To_String_Type ("verbose"),
+          (Long_Name   => "verbose",
            Description => To_String_Type ("surface unknown-member / tolerated-content warnings"));
 
       Root.Add_Option (Current.App, Current.Output_Dir);
