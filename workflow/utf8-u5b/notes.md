@@ -340,7 +340,10 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - Terra r1 S3 `f51a469a` (archivé) : DO NOT SHIP. F1 P1 command-options : Character_Type → Character dans l'API
   publique du nom court (gel U5c, A-U5b-17 violés) ; F2 P2 completion-engine:460,466 As_UTF_8 retirés (hors O-U5b-16).
   API Command / Root_Command : couverte. Aucune conversion non prouvée. Pas de régression fonctionnelle. Refus S3 : 1.
-- En vol : runner gate VPS `063d92e0-1739-4703-b3d4-7661a5515d41` ; codeur S3 fix r1 Haiku.
+- S3 fix r1 Haiku `98cb8896` (archivé) : c035ec76 (Character_Type rétabli ; with/use String_Types dans
+  command-options.ads car command.ads:55 est passé en private with ; As_UTF_8 (To_String_Type (…)) à 460/466) ;
+  3186 OK ; preuve = baseline. À juger : private with de command.ads.
+- En vol : runner gate VPS `063d92e0-1739-4703-b3d4-7661a5515d41` ; Terra r2 S3.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
