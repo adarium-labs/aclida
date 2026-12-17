@@ -313,7 +313,9 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   Containers.String_Vectors, profils UTF-8). Avis Astra aveugle demandé (forme + source typée d'Error_Name, AoRTE).
 - Astra `94164fb1` (archivé) : composite pour Error_Name (consensus → O-U5b-14) ; nom AST non typable sans conversion
   non prouvée → Q-U5b-15 (51c256c4) à l'humain, défaut (a) report U5c.
-- En vol : runner gate complet `6b678903-2430-4be1-9fa6-af4cef8708f6` (head f82cfa1e) ; codeur S3 reprise.
+- S3 reprise `61857a13` : Q-U5b-16 (2edbac1e) → A-U5b-16 (b7e0bfd6) : Unknown_Command_Name privé accepté,
+  Exit_Code_Vectors supprimé (A9) ; relancé (même codeur) depuis /tmp/u5b-s3-wip-command-ads.patch.
+- En vol : runner gate complet `6b678903-2430-4be1-9fa6-af4cef8708f6` (head f82cfa1e) ; codeur S3 `61857a13`.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,

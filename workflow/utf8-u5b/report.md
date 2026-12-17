@@ -35,6 +35,10 @@
 - `Has_Long` : désormais à corps (accesseur).
 - Prérequis (S2d, O-U5b-6), primitives d'`Abstract_Argument` (S1a-2, A-U5b-1), noms d'Arguments (S1b-1, A-U5b-13),
   `Consistent_Occurrence` (O-U5b-7) : `String_Type` → `UTF_8_String`.
+- `Aclida.CLI.Command` (S3, en cours) : `Exit_Code_Entry` rendu privé (accesseurs `Entry_Code`, `Entry_Description`,
+  `Entry_From_Style`, `Make_Exit_Code_Entry`) ; instance publique `Exit_Code_Vectors` SUPPRIMÉE (conséquence A9, aucun
+  usage hors command.ads, A-U5b-16) ; `Alias_Vector` → `Aclida.Containers.String_Vectors.Vector` (O-U5b-3) ;
+  `Unknown_Command_Name` (type privé visible, sans opération, composant `Error_Name`, O-U5b-14 / A-U5b-16).
 - (à compléter à chaque sous-lot)
 
 ## Hors périmètre
