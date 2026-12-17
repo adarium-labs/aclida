@@ -445,3 +445,15 @@ Autres écarts, mécaniques et listés :
 LLR qui citent une signature changée (aucune édition, `requirements/` non touché) : `requirements/llr/llr_8_parse.yaml`, `llr_10_constrained_strings.yaml`, `llr_13_help_topics.yaml`, `llr_21_command_ir_json_dump.yaml`, et `requirements/backlog/llr/llr_4_handler_captured_arg_access_backlog.yaml`.
 
 Réponse attendue : (a), (b) ou (c), et la forme Option_Text (ratifiée ou non).
+
+A-U5b-11 — 2026-12-17 — orchestrateur :
+- (1) Forme : le paquet imbriqué visible `Option_Text`, dont le type est privé et défini dans sa partie privée, est
+  RATIFIÉ. C'est une conséquence des règles de gel d'Ada (instanciations de vecteurs sur `Extended_Option`), sur le
+  modèle d'`Option_Values`. Aucun texte n'est visible, donc A9 et O-U5b-10 sont tenus.
+- (2) Régression de preuve : (a) est REFUSÉ. Une mise à jour de baseline relève de l'humain, et une régression de
+  71 checks n'est pas acceptable. La correction est demandée dans ce sous-lot : chaque accesseur garde sa déclaration
+  visible et reçoit sa complétion comme FONCTION-EXPRESSION dans la partie privée d'`Option_Text`. C'est la forme de
+  `Prerequisites_Equal` en S2d (d15886f6). GNATprove voit alors la structure. Les Post nécessaires sont
+  ajoutées : longueurs des vecteurs, `'First = 1`, et lien entre `Has_Long` et `Get_Long`. Les prédicats
+  `Is_Recorded` / `First_Text` et les préconditions `Element` doivent revenir à la baseline. Les step limits de
+  l'instance `Value_Vectors` se traitent par des égalités plates (leçon de S2d).
