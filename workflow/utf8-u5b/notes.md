@@ -315,7 +315,12 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   non prouvée → Q-U5b-15 (51c256c4) à l'humain, défaut (a) report U5c.
 - S3 reprise `61857a13` : Q-U5b-16 (2edbac1e) → A-U5b-16 (b7e0bfd6) : Unknown_Command_Name privé accepté,
   Exit_Code_Vectors supprimé (A9) ; relancé (même codeur) depuis /tmp/u5b-s3-wip-command-ads.patch.
-- En vol : runner gate complet `6b678903-2430-4be1-9fa6-af4cef8708f6` (head f82cfa1e) ; codeur S3 `61857a13`.
+- Runner `6b678903` (archivé) : run 6fc68e4b head f82cfa1e : 9/9 RC 0 (vérifié hôte), prove-diff cli 112=112. Clôt
+  les gates de S1a-3 (bccbf2a6), S2c (eae3d213..1803c845), S1b-1 (76d4e841). Reste : gate léger de 466cc4a8
+  (incluse au prochain run avec S3).
+- A-U5b-17 (be35786a) : alias courts = vecteur privé de Character_Type (gel U5c), sans contrat nouveau (sans avis
+  Codex préalable ; revue Terra S3 vérifiera).
+- En vol : codeur S3 `61857a13`.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
