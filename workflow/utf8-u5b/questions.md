@@ -769,3 +769,13 @@ Question : quelle option (a, b ou c) pour `Root_Command.Add_Exit_Code` ? Sans r�
 État : aucun code commité ; le WIP (ads/adb de `Command`, `Command_Lookup`, `root_command.ads`) est dans
 `/tmp/u5b-s3-wip4.patch` (non commité, non gaté). Build dev de `libs/cli` : rouge sur `root_command.adb` uniquement (les
 unités `Command`, `Command_Lookup`, `Completion.Engine` compilent).
+
+A-U5b-19 — 2026-12-17 — orchestrateur. Extension d'O-U5b-15, même règle de classification que Terra d5c12308 :
+option (a).
+- Les quatre surcharges publiques `Root_Command.Add_Exit_Code` (root_command.ads:1596, 1603, 1613, 1620) passent
+  leur `Description` en `UTF_8_String`. C'est une propagation mécanique du profil de `Command.Add_Exit_Code`.
+- Règle générale pour la suite de S3 : tout wrapper public de `Root_Command` qui TRANSMET un texte à `Command` sans le
+  transformer suit le type de l'appelé. Ce cas est couvert, il ne justifie plus d'arrêt, mais chaque wrapper doit être
+  listé au rapport.
+- Une précondition ou un report reste exclu.
+- Un wrapper qui TRANSFORME le texte, ou qui crée une API nouvelle, reste un fait nouveau qui justifie une question.
