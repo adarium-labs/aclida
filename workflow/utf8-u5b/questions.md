@@ -1062,3 +1062,11 @@ UTF-8 et ajoutera l'accesseur.
 **Question.** Quelle option pour `Decode_Multi_Value` ? Mon défaut si rien n'est tranché : (A), puis je poursuis les autres preuves et je clôture le lot.
 
 **État.** 39 fichiers modifiés non commités (libs/cli/src 21, libs/cli/tests/src 17+, examples `doc_producer_demo`) ; rien n'est commité hors ce fichier de question.
+
+A-U5b-27 — 2026-12-17 — orchestrateur : (A). `Aclida.CLI.Environment` est une unité du lot U5e, HORS du lot U5b.
+`Decode_Multi_Value` ne migre pas. Elle garde `String_Type` et reçoit, dans environment.ads, un type local de
+vecteur `String_Type` qui remplace `Arguments.String_Type_Vectors`, supprimé par O-U5b-3. C'est une adaptation
+MÉCANIQUE au sens d'O-U5b-1 : le type du retour change de nom, sa nature reste la même. Elle sera listée au rapport,
+et la migration se fera en U5e. Les options (B) suppression, (C) common et (D) exemption sont écartées.
+ÉCART DE MÉTHODE : le codeur a lancé son propre sous-agent de migration des tests dans le même worktree, soit deux
+écrivains. C'est interdit : les packets suivants l'interdiront explicitement.
