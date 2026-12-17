@@ -311,7 +311,9 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - S3 Haiku `ff030f1c` (archivé) : arrêt sur Q-U5b-14 (596d7c0a) : `Resolution_Result.Error_Name : String_Type`
   (record public) ; patch partiel /tmp/u5b-s3-partial-command-ads.patch (Exit_Code_Entry privé, Alias_Vector →
   Containers.String_Vectors, profils UTF-8). Avis Astra aveugle demandé (forme + source typée d'Error_Name, AoRTE).
-- En vol : runner gate complet `6b678903-2430-4be1-9fa6-af4cef8708f6` (head f82cfa1e) ; Astra Error_Name.
+- Astra `94164fb1` (archivé) : composite pour Error_Name (consensus → O-U5b-14) ; nom AST non typable sans conversion
+  non prouvée → Q-U5b-15 (51c256c4) à l'humain, défaut (a) report U5c.
+- En vol : runner gate complet `6b678903-2430-4be1-9fa6-af4cef8708f6` (head f82cfa1e) ; codeur S3 reprise.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,

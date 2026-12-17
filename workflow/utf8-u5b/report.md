@@ -21,6 +21,7 @@
 | A-U5b-11 | Forme `Option_Text` (paquet imbriqué visible, type privé, imposée par les règles de gel d'Ada) ; mise à jour de baseline refusée, correction de preuve exigée | SANS avis Codex préalable (écart de méthode) ; validée a posteriori par Terra r1 S2c `7e2d671d` (point 4 : conséquence d'A9) |
 | A-U5b-12 | Débordement `Name'First + 2` de `Matches_Negated` corrigé par court-circuit sur la longueur (pas de garde défensive) | SANS avis Codex préalable (écart de méthode) ; validée a posteriori par Terra r1/r2 S2c (sémantique de `Matches_Negated` équivalente) |
 | A-U5b-13 | Noms d'Arguments migrés en UTF-8 dès S1b-1 (`Get_Name`, `Get_Long_Name`, `Get_Display_Name`, `Declarable_Name`, `New_Flag`, `Create_Selector`), ponts U5a retirés | SANS avis Codex préalable (écart de méthode) ; validée a posteriori par Terra r2 `20c3cd69` (F2 corrigé, changements mécaniques) |
+| O-U5b-14 | `Resolution_Result` (command.ads:651) reste PUBLIC ; seul `Error_Name` passe dans un composant de type privé (précédent O-U5b-10) ; 85 lectures externes des autres champs intactes. Typage du nom issu de l'AST : question humaine Q-U5b-15 (défaut : octets exacts gardés en interne, sans accesseur, jusqu'à U5c) | Astra 94164fb1 (consensus) |
 | O-U5b-5 | Ordre : S2 → S1b → S1a → S3 → S4 → S5 → S6 → S7 ; rechiffrage après S2 | planification (orchestrateur), Astra : ordre feuilles d'abord, convergent |
 
 ## Changements d'API publique (synthèse)
