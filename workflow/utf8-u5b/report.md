@@ -26,6 +26,7 @@
 | O-U5b-17 | Extension d'O-U5b-15 (A-U5b-19) : `Root_Command.Add_Exit_Code` ×4 (ads:1596, 1603, 1613, 1620) et tout wrapper public de `Root_Command` qui transmet un texte à `Command` sans le transformer suivent le type de l'appelé (liste exhaustive au rapport de S3) | règle Terra d5c12308 appliquée (pas de nouvel avis) |
 | O-U5b-16 | Garde `Is_Well_Formed` dans completion-engine refusée (défensive) ; recherche par octets dans un enfant PRIVÉ d'`Aclida.CLI` partagé par `Command` et `Completion.Engine` ; mot de complétion non converti | Terra d5c12308 + Astra e022ae69 (consensus) |
 | A-U5b-23/24/25 | Conversions totales par `Text_Seam.Message_Text` (précédent Numeric.Image / S2b-3) au lieu de `To_UTF_8_Text` ; `Type_Info` public + composant privé `Type_Info_Text` ; contraintes chaîne en `Stored_String` ; records déclaratifs privés (`Make_*`, `*_Of`, `Value_Texts`) | SANS avis Codex préalable (par précédent) ; à vérifier par la revue Terra de S1b-2a |
+| O-U5b-18 | `Category_Description` (révision de A-U5b-25 pour ce record) : record public, vue complète avant `Category_Access`, textes dans un composant de type privé (limitation GNATprove `unsupported-type-inv-access-type`) ; identité d'accès préservée | Astra 43ae1e5a (consensus) |
 | O-U5b-5 | Ordre : S2 → S1b → S1a → S3 → S4 → S5 → S6 → S7 ; rechiffrage après S2 | planification (orchestrateur), Astra : ordre feuilles d'abord, convergent |
 
 ## Changements d'API publique (synthèse)

@@ -1020,3 +1020,18 @@ Je recommande B, à tester avant de trancher. Laquelle des options retenez-vous 
 **Point à valider au passage (changement de comportement de test).** `aclida_help_facade_tests.adb`, `Test_Help_Malformed_Description_Renders` : ce test faisait passer des octets mal formés par l'ancienne API `String_Type` et vérifiait le rendu U+FFFD. Avec `Set_Description (…; UTF_8_String)`, l'entrée est refusée au bord par le prédicat de type (`Assertion_Error`). Je l'ai réécrit pour asserter ce refus, et l'aide rend la ligne d'option avec une description vide. Confirmez-vous ce rendu ?
 
 **État.** WIP non committé dans le worktree (106 fichiers) ; sauvegarde à reprendre après décision.
+
+A-U5b-26 — 2026-12-17 — orchestrateur (consensus Astra 43ae1e5a ; forme A9 déjà validée par O-U5b-10). Point 3 de
+A-U5b-25 RÉVISÉ pour `Category_Description` seul. Le record reste PUBLIC, sa vue complète est déclarée AVANT
+`Category_Access`, et ses deux textes vont dans un composant de type PRIVÉ (motif `Option_Text`). `Make_Category`,
+`Name_Of`, `Description_Of` et `Category_Access` sont conservés.
+Cause du refus, documentée par GNATprove (limitation `unsupported-type-inv-access-type`) : un type accès dont le
+désigné est privé et contient un sous-composant à invariant. Aucun texte ne devient visible, donc A9 reste tenu.
+L'identité d'accès est préservée (tests `Get_Category` = accès fourni, et `null`).
+Les autres options sont écartées :
+- copie par valeur : casse l'identité d'accès ;
+- index : API changée ;
+- `access all` : la limite subsiste ;
+- `SPARK_Mode Off` : ce serait une exemption, réservée à l'humain.
+Changement de test `Test_Help_Malformed_Description_Renders` : à juger par la revue (conséquence du prédicat
+`UTF_8_String`, ADR-0045).
