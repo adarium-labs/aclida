@@ -625,3 +625,13 @@ OK) mais contient deux erreurs, corrigées dans le WIP : `Error_Name` en UTF-8 (
 
 État du dépôt : `command.ads` remis à HEAD (aucun code commité, aucun build cassé) ; le WIP est dans
 `/tmp/u5b-s3-wip-command-ads.patch`. Le travail S3 reprendra dès la réponse.
+
+A-U5b-16 — 2026-12-17 — orchestrateur, par application des décisions O-U5b-14 et O-U5b-10. Ce n'est pas une
+API nouvelle au-delà de la forme décidée.
+- (1) `type Unknown_Command_Name is private;` est accepté : un nom de type visible, sans opération ni accesseur, avec
+  une complétion privée qui garde les octets exacts. C'est la forme décidée par O-U5b-14, et le même motif que
+  `Option_Text.Texts` (O-U5b-10). La revue Terra le vérifiera à l'aveugle.
+- (2) Suppression de l'instance publique `Exit_Code_Vectors` : acceptée. C'est une conséquence d'A9, puisque
+  `Exit_Code_Entry` devient privé. Le précédent est la suppression d'`Option_Alias_Vectors`, classée A9 par
+  Terra r1 S2c. Elle n'a aucun usage hors de command.ads. Elle sera listée dans report.md § « Changements d'API
+  publique ».
