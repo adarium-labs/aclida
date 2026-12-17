@@ -1039,3 +1039,26 @@ Changement de test `Test_Help_Malformed_Description_Renders` : à juger par la r
 A-U5b-15 — 2026-12-17 — humain (via parent) : (a), report ciblé à U5c. En U5b, `Error_Name` garde ses octets exacts
 dans le composant privé (`Unknown_Command_Name`), sans conversion ni accesseur. U5c, qui migre l'AST, le typera en
 UTF-8 et ajoutera l'accesseur.
+
+## Q-U5b-27 — 2026-12-17 — codeur S1b-2b — preuve bloquée : `Environment.Decode_Multi_Value` (sortie en collection UTF-8)
+
+**Contexte.** S1b-2b migre les collections publiques de chaînes de `Aclida.CLI.Arguments` en `Aclida.Containers.String_Vectors.Vector` (O-U5b-3). `Aclida.CLI.Environment.Decode_Multi_Value (Raw : String_Type; Delimiter : Character_Type)` renvoyait `Arguments.String_Type_Vectors.Vector` ; il renvoie désormais des segments UTF-8 par le chemin total `Text_Seam.Message_Text`. Son corps est une boucle `while` sur `Index`, avec des appels `Append` dont la précondition exige que la longueur du vecteur soit strictement inférieure à la capacité (ou à `Positive'Last` pour `Text_Lists.Append`).
+
+**Constat.**
+- Build dev et release : RC 0. Suite de tests : 3190 réussis, 0 échec, 0 erreur inattendue (sous-agent de migration des tests, vérifié par moi). Exemples (agrégat) et `libs/docgen` : RC 0.
+- `gmake prove-unit UNIT=libs/cli/src/aclida-cli-arguments.adb` : 0 finding (OK).
+- `gmake prove-unit UNIT=libs/cli/src/aclida-cli-environment.adb` : 4 vérifications non prouvées, toutes dans `Decode_Multi_Value`, « provers reached step limit » :
+  1. variante `Decreases => N + 1 - Index` et invariants `Index <= N + 1`, `Start in 1 .. Index` : invariant `Length (Result) < Index` non prouvé (vecteur `Aclida.Containers.String_Vectors`) ; précondition des `Append` non prouvée ;
+  2. `pragma Assert (Length (Result) = 0)` juste après la création : non prouvée (le `Empty_Vector` de `libs/common` n'a pas de postcondition sur la longueur) ;
+  3. accumulation dans `Arguments.Text_Lists.List` puis `To_Vector` en sortie : précondition `Length < Count_Type (Positive'Last)` de `Text_Lists.Append` non prouvée (aucune borne de longueur connue du vecteur formel non borné dans la boucle).
+- Aucune baseline pour `aclida-cli-environment.adb` : 0 finding exigé. Les autres unités modifiées (`command-serialization`, `root_command`, `completion-engine`, `help-builder`, `types-constrained-*`, `completion-shells-registry`) n'ont pas encore été prouvées.
+
+**Options.**
+- (A) Recommandée : `Decode_Multi_Value` garde sa forme de stub et n'est pas migrée (retour `String_Type`, via un type local de vecteur `String_Type` dans `environment.ads`). Écart avec O-U5b-3 à valider : c'est une API publique qui reste en `String_Type`.
+- (B) Retirer la fonction publique `Decode_Multi_Value` (aucun usage hors tests de `Environment`, stub). Suppression non imposée par A9 : à valider.
+- (C) Relâcher les contrats de `Aclida.Containers.String_Vectors` (`libs/common`, hors lot : une postcondition `Length (Empty_Vector (C)) = 0` et une borne de longueur) : interdit dans ce lot (libs/common).
+- (D) Exemption `SPARK_Mode Off` sur le corps de `Decode_Multi_Value` : exemption humaine par bloc, non demandée ici.
+
+**Question.** Quelle option pour `Decode_Multi_Value` ? Mon défaut si rien n'est tranché : (A), puis je poursuis les autres preuves et je clôture le lot.
+
+**État.** 39 fichiers modifiés non commités (libs/cli/src 21, libs/cli/tests/src 17+, examples `doc_producer_demo`) ; rien n'est commité hors ce fichier de question.
