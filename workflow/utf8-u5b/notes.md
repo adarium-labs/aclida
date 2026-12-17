@@ -251,8 +251,14 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - S1a-3 Haiku `ddb4254c` (archivé) : bccbf2a6 (parcours privé via Aclida.UTF_8_Steps.Step_Width, modèle ghost
   Boundary_After, bornes Conversion.MAX ; NOUVEAUX pragmas Assertion_Policy Ghost/Post/Loop_Invariant => Ignore dans
   Value_Slices — à juger) ; local 3175 OK, prove-unit 0/0 ; HANDOFF run 182c1d2e.
-- En vol : runner `e98ad25d-1324-4097-8c2d-16372fd98e0b` (run 182c1d2e, head bccbf2a6) ; Terra r1 S1a-3
-  `4384737d-1da3-470b-bdee-a69ceb21eb10`.
+- Vérif Assertion_Policy (cadre parent) : ADR-0046 ne couvre que les sources de libs/common (pas de -gnata sur les
+  projets qui les compilent) ; aucune décision humaine trouvée pour le pragma local d'os_ingress_decoding.ads:44
+  (commit ef4d840e, fait sans question). Value_Slices.ads@4187f2bf : aucun Assertion_Policy ; bccbf2a6 ajoute
+  `Post => Ignore` sur du code NON fantôme (Cut, Scalar_Slice…) → question humaine probable, après la réponse
+  Terra (4) (raison technique : Post citant le modèle ghost ⇒ Ghost=>Ignore impose Post=>Ignore ?).
+- Terra r1 S1a-3 `4384737d` (archivé) : SHIPS, 0 finding ; (4) Assertion_Policy « conforme » (précédent common).
+  Cadre parent : Post => Ignore sur code non fantôme non couvert → Q-U5b-10 (eb70b7a6), reco (a).
+- En vol : runner `e98ad25d-1324-4097-8c2d-16372fd98e0b` (run 182c1d2e, head bccbf2a6) ; Astra S2c Extended_Option.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
