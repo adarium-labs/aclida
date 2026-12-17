@@ -886,3 +886,44 @@ d'appelants : la preuve de la validité d'un identifiant doit venir d'un invaria
 État : WIP non commité dans le worktree, diff sauvegardé dans `/tmp/u5b-s3-wip6.patch` (les 2 fichiers neufs dans
 `/tmp/u5b-s3-wip6-new/`). Aucun build dev/release, tests ou format après ces corrections : le gate s'arrête sur la
 preuve rouge. 3 passages de preuve utilisés sur 6. Baseline intacte.
+
+## Q-U5b-22 — 2026-12-17 — orchestrateur (fait établi par Terra 3a6675ef ; baseline → humain) — deux findings de preuve déplacés
+
+Projet Aclida, lot U5b : migration UTF-8 de l'API des arguments, commandes, options, contexte, prérequis et validation
+(ADR-0045). Sous-lot S3 : `Aclida.CLI.Command`.
+
+Contexte. Pour ne pas convertir en UTF-8, sans preuve, un mot de complétion venu de l'extérieur (exigence AoRTE), la
+recherche de sous-commande par nom a quitté le corps de `Command`. Elle est maintenant dans l'enfant privé
+`Aclida.CLI.Command_Lookup`, partagé par `Command`, `Completion.Engine` et `Root_Command` (décision O-U5b-16,
+consensus Terra et Astra).
+
+Fait. La recherche lit le parent, puis chaque identifiant de `Subcommands`, par `Get_Command`. Rien ne prouve que ces
+identifiants sont valides : `Is_Tree` borne les liens vers les parents, pas la liste des enfants. Ces 2 obligations
+étaient déjà non prouvées à la base, dans la baseline, sous `aclida-cli-command.adb` (« precondition might fail
+[provers reached step limit…] », ancien command.adb:567 et :573). Elles portent maintenant le nom de fichier
+`aclida-cli-command_lookup.adb` (l.24 et l.42). `prove-diff` compare fichier par fichier : il les verra comme
+NOUVELLES, et le gate de fusion sera rouge.
+Bilan net, vérifié par Terra : 17 obligations non prouvées → 16. Trois lignes disparaissent (la Post de `Make_Topic`
+et deux lignes de command.adb), deux sont déplacées. Aucune régression.
+
+Déjà décidé : pas d'Assume ni d'Annotate, pas de garde défensive. Terra ne voit aucune voie propre sans API publique ni
+baseline : parcourir tous les identifiants valides reviendrait à une garde défensive déguisée.
+
+Options :
+- (a) Mettre à jour la baseline pour ce déplacement, à la clôture, par `gmake prove-baseline-update` dans un commit
+  dédié. Diff exact attendu, à te montrer avant le commit :
+  - retirer de cli.txt 2 des 4 lignes « cli|aclida-cli-command.adb|…|precondition might fail [provers reached step
+    limit before completing the proof] » ;
+  - ajouter les 2 lignes équivalentes sous « aclida-cli-command_lookup.adb » ;
+  - retirer aussi les lignes devenues prouvées : la Post de `Make_Topic` et une ligne de command.adb.
+  Coût nul, réversible. Le risque non prouvé, qui existait déjà, reste à prouver par les lots de preuve (Track 3).
+- (b) Prouver maintenant, par un invariant de type `Is_Tree` étendu aux enfants sur `Command_Registry`, type public.
+  C'est un changement du contrat public, qui touche les registres construits par les clients. Coût élevé, sujet de
+  preuve (Track 3).
+- (c) Prouver maintenant, en ajoutant `Is_Tree` en précondition des trois appelants publics (`Resolve_Command`,
+  fonctions publiques de `Completion.Engine`, `Root_Command.Find_Subcommand`). C'est un changement de contrat public
+  dans trois unités, dont deux hors du lot. Coût élevé.
+
+Recommandation de l'orchestrateur : (a), avec un diff de baseline exact présenté au parent avant le commit. Sans
+réponse : S3 est commité avec cette précision, les autres sous-lots avancent, et seule la clôture (`prove-diff-cli`)
+attend la réponse.
