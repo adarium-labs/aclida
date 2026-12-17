@@ -501,3 +501,16 @@ Options pour `Mirror` (le nom long vient d'`Args.Get_Name`) :
 (c) Stocker le nom long des options enregistrées en `String_Type` (`Recorded_Option`, `Get_Option_Chain`, `Find_By_*`, `Remove_Option_Entries`). C'est le chantier le plus large, à mon avis plutôt S1b.
 
 Je n'ai pas touché `Mirror` ni `root_command.adb`. Le verdict P1 F2 reste ouvert. Question : quelle option pour `Mirror` (a, b ou c) ? Je n'ajoute pas de conversion de type dans l'intervalle.
+
+A-U5b-13 — 2026-12-17 — orchestrateur (planification : une partie de S1b avancée ; type décidé par ADR-0045, forme
+décidée par O-U5b-4) : option (d), nouvelle. Le nom des arguments migre MAINTENANT en UTF-8 :
+- `Arguments.Get_Name` / `Set_Name` / `Get_Long_Name` / `Get_Display_Name` passent en `UTF_8_String`, avec un
+  stockage privé `Stored_String` ;
+- `Declarable_Name` est rebasé sur `UTF_8_String`, en gardant son prédicat métier ;
+- les ponts U5a `To_String_Type (Long_Name)` des Pre `Is_Declarable_Option_Name` sont retirés.
+`Mirror` reçoit alors un nom déjà typé : aucune conversion, ni non prouvée ni défensive. `Remove_Option_Entries` suit.
+Les options (a), lier l'argument à l'option déclarée, et (b), borner les noms (contrat public plus strict), sont
+écartées : (d) est le travail prévu de S1b, sans contrat nouveau. L'option (c), revenir à un stockage `String_Type`,
+est écartée aussi, car elle contredit S2b.
+F1 de la revue r1 : réfuté par le codeur. `String_Types.Simple_To_Lower` d'anystrings garde aussi la longueur
+(string_types.ads:353-365). La revue r2 doit le confirmer.
