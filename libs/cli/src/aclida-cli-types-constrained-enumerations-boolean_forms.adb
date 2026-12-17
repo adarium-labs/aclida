@@ -67,10 +67,10 @@ is
    function Get_Allowed_Values_Detailed (Arg : Boolean_Argument) return Aclida.CLI.Arguments.Allowed_Value_Details;
 
    overriding
-   function Get_Completion_Values (Arg : Boolean_Argument) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   function Get_Completion_Values (Arg : Boolean_Argument) return Aclida.Containers.String_Vectors.Vector;
 
    overriding
-   function Get_Accepted_Values (Arg : Boolean_Argument) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   function Get_Accepted_Values (Arg : Boolean_Argument) return Aclida.Containers.String_Vectors.Vector;
 
    overriding
    function Get_Type_Info (Arg : Boolean_Argument) return Aclida.CLI.Arguments.Type_Info;
@@ -93,10 +93,10 @@ is
    function Get_Allowed_Values_Detailed (Arg : Boolean_Option) return Aclida.CLI.Arguments.Allowed_Value_Details;
 
    overriding
-   function Get_Completion_Values (Arg : Boolean_Option) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   function Get_Completion_Values (Arg : Boolean_Option) return Aclida.Containers.String_Vectors.Vector;
 
    overriding
-   function Get_Accepted_Values (Arg : Boolean_Option) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   function Get_Accepted_Values (Arg : Boolean_Option) return Aclida.Containers.String_Vectors.Vector;
 
    overriding
    function Get_Type_Info (Arg : Boolean_Option) return Aclida.CLI.Arguments.Type_Info;
@@ -144,21 +144,18 @@ is
       return Found;
    end Parse_Form;
 
-   procedure Append_Word
-     (Words : in out Aclida.CLI.Arguments.String_Type_Vectors.Vector; Text : Aclida.UTF_8.UTF_8_String) is
+   procedure Append_Word (Words : in out Aclida.CLI.Arguments.Text_Lists.List; Text : Aclida.UTF_8.UTF_8_String) is
    begin
-      Aclida.CLI.Arguments.String_Type_Vectors.Append (Words, To_String_Type (Text));
+      Aclida.CLI.Arguments.Text_Lists.Append (Words, Text);
    end Append_Word;
 
    --  One value group, in order: its canonical word, the enabled pair word,
    --  then (when asked) the registered aliases whose target is this value.
    function Spellings
-     (Set : Toggle_Set; Is_True : Boolean; With_Aliases : Boolean)
-      return Aclida.CLI.Arguments.String_Type_Vectors.Vector
+     (Set : Toggle_Set; Is_True : Boolean; With_Aliases : Boolean) return Aclida.CLI.Arguments.Text_Lists.List
    is
-      Words   : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
-      Target  : constant T := (if Is_True then True_Value else False_Value);
-      Aliases : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+      Words  : Aclida.CLI.Arguments.Text_Lists.List := Aclida.CLI.Arguments.Text_Lists.Empty_List;
+      Target : constant T := (if Is_True then True_Value else False_Value);
    begin
       Append_Word (Words, (if Is_True then "true" else "false"));
       if Set.Yes_No_On then
@@ -171,29 +168,30 @@ is
          Append_Word (Words, (if Is_True then "on" else "off"));
       end if;
       if With_Aliases then
-         Aliases := Registered_Aliases_Of (Target);
-         for Alias of Aliases loop
-            Aclida.CLI.Arguments.String_Type_Vectors.Append (Words, Alias);
-         end loop;
+         declare
+            Aliases : constant Aclida.Containers.String_Vectors.Vector := Registered_Aliases_Of (Target);
+         begin
+            for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Aliases)) loop
+               Append_Word (Words, Aclida.Containers.String_Vectors.Element (Aliases, I));
+            end loop;
+         end;
       end if;
       return Words;
    end Spellings;
 
    --  The words joined as "a/b/c", each single-quoted when Quoted.
-   function Joined
-     (Words : Aclida.CLI.Arguments.String_Type_Vectors.Vector; Quoted : Boolean) return Aclida.UTF_8.UTF_8_String
-   is
+   function Joined (Words : Aclida.CLI.Arguments.Text_Lists.List; Quoted : Boolean) return Aclida.UTF_8.UTF_8_String is
       Result : Aclida_Storage.Stored_String;
       First  : Boolean := True;
    begin
-      for Word of Words loop
+      for I in 1 .. Natural (Aclida.CLI.Arguments.Text_Lists.Length (Words)) loop
          if not First then
             Aclida_Storage.Append (Result, "/");
          end if;
          if Quoted then
             Aclida_Storage.Append (Result, "'");
          end if;
-         Aclida_Storage.Append (Result, To_UTF_8 (Word));
+         Aclida_Storage.Append (Result, Aclida.CLI.Arguments.Text_Lists.Element (Words, I));
          if Quoted then
             Aclida_Storage.Append (Result, "'");
          end if;
@@ -204,28 +202,29 @@ is
 
    --  "true/yes/1/on, false/no/0/off" (the enumeration list convention).
    function Forms (Set : Toggle_Set; Quoted : Boolean; With_Aliases : Boolean) return Aclida.UTF_8.UTF_8_String is
-      True_Words  : constant Aclida.CLI.Arguments.String_Type_Vectors.Vector := Spellings (Set, True, With_Aliases);
-      False_Words : constant Aclida.CLI.Arguments.String_Type_Vectors.Vector := Spellings (Set, False, With_Aliases);
+      True_Words  : constant Aclida.CLI.Arguments.Text_Lists.List := Spellings (Set, True, With_Aliases);
+      False_Words : constant Aclida.CLI.Arguments.Text_Lists.List := Spellings (Set, False, With_Aliases);
    begin
       return Joined (True_Words, Quoted) & (", ") & Joined (False_Words, Quoted);
    end Forms;
 
    --  The canonical and built-in words only: help, completion and the
    --  allowed-values list (the per-surface rule, decision D3).
-   function Built_In_Words (Set : Toggle_Set) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
-      Words : Aclida.CLI.Arguments.String_Type_Vectors.Vector := Spellings (Set, True, False);
+   function Built_In_Words (Set : Toggle_Set) return Aclida.CLI.Arguments.Text_Lists.List is
+      Words  : Aclida.CLI.Arguments.Text_Lists.List := Spellings (Set, True, False);
+      Falses : constant Aclida.CLI.Arguments.Text_Lists.List := Spellings (Set, False, False);
    begin
-      for Word of Spellings (Set, False, False) loop
-         Aclida.CLI.Arguments.String_Type_Vectors.Append (Words, Word);
+      for I in 1 .. Natural (Aclida.CLI.Arguments.Text_Lists.Length (Falses)) loop
+         Aclida.CLI.Arguments.Text_Lists.Append (Words, Aclida.CLI.Arguments.Text_Lists.Element (Falses, I));
       end loop;
       return Words;
    end Built_In_Words;
 
    function Contains_Word
-     (Words : Aclida.CLI.Arguments.String_Type_Vectors.Vector; Word : Aclida.UTF_8.UTF_8_String) return Boolean is
+     (Words : Aclida.CLI.Arguments.Text_Lists.List; Word : Aclida.UTF_8.UTF_8_String) return Boolean is
    begin
-      for Item of Words loop
-         if To_UTF_8 (Item) = Word then
+      for I in 1 .. Natural (Aclida.CLI.Arguments.Text_Lists.Length (Words)) loop
+         if Aclida.CLI.Arguments.Text_Lists.Element (Words, I) = Word then
             return True;
          end if;
       end loop;
@@ -235,15 +234,19 @@ is
    --  Diagnostic word list: the built-in words, then every registered alias
    --  of the enumeration (the parent's accepted list), without repeats.
    function Accepted_Words
-     (Set : Toggle_Set; Parent_Accepted : Aclida.CLI.Arguments.String_Type_Vectors.Vector)
-      return Aclida.CLI.Arguments.String_Type_Vectors.Vector
+     (Set : Toggle_Set; Parent_Accepted : Aclida.Containers.String_Vectors.Vector)
+      return Aclida.CLI.Arguments.Text_Lists.List
    is
-      Words : Aclida.CLI.Arguments.String_Type_Vectors.Vector := Built_In_Words (Set);
+      Words : Aclida.CLI.Arguments.Text_Lists.List := Built_In_Words (Set);
    begin
-      for Item of Parent_Accepted loop
-         if not Contains_Word (Words, To_UTF_8 (Item)) then
-            Aclida.CLI.Arguments.String_Type_Vectors.Append (Words, Item);
-         end if;
+      for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Parent_Accepted)) loop
+         declare
+            Item : constant Aclida.UTF_8.UTF_8_String := Aclida.Containers.String_Vectors.Element (Parent_Accepted, I);
+         begin
+            if not Contains_Word (Words, Item) then
+               Aclida.CLI.Arguments.Text_Lists.Append (Words, Item);
+            end if;
+         end;
       end loop;
       return Words;
    end Accepted_Words;
@@ -347,15 +350,17 @@ is
    end Get_Allowed_Values_Detailed;
 
    overriding
-   function Get_Completion_Values (Arg : Boolean_Argument) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
+   function Get_Completion_Values (Arg : Boolean_Argument) return Aclida.Containers.String_Vectors.Vector is
    begin
-      return Built_In_Words (Arg.Toggles);
+      return Aclida.CLI.Arguments.Text_Lists.To_Vector (Built_In_Words (Arg.Toggles));
    end Get_Completion_Values;
 
    overriding
-   function Get_Accepted_Values (Arg : Boolean_Argument) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
+   function Get_Accepted_Values (Arg : Boolean_Argument) return Aclida.Containers.String_Vectors.Vector is
    begin
-      return Accepted_Words (Arg.Toggles, Get_Accepted_Values (Enum_Argument (Arg)));
+      return
+        Aclida.CLI.Arguments.Text_Lists.To_Vector
+          (Accepted_Words (Arg.Toggles, Get_Accepted_Values (Enum_Argument (Arg))));
    end Get_Accepted_Values;
 
    overriding
@@ -429,15 +434,17 @@ is
    end Get_Allowed_Values_Detailed;
 
    overriding
-   function Get_Completion_Values (Arg : Boolean_Option) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
+   function Get_Completion_Values (Arg : Boolean_Option) return Aclida.Containers.String_Vectors.Vector is
    begin
-      return Built_In_Words (Arg.Toggles);
+      return Aclida.CLI.Arguments.Text_Lists.To_Vector (Built_In_Words (Arg.Toggles));
    end Get_Completion_Values;
 
    overriding
-   function Get_Accepted_Values (Arg : Boolean_Option) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
+   function Get_Accepted_Values (Arg : Boolean_Option) return Aclida.Containers.String_Vectors.Vector is
    begin
-      return Accepted_Words (Arg.Toggles, Get_Accepted_Values (Enum_Option (Arg)));
+      return
+        Aclida.CLI.Arguments.Text_Lists.To_Vector
+          (Accepted_Words (Arg.Toggles, Get_Accepted_Values (Enum_Option (Arg))));
    end Get_Accepted_Values;
 
    overriding

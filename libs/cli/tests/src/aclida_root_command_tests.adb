@@ -1,3 +1,5 @@
+with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8;
 -------------------------------------------------------------------------------
 --  Aclida_Root_Command_Tests - Unit Tests for Root_Command (Body)
 --
@@ -27,6 +29,14 @@ with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Defaults;
 
 package body Aclida_Root_Command_Tests is
+
+   function Words_Of (A1, A2 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (2);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      Aclida.Containers.String_Vectors.Append (Result, A2);
+      return Result;
+   end Words_Of;
 
    use AUnit.Assertions;
 
@@ -261,10 +271,10 @@ package body Aclida_Root_Command_Tests is
    begin
       Root.Add_Author (R, To_String_Type ("John Doe"));
       declare
-         Authors : constant Args.String_Type_Array := Root.Get_Authors (R);
+         Authors : constant Aclida.Containers.String_Vectors.Vector := Root.Get_Authors (R);
       begin
-         Assert (Authors'Length = 1, "Should have 1 author");
-         Assert (To_Latin_1 (Authors (Authors'First)) = "John Doe", "Author should be 'John Doe'");
+         Assert (Natural (Aclida.Containers.String_Vectors.Length (Authors)) = 1, "Should have 1 author");
+         Assert (Aclida.Containers.String_Vectors.Element (Authors, 1) = "John Doe", "Author should be 'John Doe'");
       end;
    end Test_Add_Author;
 
@@ -272,13 +282,13 @@ package body Aclida_Root_Command_Tests is
       --@covers none: root author metadata has no test-verified requirement
       pragma Unreferenced (T);
       R             : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
-      Input_Authors : constant Args.String_Type_Array (1 .. 2) := [To_String_Type ("Alice"), To_String_Type ("Bob")];
+      Input_Authors : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("Alice", "Bob");
    begin
       Root.Set_Authors (R, Input_Authors);
       declare
-         Result_Authors : constant Args.String_Type_Array := Root.Get_Authors (R);
+         Result_Authors : constant Aclida.Containers.String_Vectors.Vector := Root.Get_Authors (R);
       begin
-         Assert (Result_Authors'Length = 2, "Should have 2 authors");
+         Assert (Natural (Aclida.Containers.String_Vectors.Length (Result_Authors)) = 2, "Should have 2 authors");
       end;
    end Test_Set_Authors;
 
@@ -289,9 +299,9 @@ package body Aclida_Root_Command_Tests is
    begin
       --  Initially empty
       declare
-         Authors : constant Args.String_Type_Array := Root.Get_Authors (R);
+         Authors : constant Aclida.Containers.String_Vectors.Vector := Root.Get_Authors (R);
       begin
-         Assert (Authors'Length = 0, "Should start with no authors");
+         Assert (Natural (Aclida.Containers.String_Vectors.Length (Authors)) = 0, "Should start with no authors");
       end;
    end Test_Get_Authors;
 

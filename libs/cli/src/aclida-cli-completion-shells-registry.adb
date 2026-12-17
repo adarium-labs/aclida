@@ -11,13 +11,18 @@ with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Types;
+with Aclida.Containers.String_Vectors;
 with String_Types; use String_Types;
 
 package body Aclida.CLI.Completion.Shells.Registry is
 
    package Args renames Aclida.CLI.Arguments;
    package Info_Vectors renames Aclida.CLI.Arguments.Enumeration_Value_Info_Vectors;
-   package Value_Vectors renames Aclida.CLI.Arguments.String_Type_Vectors;
+   package Value_Vectors renames Aclida.Containers.String_Vectors;
+
+   --  A backend text (String_Type) as UTF-8: the total path (ADR-0045).
+   function Backend_Text (Item : String_Type) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Text_Seam.Message_Text (String_Types.To_UTF_8 (Item), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
    package Detail_Vectors renames Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
@@ -404,24 +409,27 @@ package body Aclida.CLI.Completion.Shells.Registry is
 
    overriding
    function Get_Completion_Values (Arg : Shell_Selector_Argument) return Value_Vectors.Vector is
-      Values : Value_Vectors.Vector;
+      Values : Args.Text_Lists.List := Args.Text_Lists.Empty_List;
    begin
       for I in 1 .. Length (Arg.Registry_Handle.all) loop
-         Value_Vectors.Append (Values, Element (Arg.Registry_Handle.all, I).Name);
+         Args.Text_Lists.Append (Values, Backend_Text (Element (Arg.Registry_Handle.all, I).Name));
       end loop;
-      return Values;
+      return Args.Text_Lists.To_Vector (Values);
    end Get_Completion_Values;
 
    overriding
    function Get_Accepted_Values (Arg : Shell_Selector_Argument) return Value_Vectors.Vector is
-      Values : Value_Vectors.Vector := Get_Completion_Values (Arg);
+      Values : Args.Text_Lists.List := Args.Text_Lists.Empty_List;
    begin
       for I in 1 .. Length (Arg.Registry_Handle.all) loop
+         Args.Text_Lists.Append (Values, Backend_Text (Element (Arg.Registry_Handle.all, I).Name));
+      end loop;
+      for I in 1 .. Length (Arg.Registry_Handle.all) loop
          for Alias of Element (Arg.Registry_Handle.all, I).Aliases loop
-            Value_Vectors.Append (Values, Alias);
+            Args.Text_Lists.Append (Values, Backend_Text (Alias));
          end loop;
       end loop;
-      return Values;
+      return Args.Text_Lists.To_Vector (Values);
    end Get_Accepted_Values;
 
    overriding
@@ -431,10 +439,10 @@ package body Aclida.CLI.Completion.Shells.Registry is
       for I in 1 .. Length (Arg.Registry_Handle.all) loop
          declare
             B       : constant Shell_Backend_Access := Element (Arg.Registry_Handle.all, I);
-            Aliases : Args.String_Type_Vectors.Vector := Args.String_Type_Vectors.Empty_Vector;
+            Aliases : Args.Text_Lists.List := Args.Text_Lists.Empty_List;
          begin
             for Alias of B.Aliases loop
-               Value_Vectors.Append (Aliases, Alias);
+               Args.Text_Lists.Append (Aliases, Backend_Text (Alias));
             end loop;
             Info_Vectors.Append
               (Info.Values,
@@ -445,7 +453,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
                   Image       =>
                     Aclida.CLI.Text_Seam.Message_Text
                       (String_Types.To_UTF_8 (To_Upper (B.Name)), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH),
-                  Aliases     => Aliases,
+                  Aliases     => Args.Text_Lists.To_Vector (Aliases),
                   Description =>
                     Aclida.CLI.Text_Seam.Message_Text
                       (String_Types.To_UTF_8 (B.Description), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)));

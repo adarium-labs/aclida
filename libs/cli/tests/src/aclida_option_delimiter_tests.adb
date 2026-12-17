@@ -1,3 +1,4 @@
+with Aclida.Containers.String_Vectors;
 -------------------------------------------------------------------------------
 --  Aclida_Option_Delimiter_Tests - Declared option delimiters and word
 --  capture (Body)
@@ -44,7 +45,7 @@ package body Aclida_Option_Delimiter_Tests is
    package Lex_Seam renames Aclida.CLI.Parsing.Lexer.Test_Seam;
    package Par renames Aclida.CLI.Parsing.Parser;
    package Integ renames Aclida_Integration_Support;
-   package Vec renames Args.String_Type_Vectors;
+   package Vec renames Aclida.Containers.String_Vectors;
 
    type Port_Number is range 1 .. 65_535;
    package Port_Args is new Aclida.CLI.Types.Constrained.Integers (T => Port_Number);
@@ -191,7 +192,7 @@ package body Aclida_Option_Delimiter_Tests is
          if I > 1 then
             Result := Result & String'(" | ");
          end if;
-         Result := Result & Vec.Element (V, I);
+         Result := Result & To_String_Type (Vec.Element (V, I));
       end loop;
       return To_UTF_8 (Result);
    end Image;
@@ -490,8 +491,8 @@ package body Aclida_Option_Delimiter_Tests is
            Args.Split_Option_Value (Dot, As_UTF_8 (Decoded (E_ACUTE_UTF_8 & MIDDLE_DOT_UTF_8 & "b")));
       begin
          Assert (Natural (Vec.Length (Fields)) = 2, "015: U+00B7 splits a non-ASCII value in two");
-         Assert (Vec.Element (Fields, 1) = Decoded (E_ACUTE_UTF_8), "015: field 1 is e-acute");
-         Assert (Vec.Element (Fields, 2) = +"b", "015: field 2 is 'b'");
+         Assert (Vec.Element (Fields, 1) = As_UTF_8 (Decoded (E_ACUTE_UTF_8)), "015: field 1 is e-acute");
+         Assert (Vec.Element (Fields, 2) = "b", "015: field 2 is 'b'");
       end;
    end Test_Split_Option_Value;
 

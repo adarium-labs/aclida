@@ -47,6 +47,7 @@ with Ada.Containers;
 with Aclida.CLI.Native_Vectors;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arguments;
+with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Completion;
@@ -1047,11 +1048,11 @@ private
 
    --  Every canonical value, in declaration order (FUNC-SHELL-019).
    overriding
-   function Get_Completion_Values (Arg : Enum_Argument) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   function Get_Completion_Values (Arg : Enum_Argument) return Aclida.Containers.String_Vectors.Vector;
 
    --  The canonical values and the aliases (FUNC-DIAG-008).
    overriding
-   function Get_Accepted_Values (Arg : Enum_Argument) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   function Get_Accepted_Values (Arg : Enum_Argument) return Aclida.Containers.String_Vectors.Vector;
 
    overriding
    function Get_Default_Value_As_String (Arg : access Enum_Argument) return Aclida.UTF_8.UTF_8_String;
@@ -1100,11 +1101,11 @@ private
 
    --  Every canonical value, in declaration order (FUNC-SHELL-019).
    overriding
-   function Get_Completion_Values (Arg : Enum_Option) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   function Get_Completion_Values (Arg : Enum_Option) return Aclida.Containers.String_Vectors.Vector;
 
    --  The canonical values and the aliases (FUNC-DIAG-008).
    overriding
-   function Get_Accepted_Values (Arg : Enum_Option) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   function Get_Accepted_Values (Arg : Enum_Option) return Aclida.Containers.String_Vectors.Vector;
 
    overriding
    function Get_Default_Value_As_String (Arg : access Enum_Option) return Aclida.UTF_8.UTF_8_String;
@@ -1153,8 +1154,7 @@ private
    function Get_Type_Info (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.Type_Info;
 
    overriding
-   function Get_Accepted_Values
-     (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   function Get_Accepted_Values (Arg : Enumeration_Environment_Variable) return Aclida.Containers.String_Vectors.Vector;
 
    overriding
    function Get_Allowed_Values_Detailed
@@ -1225,7 +1225,7 @@ private
    procedure Find_Registered_Alias (Value : Aclida.UTF_8.UTF_8_String; Found : out Boolean; Target : out T);
 
    --  Every alias registered on this instantiation whose target is Target.
-   function Registered_Aliases_Of (Target : T) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   function Registered_Aliases_Of (Target : T) return Aclida.Containers.String_Vectors.Vector;
 
    overriding
    procedure Add_Value_From_Ingress

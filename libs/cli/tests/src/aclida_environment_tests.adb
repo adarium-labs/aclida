@@ -18,12 +18,10 @@ with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
 with Aclida.CLI.Environment;
-with Aclida.CLI.Arguments;
 
 package body Aclida_Environment_Tests is
 
    package Env renames Aclida.CLI.Environment;
-   package Args renames Aclida.CLI.Arguments;
    use type Ada.Containers.Count_Type;
    use type Env.Env_Source;
 
@@ -548,8 +546,8 @@ package body Aclida_Environment_Tests is
    procedure Test_Decode_Multi_Value_Single_Element_No_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.8
       pragma Unreferenced (T);
-      use Args.String_Type_Vectors;
-      Result : constant Args.String_Type_Vectors.Vector := Env.Decode_Multi_Value (Raw => +"hello", Delimiter => ':');
+      use Env.String_Type_Vectors;
+      Result : constant Env.String_Type_Vectors.Vector := Env.Decode_Multi_Value (Raw => +"hello", Delimiter => ':');
    begin
       Assert (Natural (Length (Result)) = 1, "Single value without delimiter should give 1 element");
       Assert (To_Latin_1 (Element (Result, 1)) = "hello", "Element must equal 'hello'");
@@ -560,8 +558,8 @@ package body Aclida_Environment_Tests is
    procedure Test_Decode_Multi_Value_Splits_On_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.8
       pragma Unreferenced (T);
-      use Args.String_Type_Vectors;
-      Result : constant Args.String_Type_Vectors.Vector := Env.Decode_Multi_Value (Raw => +"a:b:c", Delimiter => ':');
+      use Env.String_Type_Vectors;
+      Result : constant Env.String_Type_Vectors.Vector := Env.Decode_Multi_Value (Raw => +"a:b:c", Delimiter => ':');
    begin
       Assert (Natural (Length (Result)) = 3, "':'-delimited 'a:b:c' should yield 3 elements");
       Assert (To_Latin_1 (Element (Result, 1)) = "a", "First element must be 'a'");
@@ -574,8 +572,8 @@ package body Aclida_Environment_Tests is
    procedure Test_Decode_Multi_Value_Preserves_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.17
       pragma Unreferenced (T);
-      use Args.String_Type_Vectors;
-      Result : constant Args.String_Type_Vectors.Vector :=
+      use Env.String_Type_Vectors;
+      Result : constant Env.String_Type_Vectors.Vector :=
         Env.Decode_Multi_Value (Raw => +"one,two,three", Delimiter => ',');
    begin
       Assert (Natural (Length (Result)) = 3, "Three elements expected");
@@ -590,8 +588,8 @@ package body Aclida_Environment_Tests is
    is
       --@covers llr_20_shell.8
       pragma Unreferenced (T);
-      use Args.String_Type_Vectors;
-      Result : constant Args.String_Type_Vectors.Vector :=
+      use Env.String_Type_Vectors;
+      Result : constant Env.String_Type_Vectors.Vector :=
         Env.Decode_Multi_Value (Raw => Empty_String, Delimiter => ':');
    begin
       Assert (Natural (Length (Result)) = 1, "Empty raw string should yield vector of length 1 (one empty element)");
@@ -605,9 +603,9 @@ package body Aclida_Environment_Tests is
    is
       --@covers llr_20_shell.8
       pragma Unreferenced (T);
-      use Args.String_Type_Vectors;
+      use Env.String_Type_Vectors;
       --  "a::b" split on ':' should give ["a", "", "b"]
-      Result : constant Args.String_Type_Vectors.Vector := Env.Decode_Multi_Value (Raw => +"a::b", Delimiter => ':');
+      Result : constant Env.String_Type_Vectors.Vector := Env.Decode_Multi_Value (Raw => +"a::b", Delimiter => ':');
    begin
       Assert (Natural (Length (Result)) = 3, "'a::b' split on ':' must yield 3 elements");
       Assert (To_Latin_1 (Element (Result, 1)) = "a", "First must be 'a'");

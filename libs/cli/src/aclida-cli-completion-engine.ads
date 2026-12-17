@@ -49,6 +49,7 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Occurrences;
+with Aclida.Containers.String_Vectors;
 
 package Aclida.CLI.Completion.Engine is
 
@@ -117,12 +118,12 @@ package Aclida.CLI.Completion.Engine is
    function Generate_Completions
      (Registry          : Aclida.CLI.Command.Command_Registry;
       Root_Id           : Aclida.CLI.Command.Command_Id;
-      Words             : Aclida.CLI.Arguments.String_Type_Array;
+      Words             : Aclida.Containers.String_Vectors.Vector;
       Cursor            : Positive;
       Argument_Lookup   : Argument_Lookup_Access := null;
       Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single;
       Positional_Lookup : Positional_Lookup_Access := null) return Completion_Result
-   with Pre => Cursor <= Words'Length;
+   with Pre => Cursor <= Natural (Aclida.Containers.String_Vectors.Length (Words));
 
    ---------------------------------------------------------------------------
    --  Completion State
@@ -181,7 +182,7 @@ private
    function Resolve_Partial_Command
      (Registry : Aclida.CLI.Command.Command_Registry;
       Root_Id  : Aclida.CLI.Command.Command_Id;
-      Words    : Aclida.CLI.Arguments.String_Type_Array;
+      Words    : Aclida.Containers.String_Vectors.Vector;
       Consumed : out Natural) return Aclida.CLI.Command.Command_Id;
 
    ---------------------------------------------------------------------------
@@ -241,8 +242,7 @@ private
      (Registry          : Aclida.CLI.Command.Command_Registry;
       Target_Command_Id : Aclida.CLI.Command.Command_Id;
       Prefix            : String_Type;
-      Already_Used      : Aclida.CLI.Arguments.String_Type_Vectors.Vector :=
-        Aclida.CLI.Arguments.String_Type_Vectors.Empty_Vector;
+      Already_Used      : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (0);
       Argument_Lookup   : Argument_Lookup_Access := null;
       Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
       return Completion_Result;
@@ -283,7 +283,7 @@ private
    function Analyze_Context
      (Registry        : Aclida.CLI.Command.Command_Registry;
       Resolved_Id     : Aclida.CLI.Command.Command_Id;
-      Words           : Aclida.CLI.Arguments.String_Type_Array;
+      Words           : Aclida.Containers.String_Vectors.Vector;
       Consumed        : Natural;
       Cursor          : Positive;
       Argument_Lookup : Argument_Lookup_Access := null) return Completion_Context;

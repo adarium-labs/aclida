@@ -18,6 +18,7 @@
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Environment;
+with Aclida.Containers.String_Vectors;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Commands.Root_Command.Internal;
@@ -998,7 +999,7 @@ is
                --  (ctxt "app-text").
                Desc_S  : constant String_Type :=
                  I18n_Calls.Tr (To_String_Type (Cmd.Get_Description (The_Cmd)), "app-text");
-               Authors : constant Args.String_Type_Array := Root.Get_Authors (Root_Cmd);
+               Authors : constant Aclida.Containers.String_Vectors.Vector := Root.Get_Authors (Root_Cmd);
                Caps    : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
                LF_S    : constant String_Type := To_String_Type ([1 => ASCII.LF]);
                Space_S : constant String_Type := To_String_Type (" ");
@@ -1024,15 +1025,16 @@ is
                end if;
 
                --  Line 3: authors: <A, B, C>
-               if Authors'Length > 0 then
+               if not Aclida.Containers.String_Vectors.Is_Empty (Authors) then
                   declare
                      Authors_List : String_Type := Empty_String;
                   begin
-                     for I in Authors'Range loop
-                        if I > Authors'First then
+                     for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Authors)) loop
+                        if I > 1 then
                            Authors_List := Authors_List & To_String_Type (", ");
                         end if;
-                        Authors_List := Authors_List & Authors (I);
+                        Authors_List :=
+                          Authors_List & To_String_Type (Aclida.Containers.String_Vectors.Element (Authors, I));
                      end loop;
                      Text :=
                        Text

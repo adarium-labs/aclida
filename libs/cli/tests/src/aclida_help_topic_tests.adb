@@ -1,3 +1,5 @@
+with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8;
 -------------------------------------------------------------------------------
 --  Aclida_Help_Topic_Tests - Tests for the Help Topics feature (Body)
 --
@@ -18,7 +20,6 @@ with Ada.Strings.Unbounded;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
-with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
@@ -30,6 +31,14 @@ with Aclida.CLI.Completion.Engine;
 
 package body Aclida_Help_Topic_Tests is
 
+   function Words_Of (A1, A2 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (2);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      Aclida.Containers.String_Vectors.Append (Result, A2);
+      return Result;
+   end Words_Of;
+
    package Cmd renames Aclida.CLI.Command;
    package Help renames Aclida.CLI.Help;
    package Builder renames Aclida.CLI.Help.Builder;
@@ -38,7 +47,6 @@ package body Aclida_Help_Topic_Tests is
    package Ctx renames Aclida.CLI.Context;
    package Comp renames Aclida.CLI.Completion;
    package Engine renames Aclida.CLI.Completion.Engine;
-   package Args renames Aclida.CLI.Arguments;
 
    use type Cmd.Command_Mode;
    use type Help.Section_Kind;
@@ -1151,7 +1159,7 @@ package body Aclida_Help_Topic_Tests is
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
       Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Server");
       Topic_Cmd       : Cmd.Command := Make_Topic;
-      Words           : constant Args.String_Type_Array := [1 => +"app", 2 => +""];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("app", "");
       Result          : Comp.Completion_Result;
       Item            : Comp.Completion_Item;
       Found           : Boolean;
@@ -1186,8 +1194,8 @@ package body Aclida_Help_Topic_Tests is
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
       Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Server");
       Topic_Cmd       : Cmd.Command := Make_Topic;
-      Match_Words     : constant Args.String_Type_Array := [1 => +"app", 2 => +"tu"];
-      Miss_Words      : constant Args.String_Type_Array := [1 => +"app", 2 => +"zz"];
+      Match_Words     : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("app", "tu");
+      Miss_Words      : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("app", "zz");
       Result          : Comp.Completion_Result;
       Found           : Boolean;
       Item            : Comp.Completion_Item;
@@ -1218,7 +1226,7 @@ package body Aclida_Help_Topic_Tests is
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
       Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Server");
       Build_Cmd       : Cmd.Command := Cmd.Make_Command ("build", "Build");
-      Words           : constant Args.String_Type_Array := [1 => +"app", 2 => +""];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("app", "");
       Result          : Comp.Completion_Result;
       Item            : Comp.Completion_Item;
       Found           : Boolean;

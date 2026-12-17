@@ -586,7 +586,7 @@ package body Aclida_Value_Providers_Tests is
       --  First provider that returns Found wins; no cross-provider merging.
       Assert (Args.Get_Value (Opt) = "winner", "First Found provider must win (registration order)");
       Assert
-        (Natural (Args.String_Type_Vectors.Length (Args.Get_Values (Opt))) = 1,
+        (Natural (Aclida.Containers.String_Vectors.Length (Args.Get_Values (Opt))) = 1,
          "Values must not be merged across providers (first-Found-wins)");
    end Test_First_Found_Wins_No_Merge;
 

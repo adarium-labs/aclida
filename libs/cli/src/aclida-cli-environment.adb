@@ -68,10 +68,8 @@ is
    --  Decode_Multi_Value
    ---------------------------------------------------------------------------
 
-   function Decode_Multi_Value
-     (Raw : String_Type; Delimiter : Character_Type) return Aclida.CLI.Arguments.String_Type_Vectors.Vector
-   is
-      use Aclida.CLI.Arguments.String_Type_Vectors;
+   function Decode_Multi_Value (Raw : String_Type; Delimiter : Character_Type) return String_Type_Vectors.Vector is
+      use String_Type_Vectors;
       Result : Vector;
       Start  : Positive := 1;
       N      : constant Natural := Length (Raw);

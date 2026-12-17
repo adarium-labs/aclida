@@ -74,6 +74,7 @@
 with Ada.Containers;
 with Ada.Assertions;
 with Aclida.CLI.Native_Vectors;
+with Aclida.Containers.String_Vectors;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.UTF_8;
 private with Aclida.CLI.Stored_String_Vectors;
@@ -1421,7 +1422,7 @@ private
 
    --  The Allow_Values list (FUNC-SHELL-019).
    overriding
-   function Get_Completion_Values (Arg : String_Argument) return String_Type_Vectors.Vector;
+   function Get_Completion_Values (Arg : String_Argument) return Aclida.Containers.String_Vectors.Vector;
 
    overriding
    function Get_Default_Value_As_String (Arg : access String_Argument) return Aclida.UTF_8.UTF_8_String;
@@ -1474,7 +1475,7 @@ private
 
    --  The Allow_Values list (FUNC-SHELL-019).
    overriding
-   function Get_Completion_Values (Arg : String_Option) return String_Type_Vectors.Vector;
+   function Get_Completion_Values (Arg : String_Option) return Aclida.Containers.String_Vectors.Vector;
 
    overriding
    function Get_Default_Value_As_String (Arg : access String_Option) return Aclida.UTF_8.UTF_8_String;

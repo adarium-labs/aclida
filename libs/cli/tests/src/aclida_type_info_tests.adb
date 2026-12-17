@@ -1,3 +1,4 @@
+with Aclida.Containers.String_Vectors;
 -------------------------------------------------------------------------------
 --  Aclida_Type_Info_Tests - Typed-value introspection (Get_Type_Info)
 --
@@ -82,14 +83,14 @@ package body Aclida_Type_Info_Tests is
    function Txt (I : Aclida.CLI.Arguments.Type_Info; F : Aclida.CLI.Arguments.Type_Info_Text.Field) return String_Type
    is (To_String_Type (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, F)));
 
-   function Texts (V : Args.String_Type_Vectors.Vector) return String is
+   function Texts (V : Aclida.Containers.String_Vectors.Vector) return String is
       Result : String_Type := +"";
    begin
-      for I in 1 .. Natural (Args.String_Type_Vectors.Length (V)) loop
+      for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (V)) loop
          if I > 1 then
             Result := Result & String'(",");
          end if;
-         Result := Result & Args.String_Type_Vectors.Element (V, I);
+         Result := Result & To_String_Type (Aclida.Containers.String_Vectors.Element (V, I));
       end loop;
       return To_UTF_8 (Result);
    end Texts;
@@ -347,8 +348,12 @@ package body Aclida_Type_Info_Tests is
                           (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Contains)))
                   = "mid",
          "contains");
-      Assert (I.Has_Allowed_Values and then Texts (I.Allowed_Values) = "alpha,beta", "allowed values");
-      Assert (I.Has_Forbidden_Values and then Texts (I.Forbidden_Values) = "root", "forbidden values");
+      Assert
+        (I.Has_Allowed_Values and then Texts (Args.Text_Lists.To_Vector (I.Allowed_Values)) = "alpha,beta",
+         "allowed values");
+      Assert
+        (I.Has_Forbidden_Values and then Texts (Args.Text_Lists.To_Vector (I.Forbidden_Values)) = "root",
+         "forbidden values");
       Assert (I.Validator_Count = 1 and then not I.Has_Type_Validator, "one validator");
 
       I := Info (Bare);
@@ -393,6 +398,40 @@ package body Aclida_Type_Info_Tests is
       Assert (not (I.Yes_No_Form or else I.Numeric_Form or else I.On_Off_Form), "presence: no form");
    end Test_Boolean;
 
+   procedure Test_String_Non_ASCII_Allowed_And_Forbidden_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: Get_Type_Info allowed and forbidden values read in memory; no Command IR is serialized
+      pragma Unreferenced (T);
+      Acute      : constant Aclida.UTF_8.UTF_8_String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Arrow_Grin : constant Aclida.UTF_8.UTF_8_String :=
+        Character'Val (16#E2#)
+        & Character'Val (16#86#)
+        & Character'Val (16#92#)
+        & Character'Val (16#F0#)
+        & Character'Val (16#9F#)
+        & Character'Val (16#98#)
+        & Character'Val (16#80#);
+      Label      : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => "label");
+      Allowed    : Text_Args.Value_Vector;
+      Denied     : Text_Args.Value_Vector;
+      I          : Args.Type_Info;
+   begin
+      Text_Args.Value_Vectors.Append (Allowed, Acute);
+      Text_Args.Value_Vectors.Append (Allowed, Arrow_Grin);
+      Text_Args.Value_Vectors.Append (Denied, Acute);
+      Text_Args.Allow_Values (Label, Allowed);
+      Text_Args.Forbid_Values (Label, Denied);
+      I := Info (Label);
+      Assert (I.Has_Allowed_Values, "the allowed values must be reported");
+      Assert (I.Has_Forbidden_Values, "the forbidden values must be reported");
+      Assert (Natural (Args.Text_Lists.Length (I.Allowed_Values)) = 2, "two allowed values must be reported");
+      Assert (Args.Text_Lists.Element (I.Allowed_Values, 1) = Acute, "the first allowed value must be e-acute exactly");
+      Assert
+        (Args.Text_Lists.Element (I.Allowed_Values, 2) = Arrow_Grin,
+         "the second allowed value must be arrow then grinning face exactly");
+      Assert (Natural (Args.Text_Lists.Length (I.Forbidden_Values)) = 1, "one forbidden value must be reported");
+      Assert (Args.Text_Lists.Element (I.Forbidden_Values, 1) = Acute, "the forbidden value must be e-acute exactly");
+   end Test_String_Non_ASCII_Allowed_And_Forbidden_Values;
+
    overriding
    procedure Register_Tests (T : in out Type_Info_Test) is
       use AUnit.Test_Cases.Registration;
@@ -404,6 +443,10 @@ package body Aclida_Type_Info_Tests is
       Register_Routine (T, Test_Fixed'Access, "Fixed point: bounds and delta");
       Register_Routine (T, Test_Enumeration'Access, "Enumeration: values, images, aliases, descriptions");
       Register_Routine (T, Test_String'Access, "String: every built-in constraint");
+      Register_Routine
+        (T,
+         Test_String_Non_ASCII_Allowed_And_Forbidden_Values'Access,
+         "String: allowed and forbidden values keep non-ASCII text exactly");
       Register_Routine (T, Test_Boolean'Access, "Boolean forms and presence");
    end Register_Tests;
 

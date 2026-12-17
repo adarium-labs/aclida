@@ -1,3 +1,5 @@
+with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8;
 -------------------------------------------------------------------------------
 --  Aclida_Help_Facade_Tests - Body
 --
@@ -37,6 +39,14 @@ with Aclida_Occurrence_Test_Support;
 with Aclida_Test_Terminal;
 
 package body Aclida_Help_Facade_Tests is
+
+   function Words_Of (A1, A2 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (2);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      Aclida.Containers.String_Vectors.Append (Result, A2);
+      return Result;
+   end Words_Of;
 
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Cmd renames Aclida.CLI.Command;
@@ -251,7 +261,7 @@ package body Aclida_Help_Facade_Tests is
       Serve   : Cmd.Command := Cmd.Make_Command ("serve", "Start the server");
    begin
       Root.Set_Version (R, To_String_Type ("1.2.3"));
-      Root.Set_Authors (R, [To_String_Type ("Alice"), To_String_Type ("Bob")]);
+      Root.Set_Authors (R, Words_Of ("Alice", "Bob"));
       Root.Set_Long_Description (R, "Extended description for the facade fixture.");
       Root.Add_Option (R, Input);
       Root.Add_Option (R, Output);
@@ -1166,12 +1176,10 @@ package body Aclida_Help_Facade_Tests is
    --  Registration
    ---------------------------------------------------------------------------
 
-   --  A malformed UTF-8 option description (C3 followed by an ASCII byte)
-   --  reaches the help layout, which measures it with Aclida.Style.Visible_Width
-   --  through the seam.  The measurement must not raise (ADR-0045, U4-S): the
-   --  option row is rendered.  The description octets themselves are written
-   --  unchanged by the help renderer; that output path is outside U4-S (U5).
-   procedure Test_Help_Malformed_Description_Renders (T : in out Help_Facade_Test) is
+   --  A malformed UTF-8 option description (C3 followed by an ASCII byte) is
+   --  refused at the description API (ADR-0045): the option keeps an empty
+   --  description, and the help renders its row without the ill-formed octets.
+   procedure Test_Help_Rejects_Malformed_Description (T : in out Help_Facade_Test) is
       --@covers none: TAG-GAP, llr_12_help.15 width and alignment are not asserted by this test
       pragma Unreferenced (T);
       Bad_Description : constant String := [Character'Val (16#C3#), '(', 'x'];
@@ -1189,10 +1197,9 @@ package body Aclida_Help_Facade_Tests is
          when Ada.Assertions.Assertion_Error =>
             null;
       end;
+      Assert (Aclida.CLI.Arguments.Get_Description (Mode) = "", "the refused description leaves an empty text");
       Root.Add_Option (R, Mode);
       declare
-         --  U+FFFD replaces the ill-formed octet C3 (Message_Text of the terminal
-         --  seam, applied when the help text is emitted); the ASCII '(' follows.
          Bad_Octets : constant String := [Character'Val (16#C3#), '('];
          Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
          Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -1204,7 +1211,7 @@ package body Aclida_Help_Facade_Tests is
          Assert (Ada.Strings.Fixed.Index (Output, "-m, --mode") > 0, "--help must render the malformed option row");
          Assert (Ada.Strings.Fixed.Index (Output, Bad_Octets) = 0, "--help must not emit the ill-formed octets C3 28");
       end;
-   end Test_Help_Malformed_Description_Renders;
+   end Test_Help_Rejects_Malformed_Description;
 
    package Caller is new AUnit.Test_Caller (Help_Facade_Test);
 
@@ -1214,7 +1221,7 @@ package body Aclida_Help_Facade_Tests is
       S.Add_Test (Caller.Create ("facade: document-level queries", Test_Document_Queries'Access));
       S.Add_Test
         (Caller.Create
-           ("facade: malformed option description renders U+FFFD", Test_Help_Malformed_Description_Renders'Access));
+           ("facade: malformed option description is rejected", Test_Help_Rejects_Malformed_Description'Access));
       S.Add_Test (Caller.Create ("facade: Find_Section present/absent", Test_Find_Section_Present_And_Absent'Access));
       S.Add_Test (Caller.Create ("facade: index subtype bounds", Test_Index_Subtype_Bounds'Access));
       S.Add_Test

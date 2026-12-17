@@ -15,6 +15,9 @@ with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Command_Lookup;
 with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Text_Seam;
+with Aclida.UTF_8.Substitution;
+with SPARK.Containers.Formal.Unbounded_Vectors;
 
 package body Aclida.CLI.Completion.Engine is
 
@@ -23,6 +26,24 @@ package body Aclida.CLI.Completion.Engine is
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
    package Lookup renames Aclida.CLI.Command_Lookup;
    use type Args.Argument_Access;
+
+   --  The completion words as the engine reads them (String_Type: the engine
+   --  stays String_Type, O-U5b-16). The public boundary converts the UTF-8
+   --  words of the caller with To_Words.
+   type Word_Array is array (Positive range <>) of String_Type;
+
+   --  The option names the completion collects, as the engine reads them.
+   package Name_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
+
+   function To_Words (Items : Aclida.Containers.String_Vectors.Vector) return Word_Array is
+      Result : Word_Array (1 .. Natural (Aclida.Containers.String_Vectors.Length (Items)));
+   begin
+      for I in Result'Range loop
+         Result (I) := To_String_Type (Aclida.Containers.String_Vectors.Element (Items, I));
+      end loop;
+      return Result;
+   end To_Words;
 
    ---------------------------------------------------------------------------
    --  Sub-command lookup: the same walk and name comparison as Command.Find_Text
@@ -133,8 +154,8 @@ package body Aclida.CLI.Completion.Engine is
    function Is_Option_Word (Word : String_Type) return Boolean
    is (Length (Word) > 1 and then Element (Word, 1) = '-' and then Word /= To_String_Type ("--"));
 
-   function Resolve_Partial_Command
-     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; Words : Args.String_Type_Array; Consumed : out Natural)
+   function Resolve_Partial_Words
+     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; Words : Word_Array; Consumed : out Natural)
       return Cmd.Command_Id
    is
       Current_Id : Cmd.Command_Id := Root_Id;
@@ -170,16 +191,25 @@ package body Aclida.CLI.Completion.Engine is
       end loop;
 
       return Current_Id;
+   end Resolve_Partial_Words;
+
+   function Resolve_Partial_Command
+     (Registry : Cmd.Command_Registry;
+      Root_Id  : Cmd.Command_Id;
+      Words    : Aclida.Containers.String_Vectors.Vector;
+      Consumed : out Natural) return Cmd.Command_Id is
+   begin
+      return Resolve_Partial_Words (Registry, Root_Id, To_Words (Words), Consumed);
    end Resolve_Partial_Command;
 
    ---------------------------------------------------------------------------
    --  Analyze_Context
    ---------------------------------------------------------------------------
 
-   function Analyze_Context
+   function Analyze_Words
      (Registry        : Cmd.Command_Registry;
       Resolved_Id     : Cmd.Command_Id;
-      Words           : Args.String_Type_Array;
+      Words           : Word_Array;
       Consumed        : Natural;
       Cursor          : Positive;
       Argument_Lookup : Argument_Lookup_Access := null) return Completion_Context
@@ -240,6 +270,17 @@ package body Aclida.CLI.Completion.Engine is
             Current_Option => null,
             Position_Index => Position_Count);
       end if;
+   end Analyze_Words;
+
+   function Analyze_Context
+     (Registry        : Cmd.Command_Registry;
+      Resolved_Id     : Cmd.Command_Id;
+      Words           : Aclida.Containers.String_Vectors.Vector;
+      Consumed        : Natural;
+      Cursor          : Positive;
+      Argument_Lookup : Argument_Lookup_Access := null) return Completion_Context is
+   begin
+      return Analyze_Words (Registry, Resolved_Id, To_Words (Words), Consumed, Cursor, Argument_Lookup);
    end Analyze_Context;
 
    ---------------------------------------------------------------------------
@@ -251,7 +292,7 @@ package body Aclida.CLI.Completion.Engine is
      (Registry          : Cmd.Command_Registry;
       Target_Command_Id : Cmd.Command_Id;
       Prefix            : String_Type;
-      Already_Used      : Args.String_Type_Vectors.Vector := Args.String_Type_Vectors.Empty_Vector;
+      Already_Used      : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (0);
       Argument_Lookup   : Argument_Lookup_Access := null;
       Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
       return Completion_Result
@@ -260,13 +301,23 @@ package body Aclida.CLI.Completion.Engine is
 
       Result      : Completion_Result := Empty_Result;
       Current_Id  : Cmd.Command_Id_Extended := Target_Command_Id;
-      Seen_Longs  : Args.String_Type_Vectors.Vector;
-      Seen_Shorts : Args.String_Type_Vectors.Vector;
+      Seen_Longs  : Name_Vectors.Vector;
+      Seen_Shorts : Name_Vectors.Vector;
 
-      function Contains_String (Items : Args.String_Type_Vectors.Vector; Item : String_Type) return Boolean is
+      function Contains_Used (Items : Aclida.Containers.String_Vectors.Vector; Item : String_Type) return Boolean is
       begin
-         for I in 1 .. Natural (Args.String_Type_Vectors.Length (Items)) loop
-            if Args.String_Type_Vectors.Element (Items, I) = Item then
+         for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Items)) loop
+            if To_String_Type (Aclida.Containers.String_Vectors.Element (Items, I)) = Item then
+               return True;
+            end if;
+         end loop;
+         return False;
+      end Contains_Used;
+
+      function Contains_String (Items : Name_Vectors.Vector; Item : String_Type) return Boolean is
+      begin
+         for I in 1 .. Natural (Name_Vectors.Length (Items)) loop
+            if Name_Vectors.Element (Items, I) = Item then
                return True;
             end if;
          end loop;
@@ -352,7 +403,7 @@ package body Aclida.CLI.Completion.Engine is
                  (if Has_Short then From_Character (Short_Char) else Empty_String);
                Long_Seen     : constant Boolean := Long_Len > 0 and then Contains_String (Seen_Longs, Long);
                Short_Seen    : constant Boolean := Has_Short and then Contains_String (Seen_Shorts, Short_String);
-               Was_Used      : constant Boolean := Long_Len > 0 and then Contains_String (Already_Used, Long);
+               Was_Used      : constant Boolean := Long_Len > 0 and then Contains_Used (Already_Used, Long);
                Not_Inherited : Boolean := False;
             begin
                --  FUNC-SHELL-015: an ancestor option is not offered unless it
@@ -372,28 +423,28 @@ package body Aclida.CLI.Completion.Engine is
                if Long_Seen or else Short_Seen then
                   null;
                elsif Long_Len > 0 and then Is_Filtered_Out (Long) then
-                  Args.String_Type_Vectors.Append (Seen_Longs, Long);
+                  Name_Vectors.Append (Seen_Longs, Long);
                   if Has_Short then
-                     Args.String_Type_Vectors.Append (Seen_Shorts, Short_String);
+                     Name_Vectors.Append (Seen_Shorts, Short_String);
                   end if;
                elsif Was_Used and then not Is_Repeatable_Def (Long) then
                   --  FUNC-SHELL-014: an already-used non-repeatable option is
                   --  suppressed from further suggestions (still deduplicated).
-                  Args.String_Type_Vectors.Append (Seen_Longs, Long);
+                  Name_Vectors.Append (Seen_Longs, Long);
                   if Has_Short then
-                     Args.String_Type_Vectors.Append (Seen_Shorts, Short_String);
+                     Name_Vectors.Append (Seen_Shorts, Short_String);
                   end if;
                elsif Not_Inherited then
                   null;
                else
                   if Long_Len > 0 then
                      Append_If_New (To_String_Type ("--") & Long, Desc);
-                     Args.String_Type_Vectors.Append (Seen_Longs, Long);
+                     Name_Vectors.Append (Seen_Longs, Long);
                   end if;
 
                   if Has_Short then
                      Append_If_New (To_String_Type ("-") & Short_String, Desc);
-                     Args.String_Type_Vectors.Append (Seen_Shorts, Short_String);
+                     Name_Vectors.Append (Seen_Shorts, Short_String);
                   end if;
                end if;
             end;
@@ -437,7 +488,7 @@ package body Aclida.CLI.Completion.Engine is
           (Registry          => Registry,
            Target_Command_Id => Target_Command_Id,
            Prefix            => Prefix,
-           Already_Used      => Args.String_Type_Vectors.Empty_Vector,
+           Already_Used      => Aclida.Containers.String_Vectors.Empty_Vector (0),
            Argument_Lookup   => Argument_Lookup,
            Default_Policy    => Default_Policy);
    end Get_Option_Completions;
@@ -521,7 +572,7 @@ package body Aclida.CLI.Completion.Engine is
       declare
          Provider : constant Completion_Provider_Access := Args.Get_Completion_Provider (Arg);
          Hint     : constant Value_Hint_Kind := Args.Get_Value_Hint (Arg);
-         Values   : constant Args.String_Type_Vectors.Vector := Args.Get_Completion_Values (Arg.all);
+         Values   : constant Aclida.Containers.String_Vectors.Vector := Args.Get_Completion_Values (Arg.all);
          Result   : Completion_Result := Empty_Result;
       begin
          if Provider /= null then
@@ -529,8 +580,8 @@ package body Aclida.CLI.Completion.Engine is
          elsif Hint /= No_Hint then
             return Apply_Value_Hint (Hint);
          end if;
-         for I in 1 .. Natural (Args.String_Type_Vectors.Length (Values)) loop
-            Append (Result, Args.String_Type_Vectors.Element (Values, I));
+         for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Values)) loop
+            Append (Result, To_String_Type (Aclida.Containers.String_Vectors.Element (Values, I)));
          end loop;
          if Item_Count (Result) > 0 then
             Result.Directive := Directive_No_File_Completion or Directive_Keep_Order;
@@ -594,7 +645,7 @@ package body Aclida.CLI.Completion.Engine is
    function Generate_Normalised
      (Registry          : Cmd.Command_Registry;
       Root_Id           : Cmd.Command_Id;
-      Words             : Args.String_Type_Array;
+      Words             : Word_Array;
       Cursor            : Positive;
       Argument_Lookup   : Argument_Lookup_Access;
       Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy;
@@ -610,7 +661,7 @@ package body Aclida.CLI.Completion.Engine is
       --  Words before cursor (for command resolution)
       --  Skip first word (binary name) and resolve from remaining
       subtype Pre_Cursor_Range is Positive range Words'First + 1 .. Positive'Max (Words'First, Cursor - 1);
-      Pre_Words : constant Args.String_Type_Array := Words (Pre_Cursor_Range);
+      Pre_Words : constant Word_Array := Words (Pre_Cursor_Range);
 
       Cursor_Starts_Dash : constant Boolean := Length (Cursor_Word) >= 1 and then Element (Cursor_Word, 1) = '-';
 
@@ -619,24 +670,27 @@ package body Aclida.CLI.Completion.Engine is
       --  short form (FUNC-SHELL-014, FUNC-SHELL-019).  Option values and the
       --  words after "--" are skipped.  The rich argument metadata (when
       --  available) decides repeatability exactly.
-      function Collect_Already_Used return Args.String_Type_Vectors.Vector is
+      function Collect_Already_Used return Aclida.Containers.String_Vectors.Vector is
          package Par renames Aclida.CLI.Parsing.Parser;
 
-         Used       : Args.String_Type_Vectors.Vector;
+         Used       : Args.Text_Lists.List := Args.Text_Lists.Empty_List;
          Skip_Value : Boolean := False;
          Value_Of   : String_Type;
 
          procedure Add (Name : String_Type) is
+            Text : constant Aclida.UTF_8.UTF_8_String :=
+              Aclida.CLI.Text_Seam.Message_Text
+                (String_Types.To_UTF_8 (Name), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
          begin
             if Length (Name) = 0 then
                return;
             end if;
-            for K in 1 .. Natural (Args.String_Type_Vectors.Length (Used)) loop
-               if Args.String_Type_Vectors.Element (Used, K) = Name then
+            for K in 1 .. Natural (Args.Text_Lists.Length (Used)) loop
+               if Args.Text_Lists.Element (Used, K) = Text then
                   return;
                end if;
             end loop;
-            Args.String_Type_Vectors.Append (Used, Name);
+            Args.Text_Lists.Append (Used, Text);
          end Add;
       begin
          for I in Pre_Cursor_Range loop
@@ -681,7 +735,7 @@ package body Aclida.CLI.Completion.Engine is
             end;
          end loop;
 
-         return Used;
+         return Args.Text_Lists.To_Vector (Used);
       end Collect_Already_Used;
 
       --  Option-name candidates of the resolved command, already-used
@@ -709,10 +763,10 @@ package body Aclida.CLI.Completion.Engine is
       end Append_All;
    begin
       --  Step 1: Resolve the deepest matching command from pre-cursor words
-      Resolved_Id := Resolve_Partial_Command (Registry, Root_Id, Pre_Words, Consumed);
+      Resolved_Id := Resolve_Partial_Words (Registry, Root_Id, Pre_Words, Consumed);
 
       --  Step 2: Analyze what kind of completion the cursor expects
-      Context := Analyze_Context (Registry, Resolved_Id, Words, Consumed, Cursor, Argument_Lookup);
+      Context := Analyze_Words (Registry, Resolved_Id, Words, Consumed, Cursor, Argument_Lookup);
 
       --  Step 3a: an attached value "--name=<partial>" of a value-taking
       --  option (required or optional) completes the value, spelled for
@@ -810,10 +864,10 @@ package body Aclida.CLI.Completion.Engine is
    end Generate_Normalised;
 
    --  @relation(FUNC-SHELL-005) @relation(FUNC-SHELL-014) @relation(FUNC-SHELL-019) @relation(FUNC-SHELL-020)
-   function Generate_Completions
+   function Generate_Words
      (Registry          : Cmd.Command_Registry;
       Root_Id           : Cmd.Command_Id;
-      Words             : Args.String_Type_Array;
+      Words             : Word_Array;
       Cursor            : Positive;
       Argument_Lookup   : Argument_Lookup_Access := null;
       Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single;
@@ -836,7 +890,7 @@ package body Aclida.CLI.Completion.Engine is
          return True;
       end Is_Long_Word;
 
-      Norm       : Args.String_Type_Array (Words'First .. Words'Last);
+      Norm       : Word_Array (Words'First .. Words'Last);
       Last       : Natural := Words'First - 1;
       New_Cursor : Positive := Cursor;
       Shape      : Word_Shape := Whole;
@@ -890,6 +944,21 @@ package body Aclida.CLI.Completion.Engine is
            Default_Policy,
            Positional_Lookup,
            Shape);
+   end Generate_Words;
+
+   --  @relation(FUNC-SHELL-005) @relation(FUNC-SHELL-014) @relation(FUNC-SHELL-019) @relation(FUNC-SHELL-020)
+   function Generate_Completions
+     (Registry          : Cmd.Command_Registry;
+      Root_Id           : Cmd.Command_Id;
+      Words             : Aclida.Containers.String_Vectors.Vector;
+      Cursor            : Positive;
+      Argument_Lookup   : Argument_Lookup_Access := null;
+      Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single;
+      Positional_Lookup : Positional_Lookup_Access := null) return Completion_Result is
+   begin
+      return
+        Generate_Words
+          (Registry, Root_Id, To_Words (Words), Cursor, Argument_Lookup, Default_Policy, Positional_Lookup);
    end Generate_Completions;
 
 end Aclida.CLI.Completion.Engine;

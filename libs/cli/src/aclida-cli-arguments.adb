@@ -18,7 +18,6 @@
 --    @relation(FUNC-HELP-008)
 --    @relation(FUNC-HELP-009)
 
-with Ada.Containers;
 with Aclida.CLI.Conversion_Boundary;
 
 package body Aclida.CLI.Arguments is
@@ -97,10 +96,57 @@ package body Aclida.CLI.Arguments is
       return Category_Text.Description (Category.Texts);
    end Description_Of;
 
+   package body Text_Lists is
+
+      use type Stored.Vector;
+
+      function Length (Container : List) return Ada.Containers.Count_Type is
+      begin
+         return Stored.Length (Container.Items);
+      end Length;
+
+      function Element (Container : List; Index : Positive) return Aclida.UTF_8.UTF_8_String is
+      begin
+         return Aclida.UTF_8_Storage.Value (Stored.Element (Container.Items, Index));
+      end Element;
+
+      procedure Append (Container : in out List; Item : Aclida.UTF_8.UTF_8_String) is
+      begin
+         Stored.Append (Container.Items, Aclida.UTF_8_Storage.To_Stored (Item));
+      end Append;
+
+      function Same (Left, Right : List) return Boolean is
+      begin
+         return Left.Items = Right.Items;
+      end Same;
+
+      function To_Vector (Container : List) return Aclida.Containers.String_Vectors.Vector is
+         Count  : constant Ada.Containers.Count_Type := Length (Container);
+         Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (Count);
+      begin
+         for I in 1 .. Natural (Count) loop
+            pragma
+              Loop_Invariant (Aclida.Containers.String_Vectors.Length (Result) = Ada.Containers.Count_Type (I - 1));
+            Aclida.Containers.String_Vectors.Append (Result, Element (Container, I));
+         end loop;
+         return Result;
+      end To_Vector;
+
+      function To_List (Items : Aclida.Containers.String_Vectors.Vector) return List is
+         Result : List := Empty_List;
+      begin
+         for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Items)) loop
+            pragma Loop_Invariant (Length (Result) = Ada.Containers.Count_Type (I - 1));
+            Append (Result, Aclida.Containers.String_Vectors.Element (Items, I));
+         end loop;
+         return Result;
+      end To_List;
+
+   end Text_Lists;
+
    package body Value_Texts is
 
       use type Aclida.UTF_8_Storage.Stored_String;
-      use type String_Type_Vectors.Vector;
 
       function Make_Allowed_Value_Detail
         (Label : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Allowed_Value_Detail
@@ -124,13 +170,13 @@ package body Aclida.CLI.Arguments is
       function Make_Enumeration_Value_Info
         (Value       : Aclida.UTF_8.UTF_8_String;
          Image       : Aclida.UTF_8.UTF_8_String;
-         Aliases     : String_Type_Vectors.Vector := String_Type_Vectors.Empty_Vector;
+         Aliases     : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (0);
          Description : Aclida.UTF_8.UTF_8_String := "") return Enumeration_Value_Info is
       begin
          return
            (Value       => Aclida.UTF_8_Storage.To_Stored (Value),
             Image       => Aclida.UTF_8_Storage.To_Stored (Image),
-            Aliases     => Aliases,
+            Aliases     => Text_Lists.To_List (Aliases),
             Description => Aclida.UTF_8_Storage.To_Stored (Description));
       end Make_Enumeration_Value_Info;
 
@@ -144,9 +190,9 @@ package body Aclida.CLI.Arguments is
          return Aclida.UTF_8_Storage.Value (Info.Image);
       end Image_Of;
 
-      function Aliases_Of (Info : Enumeration_Value_Info) return String_Type_Vectors.Vector is
+      function Aliases_Of (Info : Enumeration_Value_Info) return Aclida.Containers.String_Vectors.Vector is
       begin
-         return Info.Aliases;
+         return Text_Lists.To_Vector (Info.Aliases);
       end Aliases_Of;
 
       function Description_Of (Info : Enumeration_Value_Info) return Aclida.UTF_8.UTF_8_String is
@@ -160,7 +206,7 @@ package body Aclida.CLI.Arguments is
       function Same_Enumeration_Value_Info (Left, Right : Enumeration_Value_Info) return Boolean
       is (Left.Value = Right.Value
           and then Left.Image = Right.Image
-          and then Left.Aliases = Right.Aliases
+          and then Text_Lists.Same (Left.Aliases, Right.Aliases)
           and then Left.Description = Right.Description);
 
    end Value_Texts;
@@ -440,15 +486,17 @@ package body Aclida.CLI.Arguments is
       return (Kind => Kind_Flag, others => <>);
    end Get_Type_Info;
 
-   function Get_Completion_Values (Argument_Instance : Abstract_Argument) return String_Type_Vectors.Vector is
+   function Get_Completion_Values (Argument_Instance : Abstract_Argument) return Aclida.Containers.String_Vectors.Vector
+   is
       pragma Unreferenced (Argument_Instance);
    begin
       --  Constrained strings override this with their Allow_Values list.
       --  @relation(FUNC-SHELL-019)
-      return String_Type_Vectors.Empty_Vector;
+      return Aclida.Containers.String_Vectors.Empty_Vector (0);
    end Get_Completion_Values;
 
-   function Get_Accepted_Values (Argument_Instance : Abstract_Argument) return String_Type_Vectors.Vector is
+   function Get_Accepted_Values (Argument_Instance : Abstract_Argument) return Aclida.Containers.String_Vectors.Vector
+   is
    begin
       return Abstract_Argument'Class (Argument_Instance).Get_Completion_Values;
    end Get_Accepted_Values;
@@ -459,7 +507,6 @@ package body Aclida.CLI.Arguments is
 
    overriding
    function Is_Set (Argument_Instance : access Argument) return Boolean is
-      use type Ada.Containers.Count_Type;
    begin
       return Stored_String_Vectors.Length (Argument_Instance.Values) > 0;
    end Is_Set;
@@ -701,27 +748,39 @@ package body Aclida.CLI.Arguments is
    end Captures_Following_Words;
 
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-030, FUNC-SHELL-002-H, FUNC-SHELL-003-F)
+   --  The text of the arity layer (String_Type) as UTF-8: the total path (ADR-0045).
+   function Arity_Text (Item : String_Type) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Text_Seam.Message_Text (String_Types.To_UTF_8 (Item), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
+
    function Split_Option_Value
-     (Argument_Instance : Argument_Access; Raw : Aclida.UTF_8.UTF_8_String) return String_Type_Vectors.Vector
+     (Argument_Instance : Argument_Access; Raw : Aclida.UTF_8.UTF_8_String)
+      return Aclida.Containers.String_Vectors.Vector
    is
       Delimiters : constant Aclida.UTF_8.UTF_8_String := Get_Delimiters (Argument_Instance);
-      Result     : String_Type_Vectors.Vector;
    begin
       if Delimiters'Length = 0 then
-         String_Type_Vectors.Append (Result, To_String_Type (Raw));
-         return Result;
+         declare
+            Whole : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (1);
+         begin
+            Aclida.Containers.String_Vectors.Append (Whole, Raw);
+            return Whole;
+         end;
       end if;
       declare
          Pieces : constant Aclida.CLI.Arity.Delimited_Split :=
            Aclida.CLI.Arity.Split_Delimited (To_String_Type (Raw), To_String_Type (Delimiters), Limit => Positive'Last);
          Count  : constant Natural := Natural (Aclida.CLI.Arity.Delimited_Field_Vectors.Length (Pieces.Fields));
+         Result : Aclida.Containers.String_Vectors.Vector :=
+           Aclida.Containers.String_Vectors.Empty_Vector (Ada.Containers.Count_Type (Count));
       begin
          for I in 1 .. Count loop
-            String_Type_Vectors.Append
-              (Result, Aclida.CLI.Arity.Delimited_Field_Vectors.Element (Pieces.Fields, I).Value);
+            pragma
+              Loop_Invariant (Aclida.Containers.String_Vectors.Length (Result) = Ada.Containers.Count_Type (I - 1));
+            Aclida.Containers.String_Vectors.Append
+              (Result, Arity_Text (Aclida.CLI.Arity.Delimited_Field_Vectors.Element (Pieces.Fields, I).Value));
          end loop;
+         return Result;
       end;
-      return Result;
    end Split_Option_Value;
 
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-029, FUNC-HELP-020)
@@ -917,20 +976,25 @@ package body Aclida.CLI.Arguments is
       end if;
    end Get_Value;
 
-   function Get_Values (Argument_Instance : Argument_Access) return String_Type_Vectors.Vector is
-      Result : String_Type_Vectors.Vector := String_Type_Vectors.Empty_Vector;
+   function Get_Values (Argument_Instance : Argument_Access) return Aclida.Containers.String_Vectors.Vector is
    begin
       if Argument_Instance.all in Argument'Class then
          declare
-            Arg : constant access Argument'Class := Argument'Class (Argument_Instance.all)'Access;
+            Arg    : constant access Argument'Class := Argument'Class (Argument_Instance.all)'Access;
+            Count  : constant Natural := Natural (Stored_String_Vectors.Length (Arg.Values));
+            Result : Aclida.Containers.String_Vectors.Vector :=
+              Aclida.Containers.String_Vectors.Empty_Vector (Ada.Containers.Count_Type (Count));
          begin
-            --  Copy for the existing readers; the stored form stays in Arg.Values.
-            for I in 1 .. Natural (Stored_String_Vectors.Length (Arg.Values)) loop
-               String_Type_Vectors.Append (Result, Stored_String_Vectors.Element (Arg.Values, I));
+            --  Copy for the callers; the stored form stays in Arg.Values.
+            for I in 1 .. Count loop
+               pragma
+                 Loop_Invariant (Aclida.Containers.String_Vectors.Length (Result) = Ada.Containers.Count_Type (I - 1));
+               Aclida.Containers.String_Vectors.Append (Result, Stored_String_Vectors.Text_At (Arg.Values, I));
             end loop;
+            return Result;
          end;
       end if;
-      return Result;
+      return Aclida.Containers.String_Vectors.Empty_Vector (0);
    end Get_Values;
 
    function Get_Raw_Value (Argument_Instance : Argument_Access) return String is

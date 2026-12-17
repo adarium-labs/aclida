@@ -115,6 +115,7 @@
 --  SPARK Status: Compatible (tagged types have SPARK limitations)
 
 with Ada.Assertions;
+with Ada.Containers;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.UTF_8;
 with Aclida.Conversion;
@@ -136,16 +137,65 @@ with String_Types; use String_Types;
 
 package Aclida.CLI.Arguments is
 
+   use type Ada.Containers.Count_Type;
+
    ---------------------------------------------------------------------------
-   --  String Vector Type
+   --  Text Collections (ADR-0045, O-U5b-3)
    ---------------------------------------------------------------------------
 
-   --  Vector type for storing multiple string values
-   package String_Type_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
+   --  The texts an argument stores (allowed values, aliases): private, so the
+   --  storage holds Stored_String elements and no String_Type is visible (A9).
+   --  Read with Length and Element (UTF-8 texts, lower bound 1), filled with
+   --  Append, and handed out as a bounded Aclida.Containers.String_Vectors.Vector
+   --  by To_Vector, whose capacity is the length at the time of the call.
+   package Text_Lists is
 
-   --  Array type for string values (used in some contexts)
-   type String_Type_Array is array (Positive range <>) of String_Type;
+      type List is private;
+
+      Empty_List : constant List;
+
+      function Length (Container : List) return Ada.Containers.Count_Type
+      with Global => null;
+
+      --  The text at Index, with lower bound 1.
+      function Element (Container : List; Index : Positive) return Aclida.UTF_8.UTF_8_String
+      with Global => null, Pre => Index <= Natural (Length (Container)), Post => Element'Result'First = 1;
+
+      --  Appends Item to the end of the list.
+      procedure Append (Container : in out List; Item : Aclida.UTF_8.UTF_8_String)
+      with Global => null, Pre => Length (Container) < Ada.Containers.Count_Type (Positive'Last);
+
+      --  Element-wise equality of the texts.
+      function Same (Left, Right : List) return Boolean
+      with Global => null;
+
+      --  The same texts, in order, as a bounded vector of that length.
+      function To_Vector (Container : List) return Aclida.Containers.String_Vectors.Vector
+      with Global => null, Post => Aclida.Containers.String_Vectors.Length (To_Vector'Result) = Length (Container);
+
+      --  The list of the texts of Items, in order.
+      function To_List (Items : Aclida.Containers.String_Vectors.Vector) return List
+      with Global => null, Post => Length (To_List'Result) = Aclida.Containers.String_Vectors.Length (Items);
+
+   private
+
+      --  Equality of the stored texts (octets), for the formal vector.
+      function Same_Text (Left, Right : Aclida.UTF_8_Storage.Stored_String) return Boolean
+      is (Aclida.UTF_8_Storage.Value (Left) = Aclida.UTF_8_Storage.Value (Right));
+
+      package Stored is new
+        SPARK.Containers.Formal.Unbounded_Vectors
+          (Index_Type   => Positive,
+           Element_Type => Aclida.UTF_8_Storage.Stored_String,
+           "="          => Same_Text);
+
+      type List is record
+         Items : Stored.Vector;
+      end record;
+
+      Empty_List : constant List := (Items => Stored.Empty_Vector);
+
+   end Text_Lists;
 
    ---------------------------------------------------------------------------
    --  Abstract Base Type
@@ -977,14 +1027,14 @@ package Aclida.CLI.Arguments is
       function Make_Enumeration_Value_Info
         (Value       : Aclida.UTF_8.UTF_8_String;
          Image       : Aclida.UTF_8.UTF_8_String;
-         Aliases     : String_Type_Vectors.Vector := String_Type_Vectors.Empty_Vector;
+         Aliases     : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (0);
          Description : Aclida.UTF_8.UTF_8_String := "") return Enumeration_Value_Info;
 
       function Value_Of (Info : Enumeration_Value_Info) return Aclida.UTF_8.UTF_8_String;
 
       function Image_Of (Info : Enumeration_Value_Info) return Aclida.UTF_8.UTF_8_String;
 
-      function Aliases_Of (Info : Enumeration_Value_Info) return String_Type_Vectors.Vector;
+      function Aliases_Of (Info : Enumeration_Value_Info) return Aclida.Containers.String_Vectors.Vector;
 
       function Description_Of (Info : Enumeration_Value_Info) return Aclida.UTF_8.UTF_8_String;
 
@@ -1004,7 +1054,7 @@ package Aclida.CLI.Arguments is
       type Enumeration_Value_Info is record
          Value       : Aclida.UTF_8_Storage.Stored_String;
          Image       : Aclida.UTF_8_Storage.Stored_String;
-         Aliases     : String_Type_Vectors.Vector;
+         Aliases     : Text_Lists.List;
          Description : Aclida.UTF_8_Storage.Stored_String;
       end record;
 
@@ -1069,7 +1119,7 @@ package Aclida.CLI.Arguments is
    function Make_Enumeration_Value_Info
      (Value       : Aclida.UTF_8.UTF_8_String;
       Image       : Aclida.UTF_8.UTF_8_String;
-      Aliases     : String_Type_Vectors.Vector := String_Type_Vectors.Empty_Vector;
+      Aliases     : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (0);
       Description : Aclida.UTF_8.UTF_8_String := "") return Enumeration_Value_Info
    is (Value_Texts.Make_Enumeration_Value_Info (Value, Image, Aliases, Description));
 
@@ -1079,7 +1129,7 @@ package Aclida.CLI.Arguments is
    function Image_Of (Info : Enumeration_Value_Info) return Aclida.UTF_8.UTF_8_String
    is (Value_Texts.Image_Of (Info));
 
-   function Aliases_Of (Info : Enumeration_Value_Info) return String_Type_Vectors.Vector
+   function Aliases_Of (Info : Enumeration_Value_Info) return Aclida.Containers.String_Vectors.Vector
    is (Value_Texts.Aliases_Of (Info));
 
    function Description_Of (Info : Enumeration_Value_Info) return Aclida.UTF_8.UTF_8_String
@@ -1160,9 +1210,9 @@ package Aclida.CLI.Arguments is
       Has_Suffix            : Boolean := False;
       Has_Contains          : Boolean := False;
       Has_Allowed_Values    : Boolean := False;
-      Allowed_Values        : String_Type_Vectors.Vector := String_Type_Vectors.Empty_Vector;
+      Allowed_Values        : Text_Lists.List := Text_Lists.Empty_List;
       Has_Forbidden_Values  : Boolean := False;
-      Forbidden_Values      : String_Type_Vectors.Vector := String_Type_Vectors.Empty_Vector;
+      Forbidden_Values      : Text_Lists.List := Text_Lists.Empty_List;
 
       --  Boolean: the alias groups accepted besides true/false.
       Yes_No_Form  : Boolean := False;
@@ -1192,13 +1242,14 @@ package Aclida.CLI.Arguments is
    --  an EMPTY vector; constrained strings override it with their
    --  Allow_Values list.
    --  @relation(FUNC-SHELL-019)
-   function Get_Completion_Values (Argument_Instance : Abstract_Argument) return String_Type_Vectors.Vector;
+   function Get_Completion_Values
+     (Argument_Instance : Abstract_Argument) return Aclida.Containers.String_Vectors.Vector;
 
    --  The values the argument accepts, aliases included, for the
    --  diagnostics (highlights and suggestions of a rejected value).  The
    --  BASE implementation returns Get_Completion_Values; enumeration and
    --  boolean entities add their aliases.  @relation(FUNC-DIAG-008)
-   function Get_Accepted_Values (Argument_Instance : Abstract_Argument) return String_Type_Vectors.Vector;
+   function Get_Accepted_Values (Argument_Instance : Abstract_Argument) return Aclida.Containers.String_Vectors.Vector;
 
    --  Returns the default value as a string for help display.
    function Get_Default_Value_As_String (Argument_Instance : access Abstract_Argument) return Aclida.UTF_8.UTF_8_String
@@ -1384,8 +1435,9 @@ package Aclida.CLI.Arguments is
    --  @return The fields, at least one
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-030, FUNC-SHELL-002-H, FUNC-SHELL-003-F)
    function Split_Option_Value
-     (Argument_Instance : Argument_Access; Raw : Aclida.UTF_8.UTF_8_String) return String_Type_Vectors.Vector
-   with Post => not String_Type_Vectors.Is_Empty (Split_Option_Value'Result);
+     (Argument_Instance : Argument_Access; Raw : Aclida.UTF_8.UTF_8_String)
+      return Aclida.Containers.String_Vectors.Vector
+   with Post => not Aclida.Containers.String_Vectors.Is_Empty (Split_Option_Value'Result);
 
    --  Returns True when the declared value surface of the argument is
    --  consistent: delimiters imply an arity maximum > 1; Variadic implies
@@ -1533,7 +1585,7 @@ package Aclida.CLI.Arguments is
    --  @param Argument_Instance Captured Argument_Access handle
    --  @return All parsed string values in order
    --  @relation(FUNC-HCAA-002)
-   function Get_Values (Argument_Instance : Argument_Access) return String_Type_Vectors.Vector;
+   function Get_Values (Argument_Instance : Argument_Access) return Aclida.Containers.String_Vectors.Vector;
 
    --  Returns the raw value of the first value, the value Get_Value returns (same selection rule: the first stored
    --  value, else the declared default when the argument takes it). For a value received from the ingress, the raw

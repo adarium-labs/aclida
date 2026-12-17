@@ -47,6 +47,7 @@ with Ada.Command_Line;
 
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Validation.Typed_Relationships;
 
@@ -155,7 +156,13 @@ begin
 
    --  Two authors, registration order — rendered verbatim by the man AUTHORS
    --  section and used for .TH source attribution (REQ-IRJSON-011/FUNC-MAN-020).
-   Root.Set_Authors (App, [To_String_Type ("Demo Maintainers"), To_String_Type ("Demo Contributors")]);
+   declare
+      Authors : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (2);
+   begin
+      Aclida.Containers.String_Vectors.Append (Authors, "Demo Maintainers");
+      Aclida.Containers.String_Vectors.Append (Authors, "Demo Contributors");
+      Root.Set_Authors (App, Authors);
+   end;
 
    Root.Set_Long_Description
      (App,

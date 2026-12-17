@@ -1,3 +1,4 @@
+with Aclida.Containers.String_Vectors;
 -------------------------------------------------------------------------------
 --  Aclida_Types_Constrained_Enumerations_Tests - Tests for Enumeration Type System
 --
@@ -55,6 +56,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    type Unit_Scale is (Kilo, Mega);
    package Scale_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Unit_Scale);
 
+   type Verbosity is (Quiet, Normal, Loud);
+   package Verb_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Verbosity);
+
    use type Aclida.CLI.Arguments.Category_Access;
 
    --  Test category constant (Category_Access references long-lived storage).
@@ -106,6 +110,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Completion_Values_Exact_Representations_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Default_Collection_Preserves_Representations (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -141,6 +146,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
         (T, (Test_Create_Option_With_Metadata_Parity'Access, AUnit.Format ("Create option with full metadata parity")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Argument_Default_Collection'Access, AUnit.Format ("Create argument with default collection")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Completion_Values_Exact_Representations_In_Order'Access,
+          AUnit.Format ("Get_Completion_Values lists the exact representations in order")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Option_Default_Collection'Access, AUnit.Format ("Create option with default collection")));
       AUnit.Test_Cases.Add_Routine
@@ -857,11 +866,11 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
         (Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all)'Length > 0,
          "The allowed-values description must be non-empty");
       declare
-         Completion_Values : constant Aclida.CLI.Arguments.String_Type_Vectors.Vector :=
+         Completion_Values : constant Aclida.Containers.String_Vectors.Vector :=
            Aclida.CLI.Arguments.Get_Completion_Values (Arg.all);
       begin
          Assert
-           (Natural (Aclida.CLI.Arguments.String_Type_Vectors.Length (Completion_Values)) > 0,
+           (Natural (Aclida.Containers.String_Vectors.Length (Completion_Values)) > 0,
             "The completion values must be non-empty");
       end;
       Assert
@@ -1061,6 +1070,19 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    begin
       Assert (Natural (Aclida.CLI.Native_Vectors.Length (Raws)) = 0, "A handle of another kind has no raw values");
    end Test_Raw_Values_Of_Foreign_Handle_Is_Empty;
+
+   procedure Test_Completion_Values_Exact_Representations_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: exact completion representations of an enumeration; the completion LLR is covered elsewhere
+      pragma Unreferenced (T);
+      Arg    : constant Verb_Args.Argument_Access := Verb_Args.Create_Argument (Name => "verbosity");
+      Values : constant Aclida.Containers.String_Vectors.Vector := Aclida.CLI.Arguments.Get_Completion_Values (Arg.all);
+   begin
+      Assert (Natural (Aclida.Containers.String_Vectors.Length (Values)) = 3, "three completion values expected");
+      Assert (Aclida.Containers.String_Vectors.Element (Values, 1) = "quiet", "first completion value must be quiet");
+      Assert
+        (Aclida.Containers.String_Vectors.Element (Values, 2) = "normal", "second completion value must be normal");
+      Assert (Aclida.Containers.String_Vectors.Element (Values, 3) = "loud", "third completion value must be loud");
+   end Test_Completion_Values_Exact_Representations_In_Order;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

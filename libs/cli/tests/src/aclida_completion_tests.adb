@@ -1,3 +1,5 @@
+with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8;
 -------------------------------------------------------------------------------
 --  Aclida_Completion_Tests - Tests for Shell Completion API
 --
@@ -41,6 +43,64 @@ with Aclida.CLI.Arity;
 with Aclida_Value_Support;
 
 package body Aclida_Completion_Tests is
+
+   function Words_Of (A1 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (1);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      return Result;
+   end Words_Of;
+
+   function Words_Of (A1, A2 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (2);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      Aclida.Containers.String_Vectors.Append (Result, A2);
+      return Result;
+   end Words_Of;
+
+   function Words_Of (A1, A2, A3 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (3);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      Aclida.Containers.String_Vectors.Append (Result, A2);
+      Aclida.Containers.String_Vectors.Append (Result, A3);
+      return Result;
+   end Words_Of;
+
+   function Words_Of (A1, A2, A3, A4 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (4);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      Aclida.Containers.String_Vectors.Append (Result, A2);
+      Aclida.Containers.String_Vectors.Append (Result, A3);
+      Aclida.Containers.String_Vectors.Append (Result, A4);
+      return Result;
+   end Words_Of;
+
+   function Words_Of (A1, A2, A3, A4, A5 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (5);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      Aclida.Containers.String_Vectors.Append (Result, A2);
+      Aclida.Containers.String_Vectors.Append (Result, A3);
+      Aclida.Containers.String_Vectors.Append (Result, A4);
+      Aclida.Containers.String_Vectors.Append (Result, A5);
+      return Result;
+   end Words_Of;
+
+   function Words_Of (A1, A2, A3, A4, A5, A6 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector
+   is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (6);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      Aclida.Containers.String_Vectors.Append (Result, A2);
+      Aclida.Containers.String_Vectors.Append (Result, A3);
+      Aclida.Containers.String_Vectors.Append (Result, A4);
+      Aclida.Containers.String_Vectors.Append (Result, A5);
+      Aclida.Containers.String_Vectors.Append (Result, A6);
+      return Result;
+   end Words_Of;
 
    package UB renames Ada.Strings.Unbounded;
 
@@ -631,7 +691,7 @@ package body Aclida_Completion_Tests is
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
       Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
       Build_Cmd       : Cmd.Command := Cmd.Make_Command ("build", "Build command");
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +""];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "");
       Result          : Completion_Result;
    begin
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
@@ -654,7 +714,7 @@ package body Aclida_Completion_Tests is
       Serve_Id        : Cmd.Command_Id;
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
       Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +"--port", 4 => +""];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "serve", "--port", "");
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Serve_Cmd, Par.Def_Option ('p', +"port", True, +"Port number"));
@@ -679,7 +739,7 @@ package body Aclida_Completion_Tests is
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
       Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
       Build_Cmd       : Cmd.Command := Cmd.Make_Command ("build", "Build command");
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--", 3 => +""];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "--", "");
       Result          : Completion_Result;
    begin
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
@@ -700,7 +760,7 @@ package body Aclida_Completion_Tests is
       Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
       Root_Id         : Cmd.Command_Id;
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--he"];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "--he");
       Result          : Completion_Result;
    begin
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
@@ -720,7 +780,7 @@ package body Aclida_Completion_Tests is
       Serve_Id        : Cmd.Command_Id;
       Root_Command    : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
       Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--verbose", 3 => +""];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "--verbose", "");
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
@@ -745,8 +805,8 @@ package body Aclida_Completion_Tests is
       Serve_Id        : Cmd.Command_Id;
       Root_Command    : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
       Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
-      Words           : constant Args.String_Type_Array :=
-        [1 => +"myapp", 2 => +"--output", 3 => +"file.txt", 4 => +""];
+      Words           : constant Aclida.Containers.String_Vectors.Vector :=
+        Words_Of ("myapp", "--output", "file.txt", "");
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Option ('o', +"output", True, +"Output file"));
@@ -861,7 +921,7 @@ package body Aclida_Completion_Tests is
       Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
       Root_Id         : Cmd.Command_Id;
       Root_Command    : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--format", 3 => +""];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "--format", "");
       Result          : Completion_Result;
    begin
       --  Create option with completion provider
@@ -893,7 +953,7 @@ package body Aclida_Completion_Tests is
       Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
       Root_Id         : Cmd.Command_Id;
       Root_Command    : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--output", 3 => +""];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "--output", "");
       Result          : Completion_Result;
       Expected        : constant Completion_Result := Apply_Value_Hint (File_Path);
    begin
@@ -959,7 +1019,7 @@ package body Aclida_Completion_Tests is
       Root_Id         : Cmd.Command_Id;
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
       --  No subcommands → after "--", position is Expecting_Positional
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--", 3 => +""];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "--", "");
       Result          : Completion_Result;
    begin
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
@@ -977,7 +1037,7 @@ package body Aclida_Completion_Tests is
       Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
       Root_Id         : Cmd.Command_Id;
       Root_Command    : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--"];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "--");
       Result          : Completion_Result;
    begin
       Visible_Filter_Arg := String_Args.Create_Option (Long_Name => "visible", Description => "Visible option");
@@ -1052,7 +1112,7 @@ package body Aclida_Completion_Tests is
       Serve_Id        : Cmd.Command_Id;
       Root_Command    : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
       Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +""];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "serve", "");
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
@@ -1071,7 +1131,7 @@ package body Aclida_Completion_Tests is
       Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
       Root_Id         : Cmd.Command_Id;
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--"];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "--");
       Result          : Completion_Result;
    begin
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
@@ -1091,7 +1151,7 @@ package body Aclida_Completion_Tests is
       Serve_Id        : Cmd.Command_Id;
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
       Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +"--"];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "serve", "--");
       Result          : Completion_Result;
    begin
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
@@ -1144,7 +1204,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Complete_Not_Hijacked_By_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: __complete bypasses the --help early exit; governed by the review-verified llr_20_shell.24
       pragma Unreferenced (T);
-      Arguments : constant Args.String_Type_Array := [1 => +"__complete", 2 => +"--", 3 => +"--help"];
+      Arguments : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("__complete", "--", "--help");
       Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
    begin
       Assert (Result = Root_Cmd.Continue, "__complete should bypass --help early exit");
@@ -1153,7 +1213,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Complete_Not_Hijacked_By_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: __complete bypasses the --version early exit; governed by the review-verified llr_20_shell.24
       pragma Unreferenced (T);
-      Arguments : constant Args.String_Type_Array := [1 => +"__complete", 2 => +"--", 3 => +"--version"];
+      Arguments : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("__complete", "--", "--version");
       Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
    begin
       Assert (Result = Root_Cmd.Continue, "__complete should bypass --version early exit");
@@ -1162,7 +1222,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Normal_Help_Still_Works (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.11
       pragma Unreferenced (T);
-      Arguments : constant Args.String_Type_Array := [1 => +"--help"];
+      Arguments : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("--help");
       Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
    begin
       Assert (Result = Root_Cmd.Show_Help, "--help should trigger Show_Help");
@@ -1171,7 +1231,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Normal_Version_Still_Works (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.11
       pragma Unreferenced (T);
-      Arguments : constant Args.String_Type_Array := [1 => +"--version"];
+      Arguments : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("--version");
       Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
    begin
       Assert (Result = Root_Cmd.Show_Version, "--version should trigger Show_Version");
@@ -1222,7 +1282,7 @@ package body Aclida_Completion_Tests is
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
       Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
       --  "myapp serve --port <cursor>"
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +"--port", 4 => +""];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "serve", "--port", "");
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Serve_Cmd, Par.Def_Option ('p', +"port", True, +"Port number"));
@@ -1247,7 +1307,7 @@ package body Aclida_Completion_Tests is
       Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
       Build_Cmd       : Cmd.Command := Cmd.Make_Command ("build", "Build command");
       --  "myapp <cursor> --verbose" — cursor is at word 2 (empty), word 3 already typed
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"", 3 => +"--verbose"];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "", "--verbose");
       Result          : Completion_Result;
    begin
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
@@ -1271,7 +1331,7 @@ package body Aclida_Completion_Tests is
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
       Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
       --  "myapp ser" — cursor on word 2 which has prefix "ser"
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"ser"];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "ser");
       Result          : Completion_Result;
    begin
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
@@ -1498,7 +1558,7 @@ package body Aclida_Completion_Tests is
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
       Visible_Cmd     : Cmd.Command := Cmd.Make_Command ("serve", "Visible subcommand");
       Hidden_Cmd      : Cmd.Command := Cmd.Make_Command ("__complete", "Hidden subcommand");
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +""];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "");
       Completions     : Completion_Result;
    begin
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
@@ -2453,7 +2513,7 @@ package body Aclida_Completion_Tests is
       Root_Id         : Cmd.Command_Id;
       Root_Command    : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
       --  "myapp --verbose --" — --verbose already matched, completing options.
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--verbose", 3 => +"--"];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "--verbose", "--");
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
@@ -2495,8 +2555,8 @@ package body Aclida_Completion_Tests is
       Root_Command    : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
       --  "myapp --verbose --tag --" — both --verbose (single-use) and --tag
       --  (repeatable) already matched.
-      Words           : constant Args.String_Type_Array :=
-        [1 => +"myapp", 2 => +"--verbose", 3 => +"--tag", 4 => +"--"];
+      Words           : constant Aclida.Containers.String_Vectors.Vector :=
+        Words_Of ("myapp", "--verbose", "--tag", "--");
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Single-use flag"));
@@ -2533,7 +2593,7 @@ package body Aclida_Completion_Tests is
       Root            : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Root app");
       Cmd1            : Cmd.Command := Cmd.Make_Command ("cmd1", "First nested");
       Cmd2            : Cmd.Command := Cmd.Make_Command ("cmd2", "Second nested");
-      Words           : constant Args.String_Type_Array := [1 => +"app", 2 => +"cmd1", 3 => +"cmd2", 4 => +"--"];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("app", "cmd1", "cmd2", "--");
       Result          : Completion_Result;
    begin
       --  cmd1 carries an inheritable option; cmd2 carries its own option.
@@ -2563,7 +2623,7 @@ package body Aclida_Completion_Tests is
       Install_Id      : Cmd.Command_Id;
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Root app");
       Install_Cmd     : Cmd.Command := Cmd.Make_Command ("install", "Install a package");
-      Words           : constant Args.String_Type_Array := [1 => +"app", 2 => +"install", 3 => +"--p"];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("app", "install", "--p");
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Install_Cmd, Par.Def_Option ('p', +"port", True, +"Server port"));
@@ -2588,7 +2648,8 @@ package body Aclida_Completion_Tests is
       Install_Id      : Cmd.Command_Id;
       Root_Command    : Cmd.Command := Cmd.Make_Root_Command ("app", "Root app");
       Install_Cmd     : Cmd.Command := Cmd.Make_Command ("install", "Install a package");
-      Words           : constant Args.String_Type_Array := [1 => +"app", 2 => +"--debug", 3 => +"install", 4 => +"--p"];
+      Words           : constant Aclida.Containers.String_Vectors.Vector :=
+        Words_Of ("app", "--debug", "install", "--p");
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('d', +"debug", +"Debug output"));
@@ -2615,7 +2676,7 @@ package body Aclida_Completion_Tests is
       Install_Id      : Cmd.Command_Id;
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Root app");
       Install_Cmd     : Cmd.Command := Cmd.Make_Command ("install", "Install a package");
-      Words           : constant Args.String_Type_Array := [1 => +"app", 2 => +"install", 3 => +"--"];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("app", "install", "--");
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Install_Cmd, Par.Def_Option ('p', +"port", True, +"Server port"));
@@ -3644,7 +3705,7 @@ package body Aclida_Completion_Tests is
 
    --  Complete the LAST word of Words (Words (1) is the program name).
    function Surface_Complete
-     (Words : Args.String_Type_Array; With_Subcommand : Boolean := True) return Completion_Result
+     (Words : Aclida.Containers.String_Vectors.Vector; With_Subcommand : Boolean := True) return Completion_Result
    is
       Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
@@ -3669,7 +3730,7 @@ package body Aclida_Completion_Tests is
           (Registry,
            Root_Id,
            Words,
-           Words'Length,
+           Natural (Aclida.Containers.String_Vectors.Length (Words)),
            Argument_Lookup   => Surface_Lookup'Access,
            Positional_Lookup => Surface_Positional_Lookup'Access);
    end Surface_Complete;
@@ -3687,7 +3748,7 @@ package body Aclida_Completion_Tests is
       return To_Latin_1 (Acc);
    end Items_Image;
 
-   procedure Assert_Candidates (Words : Args.String_Type_Array; Expected : String; Label : String) is
+   procedure Assert_Candidates (Words : Aclida.Containers.String_Vectors.Vector; Expected : String; Label : String) is
       Got : constant String := Items_Image (Surface_Complete (Words));
    begin
       Assert (Got = Expected, Label & ": expected [" & Expected & "], got [" & Got & "]");
@@ -3700,18 +3761,21 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
    begin
       --  Arrange/Act/Assert: --tag declares ",;" and quick, slow, debug.
-      Assert_Candidates ([+"myapp", +"--tag", +"q"], "quick", "020-AC1: --tag q");
-      Assert_Candidates ([+"myapp", +"--tag", +"quick,s"], "quick,slow", "020-AC1: --tag quick,s");
+      Assert_Candidates (Words_Of ("myapp", "--tag", "q"), "quick", "020-AC1: --tag q");
+      Assert_Candidates (Words_Of ("myapp", "--tag", "quick,s"), "quick,slow", "020-AC1: --tag quick,s");
       Assert_Candidates
-        ([+"myapp", +"--tag", +"slow;"], "slow;quick|slow;slow|slow;debug", "020-AC1: --tag 'slow;' (alternative)");
+        (Words_Of ("myapp", "--tag", "slow;"),
+         "slow;quick|slow;slow|slow;debug",
+         "020-AC1: --tag 'slow;' (alternative)");
       Assert_Candidates
-        ([+"myapp", +"--tag", +"quick,"],
+        (Words_Of ("myapp", "--tag", "quick,"),
          "quick,quick|quick,slow|quick,debug",
          "020-AC1: --tag quick, (trailing canonical delimiter)");
       --  The LAST delimiter wins, whichever of the set it is.
-      Assert_Candidates ([+"myapp", +"--tag", +"slow;quick,d"], "slow;quick,debug", "020-AC1: --tag slow;quick,d");
+      Assert_Candidates
+        (Words_Of ("myapp", "--tag", "slow;quick,d"), "slow;quick,debug", "020-AC1: --tag slow;quick,d");
       --  An empty cursor word: every value, as before (FUNC-SHELL-019).
-      Assert_Candidates ([+"myapp", +"--tag", +""], "quick|slow|debug", "020-AC1: --tag <empty>");
+      Assert_Candidates (Words_Of ("myapp", "--tag", ""), "quick|slow|debug", "020-AC1: --tag <empty>");
    end Test_Delimited_Separate_Value_Completes_After_Last_Delimiter;
 
    --  @relation(FUNC-SHELL-020)
@@ -3721,7 +3785,7 @@ package body Aclida_Completion_Tests is
       Result : Completion_Result;
    begin
       --  Act: --label (delimiter ',', provider) with "x,ab" at the cursor.
-      Result := Surface_Complete ([+"myapp", +"--label", +"x,ab"]);
+      Result := Surface_Complete (Words_Of ("myapp", "--label", "x,ab"));
 
       --  Assert: the provider sees the remainder, the kept part is prefixed.
       Assert (Label_Provider_Calls >= 1, "020-AC1: the provider of a delimited option must be called");
@@ -3734,7 +3798,7 @@ package body Aclida_Completion_Tests is
         (Items_Image (Result) = "x,abc", "020-AC1: provider candidate prefixed with x, got " & Items_Image (Result));
 
       --  Same in the attached whole-word shape.
-      Result := Surface_Complete ([+"myapp", +"--label=x,ab"]);
+      Result := Surface_Complete (Words_Of ("myapp", "--label=x,ab"));
       Assert
         (To_Latin_1 (Label_Provider_Input) = "ab",
          "020-AC2: attached: the provider must receive the part after the last delimiter");
@@ -3749,12 +3813,12 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
    begin
       --  zsh / fish / PowerShell keep "--tag=quick,d" as one cursor word.
-      Assert_Candidates ([+"myapp", +"--tag=quick,d"], "--tag=quick,debug", "020-AC2: whole --tag=quick,d");
-      Assert_Candidates ([+"myapp", +"--tag=q"], "--tag=quick", "020-AC2: whole --tag=q");
+      Assert_Candidates (Words_Of ("myapp", "--tag=quick,d"), "--tag=quick,debug", "020-AC2: whole --tag=quick,d");
+      Assert_Candidates (Words_Of ("myapp", "--tag=q"), "--tag=quick", "020-AC2: whole --tag=q");
       Assert_Candidates
-        ([+"myapp", +"--tag="], "--tag=quick|--tag=slow|--tag=debug", "020-AC2: whole --tag= (every value)");
+        (Words_Of ("myapp", "--tag="), "--tag=quick|--tag=slow|--tag=debug", "020-AC2: whole --tag= (every value)");
       Assert_Candidates
-        ([+"myapp", +"--tag=slow;"],
+        (Words_Of ("myapp", "--tag=slow;"),
          "--tag=slow;quick|--tag=slow;slow|--tag=slow;debug",
          "020-AC2: whole --tag=slow; (alternative delimiter)");
    end Test_Attached_Delimited_Value_Whole_Word;
@@ -3766,10 +3830,10 @@ package body Aclida_Completion_Tests is
    begin
       --  bash (COMP_WORDBREAKS holds '=') gives "--tag", "=", "quick,d" and
       --  replaces only the cursor word "quick,d": no "--tag=" in the result.
-      Assert_Candidates ([+"myapp", +"--tag", +"=", +"quick,d"], "quick,debug", "020-AC2: bash --tag = quick,d");
-      Assert_Candidates ([+"myapp", +"--tag", +"=", +"q"], "quick", "020-AC2: bash --tag = q");
+      Assert_Candidates (Words_Of ("myapp", "--tag", "=", "quick,d"), "quick,debug", "020-AC2: bash --tag = quick,d");
+      Assert_Candidates (Words_Of ("myapp", "--tag", "=", "q"), "quick", "020-AC2: bash --tag = q");
       Assert_Candidates
-        ([+"myapp", +"--tag", +"=", +"slow;"], "slow;quick|slow;slow|slow;debug", "020-AC2: bash --tag = slow;");
+        (Words_Of ("myapp", "--tag", "=", "slow;"), "slow;quick|slow;slow|slow;debug", "020-AC2: bash --tag = slow;");
    end Test_Attached_Delimited_Value_Bash_After_Equals;
 
    --  @relation(FUNC-SHELL-020)
@@ -3779,7 +3843,8 @@ package body Aclida_Completion_Tests is
    begin
       --  bash with the cursor on the "=" word: bash replaces "=", so every
       --  candidate is spelled "=<value>".
-      Assert_Candidates ([+"myapp", +"--tag", +"="], "=quick|=slow|=debug", "020-AC2: bash --tag = (equals only)");
+      Assert_Candidates
+        (Words_Of ("myapp", "--tag", "="), "=quick|=slow|=debug", "020-AC2: bash --tag = (equals only)");
    end Test_Attached_Value_Bash_Equals_Only;
 
    --  @relation(FUNC-SHELL-020)
@@ -3789,7 +3854,7 @@ package body Aclida_Completion_Tests is
       Result : Completion_Result;
    begin
       --  Act: the word after a bare optional-value option.
-      Result := Surface_Complete ([+"myapp", +"--color", +""]);
+      Result := Surface_Complete (Words_Of ("myapp", "--color", ""));
 
       --  Assert: sub-commands and options, never the option's values.
       Assert (Has_Item (Result, "run"), "020-AC3: --color <TAB> must offer the sub-command run");
@@ -3800,11 +3865,11 @@ package body Aclida_Completion_Tests is
       Assert (not Has_Item (Result, "auto"), "020-AC3: --color <TAB> must not offer auto");
 
       --  A prefix of a value is not completed as a value either.
-      Result := Surface_Complete ([+"myapp", +"--color", +"n"]);
+      Result := Surface_Complete (Words_Of ("myapp", "--color", "n"));
       Assert (not Has_Item (Result, "never"), "020-AC3: --color n<TAB> must not offer never");
 
       --  The bare option does not swallow the next word: run is resolved.
-      Result := Surface_Complete ([+"myapp", +"--color", +"run", +"--"]);
+      Result := Surface_Complete (Words_Of ("myapp", "--color", "run", "--"));
       Assert (Has_Item (Result, "--verbose"), "020-AC3: --color run --<TAB> must resolve run and offer its --verbose");
    end Test_Bare_Optional_Value_Next_Word_Is_Not_A_Value;
 
@@ -3815,7 +3880,7 @@ package body Aclida_Completion_Tests is
       Result : Completion_Result;
    begin
       --  Act: no sub-command, so the next word is the FIRST positional.
-      Result := Surface_Complete ([+"myapp", +"--color", +""], With_Subcommand => False);
+      Result := Surface_Complete (Words_Of ("myapp", "--color", ""), With_Subcommand => False);
 
       --  Assert
       Assert (Has_Item (Result, "alpha"), "020-AC3: --color <TAB> must offer the first positional's alpha");
@@ -3830,8 +3895,8 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
    begin
       Assert_Candidates
-        ([+"myapp", +"--color="], "--color=always|--color=never|--color=auto", "020-AC4: whole --color=");
-      Assert_Candidates ([+"myapp", +"--color=n"], "--color=never", "020-AC4: whole --color=n");
+        (Words_Of ("myapp", "--color="), "--color=always|--color=never|--color=auto", "020-AC4: whole --color=");
+      Assert_Candidates (Words_Of ("myapp", "--color=n"), "--color=never", "020-AC4: whole --color=n");
    end Test_Optional_Value_Attached_Whole_Word;
 
    --  @relation(FUNC-SHELL-020)
@@ -3839,8 +3904,9 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.29
       pragma Unreferenced (T);
    begin
-      Assert_Candidates ([+"myapp", +"--color", +"=", +"n"], "never", "020-AC4: bash --color = n");
-      Assert_Candidates ([+"myapp", +"--color", +"="], "=always|=never|=auto", "020-AC4: bash --color = (equals only)");
+      Assert_Candidates (Words_Of ("myapp", "--color", "=", "n"), "never", "020-AC4: bash --color = n");
+      Assert_Candidates
+        (Words_Of ("myapp", "--color", "="), "=always|=never|=auto", "020-AC4: bash --color = (equals only)");
    end Test_Optional_Value_Attached_Bash_Shapes;
 
    --  A string option with no implicit value (ADR-0043 D16a) and its values.
@@ -3862,7 +3928,7 @@ package body Aclida_Completion_Tests is
    end Mode_Positional_Lookup;
 
    --  One root with --mode (Optional_Value, no implicit value) and no positional.
-   function Mode_Complete (Words : Args.String_Type_Array) return Completion_Result is
+   function Mode_Complete (Words : Aclida.Containers.String_Vectors.Vector) return Completion_Result is
       Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
       Root_Id         : Cmd.Command_Id;
@@ -3883,7 +3949,7 @@ package body Aclida_Completion_Tests is
           (Registry,
            Root_Id,
            Words,
-           Words'Length,
+           Natural (Aclida.Containers.String_Vectors.Length (Words)),
            Argument_Lookup   => Mode_Lookup'Access,
            Positional_Lookup => Mode_Positional_Lookup'Access);
    end Mode_Complete;
@@ -3896,15 +3962,15 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Result : Completion_Result;
    begin
-      Result := Mode_Complete ([+"myapp", +"--mode", +""]);
+      Result := Mode_Complete (Words_Of ("myapp", "--mode", ""));
       Assert (not Has_Item (Result, "alpha"), "020 D16a: --mode <TAB> must not offer alpha");
       Assert (not Has_Item (Result, "beta"), "020 D16a: --mode <TAB> must not offer beta");
 
-      Result := Mode_Complete ([+"myapp", +"--mode", +"a"]);
+      Result := Mode_Complete (Words_Of ("myapp", "--mode", "a"));
       Assert (not Has_Item (Result, "alpha"), "020 D16a: --mode a<TAB> must not offer alpha as a value");
 
       Assert
-        (Items_Image (Mode_Complete ([+"myapp", +"--mode="])) = "--mode=alpha|--mode=beta",
+        (Items_Image (Mode_Complete (Words_Of ("myapp", "--mode="))) = "--mode=alpha|--mode=beta",
          "020 D16a: whole --mode= offers the values");
    end Test_Zero_Implicit_Value_Next_Word_Is_Not_A_Value;
 
@@ -3914,10 +3980,10 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
    begin
       --  --name declares no delimiter: ',' is an ordinary character.
-      Assert_Candidates ([+"myapp", +"--name", +"a,b"], "a,b|a,bc", "020-AC5: --name a,b");
-      Assert_Candidates ([+"myapp", +"--name", +"a,"], "a,b|a,bc", "020-AC5: --name a,");
-      Assert_Candidates ([+"myapp", +"--name=a,b"], "--name=a,b|--name=a,bc", "020-AC5: whole --name=a,b");
-      Assert_Candidates ([+"myapp", +"--name", +"=", +"a,b"], "a,b|a,bc", "020-AC5: bash --name = a,b");
+      Assert_Candidates (Words_Of ("myapp", "--name", "a,b"), "a,b|a,bc", "020-AC5: --name a,b");
+      Assert_Candidates (Words_Of ("myapp", "--name", "a,"), "a,b|a,bc", "020-AC5: --name a,");
+      Assert_Candidates (Words_Of ("myapp", "--name=a,b"), "--name=a,b|--name=a,bc", "020-AC5: whole --name=a,b");
+      Assert_Candidates (Words_Of ("myapp", "--name", "=", "a,b"), "a,b|a,bc", "020-AC5: bash --name = a,b");
    end Test_Undelimited_Value_Filtered_As_A_Whole;
 
    --  Tech spec 4.10 step 1: the normalised words feed command resolution,
@@ -3929,22 +3995,22 @@ package body Aclida_Completion_Tests is
       Result : Completion_Result;
    begin
       --  "=" and "quick" belong to --tag: the sub-command is still expected.
-      Result := Surface_Complete ([+"myapp", +"--tag", +"=", +"quick", +""]);
+      Result := Surface_Complete (Words_Of ("myapp", "--tag", "=", "quick", ""));
       Assert (Has_Item (Result, "run"), "020: bash --tag = quick <TAB> must still offer the sub-command run");
       Assert (not Has_Item (Result, "--tag"), "020: bash --tag = quick: the used Single --tag is not offered");
       Assert (Has_Item (Result, "--name"), "020: bash --tag = quick <TAB> must offer the unused --name");
 
       --  The sub-command after the split value is resolved.
-      Result := Surface_Complete ([+"myapp", +"--tag", +"=", +"quick", +"run", +"--"]);
+      Result := Surface_Complete (Words_Of ("myapp", "--tag", "=", "quick", "run", "--"));
       Assert (Has_Item (Result, "--verbose"), "020: bash --tag = quick run --<TAB> must offer run's --verbose");
 
       --  Without sub-command: the cursor word is the FIRST positional.
-      Result := Surface_Complete ([+"myapp", +"--tag", +"=", +"quick", +""], With_Subcommand => False);
+      Result := Surface_Complete (Words_Of ("myapp", "--tag", "=", "quick", ""), With_Subcommand => False);
       Assert (Has_Item (Result, "alpha"), "020: bash --tag = quick <TAB> must offer the first positional");
       Assert (not Has_Item (Result, "wrong"), "020: bash '=' and the value must not be counted as positionals");
 
       --  The same with the optional-value option.
-      Result := Surface_Complete ([+"myapp", +"--color", +"=", +"never", +""], With_Subcommand => False);
+      Result := Surface_Complete (Words_Of ("myapp", "--color", "=", "never", ""), With_Subcommand => False);
       Assert (Has_Item (Result, "alpha"), "020: bash --color = never <TAB> must offer the first positional");
       Assert (not Has_Item (Result, "wrong"), "020: bash --color = never: no positional miscount");
    end Test_Bash_Split_Words_Not_Counted_As_Positionals;
@@ -4129,7 +4195,7 @@ package body Aclida_Completion_Tests is
         Engine.Generate_Completions
           (Registry,
            Root_Id,
-           [+"myapp", From_Wide_Wide_String ("été"), +"-"],
+           Words_Of ("myapp", String_Types.To_UTF_8 (From_Wide_Wide_String ("été")), "-"),
            3,
            Argument_Lookup   => Surface_Lookup'Access,
            Positional_Lookup => Surface_Positional_Lookup'Access);

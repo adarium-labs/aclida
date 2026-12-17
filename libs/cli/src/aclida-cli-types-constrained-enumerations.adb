@@ -10,7 +10,6 @@
 --    @relation(FUNC-VAL-002)
 --    @relation(FUNC-VAL-010)
 
-with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Stored_String_Vectors;
 with Aclida.UTF_8.Substitution;
 with Ada.Exceptions;
@@ -223,19 +222,18 @@ is
       end if;
    end Find_Registered_Alias;
 
-   function Registered_Aliases_Of (Target : T) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
-      Result : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   function Registered_Aliases_Of (Target : T) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.CLI.Arguments.Text_Lists.List := Aclida.CLI.Arguments.Text_Lists.Empty_List;
       Cursor : Alias_Maps.Cursor := Alias_Maps.First (Alias_Map);
    begin
       while Alias_Maps.Has_Element (Alias_Map, Cursor) loop
          if Alias_Maps.Element (Alias_Map, Cursor) = Target then
-            Aclida.CLI.Arguments.String_Type_Vectors.Append
-              (Result, To_String_Type (Storage.Value (Alias_Maps.Key (Alias_Map, Cursor))));
+            Aclida.CLI.Arguments.Text_Lists.Append (Result, Storage.Value (Alias_Maps.Key (Alias_Map, Cursor)));
          end if;
          Alias_Maps.Next (Alias_Map, Cursor);
       end loop;
 
-      return Result;
+      return Aclida.CLI.Arguments.Text_Lists.To_Vector (Result);
    end Registered_Aliases_Of;
 
    procedure Initialize_Argument
@@ -941,26 +939,30 @@ is
 
    --  Every canonical value, in declaration order, as completion
    --  candidates (FUNC-SHELL-019).
-   function Build_Completion_Values return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
-      Values : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   function Canonical_Values return Aclida.CLI.Arguments.Text_Lists.List is
+      Values : Aclida.CLI.Arguments.Text_Lists.List := Aclida.CLI.Arguments.Text_Lists.Empty_List;
    begin
       for E in T'First .. T'Last loop
-         Aclida.CLI.Arguments.String_Type_Vectors.Append (Values, To_String_Type (Representation_Of (E)));
+         Aclida.CLI.Arguments.Text_Lists.Append (Values, Representation_Of (E));
       end loop;
       return Values;
+   end Canonical_Values;
+
+   function Build_Completion_Values return Aclida.Containers.String_Vectors.Vector is
+   begin
+      return Aclida.CLI.Arguments.Text_Lists.To_Vector (Canonical_Values);
    end Build_Completion_Values;
 
    --  The canonical values, then the registered aliases (FUNC-DIAG-008).
-   function Build_Accepted_Values return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
-      Values : Aclida.CLI.Arguments.String_Type_Vectors.Vector := Build_Completion_Values;
+   function Build_Accepted_Values return Aclida.Containers.String_Vectors.Vector is
+      Values : Aclida.CLI.Arguments.Text_Lists.List := Canonical_Values;
       Cursor : Alias_Maps.Cursor := Alias_Maps.First (Alias_Map);
    begin
       while Alias_Maps.Has_Element (Alias_Map, Cursor) loop
-         Aclida.CLI.Arguments.String_Type_Vectors.Append
-           (Values, To_String_Type (Storage.Value (Alias_Maps.Key (Alias_Map, Cursor))));
+         Aclida.CLI.Arguments.Text_Lists.Append (Values, Storage.Value (Alias_Maps.Key (Alias_Map, Cursor)));
          Alias_Maps.Next (Alias_Map, Cursor);
       end loop;
-      return Values;
+      return Aclida.CLI.Arguments.Text_Lists.To_Vector (Values);
    end Build_Accepted_Values;
 
    ---------------------------------------------------------------------------
@@ -1255,7 +1257,7 @@ is
    end Get_Allowed_Values_Detailed;
 
    overriding
-   function Get_Completion_Values (Arg : Enum_Argument) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
+   function Get_Completion_Values (Arg : Enum_Argument) return Aclida.Containers.String_Vectors.Vector is
       pragma Unreferenced (Arg);
    begin
       return Build_Completion_Values;
@@ -1340,7 +1342,7 @@ is
    end Get_Allowed_Values_Detailed;
 
    overriding
-   function Get_Completion_Values (Arg : Enum_Option) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
+   function Get_Completion_Values (Arg : Enum_Option) return Aclida.Containers.String_Vectors.Vector is
       pragma Unreferenced (Arg);
    begin
       return Build_Completion_Values;
@@ -1660,22 +1662,21 @@ is
    ---------------------------------------------------------------------------
 
    overriding
-   function Get_Accepted_Values (Arg : Enum_Argument) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
+   function Get_Accepted_Values (Arg : Enum_Argument) return Aclida.Containers.String_Vectors.Vector is
       pragma Unreferenced (Arg);
    begin
       return Build_Accepted_Values;
    end Get_Accepted_Values;
 
    overriding
-   function Get_Accepted_Values (Arg : Enum_Option) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
+   function Get_Accepted_Values (Arg : Enum_Option) return Aclida.Containers.String_Vectors.Vector is
       pragma Unreferenced (Arg);
    begin
       return Build_Accepted_Values;
    end Get_Accepted_Values;
 
    overriding
-   function Get_Accepted_Values
-     (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.String_Type_Vectors.Vector
+   function Get_Accepted_Values (Arg : Enumeration_Environment_Variable) return Aclida.Containers.String_Vectors.Vector
    is
       pragma Unreferenced (Arg);
    begin
@@ -1924,14 +1925,12 @@ is
    begin
       for E in T'First .. T'Last loop
          declare
-            Aliases : Aclida.CLI.Arguments.String_Type_Vectors.Vector :=
-              Aclida.CLI.Arguments.String_Type_Vectors.Empty_Vector;
+            Aliases : Aclida.CLI.Arguments.Text_Lists.List := Aclida.CLI.Arguments.Text_Lists.Empty_List;
             Cursor  : Alias_Maps.Cursor := Alias_Maps.First (Alias_Map);
          begin
             while Alias_Maps.Has_Element (Alias_Map, Cursor) loop
                if Alias_Maps.Element (Alias_Map, Cursor) = E then
-                  Aclida.CLI.Arguments.String_Type_Vectors.Append
-                    (Aliases, To_String_Type (Storage.Value (Alias_Maps.Key (Alias_Map, Cursor))));
+                  Aclida.CLI.Arguments.Text_Lists.Append (Aliases, Storage.Value (Alias_Maps.Key (Alias_Map, Cursor)));
                end if;
                Alias_Maps.Next (Alias_Map, Cursor);
             end loop;
@@ -1941,7 +1940,7 @@ is
                  (Value       => Representation_Of (E),
                   Image       =>
                     Aclida.CLI.Text_Seam.Message_Text (T'Image (E), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH),
-                  Aliases     => Aliases,
+                  Aliases     => Aclida.CLI.Arguments.Text_Lists.To_Vector (Aliases),
                   Description => Description_Of (E)));
          end;
       end loop;

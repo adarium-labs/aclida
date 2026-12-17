@@ -379,12 +379,12 @@ is
    end Add_Excluded_Command;
 
    --  @relation(REQ-IRJSON-011)
-   procedure Set_Authors (Input : in out Dump_Input; Authors : Aclida.CLI.Arguments.String_Type_Array) is
+   procedure Set_Authors (Input : in out Dump_Input; Authors : Aclida.Containers.String_Vectors.Vector) is
    begin
       Input.Authors_Count := 0;
-      for I in Authors'Range loop
+      for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Authors)) loop
          Input.Authors_Count := Input.Authors_Count + 1;
-         Input.Authors (Input.Authors_Count) := Authors (I);
+         Input.Authors (Input.Authors_Count) := To_String_Type (Aclida.Containers.String_Vectors.Element (Authors, I));
       end loop;
    end Set_Authors;
 
@@ -996,11 +996,11 @@ is
       end Emit_Element;
 
       --  A string-array member (omitted by the callers when empty).
-      procedure Emit_Str_Array (Level : Natural; Key : String; Values : Args.String_Type_Vectors.Vector) is
+      procedure Emit_Str_Array (Level : Natural; Key : String; Values : Aclida.Containers.String_Vectors.Vector) is
       begin
          Emit_Open (Level, Key, "[");
-         for V of Values loop
-            Emit_Element (Level + 1, V);
+         for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Values)) loop
+            Emit_Element (Level + 1, To_String_Type (Aclida.Containers.String_Vectors.Element (Values, I)));
          end loop;
          Emit_Close (Level, "]");
       end Emit_Str_Array;
@@ -1032,25 +1032,25 @@ is
       --  §10.3): the enumeration representations, the allowed values of a
       --  string, the Boolean spellings in effect; empty otherwise.
       --  @relation(REQ-IRJSON-019)
-      function Accepted_Values (Info : Args.Type_Info) return Args.String_Type_Vectors.Vector is
-         Result : Args.String_Type_Vectors.Vector;
+      function Accepted_Values (Info : Args.Type_Info) return Aclida.Containers.String_Vectors.Vector is
+         Result : Args.Text_Lists.List := Args.Text_Lists.Empty_List;
 
-         procedure Pair (T, F : String) is
+         procedure Pair (T, F : Aclida.UTF_8.UTF_8_String) is
          begin
-            Args.String_Type_Vectors.Append (Result, To_String_Type (T));
-            Args.String_Type_Vectors.Append (Result, To_String_Type (F));
+            Args.Text_Lists.Append (Result, T);
+            Args.Text_Lists.Append (Result, F);
          end Pair;
       begin
          case Info.Kind is
             when Args.Kind_Enumeration =>
                for V of Info.Values loop
-                  Args.String_Type_Vectors.Append (Result, To_String_Type (Args.Value_Of (V)));
+                  Args.Text_Lists.Append (Result, Args.Value_Of (V));
                end loop;
 
             when Args.Kind_Text        =>
                if Info.Has_Allowed_Values then
-                  for V of Info.Allowed_Values loop
-                     Args.String_Type_Vectors.Append (Result, V);
+                  for I in 1 .. Natural (Args.Text_Lists.Length (Info.Allowed_Values)) loop
+                     Args.Text_Lists.Append (Result, Args.Text_Lists.Element (Info.Allowed_Values, I));
                   end loop;
                end if;
 
@@ -1069,7 +1069,7 @@ is
             when others                =>
                null;
          end case;
-         return Result;
+         return Args.Text_Lists.To_Vector (Result);
       end Accepted_Values;
 
       --  The typed-value object (ADR-0033 §5) under Key; nothing for an
@@ -1144,7 +1144,7 @@ is
                Open_Node_Line (Level + 2);
                Emit_Str (Level + 3, "value", To_String_Type (Args.Value_Of (V)));
                Emit_Str (Level + 3, "image", To_String_Type (Args.Image_Of (V)));
-               if Args.String_Type_Vectors.Length (Args.Aliases_Of (V)) > 0 then
+               if Aclida.Containers.String_Vectors.Length (Args.Aliases_Of (V)) > 0 then
                   Emit_Str_Array (Level + 3, "aliases", Args.Aliases_Of (V));
                end if;
                if not String_Types.Is_Empty (To_String_Type (Args.Description_Of (V))) then
@@ -1207,10 +1207,10 @@ is
                  (Aclida.CLI.Arguments.Type_Info_Text.Text (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Contains)));
          end if;
          if Info.Has_Allowed_Values then
-            Emit_Str_Array (Level + 1, "allowedValues", Info.Allowed_Values);
+            Emit_Str_Array (Level + 1, "allowedValues", Args.Text_Lists.To_Vector (Info.Allowed_Values));
          end if;
          if Info.Has_Forbidden_Values then
-            Emit_Str_Array (Level + 1, "forbiddenValues", Info.Forbidden_Values);
+            Emit_Str_Array (Level + 1, "forbiddenValues", Args.Text_Lists.To_Vector (Info.Forbidden_Values));
          end if;
          if Info.Kind = Args.Kind_Boolean then
             Emit_Open (Level + 1, "booleanForms", "{");
@@ -1318,14 +1318,14 @@ is
       is
          use type Arit.Word_Capture_Mode;
          Wide     : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Delimiters);
-         Accepted : constant Args.String_Type_Vectors.Vector := Accepted_Values (Info);
+         Accepted : constant Aclida.Containers.String_Vectors.Vector := Accepted_Values (Info);
       begin
          Emit_Open (H_Level, "arguments", "[");
          Open_Node_Line (H_Level + 1);
          Emit_Str (H_Level + 2, "name", Placeholder);
          Emit_Bool (H_Level + 2, "required", Required);
          Emit_Arity (H_Level + 2, Min, Max);
-         if Args.String_Type_Vectors.Length (Accepted) > 0 then
+         if Aclida.Containers.String_Vectors.Length (Accepted) > 0 then
             Emit_Str_Array (H_Level + 2, "acceptedValues", Accepted);
          end if;
          Emit_Type_Info (H_Level + 2, "x-aclida-type", Info);
@@ -1565,7 +1565,7 @@ is
       procedure Emit_Feed_Positional (A_Level : Natural; Handle : Args.Argument_Access; Env_Bound : Boolean) is
          Ar          : constant Arit.Arity := Args.Get_Arity (Handle);
          Info        : constant Args.Type_Info := Args.Get_Type_Info (Handle.all);
-         Accepted    : constant Args.String_Type_Vectors.Vector := Accepted_Values (Info);
+         Accepted    : constant Aclida.Containers.String_Vectors.Vector := Accepted_Values (Info);
          Arg_Eff_Env : constant String_Type := Feed_Env_Name (Handle, Env_Bound);
          Allowed_S   : constant String_Type := To_String_Type (Args.Get_Allowed_Values_Description (Handle.all));
       begin
@@ -1577,7 +1577,7 @@ is
             Emit_Str (A_Level, "description", To_String_Type (Args.Get_Description (Handle)));
          end if;
          Emit_Arity (A_Level, Arit.Minimum_Required (Ar), Arit.Maximum_Allowed (Ar));
-         if Args.String_Type_Vectors.Length (Accepted) > 0 then
+         if Aclida.Containers.String_Vectors.Length (Accepted) > 0 then
             Emit_Str_Array (A_Level, "acceptedValues", Accepted);
          end if;
          Emit_Type_Info (A_Level, "x-aclida-type", Info);

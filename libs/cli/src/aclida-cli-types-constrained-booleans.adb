@@ -140,14 +140,14 @@ is
    is (Forms (Arg, Quoted => False));
 
    overriding
-   function Get_Accepted_Values (Arg : Boolean_Value_Env_Var) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
-      use Aclida.CLI.Arguments.String_Type_Vectors;
-      Values : Vector;
+   function Get_Accepted_Values (Arg : Boolean_Value_Env_Var) return Aclida.Containers.String_Vectors.Vector is
+      use Aclida.CLI.Arguments;
+      Values : Text_Lists.List := Text_Lists.Empty_List;
 
-      procedure Pair (T, F : String) is
+      procedure Pair (T, F : Aclida.UTF_8.UTF_8_String) is
       begin
-         Append (Values, To_String_Type (T));
-         Append (Values, To_String_Type (F));
+         Text_Lists.Append (Values, T);
+         Text_Lists.Append (Values, F);
       end Pair;
    begin
       Pair ("true", "false");
@@ -160,7 +160,7 @@ is
       if Arg.On_Off_Enabled then
          Pair ("on", "off");
       end if;
-      return Values;
+      return Text_Lists.To_Vector (Values);
    end Get_Accepted_Values;
 
    ---------------------------------------------------------------------------

@@ -9,6 +9,8 @@
 --    @relation(FUNC-CE-001)
 
 with AUnit.Test_Cases;
+with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8;
 with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
@@ -32,6 +34,9 @@ package body Aclida_Constrained_Enum_Alias_Tests is
 
    package Enum_A is new Aclida.CLI.Types.Constrained.Enumerations (T => Test_Level);
    package Enum_B is new Aclida.CLI.Types.Constrained.Enumerations (T => Test_Level);
+
+   type Shade is (Red, Green, Blue);
+   package Shade_Enums is new Aclida.CLI.Types.Constrained.Enumerations (T => Shade);
 
    ---------------------------------------------------------------------------
    --  Test Case: Alias_Resolution_Test (FUNC-CE-001)
@@ -61,6 +66,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    --  @relation(FUNC-CE-001)
    procedure Test_Bool_Custom_Alias_Resolved_Via_Bool_Enums (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  @relation(FUNC-CE-001)
+   procedure Test_Non_ASCII_Alias_Is_Registered_Exactly (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Env_Var_Entity_Participates_In_Alias_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
@@ -113,7 +119,34 @@ package body Aclida_Constrained_Enum_Alias_Tests is
         (T,
          (Test_Env_Var_Entity_Participates_In_Alias_Resolution'Access,
           AUnit.Format ("Alias: alias registered via env var entity resolves in Add_Value_From_String")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Non_ASCII_Alias_Is_Registered_Exactly'Access,
+          AUnit.Format ("Alias: non-ASCII alias is registered with its exact UTF-8 text")));
    end Register_Tests;
+
+   procedure Test_Non_ASCII_Alias_Is_Registered_Exactly (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: exact UTF-8 text of a non-ASCII alias; its LLR is llr_11_constrained_enumerations.2
+      pragma Unreferenced (T);
+      Vert_Acute : constant Aclida.UTF_8.UTF_8_String := "vert" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Entity     : constant Args.Argument_Access := Shade_Enums.Create_Environment_Variable (Name => "SHADE_NON_ASCII");
+   begin
+      Shade_Enums.Add_Alias_For (Entity, Green, Vert_Acute);
+      declare
+         Accepted : constant Aclida.Containers.String_Vectors.Vector := Args.Get_Accepted_Values (Entity.all);
+      begin
+         Assert
+           (Natural (Aclida.Containers.String_Vectors.Length (Accepted)) = 4,
+            "the three canonical values and the one registered alias must be accepted");
+         Assert
+           (Aclida.Containers.String_Vectors.Element (Accepted, 2) = "green", "the canonical Green must be second");
+         Assert
+           (Aclida.Containers.String_Vectors.Element (Accepted, 4) = Vert_Acute,
+            "the registered alias must be the exact non-ASCII text");
+      end;
+      Aclida_Value_Support.Add_Accepted (Entity.all, Vert_Acute);
+      Assert (Shade_Enums.Has_Value (Entity), "the non-ASCII alias must bind a value");
+   end Test_Non_ASCII_Alias_Is_Registered_Exactly;
 
    procedure Test_Add_Alias_For_Does_Not_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.1

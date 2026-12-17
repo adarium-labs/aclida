@@ -38,7 +38,7 @@
 --      Max_Authors : constant := 64;
 --
 --      procedure Set_Authors (Input : in out Dump_Input;
---                             Authors : Aclida.CLI.Arguments.String_Type_Array)
+--                             Authors : Aclida.Containers.String_Vectors.Vector)
 --        with Pre => Authors'Length <= Max_Authors;
 --
 --  i.e. the exact parameter type returned by

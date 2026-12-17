@@ -20,7 +20,6 @@
 --    @relation(FUNC-CS-012)
 --    @relation(FUNC-CS-013)
 
-with Aclida.Containers.String_Vectors;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Aclida.CLI.I18n.Call_Sites;
@@ -696,15 +695,23 @@ is
 
    --  The declared Allow_Values list, as completion candidates
    --  (FUNC-SHELL-019).
-   function Completion_Values_Of (C : String_Constraint_Set) return String_Type_Vectors.Vector is
-      Result : String_Type_Vectors.Vector;
+   function Completion_Values_Of (C : String_Constraint_Set) return Aclida.Containers.String_Vectors.Vector is
    begin
-      if C.Has_Allowed_Values then
-         for I in 1 .. Natural (Value_Vectors.Length (C.Allowed_Values)) loop
-            String_Type_Vectors.Append (Result, To_String_Type (Value_Vectors.Element (C.Allowed_Values, I)));
-         end loop;
+      if not C.Has_Allowed_Values then
+         return Aclida.Containers.String_Vectors.Empty_Vector (0);
       end if;
-      return Result;
+      declare
+         Count  : constant Natural := Natural (Value_Vectors.Length (C.Allowed_Values));
+         Result : Aclida.Containers.String_Vectors.Vector :=
+           Aclida.Containers.String_Vectors.Empty_Vector (Ada.Containers.Count_Type (Count));
+      begin
+         for I in 1 .. Count loop
+            pragma
+              Loop_Invariant (Aclida.Containers.String_Vectors.Length (Result) = Ada.Containers.Count_Type (I - 1));
+            Aclida.Containers.String_Vectors.Append (Result, Value_Vectors.Element (C.Allowed_Values, I));
+         end loop;
+         return Result;
+      end;
    end Completion_Values_Of;
 
    function Build_Constraint_Description (C : String_Constraint_Set) return String_Type is
@@ -1545,7 +1552,7 @@ is
    end Get_Allowed_Values_Description;
 
    overriding
-   function Get_Completion_Values (Arg : String_Argument) return String_Type_Vectors.Vector is
+   function Get_Completion_Values (Arg : String_Argument) return Aclida.Containers.String_Vectors.Vector is
    begin
       return Completion_Values_Of (Arg.Constraints);
    end Get_Completion_Values;
@@ -1630,7 +1637,7 @@ is
    end Get_Allowed_Values_Description;
 
    overriding
-   function Get_Completion_Values (Arg : String_Option) return String_Type_Vectors.Vector is
+   function Get_Completion_Values (Arg : String_Option) return Aclida.Containers.String_Vectors.Vector is
    begin
       return Completion_Values_Of (Arg.Constraints);
    end Get_Completion_Values;
@@ -3210,13 +3217,11 @@ is
      (Constraints : String_Constraint_Set; Validators : Validator_List; Type_Validator : Type_Validator_Access)
       return Aclida.CLI.Arguments.Type_Info
    is
-      package Text_Vectors renames Aclida.CLI.Arguments.String_Type_Vectors;
-
-      function To_Texts (Values : Value_Vector) return Text_Vectors.Vector is
-         Result : Text_Vectors.Vector := Text_Vectors.Empty_Vector;
+      function To_Texts (Values : Value_Vector) return Aclida.CLI.Arguments.Text_Lists.List is
+         Result : Aclida.CLI.Arguments.Text_Lists.List := Aclida.CLI.Arguments.Text_Lists.Empty_List;
       begin
          for I in 1 .. Natural (Value_Vectors.Length (Values)) loop
-            Text_Vectors.Append (Result, To_String_Type (Value_Vectors.Element (Values, I)));
+            Aclida.CLI.Arguments.Text_Lists.Append (Result, Value_Vectors.Element (Values, I));
          end loop;
          return Result;
       end To_Texts;

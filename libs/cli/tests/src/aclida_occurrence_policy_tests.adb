@@ -1,3 +1,5 @@
+with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8;
 -------------------------------------------------------------------------------
 --  Aclida_Occurrence_Policy_Tests - Option and flag occurrence policy (Body)
 --
@@ -25,6 +27,16 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 
 package body Aclida_Occurrence_Policy_Tests is
+
+   function Words_Of (A1, A2, A3, A4 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (4);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      Aclida.Containers.String_Vectors.Append (Result, A2);
+      Aclida.Containers.String_Vectors.Append (Result, A3);
+      Aclida.Containers.String_Vectors.Append (Result, A4);
+      return Result;
+   end Words_Of;
 
    package Occ renames Aclida.CLI.Occurrences;
    package Ari renames Aclida.CLI.Arity;
@@ -839,7 +851,7 @@ package body Aclida_Occurrence_Policy_Tests is
       Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
       Root_Id         : Cmd.Command_Id;
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--name", 3 => +"x", 4 => +"--"];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "--name", "x", "--");
    begin
       Build_Completion_Registry (Registry, Root_Id);
       Lookup_Name_Handle :=

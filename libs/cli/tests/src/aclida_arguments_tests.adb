@@ -1,3 +1,5 @@
+with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8;
 -------------------------------------------------------------------------------
 --  Aclida.CLI.Arguments Test Suite - Implementation
 --
@@ -8,10 +10,8 @@
 --  Requirements Verification:
 --    @relation(FUNC-PARSE-010) @relation(FUNC-PARSE-016) @relation(FUNC-VAL-007)
 
-with Ada.Containers;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arguments.Handle;
 with Aclida.CLI.Value_Source;
@@ -28,7 +28,6 @@ package body Aclida_Arguments_Tests is
    package Args renames Aclida.CLI.Arguments;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
-   use type Ada.Containers.Count_Type;
    use type Args.Argument_Access;
    use type Aclida.CLI.Value_Source.Value_Source;
 
@@ -51,6 +50,7 @@ package body Aclida_Arguments_Tests is
 
    procedure Test_Group_Support (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Get_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Get_Values_Non_ASCII_Repeats (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Get_Flag_Count (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Get_Default_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Set_Flag_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -82,6 +82,10 @@ package body Aclida_Arguments_Tests is
    begin
       AUnit.Test_Cases.Add_Routine (T, (Test_Group_Support'Access, AUnit.Format ("Test Group Support")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Get_Values'Access, AUnit.Format ("Test Get_Values")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Get_Values_Non_ASCII_Repeats'Access,
+          AUnit.Format ("Get_Values keeps repeated non-ASCII values in order")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Handle_Is_Null_Only_For_No_Handle'Access, AUnit.Format ("Test Handle Is_Null")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Get_Flag_Count'Access, AUnit.Format ("Test Get_Flag_Count")));
@@ -164,17 +168,42 @@ package body Aclida_Arguments_Tests is
       Aclida_Value_Support.Add_Accepted (Arg.all, "value3");
 
       declare
-         Values : constant Args.String_Type_Vectors.Vector := Args.Get_Values (Arg);
+         Values : constant Aclida.Containers.String_Vectors.Vector := Args.Get_Values (Arg);
       begin
-         Assert (Args.String_Type_Vectors.Length (Values) = 3, "Should have 3 values");
-         Assert
-           (To_Latin_1 (Args.String_Type_Vectors.Element (Values, 1)) = "value1", "First value should be 'value1'");
-         Assert
-           (To_Latin_1 (Args.String_Type_Vectors.Element (Values, 2)) = "value2", "Second value should be 'value2'");
-         Assert
-           (To_Latin_1 (Args.String_Type_Vectors.Element (Values, 3)) = "value3", "Third value should be 'value3'");
+         Assert (Natural (Aclida.Containers.String_Vectors.Length (Values)) = 3, "Should have 3 values");
+         Assert (Aclida.Containers.String_Vectors.Element (Values, 1) = "value1", "First value should be 'value1'");
+         Assert (Aclida.Containers.String_Vectors.Element (Values, 2) = "value2", "Second value should be 'value2'");
+         Assert (Aclida.Containers.String_Vectors.Element (Values, 3) = "value3", "Third value should be 'value3'");
       end;
    end Test_Get_Values;
+
+   procedure Test_Get_Values_Non_ASCII_Repeats (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: exact UTF-8 text of repeated non-ASCII values; the multi-value LLR is covered by Test_Get_Values
+      pragma Unreferenced (T);
+      Acute      : constant Aclida.UTF_8.UTF_8_String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Arrow_Grin : constant Aclida.UTF_8.UTF_8_String :=
+        Character'Val (16#E2#)
+        & Character'Val (16#86#)
+        & Character'Val (16#92#)
+        & Character'Val (16#F0#)
+        & Character'Val (16#9F#)
+        & Character'Val (16#98#)
+        & Character'Val (16#80#);
+      Arg        : constant Args.Argument_Access := String_Args.Create_Argument (Name => "test");
+   begin
+      Aclida_Value_Support.Add_Accepted (Arg.all, Acute);
+      Aclida_Value_Support.Add_Accepted (Arg.all, Arrow_Grin);
+      declare
+         Values : constant Aclida.Containers.String_Vectors.Vector := Args.Get_Values (Arg);
+      begin
+         Assert (Natural (Aclida.Containers.String_Vectors.Length (Values)) = 2, "two non-ASCII values must be kept");
+         Assert
+           (Aclida.Containers.String_Vectors.Element (Values, 1) = Acute, "the first value must be e-acute exactly");
+         Assert
+           (Aclida.Containers.String_Vectors.Element (Values, 2) = Arrow_Grin,
+            "the second value must be arrow then grinning face exactly");
+      end;
+   end Test_Get_Values_Non_ASCII_Repeats;
 
    procedure Test_Get_Flag_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: unit counter without a policy; llr_8_parse.12/.35 count Repeatable occurrences via parsing

@@ -86,6 +86,7 @@ with Ada.Containers.Indefinite_Vectors;
 with Aclida.Defaults;
 with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
+with Aclida.Containers.String_Vectors;
 with Aclida.UTF_8;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Arguments.Handle;
@@ -110,7 +111,6 @@ with Aclida.CLI.Types;
 with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Value_Providers.Handle;
 with Aclida.CLI.Validation;
-with Aclida.Containers.String_Vectors;
 with Aclida.Terminal;
 with String_Types.Command_Line;
 private with Aclida.CLI.Command.Serialization;
@@ -1531,13 +1531,13 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Set the full list of authors (replaces any existing authors)
-   procedure Set_Authors (Root : Root_Command_Access; Authors : Aclida.CLI.Arguments.String_Type_Array);
+   procedure Set_Authors (Root : Root_Command_Access; Authors : Aclida.Containers.String_Vectors.Vector);
 
    --  Add a single author to the list
    procedure Add_Author (Root : Root_Command_Access; Author : String_Type);
 
    --  Get all authors as an array
-   function Get_Authors (Root : Root_Command_Access) return Aclida.CLI.Arguments.String_Type_Array;
+   function Get_Authors (Root : Root_Command_Access) return Aclida.Containers.String_Vectors.Vector;
 
    ---------------------------------------------------------------------------
    --  Extensible Metadata (Key-Value Store)
@@ -2203,7 +2203,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Version_Short Short character for version flag (e.g., 'V')
    --  @return The early exit kind
    function Should_Early_Exit
-     (Arguments : Aclida.CLI.Arguments.String_Type_Array; Help_Short : Character_Type; Version_Short : Character_Type)
+     (Arguments : Aclida.Containers.String_Vectors.Vector; Help_Short : Character_Type; Version_Short : Character_Type)
       return Early_Exit_Kind;
 
 private

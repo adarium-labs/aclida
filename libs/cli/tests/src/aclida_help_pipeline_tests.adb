@@ -1,3 +1,5 @@
+with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8;
 -------------------------------------------------------------------------------
 --  Aclida.CLI.Help Pipeline Tests - Body
 --
@@ -39,6 +41,14 @@ with Aclida.CLI.Occurrences;
 with Aclida_Test_Terminal;
 
 package body Aclida_Help_Pipeline_Tests is
+
+   function Words_Of (A1, A2 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (2);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      Aclida.Containers.String_Vectors.Append (Result, A2);
+      return Result;
+   end Words_Of;
 
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Cmd renames Aclida.CLI.Command;
@@ -696,7 +706,7 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
-      Root.Set_Authors (R, [To_String_Type ("Alice"), To_String_Type ("Bob")]);
+      Root.Set_Authors (R, Words_Of ("Alice", "Bob"));
       Root.Hide_Section (R, Help.Section_Header);
       declare
          Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
@@ -1092,7 +1102,7 @@ package body Aclida_Help_Pipeline_Tests is
       R    : constant Root.Root_Command_Access := Make_Test_Root;
       Path : constant Cmd.Command_Path := Root_Path (R);
    begin
-      Root.Set_Authors (R, [To_String_Type ("Alice"), To_String_Type ("Bob")]);
+      Root.Set_Authors (R, Words_Of ("Alice", "Bob"));
       declare
          Doc    : Help.Help_Document;
          Output : String_Type;

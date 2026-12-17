@@ -71,8 +71,8 @@
 --  SPARK Status: Compatible (SPARK_Mode => On where provable; abstract
 --    dispatch on Lookup is user code outside the proof boundary)
 
-with Aclida.CLI.Arguments;
 with Aclida.Errors;
+with SPARK.Containers.Formal.Unbounded_Vectors;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Value_Providers
@@ -329,7 +329,8 @@ is
 
 private
 
-   package Segment_Vectors renames Aclida.CLI.Arguments.String_Type_Vectors;
+   package Segment_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
 
    type Command_Path is record
       Segments : Segment_Vectors.Vector;

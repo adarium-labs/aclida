@@ -61,6 +61,7 @@ pragma SPARK_Mode (Off);
 with Aclida.UTF_8;
 with Ada.Assertions;
 with Aclida.CLI.Arguments;
+with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Occurrences;
@@ -517,7 +518,7 @@ private
    function Get_Type_Info (Arg : Boolean_Value_Env_Var) return Aclida.CLI.Arguments.Type_Info;
 
    overriding
-   function Get_Accepted_Values (Arg : Boolean_Value_Env_Var) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   function Get_Accepted_Values (Arg : Boolean_Value_Env_Var) return Aclida.Containers.String_Vectors.Vector;
 
    type Boolean_Presence_Environment_Variable is new Bool_Enums.Enumeration_Environment_Variable with record
       Presence_Means_Flag : Boolean;

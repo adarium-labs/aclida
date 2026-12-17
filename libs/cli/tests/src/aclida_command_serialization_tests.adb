@@ -1,3 +1,4 @@
+with Aclida.Containers.String_Vectors;
 -------------------------------------------------------------------------------
 --  Aclida_Command_Serialization_Tests - Command IR JSON Dump (Body)
 --
@@ -45,6 +46,14 @@ with Aclida.Errors;
 with Aclida_Integration_Support;
 
 package body Aclida_Command_Serialization_Tests is
+
+   function Words_Of (A1, A2 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (2);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      Aclida.Containers.String_Vectors.Append (Result, A2);
+      return Result;
+   end Words_Of;
 
    package Cmd renames Aclida.CLI.Command;
    package Ser renames Aclida.CLI.Command.Serialization;
@@ -2071,7 +2080,7 @@ package body Aclida_Command_Serialization_Tests is
       Root_Id         : Cmd.Command_Id;
       Serve_Id        : Cmd.Command_Id;
       Dump_Id         : Cmd.Command_Id;
-      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +""];
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "");
       Result          : Comp.Completion_Result;
    begin
       Cmd.Set_Hidden (Dump_C);

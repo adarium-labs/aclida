@@ -50,7 +50,7 @@
 pragma SPARK_Mode (On);
 
 with String_Types; use String_Types;
-with Aclida.CLI.Arguments;
+with SPARK.Containers.Formal.Unbounded_Vectors;
 
 package Aclida.CLI.Environment is
 
@@ -70,6 +70,15 @@ package Aclida.CLI.Environment is
    --  binding), or counts it as present (a presence-only binding).
    --
    --  @relation(FUNC-SHELL-002-F)
+   ---------------------------------------------------------------------------
+   --  String Vector Type
+   ---------------------------------------------------------------------------
+
+   --  Local vector of String_Type values, the result of Decode_Multi_Value.
+   --  Kept on String_Type: this unit belongs to the U5e lot (A-U5b-27).
+   package String_Type_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
+
    type Env_Source is (Unset, Empty, Present, Oversized);
 
    ---------------------------------------------------------------------------
@@ -155,17 +164,14 @@ package Aclida.CLI.Environment is
    --      (the caller is responsible for applying Allow_Empty_Env logic before
    --      calling this function).
    --
-   --  The returned vector uses the same String_Type_Vectors type as the rest
-   --  of the Arguments package to allow direct consumption by the parser's
-   --  value-binding loop without additional conversion.
+   --  The returned vector uses the String_Type_Vectors type of this package.
    --
    --  @param Raw        Raw string value from the environment variable.
    --  @param Delimiter  Character used to split multiple values (e.g., ':').
    --  @return Vector of String_Type values in appearance order.
    --
    --  @relation(FUNC-SHELL-002-H)
-   function Decode_Multi_Value
-     (Raw : String_Type; Delimiter : Character_Type) return Aclida.CLI.Arguments.String_Type_Vectors.Vector
+   function Decode_Multi_Value (Raw : String_Type; Delimiter : Character_Type) return String_Type_Vectors.Vector
    with Pre => Length (Raw) < Natural'Last;
 
    ---------------------------------------------------------------------------

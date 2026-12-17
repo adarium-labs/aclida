@@ -53,7 +53,6 @@
 
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with String_Types; use String_Types;
-with Aclida.CLI.Arguments;
 with Aclida.Errors;
 with Aclida.UTF_8.Substitution;
 
@@ -248,7 +247,8 @@ package Aclida.CLI.Shortcuts is
 
 private
 
-   package Token_Vectors renames Aclida.CLI.Arguments.String_Type_Vectors;
+   package Token_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
 
    type Token_Vector is record
       Items : Token_Vectors.Vector;

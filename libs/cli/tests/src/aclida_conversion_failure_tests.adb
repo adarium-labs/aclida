@@ -1,3 +1,4 @@
+with Aclida.Containers.String_Vectors;
 -------------------------------------------------------------------------------
 --  Aclida_Conversion_Failure_Tests - Implementation
 --
@@ -52,7 +53,7 @@ package body Aclida_Conversion_Failure_Tests is
       Rejected (Too_Big, "a value above the range");
       Rejected (Too_Small, "a value below the range");
       Assert
-        (Args.String_Type_Vectors.Length (Args.Get_Values (Instance)) = 0,
+        (Aclida.Containers.String_Vectors.Length (Args.Get_Values (Instance)) = 0,
          Label & ": a rejection leaves the argument unchanged");
       Assert (Aclida_Value_Support.Rejection_Message (Instance, Valid) = "", Label & ": '" & Valid & "' is accepted");
    end Check_Kind;

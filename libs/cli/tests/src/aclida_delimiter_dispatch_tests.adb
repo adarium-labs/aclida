@@ -34,6 +34,23 @@ with Aclida.Containers.String_Vectors;
 
 package body Aclida_Delimiter_Dispatch_Tests is
 
+   function Words_Of (A1, A2 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (2);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      Aclida.Containers.String_Vectors.Append (Result, A2);
+      return Result;
+   end Words_Of;
+
+   function Words_Of (A1, A2, A3 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (3);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      Aclida.Containers.String_Vectors.Append (Result, A2);
+      Aclida.Containers.String_Vectors.Append (Result, A3);
+      return Result;
+   end Words_Of;
+
    package Args renames Aclida.CLI.Arguments;
    package Arity renames Aclida.CLI.Arity;
    package Cmd renames Aclida.CLI.Command;
@@ -508,8 +525,8 @@ package body Aclida_Delimiter_Dispatch_Tests is
    procedure Test_Early_Exit_Ignores_Help_After_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.8
       pragma Unreferenced (T);
-      Long_Form  : constant Args.String_Type_Array := [1 => +"--", 2 => +"--help"];
-      Short_Form : constant Args.String_Type_Array := [1 => +"--", 2 => +"-h"];
+      Long_Form  : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("--", "--help");
+      Short_Form : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("--", "-h");
    begin
       Assert (Root.Should_Early_Exit (Long_Form, 'h', 'V') = Root.Continue, "-- --help must not request help");
       Assert (Root.Should_Early_Exit (Short_Form, 'h', 'V') = Root.Continue, "-- -h must not request help");
@@ -519,8 +536,8 @@ package body Aclida_Delimiter_Dispatch_Tests is
    procedure Test_Early_Exit_Ignores_Version_After_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.8
       pragma Unreferenced (T);
-      Long_Form  : constant Args.String_Type_Array := [1 => +"--", 2 => +"--version"];
-      Short_Form : constant Args.String_Type_Array := [1 => +"x", 2 => +"--", 3 => +"-V"];
+      Long_Form  : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("--", "--version");
+      Short_Form : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("x", "--", "-V");
    begin
       Assert (Root.Should_Early_Exit (Long_Form, 'h', 'V') = Root.Continue, "-- --version must not request version");
       Assert (Root.Should_Early_Exit (Short_Form, 'h', 'V') = Root.Continue, "x -- -V must not request version");
@@ -530,8 +547,8 @@ package body Aclida_Delimiter_Dispatch_Tests is
    procedure Test_Early_Exit_Before_Delimiter_Still_Works (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.8
       pragma Unreferenced (T);
-      Help_First    : constant Args.String_Type_Array := [1 => +"--help", 2 => +"--", 3 => +"x"];
-      Version_First : constant Args.String_Type_Array := [1 => +"--version", 2 => +"--", 3 => +"x"];
+      Help_First    : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("--help", "--", "x");
+      Version_First : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("--version", "--", "x");
    begin
       Assert (Root.Should_Early_Exit (Help_First, 'h', 'V') = Root.Show_Help, "--help -- x must request help");
       Assert

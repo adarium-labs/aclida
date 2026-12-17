@@ -145,6 +145,7 @@ with Ada.Containers.Indefinite_Holders;
 with Ada.Containers.Indefinite_Vectors;
 with Ada.Containers.Vectors;
 with Aclida.CLI.Arguments;
+with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Hooks;
@@ -579,8 +580,8 @@ package Aclida.CLI.Command.Serialization is
    --
    --  @relation(REQ-IRJSON-011)
    --  @relation(REQ-IRJSON-012) (holder/allowed annotation parity, 2026-09-24 addendum)
-   procedure Set_Authors (Input : in out Dump_Input; Authors : Aclida.CLI.Arguments.String_Type_Array)
-   with Pre => Authors'Length <= Max_Authors;
+   procedure Set_Authors (Input : in out Dump_Input; Authors : Aclida.Containers.String_Vectors.Vector)
+   with Pre => Natural (Aclida.Containers.String_Vectors.Length (Authors)) <= Max_Authors;
 
    --  Feed the standalone environment entities (2026-09-24 amendment,
    --  REQ-IRJSON-013).  Replaces any previous feed (Set semantics, like

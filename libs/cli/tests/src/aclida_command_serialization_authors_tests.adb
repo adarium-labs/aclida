@@ -1,3 +1,5 @@
+with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8;
 -------------------------------------------------------------------------------
 --  Aclida_Command_Serialization_Authors_Tests - Command IR JSON Dump,
 --  x-aclida-authors facet (Body)
@@ -16,13 +18,30 @@ with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with String_Types;     use String_Types;
 
-with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.Commands.Root_Command;
 
 package body Aclida_Command_Serialization_Authors_Tests is
+
+   function Words_Of (A1 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (1);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      return Result;
+   end Words_Of;
+
+   function Words_Of (A1, A2 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (2);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, A1);
+      Aclida.Containers.String_Vectors.Append (Result, A2);
+      return Result;
+   end Words_Of;
+
+   function Text_Of (Item : String_Type) return Aclida.UTF_8.UTF_8_String
+   is (String_Types.To_UTF_8 (Item));
 
    package Cmd renames Aclida.CLI.Command;
    package Ser renames Aclida.CLI.Command.Serialization;
@@ -40,7 +59,6 @@ package body Aclida_Command_Serialization_Authors_Tests is
    end Document;
 
    package Root renames Aclida.CLI.Commands.Root_Command;
-   package Args renames Aclida.CLI.Arguments;
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
@@ -337,7 +355,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       P_Auth     : Natural;
       P_Cmd      : Natural;
    begin
-      Ser.Set_Authors (Input, [1 => +"Ada Lovelace", 2 => +"Grace Hopper"]);
+      Ser.Set_Authors (Input, Words_Of ("Ada Lovelace", "Grace Hopper"));
       Doc := Document (Input);
 
       P_Info := Position_Of (Doc, """info""");
@@ -389,7 +407,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       --  Feeding an EMPTY author array is the zero-author case, not an
       --  empty-array emission.
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
-      Ser.Set_Authors (Input, Args.String_Type_Array'([1 .. 0 => Empty_String]));  --  Ada 2022 null array aggregate
+      Ser.Set_Authors (Input, Aclida.Containers.String_Vectors.Empty_Vector (0));  --  Ada 2022 null array aggregate
       Doc2 := Document (Input);
       Assert
         (not Doc_Contains (Doc2, """x-aclida-authors"""),
@@ -413,7 +431,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       Input      : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
       Doc        : String_Type;
    begin
-      Ser.Set_Authors (Input, [1 => Elodie]);
+      Ser.Set_Authors (Input, Words_Of (Text_Of (Elodie)));
       Doc := Document (Input);
 
       --  Uniform lowercase \uXXXX (REQ-IRJSON-009 / D7): 0xC9 -> \u00c9.
@@ -439,7 +457,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
             Input2 : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
             Doc2   : String_Type;
          begin
-            Ser.Set_Authors (Input2, [1 => Astral]);
+            Ser.Set_Authors (Input2, Words_Of (Text_Of (Astral)));
             Doc2 := Document (Input2);
             Assert
               (Doc_Contains (Doc2, Quoted (To_Latin_1 (Ser.To_Json_String (Astral)))),
@@ -464,7 +482,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       P_Auth     : Natural;
       P_Cmd      : Natural;
    begin
-      Ser.Set_Authors (Input, [1 => +"Solo Author"]);
+      Ser.Set_Authors (Input, Words_Of ("Solo Author"));
       Doc := Document (Input);
 
       P_Auth := Position_Of (Doc, """x-aclida-authors""");
@@ -497,7 +515,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       Pos        : Natural;
    begin
       --  Producer side: replace, then append.
-      Root.Set_Authors (R, [1 => +"Zeta Author", 2 => +"Alpha Author"]);
+      Root.Set_Authors (R, Words_Of ("Zeta Author", "Alpha Author"));
       Root.Add_Author (R, +"Beta Author");
 
       Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
@@ -506,12 +524,14 @@ package body Aclida_Command_Serialization_Authors_Tests is
 
       --  Compare the emitted order element-by-element against Get_Authors.
       declare
-         Authors : constant Args.String_Type_Array := Root.Get_Authors (R);
+         Authors : constant Aclida.Containers.String_Vectors.Vector := Root.Get_Authors (R);
       begin
-         Assert (Authors'Length = 3, "The fixture must carry the three registered authors");
+         Assert
+           (Natural (Aclida.Containers.String_Vectors.Length (Authors)) = 3,
+            "The fixture must carry the three registered authors");
          Prev := 0;
-         for I in Authors'Range loop
-            Pos := Position_Of (Doc, Quoted (To_Latin_1 (Authors (I))));
+         for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Authors)) loop
+            Pos := Position_Of (Doc, Quoted (Aclida.Containers.String_Vectors.Element (Authors, I)));
             Assert
               (Pos > Prev, "Author" & Natural'Image (I) & " must appear after the previous one (Get_Authors order)");
             Prev := Pos;
@@ -540,7 +560,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       P_Cmd_A    : Natural;
    begin
       Input2 := Ser.Make_Dump_Input (Reg, Root_Id);
-      Ser.Set_Authors (Input2, [1 => +"One Author", 2 => +"Two Author"]);
+      Ser.Set_Authors (Input2, Words_Of ("One Author", "Two Author"));
       After := Document (Input2);
 
       P_Cmd_B := Position_Of (Before, """command""");

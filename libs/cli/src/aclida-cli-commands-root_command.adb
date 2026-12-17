@@ -1214,13 +1214,11 @@ package body Aclida.CLI.Commands.Root_Command is
    --  The accepted values of Arg, aliases included, green where the message
    --  or a line quotes them (FUNC-DIAG-002).
    procedure Add_Accepted_Highlights (D : in out Diag.Diagnostic; Arg : Args.Argument_Access) is
-      Values : constant Args.String_Type_Vectors.Vector := Args.Get_Accepted_Values (Arg.all);
+      Values : constant Aclida.Containers.String_Vectors.Vector := Args.Get_Accepted_Values (Arg.all);
    begin
-      for K in 1 .. Natural (Args.String_Type_Vectors.Length (Values)) loop
+      for K in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Values)) loop
          Diag.Add_Highlight
-           (D,
-            Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (K)),
-            Diag.Highlight_Valid);
+           (D, To_String_Type (Aclida.Containers.String_Vectors.Element (Values, K)), Diag.Highlight_Valid);
       end loop;
    end Add_Accepted_Highlights;
 
@@ -1230,15 +1228,15 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Add_Value_Suggestion
      (D : in out Diag.Diagnostic; Arg : Args.Argument_Access; Value : String_Type; Policy : Sug.Suggestion_Policy)
    is
-      Values : constant Args.String_Type_Vectors.Vector := Args.Get_Accepted_Values (Arg.all);
-      Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
+      Values : constant Aclida.Containers.String_Vectors.Vector := Args.Get_Accepted_Values (Arg.all);
+      Count  : constant Natural := Natural (Aclida.Containers.String_Vectors.Length (Values));
    begin
       if Count > 0 then
          declare
             Candidates : Sug.String_Array (1 .. Count);
          begin
             for K in 1 .. Count loop
-               Candidates (K) := Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (K));
+               Candidates (K) := To_String_Type (Aclida.Containers.String_Vectors.Element (Values, K));
             end loop;
             Add_Accepted_Highlights (D, Arg);
             Add_Suggestions (D, Sug.Suggest_Command (Value, Candidates, Policy), Value_Suggestion);
@@ -1248,7 +1246,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    function Parsed_Value_Count (Arg : Args.Argument_Access) return Natural is
    begin
-      return Natural (Args.String_Type_Vectors.Length (Args.Get_Values (Arg)));
+      return Natural (Aclida.Containers.String_Vectors.Length (Args.Get_Values (Arg)));
    end Parsed_Value_Count;
 
    function Minimum_Remaining_Positionals
@@ -1494,9 +1492,16 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    function Should_Early_Exit
-     (Arguments : Args.String_Type_Array; Help_Short : Character_Type; Version_Short : Character_Type)
+     (Arguments : Aclida.Containers.String_Vectors.Vector; Help_Short : Character_Type; Version_Short : Character_Type)
       return Early_Exit_Kind
    is
+      Count : constant Natural := Natural (Aclida.Containers.String_Vectors.Length (Arguments));
+
+      --  The argument at Index, as String_Type: the argv layer is String_Type (ADR-0045).
+      function Arg_At (Index : Positive) return String_Type
+      is (To_String_Type (Aclida.Containers.String_Vectors.Element (Arguments, Index)))
+      with Pre => Index <= Count;
+
       function Matches_Short_Char (Arg : String_Type; Short : Character_Type) return Boolean is
       begin
          return
@@ -1508,29 +1513,29 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       --  If first argument is __complete or __dump-registry, bypass early
       --  exit entirely (hidden built-in dev surfaces, REQ-IRJSON-008)
-      if Arguments'Length > 0
-        and then (String_Types."=" (Arguments (Arguments'First), To_String_Type ("__complete"))
-                  or else String_Types."=" (Arguments (Arguments'First), To_String_Type ("__dump-registry")))
+      if Count > 0
+        and then (String_Types."=" (Arg_At (1), To_String_Type ("__complete"))
+                  or else String_Types."=" (Arg_At (1), To_String_Type ("__dump-registry")))
       then
          return Continue;
       end if;
 
       --  Check for --version (scans args up to the first "--" delimiter:
       --  anything after it is an operand) @relation(FUNC-PARSE-006)
-      for I in Arguments'Range loop
-         exit when String_Types."=" (Arguments (I), To_String_Type ("--"));
+      for I in 1 .. Count loop
+         exit when String_Types."=" (Arg_At (I), To_String_Type ("--"));
 
-         if String_Types."=" (Arguments (I), To_String_Type ("--version"))
-           or else Matches_Short_Char (Arguments (I), Version_Short)
+         if String_Types."=" (Arg_At (I), To_String_Type ("--version"))
+           or else Matches_Short_Char (Arg_At (I), Version_Short)
          then
             return Show_Version;
          end if;
       end loop;
 
       --  Check for --help (stops at first non-option or at "--", like Run does)
-      for I in Arguments'Range loop
+      for I in 1 .. Count loop
          declare
-            Arg : constant String_Type := Arguments (I);
+            Arg : constant String_Type := Arg_At (I);
          begin
             exit when String_Types."=" (Arg, To_String_Type ("--"));
 
@@ -2433,12 +2438,13 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Author Metadata
    ---------------------------------------------------------------------------
 
-   procedure Set_Authors (Root : Root_Command_Access; Authors : Args.String_Type_Array) is
+   procedure Set_Authors (Root : Root_Command_Access; Authors : Aclida.Containers.String_Vectors.Vector) is
    begin
       --  Clear existing authors and add new ones
       String_Type_Vectors.Clear (Root.Authors);
-      for I in Authors'Range loop
-         String_Type_Vectors.Append (Root.Authors, Authors (I));
+      for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Authors)) loop
+         String_Type_Vectors.Append
+           (Root.Authors, To_String_Type (Aclida.Containers.String_Vectors.Element (Authors, I)));
       end loop;
    end Set_Authors;
 
@@ -2447,18 +2453,26 @@ package body Aclida.CLI.Commands.Root_Command is
       String_Type_Vectors.Append (Root.Authors, Author);
    end Add_Author;
 
-   function Get_Authors (Root : Root_Command_Access) return Args.String_Type_Array is
+   function Get_Authors (Root : Root_Command_Access) return Aclida.Containers.String_Vectors.Vector is
       Count : constant Natural := Natural (String_Type_Vectors.Length (Root.Authors));
    begin
       if Count = 0 then
-         return Args.String_Type_Array'(1 .. 0 => Empty_String);
+         return Aclida.Containers.String_Vectors.Empty_Vector (0);
       end if;
 
       declare
-         Result : Args.String_Type_Array (1 .. Count);
+         Result : Aclida.Containers.String_Vectors.Vector :=
+           Aclida.Containers.String_Vectors.Empty_Vector (Ada.Containers.Count_Type (Count));
       begin
          for I in 1 .. Count loop
-            Result (I) := String_Type_Vectors.Element (Root.Authors, String_Type_Vectors.Extended_Index (I));
+            pragma
+              Loop_Invariant (Aclida.Containers.String_Vectors.Length (Result) = Ada.Containers.Count_Type (I - 1));
+            Aclida.Containers.String_Vectors.Append
+              (Result,
+               Aclida.CLI.Text_Seam.Message_Text
+                 (String_Types.To_UTF_8
+                    (String_Type_Vectors.Element (Root.Authors, String_Type_Vectors.Extended_Index (I))),
+                  Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
          end loop;
          return Result;
       end;
@@ -2997,9 +3011,9 @@ package body Aclida.CLI.Commands.Root_Command is
 
    procedure Handle_Help (Context : in out Ctx.Execution_Context) is
 
-      Path_Values : constant Args.String_Type_Vectors.Vector :=
+      Path_Values : constant Aclida.Containers.String_Vectors.Vector :=
         Args.Get_Values (Running_Builtins.Help_Command_Path_Arg);
-      Arg_Count   : constant Natural := Natural (Args.String_Type_Vectors.Length (Path_Values));
+      Arg_Count   : constant Natural := Natural (Aclida.Containers.String_Vectors.Length (Path_Values));
    begin
       if Arg_Count = 0 then
          --  No arguments: show root help
@@ -3018,7 +3032,7 @@ package body Aclida.CLI.Commands.Root_Command is
             for I in 1 .. Arg_Count loop
                declare
                   Arg_Value : constant String_Type :=
-                    Args.String_Type_Vectors.Element (Path_Values, Args.String_Type_Vectors.Extended_Index (I));
+                    To_String_Type (Aclida.Containers.String_Vectors.Element (Path_Values, I));
                   Sub_Id    : Cmd.Command_Id_Extended;
                begin
                   if Length (Arg_Value) > 0 then
@@ -3102,8 +3116,9 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Handle_Shortcut_Add (Context : in out Ctx.Execution_Context) is
       package Shr renames Aclida.CLI.Shortcuts;
       --  The captured handle is set with the tree (Pre of this handler).
-      Values : constant Args.String_Type_Vectors.Vector := Args.Get_Values (Running_Builtins.Shortcut_Add_Args_Arg);
-      Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
+      Values : constant Aclida.Containers.String_Vectors.Vector :=
+        Args.Get_Values (Running_Builtins.Shortcut_Add_Args_Arg);
+      Count  : constant Natural := Natural (Aclida.Containers.String_Vectors.Length (Values));
    begin
       --  I18N-LOCALIZATION (§4.6.I sweep, ctxt "error"/"info", D4
       --  identity): the built-in shortcut handler diagnostics route
@@ -3121,13 +3136,12 @@ package body Aclida.CLI.Commands.Root_Command is
          return;
       end if;
       declare
-         Tok : constant String_Type :=
-           Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (1));
+         Tok : constant String_Type := To_String_Type (Aclida.Containers.String_Vectors.Element (Values, 1));
          Exp : Shr.Token_Vector := Shr.Empty_Tokens;
          R   : Shr.Result_Type;
       begin
          for I in 2 .. Count loop
-            Shr.Append (Exp, Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (I)));
+            Shr.Append (Exp, To_String_Type (Aclida.Containers.String_Vectors.Element (Values, I)));
          end loop;
          Running_Builtins.Shortcut_Provider.all.Add (Tok, Exp, R);
          if Shr.Is_Failure (R) then
@@ -3158,8 +3172,9 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Handle_Shortcut_Remove (Context : in out Ctx.Execution_Context) is
       package Shr renames Aclida.CLI.Shortcuts;
       --  The captured handle is set with the tree (Pre of this handler).
-      Values : constant Args.String_Type_Vectors.Vector := Args.Get_Values (Running_Builtins.Shortcut_Remove_Token_Arg);
-      Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
+      Values : constant Aclida.Containers.String_Vectors.Vector :=
+        Args.Get_Values (Running_Builtins.Shortcut_Remove_Token_Arg);
+      Count  : constant Natural := Natural (Aclida.Containers.String_Vectors.Length (Values));
    begin
       if Count = 0 then
          Builtin_Failure
@@ -3174,8 +3189,7 @@ package body Aclida.CLI.Commands.Root_Command is
          return;
       end if;
       declare
-         Tok : constant String_Type :=
-           Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (1));
+         Tok : constant String_Type := To_String_Type (Aclida.Containers.String_Vectors.Element (Values, 1));
          R   : Shr.Result_Type;
       begin
          Running_Builtins.Shortcut_Provider.all.Remove (Tok, R);
@@ -4072,7 +4086,8 @@ package body Aclida.CLI.Commands.Root_Command is
 
       if Arg_Count > 0 then
          declare
-            Cmd_Args     : Args.String_Type_Array (1 .. Arg_Count);
+            Cmd_Args     : Aclida.Containers.String_Vectors.Vector :=
+              Aclida.Containers.String_Vectors.Empty_Vector (Ada.Containers.Count_Type (Arg_Count));
             Dump_Context : Ctx.Execution_Context := Ctx.Create_Context;
          begin
             --  A version spelling below the root is not answered here
@@ -4081,6 +4096,9 @@ package body Aclida.CLI.Commands.Root_Command is
             --  unknown option (llr_8_parse.40, llr_1_cmd.58). The root's own
             --  tokens (level 0) keep the early answer.
             for I in 1 .. Arg_Count loop
+               pragma
+                 Loop_Invariant
+                   (Aclida.Containers.String_Vectors.Length (Cmd_Args) = Ada.Containers.Count_Type (I - 1));
                declare
                   Arg : constant String_Type := Aclida.CLI.Text_Seam.Element_Text (Argv, I);
                begin
@@ -4091,9 +4109,12 @@ package body Aclida.CLI.Commands.Root_Command is
                                        and then String_Types.Element (Arg, 1) = '-'
                                        and then String_Types.Element (Arg, 2) = Version_Short))
                   then
-                     Cmd_Args (I) := Empty_String;
+                     Aclida.Containers.String_Vectors.Append (Cmd_Args, "");
                   else
-                     Cmd_Args (I) := Arg;
+                     Aclida.Containers.String_Vectors.Append
+                       (Cmd_Args,
+                        Aclida.CLI.Text_Seam.Message_Text
+                          (String_Types.To_UTF_8 (Arg), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
                   end if;
                end;
             end loop;
@@ -6273,7 +6294,7 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root_Cmd : Root_Command_Access; Cmd_Id : Cmd.Command_Id_Extended) return VP.Command_Path
    is
       Path     : VP.Command_Path := VP.Empty_Path;
-      Segments : Args.String_Type_Vectors.Vector;
+      Segments : String_Type_Vectors.Vector;
       Current  : Cmd.Command_Id_Extended := Cmd_Id;
    begin
       --  Walk from the declaring command up to (but excluding) the root,
@@ -6283,16 +6304,15 @@ package body Aclida.CLI.Commands.Root_Command is
             Cmd_Name : constant String_Type :=
               To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Current))));
          begin
-            Args.String_Type_Vectors.Append (Segments, Cmd_Name);
+            String_Type_Vectors.Append (Segments, Cmd_Name);
          end;
          Current := Cmd.Get_Parent_Command (Root_Cmd.Registry, Cmd.Command_Id (Current));
       end loop;
 
       --  Re-emit outermost-first to honour the documented segment order.
-      for J in reverse 1 .. Natural (Args.String_Type_Vectors.Length (Segments)) loop
+      for J in reverse 1 .. Natural (String_Type_Vectors.Length (Segments)) loop
          Path :=
-           VP.Append_Segment
-             (Path, Args.String_Type_Vectors.Element (Segments, Args.String_Type_Vectors.Extended_Index (J)));
+           VP.Append_Segment (Path, String_Type_Vectors.Element (Segments, String_Type_Vectors.Extended_Index (J)));
       end loop;
 
       return Path;
@@ -10226,8 +10246,9 @@ package body Aclida.CLI.Commands.Root_Command is
       pragma Unreferenced (Context);
       use Aclida.CLI.Completion.Engine;
 
-      Word_Values : constant Args.String_Type_Vectors.Vector := Args.Get_Values (Running_Builtins.Complete_Words_Arg);
-      Arg_Count   : constant Natural := Natural (Args.String_Type_Vectors.Length (Word_Values));
+      Word_Values : constant Aclida.Containers.String_Vectors.Vector :=
+        Args.Get_Values (Running_Builtins.Complete_Words_Arg);
+      Arg_Count   : constant Natural := Natural (Aclida.Containers.String_Vectors.Length (Word_Values));
    begin
       if Arg_Count = 0 then
          --  No words to complete — nothing to do
@@ -10243,14 +10264,16 @@ package body Aclida.CLI.Commands.Root_Command is
       --  same [program, token1, token2, ...] shape regardless of path (raw CLI or
       --  generated script).
       declare
-         Words  : Args.String_Type_Array (1 .. Arg_Count + 1);
+         Words  : Aclida.Containers.String_Vectors.Vector :=
+           Aclida.Containers.String_Vectors.Empty_Vector (Ada.Containers.Count_Type (Arg_Count + 1));
          Cursor : Positive;
          Result : Aclida.CLI.Completion.Completion_Result;
       begin
-         Words (1) := To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Current_Root.Registry, Current_Root.Root_Id)));
+         Aclida.Containers.String_Vectors.Append
+           (Words, Cmd.Get_Name (Cmd.Get_Command (Current_Root.Registry, Current_Root.Root_Id)));
          for I in 1 .. Arg_Count loop
-            Words (I + 1) :=
-              Args.String_Type_Vectors.Element (Word_Values, Args.String_Type_Vectors.Extended_Index (I));
+            pragma Loop_Invariant (Aclida.Containers.String_Vectors.Length (Words) = Ada.Containers.Count_Type (I));
+            Aclida.Containers.String_Vectors.Append (Words, Aclida.Containers.String_Vectors.Element (Word_Values, I));
          end loop;
 
          --  Read cursor position from environment, default to the last word.
