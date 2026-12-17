@@ -31,52 +31,14 @@ is
       return Aclida.UTF_8.Case_Mapping.Simple_Lower (Left) = Aclida.UTF_8.Case_Mapping.Simple_Lower (Right);
    end Equal_Case_Insensitive;
 
-   --  The octets of a text, with lower bound 1
-   function Text_Octets (Text : String_Type) return String
-   with Post => Text_Octets'Result'First = 1 and then Text_Octets'Result = To_UTF_8 (Text)
-   is
-   begin
-      return To_UTF_8 (Text);
-   end Text_Octets;
-
    package body Option_Values is
-
-      function Text (Item : Stored_Value) return Aclida.UTF_8.UTF_8_String
-      is (Aclida.UTF_8_Storage.Value (Item.Text_Value));
-
-      function Raw (Item : Stored_Value) return String
-      is (Text_Octets (Item.Raw_Value));
 
       function Make (Value : Aclida.UTF_8.UTF_8_String; Octets : String) return Stored_Value
       is (Stored_Value'(Text_Value => Aclida.UTF_8_Storage.To_Stored (Value), Raw_Value => To_String_Type (Octets)));
 
-      function Equal (Left, Right : Stored_Value) return Boolean
-      is (Text (Left) = Text (Right) and then Raw (Left) = Raw (Right));
-
    end Option_Values;
 
    package body Option_Text is
-
-      function Long_Name (Item : Texts) return Aclida.UTF_8.UTF_8_String
-      is (Aclida.UTF_8_Storage.Value (Item.Long_Name));
-
-      function Default_Value (Item : Texts) return Aclida.UTF_8.UTF_8_String
-      is (Aclida.UTF_8_Storage.Value (Item.Default_Value));
-
-      function Description (Item : Texts) return Aclida.UTF_8.UTF_8_String
-      is (Aclida.UTF_8_Storage.Value (Item.Description));
-
-      function Deprecated_Message (Item : Texts) return Aclida.UTF_8.UTF_8_String
-      is (Aclida.UTF_8_Storage.Value (Item.Deprecated_Msg));
-
-      function Long_Alias_Count (Item : Texts) return Natural
-      is (Natural (Aclida.CLI.Stored_String_Vectors.Length (Item.Long_Aliases)));
-
-      function Long_Alias (Item : Texts; Index : Positive) return Aclida.UTF_8.UTF_8_String
-      is (Aclida.CLI.Stored_String_Vectors.Text_At (Item.Long_Aliases, Index));
-
-      function Short_Alias_Count (Item : Texts) return Natural
-      is (Natural (Alias_Vectors.Length (Item.Short_Aliases)));
 
       function Has_Short_Alias (Item : Texts; Name : Character_Type) return Boolean is
       begin
@@ -148,36 +110,6 @@ is
    ---------------------------------------------------------------------------
    --  Option Texts (ADR-0045 A9)
    ---------------------------------------------------------------------------
-
-   function Has_Long (Opt : Extended_Option) return Boolean is
-   begin
-      return Option_Text.Long_Name (Opt.Texts) /= "";
-   end Has_Long;
-
-   function Get_Long (Opt : Extended_Option) return Aclida.UTF_8.UTF_8_String is
-   begin
-      return Option_Text.Long_Name (Opt.Texts);
-   end Get_Long;
-
-   function Get_Description (Opt : Extended_Option) return Aclida.UTF_8.UTF_8_String is
-   begin
-      return Option_Text.Description (Opt.Texts);
-   end Get_Description;
-
-   function Get_Default (Opt : Extended_Option) return Aclida.UTF_8.UTF_8_String is
-   begin
-      return Option_Text.Default_Value (Opt.Texts);
-   end Get_Default;
-
-   function Long_Alias_Count (Opt : Extended_Option) return Natural is
-   begin
-      return Option_Text.Long_Alias_Count (Opt.Texts);
-   end Long_Alias_Count;
-
-   function Short_Alias_Count (Opt : Extended_Option) return Natural is
-   begin
-      return Option_Text.Short_Alias_Count (Opt.Texts);
-   end Short_Alias_Count;
 
    ---------------------------------------------------------------------------
    --  Extended Option Constructors
@@ -397,11 +329,30 @@ is
          return False;
       end if;
 
-      --  Check if name is "no-" + long name
-      if Name'Length > 3 and then Aclida.UTF_8.Case_Mapping.Simple_Lower (Name (Name'First .. Name'First + 2)) = "no-"
-      then
-         return Matches_Long (Opt, Name (Name'First + 3 .. Name'Last));
+      --  Only an option with a long name has a negated form, as in Matches_Long
+      if not Has_Long (Opt) or else Name'Length <= 3 then
+         return False;
       end if;
+
+      --  Check if name is "no-" + long name or alias (case-insensitive). Folded texts are Strings, which carry
+      --  no UTF-8 check: the cut after the prefix needs no well-formedness proof
+      if Aclida.UTF_8.Case_Mapping.Simple_Lower (Name (Name'First .. Name'First + 2)) /= "no-" then
+         return False;
+      end if;
+
+      declare
+         Rest : constant String := Aclida.UTF_8.Case_Mapping.Simple_Lower (Name (Name'First + 3 .. Name'Last));
+      begin
+         if Rest = Aclida.UTF_8.Case_Mapping.Simple_Lower (Get_Long (Opt)) then
+            return True;
+         end if;
+
+         for I in 1 .. Long_Alias_Count (Opt) loop
+            if Rest = Aclida.UTF_8.Case_Mapping.Simple_Lower (Option_Text.Long_Alias (Opt.Texts, I)) then
+               return True;
+            end if;
+         end loop;
+      end;
 
       return False;
    end Matches_Negated;
@@ -445,20 +396,6 @@ is
          return Get_Default (Opt);
       end if;
    end Get_Value;
-
-   function Get_Value_At (Opt : Extended_Option; Index : Positive) return Aclida.UTF_8.UTF_8_String is
-   begin
-      return Option_Values.Text (Stored_Value_Vectors.Element (Opt.Values, Index));
-   end Get_Value_At;
-
-   function First_Text (Opt : Extended_Option) return Aclida.UTF_8.UTF_8_String is
-   begin
-      if Value_Count (Opt) >= 1 then
-         return Get_Value_At (Opt, 1);
-      else
-         return "";
-      end if;
-   end First_Text;
 
    function Get_Raw_Value (Opt : Extended_Option) return String is
    begin

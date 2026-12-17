@@ -172,6 +172,21 @@ is
          Raw_Value  : String_Type := Empty_String;
       end record;
 
+      --  The octets of a text, with lower bound 1
+      function Text_Octets (Text : String_Type) return String
+      is (To_UTF_8 (Text))
+      with Post => Text_Octets'Result'First = 1 and then Text_Octets'Result = To_UTF_8 (Text);
+
+      --  The completions of the accessors above, as expression functions, so that the proof sees the structure
+      function Text (Item : Stored_Value) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.UTF_8_Storage.Value (Item.Text_Value));
+
+      function Raw (Item : Stored_Value) return String
+      is (Text_Octets (Item.Raw_Value));
+
+      function Equal (Left, Right : Stored_Value) return Boolean
+      is (Text (Left) = Text (Right) and then Raw (Left) = Raw (Right));
+
    end Option_Values;
 
    --  Bounded vector of stored values: the element type of Extended_Option.Values
@@ -271,6 +286,28 @@ is
          Deprecated_Msg => Aclida.UTF_8_Storage.To_Stored (""),
          Short_Aliases  => Alias_Vectors.Empty_Vector (Max_Option_Aliases),
          Long_Aliases   => Aclida.CLI.Stored_String_Vectors.Empty_Vector);
+
+      --  Completions of the accessors declared above, as expression functions (see Option_Values)
+      function Long_Name (Item : Texts) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.UTF_8_Storage.Value (Item.Long_Name));
+
+      function Default_Value (Item : Texts) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.UTF_8_Storage.Value (Item.Default_Value));
+
+      function Description (Item : Texts) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.UTF_8_Storage.Value (Item.Description));
+
+      function Deprecated_Message (Item : Texts) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.UTF_8_Storage.Value (Item.Deprecated_Msg));
+
+      function Long_Alias_Count (Item : Texts) return Natural
+      is (Natural (Aclida.CLI.Stored_String_Vectors.Length (Item.Long_Aliases)));
+
+      function Long_Alias (Item : Texts; Index : Positive) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.CLI.Stored_String_Vectors.Text_At (Item.Long_Aliases, Index));
+
+      function Short_Alias_Count (Item : Texts) return Natural
+      is (Natural (Alias_Vectors.Length (Item.Short_Aliases)));
 
    end Option_Text;
 
@@ -565,11 +602,10 @@ is
    function First_Text (Opt : Extended_Option) return Aclida.UTF_8.UTF_8_String
    with Post => First_Text'Result'First = 1;
 
-   --  Equality for extended options (by long name)
+   --  Equality for extended options (by long name; by short name when neither has a long name). A flat conjunction:
+   --  the long names are equal, and when they are empty the short names are equal too.
    function Extended_Options_Equal (Left, Right : Extended_Option) return Boolean
-   is (if Has_Long (Left) or else Has_Long (Right)
-       then Get_Long (Left) = Get_Long (Right)
-       else Left.Short_Name = Right.Short_Name);
+   is (Get_Long (Left) = Get_Long (Right) and then (Get_Long (Left) /= "" or else Left.Short_Name = Right.Short_Name));
 
    --  Bounded vector of extended options
    package Extended_Option_Vectors is new
@@ -753,6 +789,33 @@ is
    function To_Basic_Options (Opts : Extended_Option_Vector) return Par.Option_Vector;
 
 private
+
+   --  Completions of the option text accessors and of the value accessors declared above, as expression
+   --  functions over the stored fields: the proof sees the structure (the equality of extended options, the
+   --  predicate of recorded options and the element preconditions all depend on it)
+   function Has_Long (Opt : Extended_Option) return Boolean
+   is (Option_Text.Long_Name (Opt.Texts) /= "");
+
+   function Get_Long (Opt : Extended_Option) return Aclida.UTF_8.UTF_8_String
+   is (Option_Text.Long_Name (Opt.Texts));
+
+   function Get_Description (Opt : Extended_Option) return Aclida.UTF_8.UTF_8_String
+   is (Option_Text.Description (Opt.Texts));
+
+   function Get_Default (Opt : Extended_Option) return Aclida.UTF_8.UTF_8_String
+   is (Option_Text.Default_Value (Opt.Texts));
+
+   function Long_Alias_Count (Opt : Extended_Option) return Natural
+   is (Option_Text.Long_Alias_Count (Opt.Texts));
+
+   function Short_Alias_Count (Opt : Extended_Option) return Natural
+   is (Option_Text.Short_Alias_Count (Opt.Texts));
+
+   function Get_Value_At (Opt : Extended_Option; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   is (Option_Values.Text (Stored_Value_Vectors.Element (Opt.Values, Index)));
+
+   function First_Text (Opt : Extended_Option) return Aclida.UTF_8.UTF_8_String
+   is (if Value_Count (Opt) >= 1 then Get_Value_At (Opt, 1) else "");
 
    No_Option_Found : constant Option_Lookup_Result :=
      (Found     => False,
