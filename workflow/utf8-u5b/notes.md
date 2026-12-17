@@ -229,7 +229,12 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - S1a-2 Haiku `1ab5438f` (archivé) : aucun code, arrêt sur la taille (69 fichiers, ~960 occurrences, changement de
   primitive abstraite atomique). Choix orchestrateur : passage à Sonnet 5.5 pour cette tâche atomique (la plupart des
   appels de tests compilent via l'identité To_String_Type) — pas un refus de revue.
-- En vol : codeur S1a-2 Sonnet 5.5 `4e94c791-a097-4663-880b-0c35d5f5824c`.
+- S1a-2 Sonnet `4e94c791` (archivé) : 2fcf1a12 (68 fichiers, +1037/−2665, 12 fichiers de tests retirés) ; local
+  3174 OK ; HANDOFF run a34b9fdc. Points ouverts : env_reader.ads/adb (Raw_Reading + Text, hors lot, non mécanique ?) ;
+  débordement possible Scalar_Slice/Cut sur texte d'env réparé > Substitution.MAX (exécution seule, root_command
+  non SPARK) ; Post Add_Value_From_Ingress = Is_Ok sans condition ; tests strings réécrits.
+- En vol : runner `34c63da3-26d3-4bcd-bac1-7f83fc5db568` (run a34b9fdc, head 2fcf1a12) ; Terra r1 S1a-2
+  `f960c0d1-7430-42ea-98fc-7e1412cce28d`.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
