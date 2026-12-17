@@ -220,6 +220,7 @@ package body Aclida.CLI.Commands.Root_Command is
      Pre  =>
        (for all I in 1 .. Natural (Str_Vec.Length (Lexed_Argv)) =>
           Str_Vec.Element (Lexed_Argv, Positive (I))'Length <= Aclida.Conversion.MAX_INPUT_LENGTH)
+       and then (Origin.Arg in 1 .. Natural (Str_Vec.Length (Lexed_Argv)) or else Length (Text) = 0)
        and then (if Origin.Arg in 1 .. Natural (Str_Vec.Length (Lexed_Argv))
                  then
                    (if Origin.To_End
@@ -235,7 +236,7 @@ package body Aclida.CLI.Commands.Root_Command is
    is
    begin
       if Origin.Arg not in 1 .. Natural (Str_Vec.Length (Lexed_Argv)) or else Length (Text) = 0 then
-         return Aclida.CLI.Text_Seam.To_UTF_8_Text (Text);
+         return "";
       end if;
       declare
          Element : constant Aclida.UTF_8.UTF_8_String := Str_Vec.Element (Lexed_Argv, Positive (Origin.Arg));
@@ -5887,6 +5888,13 @@ package body Aclida.CLI.Commands.Root_Command is
                Is_Negated       => not Present);
          end Bind_Flag;
 
+         --  Whether a built-in flag node is the version flag (its long spelling, or the version short name);
+         --  the other built-in is help. The mirrored long name is the declared one, not the AST text.
+         function Is_Version_Spelling (Flag : AST.Parsed_Flag) return Boolean
+         is (if Flag.Is_Long
+             then String_Types."=" (AST.Get_Name (Flag), To_String_Type (Builtin_Version_Long))
+             else String_Types."=" (AST.Get_Name (Flag), From_Character (Builtin_Version_Short_Name (Root_Cmd))));
+
          --  State of a counted occurrence, read from its first node
          --  (ADR-0043 D1, D9): a flag is Given; an option with no value token
          --  is Bare; an empty value token is Empty; any other is Given.
@@ -5901,7 +5909,9 @@ package body Aclida.CLI.Commands.Root_Command is
                  Opt.Classify_Occurrence
                    (Is_Flag_Node => False,
                     Has_Token    => True,
-                    Token        => Aclida.CLI.Text_Seam.To_UTF_8_Text (AST.Get_Value (Node.Option_Data)));
+                    Token        =>
+                      Lexed_Text
+                        (Lexed_Argv, AST.Get_Value (Node.Option_Data), Token_Origin (Node.Option_Data.Value_Loc)));
             end if;
          end Occurrence_State;
       begin
@@ -5938,7 +5948,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Node.Kind = AST.Node_Flag and then Node.Flag_Data.Present then
                         Mirror
                           (Character_Type'Val (0),
-                           Aclida.CLI.Text_Seam.To_UTF_8_Text (AST.Get_Name (Node.Flag_Data)),
+                           (if Is_Version_Spelling (Node.Flag_Data) then Builtin_Version_Long else Builtin_Help_Long),
                            Is_Flag_Node     => True,
                            Origin_Id        => Cmd.No_Command,
                            Occurrence_State => Aclida.CLI.Value_State.Given,
