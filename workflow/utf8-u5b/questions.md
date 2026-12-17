@@ -927,3 +927,17 @@ Options :
 Recommandation de l'orchestrateur : (a), avec un diff de baseline exact présenté au parent avant le commit. Sans
 réponse : S3 est commité avec cette précision, les autres sous-lots avancent, et seule la clôture (`prove-diff-cli`)
 attend la réponse.
+
+Q-U5b-22, complément du 2026-12-17 (mesure VPS, run 8ba4e3e1, head 75cce41f). Toutes les étapes sont à RC 0, sauf
+prove-diff-cli, qui rend RC 1. Le résultat mot pour mot : « 111 finding(s) now, 112 in the baseline ».
+- Les 3 FIXED (prouvés désormais) :
+  - `aclida-cli-command.adb` « precondition might fail [… Current_Id in a loop invariant] » ;
+  - `aclida-cli-command.adb` « precondition might fail [… Sub_Id in a loop invariant] » ;
+  - `aclida-cli-command.ads` « postcondition might fail, cannot prove Get_Description (Make_Topic'Result) = Description ».
+- Les 2 NEW :
+  - `cli|aclida-cli-command_lookup.adb|check|medium|precondition might fail [possible fix: subprogram at
+    aclida-cli-command_lookup.ads:N should mention Parent_Id and Registry in a precondition]` ;
+  - `cli|aclida-cli-command_lookup.adb|check|medium|precondition might fail [possible fix: subprogram at line N
+    should mention Registry and Sub_Id in a precondition]`.
+- Diff exact de baseline pour l'option (a) : retirer ces 3 lignes FIXED et ajouter ces 2 lignes NEW dans
+  tools/proof_baseline/cli.txt. La baseline passe de 112 à 111 lignes.

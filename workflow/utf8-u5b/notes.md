@@ -345,7 +345,10 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   3186 OK ; preuve = baseline. À juger : private with de command.ads.
 - Terra r2 S3 `26dadf07` (archivé) : SHIPS, F1/F2 corrigés ; private with String_Types de command.ads admissible
   (pas d'API perdue). S3 revue CLOSE ; gate VPS à jour à refaire (le run 063d92e0 ne contient pas c035ec76).
-- En vol : runner gate VPS `063d92e0-1739-4703-b3d4-7661a5515d41`.
+- Runner `063d92e0` (archivé) : run 8ba4e3e1 head 75cce41f : 8/9 RC 0 ; prove-diff-cli RC 1 = 2 NEW command_lookup
+  (déplacés) + 3 FIXED ; 111 vs 112. Diff exact ajouté à Q-U5b-22.
+- En vol : codeur S1b-2a Haiku
+  `bdc6163e-470b-40f8-9665-fdc311ff102c` (textes déclaratifs d'Arguments ; collections = S1b-2b).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
