@@ -721,3 +721,17 @@ A-U5b-18 (partielle) — 2026-12-17 — orchestrateur, en consensus avec Terra d
   interdite.
 - (2) La garde `Is_Well_Formed` ajoutée dans completion-engine.adb (~150) est REFUSÉE : défensive, sans borne de
   longueur, et pas un changement mécanique. Le correctif sera conçu après l'avis aveugle d'Astra (en cours).
+
+A-U5b-18 (suite) — 2026-12-17 — orchestrateur, en consensus avec Astra e022ae69 :
+- (2) Le mot de complétion reste en `String_Type` dans le moteur, qui est un sujet d'U5d. La recherche par octets
+  (`Find_Text`, `Matches_Text`, que le WIP met dans le corps de command.adb) est déplacée dans un ENFANT PRIVÉ
+  d'`Aclida.CLI`, par exemple `Aclida.CLI.Command_Lookup`, avec SPARK_Mode explicite dans la spec et le corps.
+  - Le corps de `Command` et celui de `Completion.Engine` délèguent tous deux à ce même parcours : même ordre, même
+    comparaison insensible à la casse.
+  - Seuls les noms et alias déclarés passent en `String_Type` (sens sûr) ; le mot recherché n'est pas converti, et
+    aucune garde n'est ajoutée.
+  - Dans completion-engine.adb, seuls le `with` et la cible de l'appel (~150) changent : adaptation mécanique,
+    ligne ~337 préservée.
+  - Aucune API publique nouvelle.
+  - La propagation UTF-8 jusqu'au moteur est écartée : elle avancerait une partie d'U5d et demanderait un arbitrage
+    humain.
