@@ -55,31 +55,23 @@ procedure Package_Manager_App is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("pkg"),
-        Description => To_String_Type ("A package manager for Ada libraries"),
-        Handler     => Handler.Handle_Root'Access);
+       (Name => "pkg", Description => "A package manager for Ada libraries", Handler => Handler.Handle_Root'Access);
 
    ---------------------------------------------------------------------------
    --  Subcommands
    ---------------------------------------------------------------------------
 
-   Install_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("install"), To_String_Type ("Install a package and its dependencies"));
+   Install_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("install", "Install a package and its dependencies");
 
-   Remove_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("remove"), To_String_Type ("Remove an installed package"));
+   Remove_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("remove", "Remove an installed package");
 
-   Search_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("search"), To_String_Type ("Search for packages in the index"));
+   Search_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("search", "Search for packages in the index");
 
-   List_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("list"), To_String_Type ("List available or installed packages"));
+   List_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("list", "List available or installed packages");
 
-   Info_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("info"), To_String_Type ("Display detailed package information"));
+   Info_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("info", "Display detailed package information");
 
-   Update_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("update"), To_String_Type ("Update the package index"));
+   Update_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("update", "Update the package index");
 
    --  Command IDs for setting categories
    Install_Id, Remove_Id, Update_Id : Cmd.Command_Id;

@@ -39,8 +39,8 @@ package body Aclida_Help_Examples_Tests is
 
    --  app (two root examples) with a sub-command `serve` (one example).
    function New_App return Root.Root_Command_Access is
-      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
-      Serve : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve");
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
+      Serve : Cmd.Command := Cmd.Make_Command ("serve", "Serve");
       Id    : Cmd.Command_Id;
    begin
       Root.Clear_Translation_Function (App);
@@ -132,7 +132,7 @@ package body Aclida_Help_Examples_Tests is
    procedure Test_Example_Queries_Count_Order_And_Precondition (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.18
       pragma Unreferenced (T);
-      App     : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App     : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (App);
       Raised  : Boolean := False;
    begin

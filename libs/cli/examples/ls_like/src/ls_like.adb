@@ -22,9 +22,7 @@ procedure Ls_Like is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("ls_like"),
-        Description => To_String_Type ("An ls-like command in Ada"),
-        Handler     => Ls_Handler'Access);
+       (Name => "ls_like", Description => "An ls-like command in Ada", Handler => Ls_Handler'Access);
 
    Exit_Status : Root.Exit_Code;
 begin

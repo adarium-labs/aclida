@@ -258,7 +258,7 @@ package body Aclida_Radix_Literal_Tests is
       --@covers llr_9_val.21
       pragma Unreferenced (T);
       --  No translation spy: the spy echoes msgids ("[default: {0}]")
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app");
       Opt : constant Args.Argument_Access :=
         Checksum_Args.Create_Option (Long_Name => "checksum", Description => "checksum", Default => 16#FF#);
    begin

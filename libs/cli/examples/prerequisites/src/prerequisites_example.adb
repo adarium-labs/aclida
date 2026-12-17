@@ -55,18 +55,13 @@ procedure Prerequisites_Example is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("prerequisites_example"),
-        Description => To_String_Type ("Demonstrate login-gated command execution"));
+       (Name => "prerequisites_example", Description => "Demonstrate login-gated command execution");
 
-   Login_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("login"), To_String_Type ("Create a session so you can publish"));
+   Login_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("login", "Create a session so you can publish");
 
-   Publish_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command
-       (To_String_Type ("publish"), To_String_Type ("Publish an artifact (requires login first)"));
+   Publish_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("publish", "Publish an artifact (requires login first)");
 
-   Logout_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("logout"), To_String_Type ("Remove your session"));
+   Logout_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("logout", "Remove your session");
 
    Login_Id   : Cmd.Command_Id;
    Publish_Id : Cmd.Command_Id;

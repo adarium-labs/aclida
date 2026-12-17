@@ -60,15 +60,12 @@ procedure Hook_Points_Example is
    ---------------------------------------------------------------------------
 
    App : constant Root.Root_Command_Access :=
-     Root.New_Root_Command
-       (Name => To_String_Type ("deploy"), Description => To_String_Type ("Deploy applications to environments"));
+     Root.New_Root_Command (Name => "deploy", Description => "Deploy applications to environments");
 
    --  Subcommands for rollback and status
-   Rollback_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("rollback"), To_String_Type ("Roll back a deployment"));
+   Rollback_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("rollback", "Roll back a deployment");
 
-   Status_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("status"), To_String_Type ("Check deployment status"));
+   Status_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("status", "Check deployment status");
 
    --  Command IDs for per-command hook registration
    Deploy_Id   : Cmd.Command_Id;

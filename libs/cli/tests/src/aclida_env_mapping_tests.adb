@@ -549,7 +549,7 @@ package body Aclida_Env_Mapping_Tests is
    procedure Test_Default_Env_Prefix_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
-      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"myapp", Description => +"test app");
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "myapp", Description => "test app");
    begin
       Assert (Length (RC.Get_Env_Prefix (Root)) = 0, "Env_Prefix must default to empty string on a new Root_Command");
    end Test_Default_Env_Prefix_Is_Empty;
@@ -559,7 +559,7 @@ package body Aclida_Env_Mapping_Tests is
    procedure Test_Set_Env_Prefix_Is_Retrievable (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
-      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"myapp", Description => +"test app");
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "myapp", Description => "test app");
    begin
       RC.Set_Env_Prefix (Root, +"MYAPP");
       Assert
@@ -572,7 +572,7 @@ package body Aclida_Env_Mapping_Tests is
       --@covers none: Get_Env_Prefix after a reset to empty; no derivation is attempted, so the disabling of
       --  llr_18_env_prefix_binding.4 is not exercised
       pragma Unreferenced (T);
-      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"myapp", Description => +"test app");
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "myapp", Description => "test app");
    begin
       RC.Set_Env_Prefix (Root, +"MYAPP");
       RC.Set_Env_Prefix (Root, +"");

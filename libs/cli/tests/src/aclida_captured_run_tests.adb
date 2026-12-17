@@ -34,6 +34,10 @@ with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Help;
 with Aclida.CLI.Hooks;
+with Aclida.CLI.Hook_Types;
+with Aclida.CLI.Command.Options;
+with Aclida.CLI.Value_State;
+use type Aclida.CLI.Value_State.Value_State;
 with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.I18n.Failure_Test_Seam;
@@ -1963,6 +1967,48 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Env_Validator_Then_Sub_Help_Exits_3;
 
+   --  The post-parse hook of the grouped -qV test records the state of "V" and of "version".
+   Grouped_V_State : Aclida.CLI.Value_State.Value_State := Aclida.CLI.Value_State.Absent;
+   Grouped_Version : Boolean := True;
+
+   procedure Record_Grouped_Short_State
+     (Context  : in out Aclida.CLI.Context.Execution_Context;
+      Hook_Ctx : in out Aclida.CLI.Hook_Types.Hook_Context;
+      Result   : out Aclida.CLI.Hook_Types.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+      V_Opt       : constant Aclida.CLI.Context.Option_Result :=
+        Aclida.CLI.Context.Get_Option (Context, "V", Aclida.CLI.Command.Options.Local_Priority);
+      Version_Opt : constant Aclida.CLI.Context.Option_Result :=
+        Aclida.CLI.Context.Get_Option (Context, "version", Aclida.CLI.Command.Options.Local_Priority);
+   begin
+      Grouped_V_State := Aclida.CLI.Context.State (V_Opt);
+      Grouped_Version := Aclida.CLI.Context.State (Version_Opt) = Aclida.CLI.Value_State.Given;
+      Result := Aclida.CLI.Hook_Types.Hook_Continue;
+   end Record_Grouped_Short_State;
+
+   --  A grouped -qV: -q is declared, V is not; V is recorded Given and no version is requested.
+   procedure Test_Grouped_Short_Flag_Records_V_Given (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: grouped short-flag expansion is not cited by a test-verified LLR
+      pragma Unreferenced (T);
+      App        : constant Root.Root_Command_Access := New_App;
+      Quiet      : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => "quiet", Short_Name => 'q', Description => +"Quiet output");
+      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Run_Status : Root.Exit_Code;
+      pragma Unreferenced (Run_Status);
+   begin
+      Root.Add_Flag (App, Quiet);
+      Root.Register_Global_Hook (App, Aclida.CLI.Hooks.On_Post_Parse, Record_Grouped_Short_State'Access);
+      Run_Status := Root.Run (App, Occ.Argv ("-qV"), Out_Sink, Err_Sink);
+
+      Assert
+        (Grouped_V_State = Aclida.CLI.Value_State.Given,
+         "V is recorded with the Given state, got: " & Aclida.CLI.Value_State.Value_State'Image (Grouped_V_State));
+      Assert (not Grouped_Version, "version is absent after -qV");
+   end Test_Grouped_Short_Flag_Records_V_Given;
+
    procedure Test_Env_Validator_Then_Bundled_Version_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.19 llr_9_val.33
       pragma Unreferenced (T);
@@ -2200,9 +2246,9 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       Topic    : Cmd.Command :=
         Cmd.Make_Topic
-          (Name             => +"tutorial",
-           Description      => +"Guided first steps walkthrough",
-           Long_Description => +"TOPIC-PAYLOAD tutorial long description.");
+          (Name             => "tutorial",
+           Description      => "Guided first steps walkthrough",
+           Long_Description => "TOPIC-PAYLOAD tutorial long description.");
       App      : constant Root.Root_Command_Access := New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -5431,10 +5477,10 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_7_exit_codes.20
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test application");
-      Remote             : Cmd.Command := Cmd.Make_Command (+"remote", +"Remote repositories");
+        Root.New_Root_Command (Name => "app", Description => "Test application");
+      Remote             : Cmd.Command := Cmd.Make_Command ("remote", "Remote repositories");
       Remote_Id          : Cmd.Command_Id;
-      List               : Cmd.Command := Cmd.Make_Command (+"list", +"List remotes");
+      List               : Cmd.Command := Cmd.Make_Command ("list", "List remotes");
       List_Id            : Cmd.Command_Id;
       Code               : Root.Exit_Code;
       Out_Text, Err_Text : String_Type;
@@ -6016,6 +6062,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Env_Validator_Then_Bundled_Version_Exits_3'Access,
           AUnit.Format ("llr_7_exit_codes.19: a validator error before -aV: version, diagnostic, exit 3")));
+      Add_Routine
+        (T,
+         (Test_Grouped_Short_Flag_Records_V_Given'Access,
+          AUnit.Format ("grouped -qV: V recorded Given, version absent")));
       Add_Routine
         (T,
          (Test_Provider_Raise_Then_Sub_Help_Exits_3'Access,

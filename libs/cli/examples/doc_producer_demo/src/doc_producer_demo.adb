@@ -71,8 +71,8 @@ procedure Doc_Producer_Demo is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("doc_producer_demo"),
-        Description => To_String_Type ("Documentation producer reference app (feeds aclida-doc)"),
+       (Name        => "doc_producer_demo",
+        Description => "Documentation producer reference app (feeds aclida-doc)",
         Handler     => H.Handle_Root'Access);
 
    ---------------------------------------------------------------------------
@@ -81,69 +81,59 @@ procedure Doc_Producer_Demo is
    ---------------------------------------------------------------------------
 
    Config_Cmd : Cmd.Command :=
-     Cmd.Make_Command
-       (Name => To_String_Type ("config"), Description => To_String_Type ("Read or update the producer configuration"));
+     Cmd.Make_Command (Name => "config", Description => "Read or update the producer configuration");
 
-   Config_Get_Cmd : Cmd.Command :=
-     Cmd.Make_Command (Name => To_String_Type ("get"), Description => To_String_Type ("Print a configuration value"));
+   Config_Get_Cmd : Cmd.Command := Cmd.Make_Command (Name => "get", Description => "Print a configuration value");
 
-   Config_Set_Cmd : Cmd.Command :=
-     Cmd.Make_Command (Name => To_String_Type ("set"), Description => To_String_Type ("Update a configuration value"));
+   Config_Set_Cmd : Cmd.Command := Cmd.Make_Command (Name => "set", Description => "Update a configuration value");
 
-   Serve_Cmd : Cmd.Command :=
-     Cmd.Make_Command
-       (Name => To_String_Type ("serve"), Description => To_String_Type ("Run the demo document server"));
+   Serve_Cmd : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Run the demo document server");
 
    Collect_Cmd : Cmd.Command :=
-     Cmd.Make_Command
-       (Name => To_String_Type ("collect"), Description => To_String_Type ("Gather document sources for rendering"));
+     Cmd.Make_Command (Name => "collect", Description => "Gather document sources for rendering");
 
    Sync_Cmd : Cmd.Command :=
-     Cmd.Make_Command
-       (Name        => To_String_Type ("sync"),
-        Description => To_String_Type ("Synchronise document sources with the remote registry"));
+     Cmd.Make_Command (Name => "sync", Description => "Synchronise document sources with the remote registry");
 
    --  Hidden command — accepted at runtime, visible NOWHERE in help or in the
    --  man pages rendered from the dump (FUNC-MAN-004 exclusion case).
-   Introspect_Cmd : Cmd.Command :=
-     Cmd.Make_Command (Name => To_String_Type ("_introspect"), Description => To_String_Type ("Internal diagnostics"));
+   Introspect_Cmd : Cmd.Command := Cmd.Make_Command (Name => "_introspect", Description => "Internal diagnostics");
 
    --  Help-only topic (HELP-TOPICS / REQ-TOPIC-001..004): registered like a
    --  subcommand with no handler; dispatching prints the Long_Description and
    --  the dump marks it parsingMode "topic".
    Pipeline_Topic : Cmd.Command :=
      Cmd.Make_Topic
-       (Name             => To_String_Type ("pipeline"),
-        Description      => To_String_Type ("How this app feeds the doc renderers"),
+       (Name             => "pipeline",
+        Description      => "How this app feeds the doc renderers",
         Long_Description =>
-          To_String_Type
-            ("PIPELINE - how doc_producer_demo feeds the doc renderers"
-             & ASCII.LF
-             & ASCII.LF
-             & "doc_producer_demo is a documentation producer: its registry exists"
-             & ASCII.LF
-             & "to be exported, not read.  Run"
-             & ASCII.LF
-             & ASCII.LF
-             & "  doc_producer_demo __dump-registry | aclida-doc --output-dir man/"
-             & ASCII.LF
-             & ASCII.LF
-             & "to render one man(7) page per command.  The ROFF layer must survive"
-             & ASCII.LF
-             & "these producer-string shapes (escaping golden coverage):"
-             & ASCII.LF
-             & "- a line that starts with a hyphen"
-             & ASCII.LF
-             & ".a line that starts with a period"
-             & ASCII.LF
-             & "'a line that starts with a single quote"
-             & ASCII.LF
-             & "backslashes such as \mnt\share and a Windows path C:\Users\demo"
-             & ASCII.LF
-             & "matched quotes: ""aclida-doc"" plus one stray 'quote'."
-             & ASCII.LF
-             & ASCII.LF
-             & "Render contract: docs/requirements/man-pages.sdoc (MAN-PAGE-GEN)."));
+          ("PIPELINE - how doc_producer_demo feeds the doc renderers"
+           & ASCII.LF
+           & ASCII.LF
+           & "doc_producer_demo is a documentation producer: its registry exists"
+           & ASCII.LF
+           & "to be exported, not read.  Run"
+           & ASCII.LF
+           & ASCII.LF
+           & "  doc_producer_demo __dump-registry | aclida-doc --output-dir man/"
+           & ASCII.LF
+           & ASCII.LF
+           & "to render one man(7) page per command.  The ROFF layer must survive"
+           & ASCII.LF
+           & "these producer-string shapes (escaping golden coverage):"
+           & ASCII.LF
+           & "- a line that starts with a hyphen"
+           & ASCII.LF
+           & ".a line that starts with a period"
+           & ASCII.LF
+           & "'a line that starts with a single quote"
+           & ASCII.LF
+           & "backslashes such as \mnt\share and a Windows path C:\Users\demo"
+           & ASCII.LF
+           & "matched quotes: ""aclida-doc"" plus one stray 'quote'."
+           & ASCII.LF
+           & ASCII.LF
+           & "Render contract: docs/requirements/man-pages.sdoc (MAN-PAGE-GEN)."));
 
    Config_Id     : Cmd.Command_Id;
    Config_Get_Id : Cmd.Command_Id;
@@ -304,11 +294,11 @@ begin
    Root.Set_Exit_Code_Style (App, Cmd.Style_Plain);
 
    Root.Set_Exit_Code_Style (App, Serve_Id, Cmd.Style_Plain);
-   Root.Add_Exit_Code (App, Serve_Id, 69, To_String_Type ("Document store unavailable (EX_UNAVAILABLE)"));
-   Root.Add_Exit_Code (App, Serve_Id, 74, To_String_Type ("I/O error while writing documents (EX_IOERR)"));
+   Root.Add_Exit_Code (App, Serve_Id, 69, "Document store unavailable (EX_UNAVAILABLE)");
+   Root.Add_Exit_Code (App, Serve_Id, 74, "I/O error while writing documents (EX_IOERR)");
 
    Root.Set_Exit_Code_Style (App, Config_Get_Id, Cmd.Style_Plain);
-   Root.Add_Exit_Code (App, Config_Get_Id, 67, To_String_Type ("Key not found (EX_NOTFOUND)"));
+   Root.Add_Exit_Code (App, Config_Get_Id, 67, "Key not found (EX_NOTFOUND)");
 
    pragma Unreferenced (Introspect_Id);
 

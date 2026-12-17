@@ -49,13 +49,12 @@ procedure Subcommands_App is
 
    --  Create root command with automatic --help and --version
    App : constant Root.Root_Command_Access :=
-     Root.New_Root_Command
-       (Name => To_String_Type ("subcommands_app"), Description => To_String_Type ("A configuration management tool"));
+     Root.New_Root_Command (Name => "subcommands_app", Description => "A configuration management tool");
 
    --  Command definitions (handlers attached via Add_Subcommand)
-   Get_Cmd  : Cmd.Command := Cmd.Make_Command (To_String_Type ("get"), To_String_Type ("Get a configuration value"));
-   Set_Cmd  : Cmd.Command := Cmd.Make_Command (To_String_Type ("set"), To_String_Type ("Set a configuration value"));
-   List_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("list"), To_String_Type ("List configuration values"));
+   Get_Cmd  : Cmd.Command := Cmd.Make_Command ("get", "Get a configuration value");
+   Set_Cmd  : Cmd.Command := Cmd.Make_Command ("set", "Set a configuration value");
+   List_Cmd : Cmd.Command := Cmd.Make_Command ("list", "List configuration values");
 
    --  Command IDs assigned during Add_Subcommand (needed for per-command args)
    Get_Id  : Cmd.Command_Id;

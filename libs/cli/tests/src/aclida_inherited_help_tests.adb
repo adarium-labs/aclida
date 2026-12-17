@@ -48,9 +48,9 @@ package body Aclida_Inherited_Help_Tests is
    --    project           --project-dir <PROJECT_DIR>
    --      build           -t/--tag <TAG>
    function New_Tree return Root.Root_Command_Access is
-      App        : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
-      Project    : Cmd.Command := Cmd.Make_Command (+"project", +"Project commands");
-      Build      : Cmd.Command := Cmd.Make_Command (+"build", +"Build the project");
+      App        : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
+      Project    : Cmd.Command := Cmd.Make_Command ("project", "Project commands");
+      Build      : Cmd.Command := Cmd.Make_Command ("build", "Build the project");
       Project_Id : Cmd.Command_Id;
       Build_Id   : Cmd.Command_Id;
    begin

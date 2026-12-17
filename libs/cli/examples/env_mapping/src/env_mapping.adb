@@ -90,8 +90,8 @@ procedure Env_Mapping is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("env_mapping"),
-        Description => To_String_Type ("Demo: environment variable mapping (FUNC-SHELL-002)"),
+       (Name        => "env_mapping",
+        Description => "Demo: environment variable mapping (FUNC-SHELL-002)",
         Handler     => Handler.Handle_Env_Mapping'Access);
 
    Exit_Status : Root.Exit_Code;

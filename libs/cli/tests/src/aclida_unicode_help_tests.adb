@@ -71,7 +71,7 @@ package body Aclida_Unicode_Help_Tests is
         & To_String_Type (Emoji_ZWJ_Bytes);
 
       R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("uhelp"), Description => To_String_Type ("ASCII-safe summary"));
+        Root.New_Root_Command (Name => "uhelp", Description => "ASCII-safe summary");
 
       Truncate_Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => "truncate", Description => Unicode_Desc);
 

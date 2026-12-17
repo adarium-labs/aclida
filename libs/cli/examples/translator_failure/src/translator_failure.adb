@@ -6,7 +6,6 @@
 -------------------------------------------------------------------------------
 
 with Ada.Command_Line;
-with String_Types;
 with Aclida.CLI.Commands.Root_Command;
 with Translator_Failure_Handler;
 with Translator_Failure_I18n;
@@ -16,12 +15,10 @@ procedure Translator_Failure is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Handler renames Translator_Failure_Handler;
 
-   use String_Types;
-
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("translator_failure"),
-        Description => To_String_Type ("A translation callback that may raise"),
+       (Name        => "translator_failure",
+        Description => "A translation callback that may raise",
         Handler     => Handler.Handle'Access);
 
    Exit_Status : Root.Exit_Code;

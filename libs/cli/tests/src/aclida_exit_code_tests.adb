@@ -39,8 +39,6 @@ package body Aclida_Exit_Code_Tests is
    use type Help.Section_Kind;
    use type Help.Section_Content_Kind;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    --  Helper: check if a plain string contains a substring
    function Contains (Source, Pattern : String) return Boolean is
    begin
@@ -263,7 +261,7 @@ package body Aclida_Exit_Code_Tests is
    procedure Test_New_Command_Has_No_Codes (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.2
       pragma Unreferenced (T);
-      C : constant Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
+      C : constant Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Server");
    begin
       Assert (Cmd.Get_Exit_Code_Count (C) = 0, "A fresh command must declare no exit codes");
    end Test_New_Command_Has_No_Codes;
@@ -271,10 +269,10 @@ package body Aclida_Exit_Code_Tests is
    procedure Test_Add_Exit_Code_Appends (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.2
       pragma Unreferenced (T);
-      C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
+      C : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Server");
    begin
-      Cmd.Add_Exit_Code (C, 0, +"Success");
-      Cmd.Add_Exit_Code (C, 5, +"Warning");
+      Cmd.Add_Exit_Code (C, 0, "Success");
+      Cmd.Add_Exit_Code (C, 5, "Warning");
       Assert (Cmd.Get_Exit_Code_Count (C) = 2, "Two distinct Add_Exit_Code calls must yield count 2");
       Assert (Cmd.Has_Exit_Code (C, 0) and then Cmd.Has_Exit_Code (C, 5), "Both codes must be declared");
    end Test_Add_Exit_Code_Appends;
@@ -282,45 +280,47 @@ package body Aclida_Exit_Code_Tests is
    procedure Test_Redeclare_Replaces_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.3
       pragma Unreferenced (T);
-      C      : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
+      C      : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Server");
       Entry1 : Cmd.Exit_Code_Entry;
    begin
-      Cmd.Add_Exit_Code (C, 5, +"Warning");
-      Cmd.Add_Exit_Code (C, 5, +"Custom warning (WARN)");
+      Cmd.Add_Exit_Code (C, 5, "Warning");
+      Cmd.Add_Exit_Code (C, 5, "Custom warning (WARN)");
       Assert (Cmd.Get_Exit_Code_Count (C) = 1, "Redeclaring the same code must not append a second entry");
       Entry1 := Cmd.Get_Exit_Code_Entry (C, 1);
       Assert
-        (To_Latin_1 (Entry1.Description) = "Custom warning (WARN)",
+        (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Entry1))) = "Custom warning (WARN)",
          "Redeclaration must replace the description (last-write-wins)");
-      Assert (not Entry1.From_Style, "Explicit redeclaration must clear the From_Style flag");
+      Assert (not Cmd.Entry_From_Style (Entry1), "Explicit redeclaration must clear the From_Style flag");
    end Test_Redeclare_Replaces_Description;
 
    procedure Test_Has_Exit_Code_True_Only_After_Add (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.2
       pragma Unreferenced (T);
-      C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
+      C : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Server");
    begin
       Assert (not Cmd.Has_Exit_Code (C, 5), "Has_Exit_Code must be False before any declaration");
-      Cmd.Add_Exit_Code (C, 5, +"Warning");
+      Cmd.Add_Exit_Code (C, 5, "Warning");
       Assert (Cmd.Has_Exit_Code (C, 5), "Has_Exit_Code must be True after declaration");
    end Test_Has_Exit_Code_True_Only_After_Add;
 
    procedure Test_Get_Exit_Code_Entry_By_Index (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.2
       pragma Unreferenced (T);
-      C      : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
+      C      : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Server");
       Entry1 : Cmd.Exit_Code_Entry;
    begin
-      Cmd.Add_Exit_Code (C, 5, +"Warning");
+      Cmd.Add_Exit_Code (C, 5, "Warning");
       Entry1 := Cmd.Get_Exit_Code_Entry (C, 1);
-      Assert (Entry1.Code = 5, "Index access must return the declared code");
-      Assert (To_Latin_1 (Entry1.Description) = "Warning", "Index access must return the declared description");
+      Assert (Cmd.Entry_Code (Entry1) = 5, "Index access must return the declared code");
+      Assert
+        (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Entry1))) = "Warning",
+         "Index access must return the declared description");
    end Test_Get_Exit_Code_Entry_By_Index;
 
    procedure Test_Reuse_Default_Constants (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: reuse of the canonical constants is stated by review-verified llr_7_exit_codes.5
       pragma Unreferenced (T);
-      C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
+      C : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Server");
    begin
       pragma
         Compile_Time_Error
@@ -328,7 +328,7 @@ package body Aclida_Exit_Code_Tests is
       pragma
         Compile_Time_Error
           (not (Cmd.Exit_Code (2) = Root.Exit_Usage_Error), "Exit code types must agree across packages");
-      Cmd.Add_Exit_Code (C, Root.Exit_Success, +"Success");
+      Cmd.Add_Exit_Code (C, Root.Exit_Success, "Success");
       Assert (Cmd.Has_Exit_Code (C, 0), "Root's conventional Exit_Success must be usable as a declaration code");
    end Test_Reuse_Default_Constants;
 
@@ -371,7 +371,7 @@ package body Aclida_Exit_Code_Tests is
    procedure Test_Style_Plain_Installs_Five (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.6
       pragma Unreferenced (T);
-      C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
+      C : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Server");
    begin
       Cmd.Set_Exit_Code_Style (C, Cmd.Style_Plain);
       Assert (Cmd.Get_Exit_Code_Count (C) = 5, "Style_Plain must install exactly 5 conventional codes");
@@ -383,17 +383,17 @@ package body Aclida_Exit_Code_Tests is
          and then Cmd.Has_Exit_Code (C, 4),
          "Style_Plain must install 0, 1, 2, 3, 4");
       Assert
-        (To_Latin_1 (Cmd.Get_Exit_Code_Entry (C, 5).Description) = "Rejected by a hook",
+        (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Cmd.Get_Exit_Code_Entry (C, 5)))) = "Rejected by a hook",
          "Style_Plain entry 4 must carry the hook-rejection description");
       Assert
-        (To_Latin_1 (Cmd.Get_Exit_Code_Entry (C, 1).Description) = "Success",
+        (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Cmd.Get_Exit_Code_Entry (C, 1)))) = "Success",
          "Style_Plain entry 1 must carry the conventional Success description");
    end Test_Style_Plain_Installs_Five;
 
    procedure Test_Style_Sysexits_Installs_15 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.6
       pragma Unreferenced (T);
-      C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
+      C : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Server");
    begin
       Cmd.Set_Exit_Code_Style (C, Cmd.Style_Sysexits);
       Assert (Cmd.Get_Exit_Code_Count (C) = 15, "Style_Sysexits must install exactly 15 codes (64..78)");
@@ -404,9 +404,9 @@ package body Aclida_Exit_Code_Tests is
    procedure Test_Style_None_Clears_Bundle_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.7
       pragma Unreferenced (T);
-      C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
+      C : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Server");
    begin
-      Cmd.Add_Exit_Code (C, 7, +"Explicit code");
+      Cmd.Add_Exit_Code (C, 7, "Explicit code");
       Cmd.Set_Exit_Code_Style (C, Cmd.Style_Plain);
       Assert (Cmd.Get_Exit_Code_Count (C) = 6, "Explicit + 5 bundled codes must coexist");
       Cmd.Set_Exit_Code_Style (C, Cmd.Style_None);
@@ -417,36 +417,36 @@ package body Aclida_Exit_Code_Tests is
    procedure Test_Explicit_After_Bundle_Overrides (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.7
       pragma Unreferenced (T);
-      C      : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
+      C      : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Server");
       Entry1 : Cmd.Exit_Code_Entry;
    begin
       Cmd.Set_Exit_Code_Style (C, Cmd.Style_Plain);
-      Cmd.Add_Exit_Code (C, 0, +"Custom success description");
+      Cmd.Add_Exit_Code (C, 0, "Custom success description");
       Assert (Cmd.Get_Exit_Code_Count (C) = 5, "Explicit override of a bundled code must not change the count");
       Entry1 := Cmd.Get_Exit_Code_Entry (C, 1);
-      Assert (Entry1.Code = 0, "The overridden entry keeps its code");
+      Assert (Cmd.Entry_Code (Entry1) = 0, "The overridden entry keeps its code");
       Assert
-        (To_Latin_1 (Entry1.Description) = "Custom success description",
+        (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Entry1))) = "Custom success description",
          "Explicit declaration must override the bundle description");
-      Assert (not Entry1.From_Style, "Overriding entry must clear the bundle flag");
+      Assert (not Cmd.Entry_From_Style (Entry1), "Overriding entry must clear the bundle flag");
    end Test_Explicit_After_Bundle_Overrides;
 
    procedure Test_Explicit_Survives_Style_Change (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.7
       pragma Unreferenced (T);
-      C      : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
+      C      : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Server");
       Entry1 : Cmd.Exit_Code_Entry;
    begin
-      Cmd.Add_Exit_Code (C, 69, +"Custom explicit service code");
+      Cmd.Add_Exit_Code (C, 69, "Custom explicit service code");
       Cmd.Set_Exit_Code_Style (C, Cmd.Style_Sysexits);
       --  Explicit 69 is kept verbatim; bundle installs the remaining 14 codes.
       Assert (Cmd.Get_Exit_Code_Count (C) = 15, "Explicit + remaining sysexits codes must coexist");
       Entry1 := Cmd.Get_Exit_Code_Entry (C, 1);
-      Assert (Entry1.Code = 69, "The explicit 69 entry must remain");
+      Assert (Cmd.Entry_Code (Entry1) = 69, "The explicit 69 entry must remain");
       Assert
-        (To_Latin_1 (Entry1.Description) = "Custom explicit service code",
+        (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Entry1))) = "Custom explicit service code",
          "Bundle installation must not clobber an explicit description");
-      Assert (not Entry1.From_Style, "Explicit entry must still carry From_Style = False");
+      Assert (not Cmd.Entry_From_Style (Entry1), "Explicit entry must still carry From_Style = False");
    end Test_Explicit_Survives_Style_Change;
 
    ---------------------------------------------------------------------------
@@ -491,17 +491,17 @@ package body Aclida_Exit_Code_Tests is
    procedure Test_Root_Add_Exit_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.2 llr_7_exit_codes.4
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Test app");
    begin
       Assert (Root.Get_Exit_Codes (R)'Length = 0, "A fresh root command must declare no exit codes");
-      Root.Add_Exit_Code (R, 0, +"Success");
+      Root.Add_Exit_Code (R, 0, "Success");
       declare
          Declared : constant Cmd.Exit_Code_Entry_Array := Root.Get_Exit_Codes (R);
       begin
          Assert (Declared'Length = 1, "One root declaration must be retrievable");
-         Assert (Declared (Declared'First).Code = 0, "Retrieved code must be the declared one");
+         Assert (Cmd.Entry_Code (Declared (Declared'First)) = 0, "Retrieved code must be the declared one");
          Assert
-           (To_Latin_1 (Declared (Declared'First).Description) = "Success",
+           (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Declared (Declared'First)))) = "Success",
             "Retrieved description must match the declaration");
       end;
    end Test_Root_Add_Exit_Code;
@@ -510,17 +510,19 @@ package body Aclida_Exit_Code_Tests is
       --@covers none: ascending retrieval through Get_Exit_Codes; the ascending section order is review-verified
       --  llr_7_exit_codes.10
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Test app");
    begin
-      Root.Add_Exit_Code (R, 69, +"Service unavailable (EX_UNAVAILABLE)");
-      Root.Add_Exit_Code (R, 0, +"Success");
-      Root.Add_Exit_Code (R, 5, +"Warning");
+      Root.Add_Exit_Code (R, 69, "Service unavailable (EX_UNAVAILABLE)");
+      Root.Add_Exit_Code (R, 0, "Success");
+      Root.Add_Exit_Code (R, 5, "Warning");
       declare
          Declared : constant Cmd.Exit_Code_Entry_Array := Root.Get_Exit_Codes (R);
       begin
          Assert (Declared'Length = 3, "Three declarations must be retrieved");
          Assert
-           (Declared (1).Code = 0 and then Declared (2).Code = 5 and then Declared (3).Code = 69,
+           (Cmd.Entry_Code (Declared (1)) = 0
+            and then Cmd.Entry_Code (Declared (2)) = 5
+            and then Cmd.Entry_Code (Declared (3)) = 69,
             "Get_Exit_Codes must return entries in ascending code order");
       end;
    end Test_Root_Get_Sorted_Ascending;
@@ -528,43 +530,44 @@ package body Aclida_Exit_Code_Tests is
    procedure Test_Root_Subcommand_Add (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.4
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
-      Sub    : Cmd.Command := Cmd.Make_Command (Name => +"install", Description => +"Install");
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Test app");
+      Sub    : Cmd.Command := Cmd.Make_Command (Name => "install", Description => "Install");
       Sub_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Sub, Sub_Id, null);
-      Root.Add_Exit_Code (R, Sub_Id, 69, +"Registry unavailable (EX_UNAVAILABLE)");
+      Root.Add_Exit_Code (R, Sub_Id, 69, "Registry unavailable (EX_UNAVAILABLE)");
       declare
          Declared : constant Cmd.Exit_Code_Entry_Array := Root.Get_Exit_Codes (R, Sub_Id);
       begin
          Assert (Declared'Length = 1, "Subcommand declaration must be retrievable via its Command_Id");
-         Assert (Declared (Declared'First).Code = 69, "Subcommand declaration must carry the declared code");
+         Assert
+           (Cmd.Entry_Code (Declared (Declared'First)) = 69, "Subcommand declaration must carry the declared code");
       end;
    end Test_Root_Subcommand_Add;
 
    procedure Test_No_Ancestor_Inheritance (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.4
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
-      Sub    : Cmd.Command := Cmd.Make_Command (Name => +"install", Description => +"Install");
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Test app");
+      Sub    : Cmd.Command := Cmd.Make_Command (Name => "install", Description => "Install");
       Sub_Id : Cmd.Command_Id;
    begin
-      Root.Add_Exit_Code (R, 0, +"Success");
+      Root.Add_Exit_Code (R, 0, "Success");
       Root.Add_Subcommand (R, Sub, Sub_Id, null);
-      Root.Add_Exit_Code (R, Sub_Id, 66, +"Package not found (EX_NOINPUT)");
+      Root.Add_Exit_Code (R, Sub_Id, 66, "Package not found (EX_NOINPUT)");
 
       Assert
         (Root.Get_Exit_Codes (R, Sub_Id)'Length = 1, "Subcommand must expose ONLY its own codes (no root inheritance)");
-      Assert (Root.Get_Exit_Codes (R, Sub_Id) (1).Code = 66, "Subcommand's own code must be 66");
+      Assert (Cmd.Entry_Code (Root.Get_Exit_Codes (R, Sub_Id) (1)) = 66, "Subcommand's own code must be 66");
       Assert
-        (Root.Get_Exit_Codes (R)'Length = 1 and then Root.Get_Exit_Codes (R) (1).Code = 0,
+        (Root.Get_Exit_Codes (R)'Length = 1 and then Cmd.Entry_Code (Root.Get_Exit_Codes (R) (1)) = 0,
          "Root must expose ONLY its own codes");
    end Test_No_Ancestor_Inheritance;
 
    procedure Test_Root_Set_Exit_Code_Style (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.6
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Test app");
    begin
       Root.Set_Exit_Code_Style (R, Cmd.Style_Plain);
       declare
@@ -572,7 +575,8 @@ package body Aclida_Exit_Code_Tests is
       begin
          Assert (Declared'Length = 5, "Root-installed Style_Plain bundle must expose 5 codes");
          Assert
-           (Declared (1).Code = 0 and then Declared (5).Code = 4, "Bundle must be returned in ascending order 0..4");
+           (Cmd.Entry_Code (Declared (1)) = 0 and then Cmd.Entry_Code (Declared (5)) = 4,
+            "Bundle must be returned in ascending order 0..4");
       end;
    end Test_Root_Set_Exit_Code_Style;
 
@@ -612,7 +616,7 @@ package body Aclida_Exit_Code_Tests is
 
    function Make_Exit_Root return Root.Root_Command_Access is
       R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"showcase_app", Description => +"Exit code showcase");
+        Root.New_Root_Command (Name => "showcase_app", Description => "Exit code showcase");
    begin
       --  Reserved codes are supplied by the installed bundle; only the
       --  non-reserved codes are declared explicitly (llr_7_exit_codes.16).
@@ -666,7 +670,7 @@ package body Aclida_Exit_Code_Tests is
       --@covers llr_7_exit_codes.8 llr_12_help.22
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"plain_app", Description => +"No declarations");
+        Root.New_Root_Command (Name => "plain_app", Description => "No declarations");
       Path : constant Cmd.Command_Path := Root_Path_Of (R);
       Doc  : Help.Help_Document;
    begin
@@ -686,14 +690,14 @@ package body Aclida_Exit_Code_Tests is
       --@covers none: asserts only that the subcommand's own exit section is present; the non-inheritance of root codes
       --  (llr_7_exit_codes.8) is not checked
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
-      Sub    : Cmd.Command := Cmd.Make_Command (Name => +"install", Description => +"Install");
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Test app");
+      Sub    : Cmd.Command := Cmd.Make_Command (Name => "install", Description => "Install");
       Sub_Id : Cmd.Command_Id;
       Doc    : Help.Help_Document;
    begin
-      Root.Add_Exit_Code (R, 0, +"Success");
+      Root.Add_Exit_Code (R, 0, "Success");
       Root.Add_Subcommand (R, Sub, Sub_Id, null);
-      Root.Add_Exit_Code (R, Sub_Id, 66, +"Package not found (EX_NOINPUT)");
+      Root.Add_Exit_Code (R, Sub_Id, 66, "Package not found (EX_NOINPUT)");
       --  Build help for the SUBCOMMAND: only its own declared codes are legal.
       Builder.Build_Help_Document
         (Root_Cmd   => R,
@@ -854,12 +858,12 @@ package body Aclida_Exit_Code_Tests is
       --  The application declares 69 ("Registry unavailable"); the handler
       --  requests exactly that code through the runtime API.  The engine
       --  must report it unchanged (thin wiring; no revalidation).
-      C       : Cmd.Command := Cmd.Make_Command (Name => +"install", Description => +"Install");
+      C       : Cmd.Command := Cmd.Make_Command (Name => "install", Description => "Install");
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
       Result  : Exec.Execution_Result;
    begin
-      Cmd.Add_Exit_Code (C, Declared_Runtime_Code, +"Registry unavailable (EX_UNAVAILABLE)");
+      Cmd.Add_Exit_Code (C, Declared_Runtime_Code, "Registry unavailable (EX_UNAVAILABLE)");
       Exec.Attach_Handler (Engine, 1, Registered_Code_Handler'Access);
       Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
       Assert
@@ -948,25 +952,25 @@ package body Aclida_Exit_Code_Tests is
    procedure Test_Reserved_Declaration_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.16
       pragma Unreferenced (T);
-      C      : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
+      C      : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Server");
       Status : Cmd.Exit_Code_Declaration_Status;
    begin
-      Cmd.Add_Exit_Code (C, 2, +"Custom usage", Status);
+      Cmd.Add_Exit_Code (C, 2, "Custom usage", Status);
       Assert (Status = Cmd.Rejected_Reserved, "declaring 2 must report Rejected_Reserved");
       Assert (not Cmd.Has_Exit_Code (C, 2), "a rejected 2 must not be stored");
-      Cmd.Add_Exit_Code (C, 3, +"Custom internal", Status);
+      Cmd.Add_Exit_Code (C, 3, "Custom internal", Status);
       Assert (Status = Cmd.Rejected_Reserved, "declaring 3 must report Rejected_Reserved");
-      Cmd.Add_Exit_Code (C, 4, +"Custom hook", Status);
+      Cmd.Add_Exit_Code (C, 4, "Custom hook", Status);
       Assert (Status = Cmd.Rejected_Reserved, "declaring 4 must report Rejected_Reserved");
       Assert (Cmd.Get_Exit_Code_Count (C) = 0, "no rejected declaration may change the container");
 
-      Cmd.Add_Exit_Code (C, 0, +"Success", Status);
+      Cmd.Add_Exit_Code (C, 0, "Success", Status);
       Assert (Status = Cmd.Declared and then Cmd.Has_Exit_Code (C, 0), "declaring 0 must succeed");
-      Cmd.Add_Exit_Code (C, 1, +"General failure", Status);
+      Cmd.Add_Exit_Code (C, 1, "General failure", Status);
       Assert (Status = Cmd.Declared, "declaring 1 must succeed");
-      Cmd.Add_Exit_Code (C, 70, +"Application failure", Status);
+      Cmd.Add_Exit_Code (C, 70, "Application failure", Status);
       Assert (Status = Cmd.Declared and then Cmd.Has_Exit_Code (C, 70), "declaring 70 must succeed");
-      Cmd.Add_Exit_Code (C, 5, +"Warning", Status);
+      Cmd.Add_Exit_Code (C, 5, "Warning", Status);
       Assert (Status = Cmd.Declared, "declaring 5 must succeed");
       Assert (Cmd.Get_Exit_Code_Count (C) = 4, "the four non-reserved declarations must be stored");
    end Test_Reserved_Declaration_Rejected;
@@ -974,24 +978,24 @@ package body Aclida_Exit_Code_Tests is
    procedure Test_Sysexits_Declaration_Status (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.16 llr_7_exit_codes.7
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Test app");
       Status : Cmd.Exit_Code_Declaration_Status;
    begin
       Root.Set_Exit_Code_Style (R, Cmd.Style_Sysexits);
-      Root.Add_Exit_Code (R, 78, +"Custom config error", Status);
+      Root.Add_Exit_Code (R, 78, "Custom config error", Status);
       Assert (Status = Cmd.Rejected_Reserved, "declaring 78 under Style_Sysexits must be rejected");
-      Root.Add_Exit_Code (R, 64, +"Custom usage error", Status);
+      Root.Add_Exit_Code (R, 64, "Custom usage error", Status);
       Assert (Status = Cmd.Rejected_Reserved, "declaring 64 under Style_Sysexits must be rejected");
       declare
          Declared : constant Cmd.Exit_Code_Entry_Array := Root.Get_Exit_Codes (R);
       begin
          Assert (Declared'Length = 15, "the sysexits bundle must stay intact");
-         Assert (Declared (15).Code = 78, "the bundle's 78 entry must remain");
+         Assert (Cmd.Entry_Code (Declared (15)) = 78, "the bundle's 78 entry must remain");
          Assert
-           (To_Latin_1 (Declared (15).Description) = "Configuration error (EX_CONFIG)",
+           (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Declared (15)))) = "Configuration error (EX_CONFIG)",
             "the bundle's 78 description must be unchanged");
          Assert
-           (To_Latin_1 (Declared (1).Description) = "Usage error (EX_USAGE)",
+           (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Declared (1)))) = "Usage error (EX_USAGE)",
             "the bundle's 64 description must be unchanged");
       end;
    end Test_Sysexits_Declaration_Status;
@@ -1000,8 +1004,8 @@ package body Aclida_Exit_Code_Tests is
       --@covers none: Get_Exit_Code_Style getter round-trip; the run-time per-command style lookup of
       --  llr_7_exit_codes.16 is not exercised
       pragma Unreferenced (T);
-      C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
-      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
+      C : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Server");
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Test app");
    begin
       Assert (Cmd.Get_Exit_Code_Style (C) = Cmd.Style_None, "a fresh command installs no style");
       Cmd.Set_Exit_Code_Style (C, Cmd.Style_Plain);
@@ -1018,19 +1022,19 @@ package body Aclida_Exit_Code_Tests is
    procedure Test_Status_Overload_Rejects_Full_Table (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.16
       pragma Unreferenced (T);
-      C      : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
+      C      : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Server");
       Status : Cmd.Exit_Code_Declaration_Status;
    begin
       --  Fill the table to Max_Exit_Codes with distinct non-reserved codes.
       for Offset in 0 .. Cmd.Max_Exit_Codes - 1 loop
-         Cmd.Add_Exit_Code (C, Cmd.Exit_Code (100 + Offset), +"Application code", Status);
+         Cmd.Add_Exit_Code (C, Cmd.Exit_Code (100 + Offset), "Application code", Status);
          Assert (Status = Cmd.Declared, "filling the table must declare every application code");
       end loop;
       Assert
         (Cmd.Get_Exit_Code_Count (C) = Cmd.Max_Exit_Codes, "the table must be exactly full before the capacity check");
 
       --  A new code on a full table is rejected without changing anything.
-      Cmd.Add_Exit_Code (C, 200, +"Overflow", Status);
+      Cmd.Add_Exit_Code (C, 200, "Overflow", Status);
       Assert (Status = Cmd.Rejected_Capacity, "a new code on a full table must report Rejected_Capacity");
       Assert
         (Cmd.Get_Exit_Code_Count (C) = Cmd.Max_Exit_Codes, "a rejected new code must not change the declaration count");
@@ -1038,20 +1042,21 @@ package body Aclida_Exit_Code_Tests is
 
       --  Redeclaring an existing non-reserved code on a full table still
       --  succeeds (last-write-wins replacement, no capacity consumed).
-      Cmd.Add_Exit_Code (C, 100, +"Redeclared application code", Status);
+      Cmd.Add_Exit_Code (C, 100, "Redeclared application code", Status);
       Assert (Status = Cmd.Declared, "redeclaring an existing code on a full table must succeed");
       Assert
         (Cmd.Get_Exit_Code_Count (C) = Cmd.Max_Exit_Codes, "a redeclaration must not change the declaration count");
       Assert
-        (To_Latin_1 (Cmd.Get_Exit_Code_Entry (C, 1).Description) = "Redeclared application code",
+        (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Cmd.Get_Exit_Code_Entry (C, 1))))
+         = "Redeclared application code",
          "a redeclaration must replace the description");
    end Test_Status_Overload_Rejects_Full_Table;
 
    procedure Test_Style_Capacity_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.6
       pragma Unreferenced (T);
-      C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
-      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
+      C : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Server");
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Test app");
    begin
       --  Every style fits a command that declares nothing, and a root: the
       --  bound (15 at least, the size of Style_Sysexits) holds the largest bundle.
@@ -1064,9 +1069,9 @@ package body Aclida_Exit_Code_Tests is
       --  the room of the sysexits bundle; declaring 65 explicitly takes one
       --  of its codes, so that bundle then adds 14 and still fits.
       for Offset in 0 .. Cmd.Max_Exit_Codes - 16 loop
-         Cmd.Add_Exit_Code (C, Cmd.Exit_Code (100 + Offset), +"Application code");
+         Cmd.Add_Exit_Code (C, Cmd.Exit_Code (100 + Offset), "Application code");
       end loop;
-      Cmd.Add_Exit_Code (C, 65, +"Application data error");
+      Cmd.Add_Exit_Code (C, 65, "Application data error");
       Assert
         (Cmd.Can_Set_Exit_Code_Style (C, Cmd.Style_Sysexits),
          "an explicit code of the bundle must not count as a bundle entry to add");
@@ -1085,7 +1090,7 @@ package body Aclida_Exit_Code_Tests is
 
       --  One more explicit code leaves no room for the 14 other sysexits codes.
       Cmd.Set_Exit_Code_Style (C, Cmd.Style_None);
-      Cmd.Add_Exit_Code (C, 200, +"One more application code");
+      Cmd.Add_Exit_Code (C, 200, "One more application code");
       Assert
         (not Cmd.Can_Set_Exit_Code_Style (C, Cmd.Style_Sysexits),
          "a table without room for the other bundle codes must refuse Style_Sysexits");

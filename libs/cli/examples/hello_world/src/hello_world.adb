@@ -58,12 +58,9 @@ procedure Hello_World is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("hello_world"),
-        --  UTF-8 source text: decoded, not read as Latin-1 by To_String_Type
-        Description =>
-          Get_Value_Or
-            (From_UTF_8 (String'("Captured-handle pattern reference — greet a name")),
-             To_String_Type ("Captured-handle pattern reference - greet a name")),
+       (Name        => "hello_world",
+        --  UTF-8 source text: the literal is already UTF-8
+        Description => "Captured-handle pattern reference — greet a name",
         Handler     => Handler.Handle_Greet'Access);
 
    Exit_Status : Root.Exit_Code;

@@ -166,7 +166,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  completion sub-commands.
    function New_App return Root.Root_Command_Access is
       App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Delimiter fixture", Handler => Root_Handler'Access);
+        Root.New_Root_Command (Name => "app", Description => "Delimiter fixture", Handler => Root_Handler'Access);
    begin
       Root.Set_Translation_Function (App, Spy_Translate'Access);
       return App;
@@ -181,7 +181,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
      (App : Root.Root_Command_Access; Name : String; Handler : Aclida.CLI.Execution.Command_Handler := null)
       return Cmd.Command_Id
    is
-      Sub : Cmd.Command := Cmd.Make_Command (+Name, +"sub-command");
+      Sub : Cmd.Command := Cmd.Make_Command (Name, "sub-command");
       Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (App, Sub, Id, Handler);
@@ -255,11 +255,11 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  Registry:  myapp -> serve -> {start, stop};  myapp -> config
    procedure Fill_Test_Registry (Registry : out Cmd.Command_Registry) is
       Root_Id, Serve_Id, Other_Id : Cmd.Command_Id;
-      Root_Cmd                    : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"My Application");
-      Serve_Cmd                   : Cmd.Command := Cmd.Make_Command (+"serve", +"Server commands");
-      Start_Cmd                   : Cmd.Command := Cmd.Make_Command (+"start", +"Start");
-      Stop_Cmd                    : Cmd.Command := Cmd.Make_Command (+"stop", +"Stop");
-      Config_Cmd                  : Cmd.Command := Cmd.Make_Command (+"config", +"Config");
+      Root_Cmd                    : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "My Application");
+      Serve_Cmd                   : Cmd.Command := Cmd.Make_Command ("serve", "Server commands");
+      Start_Cmd                   : Cmd.Command := Cmd.Make_Command ("start", "Start");
+      Stop_Cmd                    : Cmd.Command := Cmd.Make_Command ("stop", "Stop");
+      Config_Cmd                  : Cmd.Command := Cmd.Make_Command ("config", "Config");
    begin
       Cmd.Initialize_Root (Registry, Root_Cmd, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
@@ -282,7 +282,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Name      : String;
       Handler   : Aclida.CLI.Execution.Command_Handler := null) return Cmd.Command_Id
    is
-      Sub : Cmd.Command := Cmd.Make_Command (+Name, +"nested sub-command");
+      Sub : Cmd.Command := Cmd.Make_Command (Name, "nested sub-command");
       Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (App, Parent_Id, Sub, Id, Handler);

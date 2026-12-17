@@ -71,13 +71,12 @@ package body Help_Demo_Scenarios is
 
       App : constant Root.Root_Command_Access :=
         Root.New_Root_Command
-          (Name        => To_String_Type ("myserver"),
-           Description => To_String_Type ("A demonstration server showcasing the Aclida help pipeline."),
+          (Name        => "myserver",
+           Description => "A demonstration server showcasing the Aclida help pipeline.",
            Handler     => null);
 
       Serve_Cmd : Cmd.Command :=
-        Cmd.Make_Command
-          (Name => To_String_Type ("serve"), Description => To_String_Type ("Start the server in foreground mode"));
+        Cmd.Make_Command (Name => "serve", Description => "Start the server in foreground mode");
 
    begin
       Root.Set_Version (App, To_String_Type ("2.0.0-beta"));

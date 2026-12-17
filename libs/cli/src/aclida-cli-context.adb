@@ -38,7 +38,7 @@ is
         (Command_Id         => Cmd.No_Command,
          Command_Name       => Empty_String,
          Command_Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
-         Command_Definition => Cmd.Make_Command (Empty_String),
+         Command_Definition => Cmd.Make_Command (""),
          Options            => Opt.Recorded_Option_Vectors.Empty_Vector (Opt.Max_Extended_Options),
          Unknown_Params     => AST.Unknown_Parameter_Vectors.Empty_Vector (AST.MAX_UNKNOWN_PARAMETERS),
          State              =>

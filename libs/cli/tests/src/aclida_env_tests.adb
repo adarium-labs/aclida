@@ -323,8 +323,7 @@ package body Aclida_Env_Tests is
       --  test-verified LLR; no binding phase runs
       pragma Unreferenced (T);
       Root   : constant Root_Cmd.Root_Command_Access :=
-        Root_Cmd.New_Root_Command
-          (Name => To_String_Type ("test-app"), Description => To_String_Type ("Test application"));
+        Root_Cmd.New_Root_Command (Name => "test-app", Description => "Test application");
       Handle : constant Args.Argument_Access := Str_Envs.Create_Environment_Variable (Name => "MY_ENV_VAR");
    begin
       Root_Cmd.Add_Environment_Variable (Root, Handle);
@@ -342,8 +341,7 @@ package body Aclida_Env_Tests is
       pragma Unreferenced (T);
       Batch_Count : constant Positive := 80;
       Root        : constant Root_Cmd.Root_Command_Access :=
-        Root_Cmd.New_Root_Command
-          (Name => To_String_Type ("batch-app"), Description => To_String_Type ("Batch capacity test application"));
+        Root_Cmd.New_Root_Command (Name => "batch-app", Description => "Batch capacity test application");
    begin
       for I in 1 .. Batch_Count loop
          declare
@@ -366,8 +364,7 @@ package body Aclida_Env_Tests is
       pragma Unreferenced (T);
       Sample_Count : constant Positive := 5;
       Root         : constant Root_Cmd.Root_Command_Access :=
-        Root_Cmd.New_Root_Command
-          (Name => To_String_Type ("order-app"), Description => To_String_Type ("Order preservation test application"));
+        Root_Cmd.New_Root_Command (Name => "order-app", Description => "Order preservation test application");
 
       type Handle_Array is array (1 .. Sample_Count) of Args.Nullable_Argument_Access;
       Handles : Handle_Array;

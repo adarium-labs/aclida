@@ -33,8 +33,8 @@ procedure Value_Provider_Dotenv is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("value_provider_dotenv"),
-        Description => To_String_Type ("Resolve options from a pluggable .env value provider"),
+       (Name        => "value_provider_dotenv",
+        Description => "Resolve options from a pluggable .env value provider",
         Handler     => Dotenv_App.Handle_Show'Access);
 
    Exit_Status : Root.Exit_Code;

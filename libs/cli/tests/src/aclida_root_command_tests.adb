@@ -90,7 +90,7 @@ package body Aclida_Root_Command_Tests is
       --@covers llr_1_cmd.11
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("My test application"));
+        Root.New_Root_Command (Name => "myapp", Description => "My test application");
    begin
       Assert (R /= null, "Root command should be created");
       Assert (To_Latin_1 (Root.Get_Name (R)) = "myapp", "Name should be 'myapp'");
@@ -101,8 +101,7 @@ package body Aclida_Root_Command_Tests is
       --@covers none: built-in flag deferred registration is governed by the review-verified llr_1_cmd.12 and
       --  llr_1_cmd.15
       pragma Unreferenced (T);
-      R         : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("testapp"), Description => Empty_String);
+      R         : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "testapp", Description => "");
       Help_Flag : Args.Flag_Access;
    begin
       --  Before Run(), flags are null (deferred creation for conflict resolution)
@@ -118,8 +117,7 @@ package body Aclida_Root_Command_Tests is
       --@covers none: built-in flag deferred registration is governed by the review-verified llr_1_cmd.12 and
       --  llr_1_cmd.15
       pragma Unreferenced (T);
-      R            : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("testapp"), Description => Empty_String);
+      R            : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "testapp", Description => "");
       Version_Flag : Args.Flag_Access;
    begin
       --  Before Run(), flags are null (deferred creation for conflict resolution)
@@ -134,8 +132,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Root_Command_Accessors (T : in out Root_Command_Test) is
       --@covers llr_1_cmd.11
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Description"));
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Description");
    begin
       --  Test Has_Root on a new root
       Assert (Root.Has_Root (R), "Registry should have root command");
@@ -148,27 +145,27 @@ package body Aclida_Root_Command_Tests is
       --@covers llr_1_cmd.52
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Description"));
+        Root.New_Root_Command (Name => "app", Description => "Description");
       Root_Cmd : constant Cmd.Command := Root.Get_Command (R, Root.Get_Command_Id (R));
    begin
       Assert (Root.Has_Root (R), "A new root must hold a root command");
       Assert (Root.Command_Count (R) = 1, "A new root holds exactly its root command");
-      Assert (To_Latin_1 (Cmd.Get_Name (Root_Cmd)) = "app", "The root's Id must name the root command");
+      Assert
+        (To_Latin_1 (To_String_Type (Cmd.Get_Name (Root_Cmd))) = "app", "The root's Id must name the root command");
    end Test_Registry_Query_Fresh_Root;
 
    procedure Test_Registry_Query_Known_Id (T : in out Root_Command_Test) is
       --@covers llr_1_cmd.52
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Description"));
-      Sub    : Cmd.Command := Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy"));
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Description");
+      Sub    : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy");
       Sub_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Sub, Sub_Id);
       Assert (Root.Command_Count (R) = 2, "The added subcommand must be counted");
       Assert (Root.Has_Root (R), "Adding a subcommand keeps the root");
       Assert
-        (To_Latin_1 (Cmd.Get_Name (Root.Get_Command (R, Sub_Id))) = "deploy",
+        (To_Latin_1 (To_String_Type (Cmd.Get_Name (Root.Get_Command (R, Sub_Id)))) = "deploy",
          "The Id returned by Add_Subcommand must name that subcommand");
    end Test_Registry_Query_Known_Id;
 
@@ -183,8 +180,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Registry_Query_Unknown_Id_Rejected (T : in out Root_Command_Test) is
       --@covers llr_1_cmd.52
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Description"));
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Description");
    begin
       begin
          Read_Unknown_Command (R);
@@ -198,10 +194,9 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Registry_Query_Count_After_Add (T : in out Root_Command_Test) is
       --@covers llr_1_cmd.52
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Description"));
-      First  : Cmd.Command := Cmd.Make_Command (To_String_Type ("one"), To_String_Type ("One"));
-      Second : Cmd.Command := Cmd.Make_Command (To_String_Type ("two"), To_String_Type ("Two"));
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Description");
+      First  : Cmd.Command := Cmd.Make_Command ("one", "One");
+      Second : Cmd.Command := Cmd.Make_Command ("two", "Two");
       Id     : Cmd.Command_Id;
    begin
       Assert (Root.Command_Count (R) = 1, "Before any Add the count is the root only");
@@ -210,7 +205,7 @@ package body Aclida_Root_Command_Tests is
       Root.Add_Subcommand (R, Second, Id);
       Assert (Root.Command_Count (R) = 3, "A second Add raises the count by one more");
       Assert
-        (To_Latin_1 (Cmd.Get_Name (Root.Get_Command (R, Id))) = "two",
+        (To_Latin_1 (To_String_Type (Cmd.Get_Name (Root.Get_Command (R, Id)))) = "two",
          "The last Id must name the last subcommand added");
    end Test_Registry_Query_Count_After_Add;
 
@@ -221,8 +216,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Set_Get_Version (T : in out Root_Command_Test) is
       --@covers none: the built-in version flag is governed by the review-verified llr_1_cmd.10
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       Root.Set_Version (R, To_String_Type ("1.2.3"));
       Assert (To_Latin_1 (Root.Get_Version (R)) = "1.2.3", "Version should be '1.2.3'");
@@ -231,8 +225,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Version_In_Help (T : in out Root_Command_Test) is
       --@covers none: the terminal-help version line is not stated by a test-verified requirement
       pragma Unreferenced (T);
-      R         : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => Empty_String);
+      R         : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "myapp", Description => "");
       Help_Text : String (1 .. 1000);
       Last      : Natural;
    begin
@@ -250,8 +243,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Empty_Version (T : in out Root_Command_Test) is
       --@covers none: the built-in version flag is governed by the review-verified llr_1_cmd.10
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       --  Version starts empty
       Assert (Length (Root.Get_Version (R)) = 0, "Initial version should be empty");
@@ -265,8 +257,7 @@ package body Aclida_Root_Command_Tests is
       --@covers none: root author metadata has no test-verified requirement (llr_21_command_ir_json_dump.14 covers only
       --  its JSON emission)
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       Root.Add_Author (R, To_String_Type ("John Doe"));
       declare
@@ -280,8 +271,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Set_Authors (T : in out Root_Command_Test) is
       --@covers none: root author metadata has no test-verified requirement
       pragma Unreferenced (T);
-      R             : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R             : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Input_Authors : constant Args.String_Type_Array (1 .. 2) := [To_String_Type ("Alice"), To_String_Type ("Bob")];
    begin
       Root.Set_Authors (R, Input_Authors);
@@ -295,8 +285,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Get_Authors (T : in out Root_Command_Test) is
       --@covers none: root author metadata has no test-verified requirement
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       --  Initially empty
       declare
@@ -310,8 +299,7 @@ package body Aclida_Root_Command_Tests is
       --@covers none: the terminal-help authors line is not stated by a test-verified requirement
       --  (llr_21_command_ir_json_dump.14 covers the JSON facet)
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       Root.Add_Author (R, To_String_Type ("Jane Smith"));
       declare
@@ -325,8 +313,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Multiple_Authors (T : in out Root_Command_Test) is
       --@covers none: the terminal-help authors line is not stated by a test-verified requirement
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       Root.Add_Author (R, To_String_Type ("Alice"));
       Root.Add_Author (R, To_String_Type ("Bob"));
@@ -347,8 +334,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Set_Metadata (T : in out Root_Command_Test) is
       --@covers none: arbitrary root metadata has no requirement
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       Root.Set_Metadata (R, To_String_Type ("license"), To_String_Type ("MIT"));
       Assert (Root.Has_Metadata (R, To_String_Type ("license")), "Should have 'license' metadata");
@@ -357,8 +343,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Get_Metadata (T : in out Root_Command_Test) is
       --@covers none: arbitrary root metadata has no requirement
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       Root.Set_Metadata (R, To_String_Type ("repo"), To_String_Type ("github.com/test"));
       Assert
@@ -369,8 +354,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Has_Metadata (T : in out Root_Command_Test) is
       --@covers none: arbitrary root metadata has no requirement
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       Assert (not Root.Has_Metadata (R, To_String_Type ("key")), "Should not have non-existent key");
       Root.Set_Metadata (R, To_String_Type ("key"), To_String_Type ("value"));
@@ -380,8 +364,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Get_Missing_Metadata (T : in out Root_Command_Test) is
       --@covers none: arbitrary root metadata has no requirement
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       Assert
         (Length (Root.Get_Metadata (R, To_String_Type ("missing"))) = 0, "Missing metadata should return empty string");
@@ -390,8 +373,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Overwrite_Metadata (T : in out Root_Command_Test) is
       --@covers none: arbitrary root metadata has no requirement
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       Root.Set_Metadata (R, To_String_Type ("key"), To_String_Type ("value1"));
       Root.Set_Metadata (R, To_String_Type ("key"), To_String_Type ("value2"));
@@ -406,7 +388,7 @@ package body Aclida_Root_Command_Tests is
       --@covers llr_12_help.10
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Short description"));
+        Root.New_Root_Command (Name => "app", Description => "Short description");
    begin
       --  Initially empty
       Assert (Length (Root.Get_Long_Description (R)) = 0, "Long description should start empty");
@@ -421,8 +403,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Long_Description_In_Help (T : in out Root_Command_Test) is
       --@covers llr_12_help.10
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Short desc"));
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "myapp", Description => "Short desc");
    begin
       Root.Set_Long_Description
         (R, String'("This is a detailed long description.") & ASCII.LF & String'("It spans multiple lines."));
@@ -442,8 +423,7 @@ package body Aclida_Root_Command_Tests is
       --@covers llr_12_help.10
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name => To_String_Type ("myapp"), Description => To_String_Type ("Fallback short description"));
+        Root.New_Root_Command (Name => "myapp", Description => "Fallback short description");
    begin
       --  Do NOT set long description - it should fall back to short
       declare
@@ -456,9 +436,8 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Subcommand_Shows_Short_Desc (T : in out Root_Command_Test) is
       --@covers llr_12_help.10
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
-      Sub : Cmd.Command := Cmd.Make_Command (To_String_Type ("subcmd"), To_String_Type ("Short sub desc"));
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Sub : Cmd.Command := Cmd.Make_Command ("subcmd", "Short sub desc");
    begin
       --  Set long description on subcommand
       Cmd.Set_Long_Description (Sub, "Long subcommand description");
@@ -483,8 +462,7 @@ package body Aclida_Root_Command_Tests is
       --@covers none: rendering non-empty help is a smoke check; llr_12_help.1 specifies usage/Arguments/Options
       --  structure
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("testcli"), Description => To_String_Type ("A test CLI"));
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "testcli", Description => "A test CLI");
    begin
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
@@ -497,8 +475,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Help_Usage_Line (T : in out Root_Command_Test) is
       --@covers llr_12_help.1
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
@@ -511,8 +488,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Help_Options_Section (T : in out Root_Command_Test) is
       --@covers llr_12_help.1
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
@@ -526,8 +502,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Add_Argument_Root_Help (T : in out Root_Command_Test) is
       --@covers llr_12_help.1
       pragma Unreferenced (T);
-      R        : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       File_Arg : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "file", Description => "Input file");
    begin
@@ -548,9 +523,8 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Add_Argument_Subcommand_Help (T : in out Root_Command_Test) is
       --@covers llr_12_help.1
       pragma Unreferenced (T);
-      R        : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
-      Sub      : Cmd.Command := Cmd.Make_Command (To_String_Type ("register"), To_String_Type ("Register account"));
+      R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Sub      : Cmd.Command := Cmd.Make_Command ("register", "Register account");
       Sub_Id   : Cmd.Command_Id;
       Path     : Cmd.Command_Path (Cmd.Max_Path_Depth);
       User_Arg : constant Args.Argument_Access :=
@@ -580,15 +554,14 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Help_For_Subcommand (T : in out Root_Command_Test) is
       --@covers none: a subcommand help containing --help and not --version is not stated by a test-verified requirement
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
-      Sub : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Start server"));
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Sub : Cmd.Command := Cmd.Make_Command ("serve", "Start server");
    begin
       Root.Add_Subcommand (R, Sub);
 
       --  Get help for the subcommand
       declare
-         Sub_Id : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (R, To_String_Type ("serve"));
+         Sub_Id : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (R, "serve");
       begin
          Assert (Sub_Id /= Cmd.No_Command, "Should find subcommand");
          declare
@@ -610,10 +583,9 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Help_Subcommands_List (T : in out Root_Command_Test) is
       --@covers none: listing subcommands in help is stated by the review-verified llr_1_cmd.3, not by llr_12_help.1
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
-      Sub1 : Cmd.Command := Cmd.Make_Command (To_String_Type ("init"), To_String_Type ("Initialize"));
-      Sub2 : Cmd.Command := Cmd.Make_Command (To_String_Type ("build"), To_String_Type ("Build project"));
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Sub1 : Cmd.Command := Cmd.Make_Command ("init", "Initialize");
+      Sub2 : Cmd.Command := Cmd.Make_Command ("build", "Build project");
    begin
       Root.Add_Subcommand (R, Sub1);
       Root.Add_Subcommand (R, Sub2);
@@ -631,11 +603,9 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Help_Hides_Hidden_Subcommands (T : in out Root_Command_Test) is
       --@covers none: omitting hidden subcommands from the help listing is not stated by a test-verified requirement
       pragma Unreferenced (T);
-      R       : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
-      Visible : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Start server"));
-      Secret  : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("__complete"), To_String_Type ("Internal: handle TAB completion"));
+      R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Visible : Cmd.Command := Cmd.Make_Command ("serve", "Start server");
+      Secret  : Cmd.Command := Cmd.Make_Command ("__complete", "Internal: handle TAB completion");
    begin
       Cmd.Set_Hidden (Secret);
       Root.Add_Subcommand (R, Visible);
@@ -658,9 +628,8 @@ package body Aclida_Root_Command_Tests is
       --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
       --  state subcommand management
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
-      Sub : Cmd.Command := Cmd.Make_Command (To_String_Type ("test"), To_String_Type ("Run tests"));
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Sub : Cmd.Command := Cmd.Make_Command ("test", "Run tests");
    begin
       Assert (Root.Subcommand_Count (R) = 0, "Should start with no subcommands");
       Root.Add_Subcommand (R, Sub);
@@ -671,20 +640,19 @@ package body Aclida_Root_Command_Tests is
       --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
       --  state subcommand management
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
-      Sub : Cmd.Command := Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy app"));
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Sub : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy app");
    begin
       Root.Add_Subcommand (R, Sub);
 
       declare
-         Found : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (R, To_String_Type ("deploy"));
+         Found : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (R, "deploy");
       begin
          Assert (Found /= Cmd.No_Command, "Should find 'deploy' subcommand");
       end;
 
       declare
-         Not_Found : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (R, To_String_Type ("unknown"));
+         Not_Found : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (R, "unknown");
       begin
          Assert (Not_Found = Cmd.No_Command, "Should not find 'unknown'");
       end;
@@ -694,11 +662,10 @@ package body Aclida_Root_Command_Tests is
       --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
       --  state subcommand management
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
-      Sub1 : Cmd.Command := Cmd.Make_Command (To_String_Type ("cmd1"), To_String_Type ("Command 1"));
-      Sub2 : Cmd.Command := Cmd.Make_Command (To_String_Type ("cmd2"), To_String_Type ("Command 2"));
-      Sub3 : Cmd.Command := Cmd.Make_Command (To_String_Type ("cmd3"), To_String_Type ("Command 3"));
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Sub1 : Cmd.Command := Cmd.Make_Command ("cmd1", "Command 1");
+      Sub2 : Cmd.Command := Cmd.Make_Command ("cmd2", "Command 2");
+      Sub3 : Cmd.Command := Cmd.Make_Command ("cmd3", "Command 3");
    begin
       Assert (Root.Subcommand_Count (R) = 0, "Should start at 0");
       Root.Add_Subcommand (R, Sub1);
@@ -717,10 +684,9 @@ package body Aclida_Root_Command_Tests is
       --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
       --  state subcommand management
       pragma Unreferenced (T);
-      R          : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
-      Remote_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("remote"), To_String_Type ("Manage remotes"));
-      Add_Cmd    : Cmd.Command := Cmd.Make_Command (To_String_Type ("add"), To_String_Type ("Add remote"));
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Remote_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Add_Cmd    : Cmd.Command := Cmd.Make_Command ("add", "Add remote");
       Remote_Id  : Cmd.Command_Id;
    begin
       --  Add 'remote' to root and get its ID
@@ -739,10 +705,10 @@ package body Aclida_Root_Command_Tests is
       --  state subcommand management
       pragma Unreferenced (T);
       R                  : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("kubectl"), Description => Empty_String);
-      Config_Cmd         : Cmd.Command := Cmd.Make_Command (To_String_Type ("config"), To_String_Type ("Config"));
-      View_Cmd           : Cmd.Command := Cmd.Make_Command (To_String_Type ("view"), To_String_Type ("View config"));
-      Raw_Cmd            : Cmd.Command := Cmd.Make_Command (To_String_Type ("raw"), To_String_Type ("Raw output"));
+        Root.New_Root_Command (Name => "kubectl", Description => "");
+      Config_Cmd         : Cmd.Command := Cmd.Make_Command ("config", "Config");
+      View_Cmd           : Cmd.Command := Cmd.Make_Command ("view", "View config");
+      Raw_Cmd            : Cmd.Command := Cmd.Make_Command ("raw", "Raw output");
       Config_Id, View_Id : Cmd.Command_Id;
    begin
       --  Build 3-level hierarchy: kubectl -> config -> view -> raw
@@ -760,11 +726,10 @@ package body Aclida_Root_Command_Tests is
       --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
       --  state subcommand management
       pragma Unreferenced (T);
-      R          : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("git"), Description => Empty_String);
-      Remote_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("remote"), To_String_Type ("Remotes"));
-      Add_Cmd    : Cmd.Command := Cmd.Make_Command (To_String_Type ("add"), To_String_Type ("Add"));
-      Remove_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("remove"), To_String_Type ("Remove"));
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "git", Description => "");
+      Remote_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Remotes");
+      Add_Cmd    : Cmd.Command := Cmd.Make_Command ("add", "Add");
+      Remove_Cmd : Cmd.Command := Cmd.Make_Command ("remove", "Remove");
       Remote_Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Remote_Cmd, Remote_Id);
@@ -772,30 +737,24 @@ package body Aclida_Root_Command_Tests is
       Root.Add_Subcommand (R, Remote_Id, Remove_Cmd);
 
       --  Find nested subcommands
+      Assert (Root.Find_Subcommand (R, Remote_Id, "add") /= Cmd.No_Command, "Should find 'add' under remote");
+      Assert (Root.Find_Subcommand (R, Remote_Id, "remove") /= Cmd.No_Command, "Should find 'remove' under remote");
       Assert
-        (Root.Find_Subcommand (R, Remote_Id, To_String_Type ("add")) /= Cmd.No_Command,
-         "Should find 'add' under remote");
-      Assert
-        (Root.Find_Subcommand (R, Remote_Id, To_String_Type ("remove")) /= Cmd.No_Command,
-         "Should find 'remove' under remote");
-      Assert
-        (Root.Find_Subcommand (R, Remote_Id, To_String_Type ("unknown")) = Cmd.No_Command,
-         "Should not find 'unknown' under remote");
+        (Root.Find_Subcommand (R, Remote_Id, "unknown") = Cmd.No_Command, "Should not find 'unknown' under remote");
 
       --  Verify these are NOT found under root
-      Assert (Root.Find_Subcommand (R, To_String_Type ("add")) = Cmd.No_Command, "Should not find 'add' under root");
+      Assert (Root.Find_Subcommand (R, "add") = Cmd.No_Command, "Should not find 'add' under root");
    end Test_Find_Nested_Subcommand;
 
    procedure Test_Nested_Subcommand_Count (T : in out Root_Command_Test) is
       --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
       --  state subcommand management
       pragma Unreferenced (T);
-      R          : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
-      Parent_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("parent"), To_String_Type ("Parent"));
-      Child1     : Cmd.Command := Cmd.Make_Command (To_String_Type ("child1"), To_String_Type ("Child 1"));
-      Child2     : Cmd.Command := Cmd.Make_Command (To_String_Type ("child2"), To_String_Type ("Child 2"));
-      Child3     : Cmd.Command := Cmd.Make_Command (To_String_Type ("child3"), To_String_Type ("Child 3"));
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Parent_Cmd : Cmd.Command := Cmd.Make_Command ("parent", "Parent");
+      Child1     : Cmd.Command := Cmd.Make_Command ("child1", "Child 1");
+      Child2     : Cmd.Command := Cmd.Make_Command ("child2", "Child 2");
+      Child3     : Cmd.Command := Cmd.Make_Command ("child3", "Child 3");
       Parent_Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Parent_Cmd, Parent_Id);
@@ -815,9 +774,9 @@ package body Aclida_Root_Command_Tests is
       --  state subcommand management
       pragma Unreferenced (T);
       R                 : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("mygit"), Description => Empty_String);
-      Remote_Cmd        : Cmd.Command := Cmd.Make_Command (To_String_Type ("remote"), To_String_Type ("Remotes"));
-      Add_Cmd           : Cmd.Command := Cmd.Make_Command (To_String_Type ("add"), To_String_Type ("Add"));
+        Root.New_Root_Command (Name => "mygit", Description => "");
+      Remote_Cmd        : Cmd.Command := Cmd.Make_Command ("remote", "Remotes");
+      Add_Cmd           : Cmd.Command := Cmd.Make_Command ("add", "Add");
       Remote_Id, Add_Id : Cmd.Command_Id;
       Path              : Cmd.Command_Path (Cmd.Max_Path_Depth);
    begin
@@ -841,9 +800,9 @@ package body Aclida_Root_Command_Tests is
       --@covers llr_12_help.1
       pragma Unreferenced (T);
       R                 : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("mygit"), Description => Empty_String);
-      Remote_Cmd        : Cmd.Command := Cmd.Make_Command (To_String_Type ("remote"), To_String_Type ("Remotes"));
-      Add_Cmd           : Cmd.Command := Cmd.Make_Command (To_String_Type ("add"), To_String_Type ("Add remote"));
+        Root.New_Root_Command (Name => "mygit", Description => "");
+      Remote_Cmd        : Cmd.Command := Cmd.Make_Command ("remote", "Remotes");
+      Add_Cmd           : Cmd.Command := Cmd.Make_Command ("add", "Add remote");
       Remote_Id, Add_Id : Cmd.Command_Id;
       Path              : Cmd.Command_Path (Cmd.Max_Path_Depth);
    begin
@@ -871,12 +830,11 @@ package body Aclida_Root_Command_Tests is
       --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
       --  state subcommand management
       pragma Unreferenced (T);
-      R          : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("mygit"), Description => Empty_String);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "mygit", Description => "");
       --  'remote' has both a handler (for when called alone) AND subcommands
-      Remote_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("remote"), To_String_Type ("Manage remotes"));
-      Add_Cmd    : Cmd.Command := Cmd.Make_Command (To_String_Type ("add"), To_String_Type ("Add remote"));
-      List_Cmd   : Cmd.Command := Cmd.Make_Command (To_String_Type ("list"), To_String_Type ("List remotes"));
+      Remote_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Add_Cmd    : Cmd.Command := Cmd.Make_Command ("add", "Add remote");
+      List_Cmd   : Cmd.Command := Cmd.Make_Command ("list", "List remotes");
       Remote_Id  : Cmd.Command_Id;
    begin
       --  Add remote with its own handler
@@ -912,8 +870,7 @@ package body Aclida_Root_Command_Tests is
       --  llr_1_cmd.9, which a test may not cite; this pins that a root handler
       --  registered through Set_Handler is actually invoked by Run
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Argv : constant Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
       Code : Root.Exit_Code;
    begin
@@ -929,15 +886,14 @@ package body Aclida_Root_Command_Tests is
       --  llr_1_cmd.9, which a test may not cite; this pins that a subcommand
       --  handler registered through Set_Handler is actually invoked by Run
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
-      Sub  : Cmd.Command := Cmd.Make_Command (To_String_Type ("cmd"), To_String_Type ("A command"));
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Sub  : Cmd.Command := Cmd.Make_Command ("cmd", "A command");
       Argv : Aclida.CLI.Native_Vectors.Vector;
       Code : Root.Exit_Code;
    begin
       Root.Add_Subcommand (R, Sub);
       declare
-         Sub_Id : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (R, To_String_Type ("cmd"));
+         Sub_Id : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (R, "cmd");
       begin
          Assert (Sub_Id /= Cmd.No_Command, "Should find subcommand");
          Root.Set_Handler (R, Cmd.Command_Id (Sub_Id), Sample_Handler'Access);
@@ -971,7 +927,7 @@ package body Aclida_Root_Command_Tests is
       --@covers none: deferred built-in registration is governed by the review-verified llr_1_cmd.12 and llr_1_cmd.15
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
       Root_Cmd : Cmd.Command;
    begin
       --  Before Run(), built-in subcommands (help, version) are NOT added
@@ -984,7 +940,7 @@ package body Aclida_Root_Command_Tests is
       --@covers none: the built-in --help/--version rows are stated by the review-verified llr_1_cmd.12
       pragma Unreferenced (T);
       R         : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
       Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
    begin
       --  Help text should include help and version flags
@@ -996,7 +952,7 @@ package body Aclida_Root_Command_Tests is
       --@covers none: deferred built-in registration is governed by the review-verified llr_1_cmd.12 and llr_1_cmd.15
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
       Root_Cmd : Cmd.Command;
    begin
       --  Before Run(), no built-in subcommands exist
@@ -1008,8 +964,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Conflict_Detection_Setup (T : in out Root_Command_Test) is
       --@covers none: built-in flag conflict resolution is governed by the review-verified llr_1_cmd.15
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "myapp", Description => "Test app");
    begin
       --  Add a flag that uses -h (would conflict with help)
       Root.Add_Flag
@@ -1031,8 +986,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Fallback_Help_Flag_Character (T : in out Root_Command_Test) is
       --@covers none: built-in flag conflict resolution is governed by the review-verified llr_1_cmd.15
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "myapp", Description => "Test app");
    begin
       --  Add a flag that uses -h (conflicts with help's default)
       Root.Add_Flag
@@ -1059,8 +1013,8 @@ package body Aclida_Root_Command_Tests is
       --  llr_12_help.11 (category descriptions)
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
-      Install_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("install"), To_String_Type ("Install pkg"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
+      Install_Cmd : Cmd.Command := Cmd.Make_Command ("install", "Install pkg");
       Install_Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Install_Cmd, Install_Id);
@@ -1078,15 +1032,11 @@ package body Aclida_Root_Command_Tests is
       --  llr_12_help.11 (category descriptions)
       pragma Unreferenced (T);
       R                                           : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("pkg"), Description => To_String_Type ("Package manager"));
-      Install_Cmd                                 : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("install"), To_String_Type ("Install pkg"));
-      Remove_Cmd                                  : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("remove"), To_String_Type ("Remove pkg"));
-      Login_Cmd                                   : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("login"), To_String_Type ("Log in"));
-      Publish_Cmd                                 : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("publish"), To_String_Type ("Publish pkg"));
+        Root.New_Root_Command (Name => "pkg", Description => "Package manager");
+      Install_Cmd                                 : Cmd.Command := Cmd.Make_Command ("install", "Install pkg");
+      Remove_Cmd                                  : Cmd.Command := Cmd.Make_Command ("remove", "Remove pkg");
+      Login_Cmd                                   : Cmd.Command := Cmd.Make_Command ("login", "Log in");
+      Publish_Cmd                                 : Cmd.Command := Cmd.Make_Command ("publish", "Publish pkg");
       Install_Id, Remove_Id, Login_Id, Publish_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Install_Cmd, Install_Id);
@@ -1114,11 +1064,9 @@ package body Aclida_Root_Command_Tests is
       --  llr_12_help.11 (category descriptions)
       pragma Unreferenced (T);
       R                   : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("pkg"), Description => To_String_Type ("Package manager"));
-      Install_Cmd         : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("install"), To_String_Type ("Install pkg"));
-      Init_Cmd            : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("init"), To_String_Type ("Initialize project"));
+        Root.New_Root_Command (Name => "pkg", Description => "Package manager");
+      Install_Cmd         : Cmd.Command := Cmd.Make_Command ("install", "Install pkg");
+      Init_Cmd            : Cmd.Command := Cmd.Make_Command ("init", "Initialize project");
       Install_Id, Init_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Install_Cmd, Install_Id);
@@ -1141,10 +1089,9 @@ package body Aclida_Root_Command_Tests is
       --@covers none: command categorization/grouping is stated by the review-verified llr_1_cmd.3, not by
       --  llr_12_help.11 (category descriptions)
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
-      Cmd1 : Cmd.Command := Cmd.Make_Command (To_String_Type ("build"), To_String_Type ("Build the project"));
-      Cmd2 : Cmd.Command := Cmd.Make_Command (To_String_Type ("test"), To_String_Type ("Run tests"));
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "myapp", Description => "Test app");
+      Cmd1 : Cmd.Command := Cmd.Make_Command ("build", "Build the project");
+      Cmd2 : Cmd.Command := Cmd.Make_Command ("test", "Run tests");
    begin
       Root.Add_Subcommand (R, Cmd1);
       Root.Add_Subcommand (R, Cmd2);
@@ -1163,14 +1110,11 @@ package body Aclida_Root_Command_Tests is
       --@covers none: category-group ordering is stated by the review-verified llr_1_cmd.3, not by llr_12_help.11
       pragma Unreferenced (T);
       R                          : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("pkg"), Description => To_String_Type ("Package manager"));
+        Root.New_Root_Command (Name => "pkg", Description => "Package manager");
       --  Add commands in non-alphabetical category order
-      Zebra_Cmd                  : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("zebra"), To_String_Type ("Zebra command"));
-      Alpha_Cmd                  : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("alpha"), To_String_Type ("Alpha command"));
-      Mid_Cmd                    : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("mid"), To_String_Type ("Mid command"));
+      Zebra_Cmd                  : Cmd.Command := Cmd.Make_Command ("zebra", "Zebra command");
+      Alpha_Cmd                  : Cmd.Command := Cmd.Make_Command ("alpha", "Alpha command");
+      Mid_Cmd                    : Cmd.Command := Cmd.Make_Command ("mid", "Mid command");
       Zebra_Id, Alpha_Id, Mid_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Zebra_Cmd, Zebra_Id);
@@ -1200,9 +1144,9 @@ package body Aclida_Root_Command_Tests is
       --@covers none: category display-priority ordering is not stated by a test-verified requirement
       pragma Unreferenced (T);
       R                  : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("pkg"), Description => To_String_Type ("Package manager"));
-      Alpha_Cmd          : Cmd.Command := Cmd.Make_Command (To_String_Type ("alpha"), To_String_Type ("Alpha command"));
-      Zebra_Cmd          : Cmd.Command := Cmd.Make_Command (To_String_Type ("zebra"), To_String_Type ("Zebra command"));
+        Root.New_Root_Command (Name => "pkg", Description => "Package manager");
+      Alpha_Cmd          : Cmd.Command := Cmd.Make_Command ("alpha", "Alpha command");
+      Zebra_Cmd          : Cmd.Command := Cmd.Make_Command ("zebra", "Zebra command");
       Alpha_Id, Zebra_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Alpha_Cmd, Alpha_Id);
@@ -1269,7 +1213,7 @@ package body Aclida_Root_Command_Tests is
       Format_Flag : Args.Flag_Access;
       Quiet_Flag  : Args.Flag_Access;
    begin
-      R := Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test application"));
+      R := Root.New_Root_Command (Name => "myapp", Description => "Test application");
 
       --  Create flags in begin block
       Host_Flag :=
@@ -1313,7 +1257,7 @@ package body Aclida_Root_Command_Tests is
       Host_Flag    : Args.Flag_Access;
       Verbose_Flag : Args.Flag_Access;
    begin
-      R := Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test application"));
+      R := Root.New_Root_Command (Name => "myapp", Description => "Test application");
 
       --  Create flags in begin block
       Host_Flag :=
@@ -1341,7 +1285,7 @@ package body Aclida_Root_Command_Tests is
       --@covers llr_12_help.8
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test application"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test application");
 
       --  Uncategorized custom flag
       Verbose_Flag : constant Args.Flag_Access :=
@@ -1370,7 +1314,7 @@ package body Aclida_Root_Command_Tests is
       Alpha_Flag : Args.Flag_Access;
       Mid_Flag   : Args.Flag_Access;
    begin
-      R := Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test application"));
+      R := Root.New_Root_Command (Name => "myapp", Description => "Test application");
 
       --  Create flags in begin block (in non-alphabetical order)
       Zebra_Flag := Args.New_Flag (Long_Name => "zebra", Description => To_String_Type ("Zebra flag"));
@@ -1407,7 +1351,7 @@ package body Aclida_Root_Command_Tests is
       Alpha_Flag : Args.Flag_Access;
       Zebra_Flag : Args.Flag_Access;
    begin
-      R := Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test application"));
+      R := Root.New_Root_Command (Name => "myapp", Description => "Test application");
 
       Alpha_Flag := Args.New_Flag (Long_Name => "alpha", Description => To_String_Type ("Alpha flag"));
       Zebra_Flag := Args.New_Flag (Long_Name => "zebra", Description => To_String_Type ("Zebra flag"));
@@ -1438,8 +1382,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Set_Get_Epilogue (T : in out Root_Command_Test) is
       --@covers llr_12_help.9
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       --  Initially empty
       Assert (Length (Root.Get_Epilogue (R)) = 0, "Epilogue should start empty");
@@ -1453,8 +1396,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Single_Line_Epilogue_In_Help (T : in out Root_Command_Test) is
       --@covers llr_12_help.9
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "myapp", Description => "Test app");
    begin
       Root.Set_Epilogue (R, To_String_Type ("For more information, visit: https://example.com/docs"));
 
@@ -1469,8 +1411,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Multi_Line_Epilogue_In_Help (T : in out Root_Command_Test) is
       --@covers llr_12_help.9
       pragma Unreferenced (T);
-      R  : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+      R  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "myapp", Description => "Test app");
       LF : constant Character := ASCII.LF;
    begin
       Root.Set_Epilogue
@@ -1499,8 +1440,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Empty_Epilogue_No_Output (T : in out Root_Command_Test) is
       --@covers llr_12_help.9
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "myapp", Description => "Test app");
    begin
       --  Don't set epilogue (leave it empty)
       declare
@@ -1533,11 +1473,8 @@ package body Aclida_Root_Command_Tests is
       --@covers llr_1_cmd.16
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name        => To_String_Type ("myapp"),
-           Description => To_String_Type ("Test application"),
-           Handler     => Sample_Handler'Access);
-      Sub : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Start server"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test application", Handler => Sample_Handler'Access);
+      Sub : Cmd.Command := Cmd.Make_Command ("serve", "Start server");
    begin
       --  Configure metadata that Run() would use
       Root.Set_Version (R, To_String_Type ("2.0.0"));

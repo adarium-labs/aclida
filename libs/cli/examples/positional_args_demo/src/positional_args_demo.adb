@@ -74,19 +74,17 @@ procedure Positional_Args_Demo is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("converter"),
-        Description => To_String_Type ("File converter demonstrating positional argument kinds"),
+       (Name        => "converter",
+        Description => "File converter demonstrating positional argument kinds",
         Handler     => Handler.Handle_Root'Access);
 
    ---------------------------------------------------------------------------
    --  Subcommand Definitions
    ---------------------------------------------------------------------------
 
-   Convert_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("convert"), To_String_Type ("Convert a file to a different format"));
+   Convert_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("convert", "Convert a file to a different format");
 
-   Archive_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("archive"), To_String_Type ("Create an archive from source files"));
+   Archive_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("archive", "Create an archive from source files");
 
    Convert_Id : Cmd.Command_Id;
    Archive_Id : Cmd.Command_Id;

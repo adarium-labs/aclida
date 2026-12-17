@@ -83,10 +83,7 @@ procedure Help_Styles_Demo_Main is
 
    --  A root with one flag, enough to put the styled roles on screen.
    function New_Probe_Root return Root.Root_Command_Access
-   is (Root.New_Root_Command
-         (Name        => To_String_Type ("myapp"),
-          Description => To_String_Type ("A demonstration application."),
-          Handler     => null));
+   is (Root.New_Root_Command (Name => "myapp", Description => "A demonstration application.", Handler => null));
 
 begin
 

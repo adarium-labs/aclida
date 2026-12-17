@@ -212,8 +212,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Info_Settings (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.23
       pragma Unreferenced (T);
-      App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"infoapp", +"Info fixture");
-      Net    : Cmd.Command := Cmd.Make_Command (+"net", +"Network");
+      App    : constant Root.Root_Command_Access := Root.New_Root_Command ("infoapp", "Info fixture");
+      Net    : Cmd.Command := Cmd.Make_Command ("net", "Network");
       Net_Id : Cmd.Command_Id;
       Expand : Shr.Token_Vector := Shr.Empty_Tokens;
       Result : Shr.Result_Type := Shr.Make_Success;
@@ -286,8 +286,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Alignment_Facts (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.23 llr_21_command_ir_json_dump.4 llr_21_command_ir_json_dump.8
       pragma Unreferenced (T);
-      App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"alignapp", +"Alignment fixture");
-      Net    : Cmd.Command := Cmd.Make_Command (+"net", +"Network");
+      App    : constant Root.Root_Command_Access := Root.New_Root_Command ("alignapp", "Alignment fixture");
+      Net    : Cmd.Command := Cmd.Make_Command ("net", "Network");
       Net_Id : Cmd.Command_Id;
       Host   : constant Args.Argument_Access := Strs.Create_Argument (Name => "host", Description => "Host");
    begin
@@ -347,8 +347,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Metadata_And_Builtins (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.20 llr_21_command_ir_json_dump.23
       pragma Unreferenced (T);
-      App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"metaapp", +"Metadata fixture");
-      Net    : Cmd.Command := Cmd.Make_Command (+"net", +"Network");
+      App    : constant Root.Root_Command_Access := Root.New_Root_Command ("metaapp", "Metadata fixture");
+      Net    : Cmd.Command := Cmd.Make_Command ("net", "Network");
       Net_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (App, Net, Net_Id);
@@ -423,7 +423,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Enumeration_Members_Always_Emitted (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
-      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"extapp", +"Extension fixture");
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command ("extapp", "Extension fixture");
       Empty : constant Args.Argument_Access := new Empty_Enum_Option;
       Blank : constant Args.Argument_Access := new Image_Less_Enum_Option;
    begin
@@ -471,7 +471,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Flag_Default_Emitted_From_Boolean (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.18
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"silentapp", +"Silent flag fixture");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("silentapp", "Silent flag fixture");
       Sil : constant Silent_Flag_Access := new Silent_Flag;
    begin
       Args.Set_Name (Sil.all, "silent");
@@ -496,7 +496,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Flag_Environment_Entry_Has_No_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Root.New_Root_Command (+"flagenv", +"Flag environment fixture");
+      App  : constant Root.Root_Command_Access := Root.New_Root_Command ("flagenv", "Flag environment fixture");
       Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => "quiet", Description => +"Quiet");
    begin
       Root.Add_Environment_Variable (App, Args.To_Argument_Access (Flag));
@@ -515,7 +515,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Typed_Kinds (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
-      App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"typeapp", +"Type fixture");
+      App    : constant Root.Root_Command_Access := Root.New_Root_Command ("typeapp", "Type fixture");
       Port   : constant Args.Argument_Access := Ports.Create_Option (Long_Name => "port", Description => "Port");
       Byte   : constant Args.Argument_Access := Bytes.Create_Option (Long_Name => "byte", Description => "Byte");
       Ratio  : constant Args.Argument_Access := Ratios.Create_Option (Long_Name => "ratio", Description => "Ratio");
@@ -627,7 +627,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Defaults_Arity_Positionals (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
-      App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"defapp", +"Default fixture");
+      App    : constant Root.Root_Command_Access := Root.New_Root_Command ("defapp", "Default fixture");
       Tags   : constant Args.Argument_Access :=
         Strs.Create_Option
           (Long_Name   => "tag",
@@ -697,8 +697,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Environment_Entry_Shape (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.16 llr_21_command_ir_json_dump.20
       pragma Unreferenced (T);
-      App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"envshape", +"Env fixture");
-      Net    : Cmd.Command := Cmd.Make_Command (+"net", +"Network");
+      App    : constant Root.Root_Command_Access := Root.New_Root_Command ("envshape", "Env fixture");
+      Net    : Cmd.Command := Cmd.Make_Command ("net", "Network");
       Net_Id : Cmd.Command_Id;
       Two    : Strs.Value_Vector;
    begin
@@ -755,9 +755,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Constraints (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.24
       pragma Unreferenced (T);
-      App     : constant Root.Root_Command_Access := Root.New_Root_Command (+"ruleapp", +"Constraint fixture");
-      Net     : Cmd.Command := Cmd.Make_Command (+"net", +"Network");
-      Up      : Cmd.Command := Cmd.Make_Command (+"up", +"Bring up");
+      App     : constant Root.Root_Command_Access := Root.New_Root_Command ("ruleapp", "Constraint fixture");
+      Net     : Cmd.Command := Cmd.Make_Command ("net", "Network");
+      Up      : Cmd.Command := Cmd.Make_Command ("up", "Bring up");
       Net_Id  : Cmd.Command_Id;
       Up_Id   : Cmd.Command_Id;
       Verbose : constant Args.Argument_Access := Args.Argument_Access (Args.New_Flag (Long_Name => "verbose"));
@@ -874,9 +874,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Command_Overrides (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.23
       pragma Unreferenced (T);
-      App      : constant Root.Root_Command_Access := Root.New_Root_Command (+"ovrapp", +"Override fixture");
-      Loose    : Cmd.Command := Cmd.Make_Command (+"loose", +"Loose");
-      Plain    : Cmd.Command := Cmd.Make_Command (+"plain", +"Plain");
+      App      : constant Root.Root_Command_Access := Root.New_Root_Command ("ovrapp", "Override fixture");
+      Loose    : Cmd.Command := Cmd.Make_Command ("loose", "Loose");
+      Plain    : Cmd.Command := Cmd.Make_Command ("plain", "Plain");
       Loose_Id : Cmd.Command_Id;
       Plain_Id : Cmd.Command_Id;
    begin
@@ -929,7 +929,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Short_Only_Option_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.17 llr_21_command_ir_json_dump.24
       pragma Unreferenced (T);
-      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"shortapp", +"Short-only fixture");
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command ("shortapp", "Short-only fixture");
       Pick  : constant Args.Argument_Access :=
         Strs.Create_Option
           (Short_Name          => 'p',
@@ -984,7 +984,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Dashed_Long_Name_Normalized (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.17
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"dashapp", +"Dash fixture");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("dashapp", "Dash fixture");
       Opt : constant Args.Argument_Access :=
         Strs.Create_Option
           (Long_Name   => "--dashed-opt",
@@ -1013,7 +1013,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_String_Facets_One_Bound_At_A_Time (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
-      App      : constant Root.Root_Command_Access := Root.New_Root_Command (+"strapp", +"String facets");
+      App      : constant Root.Root_Command_Access := Root.New_Root_Command ("strapp", "String facets");
       Min_Only : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "min-only", Description => "Min");
       Max_Only : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "max-only", Description => "Max");
       Suffixed : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "suffixed", Description => "Suf");
@@ -1088,7 +1088,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Boolean_Spellings_And_Bare_Positional (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.22 llr_21_command_ir_json_dump.8
       pragma Unreferenced (T);
-      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"boolapp", +"Boolean fixture");
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command ("boolapp", "Boolean fixture");
       Trace : constant Args.Argument_Access :=
         Bools.Create_Environment_Variable (Name => "TRACE", Description => "Trace switch");
       Bare  : constant Args.Argument_Access := Strs.Create_Argument (Name => "bare", Category => Ops_Category'Access);
@@ -1224,8 +1224,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Prerequisite_Kinds (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.5
       pragma Unreferenced (T);
-      App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"preapp", +"Prerequisite fixture");
-      Net    : Cmd.Command := Cmd.Make_Command (+"net", +"Network");
+      App    : constant Root.Root_Command_Access := Root.New_Root_Command ("preapp", "Prerequisite fixture");
+      Net    : Cmd.Command := Cmd.Make_Command ("net", "Network");
       Net_Id : Cmd.Command_Id;
    begin
       Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Metadata ("ready-key"));
@@ -1313,7 +1313,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Rule_Node_Operators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.24
       pragma Unreferenced (T);
-      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"opapp", +"Operator fixture");
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command ("opapp", "Operator fixture");
       Port  : constant Args.Argument_Access := Ports.Create_Option (Long_Name => "port", Description => "Port");
       Text  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "text", Description => "Text");
       Host  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "host", Description => "Host");
@@ -1461,7 +1461,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Constraint_Reference_Without_Owner (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.24
       pragma Unreferenced (T);
-      App     : constant Root.Root_Command_Access := Root.New_Root_Command (+"ownapp", +"Owner fixture");
+      App     : constant Root.Root_Command_Access := Root.New_Root_Command ("ownapp", "Owner fixture");
       Orphan  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "orphan-a", Description => "A");
       Partner : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "orphan-b", Description => "B");
    begin
@@ -1485,8 +1485,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : Cmd.Command := Cmd.Make_Root_Command (+"regapp", +"Registry fixture");
-      Child_C    : Cmd.Command := Cmd.Make_Command (+"child", +"Child");
+      Root_C     : Cmd.Command := Cmd.Make_Root_Command ("regapp", "Registry fixture");
+      Child_C    : Cmd.Command := Cmd.Make_Command ("child", "Child");
       Root_Id    : Cmd.Command_Id;
       Child_Id   : Cmd.Command_Id;
       Merged     : constant Args.Argument_Access :=
@@ -1571,7 +1571,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"docapp", +"Docs fixture");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("docapp", "Docs fixture");
       Root_Id    : Cmd.Command_Id;
       Left       : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "left-x", Description => "L");
       Right      : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "right-x", Description => "R");
@@ -1630,7 +1630,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"infoapp", +"Info fixture");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("infoapp", "Info fixture");
       Root_Id    : Cmd.Command_Id;
       Input      : Ser.Dump_Input;
       Options    : Ser.Dump_Options;
@@ -1692,7 +1692,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : Cmd.Command := Cmd.Make_Root_Command (+"keyapp", +"Key fixture");
+      Root_C     : Cmd.Command := Cmd.Make_Root_Command ("keyapp", "Key fixture");
       Root_Id    : Cmd.Command_Id;
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
@@ -1745,7 +1745,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Full_Path  : constant String := "n1 n2 n3 n4 n5 n6 n7 n8 n9 n10 n11 n12 n13 n14 n15 n16 n17 n18";
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"deepapp", +"Deep fixture");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("deepapp", "Deep fixture");
       Root_Id    : Cmd.Command_Id;
       Parent     : Cmd.Command_Id;
       Deep_Opt   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "deep-opt", Description => "D");
@@ -1759,7 +1759,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       for K in 1 .. 18 loop
          declare
             Num   : constant String := Natural'Image (K);
-            Level : Cmd.Command := Cmd.Make_Command (To_String_Type ("n" & Num (Num'First + 1 .. Num'Last)), +"Level");
+            Level : Cmd.Command := Cmd.Make_Command ("n" & Num (Num'First + 1 .. Num'Last), "Level");
             Child : Cmd.Command_Id;
          begin
             Cmd.Add_Subcommand (Reg, Parent, Level, Child);
@@ -1808,11 +1808,11 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       pragma Unreferenced (T);
       Reg_Holder  : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg         : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Global_C    : constant Cmd.Command := Cmd.Make_Root_Command (+"outerapp", +"Outer fixture");
-      Inner_C     : Cmd.Command := Cmd.Make_Command (+"inner", +"Dump root");
-      Middle_C    : Cmd.Command := Cmd.Make_Command (+"middle", +"Between");
-      Deep_C      : Cmd.Command := Cmd.Make_Command (+"deep", +"Owner");
-      Sibling_C   : Cmd.Command := Cmd.Make_Command (+"sibling", +"Outside the dump tree");
+      Global_C    : constant Cmd.Command := Cmd.Make_Root_Command ("outerapp", "Outer fixture");
+      Inner_C     : Cmd.Command := Cmd.Make_Command ("inner", "Dump root");
+      Middle_C    : Cmd.Command := Cmd.Make_Command ("middle", "Between");
+      Deep_C      : Cmd.Command := Cmd.Make_Command ("deep", "Owner");
+      Sibling_C   : Cmd.Command := Cmd.Make_Command ("sibling", "Outside the dump tree");
       Global_Id   : Cmd.Command_Id;
       Inner_Id    : Cmd.Command_Id;
       Middle_Id   : Cmd.Command_Id;
@@ -1873,7 +1873,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Rule_Node_Shapes_Characterized (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.22 llr_21_command_ir_json_dump.24
       pragma Unreferenced (T);
-      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"shapeapp", +"Shape fixture");
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command ("shapeapp", "Shape fixture");
       Text  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "text", Description => "Text");
       Host  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "host", Description => "Host");
       Extra : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "extra", Description => "Extra");
@@ -2023,7 +2023,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    procedure Test_Applicative_Describe (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.24 llr_9_val.36
       pragma Unreferenced (T);
-      App     : constant Root.Root_Command_Access := Root.New_Root_Command (+"appapp", +"Applicative fixture");
+      App     : constant Root.Root_Command_Access := Root.New_Root_Command ("appapp", "Applicative fixture");
       Left    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "left", Description => "Left");
       Right   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "right", Description => "Right");
       Applied : constant Cond_If.Condition_Interface_Ref :=

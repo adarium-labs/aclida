@@ -225,12 +225,10 @@ package body Aclida_Integration_Tests is
       Serve_Id      : Cmd.Command_Id;
       Config_Id     : Cmd.Command_Id;
       Config_Set_Id : Cmd.Command_Id;
-      Root_Cmd      : Cmd.Command :=
-        Cmd.Make_Root_Command (To_String_Type ("myapp"), To_String_Type ("Integration test app"));
-      Serve         : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Start the server"));
-      Config        : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("config"), To_String_Type ("Manage configuration"));
-      Config_Set    : Cmd.Command := Cmd.Make_Command (To_String_Type ("set"), To_String_Type ("Set a config value"));
+      Root_Cmd      : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Integration test app");
+      Serve         : Cmd.Command := Cmd.Make_Command ("serve", "Start the server");
+      Config        : Cmd.Command := Cmd.Make_Command ("config", "Manage configuration");
+      Config_Set    : Cmd.Command := Cmd.Make_Command ("set", "Set a config value");
    begin
       --  Add options to root
       Cmd.Add_Option
@@ -240,7 +238,7 @@ package body Aclida_Integration_Tests is
         (Root_Cmd, Par.Def_Option ('c', To_String_Type ("config"), True, To_String_Type ("Config file path")));
 
       --  Add alias to root
-      Cmd.Add_Alias (Root_Cmd, To_String_Type ("app"));
+      Cmd.Add_Alias (Root_Cmd, "app");
 
       --  Add options to serve
       Cmd.Add_Option (Serve, Par.Def_Option ('p', To_String_Type ("port"), True, To_String_Type ("Port number")));
@@ -248,7 +246,7 @@ package body Aclida_Integration_Tests is
       Cmd.Add_Option (Serve, Par.Def_Option ('o', To_String_Type ("output"), True, To_String_Type ("Output file")));
 
       --  Add alias to serve
-      Cmd.Add_Alias (Serve, To_String_Type ("s"));
+      Cmd.Add_Alias (Serve, "s");
 
       --  Add options to config set
       Cmd.Add_Option (Config_Set, Par.Def_Option ('k', To_String_Type ("key"), True, To_String_Type ("Config key")));
@@ -522,7 +520,7 @@ package body Aclida_Integration_Tests is
       declare
          Leaf_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd.Path_Leaf (Resolve_Res.Path));
       begin
-         Assert (As_UTF_8 (Cmd.Get_Name (Leaf_Cmd)) = "serve", "Resolved command should be 'serve'");
+         Assert (Cmd.Get_Name (Leaf_Cmd) = "serve", "Resolved command should be 'serve'");
       end;
    end Test_Single_Level_Subcommand;
 
@@ -546,7 +544,7 @@ package body Aclida_Integration_Tests is
       declare
          Leaf_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd.Path_Leaf (Resolve_Res.Path));
       begin
-         Assert (As_UTF_8 (Cmd.Get_Name (Leaf_Cmd)) = "set", "Resolved command should be 'set'");
+         Assert (Cmd.Get_Name (Leaf_Cmd) = "set", "Resolved command should be 'set'");
       end;
    end Test_Two_Level_Subcommand;
 
@@ -586,7 +584,7 @@ package body Aclida_Integration_Tests is
       declare
          Leaf_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd.Path_Leaf (Resolve_Res.Path));
       begin
-         Assert (As_UTF_8 (Cmd.Get_Name (Leaf_Cmd)) = "serve", "Alias 's' should resolve to 'serve'");
+         Assert (Cmd.Get_Name (Leaf_Cmd) = "serve", "Alias 's' should resolve to 'serve'");
       end;
    end Test_Subcommand_Alias_Resolution;
 
@@ -747,8 +745,7 @@ package body Aclida_Integration_Tests is
       Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
       Root_Id         : Cmd.Command_Id;
-      Root_Cmd        : constant Cmd.Command :=
-        Cmd.Make_Direct_Command (To_String_Type ("cat"), To_String_Type ("Concatenate files"));
+      Root_Cmd        : constant Cmd.Command := Cmd.Make_Direct_Command ("cat", "Concatenate files");
    begin
       Cmd.Initialize_Root (Registry, Root_Cmd, Root_Id);
 
@@ -769,9 +766,8 @@ package body Aclida_Integration_Tests is
       Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
       Root_Id         : Cmd.Command_Id;
       Sub_Id          : Cmd.Command_Id;
-      Root_Cmd        : constant Cmd.Command :=
-        Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Version control"));
-      Status          : Cmd.Command := Cmd.Make_Command (To_String_Type ("status"), To_String_Type ("Show status"));
+      Root_Cmd        : constant Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Version control");
+      Status          : Cmd.Command := Cmd.Make_Command ("status", "Show status");
    begin
       Cmd.Initialize_Root (Registry, Root_Cmd, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Status, Sub_Id);
@@ -789,8 +785,7 @@ package body Aclida_Integration_Tests is
          Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
          --  Subcommand lookup should work
          Assert
-           (Cmd.Find_Subcommand (Registry, Root_Id, To_String_Type ("status")) /= Cmd.No_Command,
-            "Should find 'status' subcommand");
+           (Cmd.Find_Subcommand (Registry, Root_Id, "status") /= Cmd.No_Command, "Should find 'status' subcommand");
       end;
    end Test_Hybrid_Mode_Subcommand_Priority;
 
@@ -800,8 +795,7 @@ package body Aclida_Integration_Tests is
       Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
       Root_Id         : Cmd.Command_Id;
-      Root_Cmd        : constant Cmd.Command :=
-        Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Version control"));
+      Root_Cmd        : constant Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Version control");
    begin
       Cmd.Initialize_Root (Registry, Root_Cmd, Root_Id);
 
@@ -831,8 +825,7 @@ package body Aclida_Integration_Tests is
 
       --  Verify subcommand lookup for unknown command fails
       Assert
-        (Cmd.Find_Subcommand (Registry, 1, To_String_Type ("notacommand")) = Cmd.No_Command,
-         "Unknown subcommand should not be found");
+        (Cmd.Find_Subcommand (Registry, 1, "notacommand") = Cmd.No_Command, "Unknown subcommand should not be found");
    end Test_Normal_Mode_Strict_Resolution;
 
    ---------------------------------------------------------------------------

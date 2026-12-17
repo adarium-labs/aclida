@@ -131,7 +131,7 @@ package body Aclida_Root_Command_Branch_Tests is
    --  texts asserted below are the framework's own English.
    function New_Plain_App return Root.Root_Command_Access is
       App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Branch test application");
+        Root.New_Root_Command (Name => "app", Description => "Branch test application");
    begin
       Root.Clear_Translation_Function (App);
       return App;
@@ -264,8 +264,8 @@ package body Aclida_Root_Command_Branch_Tests is
       pragma Unreferenced (T);
       Plain_App : constant Root.Root_Command_Access := New_Plain_App;
       Null_App  : constant Root.Root_Command_Access := New_Plain_App;
-      Plain_Sub : Cmd.Command := Cmd.Make_Command (+"sub", +"A sub-command");
-      Null_Sub  : Cmd.Command := Cmd.Make_Command (+"sub", +"A sub-command");
+      Plain_Sub : Cmd.Command := Cmd.Make_Command ("sub", "A sub-command");
+      Null_Sub  : Cmd.Command := Cmd.Make_Command ("sub", "A sub-command");
    begin
       Root.Add_Subcommand (Plain_App, Plain_Sub);
       Root.Add_Subcommand (Null_App, Null_Sub, Handler => null);
@@ -296,7 +296,7 @@ package body Aclida_Root_Command_Branch_Tests is
       --@covers llr_1_cmd.62
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
-      Sub : Cmd.Command := Cmd.Make_Command (+"sub", +"A sub-command");
+      Sub : Cmd.Command := Cmd.Make_Command ("sub", "A sub-command");
    begin
       Path_App := App;
       --  Distinct sentinels: if the capturing handler never fills both values,

@@ -916,7 +916,7 @@ package body Aclida_Command_Options_Tests is
       pragma Unreferenced (T);
       Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
-      Root            : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+      Root            : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
       Root_Id         : Cmd.Command_Id;
       Opts            : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
       O               : Opt.Extended_Option := Opt.Make_Multi_Option ('f', "file", "Files");

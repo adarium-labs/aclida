@@ -2,7 +2,6 @@ with Ada.Command_Line;
 
 with Aclida.CLI.Commands.Root_Command;
 with Hello_CLI_Handles;
-with String_Types; use String_Types;
 
 procedure Hello_CLI is
 
@@ -10,8 +9,8 @@ procedure Hello_CLI is
 
    App    : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("hello_cli"),
-        Description => To_String_Type ("A friendly greeting application"),
+       (Name        => "hello_cli",
+        Description => "A friendly greeting application",
         Handler     => Hello_CLI_Handles.Greet'Access);
    Status : Root.Exit_Code;
 begin

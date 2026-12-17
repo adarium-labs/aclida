@@ -446,7 +446,7 @@ package body Aclida_Conversion_Golden_Tests is
    is
       App : constant Root.Root_Command_Access :=
         Root.New_Root_Command
-          (Name => Str ("golden"), Description => Str ("golden root runs"), Handler => Null_Handler'Access);
+          (Name => Utf ("golden"), Description => Utf ("golden root runs"), Handler => Null_Handler'Access);
       Opt : constant Args.Argument_Access :=
         Typed.Create_Option
           (Long_Name           => Utf (Name),

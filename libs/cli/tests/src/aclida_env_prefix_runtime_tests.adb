@@ -141,13 +141,13 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    begin
       return
         Root.New_Root_Command
-          (Name => +Name_Str, Description => +"Test application", Handler => Recording_Handler'Access);
+          (Name => Name_Str, Description => "Test application", Handler => Recording_Handler'Access);
    end Make_Recording_Root;
 
    --  Root fixture without a handler (help / dump / unit fixtures).
    function Make_Plain_Root (Name_Str : String) return Root.Root_Command_Access is
    begin
-      return Root.New_Root_Command (Name => +Name_Str, Description => +"Test application", Handler => null);
+      return Root.New_Root_Command (Name => Name_Str, Description => "Test application", Handler => null);
    end Make_Plain_Root;
 
    ---------------------------------------------------------------------------
@@ -1345,7 +1345,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       pragma Unreferenced (T);
       Reg_Holder      : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg             : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C          : constant Cmd.Command := Cmd.Make_Root_Command (+"svc", +"Service application");
+      Root_C          : constant Cmd.Command := Cmd.Make_Root_Command ("svc", "Service application");
       Root_Id         : Cmd.Command_Id;
       Explicit_Opt    : constant Args.Argument_Access :=
         String_Args.Create_Option

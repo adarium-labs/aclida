@@ -154,6 +154,7 @@ with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Value_Providers;
 with Aclida.Errors;
 with Aclida.Results;
+with String_Types; use String_Types;
 --  NOTE: Aclida.CLI.Command is NOT withed: this is a child package of
 --  Aclida.CLI.Command, so the parent's declarations are directly visible
 --  (implicit parent withing).  The explicit with would be flagged as an
@@ -442,11 +443,10 @@ package Aclida.CLI.Command.Serialization is
        (Natural (Root_Id) <= Cmd.Command_Count (Registry)
         and then Options.Captured_Args.Length <= Max_Registry_Args
         and then (for all Arg of Options.Captured_Args => Arg.Handle /= null))
-       and then
-         (((for all Arg of Options.Captured_Args => Is_Dump_Owner (Registry, Root_Id, Arg.Command_Id))
-           and then (for all H of Options.Hooks => Is_Dump_Owner (Registry, Root_Id, H.Command_Id)))
-          or else raise Ada.Assertions.Assertion_Error
-                  with "Make_Dump_Input: an owner of Options is not a command of the tree of Root_Id");
+       and then (((for all Arg of Options.Captured_Args => Is_Dump_Owner (Registry, Root_Id, Arg.Command_Id))
+                  and then (for all H of Options.Hooks => Is_Dump_Owner (Registry, Root_Id, H.Command_Id)))
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Make_Dump_Input: an owner of Options is not a command of the tree of Root_Id");
 
    --  Number of captured-handle feed entries of Input (0 .. Max_Registry_Args),
    --  registration order.  @relation(REQ-IRJSON-001)

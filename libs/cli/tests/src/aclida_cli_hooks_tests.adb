@@ -1379,7 +1379,7 @@ package body Aclida_CLI_Hooks_Tests is
       declare
          Status : Cmd.Exit_Code_Declaration_Status;
       begin
-         Root.Add_Exit_Code (App, 78, To_String_Type ("Custom config error"), Status);
+         Root.Add_Exit_Code (App, 78, "Custom config error", Status);
          Assert (Status = Cmd.Rejected_Reserved, "an explicit 78 must be rejected as reserved");
       end;
       Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Error_Hook'Access);
@@ -1402,7 +1402,7 @@ package body Aclida_CLI_Hooks_Tests is
       declare
          Status : Cmd.Exit_Code_Declaration_Status;
       begin
-         Root.Add_Exit_Code (App, 64, To_String_Type ("Custom usage"), Status);
+         Root.Add_Exit_Code (App, 64, "Custom usage", Status);
          Assert (Status = Cmd.Rejected_Reserved, "an explicit 64 must be rejected as reserved");
       end;
       declare

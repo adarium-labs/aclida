@@ -195,7 +195,7 @@ package body Aclida_Help_Layout_Tests is
    is (To_UTF_8 (Root.Generate_Help (App, Width => Width)));
 
    function New_App return Root.Root_Command_Access is
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
    begin
       Root.Clear_Translation_Function (App);
       return App;
@@ -754,7 +754,7 @@ package body Aclida_Help_Layout_Tests is
       --@covers llr_12_help.16 llr_1_cmd.15
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
-      Sub : Cmd.Command := Cmd.Make_Command (+"run", +"Run it");
+      Sub : Cmd.Command := Cmd.Make_Command ("run", "Run it");
       Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (App, Sub, Id);
@@ -806,7 +806,7 @@ package body Aclida_Help_Layout_Tests is
    procedure Test_IR_Builtin_Help_Has_No_Negation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.18
       pragma Unreferenced (T);
-      Root_C : Cmd.Command := Cmd.Make_Root_Command (+"irapp", +"IR fixture");
+      Root_C : Cmd.Command := Cmd.Make_Root_Command ("irapp", "IR fixture");
    begin
       Cmd.Add_Option (Root_C, Par.Def_Flag ('h', +"help", +"Display this help message and exit"));
       declare
@@ -825,13 +825,13 @@ package body Aclida_Help_Layout_Tests is
    begin
       declare
          Json : constant String :=
-           Dump (Cmd.Make_Root_Command (+"irapp", +"IR fixture"), Args.To_Argument_Access (Counter));
+           Dump (Cmd.Make_Root_Command ("irapp", "IR fixture"), Args.To_Argument_Access (Counter));
       begin
          Assert (not Has (Json, """x-aclida-default"""), "counter carries no default: " & Json);
       end;
       declare
          Json : constant String :=
-           Dump (Cmd.Make_Root_Command (+"irapp", +"IR fixture"), Args.To_Argument_Access (Plain));
+           Dump (Cmd.Make_Root_Command ("irapp", "IR fixture"), Args.To_Argument_Access (Plain));
       begin
          Assert (Has (Json, """x-aclida-default"": ""false"""), "plain flag keeps its default: " & Json);
       end;

@@ -57,8 +57,8 @@ procedure Flags_Demo is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("flags_demo"),
-        Description => To_String_Type ("Demonstrates flag types and patterns"),
+       (Name        => "flags_demo",
+        Description => "Demonstrates flag types and patterns",
         Handler     => Handler.Handle_Flags'Access);
 
    Exit_Status : Root.Exit_Code;

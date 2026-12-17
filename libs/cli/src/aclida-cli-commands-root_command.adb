@@ -34,6 +34,7 @@ with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.I18n.Parse_Messages;
 with Anystrings_UTF_8_Replace;
+with Aclida.CLI.Command_Lookup;
 with Aclida.CLI.Env_Decisions;
 with Aclida.CLI.Env_Diagnostics;
 with Aclida.CLI.Env_Fields;
@@ -1076,7 +1077,7 @@ package body Aclida.CLI.Commands.Root_Command is
             begin
                if not Cmd.Is_Hidden (Sub_Cmd) then
                   Index := Index + 1;
-                  Result (Index) := Cmd.Get_Name (Sub_Cmd);
+                  Result (Index) := To_String_Type (Cmd.Get_Name (Sub_Cmd));
                end if;
             end;
          end loop;
@@ -1646,8 +1647,9 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    function New_Root_Command
-     (Name : String_Type; Description : String_Type := Empty_String; Handler : Exec.Command_Handler := null)
-      return Root_Command_Access
+     (Name        : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String := "";
+      Handler     : Exec.Command_Handler := null) return Root_Command_Access
    is
       Result   : constant Root_Command_Access := new Root_Command;
       Root_Cmd : Cmd.Command;
@@ -1708,19 +1710,19 @@ package body Aclida.CLI.Commands.Root_Command is
    function Get_Name (Root : Root_Command_Access) return String_Type is
       Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
-      return Cmd.Get_Name (Root_Cmd);
+      return To_String_Type (Cmd.Get_Name (Root_Cmd));
    end Get_Name;
 
    function Get_Description (Root : Root_Command_Access) return String_Type is
       Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
-      return Cmd.Get_Description (Root_Cmd);
+      return To_String_Type (Cmd.Get_Description (Root_Cmd));
    end Get_Description;
 
    function Get_Long_Description (Root : Root_Command_Access) return String_Type is
       Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
-      return Cmd.Get_Long_Description (Root_Cmd);
+      return To_String_Type (Cmd.Get_Long_Description (Root_Cmd));
    end Get_Long_Description;
 
    procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : Aclida.UTF_8.UTF_8_String) is
@@ -2353,13 +2355,15 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Add_Subcommand;
 
-   function Find_Subcommand (Root : Root_Command_Access; Name : String_Type) return Cmd.Command_Id_Extended is
+   function Find_Subcommand
+     (Root : Root_Command_Access; Name : Aclida.UTF_8.UTF_8_String) return Cmd.Command_Id_Extended is
    begin
       return Cmd.Find_Subcommand (Registry => Root.Registry, Parent_Id => Root.Root_Id, Name => Name);
    end Find_Subcommand;
 
    function Find_Subcommand
-     (Root : Root_Command_Access; Parent_Id : Cmd.Command_Id; Name : String_Type) return Cmd.Command_Id_Extended is
+     (Root : Root_Command_Access; Parent_Id : Cmd.Command_Id; Name : Aclida.UTF_8.UTF_8_String)
+      return Cmd.Command_Id_Extended is
    begin
       return Cmd.Find_Subcommand (Registry => Root.Registry, Parent_Id => Parent_Id, Name => Name);
    end Find_Subcommand;
@@ -2573,7 +2577,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Entry_In  : constant Cmd.Exit_Code_Entry := Cmd.Get_Exit_Code_Entry (Source, Source_Idx);
             Insert_At : Positive := Source_Idx;
          begin
-            while Insert_At > 1 and then Sorted (Insert_At - 1).Code > Entry_In.Code loop
+            while Insert_At > 1 and then Cmd.Entry_Code (Sorted (Insert_At - 1)) > Cmd.Entry_Code (Entry_In) loop
                Sorted (Insert_At) := Sorted (Insert_At - 1);
                Insert_At := Insert_At - 1;
             end loop;
@@ -2586,7 +2590,7 @@ package body Aclida.CLI.Commands.Root_Command is
       return Result;
    end Sorted_Exit_Codes;
 
-   procedure Add_Exit_Code (Root : Root_Command_Access; Code : Exit_Code; Description : String_Type) is
+   procedure Add_Exit_Code (Root : Root_Command_Access; Code : Exit_Code; Description : Aclida.UTF_8.UTF_8_String) is
       Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
       Cmd.Add_Exit_Code (Root_Cmd, Code, Description);
@@ -2594,7 +2598,10 @@ package body Aclida.CLI.Commands.Root_Command is
    end Add_Exit_Code;
 
    procedure Add_Exit_Code
-     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Code : Exit_Code; Description : String_Type)
+     (Root        : Root_Command_Access;
+      Id          : Aclida.CLI.Command.Command_Id;
+      Code        : Exit_Code;
+      Description : Aclida.UTF_8.UTF_8_String)
    is
       Target_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
    begin
@@ -2605,7 +2612,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Add_Exit_Code
      (Root        : Root_Command_Access;
       Code        : Exit_Code;
-      Description : String_Type;
+      Description : Aclida.UTF_8.UTF_8_String;
       Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status)
    is
       Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
@@ -2620,7 +2627,7 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root        : Root_Command_Access;
       Id          : Aclida.CLI.Command.Command_Id;
       Code        : Exit_Code;
-      Description : String_Type;
+      Description : Aclida.UTF_8.UTF_8_String;
       Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status)
    is
       Target_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
@@ -2921,7 +2928,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Emit_Topic_Description (Root : Root_Command_Access; Topic_Id : Cmd.Command_Id) is
       Topic_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Topic_Id);
    begin
-      Term.Emit (Active_Stdout.all, Term.Plain (Cmd.Get_Long_Description (Topic_Cmd)));
+      Term.Emit (Active_Stdout.all, Term.Plain (To_String_Type (Cmd.Get_Long_Description (Topic_Cmd))));
    end Emit_Topic_Description;
 
    --  One command-line token of a bound argument: the option word (No_Loc
@@ -3016,7 +3023,8 @@ package body Aclida.CLI.Commands.Root_Command is
                begin
                   if Length (Arg_Value) > 0 then
                      --  Look for subcommand with this name
-                     Sub_Id := Cmd.Find_Subcommand (Current_Root.Registry, Current_Id, Arg_Value);
+                     Sub_Id :=
+                       Aclida.CLI.Command_Lookup.Find_Subcommand_Text (Current_Root.Registry, Current_Id, Arg_Value);
 
                      if Sub_Id = Cmd.No_Command then
                         --  Unknown command: the same diagnostic as the run's,
@@ -3299,8 +3307,7 @@ package body Aclida.CLI.Commands.Root_Command is
      Pre  => not Root.Builtins.Help_Installed and then Built_In_Slots (Root) + 1 <= BUILTIN_DECLARATIONS,
      Post => Root.Builtins.Help_Installed
    is
-      Help_Cmd : Cmd.Command :=
-        Cmd.Make_Direct_Command (To_String_Type ("help"), To_String_Type ("Display help for a command"));
+      Help_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("help", "Display help for a command");
       Child_Id : Cmd.Command_Id;
    begin
       --  Set long description for the help command
@@ -3344,8 +3351,7 @@ package body Aclida.CLI.Commands.Root_Command is
    end Add_Builtin_Help_Subcommand;
 
    procedure Add_Builtin_Version_Subcommand (Root : Root_Command_Access) is
-      Version_Cmd : Cmd.Command :=
-        Cmd.Make_Direct_Command (To_String_Type ("version"), To_String_Type ("Display version information"));
+      Version_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("version", "Display version information");
       Child_Id    : Cmd.Command_Id;
    begin
       --  Add the version subcommand to root
@@ -4033,7 +4039,9 @@ package body Aclida.CLI.Commands.Root_Command is
             Found   : Cmd.Command_Id_Extended;
          begin
             exit when Cmd.Is_Topic_Mode (Cmd.Get_Command (Root_Cmd.Registry, Leaf_Id));
-            Found := Cmd.Find_Subcommand (Root_Cmd.Registry, Leaf_Id, AST.Get_Argument (Result.Tree, Words + 1));
+            Found :=
+              Aclida.CLI.Command_Lookup.Find_Subcommand_Text
+                (Root_Cmd.Registry, Leaf_Id, AST.Get_Argument (Result.Tree, Words + 1));
             exit when Found = Cmd.No_Command;
             Cmd.Path_Vectors.Append (Path, Cmd.Command_Id (Found));
             Words := Words + 1;
@@ -6272,7 +6280,7 @@ package body Aclida.CLI.Commands.Root_Command is
       while Current /= Cmd.Command_Id_Extended (Root_Cmd.Root_Id) loop
          declare
             Cmd_Name : constant String_Type :=
-              Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Current)));
+              To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Current))));
          begin
             Args.String_Type_Vectors.Append (Segments, Cmd_Name);
          end;
@@ -7584,7 +7592,8 @@ package body Aclida.CLI.Commands.Root_Command is
          if Command_Id /= Cmd.No_Command then
             Hook_Context := Ctx.Create_Context (Cmd.Command_Id (Command_Id), Path);
             Ctx.Set_Command_Name
-              (Hook_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Command_Id))));
+              (Hook_Context,
+               To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Command_Id)))));
          else
             Hook_Context := Ctx.Create_Context;
             Ctx.Set_Command_Name (Hook_Context, Get_Name (Root_Cmd));
@@ -7666,7 +7675,7 @@ package body Aclida.CLI.Commands.Root_Command is
          if Owner /= Cmd.No_Command then
             declare
                Owner_Name : constant String_Type :=
-                 Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Owner)));
+                 To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Owner))));
                Depth      : constant Natural := Path_Depth (Path, Owner);
             begin
                if Depth /= NOT_ON_PATH and then Depth > Level then
@@ -7810,7 +7819,8 @@ package body Aclida.CLI.Commands.Root_Command is
          Outcome      : Hks.Hook_Outcome;
          Error_Msg    : String_Type;
       begin
-         Ctx.Set_Command_Name (Init_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)));
+         Ctx.Set_Command_Name
+           (Init_Context, To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id))));
          Hks.Execute_Hooks_At_Point
            (Hooks      => Root_Cmd.Engine.Hooks,
             Hook_Point => Hks.On_Initialize,
@@ -7896,7 +7906,8 @@ package body Aclida.CLI.Commands.Root_Command is
          Current_Run.Path.Clear;
          for K in 1 .. Cmd.Path_Length (Classified_Path) loop
             Current_Run.Path.Append
-              (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Path_Element (Classified_Path, K))));
+              (To_String_Type
+                 (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Path_Element (Classified_Path, K)))));
          end loop;
 
          --  Step 1-2: --version and --help early exit.  --version is answered
@@ -8193,7 +8204,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   declare
                      Resolved_Cmd_Id     : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
                      Resolved_Cmd        : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Resolved_Cmd_Id);
-                     Resolved_Name       : constant String := As_UTF_8 (Cmd.Get_Name (Resolved_Cmd));
+                     Resolved_Name       : constant String := Cmd.Get_Name (Resolved_Cmd);
                      Context             : aliased Ctx.Execution_Context :=
                        Ctx.Create_Context (Resolved_Cmd_Id, Resolution.Path);
                      Exec_Result         : Exec.Execution_Result;
@@ -8768,8 +8779,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                               & To_String_Type (" is deprecated")));
                                  begin
                                     Diag.Add_Span (D, Span_Of (Loc, Diag.Secondary));
-                                    if Length (Cmd.Get_Deprecation_Message (Path_Cmd)) > 0 then
-                                       Diag.Add_Note (D, Cmd.Get_Deprecation_Message (Path_Cmd));
+                                    if Length (To_String_Type (Cmd.Get_Deprecation_Message (Path_Cmd))) > 0 then
+                                       Diag.Add_Note (D, To_String_Type (Cmd.Get_Deprecation_Message (Path_Cmd)));
                                     end if;
                                     Diag.Append_New (Warnings, D);
                                  end;
@@ -9834,10 +9845,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Claims three built-in slots (shell, --install, __complete), once per
    --  root (contract: forward declaration above Run, llr_8_parse.43).
    procedure Add_Builtin_Completion_Subcommand (Root : Root_Command_Access) is
-      Completion_Cmd : Cmd.Command :=
-        Cmd.Make_Direct_Command (To_String_Type ("completion"), To_String_Type ("Generate shell completion scripts"));
-      Complete_Cmd   : Cmd.Command :=
-        Cmd.Make_Direct_Command (To_String_Type ("__complete"), To_String_Type ("Internal: handle TAB completion"));
+      Completion_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("completion", "Generate shell completion scripts");
+      Complete_Cmd   : Cmd.Command := Cmd.Make_Direct_Command ("__complete", "Internal: handle TAB completion");
       Child_Id       : Cmd.Command_Id;
    begin
       --  Set long description for the completion command
@@ -9943,9 +9952,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  @relation(REQ-IRJSON-008)
    procedure Add_Builtin_Dump_Subcommand (Root : Root_Command_Access) is
       Dump_Cmd : Cmd.Command :=
-        Cmd.Make_Direct_Command
-          (To_String_Type (Ser.Dump_Command_Name),
-           To_String_Type ("Internal: dump the command registry as a JSON document"));
+        Cmd.Make_Direct_Command (Ser.Dump_Command_Name, "Internal: dump the command registry as a JSON document");
       Child_Id : Cmd.Command_Id;
    begin
       Cmd.Set_Hidden (Dump_Cmd);
@@ -10237,7 +10244,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Cursor : Positive;
          Result : Aclida.CLI.Completion.Completion_Result;
       begin
-         Words (1) := Cmd.Get_Name (Cmd.Get_Command (Current_Root.Registry, Current_Root.Root_Id));
+         Words (1) := To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Current_Root.Registry, Current_Root.Root_Id)));
          for I in 1 .. Arg_Count loop
             Words (I + 1) :=
               Args.String_Type_Vectors.Element (Word_Values, Args.String_Type_Vectors.Extended_Index (I));
@@ -10637,7 +10644,7 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   Sub_Id      : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (Root_Cmd_Val, S);
                   Sub_Cmd_Val : constant Cmd.Command := Cmd.Get_Command (Self.Registry, Sub_Id);
-                  Sub_Name    : constant String_Type := Cmd.Get_Name (Sub_Cmd_Val);
+                  Sub_Name    : constant String_Type := To_String_Type (Cmd.Get_Name (Sub_Cmd_Val));
                   Alias_Cnt   : constant Natural := Cmd.Alias_Count (Sub_Cmd_Val);
                begin
                   if Sub_Name = Tok then
@@ -10653,7 +10660,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   end if;
                   for A in 1 .. Alias_Cnt loop
                      declare
-                        Alias : constant String_Type := Cmd.Get_Alias (Sub_Cmd_Val, A);
+                        Alias : constant String_Type := To_String_Type (Cmd.Get_Alias (Sub_Cmd_Val, A));
                      begin
                         if Alias = Tok then
                            Result :=
@@ -10734,20 +10741,16 @@ package body Aclida.CLI.Commands.Root_Command is
        and then Self.Custom_Args.Count = Self.Custom_Args.Count'Old + 2
        and then Self.Custom_Args.User_Count = Self.Custom_Args.User_Count'Old
    is
-      Shortcut_Cmd : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("shortcut"), To_String_Type ("Manage argv token expansion shortcuts"));
+      Shortcut_Cmd : Cmd.Command := Cmd.Make_Command ("shortcut", "Manage argv token expansion shortcuts");
       Shortcut_Id  : Cmd.Command_Id;
 
-      Add_Cmd : Cmd.Command :=
-        Cmd.Make_Direct_Command (To_String_Type ("add"), To_String_Type ("Register or replace a shortcut mapping"));
+      Add_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("add", "Register or replace a shortcut mapping");
       Add_Id  : Cmd.Command_Id;
 
-      Remove_Cmd : Cmd.Command :=
-        Cmd.Make_Direct_Command (To_String_Type ("remove"), To_String_Type ("Delete a shortcut mapping"));
+      Remove_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("remove", "Delete a shortcut mapping");
       Remove_Id  : Cmd.Command_Id;
 
-      List_Cmd : Cmd.Command :=
-        Cmd.Make_Direct_Command (To_String_Type ("list"), To_String_Type ("List all registered shortcut mappings"));
+      List_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("list", "List all registered shortcut mappings");
       List_Id  : Cmd.Command_Id;
    begin
       --  Parent 'shortcut' subcommand.

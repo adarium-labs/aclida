@@ -992,7 +992,8 @@ is
                Ver_S   : constant String_Type := Root.Get_Version (Root_Cmd);
                --  §4.6.J: the short description is application-owned text
                --  (ctxt "app-text").
-               Desc_S  : constant String_Type := I18n_Calls.Tr (Cmd.Get_Description (The_Cmd), "app-text");
+               Desc_S  : constant String_Type :=
+                 I18n_Calls.Tr (To_String_Type (Cmd.Get_Description (The_Cmd)), "app-text");
                Authors : constant Args.String_Type_Array := Root.Get_Authors (Root_Cmd);
                Caps    : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
                LF_S    : constant String_Type := To_String_Type ([1 => ASCII.LF]);
@@ -1152,12 +1153,12 @@ is
             begin
                if Cmd.Has_Long_Description (The_Cmd) then
                   --  §4.6.J: long descriptions are application-owned text
-                  Desc := I18n_Calls.Tr (Cmd.Get_Long_Description (The_Cmd), "app-text");
+                  Desc := I18n_Calls.Tr (To_String_Type (Cmd.Get_Long_Description (The_Cmd)), "app-text");
                elsif not Is_Root then
                   --  For the root command, the short description already
                   --  appears on the first line of Section_Header.  Sub-commands
                   --  fall back to the short description as before.
-                  Desc := I18n_Calls.Tr (Cmd.Get_Description (The_Cmd), "app-text");
+                  Desc := I18n_Calls.Tr (To_String_Type (Cmd.Get_Description (The_Cmd)), "app-text");
                end if;
                --  A deprecated command says so in its own help, as in the
                --  command lists: "(DEPRECATED: <message>) <description>"
@@ -1166,7 +1167,7 @@ is
                   declare
                      Label   : constant String_Type := I18n_Calls.Tr (To_String_Type ("DEPRECATED"), "annotation");
                      Message : constant String_Type :=
-                       I18n_Calls.Tr (Cmd.Get_Deprecation_Message (The_Cmd), "app-text");
+                       I18n_Calls.Tr (To_String_Type (Cmd.Get_Deprecation_Message (The_Cmd)), "app-text");
                      Inner   : constant String_Type :=
                        (if Length (Message) > 0 then Label & To_String_Type (": ") & Message else Label);
                      Notice  : constant String_Type :=
@@ -1260,8 +1261,8 @@ is
                               else 0);
                            E           : Definition_Entry;
                         begin
-                           E.Left_Column := Cmd.Get_Name (Sc);
-                           E.Right_Column := I18n_Calls.Tr (Cmd.Get_Description (Sc), "app-text");
+                           E.Left_Column := To_String_Type (Cmd.Get_Name (Sc));
+                           E.Right_Column := I18n_Calls.Tr (To_String_Type (Cmd.Get_Description (Sc)), "app-text");
                            E.Is_Hidden := False;
                            E.Is_Deprecated := Cmd.Is_Deprecated (Sc);
                            if Cmd.Is_Deprecated (Sc) then
@@ -1269,7 +1270,8 @@ is
                                  Ann : Annotation (Annot_Deprecated);
                               begin
                                  --  §4.6.J: deprecation messages (app-text).
-                                 Ann.Text := I18n_Calls.Tr (Cmd.Get_Deprecation_Message (Sc), "app-text");
+                                 Ann.Text :=
+                                   I18n_Calls.Tr (To_String_Type (Cmd.Get_Deprecation_Message (Sc)), "app-text");
                                  if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
                                     Annotation_Vectors.Append (E.Annotations, Ann);
                                  end if;
@@ -1458,7 +1460,8 @@ is
                      Entry_In  : constant Cmd.Exit_Code_Entry := Cmd.Get_Exit_Code_Entry (The_Cmd, Source_Idx);
                      Insert_At : Positive := Source_Idx;
                   begin
-                     while Insert_At > 1 and then Sorted (Insert_At - 1).Code > Entry_In.Code loop
+                     while Insert_At > 1 and then Cmd.Entry_Code (Sorted (Insert_At - 1)) > Cmd.Entry_Code (Entry_In)
+                     loop
                         Sorted (Insert_At) := Sorted (Insert_At - 1);
                         Insert_At := Insert_At - 1;
                      end loop;
@@ -1472,13 +1475,15 @@ is
                      E        : Definition_Entry;
                      --  Decimal image without the leading space 'Image adds.
                      Code_Str : constant String :=
-                       Ada.Strings.Fixed.Trim (Integer'Image (Integer (Sorted (Idx).Code)), Ada.Strings.Both);
+                       Ada.Strings.Fixed.Trim
+                         (Integer'Image (Integer (Cmd.Entry_Code (Sorted (Idx)))), Ada.Strings.Both);
                   begin
                      E.Left_Column := To_String_Type (Code_Str);
                      --  §4.6.J: exit-code descriptions (including the
                      --  framework-owned sysexits strings living in the IR)
                      --  translate like any Right_Column (ctxt "app-text").
-                     E.Right_Column := I18n_Calls.Tr (Sorted (Idx).Description, "app-text");
+                     E.Right_Column :=
+                       I18n_Calls.Tr (To_String_Type (Cmd.Entry_Description (Sorted (Idx))), "app-text");
                      E.Is_Hidden := False;
                      E.Is_Deprecated := False;
                      Definition_Vectors.Append (Sec.Content.Entries, E);
@@ -1507,9 +1512,9 @@ is
                      E   : Definition_Entry;
                   begin
                      if Cmd.Is_Topic_Mode (Sc) and then not Cmd.Is_Hidden (Sc) then
-                        E.Left_Column := Cmd.Get_Name (Sc);
+                        E.Left_Column := To_String_Type (Cmd.Get_Name (Sc));
                         --  §4.6.J: topic descriptions (app-text).
-                        E.Right_Column := I18n_Calls.Tr (Cmd.Get_Description (Sc), "app-text");
+                        E.Right_Column := I18n_Calls.Tr (To_String_Type (Cmd.Get_Description (Sc)), "app-text");
                         E.Is_Hidden := False;
                         E.Is_Deprecated := False;
                         Definition_Vectors.Append (Sec.Content.Entries, E);

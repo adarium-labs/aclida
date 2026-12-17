@@ -63,16 +63,15 @@ procedure Telemetry_Hook_Example is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("telemetry_demo"),
-        Description => To_String_Type ("Demo: hooks reading command data"),
+       (Name        => "telemetry_demo",
+        Description => "Demo: hooks reading command data",
         Handler     => Handler.Handle_Status'Access);
 
    Exit_Status : Root.Exit_Code;
 
    --  Subcommand definitions
-   Deploy_Cmd : Cmd.Command :=
-     Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy to an environment"));
-   Status_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("status"), To_String_Type ("Check system status"));
+   Deploy_Cmd : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy to an environment");
+   Status_Cmd : Cmd.Command := Cmd.Make_Command ("status", "Check system status");
 
    Deploy_Id : Cmd.Command_Id;
    Status_Id : Cmd.Command_Id;

@@ -29,8 +29,8 @@ procedure Raw_Argv_Demo is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("raw_argv_demo"),
-        Description => To_String_Type ("Shows the raw argv octets and the text of a file name"),
+       (Name        => "raw_argv_demo",
+        Description => "Shows the raw argv octets and the text of a file name",
         Handler     => Handler.Handle_Show'Access);
 
    Exit_Status : Root.Exit_Code;

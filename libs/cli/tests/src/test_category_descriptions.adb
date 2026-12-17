@@ -69,9 +69,9 @@ package body Test_Category_Descriptions is
       --@covers llr_12_help.11
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
-      Install_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("install"), To_String_Type ("Install packages"));
-      Remove_Cmd  : Cmd.Command := Cmd.Make_Command (To_String_Type ("remove"), To_String_Type ("Remove packages"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
+      Install_Cmd : Cmd.Command := Cmd.Make_Command ("install", "Install packages");
+      Remove_Cmd  : Cmd.Command := Cmd.Make_Command ("remove", "Remove packages");
       Install_Id  : Cmd.Command_Id;
       Remove_Id   : Cmd.Command_Id;
    begin
@@ -102,8 +102,8 @@ package body Test_Category_Descriptions is
       --@covers llr_12_help.11
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
-      Install_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("install"), To_String_Type ("Install packages"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
+      Install_Cmd : Cmd.Command := Cmd.Make_Command ("install", "Install packages");
       Install_Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Install_Cmd, Install_Id);
@@ -131,8 +131,8 @@ package body Test_Category_Descriptions is
       --@covers llr_12_help.11
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
-      Install_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("install"), To_String_Type ("Install packages"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
+      Install_Cmd : Cmd.Command := Cmd.Make_Command ("install", "Install packages");
       Install_Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Install_Cmd, Install_Id);
@@ -160,8 +160,8 @@ package body Test_Category_Descriptions is
       --@covers llr_12_help.11
       pragma Unreferenced (T);
       R         : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
-      Build_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("build"), To_String_Type ("Build project"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
+      Build_Cmd : Cmd.Command := Cmd.Make_Command ("build", "Build project");
       Build_Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Build_Cmd, Build_Id);
@@ -191,7 +191,7 @@ package body Test_Category_Descriptions is
       --@covers llr_12_help.11
       pragma Unreferenced (T);
       R         : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
       Host_Flag : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => "host-mode", Short_Name => 'H', Description => To_String_Type ("Enable host mode"));
    begin
@@ -220,8 +220,8 @@ package body Test_Category_Descriptions is
       --  of llr_12_help.11 is exercised
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
-      Install_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("install"), To_String_Type ("Install packages"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
+      Install_Cmd : Cmd.Command := Cmd.Make_Command ("install", "Install packages");
       Install_Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Install_Cmd, Install_Id);
@@ -239,8 +239,8 @@ package body Test_Category_Descriptions is
       --@covers llr_12_help.11
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
-      Install_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("install"), To_String_Type ("Install packages"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
+      Install_Cmd : Cmd.Command := Cmd.Make_Command ("install", "Install packages");
       Install_Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Install_Cmd, Install_Id);

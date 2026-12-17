@@ -82,7 +82,7 @@ package body Aclida_Unknown_Parameter_Tests is
       --@covers llr_8_parse.9
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("testapp"), Description => To_String_Type ("Test application"));
+        Root.New_Root_Command (Name => "testapp", Description => "Test application");
    begin
       Assert
         (Root.Get_Unknown_Parameter_Mode (App) = Par.Mode_Strict,
@@ -94,7 +94,7 @@ package body Aclida_Unknown_Parameter_Tests is
       --@covers llr_8_parse.9
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("testapp"), Description => To_String_Type ("Test application"));
+        Root.New_Root_Command (Name => "testapp", Description => "Test application");
    begin
       Root.Set_Unknown_Parameter_Mode (App, Par.Mode_Permissive);
       Assert
@@ -107,7 +107,7 @@ package body Aclida_Unknown_Parameter_Tests is
       --@covers llr_8_parse.9
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("testapp"), Description => To_String_Type ("Test application"));
+        Root.New_Root_Command (Name => "testapp", Description => "Test application");
    begin
       Root.Set_Unknown_Parameter_Mode (App, Par.Mode_Collector);
       Assert
@@ -120,9 +120,8 @@ package body Aclida_Unknown_Parameter_Tests is
       --@covers none: the per-command mode is never read back, and llr_8_parse.9 states no per-command mode override
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("testapp"), Description => To_String_Type ("Test application"));
-      Sub_Cmd  : Cmd.Command :=
-        Cmd.Make_Command (Name => To_String_Type ("sub"), Description => To_String_Type ("A subcommand"));
+        Root.New_Root_Command (Name => "testapp", Description => "Test application");
+      Sub_Cmd  : Cmd.Command := Cmd.Make_Command (Name => "sub", Description => "A subcommand");
       Child_Id : Cmd.Command_Id;
    begin
       --  Root uses Permissive mode

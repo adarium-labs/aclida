@@ -63,8 +63,8 @@ procedure Relationships_Demo is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("relationships_demo"),
-        Description => To_String_Type ("Demonstrates inter-argument relationship validation"),
+       (Name        => "relationships_demo",
+        Description => "Demonstrates inter-argument relationship validation",
         Handler     => Handler.Handle_Command'Access);
 
    Exit_Status : Root.Exit_Code;

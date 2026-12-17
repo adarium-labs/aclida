@@ -63,16 +63,11 @@ procedure Command_Shortcuts is
    end Joined;
 
    App : constant Root.Root_Command_Access :=
-     Root.New_Root_Command
-       (Name        => To_String_Type ("myapp"),
-        Description => To_String_Type ("Demo: argv shortcut expansion via pluggable providers"));
+     Root.New_Root_Command (Name => "myapp", Description => "Demo: argv shortcut expansion via pluggable providers");
 
-   Remote_Cmd : Cmd.Command :=
-     Cmd.Make_Command (To_String_Type ("remote"), To_String_Type ("Manage set of tracked repositories"));
-   Add_Cmd    : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("add"), To_String_Type ("Add a remote named <name> at <url>"));
-   Status_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("status"), To_String_Type ("Show the working tree status"));
+   Remote_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Manage set of tracked repositories");
+   Add_Cmd    : Cmd.Command := Cmd.Make_Direct_Command ("add", "Add a remote named <name> at <url>");
+   Status_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("status", "Show the working tree status");
 
    Remote_Id : Cmd.Command_Id;
    Add_Id    : Cmd.Command_Id;

@@ -271,8 +271,8 @@ package body Aclida_Run_Reset_Tests is
            (Values_Image (Name) = "version",
             "run" & Run_Number'Image & ": version is a value, got " & Values_Image (Name));
          Assert
-           (Root.Find_Subcommand (App, +"help") = Cmd.No_Command
-            and then Root.Find_Subcommand (App, +"version") = Cmd.No_Command,
+           (Root.Find_Subcommand (App, "help") = Cmd.No_Command
+            and then Root.Find_Subcommand (App, "version") = Cmd.No_Command,
             "run" & Run_Number'Image & ": no built-in help/version sub-command");
          Reset_Spies;
          declare
@@ -308,7 +308,7 @@ package body Aclida_Run_Reset_Tests is
       --  Run 1: leafless, no built-in.
       Assert (Root.Run (App, Argv ("version")) = Root.Exit_Success, "run 1 must succeed");
       Assert (Values_Image (Name) = "version", "run 1: version binds, got " & Values_Image (Name));
-      Assert (Root.Find_Subcommand (App, +"help") = Cmd.No_Command, "run 1: no built-in help sub-command");
+      Assert (Root.Find_Subcommand (App, "help") = Cmd.No_Command, "run 1: no built-in help sub-command");
 
       --  The application now declares its own sub-command.
       Deploy := Add_Sub (App, "deploy", Sub_Handler'Access);
@@ -740,7 +740,7 @@ package body Aclida_Run_Reset_Tests is
       --@covers llr_1_cmd.15
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
-      Sub    : Cmd.Command := Cmd.Make_Command (+"deploy", +"Deploy");
+      Sub    : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy");
       D      : Par.Option_Def := Par.Def_Flag ('z', +"forged", +"Forged");
       Sub_Id : Cmd.Command_Id;
    begin
@@ -789,7 +789,7 @@ package body Aclida_Run_Reset_Tests is
       Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 1 must succeed");
       declare
          Subcommands : constant Natural := Root.Subcommand_Count (App);
-         Help_Id     : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (App, +"help");
+         Help_Id     : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (App, "help");
       begin
          Assert (Help_Id /= Cmd.No_Command, "run 1: the built-in help sub-command exists");
          Assert (Root.Run (App, Argv ("--name a")) = Root.Exit_Success, "run 2 must succeed");

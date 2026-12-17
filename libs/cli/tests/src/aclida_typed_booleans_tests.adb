@@ -13,8 +13,6 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.Commands.Root_Command;
@@ -50,8 +48,6 @@ package body Aclida_Typed_Booleans_Tests is
    --  single letters t and f) would make the by-default rejection depend on
    --  test order.
    Probe : constant String := "unregistered-probe";
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    type Shape is (Positional_Shape, Option_Shape);
 
@@ -156,7 +152,7 @@ package body Aclida_Typed_Booleans_Tests is
      (S : Shape; Numeric : Boolean := True; Yes_No : Boolean := True; On_Off : Boolean := True)
       return Root.Root_Command_Access
    is
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
    begin
       Root.Clear_Translation_Function (App);
       Watched := null;
@@ -585,7 +581,7 @@ package body Aclida_Typed_Booleans_Tests is
    procedure Test_Dump_Positional_And_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_40_typed_booleans.8
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
    begin
       Root.Clear_Translation_Function (App);
       declare
@@ -643,7 +639,7 @@ package body Aclida_Typed_Booleans_Tests is
    procedure Test_Two_Declarations_Share_Alias (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_40_typed_booleans.9
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
    begin
       Root.Clear_Translation_Function (App);
       Watched := Bools.Create_Argument (Name => "level", Description => "Level");
@@ -669,7 +665,7 @@ package body Aclida_Typed_Booleans_Tests is
    procedure Test_Default_Overloads_Used_When_Absent (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_40_typed_booleans.1
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
    begin
       Root.Clear_Translation_Function (App);
       Watched :=
@@ -820,7 +816,7 @@ package body Aclida_Typed_Booleans_Tests is
       pragma Unreferenced (T);
 
       procedure Check (Value : String; Expected : Boolean) is
-         App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+         App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       begin
          Root.Clear_Translation_Function (App);
          Watched :=

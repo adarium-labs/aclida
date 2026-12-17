@@ -51,8 +51,8 @@ package body Aclida_Help_Stack_Probe_Tests is
      (Name => +"Output", Description => +"Options that control output verbosity.");
 
    function New_App return Root.Root_Command_Access is
-      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"probe", +"Stack probe application");
-      Serve : Cmd.Command := Cmd.Make_Command (+"serve", +"Start the server");
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command ("probe", "Stack probe application");
+      Serve : Cmd.Command := Cmd.Make_Command ("serve", "Start the server");
       Id    : Cmd.Command_Id;
    begin
       Root.Clear_Translation_Function (App);
@@ -234,7 +234,7 @@ package body Aclida_Help_Stack_Probe_Tests is
       --@covers llr_12_help.26
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access := New_App;
-      Serve     : Cmd.Command := Cmd.Make_Command (+"serve", +"Start the server");
+      Serve     : Cmd.Command := Cmd.Make_Command ("serve", "Start the server");
       Id        : Cmd.Command_Id;
       Ok        : Boolean := False;
       Non_Empty : Boolean := False;

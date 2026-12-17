@@ -178,8 +178,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Handler Optional handler procedure invoked when command executes
    --  @return Access to newly created root command
    function New_Root_Command
-     (Name        : String_Type;
-      Description : String_Type := Empty_String;
+     (Name        : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String := "";
       Handler     : Aclida.CLI.Execution.Command_Handler := null) return Root_Command_Access;
 
    ---------------------------------------------------------------------------
@@ -1253,7 +1253,7 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Find a subcommand of root by name (returns No_Command if not found)
    function Find_Subcommand
-     (Root : Root_Command_Access; Name : String_Type) return Aclida.CLI.Command.Command_Id_Extended;
+     (Root : Root_Command_Access; Name : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Command.Command_Id_Extended;
 
    --  Find a subcommand of a specific parent command by name.
    --  This enables navigation in nested subcommand hierarchies.
@@ -1263,7 +1263,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Name The subcommand name to find
    --  @return Command_Id of the subcommand, or No_Command if not found
    function Find_Subcommand
-     (Root : Root_Command_Access; Parent_Id : Aclida.CLI.Command.Command_Id; Name : String_Type)
+     (Root : Root_Command_Access; Parent_Id : Aclida.CLI.Command.Command_Id; Name : Aclida.UTF_8.UTF_8_String)
       return Aclida.CLI.Command.Command_Id_Extended;
 
    --  Get number of subcommands of root
@@ -1593,7 +1593,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Code The exit status value
    --  @param Description One-line documentation of the code's meaning
-   procedure Add_Exit_Code (Root : Root_Command_Access; Code : Exit_Code; Description : String_Type)
+   procedure Add_Exit_Code (Root : Root_Command_Access; Code : Exit_Code; Description : Aclida.UTF_8.UTF_8_String)
    with Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);  --  @relation(REQ-EXIT-002)
 
    --  Never-failing declaration form (llr_7_exit_codes.16): a reserved
@@ -1603,7 +1603,7 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Add_Exit_Code
      (Root        : Root_Command_Access;
       Code        : Exit_Code;
-      Description : String_Type;
+      Description : Aclida.UTF_8.UTF_8_String;
       Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status);  --  @relation(REQ-EXIT-002)
 
    --  Declare an exit code with a description on a SUBCOMMAND (identified by
@@ -1611,7 +1611,10 @@ package Aclida.CLI.Commands.Root_Command is
    --  Codes are per command: no inheritance from ancestors is applied
    --  anywhere in the help pipeline.  @relation(REQ-EXIT-002) @relation(REQ-EXIT-005)
    procedure Add_Exit_Code
-     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Code : Exit_Code; Description : String_Type)
+     (Root        : Root_Command_Access;
+      Id          : Aclida.CLI.Command.Command_Id;
+      Code        : Exit_Code;
+      Description : Aclida.UTF_8.UTF_8_String)
    with Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);  --  @relation(REQ-EXIT-002)
 
    --  Never-failing declaration form on a SUBCOMMAND (llr_7_exit_codes.16):
@@ -1621,7 +1624,7 @@ package Aclida.CLI.Commands.Root_Command is
      (Root        : Root_Command_Access;
       Id          : Aclida.CLI.Command.Command_Id;
       Code        : Exit_Code;
-      Description : String_Type;
+      Description : Aclida.UTF_8.UTF_8_String;
       Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status);  --  @relation(REQ-EXIT-002)
 
    --  True when installing Style on the ROOT command leaves its exit-code

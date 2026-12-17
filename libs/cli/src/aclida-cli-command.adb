@@ -14,31 +14,29 @@
 --    @relation(FUNC-CMD-007)
 --    @relation(FUNC-PARSE-006)
 
-with Anystrings_UTF_8_Replace;
+with String_Types; use String_Types;
+with Aclida.CLI.Command_Lookup;
 
 package body Aclida.CLI.Command
   with SPARK_Mode
 is
 
    ---------------------------------------------------------------------------
+   package Alias_Vectors renames Aclida.Containers.String_Vectors;
+
    --  Helper Functions
    ---------------------------------------------------------------------------
-
-   --  Case-insensitive string comparison
-   function Equal_Case_Insensitive (Left, Right : String_Type) return Boolean is
-   begin
-      return Simple_To_Lower (Left) = Simple_To_Lower (Right);
-   end Equal_Case_Insensitive;
 
    ---------------------------------------------------------------------------
    --  Command Creation
    ---------------------------------------------------------------------------
 
-   function Make_Command (Name : String_Type; Description : String_Type := Empty_String) return Command is
+   function Make_Command
+     (Name : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Command is
    begin
       return
-        (Name                       => Name,
-         Description                => Description,
+        (Name                       => Aclida.UTF_8_Storage.To_Stored (Name),
+         Description                => Aclida.UTF_8_Storage.To_Stored (Description),
          Long_Description           => Aclida.UTF_8_Storage.To_Stored (""),
          Aliases                    => Alias_Store_Vectors.Empty_Vector,
          Category                   => null,
@@ -49,7 +47,7 @@ is
          Is_Root                    => False,
          Mode                       => Mode_Normal,
          Deprecated                 => False,
-         Deprecated_Msg             => Empty_String,
+         Deprecated_Msg             => Aclida.UTF_8_Storage.To_Stored (""),
          Hidden                     => False,
          Unknown_Mode               => Par.Mode_Strict,
          Unknown_Mode_Override      => False,
@@ -57,21 +55,27 @@ is
          Collected_Warning_Override => False);
    end Make_Command;
 
-   function Make_Root_Command (Name : String_Type; Description : String_Type := Empty_String) return Command is
+   function Make_Root_Command
+     (Name : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Command
+   is
       Cmd : Command := Make_Command (Name, Description);
    begin
       Cmd.Is_Root := True;
       return Cmd;
    end Make_Root_Command;
 
-   function Make_Direct_Command (Name : String_Type; Description : String_Type := Empty_String) return Command is
+   function Make_Direct_Command
+     (Name : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Command
+   is
       Cmd : Command := Make_Command (Name, Description);
    begin
       Cmd.Mode := Mode_Direct;
       return Cmd;
    end Make_Direct_Command;
 
-   function Make_Hybrid_Command (Name : String_Type; Description : String_Type := Empty_String) return Command is
+   function Make_Hybrid_Command
+     (Name : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Command
+   is
       Cmd : Command := Make_Command (Name, Description);
    begin
       Cmd.Mode := Mode_Hybrid;
@@ -80,12 +84,13 @@ is
 
    --  Create a help-only topic (REQ-TOPIC-002) @relation(REQ-TOPIC-002) @relation(REQ-TOPIC-003)
    function Make_Topic
-     (Name : String_Type; Description : String_Type := Empty_String; Long_Description : String_Type := Empty_String)
-      return Command
+     (Name             : Aclida.UTF_8.UTF_8_String;
+      Description      : Aclida.UTF_8.UTF_8_String := "";
+      Long_Description : Aclida.UTF_8.UTF_8_String := "") return Command
    is
       Cmd : Command := Make_Command (Name, Description);
    begin
-      Cmd.Long_Description := Aclida.UTF_8_Storage.To_Stored (To_UTF_8 (Long_Description));
+      Cmd.Long_Description := Aclida.UTF_8_Storage.To_Stored (Long_Description);
       Cmd.Mode := Mode_Topic;
       return Cmd;
    end Make_Topic;
@@ -99,9 +104,9 @@ is
       return Subcommand_Store_Vectors.Element (Cmd.Subcommands, Index);
    end Get_Subcommand_Id;
 
-   function Get_Alias (Cmd : Command; Index : Positive) return String_Type is
+   function Get_Alias (Cmd : Command; Index : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Alias_Store_Vectors.Element (Cmd.Aliases, Index);
+      return Aclida.UTF_8_Storage.Value (Alias_Store_Vectors.Element (Cmd.Aliases, Index));
    end Get_Alias;
 
    function Get_Prerequisite (Cmd : Command; Index : Positive) return Aclida.CLI.Prerequisites.Prerequisite_Definition
@@ -114,9 +119,9 @@ is
    --  Command Modification
    ---------------------------------------------------------------------------
 
-   procedure Add_Alias (Cmd : in out Command; Alias : String_Type) is
+   procedure Add_Alias (Cmd : in out Command; Alias : Aclida.UTF_8.UTF_8_String) is
    begin
-      Alias_Store_Vectors.Append (Cmd.Aliases, Alias);
+      Alias_Store_Vectors.Append (Cmd.Aliases, Aclida.UTF_8_Storage.To_Stored (Alias));
    end Add_Alias;
 
    procedure Add_Option (Cmd : in out Command; Opt : Par.Option_Def) is
@@ -154,25 +159,15 @@ is
       Cmd.Mode := Mode_Hybrid;
    end Set_Hybrid_Mode;
 
-   --  Decodes the stored octets into the backend text. The stored text is well-formed by
-   --  the Stored_String invariant, so Decode_Replacing replaces nothing: it is the exact
-   --  decode, and it is total (no failure branch to assume away).
-   function Get_Long_Description (Cmd : Command) return String_Type is
-   begin
-      return
-        From_Wide_Wide_String
-          (Anystrings_UTF_8_Replace.Decode_Replacing (Aclida.UTF_8_Storage.Value (Cmd.Long_Description)));
-   end Get_Long_Description;
-
    procedure Set_Long_Description (Cmd : in out Command; Long_Description : Aclida.UTF_8.UTF_8_String) is
    begin
       Cmd.Long_Description := Aclida.UTF_8_Storage.To_Stored (Long_Description);
    end Set_Long_Description;
 
-   procedure Set_Deprecated (Cmd : in out Command; Message : String_Type := Empty_String) is
+   procedure Set_Deprecated (Cmd : in out Command; Message : Aclida.UTF_8.UTF_8_String := "") is
    begin
       Cmd.Deprecated := True;
-      Cmd.Deprecated_Msg := Message;
+      Cmd.Deprecated_Msg := Aclida.UTF_8_Storage.To_Stored (Message);
    end Set_Deprecated;
 
    procedure Set_Hidden (Cmd : in out Command; Hidden : Boolean := True) is
@@ -201,21 +196,31 @@ is
    --  Command Name Matching
    ---------------------------------------------------------------------------
 
-   function Matches_Name (Cmd : Command; Name : String_Type) return Boolean is
+   --  Case-insensitive match against the octets of an input name (String_Type,
+   --  the argv/AST text, never converted); the stored names are read as their
+   --  String_Type image, so the comparison is the String_Type helper's, unchanged.
+   function Matches_Text (Cmd : Command; Name : String_Type) return Boolean is
    begin
       --  Check primary name (case-insensitive)
-      if Equal_Case_Insensitive (Cmd.Name, Name) then
+      if Aclida.CLI.Command_Lookup.Same_Name (Aclida.UTF_8_Storage.Value (Cmd.Name), Name) then
          return True;
       end if;
 
       --  Check aliases
       for I in 1 .. Natural (Alias_Store_Vectors.Length (Cmd.Aliases)) loop
-         if Equal_Case_Insensitive (Alias_Store_Vectors.Element (Cmd.Aliases, I), Name) then
+         if Aclida.CLI.Command_Lookup.Same_Name
+              (Aclida.UTF_8_Storage.Value (Alias_Store_Vectors.Element (Cmd.Aliases, I)), Name)
+         then
             return True;
          end if;
       end loop;
 
       return False;
+   end Matches_Text;
+
+   function Matches_Name (Cmd : Command; Name : Aclida.UTF_8.UTF_8_String) return Boolean is
+   begin
+      return Matches_Text (Cmd, To_String_Type (Name));
    end Matches_Name;
 
    ---------------------------------------------------------------------------
@@ -226,7 +231,7 @@ is
    --  Exit Code Declarations @relation(REQ-EXIT-002) @relation(REQ-EXIT-004)
    ---------------------------------------------------------------------------
 
-   procedure Add_Exit_Code (Cmd : in out Command; Code : Exit_Code; Description : String_Type) is
+   procedure Add_Exit_Code (Cmd : in out Command; Code : Exit_Code; Description : Aclida.UTF_8.UTF_8_String) is
       Last : constant Natural := Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
    begin
       for Idx in 1 .. Last loop
@@ -236,18 +241,20 @@ is
             declare
                Existing : Exit_Code_Entry := Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx);
             begin
-               Existing.Description := Description;
-               Existing.From_Style := False;
+               Existing := Make_Exit_Code_Entry (Code, Description, False);
                Exit_Code_Store_Vectors.Replace_Element (Cmd.Exit_Codes.Entries, Idx, Existing);
             end;
             return;
          end if;
       end loop;
-      Exit_Code_Store_Vectors.Append (Cmd.Exit_Codes.Entries, (Code, Description, False));
+      Exit_Code_Store_Vectors.Append (Cmd.Exit_Codes.Entries, Make_Exit_Code_Entry (Code, Description, False));
    end Add_Exit_Code;
 
    procedure Add_Exit_Code
-     (Cmd : in out Command; Code : Exit_Code; Description : String_Type; Status : out Exit_Code_Declaration_Status) is
+     (Cmd         : in out Command;
+      Code        : Exit_Code;
+      Description : Aclida.UTF_8.UTF_8_String;
+      Status      : out Exit_Code_Declaration_Status) is
    begin
       --  Reservation first, then capacity: a reserved code is rejected even
       --  on a full table; a new code on a full table is rejected before the
@@ -327,7 +334,7 @@ is
    --  an explicit declaration, which the bundle must not clobber.  The table
    --  gains one entry exactly when Code is new, and the caller proves the
    --  room for it.  Internal helper for Set_Exit_Code_Style.
-   procedure Install_Style_Entry (Cmd : in out Command; Code : Exit_Code; Description : String_Type)
+   procedure Install_Style_Entry (Cmd : in out Command; Code : Exit_Code; Description : Aclida.UTF_8.UTF_8_String)
    with
      Pre  =>
        Has_Code (Cmd.Exit_Codes.Entries, Code)
@@ -358,11 +365,11 @@ is
             return;
          end if;
       end loop;
-      Exit_Code_Store_Vectors.Append (Cmd.Exit_Codes.Entries, (Code, Description, True));
+      Exit_Code_Store_Vectors.Append (Cmd.Exit_Codes.Entries, Make_Exit_Code_Entry (Code, Description, True));
    end Install_Style_Entry;
 
    --  Description of the bundle code at a 1-based position of its bundle.
-   function Bundle_Description (Style : Exit_Code_Style; Position : Positive) return String_Type
+   function Bundle_Description (Style : Exit_Code_Style; Position : Positive) return Aclida.UTF_8.UTF_8_String
    with Pre => Position <= Bundle_Size (Style)
    is
    begin
@@ -370,67 +377,67 @@ is
          when Style_Plain =>
             case Position is
                when 1      =>
-                  return To_String_Type ("Success");
+                  return "Success";
 
                when 2      =>
-                  return To_String_Type ("General failure");
+                  return "General failure";
 
                when 3      =>
-                  return To_String_Type ("Usage error");
+                  return "Usage error";
 
                when 4      =>
-                  return To_String_Type ("Internal error");
+                  return "Internal error";
 
                when others =>
-                  return To_String_Type ("Rejected by a hook");
+                  return "Rejected by a hook";
             end case;
 
          when others      =>
             case Position is
                when 1      =>
-                  return To_String_Type ("Usage error (EX_USAGE)");
+                  return "Usage error (EX_USAGE)";
 
                when 2      =>
-                  return To_String_Type ("Data format error (EX_DATAERR)");
+                  return "Data format error (EX_DATAERR)";
 
                when 3      =>
-                  return To_String_Type ("Input not found (EX_NOINPUT)");
+                  return "Input not found (EX_NOINPUT)";
 
                when 4      =>
-                  return To_String_Type ("User not found (EX_NOUSER)");
+                  return "User not found (EX_NOUSER)";
 
                when 5      =>
-                  return To_String_Type ("Host not found (EX_NOHOST)");
+                  return "Host not found (EX_NOHOST)";
 
                when 6      =>
-                  return To_String_Type ("Service unavailable (EX_UNAVAILABLE)");
+                  return "Service unavailable (EX_UNAVAILABLE)";
 
                when 7      =>
-                  return To_String_Type ("Internal software error (EX_SOFTWARE)");
+                  return "Internal software error (EX_SOFTWARE)";
 
                when 8      =>
-                  return To_String_Type ("Operating system error (EX_OSERR)");
+                  return "Operating system error (EX_OSERR)";
 
                when 9      =>
-                  return To_String_Type ("Missing system file (EX_OSFILE)");
+                  return "Missing system file (EX_OSFILE)";
 
                when 10     =>
-                  return To_String_Type ("Cannot create output (EX_CANTCREAT)");
+                  return "Cannot create output (EX_CANTCREAT)";
 
                when 11     =>
-                  return To_String_Type ("I/O error (EX_IOERR)");
+                  return "I/O error (EX_IOERR)";
 
                when 12     =>
-                  return To_String_Type ("Temporary failure (EX_TEMPFAIL)");
+                  return "Temporary failure (EX_TEMPFAIL)";
 
                when 13     =>
-                  return To_String_Type ("Protocol error (EX_PROTOCOL)");
+                  return "Protocol error (EX_PROTOCOL)";
 
                when 14     =>
-                  return To_String_Type ("Permission denied (EX_NOPERM)");
+                  return "Permission denied (EX_NOPERM)";
 
                when others =>
-                  return To_String_Type ("Configuration error (EX_CONFIG)");
+                  return "Configuration error (EX_CONFIG)";
             end case;
       end case;
    end Bundle_Description;
@@ -482,7 +489,7 @@ is
 
    function Commands_Equal (Left, Right : Command) return Boolean is
    begin
-      return Left.Name = Right.Name;
+      return Get_Name (Left) = Get_Name (Right);
    end Commands_Equal;
 
    procedure Commands_Equal_Reflexive (X : Command) is
@@ -561,24 +568,14 @@ is
    --  Command Navigation
    ---------------------------------------------------------------------------
 
-   function Find_Subcommand
+   --  The shared sub-command walk, in Command_Lookup (same order and comparison as the engine).
+   function Find_Text
      (Registry : Command_Registry; Parent_Id : Command_Id; Name : String_Type) return Command_Id_Extended
-   is
-      Parent : constant Command := Get_Command (Registry, Parent_Id);
-      Sub_Id : Command_Id;
-      Sub    : Command;
-   begin
-      for I in 1 .. Subcommand_Count (Parent) loop
-         Sub_Id := Get_Subcommand_Id (Parent, I);
-         Sub := Get_Command (Registry, Sub_Id);
+   is (Aclida.CLI.Command_Lookup.Find_Subcommand_Text (Registry, Parent_Id, Name));
 
-         if Matches_Name (Sub, Name) then
-            return Command_Id_Extended (Sub_Id);
-         end if;
-      end loop;
-
-      return No_Command;
-   end Find_Subcommand;
+   function Find_Subcommand
+     (Registry : Command_Registry; Parent_Id : Command_Id; Name : Aclida.UTF_8.UTF_8_String) return Command_Id_Extended
+   is (Find_Text (Registry, Parent_Id, To_String_Type (Name)));
 
    function Has_Circular_Dependency
      (Registry : Command_Registry; Parent_Id : Command_Id; New_Child_Id : Command_Id) return Boolean
@@ -628,21 +625,22 @@ is
         (Status         => Resolution_Success,
          Path           => Path,
          Remaining_Args => Remaining_Args,
-         Error_Name     => Empty_String,
+         Error_Name     => Unknown_Command_Name (To_String_Type ("")),
          Error_Position => 0);
    end Resolution_Success_Result;
 
+   function Error_Result_Text
+     (Status : Resolution_Status; Name : String_Type; Position : Natural) return Resolution_Result
+   is (Status         => Status,
+       Path           => Path_Vectors.Empty_Vector (Max_Path_Depth),
+       Remaining_Args => 0,
+       Error_Name     => Unknown_Command_Name (Name),
+       Error_Position => Position);
+
    function Resolution_Error_Result
-     (Status : Resolution_Status; Name : String_Type := Empty_String; Position : Natural := 0) return Resolution_Result
-   is
-   begin
-      return
-        (Status         => Status,
-         Path           => Path_Vectors.Empty_Vector (Max_Path_Depth),
-         Remaining_Args => 0,
-         Error_Name     => Name,
-         Error_Position => Position);
-   end Resolution_Error_Result;
+     (Status : Resolution_Status; Name : Aclida.UTF_8.UTF_8_String := ""; Position : Natural := 0)
+      return Resolution_Result
+   is (Error_Result_Text (Status, To_String_Type (Name), Position));
 
    ---------------------------------------------------------------------------
    --  Command Resolution
@@ -679,8 +677,8 @@ is
             First_Arg : constant String_Type := AST.Get_Argument (Tree, 1);
             Root_Cmd  : constant Command := Get_Command (Registry, Command_Id (Registry.Root_Id));
          begin
-            if not Matches_Name (Root_Cmd, First_Arg) then
-               return Resolution_Error_Result (Resolution_Unknown_Cmd, First_Arg, 1);
+            if not Matches_Text (Root_Cmd, First_Arg) then
+               return Error_Result_Text (Resolution_Unknown_Cmd, First_Arg, 1);
             end if;
             Arg_Index := 2;  --  Start from second argument
          end;
@@ -699,7 +697,7 @@ is
             Arg_Name : constant String_Type := AST.Get_Argument (Tree, Arg_Index);
          begin
             --  Try to find matching subcommand
-            Found_Id := Find_Subcommand (Registry, Command_Id (Current_Id), Arg_Name);
+            Found_Id := Find_Text (Registry, Command_Id (Current_Id), Arg_Name);
 
             if Found_Id = No_Command then
                --  No matching subcommand - this argument is not a command
@@ -753,7 +751,7 @@ is
          --  If not implicit root, first argument must match root name
          if not Implicit_Root then
             declare
-               First_Arg : constant String_Type := Alias_Vectors.Element (Arguments, 1);
+               First_Arg : constant Aclida.UTF_8.UTF_8_String := Alias_Vectors.Element (Arguments, 1);
                Root_Cmd  : constant Command := Get_Command (Registry, Command_Id (Registry.Root_Id));
             begin
                if not Matches_Name (Root_Cmd, First_Arg) then
@@ -774,7 +772,7 @@ is
             exit when Path_Vectors.Length (Path) >= Max_Path_Depth;
 
             declare
-               Arg : constant String_Type := Alias_Vectors.Element (Arguments, I);
+               Arg : constant Aclida.UTF_8.UTF_8_String := Alias_Vectors.Element (Arguments, I);
             begin
                --  Try to find matching subcommand
                Found_Id := Find_Subcommand (Registry, Command_Id (Current_Id), Arg);

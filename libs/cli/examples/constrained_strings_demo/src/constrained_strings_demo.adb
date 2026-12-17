@@ -63,8 +63,7 @@ procedure Constrained_Strings_Demo is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("constrained_strings_demo"),
-        Description => To_String_Type ("Demonstrates Aclida.CLI.Types.Constrained.Strings API"));
+       (Name => "constrained_strings_demo", Description => "Demonstrates Aclida.CLI.Types.Constrained.Strings API");
 
    ---------------------------------------------------------------------------
    --  Subcommand Definitions
@@ -72,13 +71,10 @@ procedure Constrained_Strings_Demo is
 
    Register_Cmd : Cmd.Command :=
      Cmd.Make_Command
-       (Name        => To_String_Type ("register"),
-        Description => To_String_Type ("Register a new account (shows length/char/allowed-value/email validation)"));
+       (Name => "register", Description => "Register a new account (shows length/char/allowed-value/email validation)");
 
    Tag_Cmd : Cmd.Command :=
-     Cmd.Make_Command
-       (Name        => To_String_Type ("tag"),
-        Description => To_String_Type ("Apply a service tag (shows prefix/suffix/substring validation)"));
+     Cmd.Make_Command (Name => "tag", Description => "Apply a service tag (shows prefix/suffix/substring validation)");
 
    Register_Id : Cmd.Command_Id;
    Tag_Id      : Cmd.Command_Id;

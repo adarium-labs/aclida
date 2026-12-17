@@ -22,8 +22,6 @@ package body Aclida_Enum_Description_Help_Tests is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Args renames Aclida.CLI.Arguments;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    --  "Described" enum: descriptions registered for a subset of the values;
    --  Info deliberately has NO description so the mixed case is exercised.
    type Described_Level is (Debug, Info, Warn, Error);
@@ -48,7 +46,7 @@ package body Aclida_Enum_Description_Help_Tests is
    --  registered descriptions (with one value left un-described).
    function Make_Described_Root return Root.Root_Command_Access is
       R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"desctool", Description => +"Enum description pipeline fixture");
+        Root.New_Root_Command (Name => "desctool", Description => "Enum description pipeline fixture");
    begin
       Described_Enums.Set_Value_Representation (Warn, "warning");
       Described_Enums.Set_Value_Description (Debug, Debug_Desc);
@@ -68,7 +66,7 @@ package body Aclida_Enum_Description_Help_Tests is
    --  Build a root command carrying an enum option WITHOUT any descriptions.
    function Make_Plain_Root return Root.Root_Command_Access is
       R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"plaintool", Description => +"Plain enum pipeline fixture");
+        Root.New_Root_Command (Name => "plaintool", Description => "Plain enum pipeline fixture");
    begin
       declare
          Mode_Option : constant Args.Argument_Access :=

@@ -38,7 +38,7 @@ is
    function Middleware_Raised_Text
      (Context : Ctx.Execution_Context; Exception_Name, Exception_Message : String_Type) return String_Type
    is
-      Command_Name : constant String_Type := Cmd.Get_Name (Context.Command_Definition);
+      Command_Name : constant String_Type := To_String_Type (Cmd.Get_Name (Context.Command_Definition));
    begin
       return
         I18n_Calls.Tr_Template
@@ -59,7 +59,7 @@ is
    function Handler_Raised_Text
      (Context : Ctx.Execution_Context; Exception_Name, Exception_Message : String_Type) return String_Type
    is
-      Command_Name : constant String_Type := Cmd.Get_Name (Context.Command_Definition);
+      Command_Name : constant String_Type := To_String_Type (Cmd.Get_Name (Context.Command_Definition));
    begin
       return
         I18n_Calls.Tr_Template

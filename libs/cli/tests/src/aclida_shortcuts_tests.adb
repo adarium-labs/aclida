@@ -549,7 +549,7 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Enable_Shortcuts_Idempotent (T : in out Shortcuts_Test) is
       --@covers none: Enable_Shortcuts activation governed by the review-verified llr_20_shell.17
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       Assert (not Root.Are_Shortcuts_Enabled (R), "Fresh Root_Command must have shortcuts disabled");
       Root.Enable_Shortcuts (R);
@@ -561,7 +561,7 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Register_Shortcut_Provider_Success (T : in out Shortcuts_Test) is
       --@covers none: multi-provider registration order governed by the review-verified llr_20_shell.19
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       P      : aliased Stub_Shortcut_Provider :=
         (SC.Shortcut_Provider
          with
@@ -618,8 +618,7 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Bind_Shortcuts_Basic_Expansion (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.23
       pragma Unreferenced (T);
-      R          : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Reg_Result : SC.Result_Type := SC.Make_Success;
       Toks       : SC.Token_Vector := SC.Empty_Tokens;
       Argv       : Vec.Vector := Vec.Empty_Vector (4);
@@ -670,8 +669,7 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Bind_Shortcuts_First_Found_Wins (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.23
       pragma Unreferenced (T);
-      R          : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Reg_Result : SC.Result_Type := SC.Make_Success;
       Toks_A     : SC.Token_Vector := SC.Empty_Tokens;
       Toks_B     : SC.Token_Vector := SC.Empty_Tokens;
@@ -732,8 +730,7 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Bind_Shortcuts_Failed_Provider_Continues (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.23
       pragma Unreferenced (T);
-      R          : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Reg_Result : SC.Result_Type := SC.Make_Success;
       Toks_OK    : SC.Token_Vector := SC.Empty_Tokens;
       Argv       : Vec.Vector := Vec.Empty_Vector (2);
@@ -794,9 +791,8 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Register_Collides_With_Subcommand_Name (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.23
       pragma Unreferenced (T);
-      R          : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
-      Sub_Cmd    : Cmd.Command := Cmd.Make_Command (+"remote", +"Manage remotes");
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Sub_Cmd    : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
       Exp        : SC.Token_Vector := SC.Empty_Tokens;
       Reg_Result : SC.Result_Type := SC.Make_Success;
       Prov       : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
@@ -815,15 +811,14 @@ package body Aclida_Shortcuts_Tests is
       --@covers none: rejects a shortcut token colliding with a subcommand alias; llr_20_shell.23's collision policy
       --  names subcommand names only
       pragma Unreferenced (T);
-      R          : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
-      Sub_Cmd    : Cmd.Command := Cmd.Make_Command (+"remote", +"Manage remotes");
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Sub_Cmd    : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
       Exp        : SC.Token_Vector := SC.Empty_Tokens;
       Reg_Result : SC.Result_Type := SC.Make_Success;
       Prov       : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
       Add_R      : SC.Result_Type := SC.Make_Success;
    begin
-      Cmd.Add_Alias (Sub_Cmd, +"r");
+      Cmd.Add_Alias (Sub_Cmd, "r");
       Root.Add_Subcommand (R, Sub_Cmd);
       SC.Append (Exp, +"remote");
       SC.Append (Exp, +"add");
@@ -837,8 +832,7 @@ package body Aclida_Shortcuts_Tests is
       --@covers none: rejects a duplicate shortcut token across providers; llr_20_shell.23's collision policy names
       --  subcommand names only
       pragma Unreferenced (T);
-      R            : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R            : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Exp          : SC.Token_Vector := SC.Empty_Tokens;
       Prov_A       : aliased SC.Static_Shortcut_Provider := SC.Make (+"prov-a");
       Prov_B       : aliased SC.Static_Shortcut_Provider := SC.Make (+"prov-b");
@@ -902,21 +896,19 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Register_Builtin_Adds_Subcommands (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
-      R           : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R           : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Prov        : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
       Shortcut_Id : Cmd.Command_Id_Extended;
    begin
       Root.Enable_Shortcuts (R);
       Root.Register_Builtin_Shortcut_Command (R, Prov'Unchecked_Access);
-      Shortcut_Id := Root.Find_Subcommand (R, +"shortcut");
+      Shortcut_Id := Root.Find_Subcommand (R, "shortcut");
       Assert (Shortcut_Id /= Cmd.No_Command, "Register_Builtin_Shortcut_Command must add 'shortcut' subcommand");
       declare
-         Add_Id    : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (R, Cmd.Command_Id (Shortcut_Id), +"add");
+         Add_Id    : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (R, Cmd.Command_Id (Shortcut_Id), "add");
          Remove_Id : constant Cmd.Command_Id_Extended :=
-           Root.Find_Subcommand (R, Cmd.Command_Id (Shortcut_Id), +"remove");
-         List_Id   : constant Cmd.Command_Id_Extended :=
-           Root.Find_Subcommand (R, Cmd.Command_Id (Shortcut_Id), +"list");
+           Root.Find_Subcommand (R, Cmd.Command_Id (Shortcut_Id), "remove");
+         List_Id   : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (R, Cmd.Command_Id (Shortcut_Id), "list");
       begin
          Assert (Add_Id /= Cmd.No_Command, "shortcut add subcommand must exist");
          Assert (Remove_Id /= Cmd.No_Command, "shortcut remove subcommand must exist");
@@ -980,7 +972,7 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Builtin_Second_Registration_Keeps_One_Tree (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
       P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
       Id1  : Cmd.Command_Id_Extended;
@@ -989,9 +981,9 @@ package body Aclida_Shortcuts_Tests is
    begin
       Root.Enable_Shortcuts (R);
       Root.Register_Builtin_Shortcut_Command (R, P1'Unchecked_Access);
-      Id1 := Root.Find_Subcommand (R, +"shortcut");
+      Id1 := Root.Find_Subcommand (R, "shortcut");
       Root.Register_Builtin_Shortcut_Command (R, P2'Unchecked_Access);
-      Id2 := Root.Find_Subcommand (R, +"shortcut");
+      Id2 := Root.Find_Subcommand (R, "shortcut");
       Assert (Id1 /= Cmd.No_Command and then Id1 = Id2, "second call keeps the shortcut tree and its Command_Id");
       declare
          Help      : constant String := Run_Out (R, Line ("--help"), Code);
@@ -1008,7 +1000,7 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Builtin_Add_Remove_Target_Last_Provider (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
       P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
       Code : Root.Exit_Code;
@@ -1036,7 +1028,7 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Builtin_Provider_Retargeted_After_Run (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
       P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
       Code : Root.Exit_Code;
@@ -1063,7 +1055,7 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Builtin_List_Enumerates_All_Providers (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
       P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
       Exp  : SC.Token_Vector := SC.Empty_Tokens;
@@ -1098,8 +1090,8 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Builtin_Two_Roots_Alternate (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
-      R1   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
-      R2   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"tool", Description => Empty_String);
+      R1   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      R2   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "tool", Description => "");
       P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
       P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"tool.second");
       Code : Root.Exit_Code;

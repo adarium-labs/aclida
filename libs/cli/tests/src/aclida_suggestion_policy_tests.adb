@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -45,15 +46,20 @@ package body Aclida_Suggestion_Policy_Tests is
 
    --  A root "app" with four equidistant sub-commands.
    function Root_With_Commands return Root.Root_Command_Access is
-      App   : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Suggestion policy");
+      App : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => "app", Description => "Suggestion policy");
       --  No Natural'Image here: its sign slot would yield "stat 1".
-      Names : constant array (1 .. 4) of String_Type := [+"stat1", +"stat2", +"stat3", +"stat4"];
+      function Stat_Name (I : Positive) return Aclida.UTF_8.UTF_8_String
+      is (case I is
+            when 1      => "stat1",
+            when 2      => "stat2",
+            when 3      => "stat3",
+            when others => "stat4");
    begin
-      for I in Names'Range loop
+      for I in 1 .. 4 loop
          declare
             Id  : Cmd.Command_Id;
-            Sub : Cmd.Command := Cmd.Make_Command (Names (I), +"sub");
+            Sub : Cmd.Command := Cmd.Make_Command (Stat_Name (I), "sub");
          begin
             Root.Add_Subcommand (Root => App, Cmd => Sub, Child_Id => Id);
          end;
@@ -64,7 +70,7 @@ package body Aclida_Suggestion_Policy_Tests is
    --  A root "app" with one option --verbose.
    function Root_With_Option return Root.Root_Command_Access is
       App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Suggestion policy");
+        Root.New_Root_Command (Name => "app", Description => "Suggestion policy");
       Opt : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "verbose", Description => "Verbose");
    begin

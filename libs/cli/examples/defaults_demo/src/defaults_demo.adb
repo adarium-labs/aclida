@@ -139,10 +139,7 @@ begin
 
    declare
       App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name        => To_String_Type ("demoapp"),
-           Description => To_String_Type ("A demonstration application."),
-           Handler     => null);
+        Root.New_Root_Command (Name => "demoapp", Description => "A demonstration application.", Handler => null);
 
       Layout : constant Aclida.CLI.Help.Help_Layout := (Indent => 4, Column_Gap => 3, Left_Column_Cap_Percent => 30);
 

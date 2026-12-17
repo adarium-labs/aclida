@@ -64,8 +64,8 @@ procedure Options_Demo is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("options_demo"),
-        Description => To_String_Type ("Demonstrates typed options and enum representations"),
+       (Name        => "options_demo",
+        Description => "Demonstrates typed options and enum representations",
         Handler     => Handler.Handle_Options'Access);
 
    Exit_Status : Root.Exit_Code;

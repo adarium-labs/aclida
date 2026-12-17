@@ -489,7 +489,7 @@ package body Aclida_Declaration_Checks_Tests is
       Fill_To_Capacity;
       Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "028-AC4: a full root runs");
       declare
-         Help_Id : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (App, +"help");
+         Help_Id : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (App, "help");
       begin
          Assert (Help_Id /= Cmd.No_Command, "028-AC4: the built-in help sub-command exists");
          Assert

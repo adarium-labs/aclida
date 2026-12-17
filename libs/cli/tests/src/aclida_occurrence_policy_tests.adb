@@ -824,7 +824,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  Registry: root "myapp" with --name (value, variadic max 3) and --quiet.
    --  Registry is empty on entry (a fresh Scoped_Registry).
    procedure Build_Completion_Registry (Registry : in out Cmd.Command_Registry; Root_Id : out Cmd.Command_Id) is
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Completion fixture");
+      Root_Command : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Completion fixture");
    begin
       Cmd.Add_Option
         (Root_Command, Par.Def_Option ('n', +"name", True, +"A name", Is_Variadic => True, Max_Values => 3));

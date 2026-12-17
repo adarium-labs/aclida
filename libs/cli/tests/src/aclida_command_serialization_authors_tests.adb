@@ -139,7 +139,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
 
    --  Root-only registry: root "app" / "Test application".
    procedure Fill_Minimal_Reg (Reg : out Cmd.Command_Registry) is
-      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
       Root_Id : Cmd.Command_Id;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -154,8 +154,8 @@ package body Aclida_Command_Serialization_Authors_Tests is
 
    --  Two-command registry: root "app" + one "serve" subcommand.
    procedure Fill_Two_Command_Reg (Reg : out Cmd.Command_Registry) is
-      Root_C   : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Serve_C  : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Root_C   : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
+      Serve_C  : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
       Root_Id  : Cmd.Command_Id;
       Serve_Id : Cmd.Command_Id;
    begin
@@ -436,8 +436,8 @@ package body Aclida_Command_Serialization_Authors_Tests is
             Emoji  : constant String_Type :=
               From_Wide_Wide_String (Wide_Wide_String'(1 => Wide_Wide_Character'Val (16#1F600#)));
             Astral : constant String_Type := String_Types."&" (To_String_Type ("Emoji Author "), Emoji);
-            Input2    : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
-            Doc2      : String_Type;
+            Input2 : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
+            Doc2   : String_Type;
          begin
             Ser.Set_Authors (Input2, [1 => Astral]);
             Doc2 := Document (Input2);
@@ -488,7 +488,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       --@covers llr_21_command_ir_json_dump.14
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"authapp", Description => +"Author ordering app");
+        Root.New_Root_Command (Name => "authapp", Description => "Author ordering app");
       Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Input      : Ser.Dump_Input;

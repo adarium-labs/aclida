@@ -107,15 +107,15 @@ package body Aclida_Help_Topic_Tests is
    begin
       return
         Cmd.Make_Topic
-          (Name             => +"tutorial",
-           Description      => +"Guided first steps walkthrough",
-           Long_Description => +"RAW-TOPIC-PAYLOAD tutorial long description. Second free-form line.");
+          (Name             => "tutorial",
+           Description      => "Guided first steps walkthrough",
+           Long_Description => "RAW-TOPIC-PAYLOAD tutorial long description. Second free-form line.");
    end Make_Topic;
 
    --  Helper: app with one registered topic ("tutorial").
    function Make_Topic_App return Root.Root_Command_Access is
       R     : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test application");
+        Root.New_Root_Command (Name => "app", Description => "Test application");
       Topic : Cmd.Command := Make_Topic;
    begin
       Root.Add_Subcommand (R, Topic);
@@ -189,9 +189,9 @@ package body Aclida_Help_Topic_Tests is
    procedure Test_Is_Topic_Mode_Across_Factories (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.3
       pragma Unreferenced (T);
-      Normal : constant Cmd.Command := Cmd.Make_Command (+"serve", +"Server");
-      Direct : constant Cmd.Command := Cmd.Make_Direct_Command (+"ls", +"List");
-      Hybrid : constant Cmd.Command := Cmd.Make_Hybrid_Command (+"git", +"VCS");
+      Normal : constant Cmd.Command := Cmd.Make_Command ("serve", "Server");
+      Direct : constant Cmd.Command := Cmd.Make_Direct_Command ("ls", "List");
+      Hybrid : constant Cmd.Command := Cmd.Make_Hybrid_Command ("git", "VCS");
       Topic  : constant Cmd.Command := Make_Topic;
    begin
       Assert (Cmd.Is_Topic_Mode (Topic), "A topic created by Make_Topic must be a topic (Is_Topic_Mode = True)");
@@ -211,16 +211,17 @@ package body Aclida_Help_Topic_Tests is
       pragma Unreferenced (T);
       Topic : constant Cmd.Command :=
         Cmd.Make_Topic
-          (Name             => +"accounts",
-           Description      => +"Everything about accounts",
-           Long_Description => +"First paragraph of the accounts documentation.");
+          (Name             => "accounts",
+           Description      => "Everything about accounts",
+           Long_Description => "First paragraph of the accounts documentation.");
    begin
-      Assert (To_Latin_1 (Cmd.Get_Name (Topic)) = "accounts", "Name postcondition");
+      Assert (To_Latin_1 (To_String_Type (Cmd.Get_Name (Topic))) = "accounts", "Name postcondition");
       Assert
-        (To_Latin_1 (Cmd.Get_Description (Topic)) = "Everything about accounts",
+        (To_Latin_1 (To_String_Type (Cmd.Get_Description (Topic))) = "Everything about accounts",
          "Short (listing) description postcondition");
       Assert
-        (To_Latin_1 (Cmd.Get_Long_Description (Topic)) = "First paragraph of the accounts documentation.",
+        (To_Latin_1 (To_String_Type (Cmd.Get_Long_Description (Topic)))
+         = "First paragraph of the accounts documentation.",
          "Long (dispatch) description postcondition");
       Assert (Cmd.Is_Topic_Mode (Topic), "Mode postcondition");
    end Test_Make_Topic_Carries_Name_Texts_Mode;
@@ -228,11 +229,15 @@ package body Aclida_Help_Topic_Tests is
    procedure Test_Make_Topic_Default_Parameters_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.3
       pragma Unreferenced (T);
-      Topic : constant Cmd.Command := Cmd.Make_Topic (Name => +"bare");
+      Topic : constant Cmd.Command := Cmd.Make_Topic (Name => "bare");
    begin
-      Assert (To_Latin_1 (Cmd.Get_Name (Topic)) = "bare", "Name-only construction keeps the name");
-      Assert (String_Types.Is_Empty (Cmd.Get_Description (Topic)), "Default short description must be empty");
-      Assert (String_Types.Is_Empty (Cmd.Get_Long_Description (Topic)), "Default long description must be empty");
+      Assert (To_Latin_1 (To_String_Type (Cmd.Get_Name (Topic))) = "bare", "Name-only construction keeps the name");
+      Assert
+        (String_Types.Is_Empty (To_String_Type (Cmd.Get_Description (Topic))),
+         "Default short description must be empty");
+      Assert
+        (String_Types.Is_Empty (To_String_Type (Cmd.Get_Long_Description (Topic))),
+         "Default long description must be empty");
       Assert (Cmd.Is_Topic_Mode (Topic), "Default construction is still a topic");
    end Test_Make_Topic_Default_Parameters_Empty;
 
@@ -303,7 +308,7 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.3
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test application");
+        Root.New_Root_Command (Name => "app", Description => "Test application");
       Topic  : Cmd.Command := Make_Topic;
       Raised : Boolean := False;
    begin
@@ -324,13 +329,13 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.3
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test application");
+        Root.New_Root_Command (Name => "app", Description => "Test application");
       Topic    : Cmd.Command := Make_Topic;
       Topic_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Topic, Topic_Id, null);
       Assert
-        (Root.Find_Subcommand (R, +"tutorial") = Cmd.Command_Id_Extended (Topic_Id),
+        (Root.Find_Subcommand (R, "tutorial") = Cmd.Command_Id_Extended (Topic_Id),
          "The registered topic must be findable by name through the normal registry");
       Assert
         (Cmd.Is_Topic_Mode (Root.Get_Command (R, Topic_Id)), "The registered command keeps its Mode_Topic declaration");
@@ -340,7 +345,7 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.3
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test application");
+        Root.New_Root_Command (Name => "app", Description => "Test application");
       Topic    : Cmd.Command := Make_Topic;
       Topic_Id : Cmd.Command_Id;
       Raised   : Boolean := False;
@@ -363,8 +368,8 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.3
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test application");
-      Group    : Cmd.Command := Cmd.Make_Command (+"docs", +"Documentation");
+        Root.New_Root_Command (Name => "app", Description => "Test application");
+      Group    : Cmd.Command := Cmd.Make_Command ("docs", "Documentation");
       Group_Id : Cmd.Command_Id;
       Topic    : Cmd.Command := Make_Topic;
       Raised   : Boolean := False;
@@ -488,7 +493,7 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_3_hooks.10
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test application");
+        Root.New_Root_Command (Name => "app", Description => "Test application");
       Topic    : Cmd.Command := Make_Topic;
       Topic_Id : Cmd.Command_Id;
       Code     : Root.Exit_Code;
@@ -513,8 +518,8 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.9
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test application");
-      Serve    : Cmd.Command := Cmd.Make_Command (+"serve", +"Server");
+        Root.New_Root_Command (Name => "app", Description => "Test application");
+      Serve    : Cmd.Command := Cmd.Make_Command ("serve", "Server");
       Serve_Id : Cmd.Command_Id;
       Code     : Root.Exit_Code;
    begin
@@ -533,10 +538,10 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.9
       pragma Unreferenced (T);
       R         : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test application");
-      Remote    : Cmd.Command := Cmd.Make_Command (+"remote", +"Remote repositories");
+        Root.New_Root_Command (Name => "app", Description => "Test application");
+      Remote    : Cmd.Command := Cmd.Make_Command ("remote", "Remote repositories");
       Remote_Id : Cmd.Command_Id;
-      List      : Cmd.Command := Cmd.Make_Command (+"list", +"List remotes");
+      List      : Cmd.Command := Cmd.Make_Command ("list", "List remotes");
       List_Id   : Cmd.Command_Id;
       Code      : Root.Exit_Code;
    begin
@@ -684,8 +689,8 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.5
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test application");
-      Second : Cmd.Command := Cmd.Make_Topic (+"recipes", +"Task walkthroughs", +"recipes long text");
+        Root.New_Root_Command (Name => "app", Description => "Test application");
+      Second : Cmd.Command := Cmd.Make_Topic ("recipes", "Task walkthroughs", "recipes long text");
       First  : Cmd.Command := Make_Topic;
       Doc    : Help.Help_Document;
       Pos    : Natural;
@@ -716,8 +721,8 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.5
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test application");
-      Serve   : Cmd.Command := Cmd.Make_Command (+"serve", +"Server");
+        Root.New_Root_Command (Name => "app", Description => "Test application");
+      Serve   : Cmd.Command := Cmd.Make_Command ("serve", "Server");
       Topic   : Cmd.Command := Make_Topic;
       Doc     : Help.Help_Document;
       Sub_Pos : Natural;
@@ -738,7 +743,7 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.5
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"plain_app", Description => +"No topics");
+        Root.New_Root_Command (Name => "plain_app", Description => "No topics");
       Doc : Help.Help_Document;
    begin
       Build_Root_Doc (R, Doc);
@@ -751,9 +756,9 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.6
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test application");
+        Root.New_Root_Command (Name => "app", Description => "Test application");
       Visible : Cmd.Command := Make_Topic;
-      Secret  : Cmd.Command := Cmd.Make_Topic (+"secret", +"Hidden internals", +"secret long text");
+      Secret  : Cmd.Command := Cmd.Make_Topic ("secret", "Hidden internals", "secret long text");
       Doc     : Help.Help_Document;
       Pos     : Natural;
    begin
@@ -917,7 +922,7 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.6
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"plain_app", Description => +"No topics");
+        Root.New_Root_Command (Name => "plain_app", Description => "No topics");
       Text : constant String := To_Latin_1 (Root.Generate_Help (R));
    begin
       Assert
@@ -1021,8 +1026,8 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.7
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test application");
-      Install : Cmd.Command := Cmd.Make_Command (+"install", +"Install something");
+        Root.New_Root_Command (Name => "app", Description => "Test application");
+      Install : Cmd.Command := Cmd.Make_Command ("install", "Install something");
       Code    : Root.Exit_Code;
    begin
       Root.Add_Subcommand (R, Install);
@@ -1143,8 +1148,8 @@ package body Aclida_Help_Topic_Tests is
       Root_Id         : Cmd.Command_Id;
       Serve_Id        : Cmd.Command_Id;
       Topic_Id        : Cmd.Command_Id;
-      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Server");
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Server");
       Topic_Cmd       : Cmd.Command := Make_Topic;
       Words           : constant Args.String_Type_Array := [1 => +"app", 2 => +""];
       Result          : Comp.Completion_Result;
@@ -1178,8 +1183,8 @@ package body Aclida_Help_Topic_Tests is
       Root_Id         : Cmd.Command_Id;
       Serve_Id        : Cmd.Command_Id;
       Topic_Id        : Cmd.Command_Id;
-      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Server");
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Server");
       Topic_Cmd       : Cmd.Command := Make_Topic;
       Match_Words     : constant Args.String_Type_Array := [1 => +"app", 2 => +"tu"];
       Miss_Words      : constant Args.String_Type_Array := [1 => +"app", 2 => +"zz"];
@@ -1210,9 +1215,9 @@ package body Aclida_Help_Topic_Tests is
       Root_Id         : Cmd.Command_Id;
       Serve_Id        : Cmd.Command_Id;
       Build_Id        : Cmd.Command_Id;
-      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Server");
-      Build_Cmd       : Cmd.Command := Cmd.Make_Command (+"build", +"Build");
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command ("serve", "Server");
+      Build_Cmd       : Cmd.Command := Cmd.Make_Command ("build", "Build");
       Words           : constant Args.String_Type_Array := [1 => +"app", 2 => +""];
       Result          : Comp.Completion_Result;
       Item            : Comp.Completion_Item;

@@ -114,7 +114,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
       Context.Command_Definition := Command_Definition;
-      Ctx.Set_Command_Name (Context, Cmd.Get_Name (Command_Definition));
+      Ctx.Set_Command_Name (Context, To_String_Type (Cmd.Get_Name (Command_Definition)));
       return Context;
    end Create_Context_For;
 
@@ -997,7 +997,7 @@ package body Aclida_Middleware_Outcome_Tests is
       --@covers llr_2_cmd_prerequisites.10 llr_1_cmd.22
       pragma Unreferenced (T);
       Engine             : Exec.Execution_Engine := Exec.Create_Engine;
-      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("ship", "Ship release");
       Context            : Ctx.Execution_Context := Create_Test_Context;
       Result             : Exec.Execution_Result;
    begin
@@ -1198,7 +1198,7 @@ package body Aclida_Middleware_Outcome_Tests is
       --@covers llr_2_cmd_prerequisites.4 llr_2_cmd_prerequisites.5
       pragma Unreferenced (T);
       Engine             : Exec.Execution_Engine := Exec.Create_Engine;
-      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("ship", "Ship release");
       Context            : Ctx.Execution_Context := Create_Test_Context;
       Result             : Exec.Execution_Result;
    begin
@@ -1226,7 +1226,7 @@ package body Aclida_Middleware_Outcome_Tests is
       --@covers llr_2_cmd_prerequisites.10
       pragma Unreferenced (T);
       Engine             : Exec.Execution_Engine := Exec.Create_Engine;
-      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("ship", "Ship release");
       Context            : Ctx.Execution_Context := Create_Test_Context;
       Result             : Exec.Execution_Result;
    begin
@@ -1691,8 +1691,8 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Raised, "a middleware beyond the chain capacity is a driver fault");
    end Test_Driver_Add_Full_Chain_Is_Driver_Fault;
 
-   --  The mirror check: the context must agree with the machine. A divergent status is a driver fault (ADR-0042 § 3.4);
-   --  an agreeing status passes the check.
+   --  The mirror check: the context must agree with the machine. A divergent status is a driver fault
+   --  (ADR-0042 § 3.4); an agreeing status passes the check.
    procedure Test_Driver_Settle_Divergent_Status_Is_Driver_Fault (T : in out Outcome_Test) is
       --@covers llr_1_cmd.34
       pragma Unreferenced (T);

@@ -68,48 +68,36 @@ procedure Showcase_App is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("showcase_app"),
-        Description => To_String_Type ("Showcase of every Aclida CLI feature"),
-        Handler     => H.Handle_Root'Access);
+       (Name => "showcase_app", Description => "Showcase of every Aclida CLI feature", Handler => H.Handle_Root'Access);
 
    ---------------------------------------------------------------------------
    --  Subcommand value objects (constructed via Make_Command / Make_Direct_Command)
    ---------------------------------------------------------------------------
 
    Install_Cmd : Cmd.Command :=
-     Cmd.Make_Command
-       (Name => To_String_Type ("install"), Description => To_String_Type ("Install a package from the registry"));
+     Cmd.Make_Command (Name => "install", Description => "Install a package from the registry");
 
    Remove_Cmd : Cmd.Command :=
-     Cmd.Make_Command
-       (Name => To_String_Type ("remove"), Description => To_String_Type ("Remove one or more installed packages"));
+     Cmd.Make_Command (Name => "remove", Description => "Remove one or more installed packages");
 
    --  Parent command for nested subcommands (`config get` / `config set`).
    --  Hybrid mode: subcommands are tried first, unmatched tokens fall
    --  through to the positional list (FUNC-CMD-007).
    Config_Cmd : Cmd.Command :=
-     Cmd.Make_Hybrid_Command
-       (Name => To_String_Type ("config"), Description => To_String_Type ("Inspect or modify configuration keys"));
+     Cmd.Make_Hybrid_Command (Name => "config", Description => "Inspect or modify configuration keys");
 
-   Config_Get_Cmd : Cmd.Command :=
-     Cmd.Make_Command (Name => To_String_Type ("get"), Description => To_String_Type ("Print a configuration value"));
+   Config_Get_Cmd : Cmd.Command := Cmd.Make_Command (Name => "get", Description => "Print a configuration value");
 
-   Config_Set_Cmd : Cmd.Command :=
-     Cmd.Make_Command (Name => To_String_Type ("set"), Description => To_String_Type ("Update a configuration value"));
+   Config_Set_Cmd : Cmd.Command := Cmd.Make_Command (Name => "set", Description => "Update a configuration value");
 
-   Tag_Cmd : Cmd.Command :=
-     Cmd.Make_Command
-       (Name => To_String_Type ("tag"), Description => To_String_Type ("Apply a typed label to a build artefact"));
+   Tag_Cmd : Cmd.Command := Cmd.Make_Command (Name => "tag", Description => "Apply a typed label to a build artefact");
 
    --  Direct-mode subcommand: every positional token goes to the handler.
    Stats_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command
-       (Name        => To_String_Type ("stats"),
-        Description => To_String_Type ("Show filesystem statistics for one or more paths"));
+     Cmd.Make_Direct_Command (Name => "stats", Description => "Show filesystem statistics for one or more paths");
 
    --  Hidden command — accepted but never shown in help.
-   Debug_Cmd : Cmd.Command :=
-     Cmd.Make_Command (Name => To_String_Type ("_debug"), Description => To_String_Type ("Internal diagnostics"));
+   Debug_Cmd : Cmd.Command := Cmd.Make_Command (Name => "_debug", Description => "Internal diagnostics");
 
    Install_Id    : Cmd.Command_Id;
    Remove_Id     : Cmd.Command_Id;
@@ -126,55 +114,53 @@ procedure Showcase_App is
    --  as raw text (REQ-TOPIC-004) and help lists them under "Topics:".
    Concepts_Topic : Cmd.Command :=
      Cmd.Make_Topic
-       (Name             => To_String_Type ("concepts"),
-        Description      => To_String_Type ("Background reading on the domain model"),
+       (Name             => "concepts",
+        Description      => "Background reading on the domain model",
         Long_Description =>
-          To_String_Type
-            ("CONCEPTS - the showcase domain model"
-             & ASCII.LF
-             & ASCII.LF
-             & "showcase_app simulates a toy package registry.  Packages live in a"
-             & ASCII.LF
-             & "central registry: installing a package downloads its artefacts to the"
-             & ASCII.LF
-             & "local cache, removing a package deletes them again."
-             & ASCII.LF
-             & ASCII.LF
-             & "Build artefacts can carry typed labels: the tag command attaches a"
-             & ASCII.LF
-             & "modular checksum, a fixed-point ratio and a format discriminant to an"
-             & ASCII.LF
-             & "artefact name, exercising the constrained-type system."
-             & ASCII.LF
-             & ASCII.LF
-             & "See also: the recipes topic for step-by-step walkthroughs."));
+          ("CONCEPTS - the showcase domain model"
+           & ASCII.LF
+           & ASCII.LF
+           & "showcase_app simulates a toy package registry.  Packages live in a"
+           & ASCII.LF
+           & "central registry: installing a package downloads its artefacts to the"
+           & ASCII.LF
+           & "local cache, removing a package deletes them again."
+           & ASCII.LF
+           & ASCII.LF
+           & "Build artefacts can carry typed labels: the tag command attaches a"
+           & ASCII.LF
+           & "modular checksum, a fixed-point ratio and a format discriminant to an"
+           & ASCII.LF
+           & "artefact name, exercising the constrained-type system."
+           & ASCII.LF
+           & ASCII.LF
+           & "See also: the recipes topic for step-by-step walkthroughs."));
 
    Recipes_Topic : Cmd.Command :=
      Cmd.Make_Topic
-       (Name             => To_String_Type ("recipes"),
-        Description      => To_String_Type ("Step-by-step task walkthroughs"),
+       (Name             => "recipes",
+        Description      => "Step-by-step task walkthroughs",
         Long_Description =>
-          To_String_Type
-            ("RECIPES - step-by-step task walkthroughs"
-             & ASCII.LF
-             & ASCII.LF
-             & "Recipe: install from a private mirror"
-             & ASCII.LF
-             & "  1. Export SHOWCASE_MIRROR_URL (or pass --host on the command line)."
-             & ASCII.LF
-             & "  2. Run: showcase_app install ada --port 8443 --host repo.example.com"
-             & ASCII.LF
-             & "  3. Verify: showcase_app config get database.url"
-             & ASCII.LF
-             & ASCII.LF
-             & "Recipe: audit what runs"
-             & ASCII.LF
-             & "  1. Run any command with --verbose to see the audit trail."
-             & ASCII.LF
-             & "  2. Inspect shortcuts with: showcase_app shortcut list"
-             & ASCII.LF
-             & ASCII.LF
-             & "See also: the concepts topic for the underlying domain model."));
+          ("RECIPES - step-by-step task walkthroughs"
+           & ASCII.LF
+           & ASCII.LF
+           & "Recipe: install from a private mirror"
+           & ASCII.LF
+           & "  1. Export SHOWCASE_MIRROR_URL (or pass --host on the command line)."
+           & ASCII.LF
+           & "  2. Run: showcase_app install ada --port 8443 --host repo.example.com"
+           & ASCII.LF
+           & "  3. Verify: showcase_app config get database.url"
+           & ASCII.LF
+           & ASCII.LF
+           & "Recipe: audit what runs"
+           & ASCII.LF
+           & "  1. Run any command with --verbose to see the audit trail."
+           & ASCII.LF
+           & "  2. Inspect shortcuts with: showcase_app shortcut list"
+           & ASCII.LF
+           & ASCII.LF
+           & "See also: the concepts topic for the underlying domain model."));
 
    Exit_Status : Root.Exit_Code;
 
@@ -382,15 +368,15 @@ begin
 
    --  install: conventional 0/1/2/3/4 plus 69
    Root.Set_Exit_Code_Style (App, Install_Id, Cmd.Style_Plain);
-   Root.Add_Exit_Code (App, Install_Id, 69, To_String_Type ("Registry unavailable (EX_UNAVAILABLE)"));
+   Root.Add_Exit_Code (App, Install_Id, 69, "Registry unavailable (EX_UNAVAILABLE)");
 
    --  remove: conventional 0/1/2/3/4 plus 66
    Root.Set_Exit_Code_Style (App, Remove_Id, Cmd.Style_Plain);
-   Root.Add_Exit_Code (App, Remove_Id, 66, To_String_Type ("Package not found (EX_NOINPUT)"));
+   Root.Add_Exit_Code (App, Remove_Id, 66, "Package not found (EX_NOINPUT)");
 
    --  config get: conventional 0/1/2/3/4 plus 67
    Root.Set_Exit_Code_Style (App, Config_Get_Id, Cmd.Style_Plain);
-   Root.Add_Exit_Code (App, Config_Get_Id, 67, To_String_Type ("Key not found (EX_NOTFOUND)"));
+   Root.Add_Exit_Code (App, Config_Get_Id, 67, "Key not found (EX_NOTFOUND)");
 
    ---------------------------------------------------------------------------
    --  7.9 Documentation facts (ADR-0035): carried by the registry dump,

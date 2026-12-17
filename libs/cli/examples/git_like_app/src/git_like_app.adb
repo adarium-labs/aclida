@@ -60,22 +60,17 @@ procedure Git_Like_App is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("mygit"),
-        Description => To_String_Type ("A git-like version control tool"),
-        Handler     => Handler.Handle_Root'Access);
+       (Name => "mygit", Description => "A git-like version control tool", Handler => Handler.Handle_Root'Access);
 
    ---------------------------------------------------------------------------
    --  Top-Level Subcommands
    ---------------------------------------------------------------------------
 
-   Status_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("status"), To_String_Type ("Show the working tree status"));
+   Status_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("status", "Show the working tree status");
 
-   Commit_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("commit"), To_String_Type ("Record changes to the repository"));
+   Commit_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("commit", "Record changes to the repository");
 
-   Branch_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("branch"), To_String_Type ("List, create, or delete branches"));
+   Branch_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("branch", "List, create, or delete branches");
 
    ---------------------------------------------------------------------------
    --  Command Aliases (FUNC-CMD-002, FUNC-CMD-008)
@@ -83,43 +78,33 @@ procedure Git_Like_App is
    ---------------------------------------------------------------------------
 
    --  Remote and Stash use Mode_Normal to enable nested subcommands
-   Remote_Cmd : Cmd.Command :=
-     Cmd.Make_Command (To_String_Type ("remote"), To_String_Type ("Manage set of tracked repositories"));
+   Remote_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Manage set of tracked repositories");
 
-   Stash_Cmd : Cmd.Command :=
-     Cmd.Make_Command (To_String_Type ("stash"), To_String_Type ("Stash changes in a dirty working directory"));
+   Stash_Cmd : Cmd.Command := Cmd.Make_Command ("stash", "Stash changes in a dirty working directory");
 
    --  Deprecated command example (like git checkout -> git switch)
-   Checkout_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("checkout"), To_String_Type ("Switch branches"));
+   Checkout_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("checkout", "Switch branches");
 
    ---------------------------------------------------------------------------
    --  Nested Subcommands for Remote
    ---------------------------------------------------------------------------
 
    Remote_Add_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command
-       (To_String_Type ("add"), To_String_Type ("Add a remote named <name> for the repository at <url>"));
+     Cmd.Make_Direct_Command ("add", "Add a remote named <name> for the repository at <url>");
 
-   Remote_Remove_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("remove"), To_String_Type ("Remove the remote named <name>"));
+   Remote_Remove_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("remove", "Remove the remote named <name>");
 
-   Remote_List_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("list"), To_String_Type ("Show all configured remotes"));
+   Remote_List_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("list", "Show all configured remotes");
 
    ---------------------------------------------------------------------------
    --  Nested Subcommands for Stash
    ---------------------------------------------------------------------------
 
-   Stash_Push_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command
-       (To_String_Type ("push"), To_String_Type ("Save local modifications to a new stash entry"));
+   Stash_Push_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("push", "Save local modifications to a new stash entry");
 
-   Stash_Pop_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("pop"), To_String_Type ("Remove and apply a single stashed state"));
+   Stash_Pop_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("pop", "Remove and apply a single stashed state");
 
-   Stash_List_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command (To_String_Type ("list"), To_String_Type ("List all stash entries"));
+   Stash_List_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("list", "List all stash entries");
 
    ---------------------------------------------------------------------------
    --  Command IDs for per-command option registration and nesting
@@ -142,13 +127,13 @@ begin
    --  Add Command Aliases (FUNC-CMD-002, FUNC-CMD-008)
    --  Aliases allow commands to be invoked using alternative names
    ---------------------------------------------------------------------------
-   Cmd.Add_Alias (Status_Cmd, To_String_Type ("st"));
-   Cmd.Add_Alias (Commit_Cmd, To_String_Type ("ci"));
-   Cmd.Add_Alias (Branch_Cmd, To_String_Type ("br"));
-   Cmd.Add_Alias (Checkout_Cmd, To_String_Type ("co"));
-   Cmd.Add_Alias (Remote_Remove_Cmd, To_String_Type ("rm"));
-   Cmd.Add_Alias (Remote_List_Cmd, To_String_Type ("ls"));
-   Cmd.Add_Alias (Stash_List_Cmd, To_String_Type ("ls"));
+   Cmd.Add_Alias (Status_Cmd, "st");
+   Cmd.Add_Alias (Commit_Cmd, "ci");
+   Cmd.Add_Alias (Branch_Cmd, "br");
+   Cmd.Add_Alias (Checkout_Cmd, "co");
+   Cmd.Add_Alias (Remote_Remove_Cmd, "rm");
+   Cmd.Add_Alias (Remote_List_Cmd, "ls");
+   Cmd.Add_Alias (Stash_List_Cmd, "ls");
 
    ---------------------------------------------------------------------------
    --  Set Application Metadata
@@ -199,7 +184,7 @@ begin
    --  Configure Deprecated Checkout Command
    --  (Demonstrates deprecation display in help - like git checkout -> switch)
    ---------------------------------------------------------------------------
-   Cmd.Set_Deprecated (Checkout_Cmd, To_String_Type ("use 'branch' or 'switch' instead"));
+   Cmd.Set_Deprecated (Checkout_Cmd, "use 'branch' or 'switch' instead");
    Root.Add_Subcommand (App, Checkout_Cmd, Handler.Handle_Branch'Access);
 
    ---------------------------------------------------------------------------

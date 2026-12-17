@@ -67,8 +67,8 @@ procedure Custom_Shell is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("custom_shell"),
-        Description => To_String_Type ("Register a Nushell-like completion shell backend"),
+       (Name        => "custom_shell",
+        Description => "Register a Nushell-like completion shell backend",
         Handler     => Handler.Handle_Root'Access);
 
    --  llr_20_shell.42/.43/.44: registration is a Result, not an exception.

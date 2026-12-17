@@ -405,7 +405,7 @@ package body Aclida_I18n_Tests is
       Cmd.Path_Vectors.Append (Path, 1);
       Context := Ctx.Create_Context (1, Path);
       Context.Command_Definition := Command_Definition;
-      Ctx.Set_Command_Name (Context, Cmd.Get_Name (Command_Definition));
+      Ctx.Set_Command_Name (Context, To_String_Type (Cmd.Get_Name (Command_Definition)));
       return Context;
    end Make_Prereq_Context;
 
@@ -872,8 +872,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Root_Set_Locale_Override_Roundtrip (T : in out I18n_Test) is
       --@covers llr_16_i18n.2
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Got : String_Type;
    begin
       Root.Set_Locale (R, To_String_Type ("fr"));
@@ -901,8 +900,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Root_Set_Locale_Empty_Restores_Detection (T : in out I18n_Test) is
       --@covers llr_16_i18n.2
       pragma Unreferenced (T);
-      R        : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Expected : constant String_Type := Env_Expected_Locale;
       Got      : String_Type;
    begin
@@ -927,8 +925,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Root_Default_Locale_Matches_Environment_Contract (T : in out I18n_Test) is
       --@covers llr_16_i18n.2
       pragma Unreferenced (T);
-      R        : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Expected : constant String_Type := Env_Expected_Locale;
       Got      : String_Type;
    begin
@@ -949,10 +946,8 @@ package body Aclida_I18n_Tests is
    procedure Test_Root_Locale_Override_Is_Per_Root (T : in out I18n_Test) is
       --@covers llr_16_i18n.2
       pragma Unreferenced (T);
-      R1       : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app-one"), Description => Empty_String);
-      R2       : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app-two"), Description => Empty_String);
+      R1       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app-one", Description => "");
+      R2       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app-two", Description => "");
       Expected : constant String_Type := Env_Expected_Locale;
       Got      : String_Type;
    begin
@@ -977,8 +972,7 @@ package body Aclida_I18n_Tests is
       --@covers none: a getter of the default callback pointer; no framework-rendered message is routed through the seam
       --  (llr_16_i18n.3)
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       Assert
         (Root.Get_Translation_Function (R) = null, "The default translation callback shall be null (identity default)");
@@ -989,8 +983,7 @@ package body Aclida_I18n_Tests is
       --@covers none: setter/getter storage of a callback pointer; no framework-rendered message is routed through the
       --  seam (llr_16_i18n.3)
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       Root.Set_Translation_Function (R, Fr_Translate'Access);
       Assert
@@ -1007,8 +1000,7 @@ package body Aclida_I18n_Tests is
       --@covers none: clearing a callback pointer; no framework-rendered message is routed through the seam
       --  (llr_16_i18n.3)
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       Root.Set_Translation_Function (R, Fr_Translate'Access);
       Root.Clear_Translation_Function (R);
@@ -1025,8 +1017,7 @@ package body Aclida_I18n_Tests is
       --@covers none: an installation-timing detail absent from llr_16_i18n.3; the routine asserts no callback
       --  invocation or framework-rendered output
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       I18n.Deactivate;
       Root.Set_Translation_Function (R, Fr_Translate'Access);
@@ -1352,8 +1343,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Prerequisite_Default_Messages_Identity (T : in out I18n_Test) is
       --@covers llr_16_i18n.1
       pragma Unreferenced (T);
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy application");
       Context            : Ctx.Execution_Context := Make_Prereq_Context (Command_Definition);
       Result             : Pri.Evaluation_Result;
    begin
@@ -1370,7 +1360,7 @@ package body Aclida_I18n_Tests is
          & To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result)))
          & String'("'"));
 
-      Command_Definition := Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Command_Definition := Cmd.Make_Command ("deploy", "Deploy application");
       Context := Make_Prereq_Context (Command_Definition);
       Cmd.Add_Prerequisite
         (Command_Definition,
@@ -1399,8 +1389,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Prerequisite_Callback_Params_In_Documented_Order (T : in out I18n_Test) is
       --@covers llr_16_i18n.4
       pragma Unreferenced (T);
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy application");
       Context            : Ctx.Execution_Context := Make_Prereq_Context (Command_Definition);
       Result             : Pri.Evaluation_Result;
    begin
@@ -1446,8 +1435,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Prerequisite_Equals_Callback_Params_Include_Expected_Value (T : in out I18n_Test) is
       --@covers llr_2_cmd_prerequisites.4 llr_16_i18n.4
       pragma Unreferenced (T);
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy application");
       Context            : Ctx.Execution_Context := Make_Prereq_Context (Command_Definition);
       Result             : Pri.Evaluation_Result;
    begin
@@ -1490,7 +1478,7 @@ package body Aclida_I18n_Tests is
       --  Environment_Variable_Equals: same shape, its own msgid.  The name
       --  is deliberately absent from any sane environment so the check
       --  fails deterministically.
-      Command_Definition := Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Command_Definition := Cmd.Make_Command ("deploy", "Deploy application");
       Context := Make_Prereq_Context (Command_Definition);
       Reset_Recording;
       Cmd.Add_Prerequisite
@@ -1931,8 +1919,7 @@ package body Aclida_I18n_Tests is
    --  "--tag" with the given delimiter set, rendered with Delim_Spy
    --  installed; the recording is reset first.
    function Delimited_Help (Delimiters : String) return String is
-      App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "myapp", Description => "Test app");
    begin
       Root.Add_Option
         (App,

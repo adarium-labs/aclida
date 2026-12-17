@@ -55,9 +55,9 @@ package body Aclida_Completion_Runtime_Tests is
    --      build           -t/--tag (Repeatable; quick, slow, debug)
    --                      -m/--mode (Single; fast, safe)
    function New_Tree return Root.Root_Command_Access is
-      App        : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
-      Project    : Cmd.Command := Cmd.Make_Command (+"project", +"Project commands");
-      Build      : Cmd.Command := Cmd.Make_Command (+"build", +"Build the project");
+      App        : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
+      Project    : Cmd.Command := Cmd.Make_Command ("project", "Project commands");
+      Build      : Cmd.Command := Cmd.Make_Command ("build", "Build the project");
       Project_Id : Cmd.Command_Id;
       Build_Id   : Cmd.Command_Id;
       Tag        : constant Args.Argument_Access :=
@@ -111,9 +111,9 @@ package body Aclida_Completion_Runtime_Tests is
    --                      --color[=COLOR] (optional value; always, never, auto)
    --                      <target> (alpha, beta)
    function New_Surface_Tree return Root.Root_Command_Access is
-      App        : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
-      Project    : Cmd.Command := Cmd.Make_Command (+"project", +"Project commands");
-      Build      : Cmd.Command := Cmd.Make_Command (+"build", +"Build the project");
+      App        : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
+      Project    : Cmd.Command := Cmd.Make_Command ("project", "Project commands");
+      Build      : Cmd.Command := Cmd.Make_Command ("build", "Build the project");
       Project_Id : Cmd.Command_Id;
       Build_Id   : Cmd.Command_Id;
       Tag        : constant Args.Argument_Access :=
@@ -502,7 +502,7 @@ package body Aclida_Completion_Runtime_Tests is
    procedure Test_Completion_Defect_Not_Swallowed (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.17 llr_1_cmd.24
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app");
+      App  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app");
       Argv : Occ.Native.Vector := Occ.Argv ("__complete -- --name");
    begin
       Occ.Native.Append (Argv, "");

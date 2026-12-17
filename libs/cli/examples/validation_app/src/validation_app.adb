@@ -43,8 +43,8 @@ procedure Validation_App is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("validation_app"),
-        Description => To_String_Type ("Demonstrates typed validation and enum representations"),
+       (Name        => "validation_app",
+        Description => "Demonstrates typed validation and enum representations",
         Handler     => Handler.Handle_Registration'Access);
 
    Exit_Status : Root.Exit_Code;

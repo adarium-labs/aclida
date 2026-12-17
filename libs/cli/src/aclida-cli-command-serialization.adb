@@ -725,9 +725,9 @@ is
                C : constant Cmd.Command := Cmd.Get_Command (Walk_Input.Registry.Constant_Reference, Current);
             begin
                if String_Types.Length (Path) = 0 then
-                  Path := Cmd.Get_Name (C);
+                  Path := To_String_Type (Cmd.Get_Name (C));
                else
-                  Path := String_Types."&" (String_Types."&" (Cmd.Get_Name (C), ' '), Path);
+                  Path := String_Types."&" (String_Types."&" (To_String_Type (Cmd.Get_Name (C)), ' '), Path);
                end if;
                Current := Cmd.Command_Id (Cmd.Get_Parent_Command (Walk_Input.Registry.Constant_Reference, Current));
             end;
@@ -1922,19 +1922,19 @@ is
          Used : array (1 .. Max_Registry_Args) of Boolean := [others => False];
       begin
          --  name / description / x-aclida-long-description
-         Emit_Str (Level, "name", Cmd.Get_Name (C));
-         if not String_Types.Is_Empty (Cmd.Get_Description (C)) then
-            Emit_Str (Level, "description", Cmd.Get_Description (C));
+         Emit_Str (Level, "name", To_String_Type (Cmd.Get_Name (C)));
+         if not String_Types.Is_Empty (To_String_Type (Cmd.Get_Description (C))) then
+            Emit_Str (Level, "description", To_String_Type (Cmd.Get_Description (C)));
          end if;
          if Cmd.Has_Long_Description (C) then
-            Emit_Str (Level, "x-aclida-long-description", Cmd.Get_Long_Description (C));
+            Emit_Str (Level, "x-aclida-long-description", To_String_Type (Cmd.Get_Long_Description (C)));
          end if;
 
          --  aliases[] in registration order (REQ-IRJSON-003)
          if Cmd.Alias_Count (C) > 0 then
             Emit_Open (Level, "aliases", "[");
             for I in 1 .. Cmd.Alias_Count (C) loop
-               Emit_Element (Level + 1, Cmd.Get_Alias (C, I));
+               Emit_Element (Level + 1, To_String_Type (Cmd.Get_Alias (C, I)));
             end loop;
             Emit_Close (Level, "]");
          end if;
@@ -1946,8 +1946,8 @@ is
          if Cmd.Is_Deprecated (C) then
             Emit_Bool (Level, "x-aclida-deprecated", True);
          end if;
-         if not String_Types.Is_Empty (Cmd.Get_Deprecation_Message (C)) then
-            Emit_Str (Level, "x-aclida-deprecation-message", Cmd.Get_Deprecation_Message (C));
+         if not String_Types.Is_Empty (To_String_Type (Cmd.Get_Deprecation_Message (C))) then
+            Emit_Str (Level, "x-aclida-deprecation-message", To_String_Type (Cmd.Get_Deprecation_Message (C)));
          end if;
 
          --  x-aclida-parsing-mode, omitted for normal (ADR-0033 §3)
@@ -2111,7 +2111,7 @@ is
                begin
                   Open_Node_Line (Level + 1);
                   Emit_Int (Level + 2, "code", Integer (Code_Entry.Code));
-                  Emit_Str (Level + 2, "description", Code_Entry.Description);
+                  Emit_Str (Level + 2, "description", To_String_Type (Entry_Description (Code_Entry)));
                   Emit_Close (Level + 1, "}");
                end;
             end loop;
@@ -2262,14 +2262,14 @@ is
       procedure Emit_Info (Root_C : Cmd.Command) is
       begin
          Emit_Open (1, "info", "{");
-         Emit_Str (2, "title", Cmd.Get_Name (Root_C));
-         if not String_Types.Is_Empty (Cmd.Get_Description (Root_C)) then
-            Emit_Str (2, "summary", Cmd.Get_Description (Root_C));
+         Emit_Str (2, "title", To_String_Type (Cmd.Get_Name (Root_C)));
+         if not String_Types.Is_Empty (To_String_Type (Cmd.Get_Description (Root_C))) then
+            Emit_Str (2, "summary", To_String_Type (Cmd.Get_Description (Root_C)));
          end if;
          --  Base description: the root's long description (ADR-0035)
          --  @relation(REQ-IRJSON-022)
          if Cmd.Has_Long_Description (Root_C) then
-            Emit_Str (2, "description", Cmd.Get_Long_Description (Root_C));
+            Emit_Str (2, "description", To_String_Type (Cmd.Get_Long_Description (Root_C)));
          end if;
          --  Required by OpenCLI: always emitted, "" when undeclared.
          Emit_Str (2, "version", Walk_Input.App_Version);

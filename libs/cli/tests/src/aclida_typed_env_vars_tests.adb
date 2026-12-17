@@ -909,7 +909,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Env_Section_In_Help_Default_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Get_Env_Section_In_Help default only; no help is rendered (llr_17_env.18)
       pragma Unreferenced (T);
-      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"help-test-app-1");
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "help-test-app-1");
    begin
       Assert (not RC.Get_Env_Section_In_Help (Root), "Get_Env_Section_In_Help must return False by default");
    end Test_Env_Section_In_Help_Default_False;
@@ -917,7 +917,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Env_Section_In_Help_Set_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Set/Get_Env_Section_In_Help round-trip only; no help is rendered (llr_17_env.18)
       pragma Unreferenced (T);
-      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"help-test-app-2");
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "help-test-app-2");
    begin
       RC.Set_Env_Section_In_Help (Root, True);
       Assert
@@ -928,7 +928,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Env_Section_In_Help_Toggled_Back_To_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Set/Get_Env_Section_In_Help round-trip only; no help is rendered (llr_17_env.18)
       pragma Unreferenced (T);
-      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"help-test-app-3");
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "help-test-app-3");
    begin
       RC.Set_Env_Section_In_Help (Root, True);
       RC.Set_Env_Section_In_Help (Root, False);
@@ -1132,7 +1132,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Count_Zero_Before_Any_Registration (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: environment-entity registration count/index accessors are not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-1");
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "reg-test-app-1");
    begin
       Assert
         (RC.Get_Env_Entity_Count (Root) = 0,
@@ -1142,7 +1142,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Count_Increments_After_Add (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: environment-entity registration count/index accessors are not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Root   : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-2");
+      Root   : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "reg-test-app-2");
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "REG_PORT");
    begin
       RC.Add_Environment_Variable (Root, Entity);
@@ -1154,7 +1154,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Entity_Retrievable_By_Index (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: environment-entity registration count/index accessors are not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Root   : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-3");
+      Root   : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "reg-test-app-3");
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "INDEXED_PORT");
    begin
       RC.Add_Environment_Variable (Root, Entity);
@@ -1167,7 +1167,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Registration_Order_Preserved (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: environment-entity registration count/index accessors are not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Root    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-4");
+      Root    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "reg-test-app-4");
       Entity1 : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "FIRST_PORT");
       Entity2 : constant Args.Argument_Access := Level_Enums.Create_Environment_Variable (Name => "SECOND_LEVEL");
       Entity3 : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => "THIRD_FLAG");
@@ -1187,7 +1187,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sixty_Five_Entities_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: environment-entity registration count/index accessors are not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-5");
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "reg-test-app-5");
    begin
       --  Distinct names: one command cannot read one variable through two
       --  entities (FUNC-ENV-014 declaration check).
@@ -1261,7 +1261,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Presence_Mode_Feeds_Synthesised_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.12
       pragma Unreferenced (T);
-      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Presence_Environment_Variable (Name => ENV_PRESENCE, Presence_Means => True);
    begin
@@ -1298,7 +1298,7 @@ package body Aclida_Typed_Env_Vars_Tests is
          Expect_Value   : Boolean;
          Label          : String)
       is
-         App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+         App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
          Entity : constant Args.Argument_Access :=
            Booleans.Create_Presence_Environment_Variable
              (Name => ENV_PRESENCE, Presence_Means => Presence_Means, Allow_Empty_Env => Allow_Empty);
@@ -1342,7 +1342,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Variadic_Env_Decodes_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.16
       pragma Unreferenced (T);
-      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_PORTS, Arity_In => Aclida.CLI.Arity.One_Plus);
    begin
@@ -1363,7 +1363,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Variadic_Env_Error_Names_Variable (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.16
       pragma Unreferenced (T);
-      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_PORTS, Arity_In => Aclida.CLI.Arity.One_Plus);
    begin
@@ -1385,7 +1385,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Env_Value_Not_Logged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.25
       pragma Unreferenced (T);
-      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Secret : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_SECRET, Sensitive => True);
       Plain  : constant Args.Argument_Access :=
@@ -1597,7 +1597,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers llr_17_env.1
       pragma Unreferenced (T);
       App    : constant RC.Root_Command_Access :=
-        RC.New_Root_Command (Name => +"app", Handler => Captured_Handle_Handler'Access);
+        RC.New_Root_Command (Name => "app", Handler => Captured_Handle_Handler'Access);
       Extra  : constant Args.Argument_Access :=
         Str_Args.Create_Argument (Name => "extra", Description => "positional", Arity_In => Args.Optional_Single_Arity);
       Entity : constant Args.Argument_Access :=
@@ -1674,7 +1674,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Empty_Env_Unset_Or_Allow_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.5
       pragma Unreferenced (T);
-      App      : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App      : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Plain    : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => ENV_EMPTY_PLAIN);
       With_Def : constant Args.Argument_Access :=
         Str_Args.Create_Environment_Variable (Name => ENV_EMPTY_DEF, Default => "fallback");
@@ -1726,7 +1726,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Boolean_Absence_Never_Environment_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.6
       pragma Unreferenced (T);
-      App       : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App       : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Plain     : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => ENV_BOOL_PLAIN);
       Defaulted : constant Args.Argument_Access :=
         Bool_Enums.Create_Environment_Variable (Name => ENV_BOOL_DEF, Default => False);
@@ -1778,7 +1778,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Mandatory_If_Rule_Over_Env_Entities (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.9
       pragma Unreferenced (T);
-      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Source : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => ENV_RULE_SRC);
       Target : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => ENV_RULE_TGT);
    begin
@@ -1834,7 +1834,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       ENV_MODE   : constant String := "ACLIDA_U5A_RULE_MODE";
       ENV_TARGET : constant String := "ACLIDA_U5A_RULE_TARGET";
       App        : constant RC.Root_Command_Access :=
-        RC.New_Root_Command (Name => +"app", Handler => Captured_Handle_Handler'Access);
+        RC.New_Root_Command (Name => "app", Handler => Captured_Handle_Handler'Access);
       Mode       : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => ENV_MODE);
       Target     : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => ENV_TARGET);
    begin
@@ -1896,7 +1896,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Non_Sensitive_Env_Error_Details (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.14
       pragma Unreferenced (T);
-      App  : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App  : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Port : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => ENV_DIAG);
    begin
       RC.Add_Environment_Variable (App, Port);
@@ -1923,7 +1923,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Env_Error_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.23
       pragma Unreferenced (T);
-      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Secret : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_SENS_DIAG, Sensitive => True);
    begin
@@ -1951,7 +1951,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Variadic_Env_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.23
       pragma Unreferenced (T);
-      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Secret : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
           (Name => ENV_SENS_VAR, Sensitive => True, Arity_In => Aclida.CLI.Arity.One_Plus);
@@ -1980,7 +1980,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Option_Env_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.23
       pragma Unreferenced (T);
-      App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Opt : constant Args.Argument_Access := Port_Ints.Create_Option (Long_Name => "workers", Description => "Workers");
    begin
       Args.Set_Env_Name (Opt.all, +ENV_SENS_OPT);
@@ -2012,7 +2012,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers none: a constraint diagnostic carries neither the entity name nor a value-rejection reason; only
       --  raw-value absence can be checked here
       pragma Unreferenced (T);
-      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Secret : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_SENS_CON, Sensitive => True);
       Other  : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => ENV_SENS_CON2);
@@ -2040,7 +2040,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --@covers none: a registry dump is not an error message, diagnostic or log entry; it only guards the
       --  machine-readable dump against carrying the raw value
       pragma Unreferenced (T);
-      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Secret : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_SENS_DUMP, Sensitive => True);
    begin
@@ -2093,7 +2093,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Env_Section_Left_Column_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.21
       pragma Unreferenced (T);
-      App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Req : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
           (Name => ENV_REQ, Description => "Required var", Arity_In => Args.Required_Single_Arity);
@@ -2121,7 +2121,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Option_Bound_Reserved_Category_First (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.22
       pragma Unreferenced (T);
-      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Tok        : constant Args.Argument_Access :=
         Str_Args.Create_Option (Long_Name => "token", Description => "Inline token");
       Standalone : constant Args.Argument_Access :=
@@ -2163,7 +2163,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Help_Masks_Default_And_Hides (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.24
       pragma Unreferenced (T);
-      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Secret : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
           (Name => ENV_SENS_HELP, Description => "Secret help var", Default => 42_424, Sensitive => True);
@@ -2199,7 +2199,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Option_Env_Validator_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.23
       pragma Unreferenced (T);
-      App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Opt : constant Args.Argument_Access := Str_Args.Create_Option (Long_Name => "token", Description => "Token");
    begin
       Args.Set_Env_Name (Opt.all, +ENV_SENS_VAL);
@@ -2235,8 +2235,8 @@ package body Aclida_Typed_Env_Vars_Tests is
       ENV_STAND_VALID : constant String := "ACLIDA_R2T2_STAND_VALID";
       ENV_SENS_VALID  : constant String := "ACLIDA_R2T2_SENS_VALID";
       ENV_FREE_VALID  : constant String := "ACLIDA_R2T2_FREE_VALID";
-      Plain_App       : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
-      Sens_App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Plain_App       : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
+      Sens_App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Plain           : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => ENV_STAND_VALID);
       Secret          : constant Args.Argument_Access :=
         Str_Args.Create_Environment_Variable (Name => ENV_SENS_VALID, Sensitive => True);
@@ -2271,7 +2271,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --  The same value is accepted when no validator is attached: the failure
       --  is the validator's, not a value or binding flaw.
       declare
-         Free_App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+         Free_App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
          Free     : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => ENV_FREE_VALID);
       begin
          RC.Add_Environment_Variable (Free_App, Free);
@@ -2319,7 +2319,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Help_Masks_Non_Identity_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.24 llr_17_env.34
       pragma Unreferenced (T);
-      App               : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App               : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Secret_Enum       : constant Args.Argument_Access :=
         Level_Enums.Create_Environment_Variable
           (Name => ENV_SENS_ANN, Description => "Secret level", Sensitive => True);
@@ -2371,8 +2371,8 @@ package body Aclida_Typed_Env_Vars_Tests is
       ENV_DEF_VALID : constant String := "ACLIDA_R2T2_DEF_VALID";
       ENV_SENS_DEF  : constant String := "ACLIDA_R2T2_SENS_DEF";
       ENV_FREE_DEF  : constant String := "ACLIDA_R2T2_FREE_DEF";
-      Plain_App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
-      Sens_App      : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Plain_App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
+      Sens_App      : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Plain         : constant Args.Argument_Access :=
         Str_Args.Create_Environment_Variable (Name => ENV_DEF_VALID, Default => "plain-default");
       Secret        : constant Args.Argument_Access :=
@@ -2427,7 +2427,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
       --  Without a validator the same default is accepted.
       declare
-         Free_App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+         Free_App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
          Free     : constant Args.Argument_Access :=
            Str_Args.Create_Environment_Variable (Name => ENV_FREE_DEF, Default => "plain-default");
       begin
@@ -2449,7 +2449,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Option_Env_Category_Pinned_First_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.22
       pragma Unreferenced (T);
-      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Tok        : constant Args.Argument_Access :=
         Str_Args.Create_Option (Long_Name => "token", Description => "Inline token");
       Standalone : constant Args.Argument_Access :=
@@ -2487,7 +2487,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Option_Env_Category_Unpinned_Priority (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.22
       pragma Unreferenced (T);
-      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Cat        : constant Args.Category_Access :=
         new Args.Category_Description'(Name => +"Aardvark", Description => +"");
       Tok        : constant Args.Argument_Access :=
@@ -2524,7 +2524,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Option_Env_Category_Hidden (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.22
       pragma Unreferenced (T);
-      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Tok        : constant Args.Argument_Access :=
         Str_Args.Create_Option (Long_Name => "token", Description => "Inline token");
       Standalone : constant Args.Argument_Access :=
@@ -2559,7 +2559,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Option_Env_Category_Getters (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.22
       pragma Unreferenced (T);
-      App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
    begin
       Assert (RC.Is_Option_Env_Category_Pinned_First (App), "llr_17_env.22: pinned-first SHALL default to True");
       Assert
@@ -2580,7 +2580,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Option_Help_Masks_All_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.34
       pragma Unreferenced (T);
-      App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Allowed : Str_Args.Value_Vector := Str_Args.Value_Vectors.Empty_Vector;
       Secret  : constant Args.Argument_Access :=
         Str_Args.Create_Option
@@ -2642,7 +2642,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Non_Sensitive_Option_Help_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.34
       pragma Unreferenced (T);
-      App          : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App          : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Allowed      : Str_Args.Value_Vector := Str_Args.Value_Vectors.Empty_Vector;
       Plain        : constant Args.Argument_Access :=
         Str_Args.Create_Option
@@ -2696,7 +2696,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Option_Without_Env_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.34
       pragma Unreferenced (T);
-      App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Allowed : Str_Args.Value_Vector := Str_Args.Value_Vectors.Empty_Vector;
       Solo    : constant Args.Argument_Access :=
         Str_Args.Create_Option
@@ -2733,7 +2733,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Flag_Help_Masks_Non_Identity_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.34
       pragma Unreferenced (T);
-      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Force  : constant Args.Flag_Access :=
         Args.New_Flag
           (Long_Name           => "force",

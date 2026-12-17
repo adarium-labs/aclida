@@ -30,8 +30,8 @@ procedure Env_Vars is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("env_vars"),
-        Description => To_String_Type ("Standalone typed environment variables across constrained families"),
+       (Name        => "env_vars",
+        Description => "Standalone typed environment variables across constrained families",
         Handler     => Handler.Handle_Report'Access);
 
    Exit_Status : Root.Exit_Code;

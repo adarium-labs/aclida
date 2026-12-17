@@ -337,7 +337,7 @@ package body Aclida_Help_Tests is
       --@covers llr_20_shell.5
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
       Token_Opt : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Authentication token");
    begin
@@ -361,7 +361,7 @@ package body Aclida_Help_Tests is
       --@covers llr_20_shell.5
       pragma Unreferenced (T);
       App        : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
       Output_Opt : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "output-dir", Description => "Output directory");
    begin
@@ -386,7 +386,7 @@ package body Aclida_Help_Tests is
       Env_Var_Name  : constant String := "APP_SECRET_TOKEN";
       Env_Var_Value : constant String := "super-secret-value-12345";
       App           : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
       Secret_Opt    : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "secret-token", Description => "Secret authentication token");
    begin
@@ -417,7 +417,7 @@ package body Aclida_Help_Tests is
       --@covers llr_17_env.22
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
       Token_Opt : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Authentication token");
    begin
@@ -438,7 +438,7 @@ package body Aclida_Help_Tests is
       --@covers llr_17_env.22
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+        Root.New_Root_Command (Name => "myapp", Description => "Test app");
       Token_Opt : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Authentication token");
    begin
@@ -553,9 +553,8 @@ package body Aclida_Help_Tests is
             return;
          end if;
          declare
-            Desc : constant String_Type := Get_Value (Desc_R);
-            App  : constant Root.Root_Command_Access :=
-              Root.New_Root_Command (Name => To_String_Type ("demo"), Description => Desc);
+            Desc : constant String := As_UTF_8 (Get_Value (Desc_R));
+            App  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "demo", Description => Desc);
          begin
             declare
                Help : constant String_Type := Root.Generate_Help (App, Width => 40);
@@ -615,8 +614,7 @@ package body Aclida_Help_Tests is
          --  annotation in the rendered help carries U+2026 verbatim.
          Default  : constant String_Type := To_String_Type ("trailing") & Ellipsis;
          App      : constant Root.Root_Command_Access :=
-           Root.New_Root_Command
-             (Name => To_String_Type ("demo"), Description => To_String_Type ("Defaults preservation"));
+           Root.New_Root_Command (Name => "demo", Description => "Defaults preservation");
          Opt      : constant Arg.Argument_Access :=
            String_Args.Create_Option
              (Long_Name => "suffix", Description => "Trailing suffix", Default => String_Types.To_UTF_8 (Default));

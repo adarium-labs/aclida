@@ -12,6 +12,7 @@
 --    @relation(FUNC-SHELL-007)
 
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Command_Lookup;
 with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Parsing.Parser;
 
@@ -20,7 +21,17 @@ package body Aclida.CLI.Completion.Engine is
    package Cmd renames Aclida.CLI.Command;
    package Args renames Aclida.CLI.Arguments;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Lookup renames Aclida.CLI.Command_Lookup;
    use type Args.Argument_Access;
+
+   ---------------------------------------------------------------------------
+   --  Sub-command lookup: the same walk and name comparison as Command.Find_Text
+   --  (Command_Lookup.Find_Child), the completion word staying a String_Type.
+   ---------------------------------------------------------------------------
+
+   function Find_Sub_Text
+     (Registry : Cmd.Command_Registry; Parent_Id : Cmd.Command_Id; Name : String_Type) return Cmd.Command_Id_Extended
+   is (Lookup.Find_Subcommand_Text (Registry, Parent_Id, Name));
 
    ---------------------------------------------------------------------------
    --  Resolve_Partial_Command
@@ -147,7 +158,7 @@ package body Aclida.CLI.Completion.Engine is
                Classify_Option_Word (Registry, Current_Id, Word, Skip_Value, Value_Of);
             else
                declare
-                  Found_Id : constant Cmd.Command_Id_Extended := Cmd.Find_Subcommand (Registry, Current_Id, Word);
+                  Found_Id : constant Cmd.Command_Id_Extended := Find_Sub_Text (Registry, Current_Id, Word);
                begin
                   --  A plain word that names no sub-command is a positional.
                   exit when Found_Id = Cmd.No_Command;
@@ -446,13 +457,13 @@ package body Aclida.CLI.Completion.Engine is
          declare
             Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (Cmd_Rec, I);
             Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
-            Name    : constant String := As_UTF_8 (Cmd.Get_Name (Sub_Cmd));
+            Name    : constant String := Cmd.Get_Name (Sub_Cmd);
             --  REQ-TOPIC-008: declared topics carry the " (topic)" annotation
             --  in their descriptive text; filtering (prefix/deprecated/hidden)
             --  and ordering are untouched — identical treatment flows through
             --  Filter_By_Prefix and every shell backend.
             Desc    : constant String :=
-              As_UTF_8 (Cmd.Get_Description (Sub_Cmd)) & (if Cmd.Is_Topic_Mode (Sub_Cmd) then " (topic)" else "");
+              Cmd.Get_Description (Sub_Cmd) & (if Cmd.Is_Topic_Mode (Sub_Cmd) then " (topic)" else "");
          begin
             --  Skip deprecated and hidden commands @relation(FUNC-SHELL-001)
             if not Cmd.Is_Deprecated (Sub_Cmd)

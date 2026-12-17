@@ -233,7 +233,7 @@ package body Aclida_Help_Facade_Tests is
    --  epilogue.  No See Also.
    function Make_Facade_Root return Root.Root_Command_Access is
       R       : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("facadeapp"), Description => To_String_Type ("Facade fixture"));
+        Root.New_Root_Command (Name => "facadeapp", Description => "Facade fixture");
       Host    : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "host", Short_Name => 'H', Description => "Hostname");
       Quiet   : constant Args.Argument_Access :=
@@ -249,7 +249,7 @@ package body Aclida_Help_Facade_Tests is
       Env_Var : constant Args.Argument_Access :=
         String_Args.Create_Environment_Variable
           (Name => "APP_MODE", Description => "Application mode", Category => Env_Cat'Access);
-      Serve   : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Start the server"));
+      Serve   : Cmd.Command := Cmd.Make_Command ("serve", "Start the server");
    begin
       Root.Set_Version (R, To_String_Type ("1.2.3"));
       Root.Set_Authors (R, [To_String_Type ("Alice"), To_String_Type ("Bob")]);
@@ -268,7 +268,7 @@ package body Aclida_Help_Facade_Tests is
       Root.Add_Environment_Variable (R, Env_Var);
       Root.Set_Show_Inherited_Options (R, True);
       Root.Add_Subcommand (Root => R, Cmd => Serve, Child_Id => Last_Sub_Id);
-      Root.Add_Exit_Code (R, 5, To_String_Type ("Configuration error"));
+      Root.Add_Exit_Code (R, 5, "Configuration error");
       Root.Add_Example (R, Help.Make_Example (To_String_Type ("Run it"), To_String_Type ("facadeapp run")));
       Root.Set_Epilogue (R, To_String_Type ("Epilogue text"));
       return R;
@@ -642,7 +642,7 @@ package body Aclida_Help_Facade_Tests is
       --@covers llr_12_help.24
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("orderapp"), Description => To_String_Type ("Order fixture"));
+        Root.New_Root_Command (Name => "orderapp", Description => "Order fixture");
       Beta  : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "beta", Description => "Beta option");
       Loose : constant Args.Flag_Access :=
@@ -674,7 +674,7 @@ package body Aclida_Help_Facade_Tests is
       --@covers llr_17_env.22
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("pinapp"), Description => To_String_Type ("Pinned fixture"));
+        Root.New_Root_Command (Name => "pinapp", Description => "Pinned fixture");
       Port : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "port", Description => "Port");
       Mode : constant Args.Argument_Access :=
         String_Args.Create_Environment_Variable (Name => "APP_MODE", Description => "Application mode");
@@ -1179,8 +1179,7 @@ package body Aclida_Help_Facade_Tests is
       pragma Unreferenced (T);
       Bad_Description : constant String := [Character'Val (16#C3#), '(', 'x'];
       R               : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name => To_String_Type ("badapp"), Description => To_String_Type ("Malformed description fixture"));
+        Root.New_Root_Command (Name => "badapp", Description => "Malformed description fixture");
       Mode            : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "mode", Short_Name => 'm', Description => "");
    begin

@@ -94,8 +94,8 @@ package body Aclida_Error_Styles_Tests is
 
    --  A root with one sub-command and one option.
    function New_App return Root.Root_Command_Access is
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Error styles");
-      Sub : Cmd.Command := Cmd.Make_Command (+"status", +"Status");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Error styles");
+      Sub : Cmd.Command := Cmd.Make_Command ("status", "Status");
       Id  : Cmd.Command_Id;
       Opt : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "verbose", Description => "Verbose");

@@ -142,7 +142,7 @@ package body Aclida_Unified_Defaults_Tests is
       --@covers llr_19_config.4
       pragma Unreferenced (T);
       App          : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Terminal width"));
+        Root.New_Root_Command (Name => "app", Description => "Terminal width");
       Opt          : constant Arg.Argument_Access :=
         String_Args.Create_Option
           (Long_Name   => "verbose",
@@ -174,8 +174,7 @@ package body Aclida_Unified_Defaults_Tests is
    procedure Test_Dynamic_Candidates_Not_Capped (T : in out Defaults_Test) is
       --@covers llr_19_config.9
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Completion"));
+      App  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Completion");
       Opt  : constant Arg.Argument_Access := String_Args.Create_Option (Long_Name => "many", Description => "Many");
       Argv : Occ.Native.Vector := Occ.Argv ("__complete -- --many");
    begin

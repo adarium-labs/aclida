@@ -139,10 +139,7 @@ package body Aclida_Lost_Reader_Tests is
 
    function Run_Version (Failing_Finalize : Boolean := False) return Root.Exit_Code is
       App  : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name        => To_String_Type ("app"),
-           Description => To_String_Type ("output probe"),
-           Handler     => No_Op_Handler'Access);
+        Root.New_Root_Command (Name => "app", Description => "output probe", Handler => No_Op_Handler'Access);
       Argv : Aclida.CLI.Native_Vectors.Vector;
    begin
       if Failing_Finalize then
@@ -679,10 +676,7 @@ package body Aclida_Lost_Reader_Tests is
 
    function New_Probe_App (Pre_Parse : Boolean; Finalize : Boolean) return Root.Root_Command_Access is
       App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name        => To_String_Type ("app"),
-           Description => To_String_Type ("output probe"),
-           Handler     => No_Op_Handler'Access);
+        Root.New_Root_Command (Name => "app", Description => "output probe", Handler => No_Op_Handler'Access);
    begin
       Root.Set_Version (App, To_String_Type ("1.0"));
       Root.Set_Direct_Mode (App);

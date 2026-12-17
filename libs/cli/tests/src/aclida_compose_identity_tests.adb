@@ -167,7 +167,7 @@ package body Aclida_Compose_Identity_Tests is
    procedure Test_Compose_Identity_Is_Opt_In (T : in out Compose_Identity_Test) is
       --@covers llr_16_i18n.4
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Opt-in");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Opt-in");
       Opt : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "port", Description => "Port", Default_Hint => "8080");
    begin

@@ -72,7 +72,7 @@ package body Aclida_Help_Encoding_Tests is
       --@covers llr_12_help.12 llr_12_help.13
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"ls_like", Description => +"An ls-like command in Ada");
+        Root.New_Root_Command (Name => "ls_like", Description => "An ls-like command in Ada");
    begin
       Root.Set_Version (App, +"1.0.0");
       Root.Set_Direct_Mode (App);
@@ -94,7 +94,7 @@ package body Aclida_Help_Encoding_Tests is
       --  With a sub-command, as after Run installed the built-ins
       --  (`[COMMAND]` in the usage line, a Commands section).
       declare
-         Sub    : Cmd.Command := Cmd.Make_Command (+"version", +"Display version information");
+         Sub    : Cmd.Command := Cmd.Make_Command ("version", "Display version information");
          Sub_Id : Cmd.Command_Id;
       begin
          Root.Add_Subcommand (App, Sub, Sub_Id);
@@ -107,8 +107,8 @@ package body Aclida_Help_Encoding_Tests is
    procedure Test_Subcommand_Required_Variadic (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.12 llr_12_help.13
       pragma Unreferenced (T);
-      App     : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"converter");
-      Archive : Cmd.Command := Cmd.Make_Command (+"archive", +"Create an archive");
+      App     : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "converter");
+      Archive : Cmd.Command := Cmd.Make_Command ("archive", "Create an archive");
       Sub_Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (App, Archive, Sub_Id);
@@ -127,7 +127,7 @@ package body Aclida_Help_Encoding_Tests is
    procedure Test_Written_Help_Under_WCEM_8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.12 llr_12_help.13
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"ls_like");
+      App  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "ls_like");
       Path : constant String := "/tmp/aclida_help_wcem8.txt";
       File : Ada.Text_IO.File_Type;
    begin

@@ -74,8 +74,8 @@ is
    begin
       Current.App :=
         Root.New_Root_Command
-          (Name        => To_String_Type ("aclida-doc"),
-           Description => To_String_Type ("render reference documentation from the Command IR JSON dump"),
+          (Name        => "aclida-doc",
+           Description => "render reference documentation from the Command IR JSON dump",
            Handler     => Handlers.Handle_Parse'Access);
 
       Root.Set_Version (Current.App, To_String_Type ("0.1.0-dev"));

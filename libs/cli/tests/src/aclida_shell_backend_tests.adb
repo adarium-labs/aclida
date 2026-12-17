@@ -995,7 +995,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_New_Root_Registers_Builtins_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.39
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
    begin
       Assert (Root.Shell_Backend_Count (App) = 4, "A fresh root must hold exactly the four built-ins");
       Assert (To_Latin_1 (Root.Shell_Backend_At (App, 1).Name) = "bash", "Built-in 1 must be Bash");
@@ -1061,7 +1061,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Root_Register_Shell_Backend_Result (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.42
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       R   : Registry.Result_Type;
    begin
       R := Root.Register_Shell_Backend (App, Toy_Ptr);
@@ -1125,7 +1125,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Register_Before_Run_Succeeds (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.44
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       R   : Registry.Result_Type;
    begin
       R := Root.Register_Shell_Backend (App, Toy_Ptr);
@@ -1136,7 +1136,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Register_After_Run_Fails (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.44
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       R   : Registry.Result_Type;
    begin
       declare
@@ -1157,7 +1157,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Completion_Lists_Builtins_Then_Registered (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.45
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       R   : Registry.Result_Type;
    begin
       R := Root.Register_Shell_Backend (App, Toy_Ptr);
@@ -1206,7 +1206,7 @@ package body Aclida_Shell_Backend_Tests is
 
       procedure Assert_No_Shell (State : String) is
          Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
-         App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+         App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       begin
          Assert
            (Detect.Detect_Shell (Reg).Status = Detect.Not_Detected,
@@ -1263,7 +1263,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Selector_Rejects_Unknown_At_Parse_Time (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.46
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App  : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       Reg  : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
       Arg  : constant Args.Argument_Access :=
         Registry.Create_Selector (Reg, "shell", +"Shell to generate completions for", Ari.Optional);
@@ -1320,7 +1320,7 @@ package body Aclida_Shell_Backend_Tests is
       --@covers llr_15_diagnostics.14
       pragma Unreferenced (T);
       Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"app");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "app");
       Arg : constant Args.Argument_Access :=
         Registry.Create_Selector (Reg, "shell", +"Shell to generate completions for", Ari.Optional);
    begin
@@ -1377,7 +1377,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_IR_AcceptedValues_Default_Golden (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.47
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
    begin
       declare
          Ran : constant Captured_Run := Run_Captured (App, "--help");
@@ -1412,7 +1412,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_IR_AcceptedValues_Includes_Registered (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.47
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       R   : Registry.Result_Type;
       Doc : String_Type;
    begin
@@ -1469,7 +1469,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_IR_Allowed_Description_Registry_Derived (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.47
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       R   : Registry.Result_Type;
    begin
       R := Root.Register_Shell_Backend (App, Toy_Ptr);
@@ -1512,7 +1512,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Install_Unsupported_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.48
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       R   : Registry.Result_Type;
    begin
       R := Root.Register_Shell_Backend (App, Unsupported_Object'Access);
@@ -1632,7 +1632,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Builtin_Listing_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.41
       pragma Unreferenced (T);
-      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       Kinds : constant array (1 .. 4) of Shells.Shell_Kind := [Shells.Bash, Shells.Zsh, Shells.Fish, Shells.Powershell];
       Acc   : String_Type := Empty_String;
    begin

@@ -2771,7 +2771,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_15_diagnostics.14
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access := New_Plain_App;
-      Deploy    : Cmd.Command := Cmd.Make_Command (+"deploy", +"Deploy");
+      Deploy    : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy");
       Deploy_Id : Cmd.Command_Id;
       Secret    : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "secret", Description => "secret", Sensitive => True);
@@ -2794,11 +2794,11 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_15_diagnostics.14
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access := New_Plain_App;
-      Deploy    : Cmd.Command := Cmd.Make_Command (+"deploy", +"Deploy");
+      Deploy    : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy");
       Deploy_Id : Cmd.Command_Id;
       Secret    : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "secret", Description => "secret", Sensitive => True);
-      Status    : Cmd.Command := Cmd.Make_Command (+"status", +"Status");
+      Status    : Cmd.Command := Cmd.Make_Command ("status", "Status");
       Status_Id : Cmd.Command_Id;
       Name      : constant Args.Argument_Access := String_Args.Create_Argument (Name => "name", Description => "name");
    begin
@@ -2868,7 +2868,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_15_diagnostics.14
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access := New_Plain_App;
-      Deploy    : Cmd.Command := Cmd.Make_Command (+"deploy", +"Deploy");
+      Deploy    : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy");
       Deploy_Id : Cmd.Command_Id;
       Secret    : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "secret", Description => "secret", Sensitive => True);

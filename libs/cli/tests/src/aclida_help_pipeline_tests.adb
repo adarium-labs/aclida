@@ -74,9 +74,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  should reference the long description string.
    function Make_Test_Root return Root.Root_Command_Access is
       R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name        => To_String_Type ("testapp"),
-           Description => To_String_Type ("A test application for help pipeline tests"));
+        Root.New_Root_Command (Name => "testapp", Description => "A test application for help pipeline tests");
    begin
       Root.Set_Long_Description (R, "Extended help pipeline test description");
       return R;
@@ -905,8 +903,7 @@ package body Aclida_Help_Pipeline_Tests is
       --@covers none: subcommand help smoke check; no stated behaviour beyond a non-empty render
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
-      Sub    : Cmd.Command :=
-        Cmd.Make_Command (Name => To_String_Type ("serve"), Description => To_String_Type ("Start the server"));
+      Sub    : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Start the server");
       Sub_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (Root => R, Cmd => Sub, Child_Id => Sub_Id);
@@ -934,8 +931,7 @@ package body Aclida_Help_Pipeline_Tests is
    function Make_Annotated_Root return Root.Root_Command_Access is
       package Args renames Aclida.CLI.Arguments;
       R      : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name => To_String_Type ("options_demo"), Description => To_String_Type ("Test annotated option fixture"));
+        Root.New_Root_Command (Name => "options_demo", Description => "Test annotated option fixture");
       Port   : constant Args.Argument_Access :=
         Port_Options.Create_Option
           (Long_Name => "port", Short_Name => 'p', Description => "TCP port to listen on", Default => 8080);
@@ -955,8 +951,7 @@ package body Aclida_Help_Pipeline_Tests is
    function Make_Positional_Root return Root.Root_Command_Access is
       package Args renames Aclida.CLI.Arguments;
       R       : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name => To_String_Type ("converter"), Description => To_String_Type ("Test positional fixture"));
+        Root.New_Root_Command (Name => "converter", Description => "Test positional fixture");
       Input   : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "input", Description => "Input file path");
       Output  : constant Args.Argument_Access :=
@@ -989,8 +984,7 @@ package body Aclida_Help_Pipeline_Tests is
    function Make_Optional_Variadic_Root return Root.Root_Command_Access is
       package Args renames Aclida.CLI.Arguments;
       R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name => To_String_Type ("archive"), Description => To_String_Type ("Test optional-variadic fixture"));
+        Root.New_Root_Command (Name => "archive", Description => "Test optional-variadic fixture");
       Dest : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "output", Description => "Destination path");
       Tags : constant Args.Argument_Access :=
@@ -1010,8 +1004,7 @@ package body Aclida_Help_Pipeline_Tests is
    function Make_Variadic_Option_Root return Root.Root_Command_Access is
       package Args renames Aclida.CLI.Arguments;
       R     : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name => To_String_Type ("filetool"), Description => To_String_Type ("Test variadic option fixture"));
+        Root.New_Root_Command (Name => "filetool", Description => "Test variadic option fixture");
       Files : constant Args.Argument_Access :=
         String_Args.Create_Option
           (Long_Name => "files", Short_Name => 'f', Description => "Files to process", Arity_In => Ari.One_Plus);
@@ -1194,8 +1187,7 @@ package body Aclida_Help_Pipeline_Tests is
       --@covers llr_9_val.9
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name => To_String_Type ("flagdemo"), Description => To_String_Type ("Flag defaults fixture"));
+        Root.New_Root_Command (Name => "flagdemo", Description => "Flag defaults fixture");
       Color_Flag : constant Aclida.CLI.Arguments.Flag_Access :=
         Aclida.CLI.Arguments.New_Flag
           (Long_Name          => "color",
@@ -1694,8 +1686,7 @@ package body Aclida_Help_Pipeline_Tests is
    function Make_Grouped_Root return Root.Root_Command_Access is
       package Args renames Aclida.CLI.Arguments;
       R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name => To_String_Type ("grouped_app"), Description => To_String_Type ("Test grouped options fixture"));
+        Root.New_Root_Command (Name => "grouped_app", Description => "Test grouped options fixture");
       Opt1 : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "host", Short_Name => 'H', Description => "Hostname to connect to");
       Opt2 : constant Args.Argument_Access :=

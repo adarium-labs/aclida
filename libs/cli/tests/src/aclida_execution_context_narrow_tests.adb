@@ -474,10 +474,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       --@covers llr_6_execution_context_narrow.11
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name        => To_String_Type ("app"),
-           Description => To_String_Type ("equivalence"),
-           Handler     => Equivalence_Handler'Access);
+        Root.New_Root_Command (Name => "app", Description => "equivalence", Handler => Equivalence_Handler'Access);
       Argv : Aclida.CLI.Native_Vectors.Vector;
    begin
       Equivalence_Ran := False;
@@ -531,10 +528,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    --  Run a one-flag application on one argument and leave what its handler read in the Flag_Probe_* variables.
    procedure Run_Flag_Probe (Argument : String) is
       App  : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name        => To_String_Type ("app"),
-           Description => To_String_Type ("flag probe"),
-           Handler     => Flag_Probe_Handler'Access);
+        Root.New_Root_Command (Name => "app", Description => "flag probe", Handler => Flag_Probe_Handler'Access);
       Argv : Aclida.CLI.Native_Vectors.Vector;
    begin
       Flag_Probe_Handle :=

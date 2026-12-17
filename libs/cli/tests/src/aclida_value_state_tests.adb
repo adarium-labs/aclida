@@ -200,8 +200,7 @@ package body Aclida_Value_State_Tests is
    --  An app whose handler records the context of --opt.
    function New_Context_App return Root.Root_Command_Access is
       App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name => +"app", Description => +"Value state fixture", Handler => Context_Handler'Access);
+        Root.New_Root_Command (Name => "app", Description => "Value state fixture", Handler => Context_Handler'Access);
    begin
       Root.Set_Translation_Function (App, Spy_Translate'Access);
       return App;

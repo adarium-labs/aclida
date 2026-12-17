@@ -60,7 +60,7 @@ package body Aclida_Typed_Relationships_Tests is
    end Handler;
 
    function New_App return Root.Root_Command_Access
-   is (Root.New_Root_Command (Name => +"app", Description => +"relationship fixture", Handler => Handler'Access));
+   is (Root.New_Root_Command (Name => "app", Description => "relationship fixture", Handler => Handler'Access));
 
    function Switch (Long : String) return Args.Flag_Access
    is (Args.New_Flag (Long_Name => Long, Description => +("flag " & Long)));

@@ -92,23 +92,20 @@ procedure Advanced_Parsing is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("deploy"),
-        Description => To_String_Type ("A package deployment tool"),
-        Handler     => Handler.Handle_Root'Access);
+       (Name => "deploy", Description => "A package deployment tool", Handler => Handler.Handle_Root'Access);
 
    ---------------------------------------------------------------------------
    --  Subcommands
    ---------------------------------------------------------------------------
 
    Build_Cmd : Aclida.CLI.Command.Command :=
-     Aclida.CLI.Command.Make_Direct_Command
-       (To_String_Type ("build"), To_String_Type ("Build the application artifact"));
+     Aclida.CLI.Command.Make_Direct_Command ("build", "Build the application artifact");
 
    Push_Cmd : Aclida.CLI.Command.Command :=
-     Aclida.CLI.Command.Make_Direct_Command (To_String_Type ("push"), To_String_Type ("Push artifact to registry"));
+     Aclida.CLI.Command.Make_Direct_Command ("push", "Push artifact to registry");
 
    Run_Cmd : Aclida.CLI.Command.Command :=
-     Aclida.CLI.Command.Make_Direct_Command (To_String_Type ("run"), To_String_Type ("Run the application locally"));
+     Aclida.CLI.Command.Make_Direct_Command ("run", "Run the application locally");
 
    --  Subcommand IDs (assigned during Add_Subcommand)
    Build_Id : Aclida.CLI.Command.Command_Id;

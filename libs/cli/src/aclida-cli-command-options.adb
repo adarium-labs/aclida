@@ -16,6 +16,7 @@
 --    @relation(FUNC-PARSE-013)
 
 with Aclida.UTF_8.Case_Mapping;
+with String_Types; use String_Types;
 
 package body Aclida.CLI.Command.Options
   with SPARK_Mode
@@ -40,13 +41,13 @@ is
 
    package body Option_Text is
 
-      function Has_Short_Alias (Item : Texts; Name : Character_Type) return Boolean is
+      function Has_Short_Alias (Item : Texts; Name : Character) return Boolean is
       begin
          for I in 1 .. Short_Alias_Count (Item) loop
             declare
-               Alias_Str : constant String_Type := Alias_Vectors.Element (Item.Short_Aliases, I);
+               Alias_Str : constant Character := Short_Alias_Vectors.Element (Item.Short_Aliases, I);
             begin
-               if Length (Alias_Str) > 0 and then Element (Alias_Str, 1) = Name then
+               if Alias_Str = Name then
                   return True;
                end if;
             end;
@@ -79,10 +80,10 @@ is
          Aclida.CLI.Stored_String_Vectors.Append_Text (Item.Long_Aliases, Alias);
       end Add_Long_Alias;
 
-      procedure Add_Short_Alias (Item : in out Texts; Alias : Character_Type) is
+      procedure Add_Short_Alias (Item : in out Texts; Alias : Character) is
       begin
-         --  Stored as a single-character string, as before
-         Alias_Vectors.Append (Item.Short_Aliases, From_Character (Alias));
+         --  Stored as the Character itself: the short name domain, frozen for U5c (A-U5b-17)
+         Short_Alias_Vectors.Append (Item.Short_Aliases, Alias);
       end Add_Short_Alias;
 
    end Option_Text;
@@ -116,7 +117,7 @@ is
    ---------------------------------------------------------------------------
 
    function Make_Flag
-     (Short       : Character_Type;
+     (Short       : Character;
       Long        : Aclida.UTF_8.UTF_8_String := "";
       Description : Aclida.UTF_8.UTF_8_String := "";
       Scope       : Option_Scope := Scope_Local;
@@ -135,7 +136,7 @@ is
    end Make_Flag;
 
    function Make_Negatable_Flag
-     (Short       : Character_Type;
+     (Short       : Character;
       Long        : Aclida.UTF_8.UTF_8_String := "";
       Description : Aclida.UTF_8.UTF_8_String := "";
       Default     : Boolean := False;
@@ -161,7 +162,7 @@ is
    end Make_Negatable_Flag;
 
    function Make_Version_Flag
-     (Short       : Character_Type := 'V';
+     (Short       : Character := 'V';
       Long        : Aclida.UTF_8.UTF_8_String := "version";
       Description : Aclida.UTF_8.UTF_8_String := "Display version information") return Extended_Option
    is
@@ -178,7 +179,7 @@ is
    end Make_Version_Flag;
 
    function Make_Help_Flag
-     (Short       : Character_Type := 'h';
+     (Short       : Character := 'h';
       Long        : Aclida.UTF_8.UTF_8_String := "help";
       Description : Aclida.UTF_8.UTF_8_String := "Display help information") return Extended_Option
    is
@@ -195,7 +196,7 @@ is
    end Make_Help_Flag;
 
    function Make_Option
-     (Short       : Character_Type;
+     (Short       : Character;
       Long        : Aclida.UTF_8.UTF_8_String := "";
       Description : Aclida.UTF_8.UTF_8_String := "";
       Default     : Aclida.UTF_8.UTF_8_String := "";
@@ -236,7 +237,7 @@ is
    end Make_Long_Option;
 
    function Make_Multi_Option
-     (Short       : Character_Type;
+     (Short       : Character;
       Long        : Aclida.UTF_8.UTF_8_String := "";
       Description : Aclida.UTF_8.UTF_8_String := "";
       Value_Arity : Arity.Option_Arity := Arity.One_Plus;
@@ -264,7 +265,7 @@ is
       Option_Text.Add_Long_Alias (Opt.Texts, Alias);
    end Add_Long_Alias;
 
-   procedure Add_Short_Alias (Opt : in out Extended_Option; Alias : Character_Type) is
+   procedure Add_Short_Alias (Opt : in out Extended_Option; Alias : Character) is
    begin
       Option_Text.Add_Short_Alias (Opt.Texts, Alias);
    end Add_Short_Alias;
@@ -289,7 +290,7 @@ is
    --  Option Name Matching
    ---------------------------------------------------------------------------
 
-   function Matches_Short (Opt : Extended_Option; Name : Character_Type) return Boolean is
+   function Matches_Short (Opt : Extended_Option; Name : Character) return Boolean is
    begin
       --  Check primary short name
       if Opt.Short_Name = Name then
@@ -455,7 +456,7 @@ is
    end Classify_Occurrence;
 
    function Make_Occurrence
-     (Short           : Character_Type;
+     (Short           : Character;
       Long            : Aclida.UTF_8.UTF_8_String;
       Is_Flag_Node    : Boolean;
       State           : Vs.Value_State;
@@ -491,7 +492,7 @@ is
    --  Option Collection Operations
    ---------------------------------------------------------------------------
 
-   function Find_By_Short (Opts : Extended_Option_Vector; Name : Character_Type) return Natural is
+   function Find_By_Short (Opts : Extended_Option_Vector; Name : Character) return Natural is
    begin
       for I in 1 .. Natural (Extended_Option_Vectors.Length (Opts)) loop
          if Matches_Short (Extended_Option_Vectors.Element (Opts, I), Name) then

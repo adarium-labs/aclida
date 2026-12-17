@@ -54,22 +54,18 @@ procedure Completion_Demo is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("completion_demo"),
-        Description => To_String_Type ("Demonstrates shell completion configuration"),
+       (Name        => "completion_demo",
+        Description => "Demonstrates shell completion configuration",
         Handler     => Handler.Handle_Root'Access);
 
-   Generate_Cmd : Cmd.Command :=
-     Cmd.Make_Command (To_String_Type ("generate"), To_String_Type ("Show completion-aware output options"));
+   Generate_Cmd : Cmd.Command := Cmd.Make_Command ("generate", "Show completion-aware output options");
 
-   Inspect_Cmd : Cmd.Command :=
-     Cmd.Make_Command (To_String_Type ("inspect"), To_String_Type ("Show completion-aware directory options"));
+   Inspect_Cmd : Cmd.Command := Cmd.Make_Command ("inspect", "Show completion-aware directory options");
 
    --  FUNC-SHELL-015: "project" is an ancestor command holding an inheritable
    --  option (--project-dir); "build" is its nested leaf.
-   Project_Cmd : Cmd.Command :=
-     Cmd.Make_Command (To_String_Type ("project"), To_String_Type ("Namespace for the nested completion chain"));
-   Build_Cmd   : Cmd.Command :=
-     Cmd.Make_Command (To_String_Type ("build"), To_String_Type ("Nested leaf inheriting --project-dir"));
+   Project_Cmd : Cmd.Command := Cmd.Make_Command ("project", "Namespace for the nested completion chain");
+   Build_Cmd   : Cmd.Command := Cmd.Make_Command ("build", "Nested leaf inheriting --project-dir");
 
    Generate_Id : Cmd.Command_Id;
    Inspect_Id  : Cmd.Command_Id;

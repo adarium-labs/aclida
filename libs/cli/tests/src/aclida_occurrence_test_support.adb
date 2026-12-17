@@ -195,7 +195,7 @@ package body Aclida_Occurrence_Test_Support is
 
    function New_App return Root.Root_Command_Access is
       App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Occurrence fixture", Handler => Root_Handler'Access);
+        Root.New_Root_Command (Name => "app", Description => "Occurrence fixture", Handler => Root_Handler'Access);
    begin
       Root.Set_Translation_Function (App, Spy_Translate'Access);
       return App;
@@ -205,7 +205,7 @@ package body Aclida_Occurrence_Test_Support is
      (App : Root.Root_Command_Access; Name : String; Handler : Aclida.CLI.Execution.Command_Handler := null)
       return Cmd.Command_Id
    is
-      Sub : Cmd.Command := Cmd.Make_Command (+Name, +"sub-command");
+      Sub : Cmd.Command := Cmd.Make_Command (Name, "sub-command");
       Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (App, Sub, Id, Handler);
@@ -218,7 +218,7 @@ package body Aclida_Occurrence_Test_Support is
       Name      : String;
       Handler   : Aclida.CLI.Execution.Command_Handler := null) return Cmd.Command_Id
    is
-      Sub : Cmd.Command := Cmd.Make_Command (+Name, +"nested sub-command");
+      Sub : Cmd.Command := Cmd.Make_Command (Name, "nested sub-command");
       Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (App, Parent_Id, Sub, Id, Handler);

@@ -95,7 +95,7 @@ is
    end Environment_Equals;
 
    function Default_Message (Command_Definition : Cmd.Command; Item : Prerequisite_Definition) return String_Type is
-      Command_Name : constant String_Type := Cmd.Get_Name (Command_Definition);
+      Command_Name : constant String_Type := To_String_Type (Cmd.Get_Name (Command_Definition));
 
       --  I18N-LOCALIZATION (§4.6.O, D4): the requirement templates travel
       --  (command name, requirement) in that fixed order; the structural
@@ -294,7 +294,7 @@ is
      (Command_Definition : Cmd.Command; Item : Prerequisite_Definition; Exception_Name, Exception_Message : String_Type)
       return String_Type
    is
-      Command_Name : constant String_Type := Cmd.Get_Name (Command_Definition);
+      Command_Name : constant String_Type := To_String_Type (Cmd.Get_Name (Command_Definition));
    begin
       return
         I18n_Calls.Tr_Template

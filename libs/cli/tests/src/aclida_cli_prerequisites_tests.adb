@@ -203,7 +203,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Path_Vectors.Append (Path, 1);
       Context := Ctx.Create_Context (1, Path);
       Context.Command_Definition := Command_Definition;
-      Ctx.Set_Command_Name (Context, Cmd.Get_Name (Command_Definition));
+      Ctx.Set_Command_Name (Context, To_String_Type (Cmd.Get_Name (Command_Definition)));
       return Context;
    end Create_Context_For;
 
@@ -215,8 +215,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Add_Prerequisite_Registers_In_Order (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.1
       pragma Unreferenced (T);
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy application");
       First              : constant Pri.Prerequisite_Definition := Pri.Require_Metadata ("config_loaded");
       Second             : constant Pri.Prerequisite_Definition := Pri.Require_File ("/tmp/aclida.toml");
    begin
@@ -244,10 +243,8 @@ package body Aclida_CLI_Prerequisites_Tests is
       pragma Unreferenced (T);
       Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
-      Root_Command    : constant Cmd.Command :=
-        Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Application"));
-      Child_Command   : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("publish"), To_String_Type ("Publish artifacts"));
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Application");
+      Child_Command   : Cmd.Command := Cmd.Make_Command ("publish", "Publish artifacts");
       Root_Id         : Cmd.Command_Id;
       Child_Id        : Cmd.Command_Id;
       Stored_Root     : Cmd.Command;
@@ -395,7 +392,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Satisfied_Evaluation_Rejects_Failure_Accessors (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.7
       pragma Unreferenced (T);
-      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("verify"), To_String_Type ("Verify state"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("verify", "Verify state");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Pri.Evaluation_Result;
 
@@ -441,8 +438,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Evaluate_Single
      (Prerequisite : Pri.Prerequisite_Definition; Result : out Pri.Evaluation_Result; Command_Name : String := "deploy")
    is
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type (Command_Name), To_String_Type ("Deploy application"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command (Command_Name, "Deploy application");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
    begin
       Reset_Test_State;
@@ -689,8 +685,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Chain_Stops_At_First_Failure (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.3
       pragma Unreferenced (T);
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy application");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Pri.Evaluation_Result;
    begin
@@ -717,8 +712,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Metadata_Prerequisites_Hold_When_Present (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.2
       pragma Unreferenced (T);
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy application");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Pri.Evaluation_Result;
    begin
@@ -740,8 +734,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Metadata_Equals_Differing_Value_Fails (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.2
       pragma Unreferenced (T);
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy application");
       Absent_Context     : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Other_Context      : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Right_Context      : Ctx.Execution_Context := Create_Context_For (Command_Definition);
@@ -886,7 +879,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Evaluate_Chain_Uses_Registration_Order (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.3
       pragma Unreferenced (T);
-      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("verify"), To_String_Type ("Verify state"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("verify", "Verify state");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Pri.Evaluation_Result;
    begin
@@ -915,8 +908,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Evaluate_Chain_Short_Circuits_On_Failure (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.3
       pragma Unreferenced (T);
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("publish"), To_String_Type ("Publish artifacts"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("publish", "Publish artifacts");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Pri.Evaluation_Result;
    begin
@@ -949,8 +941,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Predicate_Record_Without_Registration_Is_Not_Satisfied (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.9
       pragma Unreferenced (T);
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("probe"), To_String_Type ("Probe unregistered predicate"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("probe", "Probe unregistered predicate");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Unregistered       : constant Pri.Prerequisite_Definition :=
         Pri.Predicates.Require_Unregistered_Predicate (Predicate_Name => "unregistered");
@@ -973,7 +964,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Evaluate_Predicate_Calls_Only_The_Named_Predicate (T : in out Prerequisites_Test) is
       --@covers llr_1_cmd.30
       pragma Unreferenced (T);
-      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("verify"), To_String_Type ("Verify state"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("verify", "Verify state");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Pri.Evaluation_Result;
    begin
@@ -1001,8 +992,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Custom_Failure_Message_Is_Reported (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.4
       pragma Unreferenced (T);
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy application");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Pri.Evaluation_Result;
    begin
@@ -1024,8 +1014,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Default_Failure_Message_Is_Informative (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.4
       pragma Unreferenced (T);
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy application");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Pri.Evaluation_Result;
    begin
@@ -1048,8 +1037,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Raising_Predicate_Is_Callback_Raised (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.10
       pragma Unreferenced (T);
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("probe"), To_String_Type ("Probe raising predicate"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("probe", "Probe raising predicate");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Pri.Evaluation_Result;
    begin
@@ -1079,8 +1067,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       --@covers llr_2_cmd_prerequisites.10
       pragma Unreferenced (T);
       Engine             : Exec.Execution_Engine := Exec.Create_Engine;
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("probe"), To_String_Type ("Probe internal"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("probe", "Probe internal");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Exec.Execution_Result;
    begin
@@ -1107,9 +1094,8 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Raising_Predicate_Run_Reports_Callback_Error (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.10
       pragma Unreferenced (T);
-      App    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (To_String_Type ("callapp"), To_String_Type ("Callback fixture"));
-      Net    : Cmd.Command := Cmd.Make_Command (To_String_Type ("net"), To_String_Type ("Network"));
+      App    : constant Root.Root_Command_Access := Root.New_Root_Command ("callapp", "Callback fixture");
+      Net    : Cmd.Command := Cmd.Make_Command ("net", "Network");
       Net_Id : Cmd.Command_Id;
    begin
       Reset_Test_State;
@@ -1157,9 +1143,8 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Raising_Predicate_Finalizer_Observes_Callback_Error (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.10 llr_3_hooks.8
       pragma Unreferenced (T);
-      App    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (To_String_Type ("callapp"), To_String_Type ("Callback fixture"));
-      Net    : Cmd.Command := Cmd.Make_Command (To_String_Type ("net"), To_String_Type ("Network"));
+      App    : constant Root.Root_Command_Access := Root.New_Root_Command ("callapp", "Callback fixture");
+      Net    : Cmd.Command := Cmd.Make_Command ("net", "Network");
       Net_Id : Cmd.Command_Id;
    begin
       Reset_Test_State;
@@ -1196,7 +1181,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       --@covers llr_2_cmd_prerequisites.4 llr_2_cmd_prerequisites.5
       pragma Unreferenced (T);
       Engine             : Exec.Execution_Engine := Exec.Create_Engine;
-      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("ship", "Ship release");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Exec.Execution_Result;
    begin
@@ -1242,7 +1227,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       --@covers llr_2_cmd_prerequisites.5
       pragma Unreferenced (T);
       Engine             : Exec.Execution_Engine := Exec.Create_Engine;
-      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("ship", "Ship release");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Exec.Execution_Result;
    begin
@@ -1279,7 +1264,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       --@covers llr_1_cmd.30
       pragma Unreferenced (T);
       Engine             : Exec.Execution_Engine := Exec.Create_Engine;
-      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("ship", "Ship release");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Exec.Execution_Result;
    begin
@@ -1292,7 +1277,7 @@ package body Aclida_CLI_Prerequisites_Tests is
          Pri.Predicates.Require_Predicate (Second_Predicate_Must_Not_Run'Access, Predicate_Name => "second"));
       Context.Command_Definition := Command_Definition;
 
-      Replacement_Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Replacement_Command := Cmd.Make_Command ("ship", "Ship release");
       Cmd.Add_Prerequisite
         (Replacement_Command,
          Pri.Predicates.Require_Predicate (First_Predicate_Succeeds'Access, Predicate_Name => "first"));
@@ -1318,7 +1303,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       --@covers llr_1_cmd.30
       pragma Unreferenced (T);
       Engine             : Exec.Execution_Engine := Exec.Create_Engine;
-      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command ("ship", "Ship release");
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Exec.Execution_Result;
    begin
@@ -1328,7 +1313,7 @@ package body Aclida_CLI_Prerequisites_Tests is
          Pri.Predicates.Require_Predicate (First_Predicate_Succeeds'Access, Predicate_Name => "first"));
       Context.Command_Definition := Command_Definition;
 
-      Replacement_Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Replacement_Command := Cmd.Make_Command ("ship", "Ship release");
       Cmd.Add_Prerequisite
         (Replacement_Command,
          Pri.Predicates.Require_Predicate (First_Predicate_Succeeds'Access, Predicate_Name => "first"));

@@ -52,11 +52,12 @@ with Aclida_Cli_Config;
 with Aclida.CLI.Arguments;
 with Aclida.UTF_8;
 private with Aclida.UTF_8_Storage;
+private with String_Types;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Prerequisites;
 with Aclida.Defaults;
-with String_Types; use String_Types;
+with Aclida.Containers.String_Vectors;
 
 package Aclida.CLI.Command
   with SPARK_Mode
@@ -122,15 +123,8 @@ is
    --  Alias Vector Type
    ---------------------------------------------------------------------------
 
-   --  Equality for string types (for vector instantiation)
-   function Strings_Equal (Left, Right : String_Type) return Boolean
-   is (Left = Right);
-
-   --  Bounded vector of aliases
-   package Alias_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => String_Type, "=" => Strings_Equal);
-
-   subtype Alias_Vector is Alias_Vectors.Vector;
+   --  Bounded vector of aliases: UTF-8 texts (ADR-0045, O-U5b-3)
+   subtype Alias_Vector is Aclida.Containers.String_Vectors.Vector;
 
    ---------------------------------------------------------------------------
    --  Subcommand Reference Vector Type
@@ -159,27 +153,28 @@ is
    --  Declarations are metadata only: they describe the contract a command's
    --  handler documents via Aclida.CLI.Context.Request_Exit /
    --  Set_Exit_Code, and are surfaced by the help system.  @relation(REQ-EXIT-001)
-   type Exit_Code_Entry is record
-      Code        : Exit_Code;
-      Description : String_Type;
-      --  True when installed by Set_Exit_Code_Style (bundle entry).
-      --  Explicit Add_Exit_Code clears the flag; a style change only
-      --  replaces/removes entries carrying the flag. @relation(REQ-EXIT-004)
-      From_Style  : Boolean := False;
-   end record;
+   --  Private: the description is UTF-8 text held in private storage (ADR-0045 A9).
+   --  The bundle flag is set by Set_Exit_Code_Style; explicit Add_Exit_Code clears it
+   --  and a style change only replaces/removes entries carrying it. @relation(REQ-EXIT-004)
+   type Exit_Code_Entry is private;
+
+   function Make_Exit_Code_Entry
+     (Code : Exit_Code; Description : Aclida.UTF_8.UTF_8_String; From_Style : Boolean := False) return Exit_Code_Entry
+   with Post => Entry_Code (Make_Exit_Code_Entry'Result) = Code;
+
+   function Entry_Code (Item : Exit_Code_Entry) return Exit_Code
+   with Global => null;
+
+   function Entry_Description (Item : Exit_Code_Entry) return Aclida.UTF_8.UTF_8_String
+   with Global => null, Post => Entry_Description'Result'First = 1;
+
+   function Entry_From_Style (Item : Exit_Code_Entry) return Boolean
+   with Global => null;
 
    --  Equality for exit code entries (code identity only; description and
    --  bundle-flag differences are not discriminated by container equality)
    function Exit_Code_Entries_Equal (Left, Right : Exit_Code_Entry) return Boolean
-   is (Left.Code = Right.Code);
-
-   --  Bounded vector of declared exit codes; component equality compares
-   --  code identity only (an expression function, mirroring Strings_Equal)
-   package Exit_Code_Vectors is new
-     SPARK.Containers.Formal.Vectors
-       (Index_Type   => Positive,
-        Element_Type => Exit_Code_Entry,
-        "="          => Exit_Code_Entries_Equal);
+   is (Entry_Code (Left) = Entry_Code (Right));
 
    --  Conventional bundle flavour installed by Set_Exit_Code_Style
    --  @relation(REQ-EXIT-004)
@@ -224,15 +219,18 @@ is
    ---------------------------------------------------------------------------
 
    --  Create a command with name and description (Normal mode)
-   function Make_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
+   function Make_Command
+     (Name : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Command
    with
      Post =>
        Get_Name (Make_Command'Result) = Name
+       and then Get_Description (Make_Command'Result) = Description
        and then not Is_Root_Command (Make_Command'Result)
        and then Get_Mode (Make_Command'Result) = Mode_Normal;
 
    --  Create a root command (application entry point, Normal mode)
-   function Make_Root_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
+   function Make_Root_Command
+     (Name : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Command
    with
      Post =>
        Get_Name (Make_Root_Command'Result) = Name
@@ -241,12 +239,14 @@ is
 
    --  Create a direct mode command (FUNC-CMD-006) @relation(FUNC-CMD-006)
    --  No subcommand resolution, all positional args go to handler.
-   function Make_Direct_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
+   function Make_Direct_Command
+     (Name : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Command
    with Post => Get_Name (Make_Direct_Command'Result) = Name and then Is_Direct_Mode (Make_Direct_Command'Result);
 
    --  Create a hybrid mode command (FUNC-CMD-007) @relation(FUNC-CMD-007)
    --  Supports both subcommands and positional arguments.
-   function Make_Hybrid_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
+   function Make_Hybrid_Command
+     (Name : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Command
    with Post => Get_Name (Make_Hybrid_Command'Result) = Name and then Is_Hybrid_Mode (Make_Hybrid_Command'Result);
 
    --  Create a help-only topic (REQ-TOPIC-002) @relation(REQ-TOPIC-002) @relation(REQ-TOPIC-003)
@@ -259,10 +259,10 @@ is
    --  mirrors the factory family (Make_Command onwards): Name first,
    --  short Description second, Long_Description last.
    function Make_Topic
-     (Name : String_Type; Description : String_Type := Empty_String; Long_Description : String_Type := Empty_String)
-      return Command
+     (Name             : Aclida.UTF_8.UTF_8_String;
+      Description      : Aclida.UTF_8.UTF_8_String := "";
+      Long_Description : Aclida.UTF_8.UTF_8_String := "") return Command
    with
-     Pre  => Aclida.UTF_8.Is_Well_Formed (To_UTF_8 (Long_Description)),
      Post =>
        Get_Mode (Make_Topic'Result) = Mode_Topic
        and then Get_Name (Make_Topic'Result) = Name
@@ -274,13 +274,13 @@ is
    ---------------------------------------------------------------------------
 
    --  Get command name.
-   function Get_Name (Cmd : Command) return String_Type;
+   function Get_Name (Cmd : Command) return Aclida.UTF_8.UTF_8_String;
 
    --  Get command short description.
-   function Get_Description (Cmd : Command) return String_Type;
+   function Get_Description (Cmd : Command) return Aclida.UTF_8.UTF_8_String;
 
    --  Get command long description (empty if not set).
-   function Get_Long_Description (Cmd : Command) return String_Type;
+   function Get_Long_Description (Cmd : Command) return Aclida.UTF_8.UTF_8_String;
 
    --  Check if command has a long description set
    function Has_Long_Description (Cmd : Command) return Boolean;
@@ -307,7 +307,7 @@ is
    function Is_Hidden (Cmd : Command) return Boolean;
 
    --  Get deprecation message (empty if not deprecated or no message).
-   function Get_Deprecation_Message (Cmd : Command) return String_Type;
+   function Get_Deprecation_Message (Cmd : Command) return Aclida.UTF_8.UTF_8_String;
 
    --  Get command category reference (null if uncategorised).
    --  See Aclida.CLI.Arguments.Category_Description for the record shape.
@@ -330,7 +330,7 @@ is
    function Alias_Count (Cmd : Command) return Natural;
 
    --  Get alias by index (1-based).
-   function Get_Alias (Cmd : Command; Index : Positive) return String_Type
+   function Get_Alias (Cmd : Command; Index : Positive) return Aclida.UTF_8.UTF_8_String
    with Pre => Index <= Alias_Count (Cmd);
 
    ---------------------------------------------------------------------------
@@ -338,7 +338,7 @@ is
    ---------------------------------------------------------------------------
 
    --  Add an alias to the command
-   procedure Add_Alias (Cmd : in out Command; Alias : String_Type)
+   procedure Add_Alias (Cmd : in out Command; Alias : Aclida.UTF_8.UTF_8_String)
    with Pre => Alias_Count (Cmd) < Max_Aliases, Post => Alias_Count (Cmd) = Alias_Count (Cmd)'Old + 1;
 
    --  Number of option definitions of the command.
@@ -371,7 +371,7 @@ is
    --  Max_Exit_Codes or the code already declared) is also the overload's
    --  Rejected_Capacity path.
    --  @relation(REQ-EXIT-002)
-   procedure Add_Exit_Code (Cmd : in out Command; Code : Exit_Code; Description : String_Type)
+   procedure Add_Exit_Code (Cmd : in out Command; Code : Exit_Code; Description : Aclida.UTF_8.UTF_8_String)
    with
      Pre  =>
        (Get_Exit_Code_Count (Cmd) < Max_Exit_Codes or else Has_Exit_Code (Cmd, Code))
@@ -384,7 +384,10 @@ is
    --  every other code is declared as by the procedure above and reports
    --  Declared (including a redeclaration on a full table).
    procedure Add_Exit_Code
-     (Cmd : in out Command; Code : Exit_Code; Description : String_Type; Status : out Exit_Code_Declaration_Status);
+     (Cmd         : in out Command;
+      Code        : Exit_Code;
+      Description : Aclida.UTF_8.UTF_8_String;
+      Status      : out Exit_Code_Declaration_Status);
 
    --  True if Code is declared on this command.  @relation(REQ-EXIT-002)
    --  Completed in the private part, where the store is visible.
@@ -474,7 +477,7 @@ is
    with Post => Has_Long_Description (Cmd) or else Long_Description'Length = 0;
 
    --  Mark command as deprecated with optional message.
-   procedure Set_Deprecated (Cmd : in out Command; Message : String_Type := Empty_String)
+   procedure Set_Deprecated (Cmd : in out Command; Message : Aclida.UTF_8.UTF_8_String := "")
    with Post => Is_Deprecated (Cmd);
 
    --  Mark command as hidden (excluded from help output).
@@ -511,7 +514,7 @@ is
    ---------------------------------------------------------------------------
 
    --  Check if a name matches this command (name or any alias)
-   function Matches_Name (Cmd : Command; Name : String_Type) return Boolean;
+   function Matches_Name (Cmd : Command; Name : Aclida.UTF_8.UTF_8_String) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Command Vector Type (for Registry)
@@ -598,7 +601,7 @@ is
 
    --  Find a subcommand of given command by name
    function Find_Subcommand
-     (Registry : Command_Registry; Parent_Id : Command_Id; Name : String_Type) return Command_Id_Extended
+     (Registry : Command_Registry; Parent_Id : Command_Id; Name : Aclida.UTF_8.UTF_8_String) return Command_Id_Extended
    with Pre => Natural (Parent_Id) <= Command_Count (Registry);
 
    --  Get parent command (returns No_Command if at root)
@@ -647,12 +650,16 @@ is
       Resolution_No_Root,      --  No root command in registry
       Resolution_Empty_Input); --  No command specified in input
 
+   --  Name of an unknown command, kept as the exact bytes of the input (O-U5b-14).
+   --  Private: it has no accessor until U5c types the AST text (Q-U5b-15).
+   type Unknown_Command_Name is private;
+
    --  Resolution result
    type Resolution_Result is record
       Status         : Resolution_Status;
       Path           : Command_Path (Max_Path_Depth);
       Remaining_Args : Natural;  --  Index of first non-command argument
-      Error_Name     : String_Type;  --  Name of unknown command (if error)
+      Error_Name     : Unknown_Command_Name;  --  Name of unknown command (if error)
       Error_Position : Natural;  --  Position where error occurred
    end record;
 
@@ -662,7 +669,8 @@ is
 
    --  Create error result
    function Resolution_Error_Result
-     (Status : Resolution_Status; Name : String_Type := Empty_String; Position : Natural := 0) return Resolution_Result
+     (Status : Resolution_Status; Name : Aclida.UTF_8.UTF_8_String := ""; Position : Natural := 0)
+      return Resolution_Result
    with Pre => Status /= Resolution_Success, Post => Resolution_Error_Result'Result.Status = Status;
 
    --  Check if resolution succeeded
@@ -692,13 +700,42 @@ is
 
 private
 
+   --  Full view of an exit code entry: the description is UTF-8 text held in
+   --  private storage (ADR-0045 A9).  The accessors declared above are completed here.
+   type Exit_Code_Entry is record
+      Code        : Exit_Code;
+      Description : Aclida.UTF_8_Storage.Stored_String;
+      --  True when installed by Set_Exit_Code_Style (bundle entry).
+      From_Style  : Boolean := False;
+   end record;
+
+   function Make_Exit_Code_Entry
+     (Code : Exit_Code; Description : Aclida.UTF_8.UTF_8_String; From_Style : Boolean := False) return Exit_Code_Entry
+   is (Code => Code, Description => Aclida.UTF_8_Storage.To_Stored (Description), From_Style => From_Style);
+
+   function Entry_Code (Item : Exit_Code_Entry) return Exit_Code
+   is (Item.Code);
+
+   function Entry_Description (Item : Exit_Code_Entry) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Description));
+
+   function Entry_From_Style (Item : Exit_Code_Entry) return Boolean
+   is (Item.From_Style);
+
+   --  Full view of the unknown command name: the exact bytes of the input, not
+   --  converted to UTF-8 (O-U5b-14).  No operation is offered on it.
+   type Unknown_Command_Name is new String_Types.String_Type;
+
    --  Storage of the declared exit codes (KI-051, K1b): unbounded.  The bound
    --  is the Max_Exit_Codes precondition of Add_Exit_Code; the public
    --  Exit_Code_Vectors instance is unchanged.  The store never compares its
-   --  elements, so the predefined equality of Exit_Code_Entry is the one that
-   --  instantiates it.
+   --  elements, so the flat code equality Exit_Code_Entries_Equal instantiates it:
+   --  the predefined equality of the record would compare the private texts.
    package Exit_Code_Store_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Exit_Code_Entry);
+     SPARK.Containers.Formal.Unbounded_Vectors
+       (Index_Type   => Positive,
+        Element_Type => Exit_Code_Entry,
+        "="          => Exit_Code_Entries_Equal);
 
    --  Full view of the opaque exit-code store (see Exit_Code_Store above).
    type Exit_Code_Store is record
@@ -720,8 +757,15 @@ private
    --  Storage of the aliases of a command (KI-051, K1b): unbounded.  The bound
    --  is the Max_Aliases precondition of Add_Alias; the public Alias_Vector is
    --  unchanged.
+   --  Equality of the stored alias texts (octets), for the formal vector.
+   function Same_Alias (Left, Right : Aclida.UTF_8_Storage.Stored_String) return Boolean
+   is (Aclida.UTF_8_Storage.Value (Left) = Aclida.UTF_8_Storage.Value (Right));
+
    package Alias_Store_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
+     SPARK.Containers.Formal.Unbounded_Vectors
+       (Index_Type   => Positive,
+        Element_Type => Aclida.UTF_8_Storage.Stored_String,
+        "="          => Same_Alias);
 
    subtype Alias_Store is Alias_Store_Vectors.Vector;
 
@@ -750,8 +794,8 @@ private
    --  Full view of Command.  Fields are private: see the accessors above.
    type Command is record
       --  Command identity
-      Name             : String_Type;  --  Primary command name
-      Description      : String_Type;  --  Short description (for listings)
+      Name             : Aclida.UTF_8_Storage.Stored_String;  --  Primary command name
+      Description      : Aclida.UTF_8_Storage.Stored_String;  --  Short description (for listings)
       Long_Description : Aclida.UTF_8_Storage.Stored_String;  --  Extended description (for own help)
       Aliases          : Alias_Store;  --  Alternative names
       --  Category for help grouping; null = uncategorised.  See
@@ -780,7 +824,7 @@ private
 
       --  Deprecation state
       Deprecated     : Boolean;  --  True if this command is deprecated
-      Deprecated_Msg : String_Type;  --  Message explaining deprecation
+      Deprecated_Msg : Aclida.UTF_8_Storage.Stored_String;  --  Message explaining deprecation
 
       --  Hidden state (hidden commands are excluded from help output)
       Hidden : Boolean := False;
@@ -815,11 +859,14 @@ private
    function Has_Collected_Warning_Override (Cmd : Command) return Boolean
    is (Cmd.Collected_Warning_Override);
 
-   function Get_Name (Cmd : Command) return String_Type
-   is (Cmd.Name);
+   function Get_Name (Cmd : Command) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Cmd.Name));
 
-   function Get_Description (Cmd : Command) return String_Type
-   is (Cmd.Description);
+   function Get_Description (Cmd : Command) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Cmd.Description));
+
+   function Get_Long_Description (Cmd : Command) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Cmd.Long_Description));
 
    function Has_Long_Description (Cmd : Command) return Boolean
    is (Aclida.UTF_8_Storage.Length (Cmd.Long_Description) > 0);
@@ -845,8 +892,8 @@ private
    function Is_Hidden (Cmd : Command) return Boolean
    is (Cmd.Hidden);
 
-   function Get_Deprecation_Message (Cmd : Command) return String_Type
-   is (Cmd.Deprecated_Msg);
+   function Get_Deprecation_Message (Cmd : Command) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Cmd.Deprecated_Msg));
 
    function Get_Category (Cmd : Command) return Aclida.CLI.Arguments.Category_Access
    is (Cmd.Category);

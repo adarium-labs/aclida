@@ -39,8 +39,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    function Make_Test_App return Root.Root_Command_Access is
    begin
-      return
-        Root.New_Root_Command (Name => To_String_Type ("testapp"), Description => To_String_Type ("Test application"));
+      return Root.New_Root_Command (Name => "testapp", Description => "Test application");
    end Make_Test_App;
 
    ---------------------------------------------------------------------------
@@ -48,8 +47,7 @@ package body Aclida_Conflict_Resolution_Tests is
    ---------------------------------------------------------------------------
 
    procedure Make_App_With_Sub (App : out Root.Root_Command_Access; Child_Id : out Cmd.Command_Id) is
-      Sub_Cmd : Cmd.Command :=
-        Cmd.Make_Command (Name => To_String_Type ("sub"), Description => To_String_Type ("A subcommand"));
+      Sub_Cmd : Cmd.Command := Cmd.Make_Command (Name => "sub", Description => "A subcommand");
    begin
       App := Make_Test_App;
       Root.Add_Subcommand (App, Sub_Cmd, Child_Id);
@@ -65,10 +63,8 @@ package body Aclida_Conflict_Resolution_Tests is
       Parent_Id : out Cmd.Command_Id;
       Leaf_Id   : out Cmd.Command_Id)
    is
-      Parent_Cmd : Cmd.Command :=
-        Cmd.Make_Command (Name => To_String_Type ("parent"), Description => To_String_Type ("Parent command"));
-      Leaf_Cmd   : Cmd.Command :=
-        Cmd.Make_Command (Name => To_String_Type ("leaf"), Description => To_String_Type ("Leaf command"));
+      Parent_Cmd : Cmd.Command := Cmd.Make_Command (Name => "parent", Description => "Parent command");
+      Leaf_Cmd   : Cmd.Command := Cmd.Make_Command (Name => "leaf", Description => "Leaf command");
    begin
       App := Make_Test_App;
       Root_Id := Root.Get_Command_Id (App);

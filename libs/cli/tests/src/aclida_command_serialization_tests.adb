@@ -263,7 +263,7 @@ package body Aclida_Command_Serialization_Tests is
 
    --  Root-only registry: root "app" / "Test application".
    procedure Fill_Minimal_Reg (Reg : out Cmd.Command_Registry) is
-      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
       Root_Id : Cmd.Command_Id;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -279,7 +279,7 @@ package body Aclida_Command_Serialization_Tests is
    --  The bare-bones dump: root "min" with an EMPTY description, so every
    --  optional facet is unset (minimal-dump test).
    procedure Fill_Bare_Reg (Reg : out Cmd.Command_Registry) is
-      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"min", +"");
+      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command ("min", "");
       Root_Id : Cmd.Command_Id;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -295,8 +295,8 @@ package body Aclida_Command_Serialization_Tests is
    --  Two-command registry: root "app" + one "serve" subcommand (the golden
    --  fixture; REQ-IRJSON-010).
    procedure Fill_Two_Command_Reg (Reg : out Cmd.Command_Registry) is
-      Root_C   : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Serve_C  : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Root_C   : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
+      Serve_C  : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
       Root_Id  : Cmd.Command_Id;
       Serve_Id : Cmd.Command_Id;
    begin
@@ -561,11 +561,11 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Zulu_C     : Cmd.Command := Cmd.Make_Command (+"zulu", +"First registered");
-      Legacy_C   : Cmd.Command := Cmd.Make_Command (+"legacy", +"Old spelling");
-      Secret_C   : Cmd.Command := Cmd.Make_Command (+"secret", +"Undocumented switch");
-      Level_C    : Cmd.Command := Cmd.Make_Command (+"addlevel", +"Nested grandchild");
+      Root_C     : Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
+      Zulu_C     : Cmd.Command := Cmd.Make_Command ("zulu", "First registered");
+      Legacy_C   : Cmd.Command := Cmd.Make_Command ("legacy", "Old spelling");
+      Secret_C   : Cmd.Command := Cmd.Make_Command ("secret", "Undocumented switch");
+      Level_C    : Cmd.Command := Cmd.Make_Command ("addlevel", "Nested grandchild");
       Root_Id    : Cmd.Command_Id;
       Zulu_Id    : Cmd.Command_Id;
       Legacy_Id  : Cmd.Command_Id;
@@ -575,9 +575,9 @@ package body Aclida_Command_Serialization_Tests is
    begin
       Cmd.Set_Long_Description (Root_C, "Root long description text");
       --  Registration-order alias emission: add A then B; A must stay first.
-      Cmd.Add_Alias (Zulu_C, +"alpha-alias");
-      Cmd.Add_Alias (Zulu_C, +"beta-alias");
-      Cmd.Set_Deprecated (Legacy_C, +"Use modern instead");
+      Cmd.Add_Alias (Zulu_C, "alpha-alias");
+      Cmd.Add_Alias (Zulu_C, "beta-alias");
+      Cmd.Set_Deprecated (Legacy_C, "Use modern instead");
       Cmd.Set_Hidden (Secret_C);
 
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -621,12 +621,12 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"modes", +"Mode fixture");
-      Normal_C   : Cmd.Command := Cmd.Make_Command (+"plain-cmd", +"Normal mode");
-      Direct_C   : Cmd.Command := Cmd.Make_Direct_Command (+"direct-cmd", +"Direct mode");
-      Hybrid_C   : Cmd.Command := Cmd.Make_Hybrid_Command (+"hybrid-cmd", +"Hybrid mode");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("modes", "Mode fixture");
+      Normal_C   : Cmd.Command := Cmd.Make_Command ("plain-cmd", "Normal mode");
+      Direct_C   : Cmd.Command := Cmd.Make_Direct_Command ("direct-cmd", "Direct mode");
+      Hybrid_C   : Cmd.Command := Cmd.Make_Hybrid_Command ("hybrid-cmd", "Hybrid mode");
       Topic_C    : Cmd.Command :=
-        Cmd.Make_Topic (Name => +"topic-cmd", Description => +"Help topic", Long_Description => +"Topic long text");
+        Cmd.Make_Topic (Name => "topic-cmd", Description => "Help topic", Long_Description => "Topic long text");
       Root_Id    : Cmd.Command_Id;
       S1         : Cmd.Command_Id;
       S2         : Cmd.Command_Id;
@@ -666,9 +666,9 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"ordapp", +"Order fixture");
-      Zeta_C     : Cmd.Command := Cmd.Make_Command (+"zeta", +"Registered first");
-      Beta_C     : Cmd.Command := Cmd.Make_Command (+"beta-cmd", +"Registered second");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("ordapp", "Order fixture");
+      Zeta_C     : Cmd.Command := Cmd.Make_Command ("zeta", "Registered first");
+      Beta_C     : Cmd.Command := Cmd.Make_Command ("beta-cmd", "Registered second");
       Root_Id    : Cmd.Command_Id;
       Zeta_Id    : Cmd.Command_Id;
       Beta_Id    : Cmd.Command_Id;
@@ -725,14 +725,14 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : Cmd.Command := Cmd.Make_Root_Command (+"exitapp", +"Exit code fixture");
-      Plain_C    : Cmd.Command := Cmd.Make_Command (+"plain-cmd", +"Without declarations");
+      Root_C     : Cmd.Command := Cmd.Make_Root_Command ("exitapp", "Exit code fixture");
+      Plain_C    : Cmd.Command := Cmd.Make_Command ("plain-cmd", "Without declarations");
       Root_Id    : Cmd.Command_Id;
       Plain_Id   : Cmd.Command_Id;
       Doc        : String_Type;
    begin
-      Cmd.Add_Exit_Code (Root_C, 0, +"Success");
-      Cmd.Add_Exit_Code (Root_C, 69, +"Usage error");
+      Cmd.Add_Exit_Code (Root_C, 0, "Success");
+      Cmd.Add_Exit_Code (Root_C, 69, "Usage error");
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Plain_C, Plain_Id);
 
@@ -801,9 +801,9 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"catapp", +"Category fixture");
-      Network_C  : Cmd.Command := Cmd.Make_Command (+"network", +"Network commands");
-      Plain_C    : Cmd.Command := Cmd.Make_Command (+"plain-cmd", +"Uncategorised");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("catapp", "Category fixture");
+      Network_C  : Cmd.Command := Cmd.Make_Command ("network", "Network commands");
+      Plain_C    : Cmd.Command := Cmd.Make_Command ("plain-cmd", "Uncategorised");
       Root_Id    : Cmd.Command_Id;
       Net_Id     : Cmd.Command_Id;
       Plain_Id   : Cmd.Command_Id;
@@ -833,8 +833,8 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"optcat", +"Option category fixture");
-      Net_C      : Cmd.Command := Cmd.Make_Command (+"network", +"Network commands");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("optcat", "Option category fixture");
+      Net_C      : Cmd.Command := Cmd.Make_Command ("network", "Network commands");
       Root_Id    : Cmd.Command_Id;
       Net_Id     : Cmd.Command_Id;
       Opt        : constant Args.Argument_Access :=
@@ -902,8 +902,8 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"svc", +"Service application");
-      Config_C   : Cmd.Command := Cmd.Make_Command (+"config", +"Configure the app");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("svc", "Service application");
+      Config_C   : Cmd.Command := Cmd.Make_Command ("config", "Configure the app");
       Root_Id    : Cmd.Command_Id;
       Config_Id  : Cmd.Command_Id;
       Port_Opt   : constant Args.Argument_Access :=
@@ -955,7 +955,7 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"quiet", +"No env bindings");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("quiet", "No env bindings");
       Root_Id    : Cmd.Command_Id;
       Plain_Opt  : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "plain-option", Description => "No env binding here");
@@ -1036,10 +1036,10 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"nsapp", +"Namespace fixture");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("nsapp", "Namespace fixture");
       Guide_C    : Cmd.Command :=
-        Cmd.Make_Topic (Name => +"guide", Description => +"Guides", Long_Description => +"Guide long text");
-      Plain_C    : Cmd.Command := Cmd.Make_Command (+"plain-cmd", +"Plain non-topic");
+        Cmd.Make_Topic (Name => "guide", Description => "Guides", Long_Description => "Guide long text");
+      Plain_C    : Cmd.Command := Cmd.Make_Command ("plain-cmd", "Plain non-topic");
       Root_Id    : Cmd.Command_Id;
       Guide_Id   : Cmd.Command_Id;
       Plain_Id   : Cmd.Command_Id;
@@ -1069,10 +1069,10 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"unkapp", +"Unknown-params fixture");
-      Flex_C     : Cmd.Command := Cmd.Make_Command (+"flex", +"Collector override");
-      Quiet_C    : Cmd.Command := Cmd.Make_Command (+"permissive0", +"Permissive override");
-      Plain_C    : Cmd.Command := Cmd.Make_Command (+"plain-cmd", +"Default mode");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("unkapp", "Unknown-params fixture");
+      Flex_C     : Cmd.Command := Cmd.Make_Command ("flex", "Collector override");
+      Quiet_C    : Cmd.Command := Cmd.Make_Command ("permissive0", "Permissive override");
+      Plain_C    : Cmd.Command := Cmd.Make_Command ("plain-cmd", "Default mode");
       Root_Id    : Cmd.Command_Id;
       Flex_Id    : Cmd.Command_Id;
       Quiet_Id   : Cmd.Command_Id;
@@ -1110,8 +1110,8 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"d3app", +"D3 fixture");
-      Sub_C      : Cmd.Command := Cmd.Make_Command (+"d3cmd", +"Registry options without feed");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("d3app", "D3 fixture");
+      Sub_C      : Cmd.Command := Cmd.Make_Command ("d3cmd", "Registry options without feed");
       Root_Id    : Cmd.Command_Id;
       Sub_Id     : Cmd.Command_Id;
       Doc        : String_Type;
@@ -1150,8 +1150,8 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Sub_C      : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
+      Sub_C      : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
       Root_Id    : Cmd.Command_Id;
       Sub_Id     : Cmd.Command_Id;
       Opt        : constant Args.Argument_Access :=
@@ -1328,9 +1328,9 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"excapp", +"Exclusion fixture");
-      Serve_C    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Dump_C     : Cmd.Command := Cmd.Make_Command (To_String_Type (Ser.Dump_Command_Name), +"Internal registry dump");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("excapp", "Exclusion fixture");
+      Serve_C    : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
+      Dump_C     : Cmd.Command := Cmd.Make_Command (Ser.Dump_Command_Name, "Internal registry dump");
       Root_Id    : Cmd.Command_Id;
       Serve_Id   : Cmd.Command_Id;
       Dump_Id    : Cmd.Command_Id;
@@ -1366,10 +1366,10 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Global_C   : constant Cmd.Command := Cmd.Make_Root_Command (+"ownerapp", +"Owner fixture");
-      Inner_C    : Cmd.Command := Cmd.Make_Command (+"inner", +"Dump root");
-      Sibling_C  : Cmd.Command := Cmd.Make_Command (+"sibling", +"Outside the dump tree");
-      Leaf_C     : Cmd.Command := Cmd.Make_Command (+"leaf", +"Below the dump root");
+      Global_C   : constant Cmd.Command := Cmd.Make_Root_Command ("ownerapp", "Owner fixture");
+      Inner_C    : Cmd.Command := Cmd.Make_Command ("inner", "Dump root");
+      Sibling_C  : Cmd.Command := Cmd.Make_Command ("sibling", "Outside the dump tree");
+      Leaf_C     : Cmd.Command := Cmd.Make_Command ("leaf", "Below the dump root");
       Global_Id  : Cmd.Command_Id;
       Inner_Id   : Cmd.Command_Id;
       Sibling_Id : Cmd.Command_Id;
@@ -1435,10 +1435,10 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Global_C   : constant Cmd.Command := Cmd.Make_Root_Command (+"hookapp", +"Hook owner fixture");
-      Inner_C    : Cmd.Command := Cmd.Make_Command (+"inner", +"Dump root");
-      Sibling_C  : Cmd.Command := Cmd.Make_Command (+"sibling", +"Outside the dump tree");
-      Leaf_C     : Cmd.Command := Cmd.Make_Command (+"leaf", +"Below the dump root");
+      Global_C   : constant Cmd.Command := Cmd.Make_Root_Command ("hookapp", "Hook owner fixture");
+      Inner_C    : Cmd.Command := Cmd.Make_Command ("inner", "Dump root");
+      Sibling_C  : Cmd.Command := Cmd.Make_Command ("sibling", "Outside the dump tree");
+      Leaf_C     : Cmd.Command := Cmd.Make_Command ("leaf", "Below the dump root");
       Global_Id  : Cmd.Command_Id;
       Inner_Id   : Cmd.Command_Id;
       Sibling_Id : Cmd.Command_Id;
@@ -1534,9 +1534,9 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Global_C   : constant Cmd.Command := Cmd.Make_Root_Command (+"optapp", +"Options owner fixture");
-      Inner_C    : Cmd.Command := Cmd.Make_Command (+"inner", +"Dump root");
-      Sibling_C  : Cmd.Command := Cmd.Make_Command (+"sibling", +"Outside the dump tree");
+      Global_C   : constant Cmd.Command := Cmd.Make_Root_Command ("optapp", "Options owner fixture");
+      Inner_C    : Cmd.Command := Cmd.Make_Command ("inner", "Dump root");
+      Sibling_C  : Cmd.Command := Cmd.Make_Command ("sibling", "Outside the dump tree");
       Global_Id  : Cmd.Command_Id;
       Inner_Id   : Cmd.Command_Id;
       Sibling_Id : Cmd.Command_Id;
@@ -1893,8 +1893,8 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Serve_C    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
+      Serve_C    : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
       Root_Id    : Cmd.Command_Id;
       Serve_Id   : Cmd.Command_Id;
       Before     : String_Type;
@@ -2011,7 +2011,7 @@ package body Aclida_Command_Serialization_Tests is
       --@covers llr_21_command_ir_json_dump.11
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"e2eapp", Description => +"E2E dump app");
+        Root.New_Root_Command (Name => "e2eapp", Description => "E2E dump app");
       Code : Root.Exit_Code := Root.Exit_Success;
    begin
       Code := Root.Run (R, Make_Argv (Ser.Dump_Command_Name));
@@ -2022,7 +2022,7 @@ package body Aclida_Command_Serialization_Tests is
       --@covers llr_21_command_ir_json_dump.11
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"helpapp", Description => +"Help exclusion app");
+        Root.New_Root_Command (Name => "helpapp", Description => "Help exclusion app");
       Code  : Root.Exit_Code := Root.Exit_Success;
       Path  : Cmd.Command_Path (Cmd.Max_Path_Depth);
       Doc   : Help.Help_Document;
@@ -2035,7 +2035,7 @@ package body Aclida_Command_Serialization_Tests is
       Code := Root.Run (R, Make_Argv (Ser.Dump_Command_Name));
       Assert (Code = Root.Exit_Success, "Run must dispatch the dump builtin with exit 0");
 
-      Found := Root.Find_Subcommand (R, To_String_Type (Ser.Dump_Command_Name));
+      Found := Root.Find_Subcommand (R, Ser.Dump_Command_Name);
       if Found = Cmd.No_Command then
          Assert (False, "Run must register a hidden builtin subcommand named ""__dump-registry""");
       end if;
@@ -2065,10 +2065,9 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
-      Root_C          : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Serve_C         : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Dump_C          : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type (Ser.Dump_Command_Name), +"Internal registry dump");
+      Root_C          : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
+      Serve_C         : Cmd.Command := Cmd.Make_Command ("serve", "Serve command");
+      Dump_C          : Cmd.Command := Cmd.Make_Command (Ser.Dump_Command_Name, "Internal registry dump");
       Root_Id         : Cmd.Command_Id;
       Serve_Id        : Cmd.Command_Id;
       Dump_Id         : Cmd.Command_Id;
@@ -2216,7 +2215,7 @@ package body Aclida_Command_Serialization_Tests is
    is
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"vsapp", +"Value surface fixture");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("vsapp", "Value surface fixture");
       Root_Id    : Cmd.Command_Id;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -2488,7 +2487,7 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"vsenv", +"Environment fixture");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("vsenv", "Environment fixture");
       Root_Id    : Cmd.Command_Id;
       Input      : Ser.Dump_Input;
       Envs       : constant Ser.Environment_Array (1 .. 2) :=
@@ -2719,8 +2718,8 @@ package body Aclida_Command_Serialization_Tests is
    procedure Test_Positional_Never_An_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.5
       pragma Unreferenced (T);
-      App      : constant Root.Root_Command_Access := Root.New_Root_Command (+"posapp", +"Positional fixture");
-      Conv     : Cmd.Command := Cmd.Make_Command (+"conv", +"Convert");
+      App      : constant Root.Root_Command_Access := Root.New_Root_Command ("posapp", "Positional fixture");
+      Conv     : Cmd.Command := Cmd.Make_Command ("conv", "Convert");
       Conv_Id  : Cmd.Command_Id;
       Input_Pt : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "input", Description => "Input file");
@@ -2743,7 +2742,7 @@ package body Aclida_Command_Serialization_Tests is
       --@covers llr_21_command_ir_json_dump.8 llr_21_command_ir_json_dump.18 llr_21_command_ir_json_dump.20
       --@covers llr_21_command_ir_json_dump.23
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"verapp", +"Version fixture");
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("verapp", "Version fixture");
    begin
       Root.Set_Version (App, +"1.2.3");
       Root.Set_Env_Prefix (App, +"VER");
@@ -2819,11 +2818,11 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : Cmd.Command := Cmd.Make_Root_Command (+"negapp", +"Negative exit code fixture");
+      Root_C     : Cmd.Command := Cmd.Make_Root_Command ("negapp", "Negative exit code fixture");
       Root_Id    : Cmd.Command_Id;
    begin
-      Cmd.Add_Exit_Code (Root_C, -1, +"Aborted");
-      Cmd.Add_Exit_Code (Root_C, -2_147_483_647, +"Lowest");
+      Cmd.Add_Exit_Code (Root_C, -1, "Aborted");
+      Cmd.Add_Exit_Code (Root_C, -2_147_483_647, "Lowest");
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       declare
          Text : constant String := To_Latin_1 (Document (Reg, Root_Id));
@@ -2856,8 +2855,8 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"envapp", +"Environment fixture");
-      Sub_C      : Cmd.Command := Cmd.Make_Command (+"sub", +"A sub-command");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("envapp", "Environment fixture");
+      Sub_C      : Cmd.Command := Cmd.Make_Command ("sub", "A sub-command");
       Root_Id    : Cmd.Command_Id;
       Sub_Id     : Cmd.Command_Id;
       Input      : Ser.Dump_Input;
@@ -2891,8 +2890,8 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"catapp", +"Category fixture");
-      Net_C      : Cmd.Command := Cmd.Make_Command (+"net", +"Networked");
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("catapp", "Category fixture");
+      Net_C      : Cmd.Command := Cmd.Make_Command ("net", "Networked");
       Root_Id    : Cmd.Command_Id;
       Net_Id     : Cmd.Command_Id;
    begin

@@ -142,9 +142,9 @@ package body Aclida_Run_Core_Tests is
       --@covers llr_15_diagnostics.12
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Plain_App;
-      Old : Cmd.Command := Cmd.Make_Command (+"old", +"Old command");
+      Old : Cmd.Command := Cmd.Make_Command ("old", "Old command");
    begin
-      Cmd.Set_Deprecated (Old, +"use new");
+      Cmd.Set_Deprecated (Old, "use new");
       Root.Add_Subcommand (App, Old, Count_Sub'Access);
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "old");
@@ -172,7 +172,7 @@ package body Aclida_Run_Core_Tests is
       --@covers llr_15_diagnostics.12
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Plain_App;
-      Old : Cmd.Command := Cmd.Make_Command (+"old", +"Old command");
+      Old : Cmd.Command := Cmd.Make_Command ("old", "Old command");
    begin
       Cmd.Set_Deprecated (Old);
       Root.Add_Subcommand (App, Old, Count_Sub'Access);
@@ -346,7 +346,7 @@ package body Aclida_Run_Core_Tests is
       --@covers llr_8_parse.40
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Plain_App;
-      Sub    : Cmd.Command := Cmd.Make_Command (+"sub", +"Sub command");
+      Sub    : Cmd.Command := Cmd.Make_Command ("sub", "Sub command");
       Sub_Id : Cmd.Command_Id;
       Flag   : constant Args.Flag_Access := Args.New_Flag (Long_Name => "verbose", Description => +"verbose output");
    begin
@@ -429,9 +429,9 @@ package body Aclida_Run_Core_Tests is
       App   : constant Root.Root_Command_Access := Plain_App;
       Topic : Cmd.Command :=
         Cmd.Make_Topic
-          (Name             => +"tutorial",
-           Description      => +"Guided first steps walkthrough",
-           Long_Description => +"Walkthrough text line.");
+          (Name             => "tutorial",
+           Description      => "Guided first steps walkthrough",
+           Long_Description => "Walkthrough text line.");
    begin
       Root.Add_Subcommand (App, Topic);
       declare
@@ -450,8 +450,7 @@ package body Aclida_Run_Core_Tests is
    procedure Test_Set_Mode_Topic_On_Root_Is_Refused (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.65
       pragma Unreferenced (T);
-      App     : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Topic root");
+      App     : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "Topic root");
       Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (App);
       Stored  : constant Aclida.CLI.Types.Validation_Result := Root.Set_Mode (App, Cmd.Mode_Direct);
       Refused : constant Aclida.CLI.Types.Validation_Result := Root.Set_Mode (App, Cmd.Mode_Topic);

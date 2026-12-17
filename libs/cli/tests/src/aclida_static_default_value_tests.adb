@@ -110,7 +110,7 @@ package body Aclida_Static_Default_Value_Tests is
 
    function New_App return Root.Root_Command_Access
    is (Root.New_Root_Command
-         (Name => +"app", Description => +"Static default fixture", Handler => Read_Defaults_Handler'Access));
+         (Name => "app", Description => "Static default fixture", Handler => Read_Defaults_Handler'Access));
 
    ---------------------------------------------------------------------------
    --  Test case
