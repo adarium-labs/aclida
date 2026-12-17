@@ -561,6 +561,33 @@ package body Aclida_Command_Options_Tests is
       Assert (not Opt.Matches_Negated (Std, "no-verbose"), "Standard flag should not match negated form");
    end Test_Matches_Negated;
 
+   procedure Test_Matches_Negated_Exact_Values (T : in out Options_Test) is
+      --@covers llr_8_parse.12
+      pragma Unreferenced (T);
+      E_Acute : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      X       : constant Opt.Extended_Option := Opt.Make_Negatable_Flag (Short => Opt.No_Short, Long => "x");
+      E       : constant Opt.Extended_Option := Opt.Make_Negatable_Flag (Short => Opt.No_Short, Long => E_Acute);
+      Z       : Opt.Extended_Option := Opt.Make_Negatable_Flag (Short => Opt.No_Short, Long => "x");
+   begin
+      --  Prefix and long name, exact octets
+      Assert (Opt.Matches_Negated (X, "no-x"), "'no-x' should match long 'x'");
+      Assert (Opt.Matches_Negated (X, "NO-X"), "'NO-X' should match long 'x' (case-insensitive)");
+      Assert (not Opt.Matches_Negated (X, "no-"), "'no-' (3 octets) should not match");
+      Assert (not Opt.Matches_Negated (X, "no"), "'no' should not match");
+      Assert (not Opt.Matches_Negated (X, "nox"), "'nox' has no '-' after the prefix");
+      Assert (not Opt.Matches_Negated (X, "x"), "'x' without prefix should not match");
+      Assert (not Opt.Matches_Negated (X, "no-xx"), "'no-xx' should not match");
+
+      --  A non-ASCII long name: 'no-' followed by the two octets of e-acute (UTF-8)
+      Assert (Opt.Matches_Negated (E, "no-" & E_Acute), "'no-' & e-acute should match long e-acute");
+      Assert (not Opt.Matches_Negated (E, "no-"), "'no-' alone should not match e-acute");
+      Assert (not Opt.Matches_Negated (X, "no-" & E_Acute), "'no-' & e-acute should not match long 'x'");
+
+      --  An alias of length zero: a three-octet name has no long name after its prefix
+      Opt.Add_Long_Alias (Z, "");
+      Assert (not Opt.Matches_Negated (Z, "no-"), "'no-' should not match the empty alias");
+   end Test_Matches_Negated_Exact_Values;
+
    procedure Test_Matches_Any (T : in out Options_Test) is
       --@covers llr_8_parse.12
       pragma Unreferenced (T);
@@ -1096,6 +1123,7 @@ package body Aclida_Command_Options_Tests is
       S.Add_Test
         (Caller.Create ("Test_Find_By_Long_Sharp_S_Simple_Folding", Test_Find_By_Long_Sharp_S_Simple_Folding'Access));
       S.Add_Test (Caller.Create ("Test_Matches_Negated", Test_Matches_Negated'Access));
+      S.Add_Test (Caller.Create ("Test_Matches_Negated_Exact_Values", Test_Matches_Negated_Exact_Values'Access));
       S.Add_Test (Caller.Create ("Test_Matches_Any", Test_Matches_Any'Access));
 
       --  Flag value tests

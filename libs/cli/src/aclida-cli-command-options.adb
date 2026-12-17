@@ -330,29 +330,29 @@ is
       end if;
 
       --  Only an option with a long name has a negated form, as in Matches_Long
-      if not Has_Long (Opt) or else Name'Length <= 3 then
+      if not Has_Long (Opt) then
          return False;
       end if;
 
-      --  Check if name is "no-" + long name or alias (case-insensitive). Folded texts are Strings, which carry
-      --  no UTF-8 check: the cut after the prefix needs no well-formedness proof
-      if Aclida.UTF_8.Case_Mapping.Simple_Lower (Name (Name'First .. Name'First + 2)) /= "no-" then
-         return False;
-      end if;
-
-      declare
-         Rest : constant String := Aclida.UTF_8.Case_Mapping.Simple_Lower (Name (Name'First + 3 .. Name'Last));
-      begin
-         if Rest = Aclida.UTF_8.Case_Mapping.Simple_Lower (Get_Long (Opt)) then
-            return True;
-         end if;
-
-         for I in 1 .. Long_Alias_Count (Opt) loop
-            if Rest = Aclida.UTF_8.Case_Mapping.Simple_Lower (Option_Text.Long_Alias (Opt.Texts, I)) then
+      --  Check if name is "no-" + long name or alias (case-insensitive). A name of at most three octets has no
+      --  long name after its prefix: the length test comes first, in the same condition, so the cuts stay in
+      --  range. Folded texts are Strings, which carry no UTF-8 check.
+      if Name'Length > 3 and then Aclida.UTF_8.Case_Mapping.Simple_Lower (Name (Name'First .. Name'First + 2)) = "no-"
+      then
+         declare
+            Rest : constant String := Aclida.UTF_8.Case_Mapping.Simple_Lower (Name (Name'First + 3 .. Name'Last));
+         begin
+            if Rest = Aclida.UTF_8.Case_Mapping.Simple_Lower (Get_Long (Opt)) then
                return True;
             end if;
-         end loop;
-      end;
+
+            for I in 1 .. Option_Text.Long_Alias_Count (Opt.Texts) loop
+               if Rest = Aclida.UTF_8.Case_Mapping.Simple_Lower (Option_Text.Long_Alias (Opt.Texts, I)) then
+                  return True;
+               end if;
+            end loop;
+         end;
+      end if;
 
       return False;
    end Matches_Negated;

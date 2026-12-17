@@ -123,6 +123,7 @@ package Aclida_Command_Options_Tests is
 
    --  Test negated form matching
    procedure Test_Matches_Negated (T : in out Options_Test);
+   procedure Test_Matches_Negated_Exact_Values (T : in out Options_Test);
 
    --  Test match-any functionality
    procedure Test_Matches_Any (T : in out Options_Test);
