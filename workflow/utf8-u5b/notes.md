@@ -349,7 +349,11 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   (déplacés) + 3 FIXED ; 111 vs 112. Diff exact ajouté à Q-U5b-22.
 - S1b-2a `bdc6163e` : arrêt Q-U5b-23/24/25 (b4ab8086) → A-U5b-23/24/25 (31887379) ; relancé (même codeur) sur WIP
   /tmp/u5b_s1b2a/wip-s1b2a.patch.
-- En vol : codeur S1b-2a `bdc6163e-470b-40f8-9665-fdc311ff102c`.
+- S1b-2a `bdc6163e` : WIP complet non commité (106 fichiers ; /tmp/u5b_s1b2a/wip-s1b2a-r2.patch) ; dev/release/
+  tests 3186/exemples/docgen OK ; preuve : 5 unités × 7 NEW (Category_Access vers Category_Description privé →
+  Command_Vectors refusé) → Q-U5b-26 (3b4995b4). Changement de test : Test_Help_Malformed_Description_Renders
+  (octets mal formés désormais refusés par le prédicat UTF_8_String). Avis Astra demandé.
+- En vol : Astra Category_Access.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
