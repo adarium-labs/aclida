@@ -63,9 +63,9 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Value_State;
 with Aclida.UTF_8;
+with String_Types; use String_Types;
 
 private with Aclida.UTF_8_Storage;
-private with String_Types;
 private with Aclida.CLI.Stored_String_Vectors;
 
 package Aclida.CLI.Command.Options
@@ -90,7 +90,7 @@ is
    Max_Stored_Values : constant := Aclida_Cli_Config.Max_Stored_Values;
 
    --  No short option marker
-   No_Short : constant Character := Character'Val (0);
+   No_Short : constant Character_Type := Character_Type'Val (0);
 
    ---------------------------------------------------------------------------
    --  Conflict Resolution Strategy
@@ -251,7 +251,7 @@ is
       function Short_Alias_Count (Item : Texts) return Natural;
 
       --  Check if one of the short-form aliases is Name
-      function Has_Short_Alias (Item : Texts; Name : Character) return Boolean;
+      function Has_Short_Alias (Item : Texts; Name : Character_Type) return Boolean;
 
       procedure Set_Long_Name (Item : in out Texts; Value : Aclida.UTF_8.UTF_8_String);
 
@@ -264,17 +264,17 @@ is
       procedure Add_Long_Alias (Item : in out Texts; Alias : Aclida.UTF_8.UTF_8_String)
       with Pre => Long_Alias_Count (Item) < Max_Option_Aliases;
 
-      procedure Add_Short_Alias (Item : in out Texts; Alias : Character)
+      procedure Add_Short_Alias (Item : in out Texts; Alias : Character_Type)
       with Pre => Short_Alias_Count (Item) < Max_Option_Aliases;
 
    private
 
       --  The texts (UTF-8 storage) and the aliases; short aliases keep their
       --  one-octet elements, as before.
-      --  Short aliases are one Character each, the domain of the short option name
-      --  (frozen for U5c, A-U5b-17): a formal vector of Character, private.
+      --  Short aliases are one Character_Type each, the domain of the short option name
+      --  (frozen for U5c, A-U5b-17): a formal vector of Character_Type, private.
       package Short_Alias_Vectors is new
-        SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Character);
+        SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Character_Type);
 
       type Texts is record
          Long_Name      : Aclida.UTF_8_Storage.Stored_String;
@@ -324,7 +324,7 @@ is
    --  Extended option definition with all features
    type Extended_Option is record
       --  Primary short identifier
-      Short_Name : Character;  --  Primary short option (NUL if none)
+      Short_Name : Character_Type;  --  Primary short option (NUL if none)
 
       --  Long name, default value, description, deprecation message and
       --  aliases (private; read through the accessors of this package)
@@ -365,7 +365,7 @@ is
    --  Create a standard flag option.
    --  At least one of Short or Long must be provided.
    function Make_Flag
-     (Short       : Character;
+     (Short       : Character_Type;
       Long        : Aclida.UTF_8.UTF_8_String := "";
       Description : Aclida.UTF_8.UTF_8_String := "";
       Scope       : Option_Scope := Scope_Local;
@@ -381,7 +381,7 @@ is
    --  Create a negatable flag option (--flag/--no-flag).
    --  At least one of Short or Long must be provided.
    function Make_Negatable_Flag
-     (Short       : Character;
+     (Short       : Character_Type;
       Long        : Aclida.UTF_8.UTF_8_String := "";
       Description : Aclida.UTF_8.UTF_8_String := "";
       Default     : Boolean := False;
@@ -393,14 +393,14 @@ is
 
    --  Create the built-in version flag
    function Make_Version_Flag
-     (Short       : Character := 'V';
+     (Short       : Character_Type := 'V';
       Long        : Aclida.UTF_8.UTF_8_String := "version";
       Description : Aclida.UTF_8.UTF_8_String := "Display version information") return Extended_Option
    with Post => Make_Version_Flag'Result.Kind = Flag_Version;
 
    --  Create the built-in help flag
    function Make_Help_Flag
-     (Short       : Character := 'h';
+     (Short       : Character_Type := 'h';
       Long        : Aclida.UTF_8.UTF_8_String := "help";
       Description : Aclida.UTF_8.UTF_8_String := "Display help information") return Extended_Option
    with Post => Make_Help_Flag'Result.Kind = Flag_Help;
@@ -408,7 +408,7 @@ is
    --  Create a single-value option.
    --  At least one of Short or Long must be provided.
    function Make_Option
-     (Short       : Character;
+     (Short       : Character_Type;
       Long        : Aclida.UTF_8.UTF_8_String := "";
       Description : Aclida.UTF_8.UTF_8_String := "";
       Default     : Aclida.UTF_8.UTF_8_String := "";
@@ -436,7 +436,7 @@ is
    --  as Arity.Arity (Value_Arity).
    --  @relation(FUNC-PARSE-024)
    function Make_Multi_Option
-     (Short       : Character;
+     (Short       : Character_Type;
       Long        : Aclida.UTF_8.UTF_8_String := "";
       Description : Aclida.UTF_8.UTF_8_String := "";
       Value_Arity : Arity.Option_Arity := Arity.One_Plus;
@@ -451,7 +451,7 @@ is
    ---------------------------------------------------------------------------
 
    --  Get primary short name
-   function Get_Short (Opt : Extended_Option) return Character
+   function Get_Short (Opt : Extended_Option) return Character_Type
    is (Opt.Short_Name);
 
    --  Get primary long name (lower bound 1)
@@ -516,7 +516,7 @@ is
    with Pre => Long_Alias_Count (Opt) < Max_Option_Aliases;
 
    --  Add a short-form alias
-   procedure Add_Short_Alias (Opt : in out Extended_Option; Alias : Character)
+   procedure Add_Short_Alias (Opt : in out Extended_Option; Alias : Character_Type)
    with Pre => Short_Alias_Count (Opt) < Max_Option_Aliases;
 
    --  Set option as deprecated with message
@@ -533,7 +533,7 @@ is
    ---------------------------------------------------------------------------
 
    --  Check if short option matches (primary or alias)
-   function Matches_Short (Opt : Extended_Option; Name : Character) return Boolean;
+   function Matches_Short (Opt : Extended_Option; Name : Character_Type) return Boolean;
 
    --  Check if long option matches (primary or alias, case-insensitive)
    function Matches_Long (Opt : Extended_Option; Name : Aclida.UTF_8.UTF_8_String) return Boolean;
@@ -691,7 +691,7 @@ is
    --  The one constructor of recorded entries.  A negated flag occurrence (--no-X) is a Flag_Negatable entry with
    --  Is_Negated True, so that its boolean value reads False (A28); Is_Negated is ignored for an option.
    function Make_Occurrence
-     (Short           : Character;
+     (Short           : Character_Type;
       Long            : Aclida.UTF_8.UTF_8_String;
       Is_Flag_Node    : Boolean;
       State           : Vs.Value_State;
@@ -711,7 +711,7 @@ is
    ---------------------------------------------------------------------------
 
    --  Find option by short name in collection
-   function Find_By_Short (Opts : Extended_Option_Vector; Name : Character) return Natural;
+   function Find_By_Short (Opts : Extended_Option_Vector; Name : Character_Type) return Natural;
    --  Returns 0 if not found, otherwise 1-based index
 
    --  Find option by long name in collection
