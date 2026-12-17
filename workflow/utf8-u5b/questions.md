@@ -547,3 +547,38 @@ Question : quelle option ? Ma recommandation : (a), décidée comme conséquence
 État : travail partiel non commité ; le diff de command.ads est sauvé dans /tmp/u5b-s3-partial-command-ads.patch
 (Exit_Code_Entry privé, Alias_Vector = String_Vectors.Vector, signatures UTF-8 ; command.adb non touché). Le fichier
 est restauré à HEAD. Aucun autre fichier modifié.
+
+## Q-U5b-15 — 2026-12-17 — orchestrateur (consensus Astra 94164fb1, report hors lot → humain) — nom de commande inconnu
+
+Projet Aclida, lot U5b : migration UTF-8 de l'API des arguments, commandes, options, contexte, prérequis et validation
+(ADR-0045). Sous-lot S3 : `Aclida.CLI.Command`.
+
+Comportement actuel. `Resolution_Result` (command.ads:651-657) est un enregistrement PUBLIC. Il porte
+`Error_Name : String_Type`, le nom de commande inconnu, que `Resolution_Error_Result` remplit (l.664-666).
+Exemple : `app frobnicate` sans commande « frobnicate » → `Status` d'erreur, `Error_Name` = « frobnicate ». La règle
+A9 de l'ADR-0045 impose qu'aucun texte `String_Type` ne reste visible dans un record public.
+Mesure (Astra) : 85 lectures externes des autres champs, aucune lecture externe d'`Error_Name`, aucun exemple. Le nom
+vient de deux sources :
+- `Resolve_Arguments` : l'élément d'un vecteur déjà migré en UTF-8 ; typé, sans problème.
+- `Resolve_Command` : le premier positionnel de l'AST. Ce texte est l'argv réparé ; il peut atteindre 2 147 483 583
+  octets, alors que la conversion disponible exige au plus 715 827 882 octets. L'AST peut aussi être construit
+  directement, sans origine argv. Le profil public de `Resolve_Command` (un AST seul) ne donne pas accès au pont typé
+  `Lexed_Text`. Convertir ce nom en UTF-8 maintenant serait une conversion non prouvée, interdite par l'exigence AoRTE.
+
+Déjà décidé : la forme, par consensus orchestrateur + Astra et par le précédent O-U5b-10. `Resolution_Result` reste
+public et seul `Error_Name` passe dans un composant de type privé. Les 85 lectures restent intactes ; les autres
+textes de `Command` migrent en S3 sans attendre.
+
+Question : où et quand typer le nom issu de l'AST ?
+- (a) Report ciblé à U5c, recommandé par Astra et par l'orchestrateur. En U5b, le composant privé conserve les octets
+  exacts (`String_Type` interne, invisible), et la valeur n'est pas convertie. Aucun accesseur de lecture n'est ajouté,
+  puisque personne ne lit ce nom aujourd'hui. U5c, qui migre l'AST, typera le nom et ajoutera l'accesseur UTF-8.
+  Coût faible, aucune API publique nouvelle, réversible. Inconvénient : un `String_Type` reste à l'intérieur de
+  `Command` jusqu'à U5c, mais n'est plus visible, donc A9 est tenu.
+- (b) Typer dès S3 : changer le profil public de `Resolve_Command` pour qu'il reçoive l'argv typé et l'origine du
+  jeton. C'est un changement d'API publique hors ADR-0045, qui touche les appelants et les tests. Coût moyen.
+- (c) Exposer les octets bruts par un accesseur `return String`. C'est une API nouvelle qui présente le nom comme des
+  octets et non comme un texte, et elle change le contrat textuel.
+
+Sans réponse : S3 avance sur tout le reste, et `Error_Name` reste dans le composant privé sous la forme de l'option
+(a), sans accesseur, en attendant.
