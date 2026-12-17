@@ -337,7 +337,10 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   move avec diff exact au parent.
 - S3 commit Haiku `440f0bbd` (archivé) : be1a0a63 (104 fichiers, +1734/−1700) ; dev/release/tests 3186/exemples/
   docgen 0 ; prove-unit command = baseline (14), command_lookup 2 déplacés (Q-U5b-22).
-- En vol : runner gate VPS (head avec 466cc4a8 + S3 ; prove-diff-cli attendu rouge sur les 2 déplacés) ; Terra r1 S3.
+- Terra r1 S3 `f51a469a` (archivé) : DO NOT SHIP. F1 P1 command-options : Character_Type → Character dans l'API
+  publique du nom court (gel U5c, A-U5b-17 violés) ; F2 P2 completion-engine:460,466 As_UTF_8 retirés (hors O-U5b-16).
+  API Command / Root_Command : couverte. Aucune conversion non prouvée. Pas de régression fonctionnelle. Refus S3 : 1.
+- En vol : runner gate VPS `063d92e0-1739-4703-b3d4-7661a5515d41` ; codeur S3 fix r1 Haiku.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
