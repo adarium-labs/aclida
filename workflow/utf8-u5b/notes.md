@@ -279,7 +279,10 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   longueur (İ→i) : régression Matches_Long/Negated/Any vs String_Types.Simple_To_Lower. F2 P1 root_command:5656/6002
   To_UTF_8_Text sur Args.Get_Name non borné (hors pont). Décision F2 (consensus avec la proposition Terra) : chemin du
   nom long de Context gardé en String_Type jusqu'à S1b. Refus revue S2c : 1 (+ 1 échec de preuve).
-- En vol : codeur S2c fix r2 Haiku `7d931d02-3012-4a70-a133-6cd7e853e790`.
+- S2c fix r2 Haiku `7d931d02` (archivé) : F1 RÉFUTÉ (anystrings Simple_To_Lower garde aussi la longueur,
+  string_types.ads:353-365 ; test 107060b0 « İx ») ; F2 bloqué → Q-U5b-13 → A-U5b-13 (ce2f57e0) : migrer les noms
+  d'Arguments maintenant (S1b-1). 3177 OK, preuve locale = baseline.
+- En vol : codeur S1b-1 Haiku `fd53a0e6-1068-42d4-a6e0-0f65c9159d0d` (noms d'arguments UTF-8 ; ferme F2 de S2c).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
