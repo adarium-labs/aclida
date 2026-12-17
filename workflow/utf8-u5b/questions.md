@@ -1035,3 +1035,7 @@ Les autres options sont écartées :
 - `SPARK_Mode Off` : ce serait une exemption, réservée à l'humain.
 Changement de test `Test_Help_Malformed_Description_Renders` : à juger par la revue (conséquence du prédicat
 `UTF_8_String`, ADR-0045).
+
+A-U5b-15 — 2026-12-17 — humain (via parent) : (a), report ciblé à U5c. En U5b, `Error_Name` garde ses octets exacts
+dans le composant privé (`Unknown_Command_Name`), sans conversion ni accesseur. U5c, qui migre l'AST, le typera en
+UTF-8 et ajoutera l'accesseur.

@@ -353,7 +353,8 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   tests 3186/exemples/docgen OK ; preuve : 5 unités × 7 NEW (Category_Access vers Category_Description privé →
   Command_Vectors refusé) → Q-U5b-26 (3b4995b4). Changement de test : Test_Help_Malformed_Description_Renders
   (octets mal formés désormais refusés par le prédicat UTF_8_String). Avis Astra demandé.
-- En vol : Astra Category_Access.
+- A-U5b-15 humain = (a) report U5c (inscrit). O-U5b-18 (36207d2b) : Category_Description composite, Astra 43ae1e5a.
+- En vol : codeur S1b-2a `bdc6163e` (relancé avec O-U5b-18).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,

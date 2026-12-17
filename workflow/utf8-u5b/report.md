@@ -46,7 +46,8 @@
   `Root_Command` : `New_Root_Command`, `Find_Subcommand` ×2, `Add_Exit_Code` ×4 en UTF-8 (O-U5b-15/17) ; `Exit_Code_Entry` rendu privé (accesseurs `Entry_Code`, `Entry_Description`,
   `Entry_From_Style`, `Make_Exit_Code_Entry`) ; instance publique `Exit_Code_Vectors` SUPPRIMÉE (conséquence A9, aucun
   usage hors command.ads, A-U5b-16) ; `Alias_Vector` → `Aclida.Containers.String_Vectors.Vector` (O-U5b-3) ;
-  `Unknown_Command_Name` (type privé visible, sans opération, composant `Error_Name`, O-U5b-14 / A-U5b-16).
+  `Unknown_Command_Name` (type privé visible, sans opération, composant `Error_Name`, O-U5b-14 / A-U5b-16) :
+  ACCÈS DIRECT à `Resolution_Result.Error_Name` RETIRÉ jusqu'à U5c (décision humaine A-U5b-15).
 - (à compléter à chaque sous-lot)
 
 ## Hors périmètre
@@ -85,6 +86,10 @@ Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par l
 - Backlog outillage (parent, 2026-12-17) : (1) tools/remote_gate.sh:690 plante sur un `.meta` vide au lieu de
   marquer l'étape en échec ; (2) la rétention des archives de preuve met à la corbeille sans jamais la vider, donc
   l'espace n'est pas libéré (cause du disque plein du VPS le 2026-12-17).
+
+- Vers U5c (A-U5b-15, humain) : typer en UTF-8 le nom de commande inconnu issu de l'AST
+  (`Resolution_Result.Error_Name`, type `Unknown_Command_Name`, octets exacts aujourd'hui) et ajouter son accesseur
+  UTF-8 public.
 
 ## Nouveaux msgid .pot (verbatim)
 (à remplir)
