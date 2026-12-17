@@ -869,8 +869,18 @@ package body Aclida_Argv_Ingress_Tests is
       Check_Text_Bridge (True, "-o" & C3_28, "", Replacement & "(", C3_28, "-o C3 28");
    end Test_Text_Bridge_Invalid_Octets;
 
-   --  The built-in help flag as the post-parse hook sees it in the context.
+   --  The built-in flag as the post-parse hook sees it in the context, under Builtin_Name and under Builtin_Other.
    Builtin_Result : Aclida.CLI.Context.Option_Result := Aclida.CLI.Context.No_Option;
+
+   Builtin_Other_Result : Aclida.CLI.Context.Option_Result := Aclida.CLI.Context.No_Option;
+
+   Builtin_Name : String (1 .. 7) := "help   ";
+
+   Builtin_Name_Last : Positive := 4;
+
+   Builtin_Other : String (1 .. 7) := "h      ";
+
+   Builtin_Other_Last : Positive := 1;
 
    Builtin_Ran : Boolean := False;
 
@@ -882,7 +892,8 @@ package body Aclida_Argv_Ingress_Tests is
       pragma Unreferenced (Hook_Ctx);
    begin
       Builtin_Ran := True;
-      Builtin_Result := Aclida.CLI.Context.Get_Local_Option (Context, "help");
+      Builtin_Result := Aclida.CLI.Context.Get_Local_Option (Context, Builtin_Name (1 .. Builtin_Name_Last));
+      Builtin_Other_Result := Aclida.CLI.Context.Get_Local_Option (Context, Builtin_Other (1 .. Builtin_Other_Last));
       Result := Hks.Hook_Types.Hook_Continue;
    end Builtin_Read_Hook;
 
@@ -908,11 +919,10 @@ package body Aclida_Argv_Ingress_Tests is
       Assert (Aclida.CLI.Context.Get_Value (Bridge_Result) = To_String_Type (E_ACUTE), "the exact text");
    end Test_Option_Value_State_Given;
 
-   --  The built-in --help is recorded in the context under its exact name "help", not under text read back
-   --  from the AST. Verifies no named clause: covers none.
-   procedure Test_Builtin_Help_Recorded (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none:
-      pragma Unreferenced (T);
+   --  Runs "sub" Arg with the post-parse hook on "sub" (the root declares its own -h when Own_H, so help falls
+   --  back to -?), then checks that the built-in flag is recorded under Name (state Given) and not under Other
+   --  (the spelling it was not read as).
+   procedure Check_Builtin (Own_H : Boolean; Arg, Name, Other : String) is
       App      : constant Root.Root_Command_Access := Occ.New_App;
       Sub      : constant Aclida.CLI.Command.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -921,16 +931,44 @@ package body Aclida_Argv_Ingress_Tests is
    begin
       Builtin_Ran := False;
       Builtin_Result := Aclida.CLI.Context.No_Option;
+      Builtin_Other_Result := Aclida.CLI.Context.No_Option;
+      Builtin_Name (1 .. Name'Length) := Name;
+      Builtin_Name_Last := Name'Length;
+      Builtin_Other (1 .. Other'Length) := Other;
+      Builtin_Other_Last := Other'Length;
+      if Own_H then
+         Root.Add_Flag
+           (App, Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => To_String_Type ("Host")));
+      end if;
       Root.Register_Hook (App, Hks.On_Post_Parse, Builtin_Read_Hook'Access, Sub);
       Native.Append (Argv, "sub");
-      Native.Append (Argv, "--help");
-      Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the help run must succeed");
+      Native.Append (Argv, Arg);
+      declare
+         Code : constant Root.Exit_Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
+      begin
+         Assert
+           (Code = Root.Exit_Success,
+            Arg & ": the run must succeed, got" & Code'Image & "; stderr: " & To_UTF_8 (Term.Captured (Err_Sink)));
+      end;
+      Assert (Builtin_Ran, Arg & ": the hook ran");
       Assert
         (Aclida.CLI.Context.State (Builtin_Result) = Aclida.CLI.Value_State.Given,
-         "the built-in help flag is recorded under the name help; ran="
-         & Builtin_Ran'Image
-         & " state="
-         & Aclida.CLI.Value_State.Value_State'Image (Aclida.CLI.Context.State (Builtin_Result)));
+         Arg & ": recorded under the name " & Name);
+      Assert
+        (Aclida.CLI.Context.State (Builtin_Other_Result) /= Aclida.CLI.Value_State.Given,
+         Arg & ": not recorded under the name " & Other);
+   end Check_Builtin;
+
+   --  The built-in help flag is recorded in the context under the spelling read, as in the base: -h under "h",
+   --  -? under "?", --help under "help". The version flag stops the run before any hook, so it is not observable
+   --  there. Verifies no named clause: covers none.
+   procedure Test_Builtin_Help_Recorded (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none:
+      pragma Unreferenced (T);
+   begin
+      Check_Builtin (False, "-h", "h", "help");
+      Check_Builtin (False, "--help", "help", "h");
+      Check_Builtin (True, "-?", "?", "help");
    end Test_Builtin_Help_Recorded;
 
    type Ingress_Test is new AUnit.Test_Cases.Test_Case with null record;
@@ -1049,7 +1087,9 @@ package body Aclida_Argv_Ingress_Tests is
          (Test_Option_Value_State_Given'Access,
           AUnit.Format ("a non-ASCII option value gives the occurrence state Given in the context")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Builtin_Help_Recorded'Access, AUnit.Format ("the built-in --help is recorded under the name help")));
+        (T,
+         (Test_Builtin_Help_Recorded'Access,
+          AUnit.Format ("the built-in help flag is recorded under the spelling read")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Implicit_Bridge_Integer'Access, AUnit.Format ("implicit text bridge: integer 42")));
       AUnit.Test_Cases.Add_Routine

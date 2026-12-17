@@ -5889,11 +5889,23 @@ package body Aclida.CLI.Commands.Root_Command is
          end Bind_Flag;
 
          --  Whether a built-in flag node is the version flag (its long spelling, or the version short name);
-         --  the other built-in is help. The mirrored long name is the declared one, not the AST text.
+         --  the other built-in is help.
          function Is_Version_Spelling (Flag : AST.Parsed_Flag) return Boolean
          is (if Flag.Is_Long
              then String_Types."=" (AST.Get_Name (Flag), To_String_Type (Builtin_Version_Long))
              else String_Types."=" (AST.Get_Name (Flag), From_Character (Builtin_Version_Short_Name (Root_Cmd))));
+
+         --  The name the context records for a built-in flag node: the spelling read, as a literal (a long
+         --  built-in is "help" or "version"; a short one is "h" or "?" for help, "V" for version), so no AST
+         --  text is converted.
+         function Builtin_Mirror_Name (Flag : AST.Parsed_Flag) return Aclida.UTF_8.UTF_8_String
+         is (if Flag.Is_Long
+             then (if Is_Version_Spelling (Flag) then Builtin_Version_Long else Builtin_Help_Long)
+             elsif Is_Version_Spelling (Flag)
+             then "V"
+             elsif String_Types."=" (AST.Get_Name (Flag), From_Character ('?'))
+             then "?"
+             else "h");
 
          --  State of a counted occurrence, read from its first node
          --  (ADR-0043 D1, D9): a flag is Given; an option with no value token
@@ -5948,7 +5960,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Node.Kind = AST.Node_Flag and then Node.Flag_Data.Present then
                         Mirror
                           (Character_Type'Val (0),
-                           (if Is_Version_Spelling (Node.Flag_Data) then Builtin_Version_Long else Builtin_Help_Long),
+                           Builtin_Mirror_Name (Node.Flag_Data),
                            Is_Flag_Node     => True,
                            Origin_Id        => Cmd.No_Command,
                            Occurrence_State => Aclida.CLI.Value_State.Given,
