@@ -998,3 +998,25 @@ Codex préalable, et la revue Terra de S1b-2a les vérifiera à l'aveugle.
   - (3) `Category_Description`, `Allowed_Value_Detail` et `Enumeration_Value_Info` deviennent privés, avec
     `Make_*`, `Name_Of`, `Description_Of`, `Label_Of`, `Value_Of`, `Image_Of`, `Aliases_Of`, et le paquet
     imbriqué `Value_Texts` : accepté. Ce sont des conséquences d'A9, à lister dans report.md.
+
+## Q-U5b-26 — 2026-12-17 — codeur S1b-2a — régression de preuve : `Category_Access` (accès vers un type privé à invariant) dans `Command`
+
+**Constat.** Le WIP de S1b-2a (non committé) passe : `libs/cli` en développement et en release, la suite de tests (3186 tests, 0 échec, 0 erreur inattendue), les exemples (agrégat) et `libs/docgen`. `prove-unit` sur `aclida-cli-arguments.adb` donne 0 finding. Sur les 23 unités modifiées de `libs/cli/src`, 18 donnent 0 finding. Cinq échouent avec 7 erreurs chacune : `aclida-cli-commands-root_command.adb` et `.ads`, `aclida-cli-completion-engine.adb`, `aclida-cli-help-builder.adb`, `aclida-cli-help-renderer.adb`. La cause est la même pour les cinq :
+- `aclida-cli-command.ads:1004` (instance de `Command_Vectors`, élément `Command`) ;
+- `Command` contient `Category : Category_Access` (`command.ads:803`) ;
+- `Category_Access` est un `access constant Category_Description` ;
+- `Category_Description` est désormais privé, avec des composants `Stored_String` (invariant de type UTF-8).
+
+GNATprove refuse : « access to incomplete or private type which needs an invariant check is not yet supported » et « "Category_Access" cannot be used in SPARK ». Aucun de ces cinq fichiers n'a de baseline, donc ce sont des findings NEW, et le gate `prove-unit` ne passe pas.
+
+**Options.**
+- A. `Category_Access` devient `access all` : les constantes `aliased constant` de 54 fichiers deviennent des variables `aliased`. Changement d'API public large, et la preuve de l'instance reste à vérifier.
+- B. `Command` garde la catégorie par valeur (sans accès) : `Category_Description` est copié dans `Command`, et `Get_Category` / `Set_Category` gardent leur signature publique. Pas d'accès dans l'instance de `Command_Vectors`. Changement interne à `command.ads` ; preuve à vérifier.
+- C. Rendre le stockage des catégories sans invariant : refusé, car il contredit ADR-0045 (texte stocké en `Stored_String`).
+- D. Frontière `SPARK_Mode => Off` : exemption humaine par bloc, non demandée ici.
+
+Je recommande B, à tester avant de trancher. Laquelle des options retenez-vous ?
+
+**Point à valider au passage (changement de comportement de test).** `aclida_help_facade_tests.adb`, `Test_Help_Malformed_Description_Renders` : ce test faisait passer des octets mal formés par l'ancienne API `String_Type` et vérifiait le rendu U+FFFD. Avec `Set_Description (…; UTF_8_String)`, l'entrée est refusée au bord par le prédicat de type (`Assertion_Error`). Je l'ai réécrit pour asserter ce refus, et l'aide rend la ligne d'option avec une description vide. Confirmez-vous ce rendu ?
+
+**État.** WIP non committé dans le worktree (106 fichiers) ; sauvegarde à reprendre après décision.
