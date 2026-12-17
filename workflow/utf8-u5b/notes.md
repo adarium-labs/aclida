@@ -244,7 +244,10 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   (consensus, O-U5b-8 à écrire). (b) débordement Cut/Scalar_Slice THÉORIQUEMENT atteignable (P2) → règle AoRTE du
   parent : correction obligatoire, borne prouvée en amont. (c) LLR toujours couvertes. (d) Post Is_Ok juste. (e) OK.
   Avant décision : Astra aveugle sur la correction (Value_Slices s'appuie sur common, borne Substitution.MAX).
-- En vol : runner `34c63da3-26d3-4bcd-bac1-7f83fc5db568` (run a34b9fdc, head 2fcf1a12) ; Astra AoRTE bornes.
+- Runner `34c63da3` (archivé) : run a34b9fdc head 2fcf1a12 : 9/9 RC 0, prove-diff cli 112=112 (Pre'Class prouvée,
+  repli (c) NON nécessaire). S1a-2 oracle-passed SAUF correction AoRTE du débordement (en attente d'Astra).
+- Astra `3623667b` (archivé) : atteignable sur les 3 chemins (argv dès Run à vecteur d'octets : Pre de Lexed_Text
+  quantifie sur TOUS les éléments). Reco : parcours privé dans libs/cli → O-U5b-9 (consensus, report.md § c).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
