@@ -665,3 +665,12 @@ Recommandation : (a). Accord demandé.
 `String_Types.` (visibilité héritée de `Command`), `Character_Type` → `Character`, et `Alias_Vectors` → `String_Vectors`.
 Reste après cette décision : `command-options.adb` (mécanique), les appelants (tests, `root_command`), `gmake format`,
 le gate et le test `-qV`.
+
+A-U5b-17 — 2026-12-17 — orchestrateur. Aucune précondition nouvelle, aucun changement de contrat public. Les alias
+COURTS d'option sont des caractères (`Character_Type`), du domaine du nom court, gelé pour U5c. Ce ne sont pas des
+textes. Ils ne doivent donc pas utiliser `Command.Alias_Vector`, qui devient un vecteur de texte UTF-8.
+Dans la partie privée d'`Option_Text` (command-options.ads ~l.278), `Short_Aliases` devient un vecteur privé de
+`Character_Type`, par exemple une instance de vecteur formel sur `Character_Type` ; ce n'est pas un `Alias_Vector`.
+Les profils publics `Add_Short_Alias (Alias : Character_Type)`, `Has_Short_Alias` et `Short_Alias_Count` sont
+inchangés. Le comportement est identique : tout `Character` reste admis, sans conversion. U5c migrera ces caractères
+avec `Short_Name`. La revue Terra vérifiera ce point à l'aveugle.
