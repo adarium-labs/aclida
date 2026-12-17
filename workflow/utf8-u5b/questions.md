@@ -520,3 +520,30 @@ A-U5b-10 — 2026-12-17 — humain (via parent) : (a). La politique d'assertions
 à l'exécution ; le reste de libs/cli garde `-gnata`. Backlog U7 : une règle proposée pour l'ADR-0046, ou un
 amendement, qui couvre ces pragmas locaux et régularise le précédent libs/common/src/aclida-os_ingress_decoding.ads:44.
 Aucune autre unité ne prend ce pragma sans nouvelle question.
+
+## Q-U5b-14 — 2026-12-17 — codeur S3 — `Resolution_Result.Error_Name` : record public porteur de texte, hors liste d'API prévue
+
+Contexte : en migrant `Aclida.CLI.Command` (sous-lot S3), `Resolution_Result` (command.ads, record public, l. 654-660)
+contient `Error_Name : String_Type`. Le texte ne peut pas rester visible (critère « 0 String_Type dans la partie
+visible »). Les changements déjà décidés (O-U5b-2 / A9, O-U5b-3, O-U5b-10) couvrent les records `Extended_Option`,
+`Exit_Code_Entry` (rendu privé, déjà préparé) et la collection d'alias (`Alias_Vector` = `String_Vectors.Vector`),
+mais `Resolution_Result` n'est pas dans le rapport (« Changements d'API publique »).
+
+Ce que la forme A9 impose : `Resolution_Result` privé, avec accesseurs pour `Status`, `Path`, `Remaining_Args`,
+`Error_Position` et `Error_Name`. Empreinte mesurée : ~236 accès `.Status`/`.Path`/`.Remaining_Args`/`.Error_Position`/
+`.Error_Name` (dont 16 dans aclida_command_tests.adb, 9 dans aclida_integration_tests.adb, 4 dans
+aclida_delimiter_dispatch_tests.adb, 1 dans root_command.adb, `Error_Name` seul dans aclida_typed_env_vars_tests.adb),
+sans compter les appels à `Resolve_Command`/`Resolve_Arguments` dans les exemples.
+
+Options :
+  (a) privatiser `Resolution_Result` avec accesseurs (A9 pur ; ~236 sites mécaniques, hors lot annoncé) ;
+  (b) garder `Error_Name` dans le record sous une forme publique non textuelle, `Aclida.Containers.String_Vectors.Vector (1)`
+      (0 ou 1 texte ; pas de String_Type visible ; contournement, relecture difficile) ;
+  (c) sortir le nom inconnu du record (fonction distincte qui le relit depuis l'argv/AST) : changement de comportement
+      de `Resolution_Error_Result`, à valider.
+
+Question : quelle option ? Ma recommandation : (a), décidée comme conséquence d'A9 ; elle est la seule sans contournement.
+
+État : travail partiel non commité ; le diff de command.ads est sauvé dans /tmp/u5b-s3-partial-command-ads.patch
+(Exit_Code_Entry privé, Alias_Vector = String_Vectors.Vector, signatures UTF-8 ; command.adb non touché). Le fichier
+est restauré à HEAD. Aucun autre fichier modifié.
