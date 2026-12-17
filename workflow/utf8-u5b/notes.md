@@ -360,7 +360,10 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   mal formé légitime (P2 : renommer le test → glissé dans S1b-2b).
 - Runner `12f53c98` (archivé) : run cb532856 head ff6d0041 (S3 + c035ec76 + S1b-2a) : 8/9 RC 0, prove-diff-cli = 2 NEW
   attendus (Q-U5b-22) + 3 FIXED, aucun autre. S3 et S1b-2a = gate vert hors Q-U5b-22.
-- En vol : codeur S1b-2b `942fdfba-d328-421b-8cab-4929d3807efc`.
+- S1b-2b `942fdfba` (archivé) : WIP 40 fichiers non commité (/tmp/u5b-s1b2b/wip.patch) ; 3190 OK ; arrêt Q-U5b-27
+  (6ce78e36) Decode_Multi_Value d'Environment (U5e) → A-U5b-27 (71f5d126) : reste String_Type, type local.
+  ÉCART : sous-agent de tests lancé dans le même worktree (2 écrivains) → interdit dans les packets.
+- En vol : codeur S1b-2b fin Haiku `8060ed05-3187-4f03-bf5e-b618977a2078`.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
