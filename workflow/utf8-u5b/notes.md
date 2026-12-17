@@ -270,7 +270,12 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   adapté, 5 sites root_command via Text_Seam — À REVOIR en revue) ; local 3175 OK ; prove-unit command-options :
   77 non prouvés (71 NOUVEAUX). VPS non lancé (disque plein). Q-U5b-11 → A-U5b-11 (53c50ea7) : forme ratifiée,
   baseline refusée, correction par complétions en fonctions-expressions. Échecs S2c : 1.
-- En vol : codeur S2c fix Haiku `191cf24e-d8d3-40ca-9497-6ad1ca7109e5` (preuve locale vs baseline).
+- S2c fix Haiku `191cf24e` : 2364b695 (fonctions-expressions, Extended_Options_Equal plat, Matches_Negated réécrit —
+  équivalence à vérifier) ; prove-unit 77 → 7 (6 baseline + 1 débordement Name'First + 2, l.339) ; Q-U5b-12 → (b) par
+  court-circuit sur la longueur (relancé, même codeur, même tâche). A noté pgrep -fa (interdit) sans effet.
+- S2c fix `191cf24e` (archivé) : ee2a831b (court-circuit longueur, boucle bornée par Long_Alias_Count, test
+  Matches_Negated exact) ; prove-unit local = exactement les 6 baseline ; 3176 OK ; dfa4ab1b A-U5b-12.
+- En vol : Terra r1 S2c (eae3d213 + 2364b695 + ee2a831b ; points Matches_*, 5 sites Text_Seam de root_command).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
