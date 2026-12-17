@@ -258,7 +258,12 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   Terra (4) (raison technique : Post citant le modèle ghost ⇒ Ghost=>Ignore impose Post=>Ignore ?).
 - Terra r1 S1a-3 `4384737d` (archivé) : SHIPS, 0 finding ; (4) Assertion_Policy « conforme » (précédent common).
   Cadre parent : Post => Ignore sur code non fantôme non couvert → Q-U5b-10 (eb70b7a6), reco (a).
-- En vol : runner `e98ad25d-1324-4097-8c2d-16372fd98e0b` (run 182c1d2e, head bccbf2a6) ; Astra S2c Extended_Option.
+- Runner `e98ad25d` (archivé) : run 182c1d2e head bccbf2a6 : build-dev/release, test-cli, e2e = 0 ; `prove` FAIL
+  « No space left on device » (VPS `/` 77G 100 %), pilote crashé remote_gate.sh:690 sur prove.meta vide, prove-diff* et
+  pre-review non lancés. Occupation (lecture seule) : ~/remote-gate/feat-utf8-u5b-arguments-command/proof-archive 4,7G
+  (archive de cache de preuve, rétention 2), worktrees de slug u3w 4,8G, lot3 4,9G, u5b 3,5G, tooling 2,8G.
+  RIEN supprimé (règle 8) → rapport au parent pour accord humain. Bug outillage : remote_gate.sh:690 plante si .meta vide.
+- En vol : Astra S2c Extended_Option `d9b2c4a1-4603-4da5-ba80-feab6e74ab35`. Gate S1a-3 BLOQUÉ (disque VPS plein).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
