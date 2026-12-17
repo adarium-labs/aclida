@@ -97,7 +97,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    package Shades is new Aclida.CLI.Types.Constrained.Enumerations (T => Shade);
 
    Network_Cat : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Network"), Description => To_String_Type ("Remote work"));
+     Args.Make_Category (Name => "Network", Description => "Remote work");
 
    --  A value provider with a name only (it never finds a value).
    type Stub_Provider is new VP.Value_Provider with null record;
@@ -293,8 +293,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    begin
       Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Predicates.Require_Predicate (Always_Ready'Access));
       Root.Add_Subcommand (App, Net, Net_Id);
-      Args.Set_Group_ID (Host.all, +"remote");
-      Args.Set_Env_Name (Host.all, +"ALIGN_HOST");
+      Args.Set_Group_ID (Host.all, "remote");
+      Args.Set_Env_Name (Host.all, "ALIGN_HOST");
       Args.Set_Allow_Empty_Env (Host.all, True);
       Root.Add_Argument (App, Net_Id, Host);
       Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Noop_Hook'Access, 10);
@@ -414,7 +414,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       pragma Unreferenced (Argument_Instance);
       Values : Args.Enumeration_Value_Info_Vectors.Vector := Args.Enumeration_Value_Info_Vectors.Empty_Vector;
    begin
-      Args.Enumeration_Value_Info_Vectors.Append (Values, (Value => +"x", others => <>));
+      Args.Enumeration_Value_Info_Vectors.Append (Values, Args.Make_Enumeration_Value_Info (Value => "x", Image => ""));
       return (Kind => Args.Kind_Enumeration, Values => Values, others => <>);
    end Get_Type_Info;
 
@@ -428,10 +428,10 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Blank : constant Args.Argument_Access := new Image_Less_Enum_Option;
    begin
       Args.Set_Name (Empty.all, "empty");
-      Args.Set_Description (Empty.all, +"Empty");
+      Args.Set_Description (Empty.all, "Empty");
       Args.Set_Arity (Empty.all, Aclida.CLI.Arity.Exactly (1));
       Args.Set_Name (Blank.all, "blank");
-      Args.Set_Description (Blank.all, +"Blank");
+      Args.Set_Description (Blank.all, "Blank");
       Args.Set_Arity (Blank.all, Aclida.CLI.Arity.Exactly (1));
       Root.Add_Option (App, Empty);
       Root.Add_Option (App, Blank);
@@ -475,9 +475,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Sil : constant Silent_Flag_Access := new Silent_Flag;
    begin
       Args.Set_Name (Sil.all, "silent");
-      Args.Set_Description (Sil.all, +"Silent");
+      Args.Set_Description (Sil.all, "Silent");
       Root.Add_Flag (App, Args.Flag_Access (Sil));
-      Root.Add_Flag (App, Args.New_Flag (Long_Name => "loud", Description => +"Loud", Default_Value => True));
+      Root.Add_Flag (App, Args.New_Flag (Long_Name => "loud", Description => "Loud", Default_Value => True));
       declare
          Text     : constant String := Dump (App);
          Silent_O : constant String := Option_Object (Text, "--silent");
@@ -497,7 +497,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Root.New_Root_Command ("flagenv", "Flag environment fixture");
-      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => "quiet", Description => +"Quiet");
+      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => "quiet", Description => "Quiet");
    begin
       Root.Add_Environment_Variable (App, Args.To_Argument_Access (Flag));
       declare
@@ -523,7 +523,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Color  : constant Args.Argument_Access := Shades.Create_Option (Long_Name => "color", Description => "Color");
       Word   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "word", Description => "Word");
       Mode   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "mode", Description => "Mode");
-      Quiet  : constant Args.Flag_Access := Args.New_Flag (Long_Name => "quiet", Description => +"Quiet");
+      Quiet  : constant Args.Flag_Access := Args.New_Flag (Long_Name => "quiet", Description => "Quiet");
       Allow  : Strs.Value_Vector;
       Banned : Strs.Value_Vector;
    begin
@@ -901,7 +901,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
 
    --  Shared fixtures of the facet tests below (library level: the handles
    --  and the function access values must outlive every test).
-   Ops_Category : aliased constant Args.Category_Description := (Name => To_String_Type ("Ops"), Description => +"");
+   Ops_Category : aliased constant Args.Category_Description := Args.Make_Category (Name => "Ops", Description => "");
 
    --  A completion provider with no candidate (the provider marker is what
    --  the dump carries).
@@ -1505,7 +1505,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Cmd.Add_Option (Root_C, Par.Def_Flag (Short => 'h', Long => +"help"));
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Option (Child_C, Par.Def_Flag (Short => 'h', Long => +"help"));
-      Cmd.Add_Option (Child_C, Par.Def_Flag (Short => 'k', Long => +"keep", Description => +"Keep it"));
+      Cmd.Add_Option
+        (Child_C,
+         Par.Def_Flag (Short => 'k', Long => To_String_Type ("keep"), Description => To_String_Type ("Keep it")));
       Cmd.Add_Subcommand (Reg, Root_Id, Child_C, Child_Id);
       --  The root default policy: registry-only definitions carry it as their
       --  effective policy (llr_21.17).
@@ -1589,7 +1591,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Ser.Add_Environment_Entity
         (Input,
          (Name         => +"STANDALONE_MODE",
-          Description  => +"",
+          Description  => To_String_Type (""),
           Default      => +"",
           Allowed      => +"fast|slow",
           Default_Hint => +"fast",

@@ -663,7 +663,7 @@ package body Aclida_Value_Providers_Tests is
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (R, Opt);
-      Args.Set_Env_Name (Opt.all, To_String_Type ("ACLIDA_W3RG_TOKEN"));
+      Args.Set_Env_Name (Opt.all, "ACLIDA_W3RG_TOKEN");
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       Aclida_Integration_Support.Set_Env ("ACLIDA_W3RG_TOKEN", "from-env");
       begin
@@ -1033,7 +1033,7 @@ package body Aclida_Value_Providers_Tests is
            others       => <>);
    begin
       Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
-      Args.Set_Env_Name (Opt.all, To_String_Type ("ACLIDA_A83_PORT"));
+      Args.Set_Env_Name (Opt.all, "ACLIDA_A83_PORT");
       Root.Add_Option (R, Opt);
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
 

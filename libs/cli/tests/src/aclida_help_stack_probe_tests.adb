@@ -46,9 +46,9 @@ package body Aclida_Help_Stack_Probe_Tests is
    --  Fixture with two option categories (so the Options section carries
    --  groups and entries) and one sub-command.
    Connection_Cat : aliased constant Args.Category_Description :=
-     (Name => +"Connection", Description => +"Options controlling the network endpoint.");
+     Args.Make_Category (Name => "Connection", Description => "Options controlling the network endpoint.");
    Output_Cat     : aliased constant Args.Category_Description :=
-     (Name => +"Output", Description => +"Options that control output verbosity.");
+     Args.Make_Category (Name => "Output", Description => "Options that control output verbosity.");
 
    function New_App return Root.Root_Command_Access is
       App   : constant Root.Root_Command_Access := Root.New_Root_Command ("probe", "Stack probe application");
@@ -67,10 +67,7 @@ package body Aclida_Help_Stack_Probe_Tests is
       Root.Add_Flag
         (App,
          Args.New_Flag
-           (Long_Name   => "verbose",
-            Short_Name  => 'v',
-            Description => +"Verbose output",
-            Category    => Output_Cat'Access));
+           (Long_Name => "verbose", Short_Name => 'v', Description => "Verbose output", Category => Output_Cat'Access));
       Root.Add_Subcommand (App, Serve, Id);
       return App;
    end New_App;

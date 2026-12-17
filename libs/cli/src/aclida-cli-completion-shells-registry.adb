@@ -7,6 +7,7 @@
 --  Requirements Implementation:
 --    @relation(FUNC-SHELL-009)
 
+with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Types;
@@ -312,7 +313,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
    function Create_Selector
      (Registry    : not null Shell_Backend_Registry_Access;
       Name        : Aclida.UTF_8.UTF_8_String;
-      Description : String_Type;
+      Description : Aclida.UTF_8.UTF_8_String;
       Arity_In    : Aclida.CLI.Arity.Arity) return Args.Argument_Access
    is
       Result : constant Shell_Selector_Argument_Access := new Shell_Selector_Argument;
@@ -387,7 +388,15 @@ package body Aclida.CLI.Completion.Shells.Registry is
          declare
             B : constant Shell_Backend_Access := Element (Arg.Registry_Handle.all, I);
          begin
-            Detail_Vectors.Append (Details, (Label => B.Name, Description => B.Description));
+            Detail_Vectors.Append
+              (Details,
+               Args.Make_Allowed_Value_Detail
+                 (Label       =>
+                    Aclida.CLI.Text_Seam.Message_Text
+                      (String_Types.To_UTF_8 (B.Name), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH),
+                  Description =>
+                    Aclida.CLI.Text_Seam.Message_Text
+                      (String_Types.To_UTF_8 (B.Description), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)));
          end;
       end loop;
       return Details;
@@ -421,14 +430,25 @@ package body Aclida.CLI.Completion.Shells.Registry is
    begin
       for I in 1 .. Length (Arg.Registry_Handle.all) loop
          declare
-            B    : constant Shell_Backend_Access := Element (Arg.Registry_Handle.all, I);
-            Item : Args.Enumeration_Value_Info :=
-              (Value => B.Name, Image => To_Upper (B.Name), Description => B.Description, others => <>);
+            B       : constant Shell_Backend_Access := Element (Arg.Registry_Handle.all, I);
+            Aliases : Args.String_Type_Vectors.Vector := Args.String_Type_Vectors.Empty_Vector;
          begin
             for Alias of B.Aliases loop
-               Value_Vectors.Append (Item.Aliases, Alias);
+               Value_Vectors.Append (Aliases, Alias);
             end loop;
-            Info_Vectors.Append (Info.Values, Item);
+            Info_Vectors.Append
+              (Info.Values,
+               Args.Make_Enumeration_Value_Info
+                 (Value       =>
+                    Aclida.CLI.Text_Seam.Message_Text
+                      (String_Types.To_UTF_8 (B.Name), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH),
+                  Image       =>
+                    Aclida.CLI.Text_Seam.Message_Text
+                      (String_Types.To_UTF_8 (To_Upper (B.Name)), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH),
+                  Aliases     => Aliases,
+                  Description =>
+                    Aclida.CLI.Text_Seam.Message_Text
+                      (String_Types.To_UTF_8 (B.Description), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)));
          end;
       end loop;
       return Info;

@@ -633,7 +633,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ada.Environment_Variables.Set (Env_Var_Explicit, "explicit-binding");
       Ada.Environment_Variables.Set (Env_Var_Derived, "derived-should-lose");
 
-      Args.Set_Env_Name (Opt.all, +Env_Var_Explicit);
+      Args.Set_Env_Name (Opt.all, Env_Var_Explicit);
       Root.Set_Env_Prefix (App, +App_Prefix);
       Root.Add_Option (App, Opt);
 
@@ -768,7 +768,10 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --  below (the same name the runtime binder resolves and reports).
       Effective : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => +"aclida-secret", Prefix => +App_Prefix, Env_Name => +"", Env_Is_Explicit => False);
+          (Long_Name       => To_String_Type ("aclida-secret"),
+           Prefix          => +App_Prefix,
+           Env_Name        => To_String_Type (""),
+           Env_Is_Explicit => False);
    begin
       Reset_Handler_Counter;
       Ensure_Env_Absent (Env_Var);
@@ -989,7 +992,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Env_Var  : constant String := "MYAPP_WEBHOOK";
       App      : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Flag_Hdl : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "webhook", Description => +"Enable the webhook");
+        Args.New_Flag (Long_Name => "webhook", Description => "Enable the webhook");
       Argv     : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code     : Root.Exit_Code;
    begin
@@ -1019,8 +1022,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       pragma Unreferenced (T);
       Env_Var  : constant String := "MYAPP_QUIET_MODE";
       App      : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
-      Flag_Hdl : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "quiet-mode", Description => +"Reduce output");
+      Flag_Hdl : constant Args.Flag_Access := Args.New_Flag (Long_Name => "quiet-mode", Description => "Reduce output");
       Argv     : constant Aclida.CLI.Native_Vectors.Vector := Make_Argv;
       Code     : Root.Exit_Code;
    begin
@@ -1262,7 +1264,10 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --  itself (REQ-ENVPREF-002 surface (b): help renders what it resolves).
       Effective_Derived : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => +"output-dir", Prefix => +App_Prefix, Env_Name => +"", Env_Is_Explicit => False);
+          (Long_Name       => To_String_Type ("output-dir"),
+           Prefix          => +App_Prefix,
+           Env_Name        => To_String_Type (""),
+           Env_Is_Explicit => False);
    begin
       Root.Set_Env_Prefix (App, +App_Prefix);
       Root.Add_Option (App, Derived_Opt);
@@ -1303,10 +1308,16 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --  resolution function (REQ-ENVPREF-002 surface (b), FUNC-HELP-010).
       Effective_Derived  : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => +"output-dir", Prefix => +App_Prefix, Env_Name => +"", Env_Is_Explicit => False);
+          (Long_Name       => To_String_Type ("output-dir"),
+           Prefix          => +App_Prefix,
+           Env_Name        => To_String_Type (""),
+           Env_Is_Explicit => False);
       Effective_Explicit : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => +"aclida-token", Prefix => +App_Prefix, Env_Name => +"APP_TOKEN", Env_Is_Explicit => True);
+          (Long_Name       => To_String_Type ("aclida-token"),
+           Prefix          => +App_Prefix,
+           Env_Name        => To_String_Type ("APP_TOKEN"),
+           Env_Is_Explicit => True);
    begin
       Root.Set_Env_Prefix (App, +App_Prefix);
       Root.Add_Option (App, Derived_Opt);
@@ -1359,10 +1370,16 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --  bytes — the guard is cross-surface agreement, REQ-ENVPREF-002 (c)).
       Expect_Explicit : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => +"aclida-token", Prefix => +App_Prefix, Env_Name => +"APP_TOKEN", Env_Is_Explicit => True);
+          (Long_Name       => To_String_Type ("aclida-token"),
+           Prefix          => +App_Prefix,
+           Env_Name        => To_String_Type ("APP_TOKEN"),
+           Env_Is_Explicit => True);
       Expect_Derived  : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => +"database-url", Prefix => +App_Prefix, Env_Name => +"", Env_Is_Explicit => False);
+          (Long_Name       => To_String_Type ("database-url"),
+           Prefix          => +App_Prefix,
+           Env_Name        => To_String_Type (""),
+           Env_Is_Explicit => False);
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
 
@@ -1399,10 +1416,16 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       pragma Unreferenced (T);
       Result_With_Prefix : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => +"aclida-token", Prefix => +App_Prefix, Env_Name => +"APP_TOKEN", Env_Is_Explicit => True);
+          (Long_Name       => To_String_Type ("aclida-token"),
+           Prefix          => +App_Prefix,
+           Env_Name        => To_String_Type ("APP_TOKEN"),
+           Env_Is_Explicit => True);
       Result_No_Prefix   : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => +"aclida-token", Prefix => +"", Env_Name => +"APP_TOKEN", Env_Is_Explicit => True);
+          (Long_Name       => To_String_Type ("aclida-token"),
+           Prefix          => To_String_Type (""),
+           Env_Name        => To_String_Type ("APP_TOKEN"),
+           Env_Is_Explicit => True);
    begin
       Assert
         (To_Latin_1 (Result_With_Prefix) = "APP_TOKEN",
@@ -1418,7 +1441,10 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       pragma Unreferenced (T);
       Result : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => +"output-dir", Prefix => +"", Env_Name => +"", Env_Is_Explicit => False);
+          (Long_Name       => To_String_Type ("output-dir"),
+           Prefix          => To_String_Type (""),
+           Env_Name        => To_String_Type (""),
+           Env_Is_Explicit => False);
    begin
       Assert (Length (Result) = 0, "With an empty prefix and no explicit mapping the effective name must be """);
    end Test_Resolve_Empty_Prefix_Disabled_Unit;
@@ -1429,7 +1455,11 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Result : constant String_Type :=
-        Env.Resolve_Effective_Name (Long_Name => +"", Prefix => +App_Prefix, Env_Name => +"", Env_Is_Explicit => False);
+        Env.Resolve_Effective_Name
+          (Long_Name       => To_String_Type (""),
+           Prefix          => +App_Prefix,
+           Env_Name        => To_String_Type (""),
+           Env_Is_Explicit => False);
    begin
       Assert (Length (Result) = 0, "An entity without a long name cannot be derived: effective name must be """);
    end Test_Resolve_Empty_Long_Name_Disabled_Unit;
@@ -1441,10 +1471,16 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       pragma Unreferenced (T);
       Hyphenated : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => +"database-url", Prefix => +App_Prefix, Env_Name => +"", Env_Is_Explicit => False);
+          (Long_Name       => To_String_Type ("database-url"),
+           Prefix          => +App_Prefix,
+           Env_Name        => To_String_Type (""),
+           Env_Is_Explicit => False);
       Mixed_Case : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => +"Output-Dir", Prefix => +App_Prefix, Env_Name => +"", Env_Is_Explicit => False);
+          (Long_Name       => To_String_Type ("Output-Dir"),
+           Prefix          => +App_Prefix,
+           Env_Name        => To_String_Type (""),
+           Env_Is_Explicit => False);
    begin
       Assert
         (To_Latin_1 (Hyphenated) = "MYAPP_DATABASE_URL",

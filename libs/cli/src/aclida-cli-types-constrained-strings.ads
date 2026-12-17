@@ -77,6 +77,7 @@ with Aclida.CLI.Native_Vectors;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.UTF_8;
 private with Aclida.CLI.Stored_String_Vectors;
+private with Aclida.UTF_8_Storage;
 with Aclida.CLI.Arguments; use Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Occurrences;
@@ -1306,17 +1307,17 @@ private
       Require_Non_Empty : Boolean := False;
 
       --  Character set predicates
-      Allowed_Characters       : String_Type := Empty_String;
+      Allowed_Characters       : Aclida.UTF_8_Storage.Stored_String;
       Has_Allowed_Characters   : Boolean := False;
-      Forbidden_Characters     : String_Type := Empty_String;
+      Forbidden_Characters     : Aclida.UTF_8_Storage.Stored_String;
       Has_Forbidden_Characters : Boolean := False;
 
       --  Prefix / suffix / substring predicates
-      Required_Prefix        : String_Type := Empty_String;
+      Required_Prefix        : Aclida.UTF_8_Storage.Stored_String;
       Has_Required_Prefix    : Boolean := False;
-      Required_Suffix        : String_Type := Empty_String;
+      Required_Suffix        : Aclida.UTF_8_Storage.Stored_String;
       Has_Required_Suffix    : Boolean := False;
-      Required_Substring     : String_Type := Empty_String;
+      Required_Substring     : Aclida.UTF_8_Storage.Stored_String;
       Has_Required_Substring : Boolean := False;
 
       --  Allowed / forbidden value sets
@@ -1330,15 +1331,15 @@ private
      (Min_Length_Bound         => 0,
       Max_Length_Bound         => Natural'Last,
       Require_Non_Empty        => False,
-      Allowed_Characters       => Empty_String,
+      Allowed_Characters       => Aclida.UTF_8_Storage.To_Stored (""),
       Has_Allowed_Characters   => False,
-      Forbidden_Characters     => Empty_String,
+      Forbidden_Characters     => Aclida.UTF_8_Storage.To_Stored (""),
       Has_Forbidden_Characters => False,
-      Required_Prefix          => Empty_String,
+      Required_Prefix          => Aclida.UTF_8_Storage.To_Stored (""),
       Has_Required_Prefix      => False,
-      Required_Suffix          => Empty_String,
+      Required_Suffix          => Aclida.UTF_8_Storage.To_Stored (""),
       Has_Required_Suffix      => False,
-      Required_Substring       => Empty_String,
+      Required_Substring       => Aclida.UTF_8_Storage.To_Stored (""),
       Has_Required_Substring   => False,
       Allowed_Values           => Empty_Value_Vector,
       Has_Allowed_Values       => False,

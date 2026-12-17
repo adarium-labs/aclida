@@ -30,7 +30,7 @@
 --     Amount_Option : Argument_Access := Currency_Args.Create_Option
 --       (Long_Name   => To_String_Type ("amount"),
 --        Short_Name  => 'a',
---        Description => To_String_Type ("Transaction amount"),
+--        Description => "Transaction amount",
 --        Default     => 0.00);
 --
 --  Requirements Coverage:

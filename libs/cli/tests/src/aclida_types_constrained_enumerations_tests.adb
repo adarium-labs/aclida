@@ -59,7 +59,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
    --  Test category constant (Category_Access references long-lived storage).
    Logging_Options_Cat : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name => To_String_Type ("Logging Options"), Description => Empty_String);
+     Aclida.CLI.Arguments.Make_Category (Name => "Logging Options", Description => "");
 
    function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
 
@@ -469,13 +469,12 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
            Allow_Empty_Env     => True,
            Default             => Info);
    begin
-      Assert
-        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Log_Opt)) = "Logging verbosity", "Description should match");
+      Assert (Aclida.CLI.Arguments.Get_Description (Log_Opt) = "Logging verbosity", "Description should match");
       Assert (Aclida.CLI.Arguments.Is_Deprecated (Log_Opt), "Option should be deprecated");
       Assert
-        (As_UTF_8 (Aclida.CLI.Arguments.Get_Deprecation_Message (Log_Opt)) = "Use --verbosity instead",
+        (Aclida.CLI.Arguments.Get_Deprecation_Message (Log_Opt) = "Use --verbosity instead",
          "Deprecation message should match");
-      Assert (Aclida.CLI.Arguments.Get_Group_ID (Log_Opt) = To_String_Type ("logging"), "Group ID should match");
+      Assert (Aclida.CLI.Arguments.Get_Group_ID (Log_Opt) = "logging", "Group ID should match");
       Assert (Aclida.CLI.Arguments.Get_Category (Log_Opt) = Logging_Options_Cat'Access, "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Log_Opt), "Option should be hidden");
       Assert (Aclida.CLI.Arguments.Is_Inheritable (Log_Opt) = False, "Option should not be inheritable");
@@ -483,7 +482,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Assert
         (Aclida.CLI.Arguments.Get_Completion_Provider (Log_Opt) = Static_Completion_Provider'Access,
          "Completion provider should match");
-      Assert (Aclida.CLI.Arguments.Get_Env_Name (Log_Opt) = To_String_Type ("APP_LOG_LEVEL"), "Env name should match");
+      Assert (Aclida.CLI.Arguments.Get_Env_Name (Log_Opt) = "APP_LOG_LEVEL", "Env name should match");
       Assert (Aclida.CLI.Arguments.Is_Env_Explicit (Log_Opt), "Env should be explicit");
       Assert (Aclida.CLI.Arguments.Is_Sensitive (Log_Opt), "Sensitive flag should match");
       Assert (Aclida.CLI.Arguments.Has_Allow_Empty_Env (Log_Opt), "Allow_Empty_Env should match");

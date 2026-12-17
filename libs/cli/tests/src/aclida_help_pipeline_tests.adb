@@ -54,10 +54,10 @@ package body Aclida_Help_Pipeline_Tests is
    --  Test category constants.  Category_Access references long-lived
    --  Category_Description records carrying their own descriptions.
    Connection_Cat : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name        => To_String_Type ("Connection:"),
-      Description => To_String_Type ("Options that control how the tool connects."));
+     Aclida.CLI.Arguments.Make_Category
+       (Name => "Connection:", Description => "Options that control how the tool connects.");
    Output_Cat     : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name => To_String_Type ("Output:"), Description => To_String_Type ("Options that control output verbosity."));
+     Aclida.CLI.Arguments.Make_Category (Name => "Output:", Description => "Options that control output verbosity.");
 
    --  Make user-defined "=" on Options_Format_Config directly visible for
    --  infix comparisons in roundtrip assertions.
@@ -938,11 +938,11 @@ package body Aclida_Help_Pipeline_Tests is
       Legacy : constant Args.Flag_Access :=
         Args.New_Flag
           (Long_Name           => "legacy-flag",
-           Description         => To_String_Type ("Old name for --verbose"),
+           Description         => "Old name for --verbose",
            Is_Deprecated       => True,
-           Deprecation_Message => To_String_Type ("use --verbose"));
+           Deprecation_Message => "use --verbose");
    begin
-      Args.Set_Env_Name (Port.all, To_String_Type ("APP_PORT"));
+      Args.Set_Env_Name (Port.all, "APP_PORT");
       Root.Add_Option (R, Port);
       Root.Add_Flag (R, Legacy);
       return R;
@@ -964,7 +964,7 @@ package body Aclida_Help_Pipeline_Tests is
       Sources : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "sources", Description => "Source inputs", Arity_In => Ari.One_Plus);
       Verbose : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "verbose", Description => To_String_Type ("Enable verbose mode"));
+        Args.New_Flag (Long_Name => "verbose", Description => "Enable verbose mode");
    begin
       Root.Set_Direct_Mode (R);
       Root.Add_Option (R, Input);
@@ -1191,7 +1191,7 @@ package body Aclida_Help_Pipeline_Tests is
       Color_Flag : constant Aclida.CLI.Arguments.Flag_Access :=
         Aclida.CLI.Arguments.New_Flag
           (Long_Name          => "color",
-           Description        => To_String_Type ("Enable colors"),
+           Description        => "Enable colors",
            Default_Value      => True,
            No_Negation        => False,
            Hide_Default_Value => False);
@@ -1924,7 +1924,7 @@ package body Aclida_Help_Pipeline_Tests is
             Description     => "Source field",
             Env_Name        => "APP_SOURCE",
             Env_Is_Explicit => True,
-            Default_Hint    => Aclida.CLI.Arguments.Hint (+HINT_TITLE_VERSION)));
+            Default_Hint    => Aclida.CLI.Arguments.Hint (HINT_TITLE_VERSION)));
       Root.Add_Option
         (App, String_Args.Create_Option (Long_Name => "manual", Description => "Manual field", Default => "Manual"));
       Root.Add_Option (App, String_Args.Create_Option (Long_Name => "plain", Description => "Plain field"));
@@ -2037,7 +2037,7 @@ package body Aclida_Help_Pipeline_Tests is
          String_Args.Create_Option
            (Long_Name    => "source",
             Description  => "Source field",
-            Default_Hint => Aclida.CLI.Arguments.Hint (+HINT_TITLE_VERSION)));
+            Default_Hint => Aclida.CLI.Arguments.Hint (HINT_TITLE_VERSION)));
       Spy_Count := 0;
       Root.Set_Translation_Function (App, Substituting_Spy'Access);
       declare
@@ -2108,10 +2108,10 @@ package body Aclida_Help_Pipeline_Tests is
            String_Args.Create_Environment_Variable (Name => "APP_HOME", Default_Hint => "the user home");
       begin
          Assert
-           (Length (Aclida.CLI.Arguments.Get_Default_Hint (Mandatory)) = 0,
+           (Aclida.CLI.Arguments.Get_Default_Hint (Mandatory)'Length = 0,
             "020: a mandatory env entity with the empty hint is accepted and has no hint");
          Assert
-           (To_Latin_1 (Aclida.CLI.Arguments.Get_Default_Hint (Optional)) = "the user home",
+           (Aclida.CLI.Arguments.Get_Default_Hint (Optional) = "the user home",
             "020: an optional env entity keeps its hint verbatim");
          Assert
            (To_Latin_1 (Aclida.CLI.Arguments.Get_Default_Display (Optional)) = "the user home",

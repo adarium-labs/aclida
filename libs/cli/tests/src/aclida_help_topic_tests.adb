@@ -1113,7 +1113,7 @@ package body Aclida_Help_Topic_Tests is
       end loop;
       --  Placeholder assignment (Found = False flags it): keeps Item always
       --  well-defined for callers that ignore Found.
-      Item := Comp.Completion_Item'(Value => +Value, Description => Empty_String);
+      Item := Comp.Completion_Item'(Value => +Value, Description => To_String_Type (""));
    end Find_Item;
 
    overriding

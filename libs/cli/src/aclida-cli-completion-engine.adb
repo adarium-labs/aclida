@@ -550,7 +550,9 @@ package body Aclida.CLI.Completion.Engine is
    is
       Wide       : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Partial);
       Set        : constant Wide_Wide_String :=
-        (if Arg = null then "" else Aclida.CLI.Conversion_Boundary.To_Wide (Args.Get_Delimiters (Arg)));
+        (if Arg = null
+         then ""
+         else Aclida.CLI.Conversion_Boundary.To_Wide (To_String_Type (Args.Get_Delimiters (Arg))));
       Last_Delim : Natural := 0;
    begin
       for K in Wide'Range loop

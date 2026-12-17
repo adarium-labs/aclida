@@ -30,8 +30,6 @@ package body Aclida_Inherited_Help_Tests is
 
    use type Root.Exit_Code;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    function Has (S : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
 
@@ -39,7 +37,7 @@ package body Aclida_Inherited_Help_Tests is
    is (Args.New_Flag
          (Long_Name          => Long,
           Short_Name         => Character_Type'Val (Character'Pos (Short)),
-          Description        => +Description,
+          Description        => Description,
           No_Negation        => True,
           Hide_Default_Value => True));
 

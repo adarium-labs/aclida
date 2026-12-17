@@ -135,7 +135,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    end New_Plain_App;
 
    function Switch (Long : String) return Args.Flag_Access
-   is (Args.New_Flag (Long_Name => Long, Description => +"flag"));
+   is (Args.New_Flag (Long_Name => Long, Description => "flag"));
 
    function Value_Option (Long : String) return Args.Argument_Access
    is (String_Args.Create_Option (Long_Name => Long, Description => "option"));
@@ -605,7 +605,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Use_Cache : constant Args.Argument_Access :=
            String_Args.Create_Option (Long_Name => "use-cache", Description => "cache", Default => "yes");
       begin
-         Args.Set_Env_Name (Use_Cache.all, +Env_Name);
+         Args.Set_Env_Name (Use_Cache.all, Env_Name);
          Root.Add_Option (App, Port);
          Root.Add_Option (App, Use_Cache);
          Root.Add_Constraint (App, Rel.Requires (Port, Use_Cache));
@@ -1289,7 +1289,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => "age", Description => "age");
       Night : constant Args.Flag_Access := Switch ("nightclub");
    begin
-      Args.Set_Env_Name (Age.all, +"APP_AGE");
+      Args.Set_Env_Name (Age.all, "APP_AGE");
       Integ.Set_Env ("APP_AGE", "30");
       Root.Add_Option (App, Age);
       Root.Add_Flag (App, Night);
@@ -2750,7 +2750,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       --@covers llr_15_diagnostics.14
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
-      X   : constant Args.Flag_Access := Args.New_Flag (Long_Name => "x", Short_Name => 'x', Description => +"x");
+      X   : constant Args.Flag_Access := Args.New_Flag (Long_Name => "x", Short_Name => 'x', Description => "x");
       O   : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "o", Short_Name => 'o', Description => "o", Sensitive => True);
    begin
@@ -2824,7 +2824,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App     : constant Root.Root_Command_Access := New_Plain_App;
       Token   : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "token", Sensitive => True);
-      Visible : constant Args.Flag_Access := Args.New_Flag (Long_Name => "visible", Description => +"visible");
+      Visible : constant Args.Flag_Access := Args.New_Flag (Long_Name => "visible", Description => "visible");
    begin
       Root.Add_Option (App, Token);
       Root.Add_Flag (App, Visible);
@@ -3000,7 +3000,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Arg : constant Args.Argument_Access := new Rejecting_Option;
    begin
       Args.Set_Name (Arg.all, "mode");
-      Args.Set_Description (Arg.all, +"mode");
+      Args.Set_Description (Arg.all, "mode");
       Args.Set_Arity (Arg.all, Aclida.CLI.Arity.Exactly (1));
       Root.Add_Option (App, Arg);
       declare
@@ -3045,7 +3045,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Arg : constant Args.Argument_Access := new Bad_Default_Option;
    begin
       Args.Set_Name (Arg.all, "mode");
-      Args.Set_Description (Arg.all, +"mode");
+      Args.Set_Description (Arg.all, "mode");
       Args.Set_Arity (Arg.all, Aclida.CLI.Arity.Exactly (1));
       Root.Add_Option (App, Arg);
       declare

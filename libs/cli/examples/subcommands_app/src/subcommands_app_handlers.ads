@@ -8,7 +8,6 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Context;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types; use String_Types;
 
 package Subcommands_App_Handlers is
 
@@ -25,7 +24,7 @@ package Subcommands_App_Handlers is
        (Name => "value", Description => "Configuration value", Arity_In => Args.Required_Single_Arity);
 
    All_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "all", Short_Name => 'a', Description => To_String_Type ("Show all values"));
+     Args.New_Flag (Long_Name => "all", Short_Name => 'a', Description => "Show all values");
 
    procedure Handle_Get (Context : in out Ctx.Execution_Context);
    procedure Handle_Set (Context : in out Ctx.Execution_Context);

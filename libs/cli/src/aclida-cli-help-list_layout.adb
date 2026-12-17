@@ -222,7 +222,8 @@ is
          declare
             Detail  : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
             Lbl_Len : constant Natural :=
-              Aclida.CLI.Style_Seam.Visible_Width (I18n_Calls.Tr (Detail.Label, "app-text"));
+              Aclida.CLI.Style_Seam.Visible_Width
+                (I18n_Calls.Tr (To_String_Type (Aclida.CLI.Arguments.Label_Of (Detail)), "app-text"));
          begin
             if Lbl_Len > Label_Col then
                Label_Col := Lbl_Len;
@@ -233,8 +234,10 @@ is
       for I in 1 .. Count loop
          declare
             Detail  : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
-            Label   : constant String_Type := I18n_Calls.Tr (Detail.Label, "app-text");
-            Desc    : constant String_Type := I18n_Calls.Tr (Detail.Description, "app-text");
+            Label   : constant String_Type :=
+              I18n_Calls.Tr (To_String_Type (Aclida.CLI.Arguments.Label_Of (Detail)), "app-text");
+            Desc    : constant String_Type :=
+              I18n_Calls.Tr (To_String_Type (Aclida.CLI.Arguments.Description_Of (Detail)), "app-text");
             Lbl_Len : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Label);
             Line    : String_Type := Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder, Label, Caps);
          begin

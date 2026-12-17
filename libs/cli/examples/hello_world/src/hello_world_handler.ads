@@ -45,7 +45,6 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Context;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types; use String_Types;
 
 package Hello_World_Handler is
 
@@ -79,10 +78,7 @@ package Hello_World_Handler is
    --  Boolean flag: add an exclamation mark to the greeting (--excited / -e).
    --  @relation(FUNC-HCAA-001)
    Excited_Flag : constant Args.Flag_Access :=
-     Args.New_Flag
-       (Long_Name   => "excited",
-        Short_Name  => 'e',
-        Description => To_String_Type ("Add exclamation mark to the greeting"));
+     Args.New_Flag (Long_Name => "excited", Short_Name => 'e', Description => "Add exclamation mark to the greeting");
 
    ---------------------------------------------------------------------------
    --  Handler

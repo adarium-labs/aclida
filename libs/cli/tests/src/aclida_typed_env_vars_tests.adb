@@ -322,7 +322,7 @@ package body Aclida_Typed_Env_Vars_Tests is
         Port_Ints.Create_Environment_Variable (Name => "PORT", Description => "TCP port number");
    begin
       Assert
-        (To_Latin_1 (Args.Get_Description (Entity)) = "TCP port number",
+        (Args.Get_Description (Entity) = "TCP port number",
          "Entity description must equal the Description param passed to factory");
    end Test_Factory_Stores_Description_In_Entity;
 
@@ -377,8 +377,7 @@ package body Aclida_Typed_Env_Vars_Tests is
         Port_Ints.Create_Environment_Variable (Name => "PORT_IN_GROUP", Group_ID => "connection-group");
    begin
       Assert
-        (To_Latin_1 (Args.Get_Group_ID (Entity)) = "connection-group",
-         "Group_ID must equal the Group_ID param passed to factory");
+        (Args.Get_Group_ID (Entity) = "connection-group", "Group_ID must equal the Group_ID param passed to factory");
    end Test_Factory_Group_ID_Stored;
 
    ---------------------------------------------------------------------------
@@ -1051,7 +1050,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "UNGROUPED_PORT");
    begin
-      Assert (Length (Args.Get_Group_ID (Entity)) = 0, "Group_ID must be empty when not specified in factory call");
+      Assert (Args.Get_Group_ID (Entity)'Length = 0, "Group_ID must be empty when not specified in factory call");
    end Test_Group_ID_Default_Empty;
 
    procedure Test_Group_ID_Stored_Via_Factory (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1061,8 +1060,7 @@ package body Aclida_Typed_Env_Vars_Tests is
         Port_Ints.Create_Environment_Variable (Name => "GROUPED_PORT", Group_ID => "db-group");
    begin
       Assert
-        (To_Latin_1 (Args.Get_Group_ID (Entity)) = "db-group",
-         "Group_ID must equal 'db-group' when passed as Group_ID to factory");
+        (Args.Get_Group_ID (Entity) = "db-group", "Group_ID must equal 'db-group' when passed as Group_ID to factory");
    end Test_Group_ID_Stored_Via_Factory;
 
    procedure Test_Group_ID_Set_Via_Setter (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1070,9 +1068,8 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => "SETTER_GROUP_PORT");
    begin
-      Args.Set_Group_ID (Entity.all, +"net-group");
-      Assert
-        (To_Latin_1 (Args.Get_Group_ID (Entity)) = "net-group", "Group_ID must be 'net-group' after Set_Group_ID call");
+      Args.Set_Group_ID (Entity.all, "net-group");
+      Assert (Args.Get_Group_ID (Entity) = "net-group", "Group_ID must be 'net-group' after Set_Group_ID call");
    end Test_Group_ID_Set_Via_Setter;
 
    ---------------------------------------------------------------------------
@@ -1983,7 +1980,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Opt : constant Args.Argument_Access := Port_Ints.Create_Option (Long_Name => "workers", Description => "Workers");
    begin
-      Args.Set_Env_Name (Opt.all, +ENV_SENS_OPT);
+      Args.Set_Env_Name (Opt.all, ENV_SENS_OPT);
       Args.Set_Sensitive (Opt.all, True);
       RC.Add_Option (App, Opt);
       Aclida_Integration_Support.Set_Env (ENV_SENS_OPT, RAW_BAD);
@@ -2127,7 +2124,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       Standalone : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_STAND, Description => "Standalone var");
    begin
-      Args.Set_Env_Name (Tok.all, +ENV_TOK);
+      Args.Set_Env_Name (Tok.all, ENV_TOK);
       RC.Add_Option (App, Tok);
       RC.Add_Environment_Variable (App, Standalone);
       RC.Set_Env_Section_In_Help (App, True);
@@ -2202,7 +2199,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Opt : constant Args.Argument_Access := Str_Args.Create_Option (Long_Name => "token", Description => "Token");
    begin
-      Args.Set_Env_Name (Opt.all, +ENV_SENS_VAL);
+      Args.Set_Env_Name (Opt.all, ENV_SENS_VAL);
       Args.Set_Sensitive (Opt.all, True);
       Str_Args.Add_Validator (Opt, Reject_Embedding_Value'Access);
       RC.Add_Option (App, Opt);
@@ -2332,11 +2329,11 @@ package body Aclida_Typed_Env_Vars_Tests is
           (Long_Name   => "secret-pair",
            Description => "Secret pair",
            Arity_In    => Args.One_Plus,
-           Delimiters  => Args.Delimiters (+",;"));
+           Delimiters  => Args.Delimiters (",;"));
    begin
       Args.Set_Deprecated (Deprecated_Secret.all, True);
-      Args.Set_Deprecation_Message (Deprecated_Secret.all, +"SECRET-DEPRECATION-TEXT");
-      Args.Set_Env_Name (Delimited_Secret.all, To_String_Type (ENV_SENS_DEP & "_PAIR"));
+      Args.Set_Deprecation_Message (Deprecated_Secret.all, "SECRET-DEPRECATION-TEXT");
+      Args.Set_Env_Name (Delimited_Secret.all, ENV_SENS_DEP & "_PAIR");
       Args.Set_Sensitive (Delimited_Secret.all, True);
       RC.Add_Environment_Variable (App, Secret_Enum);
       RC.Add_Environment_Variable (App, Deprecated_Secret);
@@ -2455,7 +2452,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       Standalone : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_STAND, Description => "Standalone var");
    begin
-      Args.Set_Env_Name (Tok.all, +ENV_TOK);
+      Args.Set_Env_Name (Tok.all, ENV_TOK);
       RC.Add_Option (App, Tok);
       RC.Add_Environment_Variable (App, Standalone);
       RC.Set_Env_Section_In_Help (App, True);
@@ -2489,13 +2486,13 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "app");
       Cat        : constant Args.Category_Access :=
-        new Args.Category_Description'(Name => +"Aardvark", Description => +"");
+        new Args.Category_Description'(Args.Make_Category (Name => "Aardvark", Description => ""));
       Tok        : constant Args.Argument_Access :=
         Str_Args.Create_Option (Long_Name => "token", Description => "Inline token");
       Standalone : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_STAND, Description => "Standalone var", Category => Cat);
    begin
-      Args.Set_Env_Name (Tok.all, +ENV_TOK);
+      Args.Set_Env_Name (Tok.all, ENV_TOK);
       RC.Add_Option (App, Tok);
       RC.Add_Environment_Variable (App, Standalone);
       RC.Set_Env_Section_In_Help (App, True);
@@ -2530,7 +2527,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       Standalone : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => ENV_STAND, Description => "Standalone var");
    begin
-      Args.Set_Env_Name (Tok.all, +ENV_TOK);
+      Args.Set_Env_Name (Tok.all, ENV_TOK);
       RC.Add_Option (App, Tok);
       RC.Add_Environment_Variable (App, Standalone);
       RC.Set_Env_Section_In_Help (App, True);
@@ -2587,7 +2584,7 @@ package body Aclida_Typed_Env_Vars_Tests is
           (Long_Name           => "secret",
            Description         => "Secret value",
            Arity_In            => Args.One_Plus,
-           Delimiters          => Args.Delimiters (+",;"),
+           Delimiters          => Args.Delimiters (",;"),
            Is_Deprecated       => True,
            Deprecation_Message => "SECRET-DEPRECATION-MARKER",
            Env_Name            => ENV_SENS_OPT,
@@ -2649,7 +2646,7 @@ package body Aclida_Typed_Env_Vars_Tests is
           (Long_Name           => "public",
            Description         => "Public value",
            Arity_In            => Args.One_Plus,
-           Delimiters          => Args.Delimiters (+",;"),
+           Delimiters          => Args.Delimiters (",;"),
            Is_Deprecated       => True,
            Deprecation_Message => "PUBLIC-DEPRECATION-MARKER",
            Env_Name            => ENV_SENS_OPT,
@@ -2737,16 +2734,16 @@ package body Aclida_Typed_Env_Vars_Tests is
       Force  : constant Args.Flag_Access :=
         Args.New_Flag
           (Long_Name           => "force",
-           Description         => +"Force secret",
+           Description         => "Force secret",
            Default_Value       => True,
            Is_Deprecated       => True,
-           Deprecation_Message => +"FLAG-DEPRECATION-MARKER");
+           Deprecation_Message => "FLAG-DEPRECATION-MARKER");
       Rotate : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "rotate-force", Description => +"Rotating force", Occurrences => Args.Repeatable);
+        Args.New_Flag (Long_Name => "rotate-force", Description => "Rotating force", Occurrences => Args.Repeatable);
    begin
-      Args.Set_Env_Name (Force.all, +ENV_SENS_FLAG);
+      Args.Set_Env_Name (Force.all, ENV_SENS_FLAG);
       Args.Set_Sensitive (Force.all, True);
-      Args.Set_Env_Name (Rotate.all, +ENV_SENS_FLAG_ROT);
+      Args.Set_Env_Name (Rotate.all, ENV_SENS_FLAG_ROT);
       Args.Set_Sensitive (Rotate.all, True);
       RC.Add_Flag (App, Force);
       RC.Add_Flag (App, Rotate);

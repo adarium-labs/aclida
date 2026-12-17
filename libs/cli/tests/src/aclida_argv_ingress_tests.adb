@@ -537,7 +537,7 @@ package body Aclida_Argv_Ingress_Tests is
         Occ.String_Args.Create_Option
           (Long_Name   => "list",
            Arity_In    => Args.One_Plus,
-           Delimiters  => Args.Delimiters (To_String_Type (E_ACUTE)),
+           Delimiters  => Args.Delimiters (E_ACUTE),
            Occurrences => Args.Repeatable);
       Argv     : Native.Vector;
    begin
@@ -560,7 +560,7 @@ package body Aclida_Argv_Ingress_Tests is
         Occ.String_Args.Create_Option
           (Long_Name   => "list",
            Arity_In    => Args.One_Plus,
-           Delimiters  => Args.Delimiters (To_String_Type (E_ACUTE)),
+           Delimiters  => Args.Delimiters (E_ACUTE),
            Occurrences => Args.Repeatable);
       Argv     : Native.Vector;
    begin
@@ -594,7 +594,7 @@ package body Aclida_Argv_Ingress_Tests is
         Occ.String_Args.Create_Option
           (Long_Name   => "list",
            Arity_In    => Args.One_Plus,
-           Delimiters  => Args.Delimiters (To_String_Type (E_ACUTE)),
+           Delimiters  => Args.Delimiters (E_ACUTE),
            Occurrences => Args.Repeatable);
       Argv     : Native.Vector;
    begin
@@ -937,8 +937,7 @@ package body Aclida_Argv_Ingress_Tests is
       Builtin_Other (1 .. Other'Length) := Other;
       Builtin_Other_Last := Other'Length;
       if Own_H then
-         Root.Add_Flag
-           (App, Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => To_String_Type ("Host")));
+         Root.Add_Flag (App, Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => "Host"));
       end if;
       Root.Register_Hook (App, Hks.On_Post_Parse, Builtin_Read_Hook'Access, Sub);
       Native.Append (Argv, "sub");

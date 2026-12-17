@@ -125,10 +125,8 @@ package body Aclida_Env_Mapping_Tests is
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "API token");
    begin
-      Args.Set_Env_Name (Opt.all, +"APP_TOKEN");
-      Assert
-        (To_Latin_1 (Args.Get_Env_Name (Opt)) = "APP_TOKEN",
-         "Get_Env_Name should return 'APP_TOKEN' after Set_Env_Name");
+      Args.Set_Env_Name (Opt.all, "APP_TOKEN");
+      Assert (Args.Get_Env_Name (Opt) = "APP_TOKEN", "Get_Env_Name should return 'APP_TOKEN' after Set_Env_Name");
    end Test_Set_Env_Name_Stores_Name;
 
    --  -------------------------------------------------------------------------
@@ -140,7 +138,7 @@ package body Aclida_Env_Mapping_Tests is
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "API token");
    begin
-      Args.Set_Env_Name (Opt.all, +"APP_TOKEN");
+      Args.Set_Env_Name (Opt.all, "APP_TOKEN");
       Assert (Args.Is_Env_Explicit (Opt), "Is_Env_Explicit must be True after calling Set_Env_Name");
    end Test_Set_Env_Name_Sets_Explicit_Flag;
 
@@ -403,7 +401,7 @@ package body Aclida_Env_Mapping_Tests is
       Err : constant Errs.CLI_Error :=
         Errs.Invalid_Env_Value_Error
           (Argument_Name => +"port",
-           Env_Name      => +"MYAPP_PORT",
+           Env_Name      => To_String_Type ("MYAPP_PORT"),
            Value         => +"abc",
            Expected_Type => +"integer",
            Sensitive     => False);
@@ -419,7 +417,7 @@ package body Aclida_Env_Mapping_Tests is
       Err       : constant Errs.CLI_Error :=
         Errs.Invalid_Env_Value_Error
           (Argument_Name => +"token",
-           Env_Name      => +"MYAPP_TOKEN",
+           Env_Name      => To_String_Type ("MYAPP_TOKEN"),
            Value         => +"super-secret-value",
            Expected_Type => +"string",
            Sensitive     => True);
@@ -441,7 +439,7 @@ package body Aclida_Env_Mapping_Tests is
       Err       : constant Errs.CLI_Error :=
         Errs.Invalid_Env_Value_Error
           (Argument_Name => +"port",
-           Env_Name      => +"MYAPP_PORT",
+           Env_Name      => To_String_Type ("MYAPP_PORT"),
            Value         => +"abc",
            Expected_Type => +"integer",
            Sensitive     => False);
@@ -658,11 +656,11 @@ package body Aclida_Env_Mapping_Tests is
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "api-key", Description => "API key");
    begin
-      Args.Set_Env_Name (Opt.all, +"MYAPP_API_KEY");
+      Args.Set_Env_Name (Opt.all, "MYAPP_API_KEY");
       Args.Set_Sensitive (Opt.all, True);
       --  Env name must be unaffected by the sensitive flag
       Assert
-        (To_Latin_1 (Args.Get_Env_Name (Opt)) = "MYAPP_API_KEY",
+        (Args.Get_Env_Name (Opt) = "MYAPP_API_KEY",
          "Env name must remain 'MYAPP_API_KEY' after setting sensitive flag");
    end Test_Sensitive_Does_Not_Affect_Env_Name_Storage;
 

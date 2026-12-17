@@ -366,13 +366,13 @@ package body Aclida_I18n_Tests is
    --  Mock arguments for the typed-rule sweep: 'gamma' plays the present
    --  option; 'alpha' and 'beta' are the missing ones.
    Alpha_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access (Args.New_Flag (Long_Name => "alpha", Description => To_String_Type ("Alpha")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "alpha", Description => "Alpha"));
 
    Beta_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access (Args.New_Flag (Long_Name => "beta", Description => To_String_Type ("Beta")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "beta", Description => "Beta"));
 
    Gamma_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access (Args.New_Flag (Long_Name => "gamma", Description => To_String_Type ("Gamma")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "gamma", Description => "Gamma"));
 
    --  Presence mock: only 'gamma' is recognized as present.
    function Rule_Is_Present (Argument_Ref : Args.Argument_Access) return Boolean is
@@ -1927,7 +1927,7 @@ package body Aclida_I18n_Tests is
            (Long_Name   => "tag",
             Description => "Tag",
             Arity_In    => Ary.One_Plus,
-            Delimiters  => Args.Delimiters (To_String_Type (Delimiters))));
+            Delimiters  => Args.Delimiters (Delimiters)));
       Delim_Count := 0;
       Root.Set_Translation_Function (App, Delim_Spy'Access);
       declare

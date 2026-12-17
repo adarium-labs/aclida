@@ -32,24 +32,24 @@ package body Test_Category_Descriptions is
    ---------------------------------------------------------------------------
 
    Package_Commands_No_Desc_Cat     : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Package Commands:"), Description => Empty_String);
+     Args.Make_Category (Name => "Package Commands:", Description => "");
    Package_Commands_Short_Desc_Cat  : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Package Commands:"), Description => To_String_Type ("Manage your packages"));
+     Args.Make_Category (Name => "Package Commands:", Description => "Manage your packages");
    Package_Commands_Long_Desc_Cat   : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Package Commands:"),
-      Description =>
-        To_String_Type
+     Args.Make_Category
+       (Name        => "Package Commands:",
+        Description =>
           ("These commands allow you to manage all of your project dependencies including installation, "
            & String'("removal, updating, and version pinning of packages from any configured registry source")));
    Build_Commands_Multi_Desc_Cat    : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Build Commands:"),
-      Description =>
-        To_String_Type
+     Args.Make_Category
+       (Name        => "Build Commands:",
+        Description =>
           (String'("Commands for building and compiling.") & ASCII.LF & String'("Use these to produce artifacts.")));
    Network_Options_Desc_Cat         : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Network Options:"), Description => To_String_Type ("Configure network settings"));
+     Args.Make_Category (Name => "Network Options:", Description => "Configure network settings");
    Package_Commands_Convenience_Cat : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Package Commands:"), Description => To_String_Type ("Manage project dependencies"));
+     Args.Make_Category (Name => "Package Commands:", Description => "Manage project dependencies");
 
    ---------------------------------------------------------------------------
    --  Helper Functions
@@ -89,7 +89,7 @@ package body Test_Category_Descriptions is
          Assert (Contains (Help_Text, "install"), "Help should list install command");
          Assert (Contains (Help_Text, "remove"), "Help should list remove command");
          Assert
-           (Length (Package_Commands_No_Desc_Cat.Description) = 0,
+           (Aclida.CLI.Arguments.Description_Of (Package_Commands_No_Desc_Cat)'Length = 0,
             "No description should be stored when none was provided in the record");
       end;
    end Test_No_Description_Backward_Compat;
@@ -111,7 +111,7 @@ package body Test_Category_Descriptions is
 
       --  Description lives on the record itself.
       Assert
-        (To_Latin_1 (Package_Commands_Short_Desc_Cat.Description) = "Manage your packages",
+        (Aclida.CLI.Arguments.Description_Of (Package_Commands_Short_Desc_Cat) = "Manage your packages",
          "Description should be carried by the Category_Description record");
 
       --  Verify it appears in help output on the same line as the header.
@@ -139,7 +139,7 @@ package body Test_Category_Descriptions is
       Root.Set_Category (R, Install_Id, Package_Commands_Long_Desc_Cat'Access);
 
       Assert
-        (Length (Package_Commands_Long_Desc_Cat.Description) > 120,
+        (Aclida.CLI.Arguments.Description_Of (Package_Commands_Long_Desc_Cat)'Length > 120,
          "Long description should be stored in full on the record");
 
       declare
@@ -168,7 +168,8 @@ package body Test_Category_Descriptions is
       Root.Set_Category (R, Build_Id, Build_Commands_Multi_Desc_Cat'Access);
 
       Assert
-        (Ada.Strings.Fixed.Index (To_Latin_1 (Build_Commands_Multi_Desc_Cat.Description), [1 => ASCII.LF]) > 0,
+        (Ada.Strings.Fixed.Index (Aclida.CLI.Arguments.Description_Of (Build_Commands_Multi_Desc_Cat), [1 => ASCII.LF])
+         > 0,
          "Multi-line description should preserve LF on the record");
 
       declare
@@ -193,14 +194,14 @@ package body Test_Category_Descriptions is
       R         : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => "myapp", Description => "Test app");
       Host_Flag : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "host-mode", Short_Name => 'H', Description => To_String_Type ("Enable host mode"));
+        Args.New_Flag (Long_Name => "host-mode", Short_Name => 'H', Description => "Enable host mode");
    begin
       Args.Set_Category (Host_Flag.all, Network_Options_Desc_Cat'Access);
       Root.Add_Flag (R, Host_Flag);
 
       --  Description is on the record, not in a separate map.
       Assert
-        (To_Latin_1 (Network_Options_Desc_Cat.Description) = "Configure network settings",
+        (Aclida.CLI.Arguments.Description_Of (Network_Options_Desc_Cat) = "Configure network settings",
          "Option category description should be carried by the Category_Description record");
 
       declare
@@ -252,7 +253,7 @@ package body Test_Category_Descriptions is
         (Root.Get_Category (R, Install_Id) = Package_Commands_Convenience_Cat'Access,
          "Category should be set via the record reference");
       Assert
-        (To_Latin_1 (Package_Commands_Convenience_Cat.Description) = "Manage project dependencies",
+        (Aclida.CLI.Arguments.Description_Of (Package_Commands_Convenience_Cat) = "Manage project dependencies",
          "Description should be carried by the record");
 
       declare

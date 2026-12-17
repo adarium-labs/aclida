@@ -244,7 +244,7 @@ is
    function Create_Selector
      (Registry    : not null Shell_Backend_Registry_Access;
       Name        : Aclida.UTF_8.UTF_8_String;
-      Description : String_Type;
+      Description : Aclida.UTF_8.UTF_8_String;
       Arity_In    : Aclida.CLI.Arity.Arity) return Aclida.CLI.Arguments.Argument_Access
    with SPARK_Mode => Off;
 

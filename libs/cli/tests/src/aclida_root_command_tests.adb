@@ -42,25 +42,25 @@ package body Aclida_Root_Command_Tests is
 
    --  Test category constants (Category_Access points at long-lived storage).
    Connection_Options_Cat : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Connection Options:"), Description => Empty_String);
+     Args.Make_Category (Name => "Connection Options:", Description => "");
    Output_Options_Cat     : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Output Options:"), Description => Empty_String);
+     Args.Make_Category (Name => "Output Options:", Description => "");
    Zebra_Options_Cat      : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Zebra Options:"), Description => Empty_String);
+     Args.Make_Category (Name => "Zebra Options:", Description => "");
    Alpha_Options_Cat      : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Alpha Options:"), Description => Empty_String);
+     Args.Make_Category (Name => "Alpha Options:", Description => "");
    Mid_Options_Cat        : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Mid Options:"), Description => Empty_String);
+     Args.Make_Category (Name => "Mid Options:", Description => "");
    Package_Commands_Cat   : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Package Commands:"), Description => Empty_String);
+     Args.Make_Category (Name => "Package Commands:", Description => "");
    Registry_Commands_Cat  : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Registry Commands:"), Description => Empty_String);
+     Args.Make_Category (Name => "Registry Commands:", Description => "");
    Zebra_Category_Cat     : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Zebra Category:"), Description => Empty_String);
+     Args.Make_Category (Name => "Zebra Category:", Description => "");
    Alpha_Category_Cat     : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Alpha Category:"), Description => Empty_String);
+     Args.Make_Category (Name => "Alpha Category:", Description => "");
    Mid_Category_Cat       : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Mid Category:"), Description => Empty_String);
+     Args.Make_Category (Name => "Mid Category:", Description => "");
 
    ---------------------------------------------------------------------------
    --  Helper Functions
@@ -968,9 +968,7 @@ package body Aclida_Root_Command_Tests is
    begin
       --  Add a flag that uses -h (would conflict with help)
       Root.Add_Flag
-        (R,
-         Args.New_Flag
-           (Long_Name => "highlight", Short_Name => 'h', Description => To_String_Type ("Enable highlighting")));
+        (R, Args.New_Flag (Long_Name => "highlight", Short_Name => 'h', Description => "Enable highlighting"));
 
       --  The conflict detection happens at Run() time
       --  Here we verify the flag was added via help text
@@ -990,9 +988,7 @@ package body Aclida_Root_Command_Tests is
    begin
       --  Add a flag that uses -h (conflicts with help's default)
       Root.Add_Flag
-        (R,
-         Args.New_Flag
-           (Long_Name => "highlight", Short_Name => 'h', Description => To_String_Type ("Enable highlighting")));
+        (R, Args.New_Flag (Long_Name => "highlight", Short_Name => 'h', Description => "Enable highlighting"));
 
       --  Generate help - it should show -?, --help instead of -h, --help
       --  Note: Setup happens at Run() time, so before that help text
@@ -1216,15 +1212,10 @@ package body Aclida_Root_Command_Tests is
       R := Root.New_Root_Command (Name => "myapp", Description => "Test application");
 
       --  Create flags in begin block
-      Host_Flag :=
-        Args.New_Flag (Long_Name => "host-mode", Short_Name => 'H', Description => To_String_Type ("Enable host mode"));
-      Port_Flag :=
-        Args.New_Flag (Long_Name => "port-mode", Short_Name => 'p', Description => To_String_Type ("Enable port mode"));
-      Format_Flag :=
-        Args.New_Flag
-          (Long_Name => "format-output", Short_Name => 'f', Description => To_String_Type ("Format output"));
-      Quiet_Flag :=
-        Args.New_Flag (Long_Name => "quiet", Short_Name => 'q', Description => To_String_Type ("Suppress output"));
+      Host_Flag := Args.New_Flag (Long_Name => "host-mode", Short_Name => 'H', Description => "Enable host mode");
+      Port_Flag := Args.New_Flag (Long_Name => "port-mode", Short_Name => 'p', Description => "Enable port mode");
+      Format_Flag := Args.New_Flag (Long_Name => "format-output", Short_Name => 'f', Description => "Format output");
+      Quiet_Flag := Args.New_Flag (Long_Name => "quiet", Short_Name => 'q', Description => "Suppress output");
 
       --  Set categories
       Args.Set_Category (Host_Flag.all, Connection_Options_Cat'Access);
@@ -1260,11 +1251,8 @@ package body Aclida_Root_Command_Tests is
       R := Root.New_Root_Command (Name => "myapp", Description => "Test application");
 
       --  Create flags in begin block
-      Host_Flag :=
-        Args.New_Flag (Long_Name => "host-mode", Short_Name => 'H', Description => To_String_Type ("Enable host mode"));
-      Verbose_Flag :=
-        Args.New_Flag
-          (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Enable verbose output"));
+      Host_Flag := Args.New_Flag (Long_Name => "host-mode", Short_Name => 'H', Description => "Enable host mode");
+      Verbose_Flag := Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => "Enable verbose output");
       --  Set category on Host_Flag only
       Args.Set_Category (Host_Flag.all, Connection_Options_Cat'Access);
 
@@ -1289,8 +1277,7 @@ package body Aclida_Root_Command_Tests is
 
       --  Uncategorized custom flag
       Verbose_Flag : constant Args.Flag_Access :=
-        Args.New_Flag
-          (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Enable verbose output"));
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => "Enable verbose output");
    begin
       Root.Add_Flag (R, Verbose_Flag);
 
@@ -1317,9 +1304,9 @@ package body Aclida_Root_Command_Tests is
       R := Root.New_Root_Command (Name => "myapp", Description => "Test application");
 
       --  Create flags in begin block (in non-alphabetical order)
-      Zebra_Flag := Args.New_Flag (Long_Name => "zebra", Description => To_String_Type ("Zebra flag"));
-      Alpha_Flag := Args.New_Flag (Long_Name => "alpha", Description => To_String_Type ("Alpha flag"));
-      Mid_Flag := Args.New_Flag (Long_Name => "mid", Description => To_String_Type ("Mid flag"));
+      Zebra_Flag := Args.New_Flag (Long_Name => "zebra", Description => "Zebra flag");
+      Alpha_Flag := Args.New_Flag (Long_Name => "alpha", Description => "Alpha flag");
+      Mid_Flag := Args.New_Flag (Long_Name => "mid", Description => "Mid flag");
       --  Set categories in non-alphabetical order
       Args.Set_Category (Zebra_Flag.all, Zebra_Options_Cat'Access);
       Args.Set_Category (Alpha_Flag.all, Alpha_Options_Cat'Access);
@@ -1353,8 +1340,8 @@ package body Aclida_Root_Command_Tests is
    begin
       R := Root.New_Root_Command (Name => "myapp", Description => "Test application");
 
-      Alpha_Flag := Args.New_Flag (Long_Name => "alpha", Description => To_String_Type ("Alpha flag"));
-      Zebra_Flag := Args.New_Flag (Long_Name => "zebra", Description => To_String_Type ("Zebra flag"));
+      Alpha_Flag := Args.New_Flag (Long_Name => "alpha", Description => "Alpha flag");
+      Zebra_Flag := Args.New_Flag (Long_Name => "zebra", Description => "Zebra flag");
 
       Args.Set_Category (Alpha_Flag.all, Alpha_Options_Cat'Access);
       Args.Set_Category (Zebra_Flag.all, Zebra_Options_Cat'Access);

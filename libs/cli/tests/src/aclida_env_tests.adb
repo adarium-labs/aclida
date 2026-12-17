@@ -200,7 +200,7 @@ package body Aclida_Env_Tests is
    begin
       Assert (Handle /= null, "Factory must return non-null handle");
       Assert
-        (To_Latin_1 (Args.Get_Env_Name (Handle)) = "MY_STRING_VAR",
+        (Args.Get_Env_Name (Handle) = "MY_STRING_VAR",
          "Get_Env_Name must return the name passed to Create_Environment_Variable");
    end Test_String_Env_Var_Get_Env_Name;
 

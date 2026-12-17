@@ -20,7 +20,6 @@ with Aclida_Value_Support;
 package body Aclida_Constrained_Enum_Description_Tests is
 
    package Args renames Aclida.CLI.Arguments;
-
    function "+" (S : String) return String_Type renames To_String_Type;
 
    ---------------------------------------------------------------------------
@@ -336,10 +335,10 @@ package body Aclida_Constrained_Enum_Description_Tests is
                Detail : constant Args.Allowed_Value_Detail := Args.Allowed_Value_Detail_Vectors.Element (Details, Idx);
             begin
                Assert
-                 (Detail.Label = To_String_Type (Log_Enums.Representation_Of (V)),
+                 (Args.Label_Of (Detail) = Log_Enums.Representation_Of (V),
                   "Entry" & Positive'Image (Idx) & " Label must equal Representation_Of of the value in order");
                Assert
-                 (Detail.Description = To_String_Type (Log_Enums.Description_Of (V)),
+                 (Args.Description_Of (Detail) = Log_Enums.Description_Of (V),
                   "Entry" & Positive'Image (Idx) & " Description must equal Description_Of of the value");
             end;
             Idx := Idx + 1;
@@ -349,10 +348,16 @@ package body Aclida_Constrained_Enum_Description_Tests is
       --  Explicitly assert the custom representation surfaces as the label and
       --  that a value with no description carries an empty description column.
       Assert
-        (Args.Allowed_Value_Detail_Vectors.Element (Details, Log_Level'Pos (Warning) + 1).Label = +"warn",
+        (To_String_Type
+           (Aclida.CLI.Arguments.Label_Of
+              (Args.Allowed_Value_Detail_Vectors.Element (Details, Log_Level'Pos (Warning) + 1)))
+         = +"warn",
          "Warning label must be its custom representation 'warn', never the raw Ada image");
       Assert
-        (Args.Allowed_Value_Detail_Vectors.Element (Details, Log_Level'Pos (Info) + 1).Description = Empty_String,
+        (To_String_Type
+           (Aclida.CLI.Arguments.Description_Of
+              (Args.Allowed_Value_Detail_Vectors.Element (Details, Log_Level'Pos (Info) + 1)))
+         = Empty_String,
          "Info has no description, so its Description column must be Empty_String");
    end Test_Detailed_Non_Empty_Labels_And_Descriptions;
 
@@ -381,11 +386,15 @@ package body Aclida_Constrained_Enum_Description_Tests is
            (not Args.Allowed_Value_Detail_Vectors.Is_Empty (Arg_Details),
             "Enum_Argument must observe the shared description (non-empty detailed list)");
          Assert
-           (Args.Allowed_Value_Detail_Vectors.Element (Opt_Details, Log_Level'Pos (Error) + 1).Description
+           (To_String_Type
+              (Aclida.CLI.Arguments.Description_Of
+                 (Args.Allowed_Value_Detail_Vectors.Element (Opt_Details, Log_Level'Pos (Error) + 1)))
             = +"Unrecoverable failures",
             "Option's detailed entry for Error must carry the shared description");
          Assert
-           (Args.Allowed_Value_Detail_Vectors.Element (Arg_Details, Log_Level'Pos (Error) + 1).Description
+           (To_String_Type
+              (Aclida.CLI.Arguments.Description_Of
+                 (Args.Allowed_Value_Detail_Vectors.Element (Arg_Details, Log_Level'Pos (Error) + 1)))
             = +"Unrecoverable failures",
             "Argument's detailed entry for Error must carry the same shared description");
       end;

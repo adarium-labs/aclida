@@ -163,8 +163,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    procedure Test_Flag_State_Via_Captured_Handle is
       --  Arrange
       Handle : constant Args.Flag_Access :=
-        Args.New_Flag
-          (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Enable verbose output"));
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => "Enable verbose output");
    begin
       Assert (not Handle.Is_Set, "Flag handle SHALL report Is_Set = False before activation");
 
@@ -484,8 +483,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
 
       Equivalence_Pos := String_Args.Create_Argument (Name => "input", Description => "Input file");
       Equivalence_Opt := String_Args.Create_Option (Long_Name => "port", Short_Name => 'p', Description => "Port");
-      Equivalence_Flag :=
-        Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Verbose"));
+      Equivalence_Flag := Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => "Verbose");
 
       Root.Add_Argument (App, Equivalence_Pos);
       Root.Add_Option (App, Equivalence_Opt);
@@ -531,8 +529,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
         Root.New_Root_Command (Name => "app", Description => "flag probe", Handler => Flag_Probe_Handler'Access);
       Argv : Aclida.CLI.Native_Vectors.Vector;
    begin
-      Flag_Probe_Handle :=
-        Args.New_Flag (Long_Name => "x", Short_Name => 'x', Description => To_String_Type ("A flag"));
+      Flag_Probe_Handle := Args.New_Flag (Long_Name => "x", Short_Name => 'x', Description => "A flag");
       Flag_Probe_Text := Empty_String;
       Flag_Probe_Last := 0;
       Root.Add_Flag (App, Flag_Probe_Handle);

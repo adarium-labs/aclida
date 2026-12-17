@@ -41,36 +41,35 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    package Args renames Aclida.CLI.Arguments;
 
    Verbose_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access (Args.New_Flag (Long_Name => "verbose", Description => To_String_Type ("Verbose output")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "verbose", Description => "Verbose output"));
 
    Debug_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access (Args.New_Flag (Long_Name => "debug", Description => To_String_Type ("Debug mode")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "debug", Description => "Debug mode"));
 
    Output_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access (Args.New_Flag (Long_Name => "output", Description => To_String_Type ("Output file")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "output", Description => "Output file"));
 
    --  Mock arguments for "missing" cases (not recognized by Is_Present)
    Nonexistent_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access
-       (Args.New_Flag (Long_Name => "nonexistent", Description => To_String_Type ("Nonexistent option")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "nonexistent", Description => "Nonexistent option"));
 
    Missing_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access (Args.New_Flag (Long_Name => "missing", Description => To_String_Type ("Missing option")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "missing", Description => "Missing option"));
 
    Missing1_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access (Args.New_Flag (Long_Name => "missing1", Description => To_String_Type ("Missing option 1")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "missing1", Description => "Missing option 1"));
 
    Missing2_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access (Args.New_Flag (Long_Name => "missing2", Description => To_String_Type ("Missing option 2")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "missing2", Description => "Missing option 2"));
 
    Missing3_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access (Args.New_Flag (Long_Name => "missing3", Description => To_String_Type ("Missing option 3")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "missing3", Description => "Missing option 3"));
 
    None1_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access (Args.New_Flag (Long_Name => "none1", Description => To_String_Type ("None option 1")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "none1", Description => "None option 1"));
 
    None2_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access (Args.New_Flag (Long_Name => "none2", Description => To_String_Type ("None option 2")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "none2", Description => "None option 2"));
 
    ---------------------------------------------------------------------------
    --  Test Helper Functions

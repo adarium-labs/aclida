@@ -127,7 +127,7 @@ begin
    --  @relation(FUNC-SHELL-002-A) @relation(FUNC-SHELL-002-G)
    ---------------------------------------------------------------------------
 
-   Args.Set_Env_Name (Handler.Token_Option.all, To_String_Type ("APP_TOKEN"));
+   Args.Set_Env_Name (Handler.Token_Option.all, "APP_TOKEN");
    Args.Set_Sensitive (Handler.Token_Option.all, True);
 
    ---------------------------------------------------------------------------

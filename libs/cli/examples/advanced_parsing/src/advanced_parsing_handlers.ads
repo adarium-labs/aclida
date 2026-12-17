@@ -37,10 +37,10 @@ package Advanced_Parsing_Handlers is
    ---------------------------------------------------------------------------
 
    Verbose_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Enable verbose output"));
+     Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => "Enable verbose output");
 
    Force_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "force", Short_Name => 'f', Description => To_String_Type ("Force overwrite"));
+     Args.New_Flag (Long_Name => "force", Short_Name => 'f', Description => "Force overwrite");
 
    ---------------------------------------------------------------------------
    --  Captured Argument / Option Handles

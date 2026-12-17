@@ -137,11 +137,11 @@ package body Aclida_Help_Configuration_Tests is
       --  A 30-column flag (no value placeholder): --the-thirty-column-option-name
       --  is 31 columns with the -- prefix, so a 60 % cap keeps it on one line.
       Longopt : constant Arg.Flag_Access :=
-        Arg.New_Flag
-          (Long_Name => "the-thirty-column-option-name", Description => +"ZDESCRIPTION", No_Negation => True);
+        Arg.New_Flag (Long_Name => "the-thirty-column-option-name", Description => "ZDESCRIPTION", No_Negation => True);
       Input   : constant Arg.Argument_Access :=
         String_Args.Create_Argument (Name => "input", Description => "Input file", Arity_In => Ari.Exactly (1));
-      Cat     : constant Arg.Category_Access := new Arg.Category_Description'(Name => +"Group:", Description => +"");
+      Cat     : constant Arg.Category_Access :=
+        new Arg.Category_Description'(Arg.Make_Category (Name => "Group:", Description => ""));
       Sub     : Cmd.Command := Cmd.Make_Command ("run", "Run it");
       Sub_Id  : Cmd.Command_Id;
       Values  : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;

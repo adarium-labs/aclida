@@ -28,6 +28,7 @@ with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 package body Aclida_Run_Core_Tests is
 
    package Args renames Aclida.CLI.Arguments;
+   function "+" (S : String) return String_Type renames To_String_Type;
    package Cmd renames Aclida.CLI.Command;
    package Ctx renames Aclida.CLI.Context;
    package Hks renames Aclida.CLI.Hooks;
@@ -38,8 +39,6 @@ package body Aclida_Run_Core_Tests is
    use type Cmd.Command_Mode;
 
    LF : constant String := Integ.LF;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    --  Counters and hooks, library level (access-to-subprogram values).
 
@@ -194,7 +193,7 @@ package body Aclida_Run_Core_Tests is
       --@covers llr_15_diagnostics.12
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Plain_App;
-      Old : constant Args.Flag_Access := Args.New_Flag (Long_Name => "old", Description => +"old flag");
+      Old : constant Args.Flag_Access := Args.New_Flag (Long_Name => "old", Description => "old flag");
    begin
       Args.Set_Deprecated (Old.all, True);
       Root.Add_Flag (App, Old);
@@ -221,7 +220,7 @@ package body Aclida_Run_Core_Tests is
       File : constant Args.Argument_Access := New_Pos ("file");
    begin
       Args.Set_Deprecated (File.all, True);
-      Args.Set_Deprecation_Message (File.all, +"use --input");
+      Args.Set_Deprecation_Message (File.all, "use --input");
       Root.Add_Argument (App, File);
       Root.Set_Handler (App, Count_Root'Access);
       declare
@@ -348,7 +347,7 @@ package body Aclida_Run_Core_Tests is
       App    : constant Root.Root_Command_Access := Plain_App;
       Sub    : Cmd.Command := Cmd.Make_Command ("sub", "Sub command");
       Sub_Id : Cmd.Command_Id;
-      Flag   : constant Args.Flag_Access := Args.New_Flag (Long_Name => "verbose", Description => +"verbose output");
+      Flag   : constant Args.Flag_Access := Args.New_Flag (Long_Name => "verbose", Description => "verbose output");
    begin
       Root.Add_Subcommand (App, Sub, Sub_Id, null);
       Root.Add_Flag (App, Sub_Id, Flag);
@@ -480,7 +479,7 @@ package body Aclida_Run_Core_Tests is
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Plain_App;
       Verb : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "verbose", Short_Name => 'V', Description => +"verbose output");
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'V', Description => "verbose output");
    begin
       Root.Add_Flag (App, Verb);
       Root.Set_Handler (App, Count_Root'Access);

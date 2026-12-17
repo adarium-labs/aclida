@@ -37,9 +37,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  Test category constants (Category_Access references long-lived storage).
    Input_Options_Cat  : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name => To_String_Type ("Input Options"), Description => To_String_Type (""));
+     Aclida.CLI.Arguments.Make_Category (Name => "Input Options", Description => "");
    Output_Options_Cat : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name => To_String_Type ("Output Options"), Description => To_String_Type (""));
+     Aclida.CLI.Arguments.Make_Category (Name => "Output Options", Description => "");
 
    ---------------------------------------------------------------------------
    --  Generic Instantiation
@@ -296,8 +296,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       Assert (Arg /= null, "Handle must be non-null");
       Assert (Aclida.CLI.Arguments.Get_Name (Arg) = "config", "Name must be 'config'");
-      Assert
-        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Arg)) = "Configuration file path", "Description must match");
+      Assert (Aclida.CLI.Arguments.Get_Description (Arg) = "Configuration file path", "Description must match");
    end Test_Create_Argument_With_Metadata;
 
    --  @relation(FUNC-CS-003)
@@ -1564,7 +1563,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
            String_Args.Create_Argument (Name => "payload", Description => Desc);
       begin
          Assert
-           (Desc'Length = 180_000 and then As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Arg)) = Desc,
+           (Desc'Length = 180_000 and then Aclida.CLI.Arguments.Get_Description (Arg) = Desc,
             "Description should come out byte for byte, above any conversion bound");
       end;
    end Test_Long_Multibyte_Description_Intact;

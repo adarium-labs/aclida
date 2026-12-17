@@ -52,23 +52,19 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
 
    --  "Present" arguments — mock callbacks will treat these as provided
    Present_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access
-       (Args.New_Flag (Long_Name => "present-arg", Description => To_String_Type ("Mock argument that is present")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "present-arg", Description => "Mock argument that is present"));
 
    Present_Arg_2 : constant Args.Argument_Access :=
      Args.Argument_Access
-       (Args.New_Flag
-          (Long_Name => "present-arg-2", Description => To_String_Type ("Second mock argument that is present")));
+       (Args.New_Flag (Long_Name => "present-arg-2", Description => "Second mock argument that is present"));
 
    --  "Absent" arguments — mock callbacks will treat these as not provided
    Absent_Arg : constant Args.Argument_Access :=
-     Args.Argument_Access
-       (Args.New_Flag (Long_Name => "absent-arg", Description => To_String_Type ("Mock argument that is absent")));
+     Args.Argument_Access (Args.New_Flag (Long_Name => "absent-arg", Description => "Mock argument that is absent"));
 
    Absent_Arg_2 : constant Args.Argument_Access :=
      Args.Argument_Access
-       (Args.New_Flag
-          (Long_Name => "absent-arg-2", Description => To_String_Type ("Second mock argument that is absent")));
+       (Args.New_Flag (Long_Name => "absent-arg-2", Description => "Second mock argument that is absent"));
 
    --  Argument with a known value — used for value-retrieval callback tests
    Value_Arg : constant Args.Argument_Access :=
@@ -202,8 +198,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
       --  separate Flag_Access callback type being required.
       pragma Unreferenced (T);
       Flag_Handle : constant Args.Argument_Access :=
-        Args.Argument_Access
-          (Args.New_Flag (Long_Name => "present-arg", Description => To_String_Type ("Flag used to test dispatch")));
+        Args.Argument_Access (Args.New_Flag (Long_Name => "present-arg", Description => "Flag used to test dispatch"));
       Present_Fn  : constant Cond_If.Argument_Present_Function := Mock_Is_Present'Access;
       Result      : constant Boolean := Present_Fn (Flag_Handle);
    begin

@@ -134,10 +134,10 @@ package body Aclida_Arguments_Tests is
       pragma Unreferenced (T);
       Arg : constant Args.Argument_Access := String_Args.Create_Argument (Name => "test", Group_ID => "mygroup");
    begin
-      Assert (To_Latin_1 (Args.Get_Group_ID (Arg)) = "mygroup", "Group ID should be 'mygroup'");
+      Assert (Args.Get_Group_ID (Arg) = "mygroup", "Group ID should be 'mygroup'");
 
-      Args.Set_Group_ID (Arg.all, To_String_Type ("newgroup"));
-      Assert (To_Latin_1 (Args.Get_Group_ID (Arg)) = "newgroup", "Group ID should be updated to 'newgroup'");
+      Args.Set_Group_ID (Arg.all, "newgroup");
+      Assert (Args.Get_Group_ID (Arg) = "newgroup", "Group ID should be updated to 'newgroup'");
    end Test_Group_Support;
 
    --  The handle of a registered argument is captured and not null; the handle of a record that
@@ -311,9 +311,9 @@ package body Aclida_Arguments_Tests is
       Positional : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "input", Description => "Input file");
       Flag_1     : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Verbose mode"));
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => "Verbose mode");
       Flag_2     : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "debug", Short_Name => 'd', Description => To_String_Type ("Debug mode"));
+        Args.New_Flag (Long_Name => "debug", Short_Name => 'd', Description => "Debug mode");
 
       --  Store all in a uniform array of Argument_Access
       type Arg_Array is array (1 .. 3) of Args.Argument_Access;
@@ -335,9 +335,9 @@ package body Aclida_Arguments_Tests is
       Assert (Args.Get_Long_Name (Storage (3)) = "debug", "Flag 2 long name preserved");
 
       --  Verify descriptions are preserved through polymorphic storage
-      Assert (To_Latin_1 (Args.Get_Description (Storage (1))) = "Input file", "Positional desc preserved");
-      Assert (To_Latin_1 (Args.Get_Description (Storage (2))) = "Verbose mode", "Flag 1 desc preserved");
-      Assert (To_Latin_1 (Args.Get_Description (Storage (3))) = "Debug mode", "Flag 2 desc preserved");
+      Assert (Args.Get_Description (Storage (1)) = "Input file", "Positional desc preserved");
+      Assert (Args.Get_Description (Storage (2)) = "Verbose mode", "Flag 1 desc preserved");
+      Assert (Args.Get_Description (Storage (3)) = "Debug mode", "Flag 2 desc preserved");
    end Test_Polymorphic_Argument_Storage;
 
    procedure Test_Argument_Kind_Identification (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -376,9 +376,9 @@ package body Aclida_Arguments_Tests is
       Positional : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "source", Description => "Source file path");
       Flag_1     : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "force", Short_Name => 'f', Description => To_String_Type ("Force overwrite"));
+        Args.New_Flag (Long_Name => "force", Short_Name => 'f', Description => "Force overwrite");
       Flag_2     : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "recursive", Short_Name => 'r', Description => To_String_Type ("Recursive mode"));
+        Args.New_Flag (Long_Name => "recursive", Short_Name => 'r', Description => "Recursive mode");
 
       --  Store uniformly via Argument_Access
       type Arg_Array is array (1 .. 3) of Args.Argument_Access;
@@ -390,9 +390,9 @@ package body Aclida_Arguments_Tests is
       Assert (Args.Get_Long_Name (All_Args (3)) = "recursive", "Get_Long_Name on flag 2");
 
       --  Get_Description works uniformly on all argument types
-      Assert (To_Latin_1 (Args.Get_Description (All_Args (1))) = "Source file path", "Get_Description on positional");
-      Assert (To_Latin_1 (Args.Get_Description (All_Args (2))) = "Force overwrite", "Get_Description on flag 1");
-      Assert (To_Latin_1 (Args.Get_Description (All_Args (3))) = "Recursive mode", "Get_Description on flag 2");
+      Assert (Args.Get_Description (All_Args (1)) = "Source file path", "Get_Description on positional");
+      Assert (Args.Get_Description (All_Args (2)) = "Force overwrite", "Get_Description on flag 1");
+      Assert (Args.Get_Description (All_Args (3)) = "Recursive mode", "Get_Description on flag 2");
 
       --  Is_Required works uniformly (positional with default arity is required,
       --  flags are never required)

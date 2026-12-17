@@ -139,18 +139,17 @@ procedure Conversion_Seam_Gates is
       App     : constant Root.Root_Command_Access :=
         Root.New_Root_Command
           (Name        => To_String_Type ("app"),
-           Description => To_String_Type ("KI-046 seam gates"),
+           Description => "KI-046 seam gates",
            Handler     => Conversion_Seam_Support.Handle'Access);
       Include : constant Args.Argument_Access :=
         Str.Create_Option
           (Long_Name   => To_String_Type ("include"),
-           Description => To_String_Type ("Patterns"),
+           Description => "Patterns",
            Arity_In    => Args.One_Plus,
            Delimiters  => ",",
            Occurrences => Args.Repeatable);
       Name    : constant Args.Argument_Access :=
-        Str.Create_Option
-          (Long_Name => To_String_Type ("name"), Short_Name => 'n', Description => To_String_Type ("Name"));
+        Str.Create_Option (Long_Name => "name", Short_Name => 'n', Description => "Name");
    begin
       --  A delimited option is variadic (its words after the first are
       --  captured) only when its word capture is Variadic (the parser's

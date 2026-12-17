@@ -57,7 +57,7 @@ package body Aclida_Level_Classification_Tests is
 
    function Switch (Long : String; Short : Character := ASCII.NUL) return Args.Flag_Access
    is (Args.New_Flag
-         (Long_Name => Long, Short_Name => Character_Type'Val (Character'Pos (Short)), Description => +"flag"));
+         (Long_Name => Long, Short_Name => Character_Type'Val (Character'Pos (Short)), Description => "flag"));
 
    ---------------------------------------------------------------------------
    --  Test case
@@ -246,7 +246,7 @@ package body Aclida_Level_Classification_Tests is
         Args.New_Flag
           (Long_Name   => "verbose",
            Short_Name  => Character_Type'Val (Character'Pos ('V')),
-           Description => +"flag",
+           Description => "flag",
            Inheritable => False);
       pragma Unreferenced (Sub_Id);
    begin

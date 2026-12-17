@@ -73,7 +73,8 @@ package body Aclida_Unicode_Help_Tests is
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => "uhelp", Description => "ASCII-safe summary");
 
-      Truncate_Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => "truncate", Description => Unicode_Desc);
+      Truncate_Flag : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => "truncate", Description => As_UTF_8 (Unicode_Desc));
 
       Path : Cmd.Command_Path (Cmd.Max_Path_Depth);
    begin

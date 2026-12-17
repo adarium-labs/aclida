@@ -153,7 +153,7 @@ package body Aclida_Condition_Explain_Tests is
    end Never_Present;
 
    function Make_Flag (Long : String) return Args.Flag_Access
-   is (Args.New_Flag (Long_Name => Long, Description => To_String_Type ("flag")));
+   is (Args.New_Flag (Long_Name => Long, Description => "flag"));
 
    function Make_Eval (Verdict : Boolean; Witness : Args.Flag_Access) return Cond_If.Condition_Interface_Ref is
    begin

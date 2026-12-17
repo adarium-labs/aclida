@@ -122,6 +122,7 @@ with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Native_Vectors;
 private with Aclida.CLI.Stored_String_Vectors;
 private with Aclida.UTF_8_Storage;
+private with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.Containers.String_Vectors;
@@ -177,23 +178,55 @@ package Aclida.CLI.Arguments is
    --  silently creating new sections.
    --
    --  Applications declare their own long-lived aliased constants of this
-   --  record type and reference them via Category_Access:
+   --  type (built by Make_Category, ADR-0045 A9: the texts are private UTF-8)
+   --  and reference them via Category_Access:
    --
    --     My_Cat_Storage : aliased constant Args.Category_Description :=
-   --       (Name        => To_String_Type ("Network Options:"),
-   --        Description => To_String_Type ("Configure network settings"));
+   --       Args.Make_Category (Name        => "Network Options:",
+   --                           Description => "Configure network settings");
    --     My_Cat : constant Args.Category_Access := My_Cat_Storage'Access;
-   type Category_Description is record
-      --  Section header text rendered by the help builder (e.g.,
-      --  "Network Options:").  Trailing colon is conventional but not
-      --  enforced.
-      Name : String_Type;
+   --  The two texts are a private component (ADR-0045 A9, decision O-U5b-10
+   --  pattern, A-U5b-26): the record stays public and complete before
+   --  Category_Access.
+   package Category_Text is
 
-      --  Optional explanatory text rendered with the section header.
-      --  Empty_String means "no description".  Multi-line text is allowed
-      --  and preserved by the help renderer.
-      Description : String_Type := Empty_String;
+      type Texts is private;
+
+      --  Section header text (lower bound 1)
+      function Name (Item : Texts) return Aclida.UTF_8.UTF_8_String
+      with Post => Name'Result'First = 1;
+
+      --  Explanatory text (lower bound 1)
+      function Description (Item : Texts) return Aclida.UTF_8.UTF_8_String
+      with Post => Description'Result'First = 1;
+
+      function Make (Name_Value, Description_Value : Aclida.UTF_8.UTF_8_String) return Texts;
+
+   private
+
+      type Texts is record
+         Name_Text        : Aclida.UTF_8_Storage.Stored_String;
+         Description_Text : Aclida.UTF_8_Storage.Stored_String;
+      end record;
+
+   end Category_Text;
+
+   type Category_Description is record
+      Texts : Category_Text.Texts;
    end record;
+
+   --  A category with the section header Name (e.g., "Network Options:") and
+   --  the optional explanatory text Description ("" = none).  Trailing colon
+   --  of the header is conventional but not enforced.  Multi-line text is
+   --  allowed and preserved by the help renderer.
+   function Make_Category
+     (Name : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Category_Description;
+
+   --  Section header text rendered by the help builder
+   function Name_Of (Category : Category_Description) return Aclida.UTF_8.UTF_8_String;
+
+   --  Explanatory text rendered with the header ("" = no description)
+   function Description_Of (Category : Category_Description) return Aclida.UTF_8.UTF_8_String;
 
    --  Pointer to a long-lived Category_Description constant.  null means
    --  the argument has no category (uncategorised section in help output).
@@ -281,8 +314,8 @@ package Aclida.CLI.Arguments is
    --  The hint holding the literal S (any backend, any code point)
    function To_Hint_Text (S : Wide_Wide_String) return Hint_Text;
 
-   --  The hint holding the runtime text S
-   function Hint (S : String_Type) return Hint_Text;
+   --  The hint holding the runtime text S (UTF-8)
+   function Hint (S : Aclida.UTF_8.UTF_8_String) return Hint_Text;
 
    --  No hint (the default of every Default_Hint parameter).  A function,
    --  not a constant: it stays overloadable next to the Value_Hint_Kind
@@ -295,7 +328,7 @@ package Aclida.CLI.Arguments is
    --  The text of H ("" for No_Hint).  Not named To_String_Type: an overload
    --  taking a literal-capable type would make To_String_Type ("...")
    --  ambiguous.
-   function Hint_String (H : Hint_Text) return String_Type;
+   function Hint_String (H : Hint_Text) return Aclida.UTF_8.UTF_8_String;
 
    --  The delimiter characters of an option (FUNC-PARSE-015): the first is
    --  canonical, the others are accepted alternatives.  A string literal is
@@ -308,8 +341,9 @@ package Aclida.CLI.Arguments is
    --  The set holding the characters of the literal S
    function To_Delimiter_Set (S : Wide_Wide_String) return Delimiter_Set;
 
-   --  The set holding the characters of the runtime text S
-   function Delimiters (S : String_Type) return Delimiter_Set;
+   --  The set holding the characters of the runtime text S (UTF-8). A
+   --  multi-octet character is one delimiter.
+   function Delimiters (S : Aclida.UTF_8.UTF_8_String) return Delimiter_Set;
 
    --  No delimiter (the default of every Delimiters parameter)
    function No_Delimiters return Delimiter_Set;
@@ -319,7 +353,7 @@ package Aclida.CLI.Arguments is
 
    --  The characters of D ("" for No_Delimiters); see Hint_String for the
    --  name.
-   function Delimiter_String (D : Delimiter_Set) return String_Type;
+   function Delimiter_String (D : Delimiter_Set) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Occurrence Policy Re-exports (FUNC-PARSE-025)
@@ -359,7 +393,7 @@ package Aclida.CLI.Arguments is
    with Post => Get_Name'Result'First = 1;
 
    --  Returns the argument description for help text
-   function Get_Description (Argument_Instance : access Abstract_Argument) return String_Type;
+   function Get_Description (Argument_Instance : access Abstract_Argument) return Aclida.UTF_8.UTF_8_String;
 
    --  Returns True if the argument must be supplied.
    --
@@ -430,7 +464,8 @@ package Aclida.CLI.Arguments is
      (Long_Name : Aclida.UTF_8.UTF_8_String; Short_Name : Character_Type) return Boolean;
 
    --  Sets the argument description
-   procedure Set_Description (Argument_Instance : in out Abstract_Argument'Class; Description : String_Type);
+   procedure Set_Description
+     (Argument_Instance : in out Abstract_Argument'Class; Description : Aclida.UTF_8.UTF_8_String);
 
    --  Sets the arity specification
    procedure Set_Arity (Argument_Instance : in out Abstract_Argument'Class; Arity_In : Aclida.CLI.Arity.Arity);
@@ -486,10 +521,10 @@ package Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    --  Sets the group identifier for organizing related arguments
-   procedure Set_Group_ID (Argument_Instance : in out Abstract_Argument; Group_ID : String_Type);
+   procedure Set_Group_ID (Argument_Instance : in out Abstract_Argument; Group_ID : Aclida.UTF_8.UTF_8_String);
 
    --  Returns the group identifier (Empty_String if not grouped)
-   function Get_Group_ID (Argument_Instance : access Abstract_Argument) return String_Type;
+   function Get_Group_ID (Argument_Instance : access Abstract_Argument) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Category Support (for Help Organization)
@@ -522,7 +557,7 @@ package Aclida.CLI.Arguments is
    function Is_Deprecated (Argument_Instance : access Abstract_Argument) return Boolean;
 
    --  Returns the deprecation message (Empty_String if not deprecated)
-   function Get_Deprecation_Message (Argument_Instance : access Abstract_Argument) return String_Type;
+   function Get_Deprecation_Message (Argument_Instance : access Abstract_Argument) return Aclida.UTF_8.UTF_8_String;
 
    --  Marks this argument as deprecated.
    --
@@ -542,7 +577,8 @@ package Aclida.CLI.Arguments is
    --
    --  @param Argument_Instance The argument to update
    --  @param Message           Human-readable deprecation guidance
-   procedure Set_Deprecation_Message (Argument_Instance : in out Abstract_Argument'Class; Message : String_Type);
+   procedure Set_Deprecation_Message
+     (Argument_Instance : in out Abstract_Argument'Class; Message : Aclida.UTF_8.UTF_8_String);
 
    ---------------------------------------------------------------------------
    --  Default Hint (FUNC-HELP-020) @relation(FUNC-HELP-020)
@@ -558,7 +594,7 @@ package Aclida.CLI.Arguments is
    --  @param Argument_Instance The option or environment entity to update
    --  @param Hint              The display text, stored verbatim ("" = none)
    --  @relation(FUNC-HELP-020)
-   procedure Set_Default_Hint (Argument_Instance : in out Abstract_Argument'Class; Hint : String_Type);
+   procedure Set_Default_Hint (Argument_Instance : in out Abstract_Argument'Class; Hint : Aclida.UTF_8.UTF_8_String);
 
    ---------------------------------------------------------------------------
    --  Hidden Argument Support
@@ -624,7 +660,7 @@ package Aclida.CLI.Arguments is
    --  @param Argument_Instance The argument to configure.
    --  @param Name              Explicit environment variable name.
    --  @relation(FUNC-SHELL-002-B)
-   procedure Set_Env_Name (Argument_Instance : in out Abstract_Argument'Class; Name : String_Type);
+   procedure Set_Env_Name (Argument_Instance : in out Abstract_Argument'Class; Name : Aclida.UTF_8.UTF_8_String);
 
    --  Return the environment variable name stored on this argument.
    --
@@ -635,7 +671,7 @@ package Aclida.CLI.Arguments is
    --  @param Argument_Instance The argument to query.
    --  @return The stored env name, or Empty_String if none.
    --  @relation(FUNC-SHELL-002-B)
-   function Get_Env_Name (Argument_Instance : access Abstract_Argument) return String_Type;
+   function Get_Env_Name (Argument_Instance : access Abstract_Argument) return Aclida.UTF_8.UTF_8_String;
 
    --  Return True if the env name was set explicitly via Set_Env_Name.
    --
@@ -916,18 +952,83 @@ package Aclida.CLI.Arguments is
    --  One allowed value together with its optional help description, for the
    --  detailed --help rendering of constrained enumeration entities.
    --  @relation(FUNC-CE-002)
-   type Allowed_Value_Detail is record
-      --  User-facing label for the value (Representation_Of for enums).
-      Label : String_Type := Empty_String;
+   --  The texts are private UTF-8 (ADR-0045 A9), in the nested package
+   --  Value_Texts (as Option_Values): the vector instances below need the
+   --  complete type.
+   package Value_Texts is
 
-      --  Optional per-value help description; Empty_String means "no text".
-      Description : String_Type := Empty_String;
-   end record;
+      type Allowed_Value_Detail is private;
+
+      --  Label: user-facing label for the value (Representation_Of for enums).
+      --  Description: optional per-value help text ("" = no text).
+      function Make_Allowed_Value_Detail
+        (Label : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Allowed_Value_Detail;
+
+      function Label_Of (Detail : Allowed_Value_Detail) return Aclida.UTF_8.UTF_8_String;
+
+      function Description_Of (Detail : Allowed_Value_Detail) return Aclida.UTF_8.UTF_8_String;
+
+      type Enumeration_Value_Info is private;
+
+      --  Value: the input spelling (Representation_Of), as the help shows it.
+      --  Image: the Ada literal image (T'Image, e.g. "JSON").
+      --  Aliases: the aliases registered for the value (lower case, as stored).
+      --  Description: the per-value help text ("" = none).
+      function Make_Enumeration_Value_Info
+        (Value       : Aclida.UTF_8.UTF_8_String;
+         Image       : Aclida.UTF_8.UTF_8_String;
+         Aliases     : String_Type_Vectors.Vector := String_Type_Vectors.Empty_Vector;
+         Description : Aclida.UTF_8.UTF_8_String := "") return Enumeration_Value_Info;
+
+      function Value_Of (Info : Enumeration_Value_Info) return Aclida.UTF_8.UTF_8_String;
+
+      function Image_Of (Info : Enumeration_Value_Info) return Aclida.UTF_8.UTF_8_String;
+
+      function Aliases_Of (Info : Enumeration_Value_Info) return String_Type_Vectors.Vector;
+
+      function Description_Of (Info : Enumeration_Value_Info) return Aclida.UTF_8.UTF_8_String;
+
+      --  Equality of the texts and the aliases (the element equality of the
+      --  vector instances)
+      function Same_Allowed_Value_Detail (Left, Right : Allowed_Value_Detail) return Boolean;
+
+      function Same_Enumeration_Value_Info (Left, Right : Enumeration_Value_Info) return Boolean;
+
+   private
+
+      type Allowed_Value_Detail is record
+         Label       : Aclida.UTF_8_Storage.Stored_String;
+         Description : Aclida.UTF_8_Storage.Stored_String;
+      end record;
+
+      type Enumeration_Value_Info is record
+         Value       : Aclida.UTF_8_Storage.Stored_String;
+         Image       : Aclida.UTF_8_Storage.Stored_String;
+         Aliases     : String_Type_Vectors.Vector;
+         Description : Aclida.UTF_8_Storage.Stored_String;
+      end record;
+
+   end Value_Texts;
+
+   subtype Allowed_Value_Detail is Value_Texts.Allowed_Value_Detail;
+
+   function Make_Allowed_Value_Detail
+     (Label : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Allowed_Value_Detail
+   is (Value_Texts.Make_Allowed_Value_Detail (Label, Description));
+
+   function Label_Of (Detail : Allowed_Value_Detail) return Aclida.UTF_8.UTF_8_String
+   is (Value_Texts.Label_Of (Detail));
+
+   function Description_Of (Detail : Allowed_Value_Detail) return Aclida.UTF_8.UTF_8_String
+   is (Value_Texts.Description_Of (Detail));
 
    --  Vector of (label, description) pairs carrying per-value help text.
    --  @relation(FUNC-CE-002)
    package Allowed_Value_Detail_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Allowed_Value_Detail);
+     SPARK.Containers.Formal.Unbounded_Vectors
+       (Index_Type   => Positive,
+        Element_Type => Allowed_Value_Detail,
+        "="          => Value_Texts.Same_Allowed_Value_Detail);
 
    subtype Allowed_Value_Details is Allowed_Value_Detail_Vectors.Vector;
 
@@ -963,42 +1064,79 @@ package Aclida.CLI.Arguments is
       Kind_Boolean_Presence);
 
    --  One value of a constrained enumeration.
-   type Enumeration_Value_Info is record
-      --  The input spelling (Representation_Of), as the help shows it.
-      Value : String_Type := Empty_String;
+   subtype Enumeration_Value_Info is Value_Texts.Enumeration_Value_Info;
 
-      --  The Ada literal image (T'Image, e.g. "JSON").
-      Image : String_Type := Empty_String;
+   function Make_Enumeration_Value_Info
+     (Value       : Aclida.UTF_8.UTF_8_String;
+      Image       : Aclida.UTF_8.UTF_8_String;
+      Aliases     : String_Type_Vectors.Vector := String_Type_Vectors.Empty_Vector;
+      Description : Aclida.UTF_8.UTF_8_String := "") return Enumeration_Value_Info
+   is (Value_Texts.Make_Enumeration_Value_Info (Value, Image, Aliases, Description));
 
-      --  The aliases registered for the value (lower case, as stored).
-      Aliases : String_Type_Vectors.Vector := String_Type_Vectors.Empty_Vector;
+   function Value_Of (Info : Enumeration_Value_Info) return Aclida.UTF_8.UTF_8_String
+   is (Value_Texts.Value_Of (Info));
 
-      --  The per-value help description (Empty_String: none).
-      Description : String_Type := Empty_String;
-   end record;
+   function Image_Of (Info : Enumeration_Value_Info) return Aclida.UTF_8.UTF_8_String
+   is (Value_Texts.Image_Of (Info));
+
+   function Aliases_Of (Info : Enumeration_Value_Info) return String_Type_Vectors.Vector
+   is (Value_Texts.Aliases_Of (Info));
+
+   function Description_Of (Info : Enumeration_Value_Info) return Aclida.UTF_8.UTF_8_String
+   is (Value_Texts.Description_Of (Info));
 
    package Enumeration_Value_Info_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Enumeration_Value_Info);
+     SPARK.Containers.Formal.Unbounded_Vectors
+       (Index_Type   => Positive,
+        Element_Type => Enumeration_Value_Info,
+        "="          => Value_Texts.Same_Enumeration_Value_Info);
 
    --  The facts of a typed value (ADR-0033 §5).  Only the members of the
    --  entity's Kind are meaningful; the others keep their defaults.
    --  Numeric images are in the decimal form the help prints ("[lo .. hi]").
    --  @relation(FUNC-HELP-007)
+   --  The texts of Type_Info (ADR-0045 A9): a private component, read with
+   --  Type_Info_Text.Text and written with Type_Info_Text.Set_Text.
+   package Type_Info_Text is
+
+      type Texts is private;
+
+      --  Every text member of Type_Info
+      type Field is (Minimum, Maximum, Modulus, Delta_Image, Charset, Forbidden_Charset, Prefix, Suffix, Contains);
+
+      --  All members empty
+      Empty_Texts : constant Texts;
+
+      --  The text of Name ("" when not set); lower bound 1
+      function Text (Item : Texts; Name : Field) return Aclida.UTF_8.UTF_8_String
+      with Post => Text'Result'First = 1;
+
+      procedure Set_Text (Item : in out Texts; Name : Field; Value : Aclida.UTF_8.UTF_8_String);
+
+      --  The texts with the given members ("" for the others), for aggregates
+      function Make
+        (Min_Text, Max_Text, Modulus_Text, Delta_Text : Aclida.UTF_8.UTF_8_String := "";
+         Charset_Text, Forbidden_Charset_Text         : Aclida.UTF_8.UTF_8_String := "";
+         Prefix_Text, Suffix_Text, Contains_Text      : Aclida.UTF_8.UTF_8_String := "") return Texts;
+
+   private
+
+      type Texts is array (Field) of Aclida.UTF_8_Storage.Stored_String;
+
+      Empty_Texts : constant Texts := [others => Aclida.UTF_8_Storage.To_Stored ("")];
+
+   end Type_Info_Text;
+
    type Type_Info is record
       Kind : Value_Type_Kind := Kind_Untyped;
 
-      --  Integer, Modular, Float, Fixed_Point: the bounds of the type.
-      Minimum : String_Type := Empty_String;
-      Maximum : String_Type := Empty_String;
-
-      --  Modular: T'Modulus in decimal.
-      Modulus : String_Type := Empty_String;
+      --  The UTF-8 texts: the bounds (Minimum, Maximum), Modulus, Delta_Image
+      --  and the string constraints (Charset, Forbidden_Charset, Prefix,
+      --  Suffix, Contains)
+      Texts : Type_Info_Text.Texts := Type_Info_Text.Empty_Texts;
 
       --  Float: T'Digits, at least 1 (1 for the other kinds, not emitted).
       Float_Digits : Positive := 1;
-
-      --  Fixed_Point: T'Delta in the help's decimal form.
-      Delta_Image : String_Type := Empty_String;
 
       --  Integer, Modular: the value accepts radix literals (0x.., 0b..,
       --  16#..#).
@@ -1017,15 +1155,10 @@ package Aclida.CLI.Arguments is
       Max_Length            : Natural := 0;
       Non_Empty             : Boolean := False;
       Has_Charset           : Boolean := False;
-      Charset               : String_Type := Empty_String;
       Has_Forbidden_Charset : Boolean := False;
-      Forbidden_Charset     : String_Type := Empty_String;
       Has_Prefix            : Boolean := False;
-      Prefix                : String_Type := Empty_String;
       Has_Suffix            : Boolean := False;
-      Suffix                : String_Type := Empty_String;
       Has_Contains          : Boolean := False;
-      Contains              : String_Type := Empty_String;
       Has_Allowed_Values    : Boolean := False;
       Allowed_Values        : String_Type_Vectors.Vector := String_Type_Vectors.Empty_Vector;
       Has_Forbidden_Values  : Boolean := False;
@@ -1150,12 +1283,12 @@ package Aclida.CLI.Arguments is
    --  @param Argument_Instance The option to update
    --  @param Delimiters        The delimiter characters ("" = none)
    --  @relation(FUNC-PARSE-015)
-   procedure Set_Delimiters (Argument_Instance : in out Option'Class; Delimiters : String_Type);
+   procedure Set_Delimiters (Argument_Instance : in out Option'Class; Delimiters : Aclida.UTF_8.UTF_8_String);
 
    --  Returns the declared delimiter set, canonical first ("" when none or
    --  not an option).
    --  @relation(FUNC-PARSE-015)
-   function Get_Delimiters (Argument_Instance : Argument_Access) return String_Type;
+   function Get_Delimiters (Argument_Instance : Argument_Access) return Aclida.UTF_8.UTF_8_String;
 
    --  Returns True when the option declares at least one delimiter
    --  (Length (Get_Delimiters) > 0).
@@ -1220,7 +1353,7 @@ package Aclida.CLI.Arguments is
 
    --  Returns the display-only default text ("" when none).
    --  @relation(FUNC-HELP-020)
-   function Get_Default_Hint (Argument_Instance : Argument_Access) return String_Type;
+   function Get_Default_Hint (Argument_Instance : Argument_Access) return Aclida.UTF_8.UTF_8_String;
 
    --  Returns the default text to display: every declared default joined by
    --  ", " in declaration order (several values) or Get_Default_Value_As_String
@@ -1251,7 +1384,7 @@ package Aclida.CLI.Arguments is
    --  @return The fields, at least one
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-030, FUNC-SHELL-002-H, FUNC-SHELL-003-F)
    function Split_Option_Value
-     (Argument_Instance : Argument_Access; Raw : String_Type) return String_Type_Vectors.Vector
+     (Argument_Instance : Argument_Access; Raw : Aclida.UTF_8.UTF_8_String) return String_Type_Vectors.Vector
    with Post => not String_Type_Vectors.Is_Empty (Split_Option_Value'Result);
 
    --  Returns True when the declared value surface of the argument is
@@ -1332,11 +1465,11 @@ package Aclida.CLI.Arguments is
    function New_Flag
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Default_Value       : Boolean := False;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Category_Access := null;
       No_Negation         : Boolean := False;
       Hide_Default_Value  : Boolean := False;
@@ -1553,44 +1686,50 @@ private
    --  Literal Parameter Types - Private Part
    ---------------------------------------------------------------------------
 
-   --  Unbounded (String_Type): any literal or runtime text fits.
+   --  Stored UTF-8 text (ADR-0045): any literal or runtime text fits.
    type Hint_Text is record
-      Text : String_Type := Empty_String;
+      Text : Aclida.UTF_8_Storage.Stored_String;
    end record;
 
    function No_Hint return Hint_Text
-   is ((Text => Empty_String));
+   is ((Text => Aclida.UTF_8_Storage.To_Stored ("")));
 
    function To_Hint_Text (S : Wide_Wide_String) return Hint_Text
-   is ((Text => From_Wide_Wide_String (S)));
+   is ((Text =>
+          Aclida.UTF_8_Storage.To_Stored
+            (Aclida.CLI.Text_Seam.Message_Text
+               (String_Types.To_UTF_8 (From_Wide_Wide_String (S)), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH))));
 
-   function Hint (S : String_Type) return Hint_Text
-   is ((Text => S));
+   function Hint (S : Aclida.UTF_8.UTF_8_String) return Hint_Text
+   is ((Text => Aclida.UTF_8_Storage.To_Stored (S)));
 
    function Is_Empty (H : Hint_Text) return Boolean
-   is (Length (H.Text) = 0);
+   is (Aclida.UTF_8_Storage.Length (H.Text) = 0);
 
-   function Hint_String (H : Hint_Text) return String_Type
-   is (H.Text);
+   function Hint_String (H : Hint_Text) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (H.Text));
 
    type Delimiter_Set is record
-      Characters : String_Type := Empty_String;
+      Characters : Aclida.UTF_8_Storage.Stored_String;
    end record;
 
    function No_Delimiters return Delimiter_Set
-   is ((Characters => Empty_String));
+   is ((Characters => Aclida.UTF_8_Storage.To_Stored ("")));
 
    function To_Delimiter_Set (S : Wide_Wide_String) return Delimiter_Set
-   is ((Characters => From_Wide_Wide_String (S)));
+   is ((Characters =>
+          Aclida.UTF_8_Storage.To_Stored
+            (Aclida.CLI.Text_Seam.Message_Text
+               (String_Types.To_UTF_8 (From_Wide_Wide_String (S)), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH))));
 
-   function Delimiters (S : String_Type) return Delimiter_Set
-   is ((Characters => S));
+   function Delimiters (S : Aclida.UTF_8.UTF_8_String) return Delimiter_Set
+   is ((Characters => Aclida.UTF_8_Storage.To_Stored (S)));
 
    function Is_Empty (D : Delimiter_Set) return Boolean
-   is (Length (D.Characters) = 0);
+   is (Aclida.UTF_8_Storage.Length (D.Characters) = 0);
 
-   function Delimiter_String (D : Delimiter_Set) return String_Type
-   is (D.Characters);
+   function Delimiter_String (D : Delimiter_Set) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (D.Characters));
 
    ---------------------------------------------------------------------------
    --  Abstract Base Type - Private Part
@@ -1601,13 +1740,13 @@ private
       Name : Aclida.UTF_8_Storage.Stored_String;
 
       --  Help text description
-      Description : String_Type := Empty_String;
+      Description : Aclida.UTF_8_Storage.Stored_String;
 
       --  Arity specification
       Argument_Arity : Aclida.CLI.Arity.Arity := (Kind => Aclida.CLI.Arity.Zero_Or_One);
 
       --  Group identifier for mutual exclusion groups
-      Group_ID : String_Type := Empty_String;
+      Group_ID : Aclida.UTF_8_Storage.Stored_String;
 
       --  Category for help output organization (points to a long-lived
       --  Category_Description constant; null means uncategorised).
@@ -1615,7 +1754,7 @@ private
 
       --  Deprecation flag and message
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8_Storage.Stored_String;
 
       --  Hidden from help text
       Hidden : Boolean := False;
@@ -1632,7 +1771,7 @@ private
 
       --  Explicit or derived environment variable name.
       --  Empty_String means "no mapping set yet".
-      Env_Name : String_Type := Empty_String;  --  @relation(FUNC-SHELL-002-B)
+      Env_Name : Aclida.UTF_8_Storage.Stored_String;  --  @relation(FUNC-SHELL-002-B)
 
       --  True when Env_Name was supplied via Set_Env_Name; False when it
       --  should be derived from the long name + prefix at parse time.
@@ -1665,7 +1804,7 @@ private
       --  Display-only default text (options and environment entities);
       --  never binds a value.  Replaces the removed List_Delimiter
       --  (ADR-0031 §3).
-      Default_Hint : String_Type := Empty_String;  --  @relation(FUNC-HELP-020)
+      Default_Hint : Aclida.UTF_8_Storage.Stored_String;  --  @relation(FUNC-HELP-020)
 
       --  Outcome of the last Validate call (ADR-0042 layer 8): Callback_Raised
       --  when a user validator raised.  Written only by Record_Validator_Outcome.
@@ -1723,7 +1862,7 @@ private
       Required : Boolean := False;
 
       --  Declared delimiters, canonical first; "" = none
-      Delimiters : String_Type := Empty_String;  --  @relation(FUNC-PARSE-015)
+      Delimiters : Aclida.UTF_8_Storage.Stored_String;  --  @relation(FUNC-PARSE-015)
 
       --  Words per occurrence of a delimited option
       Word_Capture : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;  --  @relation(FUNC-PARSE-015)

@@ -84,18 +84,17 @@ is
       Result : constant Integer_Argument_Access := new Integer_Argument;
    begin
       Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
-      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
       Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
       if Env_Is_Explicit then
-         Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Env_Name));
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
@@ -122,18 +121,17 @@ is
       Result : constant Integer_Argument_Access := new Integer_Argument;
    begin
       Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
-      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
       Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
       if Env_Is_Explicit then
-         Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Env_Name));
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
@@ -161,18 +159,17 @@ is
       Result : constant Integer_Argument_Access := new Integer_Argument;
    begin
       Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
-      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
       Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
       if Env_Is_Explicit then
-         Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Env_Name));
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
@@ -207,15 +204,14 @@ is
    begin
       Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
       Aclida.CLI.Arguments.Set_Delimiters
         (Result.all, Aclida.CLI.Arguments.Delimiter_String (Delimiters));  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Word_Capture (Result.all, Word_Capture);  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
-      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Inheritable (Argument_Access (Result), Inheritable);
@@ -224,7 +220,7 @@ is
       Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
       Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
       if Env_Is_Explicit then
-         Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Env_Name));
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
@@ -260,15 +256,14 @@ is
    begin
       Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
       Aclida.CLI.Arguments.Set_Delimiters
         (Result.all, Aclida.CLI.Arguments.Delimiter_String (Delimiters));  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Word_Capture (Result.all, Word_Capture);  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
-      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Inheritable (Argument_Access (Result), Inheritable);
@@ -277,7 +272,7 @@ is
       Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
       Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
       if Env_Is_Explicit then
-         Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Env_Name));
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
@@ -312,15 +307,14 @@ is
    begin
       Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
       Aclida.CLI.Arguments.Set_Delimiters
         (Result.all, Aclida.CLI.Arguments.Delimiter_String (Delimiters));  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Word_Capture (Result.all, Word_Capture);  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
-      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Inheritable (Argument_Access (Result), Inheritable);
@@ -329,7 +323,7 @@ is
       Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
       Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
       if Env_Is_Explicit then
-         Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Env_Name));
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
@@ -1261,12 +1255,11 @@ is
    is
       Result : constant Argument_Access := new Integer_Environment_Variable;
    begin
-      Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
@@ -1289,12 +1282,11 @@ is
    is
       Result : constant Argument_Access := new Integer_Environment_Variable;
    begin
-      Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
@@ -1316,12 +1308,11 @@ is
    is
       Result : constant Argument_Access := new Integer_Environment_Variable;
    begin
-      Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
@@ -1647,8 +1638,9 @@ is
    function Integer_Type_Info
      (Validators : Validator_List; Type_Validator : Type_Validator_Access) return Aclida.CLI.Arguments.Type_Info
    is ((Kind               => Aclida.CLI.Arguments.Kind_Integer,
-        Minimum            => Image_Text (T'First),
-        Maximum            => Image_Text (T'Last),
+        Texts              =>
+          Aclida.CLI.Arguments.Type_Info_Text.Make
+            (Min_Text => Implicit_Image (T'First), Max_Text => Implicit_Image (T'Last)),
         Accepts_Radix      => True,
         Validator_Count    => Count_Of_Validators (Validators),
         Has_Type_Validator => Type_Validator /= null,

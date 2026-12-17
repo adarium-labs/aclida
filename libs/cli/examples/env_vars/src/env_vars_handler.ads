@@ -30,15 +30,16 @@ package Env_Vars_Handler is
    --  spawn from typos.  Each record carries the section header (Name) and
    --  an optional Description rendered with the header.
    Network_Cat_Storage       : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name => To_String_Type ("Network"), Description => To_String_Type ("Endpoint and connectivity settings."));
+     Aclida.CLI.Arguments.Make_Category (Name => "Network", Description => "Endpoint and connectivity settings.");
    Observability_Cat_Storage : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name => To_String_Type ("Observability"), Description => To_String_Type ("Logging, metrics, and tracing knobs."));
+     Aclida.CLI.Arguments.Make_Category
+       (Name => "Observability", Description => "Logging, metrics, and tracing knobs.");
    Security_Cat_Storage      : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name => To_String_Type ("Security"), Description => To_String_Type ("Credentials and authentication material."));
+     Aclida.CLI.Arguments.Make_Category (Name => "Security", Description => "Credentials and authentication material.");
    UI_Cat_Storage            : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name => To_String_Type ("UI"), Description => To_String_Type ("Terminal output appearance toggles."));
+     Aclida.CLI.Arguments.Make_Category (Name => "UI", Description => "Terminal output appearance toggles.");
    Performance_Cat_Storage   : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name => To_String_Type ("Performance"), Description => To_String_Type ("Cache and concurrency tuning."));
+     Aclida.CLI.Arguments.Make_Category (Name => "Performance", Description => "Cache and concurrency tuning.");
 
    --  Captured handles. The run pipeline binds each variable from the process
    --  environment; this is the shape every Aclida CLI app uses for

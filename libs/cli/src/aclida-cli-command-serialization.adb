@@ -705,7 +705,7 @@ is
            Env.Resolve_Effective_Name
              (Long_Name       => To_String_Type (Args.Get_Long_Name (Handle)),
               Prefix          => Walk_Input.Env_Prefix,
-              Env_Name        => Args.Get_Env_Name (Handle),
+              Env_Name        => To_String_Type (Args.Get_Env_Name (Handle)),
               Env_Is_Explicit => Args.Is_Env_Explicit (Handle));
       end Feed_Env_Name;
 
@@ -1021,9 +1021,9 @@ is
             return;
          end if;
          Emit_Open (Level, Key, "{");
-         Emit_Str (Level + 1, "name", Cat.Name);
-         if not String_Types.Is_Empty (Cat.Description) then
-            Emit_Str (Level + 1, "description", Cat.Description);
+         Emit_Str (Level + 1, "name", To_String_Type (Args.Name_Of (Cat.all)));
+         if not String_Types.Is_Empty (To_String_Type (Args.Description_Of (Cat.all))) then
+            Emit_Str (Level + 1, "description", To_String_Type (Args.Description_Of (Cat.all)));
          end if;
          Emit_Close (Level, "}");
       end Emit_Category;
@@ -1044,7 +1044,7 @@ is
          case Info.Kind is
             when Args.Kind_Enumeration =>
                for V of Info.Values loop
-                  Args.String_Type_Vectors.Append (Result, V.Value);
+                  Args.String_Type_Vectors.Append (Result, To_String_Type (Args.Value_Of (V)));
                end loop;
 
             when Args.Kind_Text        =>
@@ -1082,20 +1082,53 @@ is
          end if;
          Emit_Open (Level, Key, "{");
          Emit_Image (Level + 1, "kind", Kind_Image (Info.Kind));
-         if not String_Types.Is_Empty (Info.Minimum) then
-            Emit_Str (Level + 1, "minimum", Info.Minimum);
+         if not String_Types.Is_Empty
+                  (To_String_Type
+                     (Aclida.CLI.Arguments.Type_Info_Text.Text
+                        (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Minimum)))
+         then
+            Emit_Str
+              (Level + 1,
+               "minimum",
+               To_String_Type
+                 (Aclida.CLI.Arguments.Type_Info_Text.Text (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Minimum)));
          end if;
-         if not String_Types.Is_Empty (Info.Maximum) then
-            Emit_Str (Level + 1, "maximum", Info.Maximum);
+         if not String_Types.Is_Empty
+                  (To_String_Type
+                     (Aclida.CLI.Arguments.Type_Info_Text.Text
+                        (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Maximum)))
+         then
+            Emit_Str
+              (Level + 1,
+               "maximum",
+               To_String_Type
+                 (Aclida.CLI.Arguments.Type_Info_Text.Text (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Maximum)));
          end if;
-         if not String_Types.Is_Empty (Info.Modulus) then
-            Emit_Str (Level + 1, "modulus", Info.Modulus);
+         if not String_Types.Is_Empty
+                  (To_String_Type
+                     (Aclida.CLI.Arguments.Type_Info_Text.Text
+                        (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Modulus)))
+         then
+            Emit_Str
+              (Level + 1,
+               "modulus",
+               To_String_Type
+                 (Aclida.CLI.Arguments.Type_Info_Text.Text (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Modulus)));
          end if;
          if Info.Kind = Args.Kind_Float then
             Emit_Num (Level + 1, "digits", Info.Float_Digits);
          end if;
-         if not String_Types.Is_Empty (Info.Delta_Image) then
-            Emit_Str (Level + 1, "delta", Info.Delta_Image);
+         if not String_Types.Is_Empty
+                  (To_String_Type
+                     (Aclida.CLI.Arguments.Type_Info_Text.Text
+                        (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Delta_Image)))
+         then
+            Emit_Str
+              (Level + 1,
+               "delta",
+               To_String_Type
+                 (Aclida.CLI.Arguments.Type_Info_Text.Text
+                    (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Delta_Image)));
          end if;
          if Info.Accepts_Radix then
             Emit_Bool (Level + 1, "acceptsRadix", True);
@@ -1109,13 +1142,13 @@ is
             Emit_Open (Level + 1, "values", "[");
             for V of Info.Values loop
                Open_Node_Line (Level + 2);
-               Emit_Str (Level + 3, "value", V.Value);
-               Emit_Str (Level + 3, "image", V.Image);
-               if Args.String_Type_Vectors.Length (V.Aliases) > 0 then
-                  Emit_Str_Array (Level + 3, "aliases", V.Aliases);
+               Emit_Str (Level + 3, "value", To_String_Type (Args.Value_Of (V)));
+               Emit_Str (Level + 3, "image", To_String_Type (Args.Image_Of (V)));
+               if Args.String_Type_Vectors.Length (Args.Aliases_Of (V)) > 0 then
+                  Emit_Str_Array (Level + 3, "aliases", Args.Aliases_Of (V));
                end if;
-               if not String_Types.Is_Empty (V.Description) then
-                  Emit_Str (Level + 3, "description", V.Description);
+               if not String_Types.Is_Empty (To_String_Type (Args.Description_Of (V))) then
+                  Emit_Str (Level + 3, "description", To_String_Type (Args.Description_Of (V)));
                end if;
                Emit_Close (Level + 2, "}");
             end loop;
@@ -1138,19 +1171,40 @@ is
             Emit_Bool (Level + 1, "nonEmpty", True);
          end if;
          if Info.Has_Charset then
-            Emit_Str (Level + 1, "charset", Info.Charset);
+            Emit_Str
+              (Level + 1,
+               "charset",
+               To_String_Type
+                 (Aclida.CLI.Arguments.Type_Info_Text.Text (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Charset)));
          end if;
          if Info.Has_Forbidden_Charset then
-            Emit_Str (Level + 1, "forbiddenCharset", Info.Forbidden_Charset);
+            Emit_Str
+              (Level + 1,
+               "forbiddenCharset",
+               To_String_Type
+                 (Aclida.CLI.Arguments.Type_Info_Text.Text
+                    (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Forbidden_Charset)));
          end if;
          if Info.Has_Prefix then
-            Emit_Str (Level + 1, "prefix", Info.Prefix);
+            Emit_Str
+              (Level + 1,
+               "prefix",
+               To_String_Type
+                 (Aclida.CLI.Arguments.Type_Info_Text.Text (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Prefix)));
          end if;
          if Info.Has_Suffix then
-            Emit_Str (Level + 1, "suffix", Info.Suffix);
+            Emit_Str
+              (Level + 1,
+               "suffix",
+               To_String_Type
+                 (Aclida.CLI.Arguments.Type_Info_Text.Text (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Suffix)));
          end if;
          if Info.Has_Contains then
-            Emit_Str (Level + 1, "contains", Info.Contains);
+            Emit_Str
+              (Level + 1,
+               "contains",
+               To_String_Type
+                 (Aclida.CLI.Arguments.Type_Info_Text.Text (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Contains)));
          end if;
          if Info.Has_Allowed_Values then
             Emit_Str_Array (Level + 1, "allowedValues", Info.Allowed_Values);
@@ -1185,7 +1239,7 @@ is
       procedure Emit_Defaults (Level : Natural; Default_Key : String; Hint_Key : String; Handle : Args.Argument_Access)
       is
          Count : constant Natural := Args.Default_Count (Handle);
-         Hint  : constant String_Type := Args.Get_Default_Hint (Handle);
+         Hint  : constant String_Type := To_String_Type (Args.Get_Default_Hint (Handle));
       begin
          if Count = 1 then
             Emit_Str (Level, Default_Key, To_String_Type (Args.Get_Default_Value (Handle, 1)));
@@ -1231,8 +1285,8 @@ is
          if Args.Is_Deprecated (Handle) then
             Emit_Bool (Level, "x-aclida-deprecated", True);
          end if;
-         if not String_Types.Is_Empty (Args.Get_Deprecation_Message (Handle)) then
-            Emit_Str (Level, "x-aclida-deprecation-message", Args.Get_Deprecation_Message (Handle));
+         if not String_Types.Is_Empty (To_String_Type (Args.Get_Deprecation_Message (Handle))) then
+            Emit_Str (Level, "x-aclida-deprecation-message", To_String_Type (Args.Get_Deprecation_Message (Handle)));
          end if;
       end Emit_Deprecation;
 
@@ -1359,12 +1413,12 @@ is
             Emit_Bool (O_Level, "required", True);
          end if;
 
-         if not String_Types.Is_Empty (Args.Get_Description (Handle)) then
-            Emit_Str (O_Level, "description", Args.Get_Description (Handle));
+         if not String_Types.Is_Empty (To_String_Type (Args.Get_Description (Handle))) then
+            Emit_Str (O_Level, "description", To_String_Type (Args.Get_Description (Handle)));
          end if;
 
-         if not String_Types.Is_Empty (Args.Get_Group_ID (Handle)) then
-            Emit_Str (O_Level, "group", Args.Get_Group_ID (Handle));
+         if not String_Types.Is_Empty (To_String_Type (Args.Get_Group_ID (Handle))) then
+            Emit_Str (O_Level, "group", To_String_Type (Args.Get_Group_ID (Handle)));
          end if;
 
          --  @relation(REQ-IRJSON-012) (holder + typed value on the holder)
@@ -1379,7 +1433,7 @@ is
                Min          => Natural'Max (1, Min),
                Max          => Max,
                Info         => Args.Get_Type_Info (Handle.all),
-               Delimiters   => Args.Get_Delimiters (Handle),
+               Delimiters   => To_String_Type (Args.Get_Delimiters (Handle)),
                Word_Capture => Args.Get_Word_Capture (Handle),
                Implicit     => Args.Get_Implicit_Value_As_String (Handle),
                Has_Implicit => Args.Implicit_Count (Handle) > 0);
@@ -1519,8 +1573,8 @@ is
          if Args.Is_Required (Handle) then
             Emit_Bool (A_Level, "required", True);
          end if;
-         if not String_Types.Is_Empty (Args.Get_Description (Handle)) then
-            Emit_Str (A_Level, "description", Args.Get_Description (Handle));
+         if not String_Types.Is_Empty (To_String_Type (Args.Get_Description (Handle))) then
+            Emit_Str (A_Level, "description", To_String_Type (Args.Get_Description (Handle)));
          end if;
          Emit_Arity (A_Level, Arit.Minimum_Required (Ar), Arit.Maximum_Allowed (Ar));
          if Args.String_Type_Vectors.Length (Accepted) > 0 then
@@ -1539,8 +1593,8 @@ is
             Emit_Bool (A_Level, "hidden", True);
          end if;
          --  Base display tag, as on options (ADR-0033 §11).
-         if not String_Types.Is_Empty (Args.Get_Group_ID (Handle)) then
-            Emit_Str (A_Level, "group", Args.Get_Group_ID (Handle));
+         if not String_Types.Is_Empty (To_String_Type (Args.Get_Group_ID (Handle))) then
+            Emit_Str (A_Level, "group", To_String_Type (Args.Get_Group_ID (Handle)));
          end if;
          Emit_Category (A_Level, "x-aclida-category", Args.Get_Category (Handle));
          if Args.Is_Sensitive (Handle) then

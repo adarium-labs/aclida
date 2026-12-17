@@ -1302,7 +1302,7 @@ package body Aclida.CLI.Commands.Root_Command is
         Args.New_Flag
           (Long_Name          => Builtin_Help_Long,
            Short_Name         => 'h',
-           Description        => To_String_Type ("Display this help message and exit"),
+           Description        => "Display this help message and exit",
            Default_Value      => False,
            No_Negation        => True,
            Hide_Default_Value => True);
@@ -1314,7 +1314,7 @@ package body Aclida.CLI.Commands.Root_Command is
         Args.New_Flag
           (Long_Name          => Builtin_Version_Long,
            Short_Name         => 'V',
-           Description        => To_String_Type ("Display version information and exit"),
+           Description        => "Display version information and exit",
            Default_Value      => False,
            No_Negation        => True,
            Hide_Default_Value => True,
@@ -1328,7 +1328,7 @@ package body Aclida.CLI.Commands.Root_Command is
         Args.New_Flag
           (Long_Name          => Builtin_Help_Long,
            Short_Name         => '?',
-           Description        => To_String_Type ("Display this help message and exit"),
+           Description        => "Display this help message and exit",
            Default_Value      => False,
            No_Negation        => True,
            Hide_Default_Value => True);
@@ -1340,7 +1340,7 @@ package body Aclida.CLI.Commands.Root_Command is
       return
         Args.New_Flag
           (Long_Name          => Builtin_Version_Long,
-           Description        => To_String_Type ("Display version information and exit"),
+           Description        => "Display version information and exit",
            Default_Value      => False,
            No_Negation        => True,
            Hide_Default_Value => True,
@@ -1875,7 +1875,7 @@ package body Aclida.CLI.Commands.Root_Command is
       The_Command : Cmd.Command := Cmd.Get_Command (Registry, Command_Id);
       Short       : constant Character_Type := Args.Get_Short_Name (Arg);
       Long        : constant String_Type := To_String_Type (Args.Get_Long_Name (Arg));
-      Desc        : constant String_Type := Args.Get_Description (Arg);
+      Desc        : constant String_Type := To_String_Type (Args.Get_Description (Arg));
    begin
       if Args.Is_Argument (Arg) then
          return;
@@ -1890,7 +1890,7 @@ package body Aclida.CLI.Commands.Root_Command is
               (Long,
                Description    => Desc,
                Optional_Value => Args.Is_Optional_Value (Arg),
-               Delimiters     => Args.Get_Delimiters (Arg)));
+               Delimiters     => To_String_Type (Args.Get_Delimiters (Arg))));
       else
          Cmd.Add_Option
            (The_Command,
@@ -1899,7 +1899,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Long,
                Description    => Desc,
                Optional_Value => Args.Is_Optional_Value (Arg),
-               Delimiters     => Args.Get_Delimiters (Arg)));
+               Delimiters     => To_String_Type (Args.Get_Delimiters (Arg))));
       end if;
       Cmd.Update_Command (Registry, Command_Id, The_Command);
    end Sync_Option_To_Command;
@@ -2023,7 +2023,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Var         : Args.Argument_Access;
       Inheritable : Boolean := True) return Boolean
    is
-      Name : constant String_Type := Args.Get_Env_Name (Var);
+      Name : constant String_Type := To_String_Type (Args.Get_Env_Name (Var));
    begin
       if not Is_Registered_Command (Root, Command_Id) then
          return False;
@@ -2032,7 +2032,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Other_Owner : constant Cmd.Command_Id := Get_Env_Entity_Owner (Root, I);
          begin
-            if String_Types."=" (Args.Get_Env_Name (Get_Env_Entity (Root, I)), Name)
+            if String_Types."=" (To_String_Type (Args.Get_Env_Name (Get_Env_Entity (Root, I))), Name)
               and then (In_Scope (Root, Other_Owner, Is_Env_Entity_Inheritable (Root, I), Command_Id)
                         or else In_Scope (Root, Command_Id, Inheritable, Other_Owner))
             then
@@ -3966,7 +3966,7 @@ package body Aclida.CLI.Commands.Root_Command is
                           Is_Variadic    => Args.Captures_Following_Words (Reg_Arg),
                           Max_Values     => Option_Max_Values (Reg_Arg),
                           Optional_Value => Args.Is_Optional_Value (Reg_Arg),
-                          Delimiters     => Args.Get_Delimiters (Reg_Arg));
+                          Delimiters     => To_String_Type (Args.Get_Delimiters (Reg_Arg)));
                   end if;
                   --  A91: the declaration index is the redaction identity.
                   D.Tag := I;
@@ -4533,7 +4533,7 @@ package body Aclida.CLI.Commands.Root_Command is
    function Split_Element_Texts
      (Entity : Args.Argument_Access; Element : Aclida.UTF_8.UTF_8_String) return Text_Element_Vectors.Vector
    is
-      Delimiters : constant String_Type := Args.Get_Delimiters (Entity);
+      Delimiters : constant String_Type := To_String_Type (Args.Get_Delimiters (Entity));
       Result     : Text_Element_Vectors.Vector;
    begin
       if Length (Delimiters) = 0 then
@@ -5801,7 +5801,8 @@ package body Aclida.CLI.Commands.Root_Command is
          --  context, and nothing after the overflow is bound.
          --  @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-030)
          procedure Bind_Option_Value (J : Positive; Value : String_Type; Word_Loc, Value_Loc : Source_Loc) is
-            Delimiters : constant String_Type := Args.Get_Delimiters (Root_Cmd.Custom_Args.Args (J).Arg);
+            Delimiters : constant String_Type :=
+              To_String_Type (Args.Get_Delimiters (Root_Cmd.Custom_Args.Args (J).Arg));
             Pieces     : constant Ari.Delimited_Split :=
               Ari.Split_Delimited (Value, Delimiters, Limit => Ctx.Max_Options + 1);
             Count      : constant Natural := Natural (Ari.Delimited_Field_Vectors.Length (Pieces.Fields));
@@ -6117,7 +6118,7 @@ package body Aclida.CLI.Commands.Root_Command is
       for I in 1 .. Get_Env_Entity_Count (Root_Cmd) loop
          declare
             Entity   : constant Args.Argument_Access := Get_Env_Entity (Root_Cmd, I);
-            Env_Name : constant String_Type := Args.Get_Env_Name (Entity);
+            Env_Name : constant String_Type := To_String_Type (Args.Get_Env_Name (Entity));
             Bound    : Boolean := False;
          begin
             if not Is_Env_Entity_In_Scope (Root_Cmd, I, Resolved_Cmd_Id)
@@ -6756,7 +6757,7 @@ package body Aclida.CLI.Commands.Root_Command is
                     Env.Resolve_Effective_Name
                       (Long_Name       => To_String_Type (Args.Get_Long_Name (Entity)),
                        Prefix          => Get_Env_Prefix (Root_Cmd),
-                       Env_Name        => Args.Get_Env_Name (Entity),
+                       Env_Name        => To_String_Type (Args.Get_Env_Name (Entity)),
                        Env_Is_Explicit => Args.Is_Env_Explicit (Entity));
                begin
                   if Length (Effective) > 0 then
@@ -6924,7 +6925,9 @@ package body Aclida.CLI.Commands.Root_Command is
                      Append_Reserved (Diags, Validator_Error (Entity), Reserve);
                   elsif Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
                      Append_Reserved
-                       (Diags, Env_Validation_Error (Entity, Args.Get_Env_Name (Entity), V_Result), Reserve);
+                       (Diags,
+                        Env_Validation_Error (Entity, To_String_Type (Args.Get_Env_Name (Entity)), V_Result),
+                        Reserve);
                   end if;
                end;
             end if;
@@ -7068,7 +7071,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  delimiter
                         declare
                            Wide  : constant Wide_Wide_String :=
-                             Aclida.CLI.Conversion_Boundary.To_Wide (Args.Get_Delimiters (Reg_Arg));
+                             Aclida.CLI.Conversion_Boundary.To_Wide (To_String_Type (Args.Get_Delimiters (Reg_Arg)));
                            Joint : constant String_Type := From_Wide_Wide_String (Wide (Wide'First .. Wide'First));
                            List  : String_Type := Spelling & To_String_Type (" ");
                         begin
@@ -8827,8 +8830,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                                  & To_String_Type (" is deprecated"))));
                                  begin
                                     Diag.Add_Span (D, Span_Of (Loc, Diag.Secondary));
-                                    if Length (Args.Get_Deprecation_Message (Reg_Arg)) > 0 then
-                                       Diag.Add_Note (D, Args.Get_Deprecation_Message (Reg_Arg));
+                                    if Length (To_String_Type (Args.Get_Deprecation_Message (Reg_Arg))) > 0 then
+                                       Diag.Add_Note (D, To_String_Type (Args.Get_Deprecation_Message (Reg_Arg)));
                                     end if;
                                     Diag.Append_New (Warnings, D);
                                  end;
@@ -8861,7 +8864,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                 Env.Resolve_Effective_Name
                                   (Long_Name       => To_String_Type (Args.Get_Long_Name (Reg_Arg)),
                                    Prefix          => Get_Env_Prefix (Root_Cmd),
-                                   Env_Name        => Args.Get_Env_Name (Reg_Arg),
+                                   Env_Name        => To_String_Type (Args.Get_Env_Name (Reg_Arg)),
                                    Env_Is_Explicit => Args.Is_Env_Explicit (Reg_Arg));
                            begin
                               --  (a) Positional arity.  A conversion error on
@@ -9895,7 +9898,7 @@ package body Aclida.CLI.Commands.Root_Command is
         Shell_Registry.Create_Selector
           (Registry    => Root_Command (Root.all).Shell_Backends'Access,
            Name        => "shell",
-           Description => To_String_Type ("Shell to generate completions for (auto-detected when omitted)"),
+           Description => "Shell to generate completions for (auto-detected when omitted)",
            Arity_In    => Ari.Optional);
 
       Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
@@ -9908,7 +9911,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Install_Flag : constant Args.Flag_Access :=
            Args.New_Flag
              (Long_Name          => "install",
-              Description        => To_String_Type ("Auto-install the completion script to the per-shell XDG path"),
+              Description        => "Auto-install the completion script to the per-shell XDG path",
               Default_Value      => False,
               No_Negation        => True,
               Hide_Default_Value => True,
@@ -10477,7 +10480,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Ser.Add_Environment_Entity
               (Input,
                (Name        => To_String_Type (Args.Get_Long_Name (E)),
-                Description => Args.Get_Description (E),
+                Description => To_String_Type (Args.Get_Description (E)),
                 Command_Id  => Cmd.Command_Id_Extended (Get_Env_Entity_Owner (Current_Root, I)),
                 Inheritable => Is_Env_Entity_Inheritable (Current_Root, I),
                 Handle      => Args.Nullable_Argument_Access (E),

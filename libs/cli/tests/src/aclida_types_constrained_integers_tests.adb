@@ -47,7 +47,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    --  Test category constants (Category_Access points at long-lived
    --  Category_Description record; tests use 'Access to reference them).
    Network_Options_Cat : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name => To_String_Type ("Network Options"), Description => Empty_String);
+     Aclida.CLI.Arguments.Make_Category (Name => "Network Options", Description => "");
 
    function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
 
@@ -138,8 +138,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --  test-verified LLR
       pragma Unreferenced (T);
       Port_Opt : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Option
-          (Long_Name => "port", Short_Name => 'p', Description => To_String_Type ("Server port number"));
+        Port_Args.Create_Option (Long_Name => "port", Short_Name => 'p', Description => "Server port number");
    begin
       Assert (not Port_Args.Has_Value (Port_Opt), "Option without default should have no value");
       Assert (Port_Args.Value_Count (Port_Opt) = 0, "Value count should be 0");
@@ -208,10 +207,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       pragma Unreferenced (T);
       Port_Opt : constant Port_Args.Argument_Access :=
         Port_Args.Create_Option
-          (Long_Name   => "port",
-           Short_Name  => 'p',
-           Description => To_String_Type ("Server port number"),
-           Default     => 8080);
+          (Long_Name => "port", Short_Name => 'p', Description => "Server port number", Default => 8080);
    begin
       Assert (Port_Args.Has_Value (Port_Opt), "Option with default should have a value");
       Assert (Port_Args.Value_Count (Port_Opt) = 1, "Value count should be 1");
@@ -287,28 +283,27 @@ package body Aclida_Types_Constrained_Integers_Tests is
         Port_Args.Create_Option
           (Long_Name           => "port",
            Short_Name          => 'p',
-           Description         => To_String_Type ("Server port number"),
+           Description         => "Server port number",
            Is_Deprecated       => True,
-           Deprecation_Message => To_String_Type ("Use --listen-port instead"),
-           Group_ID            => To_String_Type ("network"),
+           Deprecation_Message => "Use --listen-port instead",
+           Group_ID            => "network",
            Category            => Network_Options_Cat'Access,
            Hidden              => True,
            Inheritable         => False,
            Value_Hint          => File_Path,
            Completion_Provider => Static_Completion_Provider'Access,
-           Env_Name            => To_String_Type ("APP_PORT"),
+           Env_Name            => "APP_PORT",
            Env_Is_Explicit     => True,
            Sensitive           => True,
            Allow_Empty_Env     => True,
            Default             => 8080);
    begin
-      Assert
-        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Port_Opt)) = "Server port number", "Description should match");
+      Assert (Aclida.CLI.Arguments.Get_Description (Port_Opt) = "Server port number", "Description should match");
       Assert (Aclida.CLI.Arguments.Is_Deprecated (Port_Opt), "Option should be deprecated");
       Assert
-        (As_UTF_8 (Aclida.CLI.Arguments.Get_Deprecation_Message (Port_Opt)) = "Use --listen-port instead",
+        (Aclida.CLI.Arguments.Get_Deprecation_Message (Port_Opt) = "Use --listen-port instead",
          "Deprecation message should match");
-      Assert (Aclida.CLI.Arguments.Get_Group_ID (Port_Opt) = To_String_Type ("network"), "Group ID should match");
+      Assert (Aclida.CLI.Arguments.Get_Group_ID (Port_Opt) = "network", "Group ID should match");
       Assert (Aclida.CLI.Arguments.Get_Category (Port_Opt) = Network_Options_Cat'Access, "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Port_Opt), "Option should be hidden");
       Assert (Aclida.CLI.Arguments.Is_Inheritable (Port_Opt) = False, "Option should not be inheritable");
@@ -316,7 +311,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Assert
         (Aclida.CLI.Arguments.Get_Completion_Provider (Port_Opt) = Static_Completion_Provider'Access,
          "Completion provider should match");
-      Assert (Aclida.CLI.Arguments.Get_Env_Name (Port_Opt) = To_String_Type ("APP_PORT"), "Env name should match");
+      Assert (Aclida.CLI.Arguments.Get_Env_Name (Port_Opt) = "APP_PORT", "Env name should match");
       Assert (Aclida.CLI.Arguments.Is_Env_Explicit (Port_Opt), "Env should be explicit");
       Assert (Aclida.CLI.Arguments.Is_Sensitive (Port_Opt), "Sensitive flag should match");
       Assert (Aclida.CLI.Arguments.Has_Allow_Empty_Env (Port_Opt), "Allow_Empty_Env should match");
@@ -346,7 +341,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
            Port_Args.Create_Option (Long_Name => "port", Description => Desc, Default => 8080);
       begin
          Assert
-           (Desc'Length = 180_000 and then As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Opt)) = Desc,
+           (Desc'Length = 180_000 and then Aclida.CLI.Arguments.Get_Description (Opt) = Desc,
             "Description should come out byte for byte, above any conversion bound");
       end;
    end Test_Long_Multibyte_Description_Intact;
@@ -631,7 +626,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
-          (Long_Name => "temperature", Short_Name => 't', Description => To_String_Type ("Temperature in Celsius"));
+          (Long_Name => "temperature", Short_Name => 't', Description => "Temperature in Celsius");
    begin
       --  Parse negative value
       Aclida_Value_Support.Add_Accepted (Temp_Opt.all, "-20");
@@ -691,8 +686,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --@covers none: the positional-argument factory surface is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Pct_Arg : constant Percent_Args.Argument_Access :=
-        Percent_Args.Create_Argument
-          (Name => To_String_Type ("quality"), Description => To_String_Type ("Quality percentage (0-100)"));
+        Percent_Args.Create_Argument (Name => "quality", Description => "Quality percentage (0-100)");
    begin
       Assert (Aclida.CLI.Arguments.Get_Name (Pct_Arg) = "quality", "Name should be 'quality'");
    end Test_Create_Argument;

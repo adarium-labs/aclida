@@ -209,10 +209,14 @@ is
        = (Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Length (Left)
           = Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Length (Right)
           and then (for all I in 1 .. Natural (Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Length (Left)) =>
-                      Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Element (Left, I).Label
-                      = Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Element (Right, I).Label
-                      and then Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Element (Left, I).Description
-                               = Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Element (Right, I).Description));
+                      Aclida.CLI.Arguments.Label_Of
+                        (Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Element (Left, I))
+                      = Aclida.CLI.Arguments.Label_Of
+                          (Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Element (Right, I))
+                      and then Aclida.CLI.Arguments.Description_Of
+                                 (Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Element (Left, I))
+                               = Aclida.CLI.Arguments.Description_Of
+                                   (Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Element (Right, I))));
 
    function Annotations_Equal (Left, Right : Annotation) return Boolean
    is (Left.Kind = Right.Kind

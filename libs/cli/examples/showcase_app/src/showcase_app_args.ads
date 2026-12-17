@@ -52,23 +52,19 @@ package Showcase_App_Args is
    ---------------------------------------------------------------------------
 
    Network_Cat_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Network options"),
-      Description => To_String_Type ("Settings that affect remote connectivity."));
+     Args.Make_Category (Name => "Network options", Description => "Settings that affect remote connectivity.");
    Network_Cat         : constant Args.Category_Access := Network_Cat_Storage'Access;
 
    Output_Cat_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Output options"),
-      Description => To_String_Type ("Settings that affect how results are rendered."));
+     Args.Make_Category (Name => "Output options", Description => "Settings that affect how results are rendered.");
    Output_Cat         : constant Args.Category_Access := Output_Cat_Storage'Access;
 
    Lifecycle_Cmds_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Lifecycle commands"),
-      Description => To_String_Type ("Install, remove and configure packages."));
+     Args.Make_Category (Name => "Lifecycle commands", Description => "Install, remove and configure packages.");
    Lifecycle_Cmds         : constant Args.Category_Access := Lifecycle_Cmds_Storage'Access;
 
    Diagnostic_Cmds_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Diagnostic commands"),
-      Description => To_String_Type ("Introspect, tag and inspect packages."));
+     Args.Make_Category (Name => "Diagnostic commands", Description => "Introspect, tag and inspect packages.");
    Diagnostic_Cmds         : constant Args.Category_Access := Diagnostic_Cmds_Storage'Access;
 
    ---------------------------------------------------------------------------
@@ -80,7 +76,7 @@ package Showcase_App_Args is
      Args.New_Flag
        (Long_Name   => "verbose",
         Short_Name  => 'v',
-        Description => To_String_Type ("Enable verbose diagnostics"),
+        Description => "Enable verbose diagnostics",
         Category    => Output_Cat,
         Inheritable => True);
 
@@ -88,7 +84,7 @@ package Showcase_App_Args is
      Args.New_Flag
        (Long_Name   => "quiet",
         Short_Name  => 'q',
-        Description => To_String_Type ("Suppress all non-error output"),
+        Description => "Suppress all non-error output",
         Category    => Output_Cat,
         Inheritable => True);
 
@@ -96,7 +92,7 @@ package Showcase_App_Args is
      Args.New_Flag
        (Short_Name    => 'u',
         Is_Deprecated => True,
-        Description   => To_String_Type ("Useless flag to show deprecation without description"),
+        Description   => "Useless flag to show deprecation without description",
         Category      => Output_Cat,
         Inheritable   => True);
 
@@ -104,19 +100,16 @@ package Showcase_App_Args is
    Use_Cache_Flag : constant Args.Flag_Access :=
      Args.New_Flag
        (Long_Name           => "use-cache",
-        Description         => To_String_Type ("Use the on-disk cache"),
+        Description         => "Use the on-disk cache",
         Is_Deprecated       => True,
-        Deprecation_Message => To_String_Type ("on by default since 0.4.0 drop the flag"),
+        Deprecation_Message => "on by default since 0.4.0 drop the flag",
         Inheritable         => True,
         Default_Value       => True);
 
    --  Hidden flag — accepted on the command line but absent from help.
    Internal_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => "internal",
-        Description => To_String_Type ("Reserved for internal use"),
-        Hidden      => True,
-        Inheritable => True);
+       (Long_Name => "internal", Description => "Reserved for internal use", Hidden => True, Inheritable => True);
 
    --  Counted flag (-d -d -d or -ddd ⇒ Get_Flag_Count = 3).  Repetition is an
    --  explicit occurrence policy (ADR-0029): without Occurrences => Repeatable
@@ -125,7 +118,7 @@ package Showcase_App_Args is
      Args.New_Flag
        (Long_Name   => "debug",
         Short_Name  => 'd',
-        Description => To_String_Type ("Increase debug verbosity (repeat for more)"),
+        Description => "Increase debug verbosity (repeat for more)",
         Inheritable => True,
         No_Negation => True,
         Occurrences => Args.Repeatable);
@@ -219,16 +212,11 @@ package Showcase_App_Args is
        (Name => "packages", Description => "One or more packages to remove", Arity_In => Arity.One_Plus);
 
    Remove_Force_Flag : constant Args.Flag_Access :=
-     Args.New_Flag
-       (Long_Name   => "force",
-        Short_Name  => 'F',
-        Description => To_String_Type ("Skip confirmation and ignore dependents"));
+     Args.New_Flag (Long_Name => "force", Short_Name => 'F', Description => "Skip confirmation and ignore dependents");
 
    Remove_Dry_Run_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => "dry-run",
-        Short_Name  => 'n',
-        Description => To_String_Type ("Print the plan without removing anything"));
+       (Long_Name => "dry-run", Short_Name => 'n', Description => "Print the plan without removing anything");
 
    ---------------------------------------------------------------------------
    --  5. `config get|set` — nested subcommand handles

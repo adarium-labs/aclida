@@ -758,7 +758,7 @@ package body Aclida_Command_Serialization_Tests is
 
    --  Long-lived category storage (Category_Access must point at constants).
    Network_Cat : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Network:"), Description => To_String_Type ("Connection grouping"));
+     Args.Make_Category (Name => "Network:", Description => "Connection grouping");
 
    type Categories_Test is new AUnit.Test_Cases.Test_Case with null record;
 
@@ -1862,7 +1862,7 @@ package body Aclida_Command_Serialization_Tests is
       Reg            : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Root_Id        : constant Cmd.Command_Id := Cmd.Command_Id (1);
       Sample_Flag    : constant Args.Argument_Access :=
-        Args.To_Argument_Access (Args.New_Flag (Long_Name => "verbose", Description => +"Verbose output"));
+        Args.To_Argument_Access (Args.New_Flag (Long_Name => "verbose", Description => "Verbose output"));
       Minimal_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
       Input          : Ser.Dump_Input;
    begin
@@ -2493,14 +2493,14 @@ package body Aclida_Command_Serialization_Tests is
       Envs       : constant Ser.Environment_Array (1 .. 2) :=
         [1 =>
            (Name         => +"VS_HOME",
-            Description  => +"Home directory",
+            Description  => To_String_Type ("Home directory"),
             Default      => +"",
             Allowed      => +"",
             Default_Hint => +"the user home",
             others       => <>),
          2 =>
            (Name         => +"VS_MODE",
-            Description  => +"Mode",
+            Description  => To_String_Type ("Mode"),
             Default      => +"fast",
             Allowed      => +"",
             Default_Hint => +"",
@@ -2539,7 +2539,7 @@ package body Aclida_Command_Serialization_Tests is
         String_Args.Create_Argument
           (Name => "input", Description => "Input file", Arity_In => Aclida.CLI.Arity.Optional);
    begin
-      Args.Set_Default_Hint (Input_Pos.all, +"stdin");
+      Args.Set_Default_Hint (Input_Pos.all, "stdin");
       declare
          Text : constant String := Dump_Of (Input_Pos);
       begin
@@ -2836,10 +2836,9 @@ package body Aclida_Command_Serialization_Tests is
       --@covers llr_21_command_ir_json_dump.18
       pragma Unreferenced (T);
       Quiet : constant Args.Argument_Access :=
-        Args.Argument_Access
-          (Args.New_Flag (Long_Name => "quiet", Description => +"Quiet", Hide_Default_Value => True));
+        Args.Argument_Access (Args.New_Flag (Long_Name => "quiet", Description => "Quiet", Hide_Default_Value => True));
       Loud  : constant Args.Argument_Access :=
-        Args.Argument_Access (Args.New_Flag (Long_Name => "loud", Description => +"Loud"));
+        Args.Argument_Access (Args.New_Flag (Long_Name => "loud", Description => "Loud"));
       Text  : constant String := Dump_Of (Quiet, Loud);
    begin
       Assert
@@ -2863,7 +2862,7 @@ package body Aclida_Command_Serialization_Tests is
       Envs       : constant Ser.Environment_Array (1 .. 1) :=
         [1 =>
            (Name         => +"FID_HOME",
-            Description  => +"Home",
+            Description  => To_String_Type ("Home"),
             Default      => +"",
             Allowed      => +"",
             Default_Hint => +"",

@@ -54,14 +54,12 @@ package Hook_Points_Handlers is
    --  @relation(FUNC-HCAA-001)
    Dry_Run_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => "dry-run",
-        Short_Name  => 'd',
-        Description => To_String_Type ("Show what would be deployed without deploying"));
+       (Long_Name => "dry-run", Short_Name => 'd', Description => "Show what would be deployed without deploying");
 
    --  Verbose flag: enable detailed output
    --  @relation(FUNC-HCAA-001)
    Verbose_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Enable verbose output"));
+     Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => "Enable verbose output");
 
    ---------------------------------------------------------------------------
    --  Named Hook Point Procedures (FUNC-HOOK-003, FUNC-HOOK-004)

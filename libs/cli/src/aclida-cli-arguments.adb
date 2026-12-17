@@ -24,6 +24,148 @@ with Aclida.CLI.Conversion_Boundary;
 package body Aclida.CLI.Arguments is
 
    ---------------------------------------------------------------------------
+   --  Declarative records with private UTF-8 texts (ADR-0045 A9)
+   ---------------------------------------------------------------------------
+
+   package body Type_Info_Text is
+
+      function Text (Item : Texts; Name : Field) return Aclida.UTF_8.UTF_8_String is
+      begin
+         return Aclida.UTF_8_Storage.Value (Item (Name));
+      end Text;
+
+      procedure Set_Text (Item : in out Texts; Name : Field; Value : Aclida.UTF_8.UTF_8_String) is
+      begin
+         Item (Name) := Aclida.UTF_8_Storage.To_Stored (Value);
+      end Set_Text;
+
+      function Make
+        (Min_Text, Max_Text, Modulus_Text, Delta_Text : Aclida.UTF_8.UTF_8_String := "";
+         Charset_Text, Forbidden_Charset_Text         : Aclida.UTF_8.UTF_8_String := "";
+         Prefix_Text, Suffix_Text, Contains_Text      : Aclida.UTF_8.UTF_8_String := "") return Texts
+      is
+         Result : Texts := Empty_Texts;
+      begin
+         Set_Text (Result, Minimum, Min_Text);
+         Set_Text (Result, Maximum, Max_Text);
+         Set_Text (Result, Modulus, Modulus_Text);
+         Set_Text (Result, Delta_Image, Delta_Text);
+         Set_Text (Result, Charset, Charset_Text);
+         Set_Text (Result, Forbidden_Charset, Forbidden_Charset_Text);
+         Set_Text (Result, Prefix, Prefix_Text);
+         Set_Text (Result, Suffix, Suffix_Text);
+         Set_Text (Result, Contains, Contains_Text);
+         return Result;
+      end Make;
+
+   end Type_Info_Text;
+
+   package body Category_Text is
+
+      function Make (Name_Value, Description_Value : Aclida.UTF_8.UTF_8_String) return Texts is
+      begin
+         return
+           (Name_Text        => Aclida.UTF_8_Storage.To_Stored (Name_Value),
+            Description_Text => Aclida.UTF_8_Storage.To_Stored (Description_Value));
+      end Make;
+
+      function Name (Item : Texts) return Aclida.UTF_8.UTF_8_String is
+      begin
+         return Aclida.UTF_8_Storage.Value (Item.Name_Text);
+      end Name;
+
+      function Description (Item : Texts) return Aclida.UTF_8.UTF_8_String is
+      begin
+         return Aclida.UTF_8_Storage.Value (Item.Description_Text);
+      end Description;
+
+   end Category_Text;
+
+   function Make_Category
+     (Name : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Category_Description is
+   begin
+      return (Texts => Category_Text.Make (Name, Description));
+   end Make_Category;
+
+   function Name_Of (Category : Category_Description) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Category_Text.Name (Category.Texts);
+   end Name_Of;
+
+   function Description_Of (Category : Category_Description) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Category_Text.Description (Category.Texts);
+   end Description_Of;
+
+   package body Value_Texts is
+
+      use type Aclida.UTF_8_Storage.Stored_String;
+      use type String_Type_Vectors.Vector;
+
+      function Make_Allowed_Value_Detail
+        (Label : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Allowed_Value_Detail
+      is
+      begin
+         return
+           (Label       => Aclida.UTF_8_Storage.To_Stored (Label),
+            Description => Aclida.UTF_8_Storage.To_Stored (Description));
+      end Make_Allowed_Value_Detail;
+
+      function Label_Of (Detail : Allowed_Value_Detail) return Aclida.UTF_8.UTF_8_String is
+      begin
+         return Aclida.UTF_8_Storage.Value (Detail.Label);
+      end Label_Of;
+
+      function Description_Of (Detail : Allowed_Value_Detail) return Aclida.UTF_8.UTF_8_String is
+      begin
+         return Aclida.UTF_8_Storage.Value (Detail.Description);
+      end Description_Of;
+
+      function Make_Enumeration_Value_Info
+        (Value       : Aclida.UTF_8.UTF_8_String;
+         Image       : Aclida.UTF_8.UTF_8_String;
+         Aliases     : String_Type_Vectors.Vector := String_Type_Vectors.Empty_Vector;
+         Description : Aclida.UTF_8.UTF_8_String := "") return Enumeration_Value_Info is
+      begin
+         return
+           (Value       => Aclida.UTF_8_Storage.To_Stored (Value),
+            Image       => Aclida.UTF_8_Storage.To_Stored (Image),
+            Aliases     => Aliases,
+            Description => Aclida.UTF_8_Storage.To_Stored (Description));
+      end Make_Enumeration_Value_Info;
+
+      function Value_Of (Info : Enumeration_Value_Info) return Aclida.UTF_8.UTF_8_String is
+      begin
+         return Aclida.UTF_8_Storage.Value (Info.Value);
+      end Value_Of;
+
+      function Image_Of (Info : Enumeration_Value_Info) return Aclida.UTF_8.UTF_8_String is
+      begin
+         return Aclida.UTF_8_Storage.Value (Info.Image);
+      end Image_Of;
+
+      function Aliases_Of (Info : Enumeration_Value_Info) return String_Type_Vectors.Vector is
+      begin
+         return Info.Aliases;
+      end Aliases_Of;
+
+      function Description_Of (Info : Enumeration_Value_Info) return Aclida.UTF_8.UTF_8_String is
+      begin
+         return Aclida.UTF_8_Storage.Value (Info.Description);
+      end Description_Of;
+
+      function Same_Allowed_Value_Detail (Left, Right : Allowed_Value_Detail) return Boolean
+      is (Left.Label = Right.Label and then Left.Description = Right.Description);
+
+      function Same_Enumeration_Value_Info (Left, Right : Enumeration_Value_Info) return Boolean
+      is (Left.Value = Right.Value
+          and then Left.Image = Right.Image
+          and then Left.Aliases = Right.Aliases
+          and then Left.Description = Right.Description);
+
+   end Value_Texts;
+
+   ---------------------------------------------------------------------------
    --  Common Primitives (Non-Abstract) for Abstract_Argument
    ---------------------------------------------------------------------------
 
@@ -32,9 +174,9 @@ package body Aclida.CLI.Arguments is
       return Aclida.UTF_8_Storage.Value (Argument_Instance.Name);
    end Get_Name;
 
-   function Get_Description (Argument_Instance : access Abstract_Argument) return String_Type is
+   function Get_Description (Argument_Instance : access Abstract_Argument) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Argument_Instance.Description;
+      return Aclida.UTF_8_Storage.Value (Argument_Instance.Description);
    end Get_Description;
 
    function Is_Required (Argument_Instance : access Abstract_Argument) return Boolean is
@@ -94,9 +236,10 @@ package body Aclida.CLI.Arguments is
       return Is_Declarable_Name (Long_Name);
    end Is_Declarable_Option_Name;
 
-   procedure Set_Description (Argument_Instance : in out Abstract_Argument'Class; Description : String_Type) is
+   procedure Set_Description
+     (Argument_Instance : in out Abstract_Argument'Class; Description : Aclida.UTF_8.UTF_8_String) is
    begin
-      Argument_Instance.Description := Description;
+      Argument_Instance.Description := Aclida.UTF_8_Storage.To_Stored (Description);
    end Set_Description;
 
    procedure Set_Arity (Argument_Instance : in out Abstract_Argument'Class; Arity_In : Aclida.CLI.Arity.Arity) is
@@ -138,14 +281,14 @@ package body Aclida.CLI.Arguments is
    --  Group Support
    ---------------------------------------------------------------------------
 
-   procedure Set_Group_ID (Argument_Instance : in out Abstract_Argument; Group_ID : String_Type) is
+   procedure Set_Group_ID (Argument_Instance : in out Abstract_Argument; Group_ID : Aclida.UTF_8.UTF_8_String) is
    begin
-      Argument_Instance.Group_ID := Group_ID;
+      Argument_Instance.Group_ID := Aclida.UTF_8_Storage.To_Stored (Group_ID);
    end Set_Group_ID;
 
-   function Get_Group_ID (Argument_Instance : access Abstract_Argument) return String_Type is
+   function Get_Group_ID (Argument_Instance : access Abstract_Argument) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Argument_Instance.Group_ID;
+      return Aclida.UTF_8_Storage.Value (Argument_Instance.Group_ID);
    end Get_Group_ID;
 
    ---------------------------------------------------------------------------
@@ -176,9 +319,9 @@ package body Aclida.CLI.Arguments is
       return Argument_Instance.Is_Deprecated;
    end Is_Deprecated;
 
-   function Get_Deprecation_Message (Argument_Instance : access Abstract_Argument) return String_Type is
+   function Get_Deprecation_Message (Argument_Instance : access Abstract_Argument) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Argument_Instance.Deprecation_Message;
+      return Aclida.UTF_8_Storage.Value (Argument_Instance.Deprecation_Message);
    end Get_Deprecation_Message;
 
    procedure Set_Deprecated (Argument_Instance : in out Abstract_Argument'Class; Value : Boolean) is
@@ -186,15 +329,16 @@ package body Aclida.CLI.Arguments is
       Argument_Instance.Is_Deprecated := Value;
    end Set_Deprecated;
 
-   procedure Set_Deprecation_Message (Argument_Instance : in out Abstract_Argument'Class; Message : String_Type) is
+   procedure Set_Deprecation_Message
+     (Argument_Instance : in out Abstract_Argument'Class; Message : Aclida.UTF_8.UTF_8_String) is
    begin
-      Argument_Instance.Deprecation_Message := Message;
+      Argument_Instance.Deprecation_Message := Aclida.UTF_8_Storage.To_Stored (Message);
    end Set_Deprecation_Message;
 
    --  @relation(FUNC-HELP-020)
-   procedure Set_Default_Hint (Argument_Instance : in out Abstract_Argument'Class; Hint : String_Type) is
+   procedure Set_Default_Hint (Argument_Instance : in out Abstract_Argument'Class; Hint : Aclida.UTF_8.UTF_8_String) is
    begin
-      Argument_Instance.Default_Hint := Hint;
+      Argument_Instance.Default_Hint := Aclida.UTF_8_Storage.To_Stored (Hint);
    end Set_Default_Hint;
 
    ---------------------------------------------------------------------------
@@ -410,30 +554,30 @@ package body Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-PARSE-015)
-   procedure Set_Delimiters (Argument_Instance : in out Option'Class; Delimiters : String_Type) is
+   procedure Set_Delimiters (Argument_Instance : in out Option'Class; Delimiters : Aclida.UTF_8.UTF_8_String) is
    begin
-      Argument_Instance.Delimiters := Delimiters;
+      Argument_Instance.Delimiters := Aclida.UTF_8_Storage.To_Stored (Delimiters);
    end Set_Delimiters;
 
    --  @relation(FUNC-PARSE-015)
-   function Get_Delimiters (Argument_Instance : Argument_Access) return String_Type is
+   function Get_Delimiters (Argument_Instance : Argument_Access) return Aclida.UTF_8.UTF_8_String is
    begin
       if Argument_Instance.all in Option'Class then
-         return Option'Class (Argument_Instance.all).Delimiters;
+         return Aclida.UTF_8_Storage.Value (Option'Class (Argument_Instance.all).Delimiters);
       end if;
-      return Empty_String;
+      return "";
    end Get_Delimiters;
 
    --  @relation(FUNC-PARSE-015)
    function Has_Delimiters (Argument_Instance : Argument_Access) return Boolean is
    begin
-      return Length (Get_Delimiters (Argument_Instance)) > 0;
+      return Get_Delimiters (Argument_Instance)'Length > 0;
    end Has_Delimiters;
 
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-023)
    function Canonical_Delimiter (Argument_Instance : Argument_Access) return Character_Type is
       Wide       : constant Wide_Wide_String :=
-        Aclida.CLI.Conversion_Boundary.To_Wide (Get_Delimiters (Argument_Instance));
+        Aclida.CLI.Conversion_Boundary.To_Wide (To_String_Type (Get_Delimiters (Argument_Instance)));
       Code_Point : constant Natural := Wide_Wide_Character'Pos (Wide (Wide'First));
    begin
       --  The code point itself (not a UTF-8 byte): exact whenever the
@@ -509,7 +653,7 @@ package body Aclida.CLI.Arguments is
             --  The canonical delimiter as text (code point, every backend)
             declare
                Wide : constant Wide_Wide_String :=
-                 Aclida.CLI.Conversion_Boundary.To_Wide (Get_Delimiters (Argument_Instance));
+                 Aclida.CLI.Conversion_Boundary.To_Wide (To_String_Type (Get_Delimiters (Argument_Instance)));
             begin
                Result := Result & From_Wide_Wide_String (Wide (Wide'First .. Wide'First));
             end;
@@ -520,9 +664,9 @@ package body Aclida.CLI.Arguments is
    end Get_Implicit_Value_As_String;
 
    --  @relation(FUNC-HELP-020)
-   function Get_Default_Hint (Argument_Instance : Argument_Access) return String_Type is
+   function Get_Default_Hint (Argument_Instance : Argument_Access) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Argument_Instance.Default_Hint;
+      return Aclida.UTF_8_Storage.Value (Argument_Instance.Default_Hint);
    end Get_Default_Hint;
 
    --  @relation(FUNC-HELP-020)
@@ -541,7 +685,7 @@ package body Aclida.CLI.Arguments is
       if Length (Default) > 0 then
          return Default;
       end if;
-      return Argument_Instance.Default_Hint;
+      return To_String_Type (Get_Default_Hint (Argument_Instance));
    end Get_Default_Display;
 
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-029)
@@ -558,18 +702,18 @@ package body Aclida.CLI.Arguments is
 
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-030, FUNC-SHELL-002-H, FUNC-SHELL-003-F)
    function Split_Option_Value
-     (Argument_Instance : Argument_Access; Raw : String_Type) return String_Type_Vectors.Vector
+     (Argument_Instance : Argument_Access; Raw : Aclida.UTF_8.UTF_8_String) return String_Type_Vectors.Vector
    is
-      Delimiters : constant String_Type := Get_Delimiters (Argument_Instance);
+      Delimiters : constant Aclida.UTF_8.UTF_8_String := Get_Delimiters (Argument_Instance);
       Result     : String_Type_Vectors.Vector;
    begin
-      if Length (Delimiters) = 0 then
-         String_Type_Vectors.Append (Result, Raw);
+      if Delimiters'Length = 0 then
+         String_Type_Vectors.Append (Result, To_String_Type (Raw));
          return Result;
       end if;
       declare
          Pieces : constant Aclida.CLI.Arity.Delimited_Split :=
-           Aclida.CLI.Arity.Split_Delimited (Raw, Delimiters, Limit => Positive'Last);
+           Aclida.CLI.Arity.Split_Delimited (To_String_Type (Raw), To_String_Type (Delimiters), Limit => Positive'Last);
          Count  : constant Natural := Natural (Aclida.CLI.Arity.Delimited_Field_Vectors.Length (Pieces.Fields));
       begin
          for I in 1 .. Count loop
@@ -584,7 +728,7 @@ package body Aclida.CLI.Arguments is
    function Has_Consistent_Value_Surface (Argument_Instance : Argument_Access) return Boolean is
       use type Aclida.CLI.Arity.Word_Capture_Mode;
       Hint_Ok : constant Boolean :=
-        not Is_Required (Argument_Instance) or else Length (Argument_Instance.Default_Hint) = 0;
+        not Is_Required (Argument_Instance) or else Get_Default_Hint (Argument_Instance)'Length = 0;
    begin
       if not Is_Option (Argument_Instance) then
          return Hint_Ok;
@@ -657,11 +801,11 @@ package body Aclida.CLI.Arguments is
    function New_Flag
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
       Short_Name          : Character_Type := Character_Type'Val (0);
-      Description         : String_Type := Empty_String;
+      Description         : Aclida.UTF_8.UTF_8_String := "";
       Default_Value       : Boolean := False;
       Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
+      Deprecation_Message : Aclida.UTF_8.UTF_8_String := "";
+      Group_ID            : Aclida.UTF_8.UTF_8_String := "";
       Category            : Category_Access := null;
       No_Negation         : Boolean := False;
       Hide_Default_Value  : Boolean := False;
@@ -673,11 +817,11 @@ package body Aclida.CLI.Arguments is
       Result : constant Flag_Access := new Flag;
    begin
       Set_Name (Result.all, Long_Name);
-      Result.Description := Description;
+      Set_Description (Result.all, Description);
       Result.Argument_Arity := Flag_Arity_Constant;
       Result.Is_Deprecated := Is_Deprecated;
-      Result.Deprecation_Message := Deprecation_Message;
-      Result.Group_ID := Group_ID;
+      Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Set_Group_ID (Result.all, Group_ID);
       Result.Category := Category;
       Result.Hidden := Hidden;
       Result.Inheritable := Inheritable;
@@ -970,15 +1114,15 @@ package body Aclida.CLI.Arguments is
    --  Full implementations are added in the body phase.
    ---------------------------------------------------------------------------
 
-   procedure Set_Env_Name (Argument_Instance : in out Abstract_Argument'Class; Name : String_Type) is
+   procedure Set_Env_Name (Argument_Instance : in out Abstract_Argument'Class; Name : Aclida.UTF_8.UTF_8_String) is
    begin
-      Argument_Instance.Env_Name := Name;
+      Argument_Instance.Env_Name := Aclida.UTF_8_Storage.To_Stored (Name);
       Argument_Instance.Env_Is_Explicit := True;
    end Set_Env_Name;
 
-   function Get_Env_Name (Argument_Instance : access Abstract_Argument) return String_Type is
+   function Get_Env_Name (Argument_Instance : access Abstract_Argument) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Argument_Instance.Env_Name;
+      return Aclida.UTF_8_Storage.Value (Argument_Instance.Env_Name);
    end Get_Env_Name;
 
    function Is_Env_Explicit (Argument_Instance : access Abstract_Argument) return Boolean is

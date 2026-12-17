@@ -34,8 +34,6 @@ package body Aclida_Scoped_Constraints_Tests is
 
    use type Root.Exit_Code;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    function Has (Text : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (Text, Pattern) > 0);
 
@@ -55,7 +53,7 @@ package body Aclida_Scoped_Constraints_Tests is
 
    function Switch (Long : String; Inheritable : Boolean := True) return Args.Argument_Access
    is (Args.Argument_Access
-         (Args.New_Flag (Long_Name => Long, Description => +("flag " & Long), Inheritable => Inheritable)));
+         (Args.New_Flag (Long_Name => Long, Description => ("flag " & Long), Inheritable => Inheritable)));
 
    ---------------------------------------------------------------------------
    --  Fixture: app [--verbose] { config [--prod --staging --local] { get }, other }

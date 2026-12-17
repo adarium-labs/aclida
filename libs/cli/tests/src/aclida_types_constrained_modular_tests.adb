@@ -43,7 +43,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
 
    --  Test category constant (Category_Access references long-lived storage).
    Digest_Options_Cat : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name => To_String_Type ("Digest Options"), Description => Empty_String);
+     Aclida.CLI.Arguments.Make_Category (Name => "Digest Options", Description => "");
 
    function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
 
@@ -121,8 +121,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       --  test-verified LLR
       pragma Unreferenced (T);
       Hash_Opt : constant Hash_Args.Argument_Access :=
-        Hash_Args.Create_Option
-          (Long_Name => "hash", Short_Name => 'h', Description => To_String_Type ("Hash value (32-bit)"));
+        Hash_Args.Create_Option (Long_Name => "hash", Short_Name => 'h', Description => "Hash value (32-bit)");
    begin
       Assert (not Hash_Args.Has_Value (Hash_Opt), "Option without default should have no value");
       Assert (Hash_Args.Value_Count (Hash_Opt) = 0, "Value count should be 0");
@@ -135,8 +134,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       --  not exercised
       pragma Unreferenced (T);
       Hash_Opt : constant Hash_Args.Argument_Access :=
-        Hash_Args.Create_Option
-          (Long_Name => "hash", Short_Name => 'h', Description => To_String_Type ("Hash value"), Default => 12345);
+        Hash_Args.Create_Option (Long_Name => "hash", Short_Name => 'h', Description => "Hash value", Default => 12345);
    begin
       Assert (Hash_Args.Has_Value (Hash_Opt), "Option with default should have a value");
       Assert (Hash_Args.Value_Count (Hash_Opt) = 1, "Value count should be 1");
@@ -221,29 +219,27 @@ package body Aclida_Types_Constrained_Modular_Tests is
         Hash_Args.Create_Option
           (Long_Name           => "hash",
            Short_Name          => 'h',
-           Description         => To_String_Type ("Hash value (32-bit)"),
+           Description         => "Hash value (32-bit)",
            Is_Deprecated       => True,
-           Deprecation_Message => To_String_Type ("Use --checksum instead"),
-           Group_ID            => To_String_Type ("digest"),
+           Deprecation_Message => "Use --checksum instead",
+           Group_ID            => "digest",
            Category            => Digest_Options_Cat'Access,
            Hidden              => True,
            Inheritable         => False,
            Value_Hint          => File_Path,
            Completion_Provider => Static_Completion_Provider'Access,
-           Env_Name            => To_String_Type ("APP_HASH"),
+           Env_Name            => "APP_HASH",
            Env_Is_Explicit     => True,
            Sensitive           => True,
            Allow_Empty_Env     => True,
            Default             => 12345);
    begin
-      Assert
-        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Hash_Opt)) = "Hash value (32-bit)",
-         "Description should match");
+      Assert (Aclida.CLI.Arguments.Get_Description (Hash_Opt) = "Hash value (32-bit)", "Description should match");
       Assert (Aclida.CLI.Arguments.Is_Deprecated (Hash_Opt), "Option should be deprecated");
       Assert
-        (As_UTF_8 (Aclida.CLI.Arguments.Get_Deprecation_Message (Hash_Opt)) = "Use --checksum instead",
+        (Aclida.CLI.Arguments.Get_Deprecation_Message (Hash_Opt) = "Use --checksum instead",
          "Deprecation message should match");
-      Assert (Aclida.CLI.Arguments.Get_Group_ID (Hash_Opt) = To_String_Type ("digest"), "Group ID should match");
+      Assert (Aclida.CLI.Arguments.Get_Group_ID (Hash_Opt) = "digest", "Group ID should match");
       Assert (Aclida.CLI.Arguments.Get_Category (Hash_Opt) = Digest_Options_Cat'Access, "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Hash_Opt), "Option should be hidden");
       Assert (Aclida.CLI.Arguments.Is_Inheritable (Hash_Opt) = False, "Option should not be inheritable");
@@ -251,7 +247,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Assert
         (Aclida.CLI.Arguments.Get_Completion_Provider (Hash_Opt) = Static_Completion_Provider'Access,
          "Completion provider should match");
-      Assert (Aclida.CLI.Arguments.Get_Env_Name (Hash_Opt) = To_String_Type ("APP_HASH"), "Env name should match");
+      Assert (Aclida.CLI.Arguments.Get_Env_Name (Hash_Opt) = "APP_HASH", "Env name should match");
       Assert (Aclida.CLI.Arguments.Is_Env_Explicit (Hash_Opt), "Env should be explicit");
       Assert (Aclida.CLI.Arguments.Is_Sensitive (Hash_Opt), "Sensitive flag should match");
       Assert (Aclida.CLI.Arguments.Has_Allow_Empty_Env (Hash_Opt), "Allow_Empty_Env should match");

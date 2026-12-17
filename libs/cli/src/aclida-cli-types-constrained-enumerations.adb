@@ -256,18 +256,17 @@ is
       Allow_Empty_Env     : Boolean) is
    begin
       Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
-      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
       Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
       if Env_Is_Explicit then
-         Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Env_Name));
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
@@ -298,15 +297,14 @@ is
    begin
       Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
       Aclida.CLI.Arguments.Set_Delimiters
         (Result.all, Aclida.CLI.Arguments.Delimiter_String (Delimiters));  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Word_Capture (Result.all, Word_Capture);  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
-      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, To_String_Type (Deprecation_Message));
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Inheritable (Argument_Access (Result), Inheritable);
@@ -315,7 +313,7 @@ is
       Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
       Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
       if Env_Is_Explicit then
-         Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Env_Name));
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
@@ -934,8 +932,8 @@ is
       for E in T'First .. T'Last loop
          Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Append
            (Details,
-            (Label       => To_String_Type (Representation_Of (E)),
-             Description => To_String_Type (Storage.Value (Value_Descriptions (E)))));
+            Aclida.CLI.Arguments.Make_Allowed_Value_Detail
+              (Label => Representation_Of (E), Description => Storage.Value (Value_Descriptions (E))));
       end loop;
 
       return Details;
@@ -1505,12 +1503,11 @@ is
    is
       Result : constant Argument_Access := new Enumeration_Environment_Variable;
    begin
-      Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
@@ -1533,12 +1530,11 @@ is
    is
       Result : constant Argument_Access := new Enumeration_Environment_Variable;
    begin
-      Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
@@ -1560,12 +1556,11 @@ is
    is
       Result : constant Argument_Access := new Enumeration_Environment_Variable;
    begin
-      Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
@@ -1929,21 +1924,25 @@ is
    begin
       for E in T'First .. T'Last loop
          declare
-            Item   : Aclida.CLI.Arguments.Enumeration_Value_Info :=
-              (Value       => To_String_Type (Representation_Of (E)),
-               Image       => From_Wide_Wide_String (T'Wide_Wide_Image (E)),
-               Description => To_String_Type (Description_Of (E)),
-               others      => <>);
-            Cursor : Alias_Maps.Cursor := Alias_Maps.First (Alias_Map);
+            Aliases : Aclida.CLI.Arguments.String_Type_Vectors.Vector :=
+              Aclida.CLI.Arguments.String_Type_Vectors.Empty_Vector;
+            Cursor  : Alias_Maps.Cursor := Alias_Maps.First (Alias_Map);
          begin
             while Alias_Maps.Has_Element (Alias_Map, Cursor) loop
                if Alias_Maps.Element (Alias_Map, Cursor) = E then
                   Aclida.CLI.Arguments.String_Type_Vectors.Append
-                    (Item.Aliases, To_String_Type (Storage.Value (Alias_Maps.Key (Alias_Map, Cursor))));
+                    (Aliases, To_String_Type (Storage.Value (Alias_Maps.Key (Alias_Map, Cursor))));
                end if;
                Alias_Maps.Next (Alias_Map, Cursor);
             end loop;
-            Info_Vectors.Append (Info.Values, Item);
+            Info_Vectors.Append
+              (Info.Values,
+               Aclida.CLI.Arguments.Make_Enumeration_Value_Info
+                 (Value       => Representation_Of (E),
+                  Image       =>
+                    Aclida.CLI.Text_Seam.Message_Text (T'Image (E), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH),
+                  Aliases     => Aliases,
+                  Description => Description_Of (E)));
          end;
       end loop;
       return Info;

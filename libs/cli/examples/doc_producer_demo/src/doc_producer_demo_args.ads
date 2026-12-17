@@ -40,7 +40,6 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types; use String_Types;
 
 package Doc_Producer_Demo_Args is
 
@@ -54,18 +53,16 @@ package Doc_Producer_Demo_Args is
    ---------------------------------------------------------------------------
 
    Output_Cat_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Output options"),
-      Description => To_String_Type ("Settings that control how documentation is produced."));
+     Args.Make_Category
+       (Name => "Output options", Description => "Settings that control how documentation is produced.");
    Output_Cat         : constant Args.Category_Access := Output_Cat_Storage'Access;
 
    Lifecycle_Cmds_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Lifecycle commands"),
-      Description => To_String_Type ("Serve documents and manage configuration."));
+     Args.Make_Category (Name => "Lifecycle commands", Description => "Serve documents and manage configuration.");
    Lifecycle_Cmds         : constant Args.Category_Access := Lifecycle_Cmds_Storage'Access;
 
    Content_Cmds_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Content commands"),
-      Description => To_String_Type ("Collect and synchronise document sources."));
+     Args.Make_Category (Name => "Content commands", Description => "Collect and synchronise document sources.");
    Content_Cmds         : constant Args.Category_Access := Content_Cmds_Storage'Access;
 
    ---------------------------------------------------------------------------
@@ -115,17 +112,15 @@ package Doc_Producer_Demo_Args is
    Use_Legacy_Cache_Flag : constant Args.Flag_Access :=
      Args.New_Flag
        (Long_Name           => "use-legacy-cache",
-        Description         => To_String_Type ("Render using the pre-1.1 cache layout"),
+        Description         => "Render using the pre-1.1 cache layout",
         Is_Deprecated       => True,
-        Deprecation_Message => To_String_Type ("the cache layout is always current since 1.1; drop the flag"));
+        Deprecation_Message => "the cache layout is always current since 1.1; drop the flag");
 
    --  Hidden flag: accepted on the command line, absent from help AND from
    --  man pages (hidden options are excluded from generation).
    Internal_Census_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => "internal-census",
-        Description => To_String_Type ("Reserved for internal usage statistics"),
-        Hidden      => True);
+       (Long_Name => "internal-census", Description => "Reserved for internal usage statistics", Hidden => True);
 
    ---------------------------------------------------------------------------
    --  3. `config get|set` — deep nesting (config under root, get/set under config)
@@ -234,9 +229,7 @@ package Doc_Producer_Demo_Args is
 
    Sync_Dry_Run_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => "dry-run",
-        Short_Name  => 'n',
-        Description => To_String_Type ("Report the sync plan without transferring anything"));
+       (Long_Name => "dry-run", Short_Name => 'n', Description => "Report the sync plan without transferring anything");
 
    ---------------------------------------------------------------------------
    --  7. `sync` standalone environment variables (FUNC-ENV-014): command-scoped

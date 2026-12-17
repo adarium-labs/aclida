@@ -83,7 +83,7 @@ package body Aclida_Optional_Value_Tests is
    is (Color_Args.Create_Optional_Value_Option
          (Long_Name       => "color",
           Short_Name      => 'c',
-          Description     => +"when to colorize the output",
+          Description     => "when to colorize the output",
           Implicit_Value  => Always,
           Occurrences     => Policy,
           Allow_Empty_Env => Allow_Empty,
@@ -91,7 +91,7 @@ package body Aclida_Optional_Value_Tests is
 
    --  -v / --verbose flag
    function New_Verbose return Args.Flag_Access
-   is (Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => +"verbose output"));
+   is (Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => "verbose output"));
 
    --  A string value vector of one or two elements ("" second = one element)
    function Str_Values (First : String; Second : String := "") return String_Args.Value_Vector is
@@ -118,7 +118,7 @@ package body Aclida_Optional_Value_Tests is
    function New_Tags (Policy : Occ.Occurrence_Declaration := Occ.Root_Default) return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
          (Long_Name       => "tags",
-          Description     => +"tags",
+          Description     => "tags",
           Arity_In        => Ari.One_Plus,
           Delimiters      => ",",
           Implicit_Values => Str_Values ("a", "b"),
@@ -292,24 +292,24 @@ package body Aclida_Optional_Value_Tests is
       Assert (Args.Is_Optional_Value (A), "029 A: an optional-value option");
       Assert (Args.Implicit_Count (A) = 1, "029 A: one implicit value");
       Assert (Args.Get_Implicit_Value (A, 1) = "x", "029 A: the implicit value is 'x'");
-      Assert (Args.Get_Default_Hint (A) = +"the user name", "029 A / HELP-020: the default hint is stored verbatim");
+      Assert (Args.Get_Default_Hint (A) = "the user name", "029 A / HELP-020: the default hint is stored verbatim");
       Assert (Args.Get_Default_Display (A) = +"the user name", "029 A / HELP-020: the display falls back to the hint");
       --  B
       Assert (Args.Is_Optional_Value (B) and then Args.Implicit_Count (B) = 1, "029 B: one implicit value");
       Assert (Args.Get_Implicit_Value (B, 1) = "x", "029 B: the implicit value is 'x'");
       Assert (Args.Get_Default_Value_As_String (B) = +"d", "029 B: the default is 'd' (independent of 'x')");
-      Assert (Args.Get_Default_Hint (B) = Empty_String, "029 B: no default hint");
+      Assert (Args.Get_Default_Hint (B) = "", "029 B: no default hint");
       --  C
       Assert (Args.Is_Optional_Value (C) and then Args.Implicit_Count (C) = 2, "029 C: two implicit values");
       Assert
         (Args.Get_Implicit_Value (C, 1) = "a" and then Args.Get_Implicit_Value (C, 2) = "b",
          "029 C: implicit values 'a', 'b' in declaration order");
-      Assert (Args.Get_Default_Hint (C) = +"none", "029 C / HELP-020: the default hint is stored");
-      Assert (Args.Get_Delimiters (C) = +",", "029 C: the delimiters are stored");
+      Assert (Args.Get_Default_Hint (C) = "none", "029 C / HELP-020: the default hint is stored");
+      Assert (Args.Get_Delimiters (C) = ",", "029 C: the delimiters are stored");
       --  D
       Assert (Args.Is_Optional_Value (D) and then Args.Implicit_Count (D) = 2, "029 D: two implicit values");
       Assert (Args.Get_Default_Value_As_String (D) = +"c", "029 D: the defaults are 'c'");
-      Assert (Args.Get_Default_Hint (D) = Empty_String, "029 D: no default hint");
+      Assert (Args.Get_Default_Hint (D) = "", "029 D: no default hint");
    end Test_String_Overloads_Declare;
 
    --  The four overloads of the Enumerations generic.
@@ -340,7 +340,7 @@ package body Aclida_Optional_Value_Tests is
       Assert
         (Args.Get_Implicit_Value (A, 1) = Color_Args.Representation_Of (Always),
          "029 A (enum): the implicit value is the representation of Always");
-      Assert (Args.Get_Default_Hint (A) = +"terminal-dependent", "029 A (enum): the hint is stored");
+      Assert (Args.Get_Default_Hint (A) = "terminal-dependent", "029 A (enum): the hint is stored");
       Assert (Args.Is_Optional_Value (B) and then Args.Implicit_Count (B) = 1, "029 B (enum): one implicit value");
       Assert
         (Args.Get_Default_Value_As_String (B) = Color_Args.Representation_Of (Auto),
@@ -349,9 +349,9 @@ package body Aclida_Optional_Value_Tests is
       Assert
         (Args.Get_Implicit_Value (C, 2) = Color_Args.Representation_Of (Never),
          "029 C (enum): the second implicit value is Never");
-      Assert (Args.Get_Default_Hint (C) = +"none", "029 C (enum): the hint is stored");
+      Assert (Args.Get_Default_Hint (C) = "none", "029 C (enum): the hint is stored");
       Assert (Args.Is_Optional_Value (D) and then Args.Implicit_Count (D) = 2, "029 D (enum): two implicit values");
-      Assert (Args.Get_Default_Hint (D) = Empty_String, "029 D (enum): no default hint");
+      Assert (Args.Get_Default_Hint (D) = "", "029 D (enum): no default hint");
    end Test_Enumeration_Overloads_Declare;
 
    --  Every typed option generic offers the declaration (integers, floats,
@@ -383,7 +383,7 @@ package body Aclida_Optional_Value_Tests is
          Assert (Args.Get_Implicit_Value (Level, 1) = "3", "029: the integer implicit value is stored as '3'");
          Assert (Args.Is_Optional_Value (Ratio) and then Args.Implicit_Count (Ratio) = 1, "029: float declaration");
          Assert (Args.Is_Optional_Value (Step) and then Args.Implicit_Count (Step) = 1, "029: fixed-point declaration");
-         Assert (Args.Get_Default_Hint (Step) = +"automatic", "029: fixed-point Default_Hint is stored");
+         Assert (Args.Get_Default_Hint (Step) = "automatic", "029: fixed-point Default_Hint is stored");
          Assert (Args.Is_Optional_Value (Bytes) and then Args.Implicit_Count (Bytes) = 2, "029: modular declaration");
          Assert
            (Args.Get_Implicit_Value_As_String (Bytes) = +"7,9",
@@ -676,7 +676,7 @@ package body Aclida_Optional_Value_Tests is
       begin
          App := New_Root;
          Root_Color := New_Color;
-         Sub_Color := String_Args.Create_Option (Long_Name => "color", Description => +"sub color");
+         Sub_Color := String_Args.Create_Option (Long_Name => "color", Description => "sub color");
          Root.Add_Option (App, Root_Color);
          Root.Add_Option (App, Sub_Id, Sub_Color);
       end Build;

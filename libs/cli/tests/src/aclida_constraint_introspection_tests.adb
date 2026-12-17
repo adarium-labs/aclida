@@ -94,7 +94,7 @@ package body Aclida_Constraint_Introspection_Tests is
    ---------------------------------------------------------------------------
 
    function Switch (Long : String) return Args.Flag_Access
-   is (Args.New_Flag (Long_Name => Long, Description => +"flag"));
+   is (Args.New_Flag (Long_Name => Long, Description => "flag"));
 
    function Handle (F : Args.Flag_Access) return Args.Argument_Access
    is (Args.To_Argument_Access (F));

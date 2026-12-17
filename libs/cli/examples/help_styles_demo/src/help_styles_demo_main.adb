@@ -140,9 +140,7 @@ begin
       Root.Set_Help_Styles (App, Custom);
 
       Root.Add_Flag
-        (App,
-         Args.New_Flag
-           (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Enable verbose output")));
+        (App, Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => "Enable verbose output"));
 
       IO.Put_Line ("Changed roles:");
       Print_Field ("Section_Header", Custom.Section_Header, "Section Header:");
@@ -170,9 +168,7 @@ begin
       Root.Set_Help_Styles (App, Plain);
 
       Root.Add_Flag
-        (App,
-         Args.New_Flag
-           (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Enable verbose output")));
+        (App, Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => "Enable verbose output"));
 
       IO.Put_Line ("Section_Header:         " & Rendered (Plain.Section_Header, "Section Header:"));
       IO.Put_Line ("Error_Message:          " & Rendered (Errors.Default_Error_Styles.Error_Message, "Error: sample"));

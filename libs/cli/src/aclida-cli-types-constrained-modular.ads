@@ -29,7 +29,7 @@
 --     Hash_Option : Argument_Access := Hash_Args.Create_Option
 --       (Long_Name   => To_String_Type ("hash"),
 --        Short_Name  => 'h',
---        Description => To_String_Type ("Hash value (0 to 2^32-1)"));
+--        Description => "Hash value (0 to 2^32-1)");
 --
 --  Requirements Coverage:
 --    - FUNC-VAL-001: Type-based validation (automatic range validation) @relation(FUNC-VAL-001)

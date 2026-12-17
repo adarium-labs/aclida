@@ -194,10 +194,10 @@ package body Aclida_Application_Diagnostics_Tests is
       --@covers llr_15_diagnostics.12
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
-      Old : constant Args.Flag_Access := Args.New_Flag (Long_Name => "old", Description => +"old flag");
+      Old : constant Args.Flag_Access := Args.New_Flag (Long_Name => "old", Description => "old flag");
    begin
       Args.Set_Deprecated (Old.all, True);
-      Args.Set_Deprecation_Message (Old.all, +"use --new");
+      Args.Set_Deprecation_Message (Old.all, "use --new");
       Root.Add_Flag (App, Old);
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--old");

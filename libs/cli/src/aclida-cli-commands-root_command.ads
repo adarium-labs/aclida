@@ -71,7 +71,7 @@
 --  Example:
 --    Root : Root_Command_Access := New_Root_Command
 --      (Name        => To_String_Type ("myapp"),
---       Description => To_String_Type ("My application"));
+--       Description => "My application");
 --    Set_Version (Root, To_String_Type ("1.0.0"));
 --    Add_Subcommand (Root, Cmd);
 --    Exit_Code := Run (Root);

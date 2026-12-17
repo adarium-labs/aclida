@@ -56,7 +56,7 @@ package body Aclida_Declaration_Checks_Tests is
 
    function New_Switch (Long : String; Short : Character := ASCII.NUL) return Args.Flag_Access
    is (Args.New_Flag
-         (Long_Name => Long, Short_Name => Character_Type'Val (Character'Pos (Short)), Description => +"flag"));
+         (Long_Name => Long, Short_Name => Character_Type'Val (Character'Pos (Short)), Description => "flag"));
 
    --  "o1", "o2", ... (distinct long names)
    function Nth_Name (N : Positive) return String is

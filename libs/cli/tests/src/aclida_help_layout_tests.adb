@@ -125,28 +125,48 @@ package body Aclida_Help_Layout_Tests is
    --  Nine distinct categories, carried by long-lived aliased constants
    --  (Category_Access must point at constants).  More than the pre-fix
    --  Max_Groups_Per_Section default (8) to reproduce C12.
-   Cat_1             : aliased constant Args.Category_Description := (Name => +"Category 1:", Description => +"");
-   Cat_2             : aliased constant Args.Category_Description := (Name => +"Category 2:", Description => +"");
-   Cat_3             : aliased constant Args.Category_Description := (Name => +"Category 3:", Description => +"");
-   Cat_4             : aliased constant Args.Category_Description := (Name => +"Category 4:", Description => +"");
-   Cat_5             : aliased constant Args.Category_Description := (Name => +"Category 5:", Description => +"");
-   Cat_6             : aliased constant Args.Category_Description := (Name => +"Category 6:", Description => +"");
-   Cat_7             : aliased constant Args.Category_Description := (Name => +"Category 7:", Description => +"");
-   Cat_8             : aliased constant Args.Category_Description := (Name => +"Category 8:", Description => +"");
-   Cat_9             : aliased constant Args.Category_Description := (Name => +"Category 9:", Description => +"");
-   Cat_10            : aliased constant Args.Category_Description := (Name => +"Category 10:", Description => +"");
-   Cat_11            : aliased constant Args.Category_Description := (Name => +"Category 11:", Description => +"");
-   Cat_12            : aliased constant Args.Category_Description := (Name => +"Category 12:", Description => +"");
-   Cat_13            : aliased constant Args.Category_Description := (Name => +"Category 13:", Description => +"");
-   Cat_14            : aliased constant Args.Category_Description := (Name => +"Category 14:", Description => +"");
-   Cat_15            : aliased constant Args.Category_Description := (Name => +"Category 15:", Description => +"");
-   Cat_16            : aliased constant Args.Category_Description := (Name => +"Category 16:", Description => +"");
-   Cat_17            : aliased constant Args.Category_Description := (Name => +"Category 17:", Description => +"");
-   Cat_18            : aliased constant Args.Category_Description := (Name => +"Category 18:", Description => +"");
+   Cat_1             : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 1:", Description => "");
+   Cat_2             : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 2:", Description => "");
+   Cat_3             : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 3:", Description => "");
+   Cat_4             : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 4:", Description => "");
+   Cat_5             : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 5:", Description => "");
+   Cat_6             : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 6:", Description => "");
+   Cat_7             : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 7:", Description => "");
+   Cat_8             : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 8:", Description => "");
+   Cat_9             : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 9:", Description => "");
+   Cat_10            : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 10:", Description => "");
+   Cat_11            : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 11:", Description => "");
+   Cat_12            : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 12:", Description => "");
+   Cat_13            : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 13:", Description => "");
+   Cat_14            : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 14:", Description => "");
+   Cat_15            : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 15:", Description => "");
+   Cat_16            : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 16:", Description => "");
+   Cat_17            : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 17:", Description => "");
+   Cat_18            : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Category 18:", Description => "");
    --  Application category whose title is exactly the overflow title (Q13).
-   Cat_Other_Options : aliased constant Args.Category_Description := (Name => +"Other options", Description => +"");
+   Cat_Other_Options : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Other options", Description => "");
    --  Application category whose host translation is the overflow title (Q13).
-   Cat_Weird         : aliased constant Args.Category_Description := (Name => +"Weird", Description => +"");
+   Cat_Weird         : aliased constant Args.Category_Description :=
+     Args.Make_Category (Name => "Weird", Description => "");
 
    Category_Of : constant array (1 .. 18) of Args.Category_Access :=
      [1  => Cat_1'Access,
@@ -205,7 +225,7 @@ package body Aclida_Help_Layout_Tests is
    is (Args.New_Flag
          (Long_Name          => Long,
           Short_Name         => Character_Type'Val (Character'Pos (Short)),
-          Description        => +Description,
+          Description        => Description,
           No_Negation        => True,
           Hide_Default_Value => True));
 
@@ -536,8 +556,9 @@ package body Aclida_Help_Layout_Tests is
    ---------------------------------------------------------------------------
 
    --  One (label, description) pair for the structured allowed-value block.
-   function Detail (Label : String_Type; Description : String_Type) return Args.Allowed_Value_Detail
-   is ((Label => Label, Description => Description));
+   function Detail
+     (Label : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String) return Args.Allowed_Value_Detail
+   is (Args.Make_Allowed_Value_Detail (Label, Description));
 
    procedure Test_Detailed_Allowed_Layout_Wide_Labels (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.15
@@ -550,9 +571,9 @@ package body Aclida_Help_Layout_Tests is
       Col_2     : Natural;
       Col_3     : Natural;
    begin
-      Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (U8 ("a"), +"desc-one"));
-      Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (U8 (CJK_WIDE), +"desc-two"));
-      Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (U8 (COMBINING), +"desc-three"));
+      Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (As_UTF_8 (U8 ("a")), "desc-one"));
+      Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (As_UTF_8 (U8 (CJK_WIDE)), "desc-two"));
+      Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (As_UTF_8 (U8 (COMBINING)), "desc-three"));
       Ann.Details := Details;
       Def_Entry.Left_Column := +"-a";
       Def_Entry.Right_Column := +"Alpha";
@@ -738,7 +759,7 @@ package body Aclida_Help_Layout_Tests is
          Args.New_Flag
            (Long_Name   => "debug",
             Short_Name  => 'd',
-            Description => +"Debug",
+            Description => "Debug",
             No_Negation => True,
             Occurrences => Args.Repeatable));
       declare
@@ -820,8 +841,8 @@ package body Aclida_Help_Layout_Tests is
       --@covers llr_21_command_ir_json_dump.18
       pragma Unreferenced (T);
       Counter : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "debug", Description => +"Debug", Occurrences => Args.Repeatable);
-      Plain   : constant Args.Flag_Access := Args.New_Flag (Long_Name => "quiet", Description => +"Quiet");
+        Args.New_Flag (Long_Name => "debug", Description => "Debug", Occurrences => Args.Repeatable);
+      Plain   : constant Args.Flag_Access := Args.New_Flag (Long_Name => "quiet", Description => "Quiet");
    begin
       declare
          Json : constant String :=

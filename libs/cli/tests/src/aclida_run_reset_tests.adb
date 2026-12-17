@@ -210,7 +210,7 @@ package body Aclida_Run_Reset_Tests is
       App     : constant Root.Root_Command_Access := New_App;
       Verbose : constant Args.Flag_Access :=
         Args.New_Flag
-          (Long_Name => "verbose", Short_Name => 'v', Description => +"Verbosity", Occurrences => Occ.Repeatable);
+          (Long_Name => "verbose", Short_Name => 'v', Description => "Verbosity", Occurrences => Occ.Repeatable);
       Handle  : constant Args.Argument_Access := Args.Argument_Access (Verbose);
    begin
       Root.Add_Flag (App, Verbose);
@@ -405,8 +405,7 @@ package body Aclida_Run_Reset_Tests is
       --@covers llr_1_cmd.15
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
-      Host : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => +"Host");
+      Host : constant Args.Flag_Access := Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => "Host");
    begin
       Root.Clear_Translation_Function (App);
       Root.Add_Flag (App, Host);
@@ -437,8 +436,7 @@ package body Aclida_Run_Reset_Tests is
       --@covers llr_1_cmd.15
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
-      Host : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => +"Host");
+      Host : constant Args.Flag_Access := Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => "Host");
    begin
       Root.Clear_Translation_Function (App);
 
@@ -516,7 +514,7 @@ package body Aclida_Run_Reset_Tests is
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Verbose : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "verbose", Short_Name => 'V', Description => +"Verbose");
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'V', Description => "Verbose");
    begin
       Root.Clear_Translation_Function (App);
       Root.Set_Version (App, +"1.0");
@@ -581,9 +579,9 @@ package body Aclida_Run_Reset_Tests is
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Host    : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => +"Host");
+        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => "Host");
       Verbose : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "verbose", Short_Name => 'V', Description => +"Verbose");
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'V', Description => "Verbose");
       H       : Args.Flag_Access;
       V       : Args.Flag_Access;
    begin
@@ -627,9 +625,9 @@ package body Aclida_Run_Reset_Tests is
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Host    : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => +"Host");
+        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => "Host");
       Verbose : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "verbose", Short_Name => 'V', Description => +"Verbose");
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'V', Description => "Verbose");
       H       : Args.Flag_Access;
       V       : Args.Flag_Access;
    begin
@@ -711,7 +709,7 @@ package body Aclida_Run_Reset_Tests is
       App    : constant Root.Root_Command_Access := New_App;
       Deploy : constant Cmd.Command_Id := Add_Sub (App, "deploy", Sub_Handler'Access);
       Host   : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => +"Host");
+        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => "Host");
    begin
       Root.Clear_Translation_Function (App);
       Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 1 must succeed");
@@ -725,7 +723,7 @@ package body Aclida_Run_Reset_Tests is
       App    : constant Root.Root_Command_Access := New_App;
       Deploy : constant Cmd.Command_Id := Add_Sub (App, "deploy", Sub_Handler'Access);
       Host   : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => +"Host");
+        Args.New_Flag (Long_Name => "host", Short_Name => 'h', Description => "Host");
    begin
       Root.Clear_Translation_Function (App);
       Root.Add_Flag (App, Deploy, Host);

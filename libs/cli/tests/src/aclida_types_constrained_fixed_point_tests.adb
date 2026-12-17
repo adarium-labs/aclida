@@ -47,7 +47,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
 
    --  Test category constant (Category_Access references long-lived storage).
    Payment_Options_Cat : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name => To_String_Type ("Payment Options"), Description => Empty_String);
+     Aclida.CLI.Arguments.Make_Category (Name => "Payment Options", Description => "");
 
    function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
 
@@ -143,7 +143,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
            Currency_Args.Create_Option (Long_Name => "amount", Description => Desc, Default => 1.00);
       begin
          Assert
-           (Desc'Length = 180_000 and then As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Opt)) = Desc,
+           (Desc'Length = 180_000 and then Aclida.CLI.Arguments.Get_Description (Opt) = Desc,
             "Description should come out byte for byte, above any conversion bound");
       end;
    end Test_Long_Multibyte_Description_Intact;
@@ -153,8 +153,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       --  test-verified LLR
       pragma Unreferenced (T);
       Amount_Opt : constant Currency_Args.Argument_Access :=
-        Currency_Args.Create_Option
-          (Long_Name => "amount", Short_Name => 'a', Description => To_String_Type ("Transaction amount"));
+        Currency_Args.Create_Option (Long_Name => "amount", Short_Name => 'a', Description => "Transaction amount");
    begin
       Assert (not Currency_Args.Has_Value (Amount_Opt), "Option without default should have no value");
       Assert (Currency_Args.Value_Count (Amount_Opt) = 0, "Value count should be 0");
@@ -168,10 +167,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       pragma Unreferenced (T);
       Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option
-          (Long_Name   => "amount",
-           Short_Name  => 'a',
-           Description => To_String_Type ("Transaction amount"),
-           Default     => 100.00);
+          (Long_Name => "amount", Short_Name => 'a', Description => "Transaction amount", Default => 100.00);
    begin
       Assert (Currency_Args.Has_Value (Amount_Opt), "Option with default should have a value");
       Assert (Currency_Args.Value_Count (Amount_Opt) = 1, "Value count should be 1");
@@ -246,29 +242,27 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         Currency_Args.Create_Option
           (Long_Name           => "amount",
            Short_Name          => 'a',
-           Description         => To_String_Type ("Transaction amount"),
+           Description         => "Transaction amount",
            Is_Deprecated       => True,
-           Deprecation_Message => To_String_Type ("Use --value instead"),
-           Group_ID            => To_String_Type ("payments"),
+           Deprecation_Message => "Use --value instead",
+           Group_ID            => "payments",
            Category            => Payment_Options_Cat'Access,
            Hidden              => True,
            Inheritable         => False,
            Value_Hint          => File_Path,
            Completion_Provider => Static_Completion_Provider'Access,
-           Env_Name            => To_String_Type ("APP_AMOUNT"),
+           Env_Name            => "APP_AMOUNT",
            Env_Is_Explicit     => True,
            Sensitive           => True,
            Allow_Empty_Env     => True,
            Default             => 100.00);
    begin
-      Assert
-        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Amount_Opt)) = "Transaction amount",
-         "Description should match");
+      Assert (Aclida.CLI.Arguments.Get_Description (Amount_Opt) = "Transaction amount", "Description should match");
       Assert (Aclida.CLI.Arguments.Is_Deprecated (Amount_Opt), "Option should be deprecated");
       Assert
-        (As_UTF_8 (Aclida.CLI.Arguments.Get_Deprecation_Message (Amount_Opt)) = "Use --value instead",
+        (Aclida.CLI.Arguments.Get_Deprecation_Message (Amount_Opt) = "Use --value instead",
          "Deprecation message should match");
-      Assert (Aclida.CLI.Arguments.Get_Group_ID (Amount_Opt) = To_String_Type ("payments"), "Group ID should match");
+      Assert (Aclida.CLI.Arguments.Get_Group_ID (Amount_Opt) = "payments", "Group ID should match");
       Assert (Aclida.CLI.Arguments.Get_Category (Amount_Opt) = Payment_Options_Cat'Access, "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Amount_Opt), "Option should be hidden");
       Assert (Aclida.CLI.Arguments.Is_Inheritable (Amount_Opt) = False, "Option should not be inheritable");
@@ -276,7 +270,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       Assert
         (Aclida.CLI.Arguments.Get_Completion_Provider (Amount_Opt) = Static_Completion_Provider'Access,
          "Completion provider should match");
-      Assert (Aclida.CLI.Arguments.Get_Env_Name (Amount_Opt) = To_String_Type ("APP_AMOUNT"), "Env name should match");
+      Assert (Aclida.CLI.Arguments.Get_Env_Name (Amount_Opt) = "APP_AMOUNT", "Env name should match");
       Assert (Aclida.CLI.Arguments.Is_Env_Explicit (Amount_Opt), "Env should be explicit");
       Assert (Aclida.CLI.Arguments.Is_Sensitive (Amount_Opt), "Sensitive flag should match");
       Assert (Aclida.CLI.Arguments.Has_Allow_Empty_Env (Amount_Opt), "Allow_Empty_Env should match");

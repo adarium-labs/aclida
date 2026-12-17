@@ -84,17 +84,16 @@ package body Aclida_Help_Facade_Tests is
    Nested_Non_Empty : Boolean := False;
 
    Connection_Cat : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Connection:"),
-      Description => To_String_Type ("Options that control how the tool connects."));
+     Args.Make_Category (Name => "Connection:", Description => "Options that control how the tool connects.");
    Output_Cat     : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Output:"), Description => To_String_Type ("Options that control output verbosity."));
+     Args.Make_Category (Name => "Output:", Description => "Options that control output verbosity.");
    Env_Cat        : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Environment variables:"),
-      Description => To_String_Type ("Additional info line for the environment section."));
+     Args.Make_Category
+       (Name => "Environment variables:", Description => "Additional info line for the environment section.");
    Alpha_Cat      : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Alpha:"), Description => To_String_Type ("Alpha options."));
+     Args.Make_Category (Name => "Alpha:", Description => "Alpha options.");
    Beta_Cat       : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Beta:"), Description => To_String_Type ("Beta options."));
+     Args.Make_Category (Name => "Beta:", Description => "Beta options.");
 
    --  Measured objects for llr_12_help.27 (library level, a few KB).
    Annotations_Max    : Help.Annotation_List (Help.Max_Annotations_Per_Entry);
@@ -239,7 +238,7 @@ package body Aclida_Help_Facade_Tests is
       Quiet   : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "quiet", Short_Name => 'q', Description => "Suppress output");
       Verbose : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Verbose output"));
+        Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => "Verbose output");
       Input   : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "input", Description => "Input file path");
       Output  : constant Args.Argument_Access :=
@@ -262,7 +261,7 @@ package body Aclida_Help_Facade_Tests is
       Root.Add_Option (R, Host);
       Root.Add_Option (R, Quiet);
       Root.Add_Flag (R, Verbose);
-      Args.Set_Env_Name (Port.all, To_String_Type ("APP_PORT"));
+      Args.Set_Env_Name (Port.all, "APP_PORT");
       Root.Add_Option (R, Port);
       Root.Set_Env_Section_In_Help (R, True);
       Root.Add_Environment_Variable (R, Env_Var);
@@ -645,8 +644,7 @@ package body Aclida_Help_Facade_Tests is
         Root.New_Root_Command (Name => "orderapp", Description => "Order fixture");
       Beta  : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "beta", Description => "Beta option");
-      Loose : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "loose", Description => To_String_Type ("Uncategorised flag"));
+      Loose : constant Args.Flag_Access := Args.New_Flag (Long_Name => "loose", Description => "Uncategorised flag");
       Alpha : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "alpha", Description => "Alpha option");
       Doc   : Help.Help_Document;
@@ -681,7 +679,7 @@ package body Aclida_Help_Facade_Tests is
       Doc  : Help.Help_Document;
       Pos  : Natural;
    begin
-      Args.Set_Env_Name (Port.all, To_String_Type ("APP_PORT"));
+      Args.Set_Env_Name (Port.all, "APP_PORT");
       Root.Add_Option (R, Port);
       Root.Set_Env_Section_In_Help (R, True);
       Root.Set_Show_Option_Env_In_Env_Section (R, True);
@@ -743,8 +741,7 @@ package body Aclida_Help_Facade_Tests is
       for I in 1 .. Help.Max_Groups_Per_Section + 1 loop
          declare
             Cat : constant Args.Category_Access :=
-              new Args.Category_Description'
-                (Name => To_String_Type ("cat" & Image_Of (I)), Description => To_String_Type (""));
+              new Args.Category_Description'(Args.Make_Category (Name => "cat" & Image_Of (I), Description => ""));
             Opt : constant Args.Argument_Access :=
               String_Args.Create_Option (Long_Name => "opt" & Image_Of (I), Description => "");
          begin
@@ -1183,25 +1180,28 @@ package body Aclida_Help_Facade_Tests is
       Mode            : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "mode", Short_Name => 'm', Description => "");
    begin
-      --  The malformed octets enter through the String_Type argument API (U5b), not the UTF-8 constructor.
-      Aclida.CLI.Arguments.Set_Description (Mode.all, To_String_Type (Bad_Description));
+      --  The description API takes UTF_8_String (ADR-0045): an ill-formed description is refused at the boundary
+      --  (Dynamic_Predicate), so the option row keeps its empty description.
+      begin
+         Aclida.CLI.Arguments.Set_Description (Mode.all, Bad_Description);
+         Assert (False, "an ill-formed description SHALL be refused by the UTF-8 description API");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
       Root.Add_Option (R, Mode);
       declare
          --  U+FFFD replaces the ill-formed octet C3 (Message_Text of the terminal
          --  seam, applied when the help text is emitted); the ASCII '(' follows.
-         Replacement : constant String := [Character'Val (16#EF#), Character'Val (16#BF#), Character'Val (16#BD#)];
-         Bad_Octets  : constant String := [Character'Val (16#C3#), '('];
-         Out_Sink    : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-         Err_Sink    : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-         Code        : constant Root.Exit_Code :=
+         Bad_Octets : constant String := [Character'Val (16#C3#), '('];
+         Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+         Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+         Code       : constant Root.Exit_Code :=
            Root.Run (R, Aclida_Occurrence_Test_Support.Argv ("--help"), Out_Sink, Err_Sink);
-         Output      : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Output     : constant String := To_UTF_8 (Term.Captured (Out_Sink));
       begin
          Assert (Integer (Code) = 0, "--help must exit with status 0");
          Assert (Ada.Strings.Fixed.Index (Output, "-m, --mode") > 0, "--help must render the malformed option row");
-         Assert
-           (Ada.Strings.Fixed.Index (Output, Replacement & "(") > 0,
-            "--help must emit U+FFFD (EF BF BD) in place of the ill-formed octet C3");
          Assert (Ada.Strings.Fixed.Index (Output, Bad_Octets) = 0, "--help must not emit the ill-formed octets C3 28");
       end;
    end Test_Help_Malformed_Description_Renders;

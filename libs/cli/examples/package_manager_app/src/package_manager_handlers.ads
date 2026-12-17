@@ -23,38 +23,36 @@ package Package_Manager_Handlers is
    --  Help-category constants.  Sites reference these by 'Access to avoid
    --  silently spawning new sections from typos.
    Output_Options_Cat_Storage : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Output Options"), Description => To_String_Type ("control verbosity and output level"));
+     Args.Make_Category (Name => "Output Options", Description => "control verbosity and output level");
    Format_Options_Cat_Storage : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Format Options"), Description => Empty_String);
+     Args.Make_Category (Name => "Format Options", Description => "");
 
    --  Command-category constants (also at library level so 'Access references
    --  outlive the main procedure stack frame).
    Package_Commands_Cat_Storage   : aliased constant Args.Category_Description :=
-     (Name => To_String_Type ("Package Commands"), Description => To_String_Type ("modify your installed packages"));
+     Args.Make_Category (Name => "Package Commands", Description => "modify your installed packages");
    Discovery_Commands_Cat_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Discovery Commands"),
-      Description =>
-        To_String_Type ("query the package index and inspect metadata" & ASCII.LF & "(see also: pkg help <command>)"));
+     Args.Make_Category
+       (Name        => "Discovery Commands",
+        Description => ("query the package index and inspect metadata" & ASCII.LF & "(see also: pkg help <command>)"));
 
    Verbose_Flag : constant Args.Flag_Access :=
      Args.New_Flag
        (Long_Name   => "verbose",
         Short_Name  => 'v',
-        Description => To_String_Type ("Increase output verbosity"),
+        Description => "Increase output verbosity",
         Category    => Output_Options_Cat_Storage'Access);
 
    Quiet_Flag : constant Args.Flag_Access :=
      Args.New_Flag
        (Long_Name   => "quiet",
         Short_Name  => 'q',
-        Description => To_String_Type ("Suppress non-essential output"),
+        Description => "Suppress non-essential output",
         Category    => Output_Options_Cat_Storage'Access);
 
    Json_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => "json",
-        Description => To_String_Type ("Output in JSON format"),
-        Category    => Format_Options_Cat_Storage'Access);
+       (Long_Name => "json", Description => "Output in JSON format", Category => Format_Options_Cat_Storage'Access);
 
    Install_Package_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
@@ -64,7 +62,7 @@ package Package_Manager_Handlers is
      Strings.Create_Option (Long_Name => "version", Description => "Specific version to install");
 
    Install_Dev_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "dev", Description => To_String_Type ("Install as dev dependency"));
+     Args.New_Flag (Long_Name => "dev", Description => "Install as dev dependency");
 
    Remove_Package_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument
@@ -78,12 +76,10 @@ package Package_Manager_Handlers is
        (Long_Name => "limit", Short_Name => 'l', Description => "Maximum results to show", Default => 10);
 
    List_Installed_Flag : constant Args.Flag_Access :=
-     Args.New_Flag
-       (Long_Name => "installed", Short_Name => 'i', Description => To_String_Type ("Show only installed packages"));
+     Args.New_Flag (Long_Name => "installed", Short_Name => 'i', Description => "Show only installed packages");
 
    List_Available_Flag : constant Args.Flag_Access :=
-     Args.New_Flag
-       (Long_Name => "available", Short_Name => 'a', Description => To_String_Type ("Show all available packages"));
+     Args.New_Flag (Long_Name => "available", Short_Name => 'a', Description => "Show all available packages");
 
    Info_Package_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument

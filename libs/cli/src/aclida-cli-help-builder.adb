@@ -549,7 +549,7 @@ is
                               (Env.Resolve_Effective_Name
                                  (Long_Name       => To_String_Type (Args.Get_Long_Name (Arg)),
                                   Prefix          => Env_Prefix,
-                                  Env_Name        => Args.Get_Env_Name (Arg),
+                                  Env_Name        => To_String_Type (Args.Get_Env_Name (Arg)),
                                   Env_Is_Explicit => Args.Is_Env_Explicit (Arg)))
                             > 0));
    begin
@@ -592,7 +592,7 @@ is
          declare
             Ann : Annotation (Annot_Delimiters);
          begin
-            Ann.Text := Args.Get_Delimiters (Arg);
+            Ann.Text := To_String_Type (Args.Get_Delimiters (Arg));
             if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
                Annotation_Vectors.Append (E.Annotations, Ann);
             end if;
@@ -657,7 +657,7 @@ is
            Env.Resolve_Effective_Name
              (Long_Name       => To_String_Type (Args.Get_Long_Name (Arg)),
               Prefix          => Env_Prefix,
-              Env_Name        => Args.Get_Env_Name (Arg),
+              Env_Name        => To_String_Type (Args.Get_Env_Name (Arg)),
               Env_Is_Explicit => Args.Is_Env_Explicit (Arg));
       begin
          if Length (Effective) > 0 then
@@ -681,7 +681,7 @@ is
          begin
             --  §4.6.J: deprecation messages are application-owned text
             --  (ctxt "app-text").
-            Ann.Text := I18n_Calls.Tr (Args.Get_Deprecation_Message (Arg), "app-text");
+            Ann.Text := I18n_Calls.Tr (To_String_Type (Args.Get_Deprecation_Message (Arg)), "app-text");
             if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
                Annotation_Vectors.Append (E.Annotations, Ann);
             end if;
@@ -734,9 +734,13 @@ is
                   --  Application-owned text copied into the Help IR
                   --  (§4.6.J, ctxt "app-text"): category name/description.
                   Category    : constant String_Type :=
-                    (if Cat_Ref /= null then I18n_Calls.Tr (Cat_Ref.Name, "app-text") else Empty_String);
+                    (if Cat_Ref /= null
+                     then I18n_Calls.Tr (To_String_Type (Aclida.CLI.Arguments.Name_Of (Cat_Ref.all)), "app-text")
+                     else Empty_String);
                   Description : constant String_Type :=
-                    (if Cat_Ref /= null then I18n_Calls.Tr (Cat_Ref.Description, "app-text") else Empty_String);
+                    (if Cat_Ref /= null
+                     then I18n_Calls.Tr (To_String_Type (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all)), "app-text")
+                     else Empty_String);
                   Priority    : constant Integer :=
                     (if Length (Category) > 0
                      then Root.Get_Option_Category_Display_Priority (Root_Cmd, Category)
@@ -746,7 +750,7 @@ is
                   E.Left_Column := Build_Left_Column (A, Root.Get_Default_Occurrence_Policy (Root_Cmd));
                   --  §4.6.J: option descriptions translate like any
                   --  Right_Column (identifier-like left columns do not).
-                  E.Right_Column := I18n_Calls.Tr (Args.Get_Description (A), "app-text");
+                  E.Right_Column := I18n_Calls.Tr (To_String_Type (Args.Get_Description (A)), "app-text");
                   E.Is_Hidden := False;
                   E.Is_Deprecated := Args.Is_Deprecated (A);
                   Build_Annotations
@@ -872,7 +876,7 @@ is
                      E : Definition_Entry;
                   begin
                      E.Left_Column := Build_Left_Column (A, Root.Get_Default_Occurrence_Policy (Root_Cmd));
-                     E.Right_Column := I18n_Calls.Tr (Args.Get_Description (A), "app-text");
+                     E.Right_Column := I18n_Calls.Tr (To_String_Type (Args.Get_Description (A)), "app-text");
                      E.Is_Hidden := False;
                      E.Is_Deprecated := Args.Is_Deprecated (A);
                      Build_Annotations
@@ -918,7 +922,7 @@ is
                   E.Left_Column := Build_Positional_Placeholder (A);
                   --  §4.6.J: argument descriptions translate like any
                   --  Right_Column.
-                  E.Right_Column := I18n_Calls.Tr (Args.Get_Description (A), "app-text");
+                  E.Right_Column := I18n_Calls.Tr (To_String_Type (Args.Get_Description (A)), "app-text");
                   E.Is_Hidden := False;
                   E.Is_Deprecated := Args.Is_Deprecated (A);
                   Build_Annotations
@@ -1250,10 +1254,15 @@ is
                            Cat_Ref     : constant Args.Category_Access := Cmd.Get_Category (Sc);
                            --  §4.6.J: category names/descriptions (app-text).
                            Category    : constant String_Type :=
-                             (if Cat_Ref /= null then I18n_Calls.Tr (Cat_Ref.Name, "app-text") else Empty_String);
+                             (if Cat_Ref /= null
+                              then
+                                I18n_Calls.Tr (To_String_Type (Aclida.CLI.Arguments.Name_Of (Cat_Ref.all)), "app-text")
+                              else Empty_String);
                            Description : constant String_Type :=
                              (if Cat_Ref /= null
-                              then I18n_Calls.Tr (Cat_Ref.Description, "app-text")
+                              then
+                                I18n_Calls.Tr
+                                  (To_String_Type (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all)), "app-text")
                               else Empty_String);
                            Priority    : constant Integer :=
                              (if Length (Category) > 0
@@ -1341,7 +1350,7 @@ is
                           Env.Resolve_Effective_Name
                             (Long_Name       => To_String_Type (Args.Get_Long_Name (A)),
                              Prefix          => Env_Prefix,
-                             Env_Name        => Args.Get_Env_Name (A),
+                             Env_Name        => To_String_Type (Args.Get_Env_Name (A)),
                              Env_Is_Explicit => Args.Is_Env_Explicit (A));
                      begin
                         if Length (Effective) > 0 then
@@ -1402,17 +1411,24 @@ is
                               Cat_Ref     : constant Args.Category_Access := Args.Get_Category (A);
                               --  §4.6.J: category names/descriptions (app-text).
                               Category    : constant String_Type :=
-                                (if Cat_Ref /= null then I18n_Calls.Tr (Cat_Ref.Name, "app-text") else Empty_String);
+                                (if Cat_Ref /= null
+                                 then
+                                   I18n_Calls.Tr
+                                     (To_String_Type (Aclida.CLI.Arguments.Name_Of (Cat_Ref.all)), "app-text")
+                                 else Empty_String);
                               Description : constant String_Type :=
                                 (if Cat_Ref /= null
-                                 then I18n_Calls.Tr (Cat_Ref.Description, "app-text")
+                                 then
+                                   I18n_Calls.Tr
+                                     (To_String_Type (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all)), "app-text")
                                  else Empty_String);
                               E           : Definition_Entry;
                            begin
                               if not Args.Is_Hidden (A) then
-                                 E.Left_Column := Build_Env_Left_Column (A, Args.Get_Env_Name (A));
+                                 E.Left_Column := Build_Env_Left_Column (A, To_String_Type (Args.Get_Env_Name (A)));
                                  --  §4.6.J: env-var descriptions (app-text).
-                                 E.Right_Column := I18n_Calls.Tr (Args.Get_Description (A), "app-text");
+                                 E.Right_Column :=
+                                   I18n_Calls.Tr (To_String_Type (Args.Get_Description (A)), "app-text");
                                  E.Is_Hidden := False;
                                  E.Is_Deprecated := False;
                                  Build_Annotations (A, E, Context, Hide_Env_Name => True);

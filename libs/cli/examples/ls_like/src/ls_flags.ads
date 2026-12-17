@@ -59,15 +59,13 @@ package Ls_Flags is
      Args.New_Flag
        (Long_Name   => "all",
         Short_Name  => 'a',
-        Description => To_String_Type ("Include directory entries whose names begin with a dot (`.`)"));
+        Description => "Include directory entries whose names begin with a dot (`.`)");
 
    --  Captured handle for the -1 / --one-per-line flag.
    --  @relation(FUNC-HCAA-001)
    List_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => "one-per-line",
-        Short_Name  => '1',
-        Description => To_String_Type ("Force output to be one entry per line"));
+       (Long_Name => "one-per-line", Short_Name => '1', Description => "Force output to be one entry per line");
 
    --  Captured handle for the optional-value --color[=WHEN] option
    --  (overload B: one implicit value plus a default).

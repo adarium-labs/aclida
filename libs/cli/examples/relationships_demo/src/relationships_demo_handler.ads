@@ -18,7 +18,6 @@
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Context;
-with String_Types; use String_Types;
 
 package Relationships_Demo_Handler is
 
@@ -31,10 +30,10 @@ package Relationships_Demo_Handler is
    ---------------------------------------------------------------------------
 
    Verbose_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Enable verbose output"));
+     Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => "Enable verbose output");
 
    Quiet_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "quiet", Short_Name => 'q', Description => To_String_Type ("Enable quiet mode"));
+     Args.New_Flag (Long_Name => "quiet", Short_Name => 'q', Description => "Enable quiet mode");
 
    ---------------------------------------------------------------------------
    --  Captured Flag Handles — Output Format Conflicts
@@ -42,10 +41,10 @@ package Relationships_Demo_Handler is
    ---------------------------------------------------------------------------
 
    Json_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "json", Short_Name => 'j', Description => To_String_Type ("Output in JSON format"));
+     Args.New_Flag (Long_Name => "json", Short_Name => 'j', Description => "Output in JSON format");
 
    Xml_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "xml", Short_Name => 'x', Description => To_String_Type ("Output in XML format"));
+     Args.New_Flag (Long_Name => "xml", Short_Name => 'x', Description => "Output in XML format");
 
    ---------------------------------------------------------------------------
    --  Captured Flag Handles — At-Least-One Input Source
@@ -53,10 +52,10 @@ package Relationships_Demo_Handler is
    ---------------------------------------------------------------------------
 
    From_File_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "from-file", Short_Name => 'f', Description => To_String_Type ("Read from file"));
+     Args.New_Flag (Long_Name => "from-file", Short_Name => 'f', Description => "Read from file");
 
    From_Stdin_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "from-stdin", Short_Name => 's', Description => To_String_Type ("Read from stdin"));
+     Args.New_Flag (Long_Name => "from-stdin", Short_Name => 's', Description => "Read from stdin");
 
    ---------------------------------------------------------------------------
    --  Captured Flag Handles — Co-Occurring Security Options
@@ -64,10 +63,10 @@ package Relationships_Demo_Handler is
    ---------------------------------------------------------------------------
 
    Encrypt_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "encrypt", Short_Name => 'e', Description => To_String_Type ("Enable encryption"));
+     Args.New_Flag (Long_Name => "encrypt", Short_Name => 'e', Description => "Enable encryption");
 
    Sign_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "sign", Short_Name => 'S', Description => To_String_Type ("Enable signing"));
+     Args.New_Flag (Long_Name => "sign", Short_Name => 'S', Description => "Enable signing");
 
    ---------------------------------------------------------------------------
    --  Captured Flag Handles — Requires (compress -> output-file)
@@ -75,11 +74,10 @@ package Relationships_Demo_Handler is
    ---------------------------------------------------------------------------
 
    Output_File_Flag : constant Args.Flag_Access :=
-     Args.New_Flag
-       (Long_Name => "output-file", Short_Name => 'o', Description => To_String_Type ("Write to output file"));
+     Args.New_Flag (Long_Name => "output-file", Short_Name => 'o', Description => "Write to output file");
 
    Compress_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "compress", Short_Name => 'c', Description => To_String_Type ("Enable compression"));
+     Args.New_Flag (Long_Name => "compress", Short_Name => 'c', Description => "Enable compression");
 
    ---------------------------------------------------------------------------
    --  Captured Flag Handles — Value-Based Constraints (credentials)
@@ -87,17 +85,16 @@ package Relationships_Demo_Handler is
    ---------------------------------------------------------------------------
 
    Username_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "username", Short_Name => 'u', Description => To_String_Type ("Provide username"));
+     Args.New_Flag (Long_Name => "username", Short_Name => 'u', Description => "Provide username");
 
    Password_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "password", Short_Name => 'p', Description => To_String_Type ("Provide password"));
+     Args.New_Flag (Long_Name => "password", Short_Name => 'p', Description => "Provide password");
 
    Admin_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "admin", Short_Name => 'A', Description => To_String_Type ("Enable admin mode"));
+     Args.New_Flag (Long_Name => "admin", Short_Name => 'A', Description => "Enable admin mode");
 
    Nightclub_Flag : constant Args.Flag_Access :=
-     Args.New_Flag
-       (Long_Name => "nightclub", Short_Name => 'n', Description => To_String_Type ("Access nightclub feature"));
+     Args.New_Flag (Long_Name => "nightclub", Short_Name => 'n', Description => "Access nightclub feature");
 
    ---------------------------------------------------------------------------
    --  Captured Flag Handles — VCAR Demo
@@ -105,24 +102,17 @@ package Relationships_Demo_Handler is
    ---------------------------------------------------------------------------
 
    Ssl_Flag : constant Args.Flag_Access :=
-     Args.New_Flag
-       (Long_Name   => "ssl",
-        Short_Name  => 'T',
-        Description => To_String_Type ("Enable TLS/SSL (requires --cert and --key)"));
+     Args.New_Flag (Long_Name => "ssl", Short_Name => 'T', Description => "Enable TLS/SSL (requires --cert and --key)");
 
    Cert_Flag : constant Args.Flag_Access :=
-     Args.New_Flag
-       (Long_Name => "cert", Short_Name => 'C', Description => To_String_Type ("Use a TLS cert (required with --ssl)"));
+     Args.New_Flag (Long_Name => "cert", Short_Name => 'C', Description => "Use a TLS cert (required with --ssl)");
 
    Key_Flag : constant Args.Flag_Access :=
-     Args.New_Flag
-       (Long_Name => "key", Short_Name => 'K', Description => To_String_Type ("Use a TLS key (required with --ssl)"));
+     Args.New_Flag (Long_Name => "key", Short_Name => 'K', Description => "Use a TLS key (required with --ssl)");
 
    Debug_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => "debug",
-        Short_Name  => 'd',
-        Description => To_String_Type ("Enable debug mode (cannot combine with --quiet)"));
+       (Long_Name => "debug", Short_Name => 'd', Description => "Enable debug mode (cannot combine with --quiet)");
 
    ---------------------------------------------------------------------------
    --  Handler

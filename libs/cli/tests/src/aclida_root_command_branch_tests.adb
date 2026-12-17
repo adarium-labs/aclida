@@ -231,9 +231,9 @@ package body Aclida_Root_Command_Branch_Tests is
       Versioned : constant Root.Root_Command_Access := New_Plain_App;
       Bare      : constant Root.Root_Command_Access := New_Plain_App;
       Quiet_V   : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "quiet", Short_Name => 'q', Description => +"quiet output");
+        Args.New_Flag (Long_Name => "quiet", Short_Name => 'q', Description => "quiet output");
       Quiet_B   : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "quiet", Short_Name => 'q', Description => +"quiet output");
+        Args.New_Flag (Long_Name => "quiet", Short_Name => 'q', Description => "quiet output");
    begin
       Root.Add_Flag (Versioned, Quiet_V);
       Root.Set_Version (Versioned, +"2.0.0");
@@ -407,7 +407,7 @@ package body Aclida_Root_Command_Branch_Tests is
       --@covers llr_15_diagnostics.15
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
-      Old : constant Args.Flag_Access := Args.New_Flag (Long_Name => "old", Description => +"old flag");
+      Old : constant Args.Flag_Access := Args.New_Flag (Long_Name => "old", Description => "old flag");
    begin
       Args.Set_Deprecated (Old.all, True);
       Root.Add_Flag (App, Old);
@@ -430,8 +430,8 @@ package body Aclida_Root_Command_Branch_Tests is
       --@covers llr_9_val.35
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
-      Vip : constant Args.Flag_Access := Args.New_Flag (Long_Name => "vip", Description => +"flag");
-      Err : constant Args.Flag_Access := Args.New_Flag (Long_Name => "err", Description => +"flag");
+      Vip : constant Args.Flag_Access := Args.New_Flag (Long_Name => "vip", Description => "flag");
+      Err : constant Args.Flag_Access := Args.New_Flag (Long_Name => "err", Description => "flag");
    begin
       Root.Add_Flag (App, Vip);
       Root.Add_Flag (App, Err);
@@ -502,12 +502,12 @@ package body Aclida_Root_Command_Branch_Tests is
       pragma Unreferenced (T);
       Env_Name : constant String := "ACLIDA_P7D_L2_YAML";
       App      : constant Root.Root_Command_Access := New_Plain_App;
-      Json     : constant Args.Flag_Access := Args.New_Flag (Long_Name => "json", Description => +"json output");
+      Json     : constant Args.Flag_Access := Args.New_Flag (Long_Name => "json", Description => "json output");
       Yaml     : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "yaml", Description => "yaml output");
    begin
       Integ.Clear_Env (Env_Name);
-      Args.Set_Env_Name (Yaml.all, +Env_Name);
+      Args.Set_Env_Name (Yaml.all, Env_Name);
       Root.Add_Flag (App, Json);
       Root.Add_Option (App, Yaml);
       --  A rule that involves only the environment-sourced option: it must not
@@ -591,9 +591,9 @@ package body Aclida_Root_Command_Branch_Tests is
       Ports    : constant Args.Argument_Access :=
         Port_Args.Create_Option
           (Long_Name => "ports", Description => "ports", Arity_In => Aclida.CLI.Arity.One_Plus, Delimiters => ",");
-      Verbose  : constant Args.Flag_Access := Args.New_Flag (Long_Name => "verbose", Description => +"verbose output");
+      Verbose  : constant Args.Flag_Access := Args.New_Flag (Long_Name => "verbose", Description => "verbose output");
    begin
-      Args.Set_Env_Name (Ports.all, +Env_Name);
+      Args.Set_Env_Name (Ports.all, Env_Name);
       Root.Add_Flag (App, Verbose);
       Root.Add_Option (App, Ports);
       Root.Set_Handler (App, Count_Handler'Access);

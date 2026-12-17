@@ -17,7 +17,6 @@
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Context;
-with String_Types; use String_Types;
 
 package Flags_Demo_Handler is
 
@@ -37,12 +36,12 @@ package Flags_Demo_Handler is
    --  Negatable flag: --verbose or --no-verbose
    --  @relation(FUNC-HCAA-001)
    Verbose_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Enable verbose output"));
+     Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => "Enable verbose output");
 
    --  Negatable flag: --debug or --no-debug
    --  @relation(FUNC-HCAA-001)
    Debug_Flag : constant Args.Flag_Access :=
-     Args.New_Flag (Long_Name => "debug", Short_Name => 'd', Description => To_String_Type ("Enable debug mode"));
+     Args.New_Flag (Long_Name => "debug", Short_Name => 'd', Description => "Enable debug mode");
 
    --  Non-negatable flag: only --force (not --no-force)
    --  @relation(FUNC-HCAA-001)
@@ -50,7 +49,7 @@ package Flags_Demo_Handler is
      Args.New_Flag
        (Long_Name   => "force",
         Short_Name  => 'f',
-        Description => To_String_Type ("Force operation without confirmation"),
+        Description => "Force operation without confirmation",
         No_Negation => True);
 
    --  Flag with hidden default value in help
@@ -59,14 +58,13 @@ package Flags_Demo_Handler is
      Args.New_Flag
        (Long_Name          => "quiet",
         Short_Name         => 'q',
-        Description        => To_String_Type ("Suppress non-essential output"),
+        Description        => "Suppress non-essential output",
         Hide_Default_Value => True);
 
    --  Short-only flag: only -S (no long name)
    --  @relation(FUNC-HCAA-001)
    Short_Only_Flag : constant Args.Flag_Access :=
-     Args.New_Flag
-       (Short_Name => 'S', Description => To_String_Type ("Enable special mode (short-only)"), No_Negation => True);
+     Args.New_Flag (Short_Name => 'S', Description => "Enable special mode (short-only)", No_Negation => True);
 
    ---------------------------------------------------------------------------
    --  Handler

@@ -37,11 +37,9 @@ package body Help_Demo_Scenarios is
    --  raw string names so typos cannot silently spawn new sections.
    --  Descriptions live on the record itself.
    Connection_Cat_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Connection"),
-      Description => To_String_Type ("Options controlling the network endpoint."));
+     Args.Make_Category (Name => "Connection", Description => "Options controlling the network endpoint.");
    Output_Cat_Storage     : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Output"),
-      Description => To_String_Type ("Options that control logging and output verbosity."));
+     Args.Make_Category (Name => "Output", Description => "Options that control logging and output verbosity.");
 
    procedure Print_Banner (Title : String);
    function Build_Demo_App return Root.Root_Command_Access;
@@ -134,7 +132,7 @@ package body Help_Demo_Scenarios is
          Args.New_Flag
            (Long_Name   => "verbose",
             Short_Name  => 'v',
-            Description => To_String_Type ("Enable verbose diagnostic output"),
+            Description => "Enable verbose diagnostic output",
             Category    => Output_Cat_Storage'Access));
 
       Root.Add_Subcommand (App, Serve_Cmd, null);

@@ -401,7 +401,10 @@ package body Aclida_Environment_Tests is
       Explicit : constant String_Type := +"MY_CUSTOM_VAR";
       Result   : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => +"port", Prefix => +"MYAPP", Env_Name => Explicit, Env_Is_Explicit => True);
+          (Long_Name       => To_String_Type ("port"),
+           Prefix          => To_String_Type ("MYAPP"),
+           Env_Name        => Explicit,
+           Env_Is_Explicit => True);
    begin
       Assert
         (To_Latin_1 (Result) = "MY_CUSTOM_VAR",
@@ -415,7 +418,10 @@ package body Aclida_Environment_Tests is
       pragma Unreferenced (T);
       Result : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => +"database-url", Prefix => +"MYAPP", Env_Name => Empty_String, Env_Is_Explicit => False);
+          (Long_Name       => To_String_Type ("database-url"),
+           Prefix          => To_String_Type ("MYAPP"),
+           Env_Name        => To_String_Type (""),
+           Env_Is_Explicit => False);
    begin
       Assert
         (To_Latin_1 (Result) = "MYAPP_DATABASE_URL",
@@ -431,7 +437,10 @@ package body Aclida_Environment_Tests is
       pragma Unreferenced (T);
       Result : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => +"port", Prefix => Empty_String, Env_Name => Empty_String, Env_Is_Explicit => False);
+          (Long_Name       => To_String_Type ("port"),
+           Prefix          => Empty_String,
+           Env_Name        => To_String_Type (""),
+           Env_Is_Explicit => False);
    begin
       Assert (Length (Result) = 0, "Without explicit name and without prefix, result must be Empty_String");
    end Test_Resolve_Returns_Empty_When_Prefix_Is_Empty_And_Not_Explicit;
@@ -445,7 +454,10 @@ package body Aclida_Environment_Tests is
       pragma Unreferenced (T);
       Result : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => Empty_String, Prefix => +"MYAPP", Env_Name => Empty_String, Env_Is_Explicit => False);
+          (Long_Name       => Empty_String,
+           Prefix          => To_String_Type ("MYAPP"),
+           Env_Name        => To_String_Type (""),
+           Env_Is_Explicit => False);
    begin
       Assert (Length (Result) = 0, "Without explicit name and without long name, result must be Empty_String");
    end Test_Resolve_Returns_Empty_When_Long_Name_Is_Empty_And_Not_Explicit;
@@ -458,7 +470,10 @@ package body Aclida_Environment_Tests is
       --  Both prefix and long name are set, but Env_Is_Explicit wins
       Result : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name => +"database-url", Prefix => +"MYAPP", Env_Name => +"OVERRIDE_VAR", Env_Is_Explicit => True);
+          (Long_Name       => To_String_Type ("database-url"),
+           Prefix          => To_String_Type ("MYAPP"),
+           Env_Name        => To_String_Type ("OVERRIDE_VAR"),
+           Env_Is_Explicit => True);
    begin
       Assert
         (To_Latin_1 (Result) = "OVERRIDE_VAR",

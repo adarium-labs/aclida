@@ -55,15 +55,15 @@ package body Aclida_Help_Tests is
 
    --  Test category constants (Category_Access references long-lived storage).
    Connection_Options_Cat : aliased constant Arg.Category_Description :=
-     (Name => To_String_Type ("Connection Options"), Description => To_String_Type (""));
+     Arg.Make_Category (Name => "Connection Options", Description => "");
    Output_Options_Cat     : aliased constant Arg.Category_Description :=
-     (Name => To_String_Type ("Output Options"), Description => To_String_Type (""));
+     Arg.Make_Category (Name => "Output Options", Description => "");
    Network_Cat            : aliased constant Arg.Category_Description :=
-     (Name => To_String_Type ("Network"), Description => To_String_Type (""));
+     Arg.Make_Category (Name => "Network", Description => "");
    Connection_Cat         : aliased constant Arg.Category_Description :=
-     (Name => To_String_Type ("Connection"), Description => To_String_Type (""));
+     Arg.Make_Category (Name => "Connection", Description => "");
    New_Category_Cat       : aliased constant Arg.Category_Description :=
-     (Name => To_String_Type ("New Category"), Description => To_String_Type (""));
+     Arg.Make_Category (Name => "New Category", Description => "");
 
    --  Helper: Check if substring exists in text
    function Contains (Text : String; Substring : String) return Boolean is
@@ -219,7 +219,7 @@ package body Aclida_Help_Tests is
       Uncategorized_Opt : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "verbose", Short_Name => 'v', Description => "Enable verbose output");
       Uncategorized_Flg : constant Arg.Flag_Access :=
-        Arg.New_Flag (Long_Name => "debug", Short_Name => 'd', Description => To_String_Type ("Enable debug mode"));
+        Arg.New_Flag (Long_Name => "debug", Short_Name => 'd', Description => "Enable debug mode");
    begin
       --  Assign category to one option via Set_Category
       Arg.Set_Category (Categorized_Opt.all, Connection_Options_Cat'Access);
@@ -341,7 +341,7 @@ package body Aclida_Help_Tests is
       Token_Opt : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Authentication token");
    begin
-      Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
+      Arg.Set_Env_Name (Token_Opt.all, "APP_TOKEN");
       Arg.Set_Sensitive (Token_Opt.all, True);
       Root.Add_Option (App, Token_Opt);
 
@@ -390,7 +390,7 @@ package body Aclida_Help_Tests is
       Secret_Opt    : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "secret-token", Description => "Secret authentication token");
    begin
-      Arg.Set_Env_Name (Secret_Opt.all, To_String_Type (Env_Var_Name));
+      Arg.Set_Env_Name (Secret_Opt.all, Env_Var_Name);
       Arg.Set_Sensitive (Secret_Opt.all, True);
       Root.Add_Option (App, Secret_Opt);
 
@@ -421,7 +421,7 @@ package body Aclida_Help_Tests is
       Token_Opt : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Authentication token");
    begin
-      Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
+      Arg.Set_Env_Name (Token_Opt.all, "APP_TOKEN");
       Root.Add_Option (App, Token_Opt);
 
       declare
@@ -442,7 +442,7 @@ package body Aclida_Help_Tests is
       Token_Opt : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Authentication token");
    begin
-      Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
+      Arg.Set_Env_Name (Token_Opt.all, "APP_TOKEN");
       Root.Add_Option (App, Token_Opt);
       Root.Set_Env_Section_In_Help (App, True);
       Root.Set_Show_Option_Env_In_Env_Section (App, True);

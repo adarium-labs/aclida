@@ -152,9 +152,7 @@ begin
       Root.Set_Translation_Function (App, Defaults_Demo_I18n.Rename_Options'Access);
 
       Root.Add_Flag
-        (App,
-         Args.New_Flag
-           (Long_Name => "verbose", Short_Name => 'v', Description => To_String_Type ("Enable verbose output")));
+        (App, Args.New_Flag (Long_Name => "verbose", Short_Name => 'v', Description => "Enable verbose output"));
 
       Print_Natural ("Get_Help_Layout.Indent", Root.Get_Help_Layout (App).Indent);
       Print_Natural ("Get_Help_Layout.Column_Gap", Root.Get_Help_Layout (App).Column_Gap);

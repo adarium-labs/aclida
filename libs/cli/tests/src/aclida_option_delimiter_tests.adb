@@ -119,7 +119,7 @@ package body Aclida_Option_Delimiter_Tests is
    is (String_Args.Create_Option
          (Long_Name    => "tag",
           Short_Name   => 't',
-          Description  => +"tag",
+          Description  => "tag",
           Arity_In     => Arity_In,
           Delimiters   => Args.Delimiters (+Delims),
           Word_Capture => Capture,
@@ -128,7 +128,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  A plain string option of the given arity (no delimiters).
    function New_Plain
      (Long : String; Arity_In : Ari.Option_Arity := Args.Single_Value_Arity) return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => Long, Description => +"option", Arity_In => Arity_In));
+   is (String_Args.Create_Option (Long_Name => Long, Description => "option", Arity_In => Arity_In));
 
    --  A root "app" without the translation spy (the text a user sees).
    function New_Plain_App return Root.Root_Command_Access is
@@ -399,9 +399,11 @@ package body Aclida_Option_Delimiter_Tests is
       Pos   : constant Args.Argument_Access := New_Variadic_Pos ("rest");
       Dot   : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => "dot", Arity_In => Ari.One_Plus, Delimiters => Args.Delimiters (Decoded (MIDDLE_DOT_UTF_8)));
+          (Long_Name  => "dot",
+           Arity_In   => Ari.One_Plus,
+           Delimiters => Args.Delimiters (As_UTF_8 (Decoded (MIDDLE_DOT_UTF_8))));
    begin
-      Assert (Args.Get_Delimiters (Tag) = +",;", "015: the set is stored as declared, order kept");
+      Assert (Args.Get_Delimiters (Tag) = ",;", "015: the set is stored as declared, order kept");
       Assert (Args.Has_Delimiters (Tag), "015: Has_Delimiters on a delimited option");
       Assert (Args.Canonical_Delimiter (Tag) = ',', "015: the first declared character is canonical");
       Assert (Args.Canonical_Delimiter (Semi) = ';', "015: ';,' has the canonical delimiter ';'");
@@ -411,16 +413,16 @@ package body Aclida_Option_Delimiter_Tests is
       Assert (Args.Get_Word_Capture (Tag) = Args.One_Word, "015: One_Word is the default capture");
       Assert (Args.Get_Word_Capture (Vari) = Args.Variadic, "015: Word_Capture => Variadic is stored");
 
-      Assert (Args.Get_Delimiters (Plain) = Empty_String, "015: no delimiter by default");
+      Assert (Args.Get_Delimiters (Plain) = "", "015: no delimiter by default");
       Assert (not Args.Has_Delimiters (Plain), "015: Has_Delimiters is False by default");
       Assert (Args.Get_Word_Capture (Plain) = Args.One_Word, "015: an undelimited option is One_Word");
 
-      Assert (Args.Get_Delimiters (Pos) = Empty_String, "015: a positional has no delimiter");
+      Assert (Args.Get_Delimiters (Pos) = "", "015: a positional has no delimiter");
       Assert (not Args.Has_Delimiters (Pos), "015: Has_Delimiters is False for a positional");
       Assert (Args.Get_Word_Capture (Pos) = Args.One_Word, "015: a positional reports One_Word");
 
-      Args.Set_Delimiters (Args.Option'Class (Tag.all), +":|");
-      Assert (Args.Get_Delimiters (Tag) = +":|", "015: Set_Delimiters replaces the set");
+      Args.Set_Delimiters (Args.Option'Class (Tag.all), ":|");
+      Assert (Args.Get_Delimiters (Tag) = ":|", "015: Set_Delimiters replaces the set");
       Assert (Args.Canonical_Delimiter (Tag) = ':', "015: the canonical delimiter follows the new set");
       Args.Set_Word_Capture (Args.Option'Class (Tag.all), Args.Variadic);
       Assert (Args.Get_Word_Capture (Tag) = Args.Variadic, "015: Set_Word_Capture is stored");
@@ -435,7 +437,9 @@ package body Aclida_Option_Delimiter_Tests is
       MACRON_A_UTF_8 : constant String := Character'Val (16#C4#) & Character'Val (16#80#);
       Macron         : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => "macron", Arity_In => Ari.One_Plus, Delimiters => Args.Delimiters (Decoded (MACRON_A_UTF_8)));
+          (Long_Name  => "macron",
+           Arity_In   => Ari.One_Plus,
+           Delimiters => Args.Delimiters (As_UTF_8 (Decoded (MACRON_A_UTF_8))));
       Above_Last     : constant Natural := 16#100#;
       Canonical      : constant Character_Type := Args.Canonical_Delimiter (Macron);
    begin
@@ -461,10 +465,12 @@ package body Aclida_Option_Delimiter_Tests is
       Tag   : constant Args.Argument_Access := New_Tag;
       Dot   : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => "dot", Arity_In => Ari.One_Plus, Delimiters => Args.Delimiters (Decoded (MIDDLE_DOT_UTF_8)));
+          (Long_Name  => "dot",
+           Arity_In   => Ari.One_Plus,
+           Delimiters => Args.Delimiters (As_UTF_8 (Decoded (MIDDLE_DOT_UTF_8))));
 
       procedure Check (Arg : Args.Argument_Access; Raw : String_Type; Expected : String; Label : String) is
-         Got : constant String := Image (Args.Split_Option_Value (Arg, Raw));
+         Got : constant String := Image (Args.Split_Option_Value (Arg, As_UTF_8 (Raw)));
       begin
          Assert (Got = Expected, Label & ": expected [" & Expected & "], got [" & Got & "]");
       end Check;
@@ -472,17 +478,16 @@ package body Aclida_Option_Delimiter_Tests is
       Check (Plain, +"a,b", "a,b", "015-AC5 no delimiter");
       Check (Plain, Empty_String, "", "030 no delimiter ''");
       Assert
-        (Natural (Vec.Length (Args.Split_Option_Value (Plain, Empty_String))) = 1,
-         "030: '' gives exactly one (empty) value");
+        (Natural (Vec.Length (Args.Split_Option_Value (Plain, ""))) = 1, "030: '' gives exactly one (empty) value");
       Check (Tag, +"a,b;c", "a | b | c", "015-AC1");
       Check (Tag, +"a,,b", "a |  | b", "015-AC3");
       Check (Tag, +"a,", "a | ", "015 trailing");
       Assert
-        (Natural (Vec.Length (Args.Split_Option_Value (Tag, Empty_String))) = 1,
+        (Natural (Vec.Length (Args.Split_Option_Value (Tag, ""))) = 1,
          "015/030: '' on a delimited option gives one empty value");
       declare
          Fields : constant Vec.Vector :=
-           Args.Split_Option_Value (Dot, Decoded (E_ACUTE_UTF_8 & MIDDLE_DOT_UTF_8 & "b"));
+           Args.Split_Option_Value (Dot, As_UTF_8 (Decoded (E_ACUTE_UTF_8 & MIDDLE_DOT_UTF_8 & "b")));
       begin
          Assert (Natural (Vec.Length (Fields)) = 2, "015: U+00B7 splits a non-ASCII value in two");
          Assert (Vec.Element (Fields, 1) = Decoded (E_ACUTE_UTF_8), "015: field 1 is e-acute");
@@ -546,7 +551,7 @@ package body Aclida_Option_Delimiter_Tests is
         (not Args.Has_Consistent_Value_Surface (No_Delim),
          "015-AC11: Variadic without delimiters (Set_Word_Capture after the factory) is inconsistent");
 
-      Args.Set_Delimiters (Args.Option'Class (Late.all), +",");
+      Args.Set_Delimiters (Args.Option'Class (Late.all), ",");
       Assert
         (not Args.Has_Consistent_Value_Surface (Late),
          "015-AC6: delimiters set on an option of arity exactly 1 are inconsistent");
@@ -699,20 +704,20 @@ package body Aclida_Option_Delimiter_Tests is
            Word_Capture => Args.Variadic,
            Default      => +"x");
    begin
-      Assert (Args.Get_Delimiters (Int_Opt) = +",", "015: integers: Delimiters stored");
+      Assert (Args.Get_Delimiters (Int_Opt) = ",", "015: integers: Delimiters stored");
       Assert (Args.Get_Word_Capture (Int_Opt) = Args.Variadic, "015: integers: Word_Capture stored");
-      Assert (Args.Get_Delimiters (Int_Dflt) = +";", "015: integers (Default): Delimiters stored");
-      Assert (Args.Get_Delimiters (Int_Dflts) = +",", "015: integers (Defaults): Delimiters stored");
-      Assert (Args.Get_Delimiters (Flt_Opt) = +",", "015: floats: Delimiters stored");
+      Assert (Args.Get_Delimiters (Int_Dflt) = ";", "015: integers (Default): Delimiters stored");
+      Assert (Args.Get_Delimiters (Int_Dflts) = ",", "015: integers (Defaults): Delimiters stored");
+      Assert (Args.Get_Delimiters (Flt_Opt) = ",", "015: floats: Delimiters stored");
       Assert (Args.Get_Word_Capture (Flt_Opt) = Args.Variadic, "015: floats: Word_Capture stored");
-      Assert (Args.Get_Delimiters (Fix_Opt) = +":", "015: fixed_point: Delimiters stored");
+      Assert (Args.Get_Delimiters (Fix_Opt) = ":", "015: fixed_point: Delimiters stored");
       Assert (Args.Get_Word_Capture (Fix_Opt) = Args.One_Word, "015: fixed_point: One_Word by default");
-      Assert (Args.Get_Delimiters (Mod_Opt) = +",", "015: modular: Delimiters stored");
+      Assert (Args.Get_Delimiters (Mod_Opt) = ",", "015: modular: Delimiters stored");
       Assert (Args.Get_Word_Capture (Mod_Opt) = Args.One_Word, "015: modular: One_Word stored");
-      Assert (Args.Get_Delimiters (Enum_Opt) = +",;", "015: enumerations: Delimiters stored");
+      Assert (Args.Get_Delimiters (Enum_Opt) = ",;", "015: enumerations: Delimiters stored");
       Assert (Args.Get_Word_Capture (Enum_Opt) = Args.Variadic, "015: enumerations: Word_Capture stored");
-      Assert (Args.Get_Delimiters (Enum_Dfts) = +",", "015: enumerations (Defaults): Delimiters stored");
-      Assert (Args.Get_Delimiters (Str_Opt) = +"|", "015: strings (Default): Delimiters stored");
+      Assert (Args.Get_Delimiters (Enum_Dfts) = ",", "015: enumerations (Defaults): Delimiters stored");
+      Assert (Args.Get_Delimiters (Str_Opt) = "|", "015: strings (Default): Delimiters stored");
       Assert (Args.Get_Word_Capture (Str_Opt) = Args.Variadic, "015: strings (Default): Word_Capture stored");
    end Test_Typed_Generics_Accept_Delimiters;
 
@@ -845,7 +850,7 @@ package body Aclida_Option_Delimiter_Tests is
 
       function New_Pair return Args.Argument_Access
       is (String_Args.Create_Option
-            (Long_Name => "pair", Description => +"pair", Arity_In => Ari.Exactly (2), Delimiters => ","));
+            (Long_Name => "pair", Description => "pair", Arity_In => Ari.Exactly (2), Delimiters => ","));
    begin
       declare
          App  : constant Root.Root_Command_Access := New_App;

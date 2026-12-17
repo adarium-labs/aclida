@@ -243,12 +243,11 @@ is
       Boolean_Value_Env_Var (Result.all).Numeric_Enabled := Enable_Numeric;
       Boolean_Value_Env_Var (Result.all).Yes_No_Enabled := Enable_Yes_No;
       Boolean_Value_Env_Var (Result.all).On_Off_Enabled := Enable_On_Off;
-      Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
@@ -271,12 +270,11 @@ is
       Result : constant Argument_Access := new Boolean_Presence_Environment_Variable;
    begin
       Boolean_Presence_Environment_Variable (Result.all).Presence_Means_Flag := Presence_Means;
-      Aclida.CLI.Arguments.Set_Env_Name (Result.all, To_String_Type (Name));
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Name (Result.all, Name);
-      Aclida.CLI.Arguments.Set_Description (Result.all, To_String_Type (Description));
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arguments.Optional_Single_Arity);
-      Aclida.CLI.Arguments.Set_Group_ID
-        (Aclida.CLI.Arguments.Abstract_Argument (Result.all), To_String_Type (Group_ID));
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
       Aclida.CLI.Arguments.Set_Category (Result.all, Category);
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
