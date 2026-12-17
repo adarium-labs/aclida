@@ -305,7 +305,10 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - Parent : S2c, prochain refus → OPUS 5.5 (dernière tentative, puis parent).
 - Sonnet `d8ba2344` (archivé) : 466cc4a8 (Builtin_Mirror_Name : littéraux help/version/h/V/? ; tests -h, --help, -?
   ; -V non observable par hook). Doute : noms courts des intégrés configurables → littéral fixe divergent ?
-- En vol : runner gate complet `6b678903-2430-4be1-9fa6-af4cef8708f6` ; Terra r4 S2c.
+- Terra r4 S2c `e5cf78b4` (archivé) : SHIPS (régression résolue ; noms courts intégrés non configurables : h/?/V ;
+  P2 : test -qV via hook post-parse à ajouter → glissé dans le prochain packet). S2c + S1b-1 + 1803c845 + 466cc4a8
+  = revue close ; gate léger à faire sur 466cc4a8 après le run complet.
+- En vol : runner gate complet `6b678903-2430-4be1-9fa6-af4cef8708f6` (head f82cfa1e).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
