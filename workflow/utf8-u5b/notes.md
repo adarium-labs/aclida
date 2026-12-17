@@ -275,7 +275,11 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   court-circuit sur la longueur (relancé, même codeur, même tâche). A noté pgrep -fa (interdit) sans effet.
 - S2c fix `191cf24e` (archivé) : ee2a831b (court-circuit longueur, boucle bornée par Long_Alias_Count, test
   Matches_Negated exact) ; prove-unit local = exactement les 6 baseline ; 3176 OK ; dfa4ab1b A-U5b-12.
-- En vol : Terra r1 S2c (eae3d213 + 2364b695 + ee2a831b ; points Matches_*, 5 sites Text_Seam de root_command).
+- Terra r1 S2c `7e2d671d` (archivé) : DO NOT SHIP. F1 P1 Simple_Lower de common ne mappe pas les changements de
+  longueur (İ→i) : régression Matches_Long/Negated/Any vs String_Types.Simple_To_Lower. F2 P1 root_command:5656/6002
+  To_UTF_8_Text sur Args.Get_Name non borné (hors pont). Décision F2 (consensus avec la proposition Terra) : chemin du
+  nom long de Context gardé en String_Type jusqu'à S1b. Refus revue S2c : 1 (+ 1 échec de preuve).
+- En vol : codeur S2c fix r2 Haiku `7d931d02-3012-4a70-a133-6cd7e853e790`.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
