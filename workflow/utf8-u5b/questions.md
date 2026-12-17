@@ -941,3 +941,35 @@ prove-diff-cli, qui rend RC 1. Le résultat mot pour mot : « 111 finding(s) now
     should mention Registry and Sub_Id in a precondition]`.
 - Diff exact de baseline pour l'option (a) : retirer ces 3 lignes FIXED et ajouter ces 2 lignes NEW dans
   tools/proof_baseline/cli.txt. La baseline passe de 112 à 111 lignes.
+
+## Q-U5b-23 — 2026-12-17 — codeur S1b-2a — encodage Wide_Wide_String → UTF-8 prouvé pour les constructeurs `To_Hint_Text` / `To_Delimiter_Set`
+
+**Contexte.** Le sous-lot S1b-2a migre `Hint`, `Hint_String`, `Delimiters`, `Delimiter_String` en UTF-8 (O-U5b-4). Les constructeurs à paramètre `Wide_Wide_String` (aspect `String_Literal`) restent, comme décidé. Mais leur corps doit produire un `UTF_8_String` prouvé. Or aucun encodeur `Wide_Wide_String` → UTF-8 prouvé n'est accessible depuis `libs/cli` : l'encodeur vendu de SPARKlib (`Encode_One`) est privé à `Aclida.UTF_8`, et `Aclida.UTF_8` n'expose pas d'encodeur. Le WIP compile aujourd'hui avec `Aclida.CLI.Text_Seam.To_UTF_8_Text (From_Wide_Wide_String (S))`, dont la précondition (longueur ≤ `MAX_INPUT_LENGTH`) n'est pas prouvée. Je ne peux pas le committer en l'état.
+
+**Options.**
+- A (recommandée) : un encodeur `Wide_Wide_String` → `UTF_8_String` prouvé, ajouté dans `libs/common` (`Aclida.UTF_8`). Hors de ce lot (`libs/common` est interdit ici) et c'est une API nouvelle.
+- B : une frontière `SPARK_Mode => Off` dédiée, sur le modèle de `Aclida.CLI.Conversion_Boundary`, avec exemption humaine par bloc.
+- C : garder `From_Wide_Wide_String` + `To_UTF_8_Text` avec une précondition non prouvée. Je ne le fais pas (règle AoRTE du lot).
+- D : supprimer les constructeurs `Wide_Wide_String`. Cela contredit O-U5b-4.
+
+Quelle option ?
+
+## Q-U5b-24 — 2026-12-17 — codeur S1b-2a — conversions String_Type → UTF-8 aux frontières de complétion et d'énumération (non prouvées)
+
+**Contexte.** Trois sites convertissent du `String_Type` en UTF-8 sans précondition prouvée :
+1. `Shell_Backend.Name` et `Shell_Backend.Description` (fonctions `String_Type` abstraites de `completion-shells-backend`) alimentent `Create_Selector`, `Allowed_Value_Detail` et `Enumeration_Value_Info` (`completion-shells-registry`). Le WIP passe par `Text_Seam.To_UTF_8_Text`, précondition non prouvée.
+2. `Enumeration_Value_Info.Image` reçoit `T'Image (E)` (`Standard.String`, identifiant Ada). Rien ne prouve que la sortie est UTF-8 bien formé.
+3. `Fixed_Point.Delta_Image` (tampon ASCII converti en `String_Type`, puis en UTF-8) : même problème.
+
+**Options pour 1.** (a) Migrer `Name`/`Description` des backends de complétion en UTF-8. C'est la surface de complétion, que le lot interdit de migrer. (b) Garder `Text_Seam` avec précondition non prouvée (refusé par la règle du lot). Pour 2 et 3 : une preuve de bien-formation ASCII (lemme) ou une conversion explicite. Quelle option pour 1, et quelle preuve pour 2 et 3 ?
+
+## Q-U5b-25 — 2026-12-17 — codeur S1b-2a — périmètre et formes choisies : `Type_Info`, contraintes chaîne, records déclaratifs
+
+**Contexte.** Trois choix que je ne peux pas valider seul.
+1. **`Type_Info` reste public** (ses champs non texte sont lus par l'aide et la sérialisation). Ses neuf champs texte (`Minimum`, `Maximum`, `Modulus`, `Delta_Image`, `Charset`, `Forbidden_Charset`, `Prefix`, `Suffix`, `Contains`) passent dans un composant privé `Texts` d'un paquet imbriqué `Type_Info_Text` (accesseurs `Text`, `Set_Text`, constructeur `Make`), sur le modèle de `Option_Text` (O-U5b-10). `Allowed_Values`, `Forbidden_Values` et `Values` restent des collections (S1b-2b).
+2. **Contraintes chaîne** : les cinq champs de `String_Constraint_Set` (`Allowed_Characters`, `Forbidden_Characters`, `Required_Prefix`, `Required_Suffix`, `Required_Substring`) passent de `String_Type` à `Stored_String` dans la partie privée de `Constrained.Strings` (environ 30 sites dans le `.adb`, sources UTF-8, pas de conversion inverse). Ce n'est pas une adaptation purement mécanique du lot `types-*` : confirmer ou refuser.
+3. **Records déclaratifs** : `Category_Description`, `Allowed_Value_Detail`, `Enumeration_Value_Info` deviennent privés, avec `Make_Category`, `Make_Allowed_Value_Detail`, `Make_Enumeration_Value_Info` et les accesseurs `Name_Of`, `Description_Of`, `Label_Of`, `Value_Of`, `Image_Of`, `Aliases_Of`. `Allowed_Value_Detail` et `Enumeration_Value_Info` vivent dans un paquet imbriqué `Value_Texts` (précédent `Option_Values`) pour que leurs instances de vecteurs restent visibles. Ces noms sont une conséquence d'A9 mais une API nouvelle. Les noms conviennent-ils ?
+
+**Hors de cette question, déjà décidé.** `Get_Implicit_Value_As_String` et `Get_Default_Display` restent en `String_Type` (rendu d'affichage, hors liste de S1b-2a).
+
+**État du WIP** (non committé, à reprendre après réponse) : `libs/cli` compile en développement (`alr build` RC 0). Restent : environ 370 erreurs dans une trentaine de fichiers de tests, les exemples, `libs/docgen`, la release, `prove-unit`. Patch de sauvegarde : `/tmp/u5b_s1b2a/wip-s1b2a.patch`.
