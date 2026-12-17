@@ -712,3 +712,12 @@ par la garde. Confirmez-vous cette garde (hors lot, dans un module hors périmè
 
 État : aucun fichier modifié n'est commité (`git status` propre après restauration à HEAD). Le WIP complet est dans
 `/tmp/u5b-s3-wip3.patch` (1 428 lignes). Pas de gate, pas de tests, pas de format sur ce WIP.
+
+A-U5b-18 (partielle) — 2026-12-17 — orchestrateur, en consensus avec Terra d5c12308 :
+- (1) Les wrappers publics de `Root_Command` passent en `UTF_8_String` : `New_Root_Command (Name, Description)`
+  (root_command.ads:180), et les deux `Find_Subcommand` (:1255, :1265). C'est une propagation MÉCANIQUE du profil de
+  `Command`, sur le précédent de S1b-1 (`Create_Selector`, `New_Flag`). L'option (b), une précondition publique plus
+  restrictive, relèverait d'une décision humaine ; elle est écartée. L'option (c), une surcharge `String_Type`, est
+  interdite.
+- (2) La garde `Is_Well_Formed` ajoutée dans completion-engine.adb (~150) est REFUSÉE : défensive, sans borne de
+  longueur, et pas un changement mécanique. Le correctif sera conçu après l'avis aveugle d'Astra (en cours).
