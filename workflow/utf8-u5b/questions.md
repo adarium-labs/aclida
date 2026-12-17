@@ -779,3 +779,40 @@ option (a).
   listé au rapport.
 - Une précondition ou un report reste exclu.
 - Un wrapper qui TRANSFORME le texte, ou qui crée une API nouvelle, reste un fait nouveau qui justifie une question.
+
+## Q-U5b-20 — 2026-12-17 — codeur S3 — gate prove-unit : findings NEW sur command.ads/adb et Command_Lookup
+
+Projet Aclida, lot U5b, sous-lot S3. Suite de A-U5b-19 (option a appliquée). Question bloquante : le critère de preuve du
+packet n'est pas atteint, et la correction demande une décision de contrat ou de baseline.
+
+Constat. Tout le reste du gate est vert : build dev de libs/cli 0 ; build release 0 ; tests 3186 exécutés, 3186 réussis,
+0 échec (dont les 6 tests neufs : nom/alias/description non ASCII, message de code de sortie, commande inconnue
+Status/Position, sous-commande non ASCII trouvée, complétion d'une sous-commande non ASCII, argv groupé -qV) ; agrégat
+d'exemples 0 ; docgen (lib et tests) 0 ; aucune ligne > 120 ; gmake format après la dernière modification.
+
+Preuve (gmake prove-unit, puis prove-diff) :
+  - aclida-cli-command-options.adb : 6 findings = baseline. OK.
+  - aclida-cli-command.adb (et command.ads) : 19 findings, dont 4 NEW (baseline 16 + 1, les 4 neufs ne sont pas dans la
+    baseline) : (1) command.ads, postcondition de Make_Topic : Get_Description (Make_Topic'Result) = Description ;
+    (2 à 4) trois postconditions de spark-containers-parameter_checks.ads, en instanciation de
+    SPARK.Containers.Formal.Unbounded_Vectors à command.ads (instances des vecteurs à élément Stored_String).
+  - aclida-cli-command_lookup.adb (unité neuve, baseline attendue 0) : 2 findings NEW, préconditions de Get_Command :
+    l.24 (Named_Like, identifiant de sous-commande) et l.42 (Find_Subcommand_Text, parent). Is_Tree (command.ads, ghost)
+    borne la chaîne des parents, pas les identifiants listés dans Subcommands : la preuve n'a aucune hypothèse pour eux.
+  - Tentative : ajout de Get_Description (Make_Command'Result) = Description au Post de Make_Command. Résout (1) mais fait
+    apparaître Get_Long_Description (Make_Topic'Result) = Long_Description (+1). Annulée (fichier rétabli).
+
+Options :
+  (a) Accepter les 6 findings (4 + 2) comme baseline : mise à jour de tools/proof_baseline (commit dédié, décision de
+      l'orchestrateur). Le lot respecte alors la règle baseline, mais une unité neuve porte 2 findings.
+  (b) Contrat : ajouter à Is_Tree (ou à Add_Subcommand) l'invariant « tout identifiant de sous-commande est dans
+      1..Command_Count », et des postconditions Make_Command/Make_Topic complètes. Changement de spécification de Command,
+      à arbitrer. Résout les 2 findings du lookup si l'invariant est prouvé ; les 3 parameter_checks restent à traiter
+      (égalité de Stored_String sans postcondition dans libs/common, hors lot).
+  (c) Replacer Find_Subcommand_Text dans command.adb : findings déjà connus, mais abandonne l'enfant privé décidé en
+      A-U5b-18.
+
+Recommandation : (b) pour le lookup et Make_Topic, puis (a) pour les 3 parameter_checks si la preuve ne tient pas.
+
+Question : quelle option ? Sans réponse, S3 ne peut pas être gaté ni commité. Le WIP complet (diff depuis HEAD et les deux
+fichiers neufs) est dans /tmp/u5b-s3-wip5.patch et /tmp/u5b-wip5/ (non commité).
