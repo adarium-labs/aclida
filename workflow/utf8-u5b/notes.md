@@ -293,7 +293,10 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   root_command:5904 (AST.Get_Value) et :5941 (AST.Get_Name) → To_UTF_8_Text sans Pre établie (texte réparé jusqu'à
   2 147 483 583 > 715 827 882). (c) help-builder:397 OK ; (d) Create_Selector/New_Flag = mécanique ; (e) tests OK.
   Refus revue S2c : 2 → ESCALADE Sonnet 5.5.
-- En vol : codeur Sonnet S2c r2 fix (AoRTE AST + inventaire des conversions de root_command).
+- Sonnet `67fbe499` (archivé) : 1803c845 (5904 → Lexed_Text ; 5941 → littéral Builtin_*_Long ; Lexed_Text vide → "" +
+  Pre origine valide ou vide) ; 3180 OK ; prove-unit root_command 0. Inventaire : 712 (Winner_Tokens raccourcis,
+  avant lot) à reporter U5c/U5e. ÉCART : `-h` enregistré « help » au lieu de « h » (changement de comportement ?).
+- En vol : Terra r3 delta S2c (AoRTE, h→help, Pre Lexed_Text, inventaire).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
