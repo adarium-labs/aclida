@@ -323,7 +323,9 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - S3 `61857a13` (archivé) : arrêt Q-U5b-18 (4d0baf34) : wrappers publics de root_command en String_Type → Command
   UTF-8 ; garde Is_Well_Formed ajoutée dans completion-engine (~150). WIP /tmp/u5b-s3-wip3.patch (1 428 lignes).
   Classification Terra aveugle avant décision (leçon A-U5b-11..13).
-- En vol : Terra classification Q-U5b-18.
+- Terra d5c12308 + Astra e022ae69 (archivés) : O-U5b-15 (wrappers Root_Command mécaniques), O-U5b-16 (lookup par
+  octets dans un enfant privé d'Aclida.CLI, garde refusée) — 18cef0ee, 1531c72b.
+- En vol : codeur S3 fin Haiku `a9d17806-1a6a-4a16-a4fd-a34bc89f96d9` (depuis wip3).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
