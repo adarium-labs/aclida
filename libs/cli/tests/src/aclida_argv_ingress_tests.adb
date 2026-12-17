@@ -122,8 +122,7 @@ package body Aclida_Argv_Ingress_Tests is
    Option_Raw_Matches : Boolean := False;
 
    procedure Read_Option_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
-      Result : constant Aclida.CLI.Context.Option_Result :=
-        Aclida.CLI.Context.Get_Local_Option (Context, To_String_Type ("name"));
+      Result : constant Aclida.CLI.Context.Option_Result := Aclida.CLI.Context.Get_Local_Option (Context, "name");
    begin
       if Aclida.CLI.Context.Has_Bound_Value (Result) then
          Option_Raw_Matches := Aclida.CLI.Context.Get_Raw_Value (Result) = Option_Octets;
@@ -155,8 +154,7 @@ package body Aclida_Argv_Ingress_Tests is
    Flag_Raw_Is_True : Boolean := False;
 
    procedure Read_Flag_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
-      Result : constant Aclida.CLI.Context.Option_Result :=
-        Aclida.CLI.Context.Get_Local_Option (Context, To_String_Type ("verbose"));
+      Result : constant Aclida.CLI.Context.Option_Result := Aclida.CLI.Context.Get_Local_Option (Context, "verbose");
    begin
       if Aclida.CLI.Context.Has_Bound_Value (Result) then
          Flag_Raw_Is_True := Aclida.CLI.Context.Get_Raw_Value (Result) = "true";
@@ -345,7 +343,7 @@ package body Aclida_Argv_Ingress_Tests is
 
    procedure Bridge_Read_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
    begin
-      Bridge_Result := Aclida.CLI.Context.Get_Local_Option (Context, To_String_Type ("name"));
+      Bridge_Result := Aclida.CLI.Context.Get_Local_Option (Context, "name");
    end Bridge_Read_Handler;
 
    --  A shortcut expansion inserts an argv element: the value after it (C3 28) is shifted to the next element.
@@ -540,7 +538,7 @@ package body Aclida_Argv_Ingress_Tests is
 
    procedure Bridge_Chain_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
    begin
-      Bridge_Chain := Aclida.CLI.Context.Get_Option_Chain (Context, To_String_Type ("list"));
+      Bridge_Chain := Aclida.CLI.Context.Get_Option_Chain (Context, "list");
    end Bridge_Chain_Handler;
 
    --  The same argv as Test_Multibyte_Delimiter_Edge_Empty, read back from the context: three fields, the edge
@@ -566,9 +564,14 @@ package body Aclida_Argv_Ingress_Tests is
       Native.Append (Argv, "--list=" & E_ACUTE & "b" & E_ACUTE);
       Assert (Root.Run (App, Argv, Out_Sink, Err_Sink) = Root.Exit_Success, "the run must succeed");
       Assert (Natural (Opt.Value_Vectors.Length (Bridge_Chain)) = 3, "the context records three fields");
-      Assert (Opt.Value_Vectors.Element (Bridge_Chain, 1) = To_String_Type (""), "context field 1: exact empty text");
-      Assert (Opt.Value_Vectors.Element (Bridge_Chain, 2) = To_String_Type ("b"), "context field 2: exact text");
-      Assert (Opt.Value_Vectors.Element (Bridge_Chain, 3) = To_String_Type (""), "context field 3: exact empty text");
+      Assert
+        (Opt.Option_Values.Text (Opt.Value_Vectors.Element (Bridge_Chain, 1)) = "",
+         "context field 1: exact empty text");
+      Assert
+        (Opt.Option_Values.Text (Opt.Value_Vectors.Element (Bridge_Chain, 2)) = "b", "context field 2: exact text");
+      Assert
+        (Opt.Option_Values.Text (Opt.Value_Vectors.Element (Bridge_Chain, 3)) = "",
+         "context field 3: exact empty text");
    end Test_Multibyte_Delimiter_Edge_Empty_Context;
 
    --  The explicit overload without sinks takes native octets as the one with sinks does:

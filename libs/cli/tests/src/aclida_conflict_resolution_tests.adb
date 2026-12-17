@@ -98,7 +98,7 @@ package body Aclida_Conflict_Resolution_Tests is
       Ctx.Record_Occurrence
         (Context,
          Short            => Opt.No_Short,
-         Long             => To_String_Type (Name),
+         Long             => Name,
          Origin_Id        => Origin_Id,
          Is_Flag_Node     => False,
          Occurrence_State => Aclida.CLI.Value_State.Given,
@@ -222,8 +222,7 @@ package body Aclida_Conflict_Resolution_Tests is
    procedure Test_Extended_Option_Default_Origin (T : in out Conflict_Test) is
       --@covers none: origin bookkeeping is not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
-      Ext : constant Opt.Extended_Option :=
-        Opt.Make_Flag (Short => 'v', Long => To_String_Type ("verbose"), Description => To_String_Type ("Verbose"));
+      Ext : constant Opt.Extended_Option := Opt.Make_Flag (Short => 'v', Long => "verbose", Description => "Verbose");
    begin
       Assert (Ext.Origin_Command_Id = Cmd.No_Command, "Default Origin_Command_Id should be No_Command");
    end Test_Extended_Option_Default_Origin;
@@ -232,8 +231,7 @@ package body Aclida_Conflict_Resolution_Tests is
    procedure Test_Extended_Option_Set_Origin (T : in out Conflict_Test) is
       --@covers none: origin bookkeeping is not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
-      Ext : Opt.Extended_Option :=
-        Opt.Make_Flag (Short => 'v', Long => To_String_Type ("verbose"), Description => To_String_Type ("Verbose"));
+      Ext : Opt.Extended_Option := Opt.Make_Flag (Short => 'v', Long => "verbose", Description => "Verbose");
    begin
       Ext.Origin_Command_Id := 5;
       Assert (Ext.Origin_Command_Id = 5, "Origin_Command_Id should be 5 after assignment");
@@ -271,7 +269,7 @@ package body Aclida_Conflict_Resolution_Tests is
       Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
 
       --  Get_Local_Option should return the leaf value only
-      Result := Ctx.Get_Local_Option (Context, To_String_Type ("output"));
+      Result := Ctx.Get_Local_Option (Context, "output");
       Assert (Ctx.On_Command_Line (Result), "Get_Local_Option should find the local option");
       Assert
         (Ctx.Get_Value (Result) = To_String_Type ("leaf-value"),
@@ -292,7 +290,7 @@ package body Aclida_Conflict_Resolution_Tests is
       Ctx.Record_Occurrence
         (Context,
          Short            => Opt.No_Short,
-         Long             => To_String_Type ("name"),
+         Long             => "name",
          Origin_Id        => Cmd.No_Command,
          Is_Flag_Node     => False,
          Occurrence_State => Aclida.CLI.Value_State.Given,
@@ -304,7 +302,7 @@ package body Aclida_Conflict_Resolution_Tests is
          Added            => Added);
       Assert (Added, "the recorded occurrence fits the context");
 
-      Result := Ctx.Get_Local_Option (Context, To_String_Type ("name"));
+      Result := Ctx.Get_Local_Option (Context, "name");
       Assert (Ctx.On_Command_Line (Result), "the option is on the command line");
       Assert (Ctx.Get_Value (Result) = To_String_Type (Text), "the text is the replacement of the octets");
       Assert (Ctx.Get_Raw_Value (Result) = Received, "the raw value is the octets received, C3 28");
@@ -321,7 +319,7 @@ package body Aclida_Conflict_Resolution_Tests is
       Ctx.Record_Occurrence
         (Context,
          Short            => Opt.No_Short,
-         Long             => To_String_Type ("verbose"),
+         Long             => "verbose",
          Origin_Id        => Cmd.No_Command,
          Is_Flag_Node     => True,
          Occurrence_State => Aclida.CLI.Value_State.Given,
@@ -333,7 +331,7 @@ package body Aclida_Conflict_Resolution_Tests is
          Added            => Added);
       Assert (Added, "the recorded flag fits the context");
 
-      Result := Ctx.Get_Local_Option (Context, To_String_Type ("verbose"));
+      Result := Ctx.Get_Local_Option (Context, "verbose");
       Assert (Ctx.Has_Bound_Value (Result), "a flag always has a bound value");
       Assert (Ctx.Get_Raw_Value (Result) = "true", "the raw value of a flag is the octets of ""true""");
    end Test_Context_Get_Raw_Value_Of_Flag;
@@ -365,7 +363,7 @@ package body Aclida_Conflict_Resolution_Tests is
       Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
 
       --  Get_Root_Option should return the root value only
-      Result := Ctx.Get_Root_Option (Context, To_String_Type ("output"));
+      Result := Ctx.Get_Root_Option (Context, "output");
       Assert (Ctx.On_Command_Line (Result), "Get_Root_Option should find the root option");
       Assert
         (Ctx.Get_Value (Result) = To_String_Type ("root-value"),
@@ -399,7 +397,7 @@ package body Aclida_Conflict_Resolution_Tests is
       Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
 
       --  Get_Parent_Option should return the parent value only
-      Result := Ctx.Get_Parent_Option (Context, To_String_Type ("output"));
+      Result := Ctx.Get_Parent_Option (Context, "output");
       Assert (Ctx.On_Command_Line (Result), "Get_Parent_Option should find the parent option");
       Assert
         (Ctx.Get_Value (Result) = To_String_Type ("parent-value"),
@@ -433,19 +431,19 @@ package body Aclida_Conflict_Resolution_Tests is
       Record_Option (Context, "output", "root-value", Cmd.Command_Id_Extended (Root_Id));
 
       --  Get_Option_Chain should return exactly the two values, root to leaf
-      Chain := Ctx.Get_Option_Chain (Context, To_String_Type ("output"));
+      Chain := Ctx.Get_Option_Chain (Context, "output");
       Assert
         (Natural (Opt.Value_Vectors.Length (Chain)) = 2,
          "Get_Option_Chain should return exactly 2 values, got: "
          & Natural'Image (Natural (Opt.Value_Vectors.Length (Chain))));
       Assert
-        (Opt.Value_Vectors.Element (Chain, 1) = To_String_Type ("root-value"),
+        (Opt.Option_Values.Text (Opt.Value_Vectors.Element (Chain, 1)) = "root-value",
          String'("chain[1] must be the root value (root-to-leaf order), got: ")
-         & To_Latin_1 (Opt.Value_Vectors.Element (Chain, 1)));
+         & Opt.Option_Values.Text (Opt.Value_Vectors.Element (Chain, 1)));
       Assert
-        (Opt.Value_Vectors.Element (Chain, 2) = To_String_Type ("leaf-value"),
+        (Opt.Option_Values.Text (Opt.Value_Vectors.Element (Chain, 2)) = "leaf-value",
          String'("chain[2] must be the leaf value (root-to-leaf order), got: ")
-         & To_Latin_1 (Opt.Value_Vectors.Element (Chain, 2)));
+         & Opt.Option_Values.Text (Opt.Value_Vectors.Element (Chain, 2)));
    end Test_Context_Get_Option_Chain;
 
    ---------------------------------------------------------------------------
@@ -477,7 +475,7 @@ package body Aclida_Conflict_Resolution_Tests is
       Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
 
       --  Local_Priority should return the leaf value
-      Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Local_Priority);
+      Result := Ctx.Get_Option (Context, "output", Opt.Local_Priority);
       Assert (Ctx.On_Command_Line (Result), "Local_Priority should find option");
       Assert
         (Ctx.Get_Value (Result) = To_String_Type ("leaf-value"),
@@ -508,7 +506,7 @@ package body Aclida_Conflict_Resolution_Tests is
       Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
 
       --  Global_Priority should return the root value
-      Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Global_Priority);
+      Result := Ctx.Get_Option (Context, "output", Opt.Global_Priority);
       Assert (Ctx.On_Command_Line (Result), "Global_Priority should find option");
       Assert
         (Ctx.Get_Value (Result) = To_String_Type ("root-value"),
@@ -539,7 +537,7 @@ package body Aclida_Conflict_Resolution_Tests is
       Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
 
       --  Strict_Error with no conflict should return the value
-      Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Strict_Error);
+      Result := Ctx.Get_Option (Context, "output", Opt.Strict_Error);
       Assert (Ctx.On_Command_Line (Result), "Strict_Error should find option when no conflict");
       Assert
         (Ctx.Get_Value (Result) = To_String_Type ("leaf-value"),
@@ -572,7 +570,7 @@ package body Aclida_Conflict_Resolution_Tests is
       Record_Option (Context, "output", "root-value", Cmd.Command_Id_Extended (Root_Id));
       Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
 
-      Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Strict_Error);
+      Result := Ctx.Get_Option (Context, "output", Opt.Strict_Error);
       Assert
         (not Ctx.On_Command_Line (Result), "Strict_Error must return no value when the same option has two origins");
    end Test_Strict_Error_Multi_Level_Conflict;
@@ -604,19 +602,19 @@ package body Aclida_Conflict_Resolution_Tests is
       Record_Option (Context, "output", "root-value", Cmd.Command_Id_Extended (Root_Id));
 
       --  Merge_Values: Get_Option_Chain should contain exactly the two values
-      Chain := Ctx.Get_Option_Chain (Context, To_String_Type ("output"));
+      Chain := Ctx.Get_Option_Chain (Context, "output");
       Assert
         (Natural (Opt.Value_Vectors.Length (Chain)) = 2,
          "Merge_Values chain should contain exactly 2 values, got: "
          & Natural'Image (Natural (Opt.Value_Vectors.Length (Chain))));
       Assert
-        (Opt.Value_Vectors.Element (Chain, 1) = To_String_Type ("root-value"),
+        (Opt.Option_Values.Text (Opt.Value_Vectors.Element (Chain, 1)) = "root-value",
          String'("Merge_Values chain[1] must be the root value, got: ")
-         & To_Latin_1 (Opt.Value_Vectors.Element (Chain, 1)));
+         & Opt.Option_Values.Text (Opt.Value_Vectors.Element (Chain, 1)));
       Assert
-        (Opt.Value_Vectors.Element (Chain, 2) = To_String_Type ("leaf-value"),
+        (Opt.Option_Values.Text (Opt.Value_Vectors.Element (Chain, 2)) = "leaf-value",
          String'("Merge_Values chain[2] must be the leaf value, got: ")
-         & To_Latin_1 (Opt.Value_Vectors.Element (Chain, 2)));
+         & Opt.Option_Values.Text (Opt.Value_Vectors.Element (Chain, 2)));
    end Test_Merge_Values_Combines;
 
    ---------------------------------------------------------------------------

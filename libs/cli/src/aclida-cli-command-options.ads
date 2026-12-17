@@ -35,6 +35,11 @@
 --    - Repeated options: --file f1.txt --file f2.txt
 --    - Integration with arity system for validation
 --
+--  **Texts** (ADR-0045 A9): the long name, default value, description,
+--  deprecation message and aliases of an option are private. They are stored
+--  as UTF-8 and read through the accessors of this package, which return
+--  Aclida.UTF_8.UTF_8_String. The short name stays a public component.
+--
 --  Requirements Coverage:
 --    - FUNC-CMD-002: Command and option aliases @relation(FUNC-CMD-002)
 --    - FUNC-CMD-010: Version flag @relation(FUNC-CMD-010)
@@ -60,6 +65,7 @@ with Aclida.CLI.Value_State;
 with Aclida.UTF_8;
 
 private with Aclida.UTF_8_Storage;
+private with Aclida.CLI.Stored_String_Vectors;
 
 package Aclida.CLI.Command.Options
   with SPARK_Mode
@@ -129,26 +135,6 @@ is
       Scope_Global); --  Propagates to all subcommands
 
    ---------------------------------------------------------------------------
-   --  Alias Vector for Options
-   ---------------------------------------------------------------------------
-
-   --  Bounded vector of option aliases (long-form strings)
-   package Option_Alias_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => String_Type, "=" => Strings_Equal);
-
-   subtype Option_Alias_Vector is Option_Alias_Vectors.Vector;
-
-   ---------------------------------------------------------------------------
-   --  Value Storage Vector
-   ---------------------------------------------------------------------------
-
-   --  Bounded vector of stored values (for repeated options)
-   package Value_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => String_Type, "=" => Strings_Equal);
-
-   subtype Value_Vector is Value_Vectors.Vector;
-
-   ---------------------------------------------------------------------------
    --  Stored Values (ADR-0045 section 4, decision A7)
    ---------------------------------------------------------------------------
 
@@ -197,19 +183,109 @@ is
 
    subtype Stored_Value_Vector is Stored_Value_Vectors.Vector;
 
+   --  Bounded vector of stored values read back by Get_Option_Chain (text and raw octets)
+   package Value_Vectors is new
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Option_Values.Stored_Value,
+        "="          => Option_Values.Equal);
+
+   subtype Value_Vector is Value_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Option Texts (ADR-0045 A9, decision O-U5b-10)
+   ---------------------------------------------------------------------------
+
+   --  The texts of an option and its aliases: the representation is private
+   --  and stored as UTF-8. The type is declared in a nested package, as
+   --  Option_Values is: a private component of a visible record cannot be
+   --  instantiated in the visible part before its full view, and the vector
+   --  instances of Extended_Option must stay in the visible part.
+   package Option_Text is
+
+      type Texts is private;
+
+      --  No long name, no default, no description, no alias
+      Empty_Texts : constant Texts;
+
+      --  Long name (lower bound 1)
+      function Long_Name (Item : Texts) return Aclida.UTF_8.UTF_8_String
+      with Post => Long_Name'Result'First = 1;
+
+      --  Default value (lower bound 1)
+      function Default_Value (Item : Texts) return Aclida.UTF_8.UTF_8_String
+      with Post => Default_Value'Result'First = 1;
+
+      --  Description (lower bound 1)
+      function Description (Item : Texts) return Aclida.UTF_8.UTF_8_String
+      with Post => Description'Result'First = 1;
+
+      --  Deprecation message (lower bound 1)
+      function Deprecated_Message (Item : Texts) return Aclida.UTF_8.UTF_8_String
+      with Post => Deprecated_Message'Result'First = 1;
+
+      --  Number of long-form aliases
+      function Long_Alias_Count (Item : Texts) return Natural;
+
+      --  Long-form alias at Index (lower bound 1)
+      function Long_Alias (Item : Texts; Index : Positive) return Aclida.UTF_8.UTF_8_String
+      with Pre => Index <= Long_Alias_Count (Item), Post => Long_Alias'Result'First = 1;
+
+      --  Number of short-form aliases
+      function Short_Alias_Count (Item : Texts) return Natural;
+
+      --  Check if one of the short-form aliases is Name
+      function Has_Short_Alias (Item : Texts; Name : Character_Type) return Boolean;
+
+      procedure Set_Long_Name (Item : in out Texts; Value : Aclida.UTF_8.UTF_8_String);
+
+      procedure Set_Default_Value (Item : in out Texts; Value : Aclida.UTF_8.UTF_8_String);
+
+      procedure Set_Description (Item : in out Texts; Value : Aclida.UTF_8.UTF_8_String);
+
+      procedure Set_Deprecated_Message (Item : in out Texts; Value : Aclida.UTF_8.UTF_8_String);
+
+      procedure Add_Long_Alias (Item : in out Texts; Alias : Aclida.UTF_8.UTF_8_String)
+      with Pre => Long_Alias_Count (Item) < Max_Option_Aliases;
+
+      procedure Add_Short_Alias (Item : in out Texts; Alias : Character_Type)
+      with Pre => Short_Alias_Count (Item) < Max_Option_Aliases;
+
+   private
+
+      --  The texts (UTF-8 storage) and the aliases; short aliases keep their
+      --  one-octet elements, as before.
+      type Texts is record
+         Long_Name      : Aclida.UTF_8_Storage.Stored_String;
+         Default_Value  : Aclida.UTF_8_Storage.Stored_String;
+         Description    : Aclida.UTF_8_Storage.Stored_String;
+         Deprecated_Msg : Aclida.UTF_8_Storage.Stored_String;
+         Short_Aliases  : Alias_Vector (Max_Option_Aliases);
+         Long_Aliases   : Aclida.CLI.Stored_String_Vectors.Vector;
+      end record;
+
+      Empty_Texts : constant Texts :=
+        (Long_Name      => Aclida.UTF_8_Storage.To_Stored (""),
+         Default_Value  => Aclida.UTF_8_Storage.To_Stored (""),
+         Description    => Aclida.UTF_8_Storage.To_Stored (""),
+         Deprecated_Msg => Aclida.UTF_8_Storage.To_Stored (""),
+         Short_Aliases  => Alias_Vectors.Empty_Vector (Max_Option_Aliases),
+         Long_Aliases   => Aclida.CLI.Stored_String_Vectors.Empty_Vector);
+
+   end Option_Text;
+
    ---------------------------------------------------------------------------
    --  Extended Option Definition
    ---------------------------------------------------------------------------
 
    --  Extended option definition with all features
    type Extended_Option is record
-      --  Primary identifiers
+      --  Primary short identifier
       Short_Name : Character_Type;  --  Primary short option (NUL if none)
-      Long_Name  : String_Type;     --  Primary long option name
 
-      --  Additional aliases
-      Short_Aliases : Alias_Vector (Max_Option_Aliases);         --  Alt short forms
-      Long_Aliases  : Option_Alias_Vector (Max_Option_Aliases);  --  Alt long forms
+      --  Long name, default value, description, deprecation message and
+      --  aliases (private; read through the accessors of this package)
+      Texts : Option_Text.Texts;
 
       --  Option type and behavior
       Kind       : Flag_Kind;         --  What kind of option this is
@@ -217,12 +293,7 @@ is
       Scope      : Option_Scope;      --  Local or global
 
       --  Value handling
-      Value_Arity   : Arity.Arity;  --  How many values accepted
-      Default_Value : String_Type;  --  Default if not provided
-
-      --  Metadata
-      Description    : String_Type;  --  Help text
-      Deprecated_Msg : String_Type;  --  Deprecation message if applicable
+      Value_Arity : Arity.Arity;  --  How many values accepted
 
       --  Runtime state (for parsed values)
       Is_Present : Boolean;                          --  Was option provided?
@@ -252,12 +323,12 @@ is
    --  At least one of Short or Long must be provided.
    function Make_Flag
      (Short       : Character_Type;
-      Long        : String_Type := Empty_String;
-      Description : String_Type := Empty_String;
+      Long        : Aclida.UTF_8.UTF_8_String := "";
+      Description : Aclida.UTF_8.UTF_8_String := "";
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with
-     Pre  => Length (Long) > 0 or else Short /= No_Short,
+     Pre  => Long'Length > 0 or else Short /= No_Short,
      Post =>
        Make_Flag'Result.Kind = Flag_Standard
        and then Make_Flag'Result.Short_Name = Short
@@ -268,40 +339,40 @@ is
    --  At least one of Short or Long must be provided.
    function Make_Negatable_Flag
      (Short       : Character_Type;
-      Long        : String_Type := Empty_String;
-      Description : String_Type := Empty_String;
+      Long        : Aclida.UTF_8.UTF_8_String := "";
+      Description : Aclida.UTF_8.UTF_8_String := "";
       Default     : Boolean := False;
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with
-     Pre  => Length (Long) > 0 or else Short /= No_Short,
+     Pre  => Long'Length > 0 or else Short /= No_Short,
      Post => Make_Negatable_Flag'Result.Kind = Flag_Negatable and then Make_Negatable_Flag'Result.Short_Name = Short;
 
    --  Create the built-in version flag
    function Make_Version_Flag
      (Short       : Character_Type := 'V';
-      Long        : String_Type := To_String_Type ("version");
-      Description : String_Type := To_String_Type ("Display version information")) return Extended_Option
+      Long        : Aclida.UTF_8.UTF_8_String := "version";
+      Description : Aclida.UTF_8.UTF_8_String := "Display version information") return Extended_Option
    with Post => Make_Version_Flag'Result.Kind = Flag_Version;
 
    --  Create the built-in help flag
    function Make_Help_Flag
      (Short       : Character_Type := 'h';
-      Long        : String_Type := To_String_Type ("help");
-      Description : String_Type := To_String_Type ("Display help information")) return Extended_Option
+      Long        : Aclida.UTF_8.UTF_8_String := "help";
+      Description : Aclida.UTF_8.UTF_8_String := "Display help information") return Extended_Option
    with Post => Make_Help_Flag'Result.Kind = Flag_Help;
 
    --  Create a single-value option.
    --  At least one of Short or Long must be provided.
    function Make_Option
      (Short       : Character_Type;
-      Long        : String_Type := Empty_String;
-      Description : String_Type := Empty_String;
-      Default     : String_Type := Empty_String;
+      Long        : Aclida.UTF_8.UTF_8_String := "";
+      Description : Aclida.UTF_8.UTF_8_String := "";
+      Default     : Aclida.UTF_8.UTF_8_String := "";
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with
-     Pre  => Length (Long) > 0 or else Short /= No_Short,
+     Pre  => Long'Length > 0 or else Short /= No_Short,
      Post =>
        Make_Option'Result.Kind = Option_Single
        and then Make_Option'Result.Short_Name = Short
@@ -309,9 +380,9 @@ is
 
    --  Create a long-only option (no short form)
    function Make_Long_Option
-     (Long        : String_Type;
-      Description : String_Type := Empty_String;
-      Default     : String_Type := Empty_String;
+     (Long        : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String := "";
+      Default     : Aclida.UTF_8.UTF_8_String := "";
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with Post => Make_Long_Option'Result.Kind = Option_Single and then Make_Long_Option'Result.Short_Name = No_Short;
@@ -323,13 +394,13 @@ is
    --  @relation(FUNC-PARSE-024)
    function Make_Multi_Option
      (Short       : Character_Type;
-      Long        : String_Type := Empty_String;
-      Description : String_Type := Empty_String;
+      Long        : Aclida.UTF_8.UTF_8_String := "";
+      Description : Aclida.UTF_8.UTF_8_String := "";
       Value_Arity : Arity.Option_Arity := Arity.One_Plus;
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with
-     Pre  => Length (Long) > 0 or else Short /= No_Short,
+     Pre  => Long'Length > 0 or else Short /= No_Short,
      Post => Make_Multi_Option'Result.Kind = Option_Multiple and then Make_Multi_Option'Result.Short_Name = Short;
 
    ---------------------------------------------------------------------------
@@ -340,17 +411,16 @@ is
    function Get_Short (Opt : Extended_Option) return Character_Type
    is (Opt.Short_Name);
 
-   --  Get primary long name
-   function Get_Long (Opt : Extended_Option) return String_Type
-   is (Opt.Long_Name);
+   --  Get primary long name (lower bound 1)
+   function Get_Long (Opt : Extended_Option) return Aclida.UTF_8.UTF_8_String
+   with Post => Get_Long'Result'First = 1;
 
    --  Check if option has short form
    function Has_Short (Opt : Extended_Option) return Boolean
    is (Opt.Short_Name /= No_Short);
 
    --  Check if option has long form
-   function Has_Long (Opt : Extended_Option) return Boolean
-   is (not Is_Empty (Opt.Long_Name));
+   function Has_Long (Opt : Extended_Option) return Boolean;
 
    --  Get option kind
    function Get_Kind (Opt : Extended_Option) return Flag_Kind
@@ -380,28 +450,34 @@ is
    function Accepts_Multiple (Opt : Extended_Option) return Boolean
    is (Opt.Kind = Option_Multiple);
 
-   --  Get description
-   function Get_Description (Opt : Extended_Option) return String_Type
-   is (Opt.Description);
+   --  Get description (lower bound 1)
+   function Get_Description (Opt : Extended_Option) return Aclida.UTF_8.UTF_8_String
+   with Post => Get_Description'Result'First = 1;
 
-   --  Get default value
-   function Get_Default (Opt : Extended_Option) return String_Type
-   is (Opt.Default_Value);
+   --  Get default value (lower bound 1)
+   function Get_Default (Opt : Extended_Option) return Aclida.UTF_8.UTF_8_String
+   with Post => Get_Default'Result'First = 1;
+
+   --  Number of long-form aliases
+   function Long_Alias_Count (Opt : Extended_Option) return Natural;
+
+   --  Number of short-form aliases
+   function Short_Alias_Count (Opt : Extended_Option) return Natural;
 
    ---------------------------------------------------------------------------
    --  Option Modification
    ---------------------------------------------------------------------------
 
    --  Add a long-form alias
-   procedure Add_Long_Alias (Opt : in out Extended_Option; Alias : String_Type)
-   with Pre => Natural (Option_Alias_Vectors.Length (Opt.Long_Aliases)) < Max_Option_Aliases;
+   procedure Add_Long_Alias (Opt : in out Extended_Option; Alias : Aclida.UTF_8.UTF_8_String)
+   with Pre => Long_Alias_Count (Opt) < Max_Option_Aliases;
 
    --  Add a short-form alias
    procedure Add_Short_Alias (Opt : in out Extended_Option; Alias : Character_Type)
-   with Pre => Natural (Alias_Vectors.Length (Opt.Short_Aliases)) < Max_Option_Aliases;
+   with Pre => Short_Alias_Count (Opt) < Max_Option_Aliases;
 
    --  Set option as deprecated with message
-   procedure Set_Deprecated (Opt : in out Extended_Option; Message : String_Type);
+   procedure Set_Deprecated (Opt : in out Extended_Option; Message : Aclida.UTF_8.UTF_8_String);
 
    --  Set option visibility
    procedure Set_Visibility (Opt : in out Extended_Option; Visibility : Option_Visibility);
@@ -417,13 +493,13 @@ is
    function Matches_Short (Opt : Extended_Option; Name : Character_Type) return Boolean;
 
    --  Check if long option matches (primary or alias, case-insensitive)
-   function Matches_Long (Opt : Extended_Option; Name : String_Type) return Boolean;
+   function Matches_Long (Opt : Extended_Option; Name : Aclida.UTF_8.UTF_8_String) return Boolean;
 
    --  Check if long option matches negated form (--no-X)
-   function Matches_Negated (Opt : Extended_Option; Name : String_Type) return Boolean;
+   function Matches_Negated (Opt : Extended_Option; Name : Aclida.UTF_8.UTF_8_String) return Boolean;
 
    --  Check if any form matches (short, long, or alias)
-   function Matches_Any (Opt : Extended_Option; Name : String_Type) return Boolean;
+   function Matches_Any (Opt : Extended_Option; Name : Aclida.UTF_8.UTF_8_String) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Option Value State
@@ -442,17 +518,16 @@ is
    with Pre => Is_Flag (Opt);
 
    --  Get single option value (first value or default)
-   function Get_Value (Opt : Extended_Option) return String_Type
-   with Pre => not Is_Flag (Opt);
+   function Get_Value (Opt : Extended_Option) return Aclida.UTF_8.UTF_8_String
+   with Pre => not Is_Flag (Opt), Post => Get_Value'Result'First = 1;
 
    --  Get number of stored values
    function Value_Count (Opt : Extended_Option) return Natural
    is (Natural (Stored_Value_Vectors.Length (Opt.Values)));
 
    --  Get value by index (1-based)
-   function Get_Value_At (Opt : Extended_Option; Index : Positive) return String_Type
-   is (To_String_Type (Option_Values.Text (Stored_Value_Vectors.Element (Opt.Values, Index))))
-   with Pre => Index <= Value_Count (Opt);
+   function Get_Value_At (Opt : Extended_Option; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   with Pre => Index <= Value_Count (Opt), Post => Get_Value_At'Result'First = 1;
 
    --  Get the raw value of the option (ADR-0045 section 4): the octets its first value was received
    --  as, or the UTF-8 of Default_Value when no value is stored.
@@ -486,10 +561,14 @@ is
    --  Extended Option Vector Type
    ---------------------------------------------------------------------------
 
+   --  First stored value of an entry, or the empty string when it stores none
+   function First_Text (Opt : Extended_Option) return Aclida.UTF_8.UTF_8_String
+   with Post => First_Text'Result'First = 1;
+
    --  Equality for extended options (by long name)
    function Extended_Options_Equal (Left, Right : Extended_Option) return Boolean
-   is (if not Is_Empty (Left.Long_Name) or else not Is_Empty (Right.Long_Name)
-       then Left.Long_Name = Right.Long_Name
+   is (if Has_Long (Left) or else Has_Long (Right)
+       then Get_Long (Left) = Get_Long (Right)
        else Left.Short_Name = Right.Short_Name);
 
    --  Bounded vector of extended options
@@ -513,10 +592,6 @@ is
    --  Nothing about the vector contents has to be proved after the fact.
    ---------------------------------------------------------------------------
 
-   --  First stored value of an entry, or the empty string when it stores none
-   function First_Text (Opt : Extended_Option) return String_Type
-   is (if Value_Count (Opt) >= 1 then Get_Value_At (Opt, 1) else Empty_String);
-
    --  An entry of the context: a counted command-line occurrence (or one of
    --  its continuations).  A flag is Given with no value.  An Empty entry
    --  holds an empty first value unless it is a continuation.  A Bare
@@ -530,9 +605,7 @@ is
                  else
                    (if Opt.Is_Continuation then Value_Count (Opt) >= 1)
                    and then (if Opt.Occurrence = Vs.Empty
-                             then
-                               Value_Count (Opt) >= 1
-                               and then (Opt.Is_Continuation or else Length (First_Text (Opt)) = 0)
+                             then Value_Count (Opt) >= 1 and then (Opt.Is_Continuation or else First_Text (Opt) = "")
                              elsif Opt.Occurrence = Vs.Given
                              then Value_Count (Opt) >= 1)));
 
@@ -566,17 +639,18 @@ is
 
    --  Total classifier: the state is derived from the token the parser owns
    --  (no token = Bare, empty token = Empty, any other token or a flag = Given)
-   function Classify_Occurrence (Is_Flag_Node, Has_Token : Boolean; Token : String_Type) return Vs.Value_State
+   function Classify_Occurrence
+     (Is_Flag_Node, Has_Token : Boolean; Token : Aclida.UTF_8.UTF_8_String) return Vs.Value_State
    with
      Post =>
        Consistent_Occurrence
-         (Is_Flag_Node, Classify_Occurrence'Result, Has_Token, (if Length (Token) = 0 then "" else "x"), False);
+         (Is_Flag_Node, Classify_Occurrence'Result, Has_Token, (if Token'Length = 0 then "" else "x"), False);
 
    --  The one constructor of recorded entries.  A negated flag occurrence (--no-X) is a Flag_Negatable entry with
    --  Is_Negated True, so that its boolean value reads False (A28); Is_Negated is ignored for an option.
    function Make_Occurrence
      (Short           : Character_Type;
-      Long            : String_Type;
+      Long            : Aclida.UTF_8.UTF_8_String;
       Is_Flag_Node    : Boolean;
       State           : Vs.Value_State;
       Has_Value       : Boolean;
@@ -587,7 +661,7 @@ is
       Is_Negated      : Boolean) return Recorded_Option
    with
      Pre =>
-       (Length (Long) > 0 or else Short /= No_Short)
+       (Long'Length > 0 or else Short /= No_Short)
        and then Consistent_Occurrence (Is_Flag_Node, State, Has_Value, Value, Is_Continuation);
 
    ---------------------------------------------------------------------------
@@ -599,11 +673,11 @@ is
    --  Returns 0 if not found, otherwise 1-based index
 
    --  Find option by long name in collection
-   function Find_By_Long (Opts : Extended_Option_Vector; Name : String_Type) return Natural;
+   function Find_By_Long (Opts : Extended_Option_Vector; Name : Aclida.UTF_8.UTF_8_String) return Natural;
    --  Returns 0 if not found, otherwise 1-based index
 
    --  Find option by any name in collection
-   function Find_By_Name (Opts : Extended_Option_Vector; Name : String_Type) return Natural;
+   function Find_By_Name (Opts : Extended_Option_Vector; Name : Aclida.UTF_8.UTF_8_String) return Natural;
    --  Returns 0 if not found, otherwise 1-based index
 
    --  Get all global options from collection
@@ -639,26 +713,34 @@ is
    --  Get option searching current command and all parents (global propagation)
    --  Searches from leaf to root, returns first match
    function Get_Option
-     (Registry : Command_Registry; Cmd_Id : Command_Id; Name : String_Type; Options : Extended_Option_Vector)
-      return Option_Lookup_Result;
+     (Registry : Command_Registry;
+      Cmd_Id   : Command_Id;
+      Name     : Aclida.UTF_8.UTF_8_String;
+      Options  : Extended_Option_Vector) return Option_Lookup_Result;
 
    --  Get option from current command only (no parent search)
-   function Get_Local_Option (Options : Extended_Option_Vector; Name : String_Type) return Option_Lookup_Result;
+   function Get_Local_Option
+     (Options : Extended_Option_Vector; Name : Aclida.UTF_8.UTF_8_String) return Option_Lookup_Result;
 
    --  Get option from parent command only
    function Get_Parent_Option
-     (Registry : Command_Registry; Cmd_Id : Command_Id; Name : String_Type; Options : Extended_Option_Vector)
-      return Option_Lookup_Result;
+     (Registry : Command_Registry;
+      Cmd_Id   : Command_Id;
+      Name     : Aclida.UTF_8.UTF_8_String;
+      Options  : Extended_Option_Vector) return Option_Lookup_Result;
 
    --  Get option from root command only
    function Get_Root_Option
-     (Registry : Command_Registry; Name : String_Type; Options : Extended_Option_Vector) return Option_Lookup_Result;
+     (Registry : Command_Registry; Name : Aclida.UTF_8.UTF_8_String; Options : Extended_Option_Vector)
+      return Option_Lookup_Result;
 
    --  Get all values for an option from root to current command
    --  Useful for options that accumulate values through hierarchy
    function Get_Option_Chain
-     (Registry : Command_Registry; Cmd_Id : Command_Id; Name : String_Type; Options : Extended_Option_Vector)
-      return Value_Vector;
+     (Registry : Command_Registry;
+      Cmd_Id   : Command_Id;
+      Name     : Aclida.UTF_8.UTF_8_String;
+      Options  : Extended_Option_Vector) return Value_Vector;
 
    ---------------------------------------------------------------------------
    --  Conversion to Basic Option_Def (for parser compatibility)
@@ -676,16 +758,11 @@ private
      (Found     => False,
       Option    =>
         (Short_Name        => No_Short,
-         Long_Name         => Empty_String,
-         Short_Aliases     => Alias_Vectors.Empty_Vector (Max_Option_Aliases),
-         Long_Aliases      => Option_Alias_Vectors.Empty_Vector (Max_Option_Aliases),
+         Texts             => Option_Text.Empty_Texts,
          Kind              => Flag_Standard,
          Visibility        => Hidden,
          Scope             => Scope_Local,
          Value_Arity       => Arity.Optional,
-         Default_Value     => Empty_String,
-         Description       => Empty_String,
-         Deprecated_Msg    => Empty_String,
          Is_Present        => False,
          Is_Negated        => False,
          Values            => Stored_Value_Vectors.Empty_Vector (Max_Stored_Values),

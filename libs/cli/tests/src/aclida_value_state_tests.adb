@@ -179,7 +179,7 @@ package body Aclida_Value_State_Tests is
    Ctx_Source    : VS.Value_Source := VS.Unset;
 
    procedure Context_Handler (Context : in out Ctx.Execution_Context) is
-      Result : constant Ctx.Option_Result := Ctx.Get_Local_Option (Context, +"opt");
+      Result : constant Ctx.Option_Result := Ctx.Get_Local_Option (Context, "opt");
    begin
       Ctx_Seen := True;
       Ctx_On_CLI := Ctx.On_Command_Line (Result);

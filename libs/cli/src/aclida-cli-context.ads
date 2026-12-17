@@ -482,7 +482,7 @@ is
    --  @return Option_Result with the resolved value
    --  @relation(FUNC-PARSE-005)
    function Get_Option
-     (Ctx : Execution_Context; Name : String_Type; Strategy : Opt.Conflict_Strategy) return Option_Result;
+     (Ctx : Execution_Context; Name : Aclida.UTF_8.UTF_8_String; Strategy : Opt.Conflict_Strategy) return Option_Result;
 
    --  Get option from the local (leaf) command only.
    --  Ignores options from parent commands.
@@ -491,7 +491,7 @@ is
    --  @param Name Option name (short or long)
    --  @return Option_Result with value if found at local level
    --  @relation(FUNC-PARSE-005)
-   function Get_Local_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result;
+   function Get_Local_Option (Ctx : Execution_Context; Name : Aclida.UTF_8.UTF_8_String) return Option_Result;
 
    --  Get option from the immediate parent command only.
    --
@@ -499,7 +499,7 @@ is
    --  @param Name Option name (short or long)
    --  @return Option_Result with value if found at parent level
    --  @relation(FUNC-PARSE-005)
-   function Get_Parent_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result;
+   function Get_Parent_Option (Ctx : Execution_Context; Name : Aclida.UTF_8.UTF_8_String) return Option_Result;
 
    --  Get option from the root command only.
    --
@@ -507,7 +507,7 @@ is
    --  @param Name Option name (short or long)
    --  @return Option_Result with value if found at root level
    --  @relation(FUNC-PARSE-005)
-   function Get_Root_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result;
+   function Get_Root_Option (Ctx : Execution_Context; Name : Aclida.UTF_8.UTF_8_String) return Option_Result;
 
    --  Get all values for an option from every level in the command path,
    --  ordered from root to leaf.  Useful for merge scenarios or debugging.
@@ -516,7 +516,7 @@ is
    --  @param Name Option name (short or long)
    --  @return Value vector containing all values from root to leaf
    --  @relation(FUNC-PARSE-005)
-   function Get_Option_Chain (Ctx : Execution_Context; Name : String_Type) return Opt.Value_Vector;
+   function Get_Option_Chain (Ctx : Execution_Context; Name : Aclida.UTF_8.UTF_8_String) return Opt.Value_Vector;
 
    ---------------------------------------------------------------------------
    --  Unknown Parameter Access (FUNC-PARSE-007)
@@ -592,7 +592,7 @@ is
    procedure Record_Occurrence
      (Ctx              : in out Execution_Context;
       Short            : Character_Type;
-      Long             : String_Type;
+      Long             : Aclida.UTF_8.UTF_8_String;
       Origin_Id        : Cmd.Command_Id_Extended;
       Is_Flag_Node     : Boolean;
       Occurrence_State : Vs.Value_State;
@@ -604,7 +604,7 @@ is
       Added            : out Boolean)
    with
      Pre  =>
-       (Length (Long) > 0 or else Short /= Opt.No_Short)
+       (Long'Length > 0 or else Short /= Opt.No_Short)
        and then Opt.Consistent_Occurrence (Is_Flag_Node, Occurrence_State, Has_Value, Value, Is_Continuation),
      Post =>
        Added = (Option_Count (Ctx'Old) < Max_Options)
@@ -616,7 +616,10 @@ is
    --
    --  @relation(FUNC-PARSE-005)
    procedure Remove_Option_Entries
-     (Ctx : in out Execution_Context; Short : Character_Type; Long : String_Type; Origin_Id : Cmd.Command_Id_Extended)
+     (Ctx       : in out Execution_Context;
+      Short     : Character_Type;
+      Long      : Aclida.UTF_8.UTF_8_String;
+      Origin_Id : Cmd.Command_Id_Extended)
    with Post => Option_Count (Ctx) <= Option_Count (Ctx'Old);
 
    --  Set metadata value.

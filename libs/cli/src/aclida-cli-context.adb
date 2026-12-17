@@ -109,7 +109,7 @@ is
           then (if Opt.Get_Flag_Value (Opt_Entry) then To_String_Type ("true") else To_String_Type ("false"))
           elsif Opt_Entry.Occurrence = Vs.Empty
           then Empty_String
-          else Opt.First_Text (Opt_Entry)),
+          else To_String_Type (Opt.First_Text (Opt_Entry))),
        Bound      => Opt.Is_Flag (Opt_Entry) or else Opt.Value_Count (Opt_Entry) >= 1,
        Raw_Value  =>
          (if Opt.Is_Flag (Opt_Entry)
@@ -129,7 +129,7 @@ is
    --  The loops live in index helpers: GNATprove does not inline a subprogram that contains a loop, so
    --  an Option_Result built inside one would reach its callers without the invariant.
    function Find_Index_At_Level
-     (Ctx : Execution_Context; Name : String_Type; Level_Id : Cmd.Command_Id_Extended) return Natural
+     (Ctx : Execution_Context; Name : Aclida.UTF_8.UTF_8_String; Level_Id : Cmd.Command_Id_Extended) return Natural
    with Post => Is_Entry_Index (Ctx, Find_Index_At_Level'Result)
    is
    begin
@@ -152,7 +152,7 @@ is
    --  Helper: index of the entry at Level_Id, else of the untagged entry (Origin = No_Command)
    --  kept for backward compatibility (0 when none).
    function Find_Index_With_Fallback
-     (Ctx : Execution_Context; Name : String_Type; Level_Id : Cmd.Command_Id_Extended) return Natural
+     (Ctx : Execution_Context; Name : Aclida.UTF_8.UTF_8_String; Level_Id : Cmd.Command_Id_Extended) return Natural
    with Post => Is_Entry_Index (Ctx, Find_Index_With_Fallback'Result)
    is
       Index : constant Natural := Find_Index_At_Level (Ctx, Name, Level_Id);
@@ -162,7 +162,8 @@ is
 
    --  Helper: index of the first match walking the command path from the leaf (From_Leaf) or from
    --  the root, then the untagged entry (0 when none).
-   function Find_Index_On_Path (Ctx : Execution_Context; Name : String_Type; From_Leaf : Boolean) return Natural
+   function Find_Index_On_Path
+     (Ctx : Execution_Context; Name : Aclida.UTF_8.UTF_8_String; From_Leaf : Boolean) return Natural
    with Post => Is_Entry_Index (Ctx, Find_Index_On_Path'Result)
    is
       Depth : constant Natural := Get_Path_Depth (Ctx);
@@ -184,7 +185,7 @@ is
 
    --  Helper: the only matching entry across levels; 0 when none, or when matches of
    --  different origins conflict.
-   function Find_Index_Strict (Ctx : Execution_Context; Name : String_Type) return Natural
+   function Find_Index_Strict (Ctx : Execution_Context; Name : Aclida.UTF_8.UTF_8_String) return Natural
    with Post => Is_Entry_Index (Ctx, Find_Index_Strict'Result)
    is
       Found_Index  : Natural := 0;
@@ -216,7 +217,7 @@ is
    --  (the predicate carries the facts the Option_Result invariant needs).
    --  @relation(FUNC-PARSE-005)
    function Get_Option
-     (Ctx : Execution_Context; Name : String_Type; Strategy : Opt.Conflict_Strategy) return Option_Result
+     (Ctx : Execution_Context; Name : Aclida.UTF_8.UTF_8_String; Strategy : Opt.Conflict_Strategy) return Option_Result
    is
       --  Local_Priority: from the leaf toward the root.  Global_Priority: from the root toward
       --  the leaf.  Strict_Error: the single match, none when origins conflict.  Merge_Values:
@@ -235,14 +236,14 @@ is
    --  Search for option whose origin matches the leaf command (Ctx.Command_Id).
    --  Fall back to untagged options (No_Command) for backward compatibility.
    --  @relation(FUNC-PARSE-005)
-   function Get_Local_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result is
+   function Get_Local_Option (Ctx : Execution_Context; Name : Aclida.UTF_8.UTF_8_String) return Option_Result is
       Index : constant Natural := Find_Index_With_Fallback (Ctx, Name, Ctx.Command_Id);
    begin
       return
         (if Index = 0 then No_Option else To_Option_Result (Opt.Recorded_Option_Vectors.Element (Ctx.Options, Index)));
    end Get_Local_Option;
 
-   function Get_Parent_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result is
+   function Get_Parent_Option (Ctx : Execution_Context; Name : Aclida.UTF_8.UTF_8_String) return Option_Result is
       --  Stub: need at least 2 levels for a parent to exist
       Index : constant Natural :=
         (if Get_Path_Depth (Ctx) < 2
@@ -258,7 +259,7 @@ is
    --  Get option from the root command only.
    --  Falls back to untagged options (No_Command) for backward compatibility.
    --  @relation(FUNC-PARSE-005)
-   function Get_Root_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result is
+   function Get_Root_Option (Ctx : Execution_Context; Name : Aclida.UTF_8.UTF_8_String) return Option_Result is
       Index : constant Natural :=
         (if Get_Path_Depth (Ctx) < 1
          then 0
@@ -268,7 +269,7 @@ is
         (if Index = 0 then No_Option else To_Option_Result (Opt.Recorded_Option_Vectors.Element (Ctx.Options, Index)));
    end Get_Root_Option;
 
-   function Get_Option_Chain (Ctx : Execution_Context; Name : String_Type) return Opt.Value_Vector is
+   function Get_Option_Chain (Ctx : Execution_Context; Name : Aclida.UTF_8.UTF_8_String) return Opt.Value_Vector is
       Result : Opt.Value_Vector (Opt.Max_Stored_Values);
    begin
       --  Walk the command path from root (index 1) to leaf, then include
@@ -287,7 +288,7 @@ is
                   if Opt.Matches_Any (Opt_Entry, Name) and then Opt_Entry.Origin_Command_Id = Level_Id then
                      for V in 1 .. Opt.Value_Count (Opt_Entry) loop
                         if Natural (Opt.Value_Vectors.Length (Result)) < Opt.Max_Stored_Values then
-                           Opt.Value_Vectors.Append (Result, Opt.Get_Value_At (Opt_Entry, V));
+                           Opt.Value_Vectors.Append (Result, Opt.Stored_Value_Vectors.Element (Opt_Entry.Values, V));
                         end if;
                      end loop;
                   end if;
@@ -340,7 +341,7 @@ is
    procedure Record_Occurrence
      (Ctx              : in out Execution_Context;
       Short            : Character_Type;
-      Long             : String_Type;
+      Long             : Aclida.UTF_8.UTF_8_String;
       Origin_Id        : Cmd.Command_Id_Extended;
       Is_Flag_Node     : Boolean;
       Occurrence_State : Vs.Value_State;
@@ -371,7 +372,10 @@ is
    end Record_Occurrence;
 
    procedure Remove_Option_Entries
-     (Ctx : in out Execution_Context; Short : Character_Type; Long : String_Type; Origin_Id : Cmd.Command_Id_Extended)
+     (Ctx       : in out Execution_Context;
+      Short     : Character_Type;
+      Long      : Aclida.UTF_8.UTF_8_String;
+      Origin_Id : Cmd.Command_Id_Extended)
    is
       Index : Natural := Option_Count (Ctx);
    begin
@@ -382,7 +386,7 @@ is
             Candidate : constant Opt.Recorded_Option := Opt.Recorded_Option_Vectors.Element (Ctx.Options, Index);
          begin
             if Candidate.Short_Name = Short
-              and then Candidate.Long_Name = Long
+              and then Opt.Get_Long (Candidate) = Long
               and then Candidate.Origin_Command_Id = Origin_Id
             then
                Opt.Recorded_Option_Vectors.Delete (Ctx.Options, Index);

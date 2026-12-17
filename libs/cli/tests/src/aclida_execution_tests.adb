@@ -528,7 +528,7 @@ package body Aclida_Execution_Tests is
       Assert (Ctx.Option_Count (Context) = 0, "Fresh context should have 0 options");
 
       --  Act
-      Test_Opt := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
+      Test_Opt := Opt.Make_Option ('o', "output", "Output file");
       Opt.Add_Value (Test_Opt, "result.txt");
       Record_Option (Context, Test_Opt);
 
@@ -547,12 +547,12 @@ package body Aclida_Execution_Tests is
       Result   : Ctx.Option_Result;
    begin
       --  Arrange: populate context via Add_Option (retained mutator)
-      Test_Opt := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
+      Test_Opt := Opt.Make_Option ('o', "output", "Output file");
       Opt.Add_Value (Test_Opt, "result.txt");
       Record_Option (Context, Test_Opt);
 
       --  Act: look up using Get_Option with explicit Strategy (retained FUNC-PARSE-005 API)
-      Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Local_Priority);
+      Result := Ctx.Get_Option (Context, "output", Opt.Local_Priority);
 
       --  Assert
       Assert (Ctx.On_Command_Line (Result), "Get_Option with Strategy should find 'output' option");
@@ -568,12 +568,12 @@ package body Aclida_Execution_Tests is
       Result   : Ctx.Option_Result;
    begin
       --  Arrange
-      Test_Opt := Opt.Make_Option ('c', To_String_Type ("config"), To_String_Type ("Config file"));
+      Test_Opt := Opt.Make_Option ('c', "config", "Config file");
       Opt.Add_Value (Test_Opt, "app.conf");
       Record_Option (Context, Test_Opt);
 
       --  Act
-      Result := Ctx.Get_Local_Option (Context, To_String_Type ("config"));
+      Result := Ctx.Get_Local_Option (Context, "config");
 
       --  Assert
       Assert (Ctx.On_Command_Line (Result), "Get_Local_Option should find 'config'");
@@ -590,7 +590,7 @@ package body Aclida_Execution_Tests is
       Result  : Ctx.Option_Result;
    begin
       --  Act: look up an option that was never added
-      Result := Ctx.Get_Option (Context, To_String_Type ("nonexistent"), Opt.Local_Priority);
+      Result := Ctx.Get_Option (Context, "nonexistent", Opt.Local_Priority);
 
       --  Assert: must return Not-Found — no exception, no crash
       Assert (not Ctx.On_Command_Line (Result), "Get_Option with Strategy should return Not-Found for absent option");

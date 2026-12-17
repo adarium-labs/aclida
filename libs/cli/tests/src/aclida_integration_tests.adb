@@ -177,8 +177,7 @@ package body Aclida_Integration_Tests is
 
    --  Handler that checks for option and flag via retained/captured APIs
    procedure Option_Checking_Handler (Context : in out Ctx.Execution_Context) is
-      Opt_Result : constant Ctx.Option_Result :=
-        Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Local_Priority);
+      Opt_Result : constant Ctx.Option_Result := Ctx.Get_Option (Context, "output", Opt.Local_Priority);
    begin
       Handler_Called := True;
       if Ctx.On_Command_Line (Opt_Result) then
@@ -371,7 +370,7 @@ package body Aclida_Integration_Tests is
          Ext_Opt : Opt.Extended_Option;
       begin
          --  Add parsed option to context
-         Ext_Opt := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
+         Ext_Opt := Opt.Make_Option ('o', "output", "Output file");
          Opt.Set_Present (Ext_Opt);
          Opt.Add_Value (Ext_Opt, "result.txt");
          Record_Option (Ctx_Obj, Ext_Opt);
@@ -384,7 +383,7 @@ package body Aclida_Integration_Tests is
               Description => To_String_Type ("Verbose output"));
          Aclida_Value_Support.Add_Accepted (Shared_Verbose_Flag.all, "true");
 
-         Ext_Opt := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose output"));
+         Ext_Opt := Opt.Make_Flag ('v', "verbose", "Verbose output");
          Opt.Set_Present (Ext_Opt);
          Record_Option (Ctx_Obj, Ext_Opt);
 

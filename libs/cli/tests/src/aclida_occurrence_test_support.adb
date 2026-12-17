@@ -6,6 +6,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8;
 with Ada.Environment_Variables;
 
 with Aclida.CLI.Arity;
@@ -133,7 +134,7 @@ package body Aclida_Occurrence_Test_Support is
 
    --  Record what every handler observes (unknown parameters, view of "x").
    procedure Observe (Context : Ctx.Execution_Context) is
-      X    : constant String_Type := +"x";
+      X    : constant Aclida.UTF_8.UTF_8_String := "x";
       View : constant Ctx.Option_Result := Ctx.Get_Option (Context, X, Opts.Local_Priority);
       Loc  : constant Ctx.Option_Result := Ctx.Get_Local_Option (Context, X);
       Top  : constant Ctx.Option_Result := Ctx.Get_Root_Option (Context, X);

@@ -5653,7 +5653,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Ctx.Record_Occurrence
               (Ctx              => Context,
                Short            => Short,
-               Long             => Long,
+               Long             => Aclida.CLI.Text_Seam.To_UTF_8_Text (Long),
                Origin_Id        => Origin_Id,
                Is_Flag_Node     => Is_Flag_Node,
                Occurrence_State => Occurrence_State,
@@ -5887,13 +5887,15 @@ package body Aclida.CLI.Commands.Root_Command is
          function Occurrence_State (Node : AST.AST_Node) return Aclida.CLI.Value_State.Value_State is
          begin
             if Node.Kind = AST.Node_Flag then
-               return Opt.Classify_Occurrence (Is_Flag_Node => True, Has_Token => False, Token => Empty_String);
+               return Opt.Classify_Occurrence (Is_Flag_Node => True, Has_Token => False, Token => "");
             elsif not Node.Option_Data.Has_Value then
-               return Opt.Classify_Occurrence (Is_Flag_Node => False, Has_Token => False, Token => Empty_String);
+               return Opt.Classify_Occurrence (Is_Flag_Node => False, Has_Token => False, Token => "");
             else
                return
                  Opt.Classify_Occurrence
-                   (Is_Flag_Node => False, Has_Token => True, Token => AST.Get_Value (Node.Option_Data));
+                   (Is_Flag_Node => False,
+                    Has_Token    => True,
+                    Token        => Aclida.CLI.Text_Seam.To_UTF_8_Text (AST.Get_Value (Node.Option_Data)));
             end if;
          end Occurrence_State;
       begin
@@ -5997,7 +5999,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Ctx.Remove_Option_Entries
                                    (Context,
                                     Short     => Args.Get_Short_Name (Reg_Arg),
-                                    Long      => Args.Get_Name (Reg_Arg),
+                                    Long      => Aclida.CLI.Text_Seam.To_UTF_8_Text (Args.Get_Name (Reg_Arg)),
                                     Origin_Id => Root_Cmd.Custom_Args.Args (Target).Command_Id);
                                  Args.Reset (Reg_Arg.all);
 
