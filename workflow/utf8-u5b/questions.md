@@ -457,3 +457,22 @@ A-U5b-11 — 2026-12-17 — orchestrateur :
   ajoutées : longueurs des vecteurs, `'First = 1`, et lien entre `Has_Long` et `Get_Long`. Les prédicats
   `Is_Recorded` / `First_Text` et les préconditions `Element` doivent revenir à la baseline. Les step limits de
   l'instance `Value_Vectors` se traitent par des égalités plates (leçon de S2d).
+
+## Q-U5b-12 — 2026-12-17 — codeur S2c fix — preuve de command-options : 1 vérification nouvelle restante (débordement sur Name'First + 2 dans Matches_Negated)
+
+Contexte : commit 2364b695 (refactor(cli): prove option text accessors as expression functions). Build debug et release OK ; suite AUnit 3175/3175 verte. Les accesseurs de texte sont des fonctions-expression complétées dans les parties privées de `Option_Values`, `Option_Text` et `Command.Options`, comme décidé en A-U5b-11. `Extended_Options_Equal` est une conjonction plate. `Matches_Negated` compare des `String` repliés, sans découpe UTF-8 contrôlée.
+
+État de `gmake prove-unit UNIT=libs/cli/src/aclida-cli-command-options.adb` : 77 vérifications non prouvées avant, 7 après. Les 6 de la baseline sont inchangées (2 « should mention Options », 4 « loop should mention Result »). Il reste 1 nouvelle : `aclida-cli-command-options.adb:339` (avant format), « overflow check might fail, cannot prove upper bound for Name'First + 2 », prouveurs à la limite de pas. Cinq tentatives de preuve ont été faites après les changements (prouvées sur la forme du fichier avant `gmake format`).
+
+Pistes essayées, sans succès ou bloquées :
+- Concaténation `"no-" & Simple_Lower (X)` : borne de la concaténation non prouvée (low) ; le lemme `Aclida.UTF_8.Lemma_Concatenation` est fantôme et son appel depuis du code exécutable exige une `pragma Assertion_Policy (Ghost => Ignore)` (interdite, Q-U5b-10 ouverte).
+- Découpe `Name (Name'First + 3 ..)` : prédicat UTF-8 sur la tranche (`Cut` exige `Boundary`, donc un lemme de frontière ASCII absent de la bibliothèque).
+- Tranche d'une constante `Folded` : borne de tranche non prouvée.
+- Forme retenue : `Simple_Lower (Name (Name'First .. Name'First + 2)) /= "no-"`, puis reste en `String`. Seule la borne `Name'First + 2` reste en échec.
+
+Options :
+(a) Accepter ce commit en l'état : 1 vérification nouvelle, consignée au message de commit. Le verdict prove-diff reste rouge jusqu'à la clôture ; la baseline n'est pas touchée.
+(b) Autoriser un essai ciblé : reformuler la garde `Name'Length <= 3` en tête et remplacer `Name'First + 2` par une borne relative prouvable, ou ajouter une précondition privée de `Matches_Negated` (sans API publique nouvelle). Je peux le faire au prochain tour, avec 5 nouvelles tentatives au maximum.
+(c) Ajouter un lemme privé de borne d'index, dans une unité privée de libs/cli. Coût estimé : plusieurs jours de preuve.
+
+Recommandation du codeur : (b), puis (a) si (b) échoue. Pas de pragma d'assertion ni d'Assume dans ce cas. La réponse à Q-U5b-10 reste nécessaire avant tout lemme fantôme appelé depuis du code exécutable (option c).
