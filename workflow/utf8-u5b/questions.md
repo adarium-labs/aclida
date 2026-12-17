@@ -582,3 +582,46 @@ Question : où et quand typer le nom issu de l'AST ?
 
 Sans réponse : S3 avance sur tout le reste, et `Error_Name` reste dans le composant privé sous la forme de l'option
 (a), sans accesseur, en attendant.
+
+## Q-U5b-16 — 2026-12-17 — codeur S3 — forme du composant privé `Error_Name` : un nom de type visible est-il acceptable ?
+
+Projet Aclida, lot U5b, sous-lot S3 (`Aclida.CLI.Command`). Question bloquante pour la suite de S3. Elle précise
+Q-U5b-14 et O-U5b-14, qui demandent que `Error_Name` soit dans un composant de type privé sans nouvelle API publique.
+
+Constat. Un composant de record ne peut être de type privé qu'à travers un nom de type déclaré en partie visible de
+`Aclida.CLI.Command`. J'ai vérifié les candidats existants pour porter les octets exacts du nom inconnu :
+- `String_Type` (anystrings, standard) = `Unbounded_String` : type privé, mais sans invariant UTF-8 ; c'est le type
+  interne qu'O-U5b-14 prévoit, mais il n'est pas privé de la forme demandée et reste « String_Type ».
+- `Aclida.UTF_8_Storage.Stored_String` : invariant `Is_Well_Formed`. Stocker le premier positionnel de l'AST (argv
+  réparé, pouvant être invalide UTF-8) exige une conversion non prouvée, interdite (AoRTE).
+- `Aclida.Containers.String_Vectors.Vector (1)` : même invariant UTF-8 ; rejeté, c'est le contournement de l'option (b).
+Aucune de ces formes ne satisfait à la fois « octets exacts, sans conversion » et « aucun nom visible ». Impossible
+sans nom visible : je suis donc dans le cas « Si c'est impossible : QUESTION ».
+
+Forme que j'ai construite et testée à la compilation (WIP sauvé dans `/tmp/u5b-s3-wip-command-ads.patch`, non commité) :
+- partie visible : `type Unknown_Command_Name is private;` avant `Resolution_Result`, documenté « octets exacts, aucune
+  opération, aucun accesseur (O-U5b-14, Q-U5b-15) » ; le champ `Error_Name` a ce type ;
+- partie privée : `type Unknown_Command_Name is new String_Types.String_Type;` (clause `private with String_Types;`) ;
+- `Resolution_Error_Result` garde un paramètre public `Aclida.UTF_8.UTF_8_String` (converti en octets via
+  `To_String_Type`, sens sûr) ; le chemin AST de `Resolve_Command` passe par un helper de corps non déclaré, pour éviter
+  la conversion non prouvée.
+
+Question 1 : acceptez-vous ce nom de type visible, sans opération ni accesseur, comme « composant privé » au sens
+d'O-U5b-14 ? C'est ma recommandation : c'est le seul moyen de rester sans conversion non prouvée et sans accesseur.
+Alternatives :
+  (a) accepter le nom visible `Unknown_Command_Name` (recommandé) ;
+  (b) reporter le champ hors de `Resolution_Result` (changement de comportement de `Resolution_Error_Result`, à valider) ;
+  (c) ouvrir un accesseur `return UTF_8_String` pour le nom (API nouvelle, interdit par O-U5b-14 sans décision).
+
+Question 2 (écart d'API publique hors liste) : l'instance publique `Exit_Code_Vectors` (partie visible de command.ads)
+ne compile pas avec `Exit_Code_Entry` devenu privé, et elle n'a aucun usage hors de command.ads (vérifié par grep sur
+libs). Je propose de la supprimer, sans remplacement. Acceptez-vous cette suppression ?
+
+Ce qui est fait et vérifié : le patch partiel de `/tmp/u5b-s3-partial-command-ads.patch` s'applique (`git apply --check`
+OK) mais contient deux erreurs, corrigées dans le WIP : `Error_Name` en UTF-8 (contraire à O-U5b-14) et partie privée de
+`Exit_Code_Entry` absente. Le build dev de libs/cli, lancé sous flock, remonte aussi `Alias_Store`, `Command.Name`,
+`Description`, `Deprecated_Msg` (composants non contraints en UTF-8, remplacés par `Stored_String`) et des erreurs de
+`aclida-cli-command-options.ads` (`Alias_Vectors`, `String_Type` non visible). Ce sont des adaptations mécaniques.
+
+État du dépôt : `command.ads` remis à HEAD (aucun code commité, aucun build cassé) ; le WIP est dans
+`/tmp/u5b-s3-wip-command-ads.patch`. Le travail S3 reprendra dès la réponse.
