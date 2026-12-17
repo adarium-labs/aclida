@@ -1070,3 +1070,23 @@ MÉCANIQUE au sens d'O-U5b-1 : le type du retour change de nom, sa nature reste 
 et la migration se fera en U5e. Les options (B) suppression, (C) common et (D) exemption sont écartées.
 ÉCART DE MÉTHODE : le codeur a lancé son propre sous-agent de migration des tests dans le même worktree, soit deux
 écrivains. C'est interdit : les packets suivants l'interdiront explicitement.
+
+## Q-U5b-28 — 2026-12-17 — codeur S1b-2b — preuve bloquée : `Aclida.CLI.Environment.Decode_Multi_Value` après la forme de base (A-U5b-27)
+
+**Contexte.** A-U5b-27 demande de remettre le corps de `Decode_Multi_Value` sur `String_Type`, dans la forme de la base (`git show 86640c81:libs/cli/src/aclida-cli-environment.adb`), avec un type local `String_Type_Vectors` dans `environment.ads`. C'est fait : spec et corps restaurés, `Aclida.CLI.Arguments` retiré des `with` de `environment.ads` (plus aucune référence), tests `aclida_environment_tests.adb` remis sur `Env.String_Type_Vectors`.
+
+**Constat.**
+- Build dev, release, tests, exemples (agrégat) et `libs/docgen` : RC 0. Suite de tests : 3190 réussis, 0 échec, 0 erreur inattendue.
+- `gmake prove-unit` sur les 11 unités `libs/cli/src` modifiées : 0 finding pour 10 d'entre elles (arguments, command-serialization, commands-root_command, completion-engine, help-builder, completion-shells-registry, types-constrained-booleans, types-constrained-enumerations-boolean_forms, types-constrained-enumerations, types-constrained-strings).
+- `aclida-cli-environment.adb` : 6 vérifications non prouvées, toutes dans `Decode_Multi_Value`, « provers reached step limit » : lignes 86:13, 86:29 (précondition de `Segment`, `From - 1 <= N`), 89:33 (invariant de boucle à la première itération), 89:49 (dépassement de `I + 1`), 90:33 (invariant non préservé), 92:23 (précondition `From - 1 <= N`). Aucune baseline pour cette unité : 0 finding exigé.
+- Tentatives : 2 (prove-unit ; puis `tools/prove.sh cli -- --clean` suivi de prove-unit). Même résultat, 6 vérifications. Ce n'est pas le constat à 4 vérifications de Q-U5b-27, qui portait sur l'ancienne forme UTF-8.
+- Hypothèse non vérifiée : le corps est identique à celui de la base, mais le contexte de preuve a changé (`Aclida.CLI.Arguments` n'est plus dans les `with` de la spec). Je n'ai pas prouvé la base pour trancher.
+
+**Options.**
+- (1) Exemption `SPARK_Mode Off` sur le seul corps de `Decode_Multi_Value`, par bloc (règle humaine, ADR-0003). Le lot passe, la fonction n'est plus prouvée.
+- (2) Entrées dans `tools/proof_baseline/cli.txt` pour ces 6 lignes, décision humaine sur la baseline.
+- (3) Je retravaille le corps de la boucle (invariants, sans code défensif) et je relance la preuve. Je ne le ferai pas sans votre accord sur ce point, car le budget de 5 tentatives est presque atteint si on ajoute une variante.
+
+**Question.** Quelle option pour `Decode_Multi_Value` ? Mon défaut si rien n'est tranché : aucun changement de code. Je commite cette question seule et je m'arrête. Le code S1b-2b reste non commité dans le worktree.
+
+**État.** 40 fichiers modifiés non commités, formatés (`gmake format`). Rien commité hors ce fichier de question.
