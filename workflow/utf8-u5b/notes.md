@@ -248,6 +248,11 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   repli (c) NON nécessaire). S1a-2 oracle-passed SAUF correction AoRTE du débordement (en attente d'Astra).
 - Astra `3623667b` (archivé) : atteignable sur les 3 chemins (argv dès Run à vecteur d'octets : Pre de Lexed_Text
   quantifie sur TOUS les éléments). Reco : parcours privé dans libs/cli → O-U5b-9 (consensus, report.md § c).
+- S1a-3 Haiku `ddb4254c` (archivé) : bccbf2a6 (parcours privé via Aclida.UTF_8_Steps.Step_Width, modèle ghost
+  Boundary_After, bornes Conversion.MAX ; NOUVEAUX pragmas Assertion_Policy Ghost/Post/Loop_Invariant => Ignore dans
+  Value_Slices — à juger) ; local 3175 OK, prove-unit 0/0 ; HANDOFF run 182c1d2e.
+- En vol : runner `e98ad25d-1324-4097-8c2d-16372fd98e0b` (run 182c1d2e, head bccbf2a6) ; Terra r1 S1a-3
+  `4384737d-1da3-470b-bdee-a69ceb21eb10`.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
