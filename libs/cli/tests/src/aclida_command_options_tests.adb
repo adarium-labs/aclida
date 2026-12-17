@@ -588,6 +588,24 @@ package body Aclida_Command_Options_Tests is
       Assert (not Opt.Matches_Negated (Z, "no-"), "'no-' should not match the empty alias");
    end Test_Matches_Negated_Exact_Values;
 
+   procedure Test_Matches_Length_Changing_Case (T : in out Options_Test) is
+      --@covers none: case folding of U+0130, whose simple lower-case form is one octet shorter; a regression case of
+      --  the UTF-8 migration, not one LLR clause
+      pragma Unreferenced (T);
+      Dotted_I   : constant String := Character'Val (16#C4#) & Character'Val (16#B0#);
+      Dotted_Ix  : constant String := Dotted_I & "x";
+      Opt_Dotted : constant Opt.Extended_Option := Opt.Make_Negatable_Flag (Short => Opt.No_Short, Long => Dotted_Ix);
+   begin
+      --  The simple mapping keeps U+0130 (its lower form is shorter), so the folded name is the name itself
+      Assert (Opt.Matches_Long (Opt_Dotted, Dotted_Ix), "U+0130 x should match itself");
+      Assert (Opt.Matches_Long (Opt_Dotted, Dotted_I & "X"), "U+0130 X should match U+0130 x");
+      Assert (not Opt.Matches_Long (Opt_Dotted, "ix"), "ix should not match U+0130 x");
+      Assert (Opt.Matches_Negated (Opt_Dotted, "no-" & Dotted_I & "X"), "no-U+0130 X should match U+0130 x");
+      Assert (not Opt.Matches_Negated (Opt_Dotted, "no-ix"), "no-ix should not match U+0130 x");
+      Assert (Opt.Matches_Any (Opt_Dotted, Dotted_Ix), "U+0130 x should match any form");
+      Assert (not Opt.Matches_Any (Opt_Dotted, "ix"), "'ix' should not match any form");
+   end Test_Matches_Length_Changing_Case;
+
    procedure Test_Matches_Any (T : in out Options_Test) is
       --@covers llr_8_parse.12
       pragma Unreferenced (T);
@@ -1124,6 +1142,7 @@ package body Aclida_Command_Options_Tests is
         (Caller.Create ("Test_Find_By_Long_Sharp_S_Simple_Folding", Test_Find_By_Long_Sharp_S_Simple_Folding'Access));
       S.Add_Test (Caller.Create ("Test_Matches_Negated", Test_Matches_Negated'Access));
       S.Add_Test (Caller.Create ("Test_Matches_Negated_Exact_Values", Test_Matches_Negated_Exact_Values'Access));
+      S.Add_Test (Caller.Create ("Test_Matches_Length_Changing_Case", Test_Matches_Length_Changing_Case'Access));
       S.Add_Test (Caller.Create ("Test_Matches_Any", Test_Matches_Any'Access));
 
       --  Flag value tests
