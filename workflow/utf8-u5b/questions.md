@@ -476,3 +476,9 @@ Options :
 (c) Ajouter un lemme privé de borne d'index, dans une unité privée de libs/cli. Coût estimé : plusieurs jours de preuve.
 
 Recommandation du codeur : (b), puis (a) si (b) échoue. Pas de pragma d'assertion ni d'Assume dans ce cas. La réponse à Q-U5b-10 reste nécessaire avant tout lemme fantôme appelé depuis du code exécutable (option c).
+
+A-U5b-12 — 2026-12-17 — orchestrateur : (b) par court-circuit sur la longueur.
+- La garde `Name'Length > 3` (strict, comme avant eae3d213 : `Length (Name) > 3`) passe en tête de la même condition que la découpe du préfixe. Ce n'est pas une garde défensive : un nom de trois octets ou moins n'a pas de nom long après son préfixe.
+- Résultat : `gmake prove-unit` sur command-options.adb rend exactement les 6 lignes de la baseline (le débordement `Name'First + 2` disparaît ; le step limit sur l'alias est réglé par une borne `Option_Text.Long_Alias_Count (Opt.Texts)`). 77 → 6 ; aucun nouveau.
+- Test `Test_Matches_Negated_Exact_Values` (valeurs exactes : "no-x", "NO-X", "no-", "no", "nox", "x", "no-xx", "no-" & é (UTF-8), alias vide avec "no-"). Suite AUnit : 3176/3176.
+- Commit ee2a831b (code + test). Pas de lemme, pas de pragma, pas de gate VPS.
