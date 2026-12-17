@@ -49,6 +49,7 @@ with Aclida.CLI.Ingress_Rejection;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Value_Slices;
 with Aclida.OS_Ingress;
+with Aclida.Conversion;
 with Aclida.OS_Ingress_Decoding;
 with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Completion.Engine;
@@ -218,17 +219,17 @@ package body Aclida.CLI.Commands.Root_Command is
    with
      Pre  =>
        (for all I in 1 .. Natural (Str_Vec.Length (Lexed_Argv)) =>
-          Str_Vec.Element (Lexed_Argv, Positive (I))'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
+          Str_Vec.Element (Lexed_Argv, Positive (I))'Length <= Aclida.Conversion.MAX_INPUT_LENGTH)
        and then (if Origin.Arg in 1 .. Natural (Str_Vec.Length (Lexed_Argv))
                  then
                    (if Origin.To_End
                     then
                       Origin.Before
-                      <= Aclida.OS_Ingress_Decoding.Scalar_Count (Str_Vec.Element (Lexed_Argv, Positive (Origin.Arg)))
+                      <= Aclida.CLI.Value_Slices.Scalar_Count (Str_Vec.Element (Lexed_Argv, Positive (Origin.Arg)))
                     else
                       Origin.Before <= Origin.Through
                       and then Origin.Through
-                               <= Aclida.OS_Ingress_Decoding.Scalar_Count
+                               <= Aclida.CLI.Value_Slices.Scalar_Count
                                     (Str_Vec.Element (Lexed_Argv, Positive (Origin.Arg))))),
      Post => Lexed_Text'Result'First = 1
    is
@@ -239,7 +240,7 @@ package body Aclida.CLI.Commands.Root_Command is
       declare
          Element : constant Aclida.UTF_8.UTF_8_String := Str_Vec.Element (Lexed_Argv, Positive (Origin.Arg));
          Through : constant Natural :=
-           (if Origin.To_End then Aclida.OS_Ingress_Decoding.Scalar_Count (Element) else Origin.Through);
+           (if Origin.To_End then Aclida.CLI.Value_Slices.Scalar_Count (Element) else Origin.Through);
       begin
          return Aclida.CLI.Value_Slices.Scalar_Slice (Element, Origin.Before, Through);
       end;

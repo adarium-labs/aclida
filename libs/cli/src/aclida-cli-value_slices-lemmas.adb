@@ -40,18 +40,6 @@ is
       end if;
    end Lemma_Boundary_Start;
 
-   ----------------------------
-   -- Lemma_Boundary_Octets --
-   ----------------------------
-
-   procedure Lemma_Boundary_Octets (S : UTF_8_String; Scalars : Natural) is
-      Position : constant Natural := Aclida.OS_Ingress_Decoding.Octets_Before (S, Scalars);
-   begin
-      if Position < S'Length then
-         Lemma_Boundary_Start (S, Position);
-      end if;
-   end Lemma_Boundary_Octets;
-
    --------------------
    -- Lemma_Straddle --
    --------------------
@@ -65,20 +53,57 @@ is
       end if;
    end Lemma_Straddle;
 
-   -------------------------
-   -- Lemma_Scalar_Order --
-   -------------------------
+   ----------------------------
+   -- Lemma_Model_Boundary --
+   ----------------------------
 
-   procedure Lemma_Scalar_Order (S : String; Before, Through : Natural) is
-      Slice : constant String := Aclida.OS_Ingress_Decoding.Raw_Slice (S, Before, Through);
+   procedure Lemma_Model_Boundary (S : UTF_8_String; Scalars : Natural) is
    begin
-      pragma
-        Assert
-          (Aclida.OS_Ingress_Decoding.Octets_Before (S, Before) <= Aclida.OS_Ingress_Decoding.Octets_Before (S, Through)
-             and then Slice'Length
-                      = Aclida.OS_Ingress_Decoding.Octets_Before (S, Through)
-                        - Aclida.OS_Ingress_Decoding.Octets_Before (S, Before));
-   end Lemma_Scalar_Order;
+      if Scalars = 0 then
+         Lemma_Ends (S);
+      else
+         Lemma_Model_Boundary (S, Scalars - 1);
+         if Boundary_After (S, Scalars - 1) < S'Length then
+            Lemma_Next_Boundary (S, Boundary_After (S, Scalars - 1));
+         else
+            Lemma_Ends (S);
+         end if;
+      end if;
+   end Lemma_Model_Boundary;
+
+   ------------------------
+   -- Lemma_Model_Bound --
+   ------------------------
+
+   procedure Lemma_Model_Bound (S : UTF_8_String; Scalars : Natural) is
+   begin
+      if Scalars > 0 then
+         Lemma_Model_Bound (S, Scalars - 1);
+      end if;
+   end Lemma_Model_Bound;
+
+   -----------------
+   -- Lemma_Stall --
+   -----------------
+
+   procedure Lemma_Stall (S : UTF_8_String; Count, Scalars : Natural) is
+   begin
+      if Count < Scalars then
+         Lemma_Stall (S, Count, Scalars - 1);
+      end if;
+   end Lemma_Stall;
+
+   ---------------------
+   -- Lemma_Monotone --
+   ---------------------
+
+   procedure Lemma_Monotone (S : UTF_8_String; Before, Through : Natural) is
+   begin
+      if Before < Through then
+         Lemma_Monotone (S, Before, Through - 1);
+         pragma Assert (Boundary_After (S, Through) >= Boundary_After (S, Through - 1));
+      end if;
+   end Lemma_Monotone;
 
    -------------------
    -- Lemma_Covered --

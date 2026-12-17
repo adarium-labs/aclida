@@ -149,6 +149,28 @@ package body Aclida_Value_Slices_Tests is
       Assert (Slices.Scalar_Slice (Text, 10, 10) = "", "empty slice at the very end");
    end Test_Scalar_Slice_To_End;
 
+   --  Test_Scalar_Slice_Replacement_Run: a repaired text made of U+FFFD
+   --  (three octets each) and one letter, cut at character ranks: the
+   --  replacement characters are whole characters of the slices.
+   procedure Test_Scalar_Slice_Replacement_Run (T : in out Slice_Test) is
+      --@covers none: unit test of the scalar-range slice of a repaired text (lot U5b)
+      pragma Unreferenced (T);
+      Text : constant String := REPL & REPL & REPL & "x" & REPL;
+   begin
+      --  Five characters; boundaries: 0, 3, 6, 9, 10, 13.
+      Assert (Text'Length = 13, "thirteen octets");
+      Assert (Slices.Octets_Before_Scalars (Text, 4) = 10, "four scalars: after the letter");
+      Assert (Slices.Octets_Before_Scalars (Text, 5) = 13, "five scalars: the end");
+      Assert (Slices.Octets_Before_Scalars (Text, 6) = 13, "past the last scalar: the end");
+      Assert (Slices.Scalar_Slice (Text, 0, 3) = REPL & REPL & REPL, "leading replacement characters");
+      Assert (Slices.Scalar_Slice (Text, 1, 2) = REPL, "one replacement character");
+      Assert (Slices.Scalar_Slice (Text, 3, 4) = "x", "the letter between them");
+      Assert (Slices.Scalar_Slice (Text, 2, 5) = REPL & "x" & REPL, "from a replacement to the end");
+      Assert (Slices.Scalar_Slice (Text, 4, 5) = REPL, "trailing replacement character");
+      Assert (Slices.Scalar_Slice (Text, 5, 5) = "", "empty range at the end");
+      Assert (Slices.Cut (Text, 3, 9) = REPL & REPL, "cut of two replacement characters");
+   end Test_Scalar_Slice_Replacement_Run;
+
    package Caller is new AUnit.Test_Caller (Slice_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -165,6 +187,8 @@ package body Aclida_Value_Slices_Tests is
       Result.Add_Test
         (Caller.Create ("UTF-8 slices: scalar slice of the empty text", Test_Scalar_Slice_Empty_Text'Access));
       Result.Add_Test (Caller.Create ("UTF-8 slices: scalar slice to the end", Test_Scalar_Slice_To_End'Access));
+      Result.Add_Test
+        (Caller.Create ("UTF-8 slices: scalar slice of a repaired text", Test_Scalar_Slice_Replacement_Run'Access));
       return Result;
    end Suite;
 
