@@ -300,7 +300,9 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   « h », « V ») → texte d'un caractère depuis le nœud court. (3) Pre Lexed_Text cohérente. (4) 6594 : Limit ≤
   Substitution.MAX aux appels actuels mais Run_With_Limit sans Pre de borne (backlog) ; 712 bien avant lot.
   Refus revue S2c : 3 (Haiku 2, Sonnet 1).
-- En vol : codeur Sonnet neuf S2c r3 fix (orthographe courte).
+- Parent 2026-12-17 : disque VPS libéré (63 %, 29 Go libres) ; worktree de slug U5b intact. Run complet relancé sur la
+  branche (head 4a310b9a : S1a-3 + S2c + S1b-1 + 1803c845) pendant que Sonnet corrige h→help.
+- En vol : codeur Sonnet neuf S2c r3 fix `d8ba2344-afd5-4a4d-8e71-2e88b0131917` ; runner gate complet.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,

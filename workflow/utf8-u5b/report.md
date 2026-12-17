@@ -53,5 +53,9 @@ Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par l
 - Backlog outillage/preuve : `Run_With_Limit` / `Internal.Run_With_Limit` n'expriment pas `Limit <=
   Substitution.MAX_INPUT_LENGTH` en précondition (appels actuels conformes).
 
+- Backlog outillage (parent, 2026-12-17) : (1) tools/remote_gate.sh:690 plante sur un `.meta` vide au lieu de
+  marquer l'étape en échec ; (2) la rétention des archives de preuve met à la corbeille sans jamais la vider, donc
+  l'espace n'est pas libéré (cause du disque plein du VPS le 2026-12-17).
+
 ## Nouveaux msgid .pot (verbatim)
 (à remplir)
