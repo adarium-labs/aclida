@@ -286,7 +286,11 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   Create_Selector en UTF-8 ; 64 ponts U5a retirés ; Mirror/Remove sans conversion ; 3178 OK ; preuve locale = baseline,
   unités sans baseline à 0). Doute AoRTE : To_UTF_8_Text sur valeurs/noms AST (~5898, ~5935) — texte réparé jusqu'à
   3×Argv_Limit > Substitution.MAX → à juger.
-- En vol : Terra r2 S2c + S1b-1.
+- Terra r2 S2c+S1b-1 `20c3cd69` (archivé) : DO NOT SHIP. F1 RÉFUTÉ confirmé ; F2 CORRIGÉ ; NOUVEAU P1 AoRTE :
+  root_command:5904 (AST.Get_Value) et :5941 (AST.Get_Name) → To_UTF_8_Text sans Pre établie (texte réparé jusqu'à
+  2 147 483 583 > 715 827 882). (c) help-builder:397 OK ; (d) Create_Selector/New_Flag = mécanique ; (e) tests OK.
+  Refus revue S2c : 2 → ESCALADE Sonnet 5.5.
+- En vol : codeur Sonnet S2c r2 fix (AoRTE AST + inventaire des conversions de root_command).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
