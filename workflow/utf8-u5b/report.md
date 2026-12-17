@@ -18,7 +18,23 @@
 | O-U5b-8 | `Aclida.CLI.Env_Reader` (private package, env_reader.ads:27) : `Raw_Reading` gagne `Text_Length`/`Text` pour transmettre le texte réparé typé à root_command sans conversion non prouvée ; extension interne, pas d'API publique | Terra f960c0d1 (consensus, S1a-2 r1) |
 | O-U5b-9 | Correction AoRTE du débordement (texte réparé jusqu'à 3 × Argv_Limit = 2 147 483 583 > Substitution.MAX = 715 827 882 ; témoin 238 609 295 octets 0xFF, atteignable par argv, environnement et fournisseurs) : parcours PRIVÉ du texte bien formé dans libs/cli ; `Value_Slices` et `Lexed_Text` acceptent jusqu'à `Conversion.MAX_INPUT_LENGTH`, sans `Scalar_Count`/`Octets_Before` de common sur le texte réparé ; comportement, API et libs/common inchangés | Astra 3623667b (consensus) ; Terra f960c0d1 P2 |
 | O-U5b-10 | `Extended_Option` (S2c) : record PUBLIC conservé ; ses 4 textes (`Long_Name`, `Default_Value`, `Description`, `Deprecated_Msg`) et ses 2 collections d'alias regroupés dans un composant de type PRIVÉ (défini en partie privée) avec accesseurs UTF-8 ; `Short_Name : Character_Type` et `Get_Short` inchangés (gel U5c) ; état d'exécution accessible. Affine O-U5b-2 pour ce record : A9 satisfait (aucun texte visible), ~45 sélections au lieu de ~30 sites externes + tests d'états invalides perdus | Astra d9b2c4a1 (consensus) |
+| A-U5b-11 | Forme `Option_Text` (paquet imbriqué visible, type privé, imposée par les règles de gel d'Ada) ; mise à jour de baseline refusée, correction de preuve exigée | SANS avis Codex préalable (écart de méthode) ; validée a posteriori par Terra r1 S2c `7e2d671d` (point 4 : conséquence d'A9) |
+| A-U5b-12 | Débordement `Name'First + 2` de `Matches_Negated` corrigé par court-circuit sur la longueur (pas de garde défensive) | SANS avis Codex préalable (écart de méthode) ; validée a posteriori par Terra r1/r2 S2c (sémantique de `Matches_Negated` équivalente) |
+| A-U5b-13 | Noms d'Arguments migrés en UTF-8 dès S1b-1 (`Get_Name`, `Get_Long_Name`, `Get_Display_Name`, `Declarable_Name`, `New_Flag`, `Create_Selector`), ponts U5a retirés | SANS avis Codex préalable (écart de méthode) ; validée a posteriori par Terra r2 `20c3cd69` (F2 corrigé, changements mécaniques) |
 | O-U5b-5 | Ordre : S2 → S1b → S1a → S3 → S4 → S5 → S6 → S7 ; rechiffrage après S2 | planification (orchestrateur), Astra : ordre feuilles d'abord, convergent |
+
+## Changements d'API publique (synthèse)
+- `Aclida.CLI.Command.Options` : `Option_Alias_Vector` et `Option_Alias_Vectors` SUPPRIMÉS (publics). Justification
+  ADR-0045 A9 : les alias longs d'`Extended_Option` étaient des composants publics `String_Type` ; ils passent dans
+  le composant privé `Option_Text` (O-U5b-10), lus par `Long_Alias` / `Long_Alias_Count` / `Short_Alias_Count`
+  (ajoutés). Classé conséquence d'A9 par Terra r1 S2c (point 4).
+- `Extended_Option` : `Long_Name`, `Default_Value`, `Description`, `Deprecated_Msg`, `Short_Aliases`, `Long_Aliases`
+  remplacés par `Texts : Option_Text.Texts` (privé) ; `Short_Name`, `Get_Short` et l'état d'exécution inchangés.
+- `Value_Vector` : éléments `String_Type` → `Option_Values.Stored_Value` (O-U5b-3).
+- `Has_Long` : désormais à corps (accesseur).
+- Prérequis (S2d, O-U5b-6), primitives d'`Abstract_Argument` (S1a-2, A-U5b-1), noms d'Arguments (S1b-1, A-U5b-13),
+  `Consistent_Occurrence` (O-U5b-7) : `String_Type` → `UTF_8_String`.
+- (à compléter à chaque sous-lot)
 
 ## Hors périmètre
 Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par le parent, 2026-12-15) :

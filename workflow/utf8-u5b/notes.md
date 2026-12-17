@@ -302,6 +302,7 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   Refus revue S2c : 3 (Haiku 2, Sonnet 1).
 - Parent 2026-12-17 : disque VPS libéré (63 %, 29 Go libres) ; worktree de slug U5b intact. Run complet relancé sur la
   branche (head 4a310b9a : S1a-3 + S2c + S1b-1 + 1803c845) pendant que Sonnet corrige h→help.
+- Parent : S2c, prochain refus → OPUS 5.5 (dernière tentative, puis parent).
 - En vol : codeur Sonnet neuf S2c r3 fix `d8ba2344-afd5-4a4d-8e71-2e88b0131917` ; runner gate complet.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
