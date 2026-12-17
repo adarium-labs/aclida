@@ -735,3 +735,37 @@ A-U5b-18 (suite) — 2026-12-17 — orchestrateur, en consensus avec Astra e022a
   - Aucune API publique nouvelle.
   - La propagation UTF-8 jusqu'au moteur est écartée : elle avancerait une partie d'U5d et demanderait un arbitrage
     humain.
+
+## Q-U5b-19 — 2026-12-17 — codeur S3 — API publique `Root_Command.Add_Exit_Code` : texte `String_Type` vers `Command` UTF-8
+
+Projet Aclida, lot U5b, sous-lot S3. Question bloquante : elle décide d'une API publique ou d'une conversion non prouvée.
+
+Constat. Le bloc `Command` compile avec les décisions A-U5b-14 à 18 (`Command_Lookup` créé, alias courts privés, garde
+refusée et retirée). Le build de `libs/cli` échoue dans `aclida-cli-commands-root_command.adb` (90 erreurs, 42 lignes
+distinctes). La plupart sont mécaniques (accesseurs `Command` qui renvoient désormais UTF-8, à reconvertir par
+`To_String_Type` ; littéraux ; `Exit_Code_Entry` privé). Une famille n'est pas couverte par A-U5b-18.
+
+Fait nouveau. Quatre surcharges PUBLIQUES de `Root_Command.Add_Exit_Code` (`aclida-cli-commands-root_command.ads`, l.1596,
+1603, 1613, 1620) prennent `Description : String_Type` et la transmettent à `Command.Add_Exit_Code`, qui prend désormais
+`Aclida.UTF_8.UTF_8_String`. Dans le corps, passer un `String_Type` vers UTF-8 exige une conversion non prouvée
+(`String_Types.To_UTF_8` n'est prouvable qu'avec une garde `Is_Well_Formed`, refusée par A-U5b-18 (2)). A-U5b-18 (1)
+ne migre que trois wrappers : `New_Root_Command`, et les deux `Find_Subcommand`. Les quatre `Add_Exit_Code` n'y figurent pas.
+
+Options :
+  (a) migrer `Description` des quatre surcharges publiques de `Root_Command.Add_Exit_Code` en `UTF_8_String` : même
+      forme que `New_Root_Command` ; changement d'API publique racine, appelants à corriger (tests, exemples, docs). Ma
+      recommandation : c'est la propagation du profil de `Command`, sur le précédent de A-U5b-18 (1).
+  (b) garder `String_Type` et ajouter une précondition `Aclida.UTF_8.Is_Well_Formed (String_Types.To_UTF_8 (Description))`
+      sur les quatre surcharges : contrat public nouveau, appelants inchangés. Écarté par A-U5b-18 (1) pour les wrappers.
+  (c) reporter `Add_Exit_Code` hors de S3 (déclarations `Root_Command` inchangées, conversion non faite) : le build ne
+      passe pas sans un contrat de substitution ; non viable seul.
+
+Autres sites hors de cette famille, traités mécaniquement sauf mention : les recherches de sous-commandes à partir d'un
+`String_Type` (root_command.adb l.3019 et l.4036) passeraient par la même instance de `Command_Lookup` que `Command`
+(aucune API nouvelle, aucune conversion) ; c'est ce que je ferai, sauf objection.
+
+Question : quelle option (a, b ou c) pour `Root_Command.Add_Exit_Code` ? Sans réponse, S3 ne peut pas être gaté ni commité.
+
+État : aucun code commité ; le WIP (ads/adb de `Command`, `Command_Lookup`, `root_command.ads`) est dans
+`/tmp/u5b-s3-wip4.patch` (non commité, non gaté). Build dev de `libs/cli` : rouge sur `root_command.adb` uniquement (les
+unités `Command`, `Command_Lookup`, `Completion.Engine` compilent).
