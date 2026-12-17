@@ -15,12 +15,16 @@
 | O-U5b-4 | Constructeurs `Wide_Wide_String` gardés (frontière littéraux), `Hint`/`Delimiters` en texte UTF-8, test d'un délimiteur multi-octet ; sous-types `Declarable_Name`, `Failure_Text`, `Reported_Key` rebasés sur `UTF_8_String`, prédicats métier gardés | Astra ffb0372b (consensus) |
 | O-U5b-6 | API de S2d classée conséquence d'A9 (record privé ⇒ constructeurs, accesseurs, emplacement) : enfant public `Prerequisites.Vectors`, `"="` = `Prerequisites_Equal` (préexistant), `Require_Unregistered_Predicate` (remplace l'agrégat `No_Handle`), `Satisfied/Failed/Raised_Evaluation`, accesseurs `<Champ>_Of` | Terra 16c09134 (consensus, SHIPS r1) |
 | O-U5b-7 | `Consistent_Occurrence` (prédicat public, utilisé dans la Pre publique de `Context.Record_Occurrence`) : paramètre `Value` gardé, type `String_Type` → `UTF_8_String` seulement (et non `Value_Length : Natural`) | Terra 92beafb7 F3 (« conséquence mécanique, hors surface annoncée ») ; correction = changement de type décidé par ADR-0045 |
+| O-U5b-8 | `Aclida.CLI.Env_Reader` (private package, env_reader.ads:27) : `Raw_Reading` gagne `Text_Length`/`Text` pour transmettre le texte réparé typé à root_command sans conversion non prouvée ; extension interne, pas d'API publique | Terra f960c0d1 (consensus, S1a-2 r1) |
 | O-U5b-5 | Ordre : S2 → S1b → S1a → S3 → S4 → S5 → S6 → S7 ; rechiffrage après S2 | planification (orchestrateur), Astra : ordre feuilles d'abord, convergent |
 
 ## Hors périmètre
 Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par le parent, 2026-12-15) :
 | Fichier | Raison |
 |---------|--------|
+| libs/cli/src/aclida-cli-env_reader.ad? | S1a-2 : texte réparé typé transmis (O-U5b-8, unité privée) |
+| libs/cli/src/aclida-cli-completion-shells-registry.adb, help-builder.adb, command-serialization.adb | S1a-2 : redéfinitions et conversions aux frontières (profils changés) |
+| libs/cli/src/aclida-cli-commands-root_command.adb | S2b-2, S2b-3, S1a-1, S1a-2 : pont Value_Slices et sites qu'il alimente (A-U5b-5), liaison fournisseurs (A-U5b-6.2) |
 | libs/cli/src/aclida-cli-execution.adb | S2d : une conversion `To_String_Type` au site d'appel (accesseur UTF-8) |
 | libs/cli/src/aclida-cli-command-serialization.adb | S2d : lecture par accesseurs (record privé) |
 | libs/cli/tests/src/aclida_command_serialization_aclida2_tests.adb, aclida_i18n_tests.adb, aclida_middleware_outcome_tests.adb | S2d : constructeurs/accesseurs à la place des agrégats/composants |

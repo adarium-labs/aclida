@@ -83,6 +83,13 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
     codé 3 fois inline (formats 340c2de4, value_providers_tests, et format du 16/12) : à ne plus faire.
     Packets : `gmake format` APRÈS le dernier edit et AVANT le commit, puis `git status` vide.
 
+16. (parent 2026-12-17, arbitrage S1a-2) (1) Changement visible dans une spec PUBLIQUE non décidé → question humaine
+    même si la revue le juge justifié ; privé/interne → consensus. FAIT : `Aclida.CLI.Env_Reader` est un
+    `private package` (env_reader.ads:27) → Raw_Reading interne → décision par consensus. (2) AoRTE : pas de
+    « inatteignable en pratique ». Atteignabilité théorique confirmée → borne prouvée en amont (Pre/sous-type ou
+    diagnostic ordinaire au point d'entrée), jamais une garde défensive ; choix d'API/comportement non décidé →
+    question humaine.
+
 ## Journal
 - 2026-12-15 : démarrage. `.proof-cache` ensemencé depuis le checkout principal (1,7 Gio ; obj/ non copié → reprouver
   common et style d'abord). Skills chargés, lectures faites. CLAUDE.md et parent-handoff non versionnés : lus
@@ -233,8 +240,11 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   3174 OK ; HANDOFF run a34b9fdc. Points ouverts : env_reader.ads/adb (Raw_Reading + Text, hors lot, non mécanique ?) ;
   débordement possible Scalar_Slice/Cut sur texte d'env réparé > Substitution.MAX (exécution seule, root_command
   non SPARK) ; Post Add_Value_From_Ingress = Is_Ok sans condition ; tests strings réécrits.
-- En vol : runner `34c63da3-26d3-4bcd-bac1-7f83fc5db568` (run a34b9fdc, head 2fcf1a12) ; Terra r1 S1a-2
-  `f960c0d1-7430-42ea-98fc-7e1412cce28d`.
+- Terra r1 S1a-2 `f960c0d1` (archivé) : SHIPS. (a) Env_Reader private package → extension interne justifiée
+  (consensus, O-U5b-8 à écrire). (b) débordement Cut/Scalar_Slice THÉORIQUEMENT atteignable (P2) → règle AoRTE du
+  parent : correction obligatoire, borne prouvée en amont. (c) LLR toujours couvertes. (d) Post Is_Ok juste. (e) OK.
+  Avant décision : Astra aveugle sur la correction (Value_Slices s'appuie sur common, borne Substitution.MAX).
+- En vol : runner `34c63da3-26d3-4bcd-bac1-7f83fc5db568` (run a34b9fdc, head 2fcf1a12) ; Astra AoRTE bornes.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
