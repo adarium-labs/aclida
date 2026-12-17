@@ -482,3 +482,22 @@ A-U5b-12 — 2026-12-17 — orchestrateur : (b) par court-circuit sur la longueu
 - Résultat : `gmake prove-unit` sur command-options.adb rend exactement les 6 lignes de la baseline (le débordement `Name'First + 2` disparaît ; le step limit sur l'alias est réglé par une borne `Option_Text.Long_Alias_Count (Opt.Texts)`). 77 → 6 ; aucun nouveau.
 - Test `Test_Matches_Negated_Exact_Values` (valeurs exactes : "no-x", "NO-X", "no-", "no", "nox", "x", "no-xx", "no-" & é (UTF-8), alias vide avec "no-"). Suite AUnit : 3176/3176.
 - Commit ee2a831b (code + test). Pas de lemme, pas de pragma, pas de gate VPS.
+
+## Q-U5b-13 — 2026-12-17 — codeur S2c fix r2 — F1 écarté (pas de régression de sémantique) ; F2 : la conversion de Mirror ne peut pas tomber sans changer le stockage ou borner les noms
+
+F1 (revue Terra r1, `Matches_*` en `Simple_Lower`). Pas de régression, vérifiée par lecture :
+- Le `Simple_To_Lower` d'anystrings (backend standard, `anystring/src/strings/standard/string_types.ads:353-365`, dépôt à c5ca8f6, en place depuis le 2026-12-06) garde la longueur : « Length is the byte length ... A code point whose simple lower-case form has a different UTF-8 length is kept unchanged ». U+0130 reste U+0130. Le post-condition `Length (Simple_To_Lower'Result) = Length (Source)` le dit aussi.
+- `Simple_Lower` d'anystrings (`anystrings_utf_8_case.adb:189`) et celui de common (`aclida-utf_8-case_mapping.adb:221-225`) gardent le mapping seulement si la taille UTF-8 ne change pas. Les tables `Simple_Lower_Table` sont générées par le même outil et contiennent les mêmes paires (0130→0069, 1E9E→00DF, 212A→006B).
+- Donc `Equal_Case_Insensitive` et la version d'avant donnent le même résultat. Dans l'exemple de la revue, « İx » n'est pas apparié par « ix » (ni avant ni après) ; il est apparié par « İX ».
+- Le test `Test_Matches_Length_Changing_Case` (commit 107060b0) fixe ces valeurs exactes : Matches_Long, Matches_Negated, Matches_Any sur « İx ». 3177/3177 OK. Pas de changement de code.
+
+F2 (root_command.adb:5656 `Mirror`, :6002 `Remove_Option_Entries`). Le blocage est réel :
+- `Mirror` passe `Long : String_Type` (`Args.Get_Name`, non borné) à `Context.Record_Occurrence`, qui prend `UTF_8_String` et le stocke dans `Recorded_Option` via `Opt.Make_Occurrence` (`aclida-cli-context.adb:340-371`). Le stockage des options enregistrées est UTF-8. Retirer la conversion sans toucher au stockage demande `String_Type -> UTF-8`, le sens qui n'est pas sûr (borne MAX_INPUT_LENGTH non prouvée). Une surcharge privée ne change pas le stockage.
+- `Remove_Option_Entries` (`aclida-cli-context.adb:373-396`) ne fait qu'une comparaison : `Opt.Get_Long (Candidate) = Long`. Il peut passer en `String_Type` avec `To_String_Type (Opt.Get_Long (Candidate)) = Long` (sens UTF-8 -> String_Type, sûr). Je ne l'ai pas fait : il change la signature publique de `Context.Remove_Option_Entries` et ses appelants de test (`aclida_execution_context_narrow_tests.adb:677, 860`). Ton accord suffit, je le fais au prochain tour.
+
+Options pour `Mirror` (le nom long vient d'`Args.Get_Name`) :
+(a) Le nom long de chaque `Opt.Recorded_Option` reste UTF-8, et `Mirror` reçoit le nom UTF-8 depuis l'option déclarée (`Extended_Option`, stockage borné) au lieu de `Args.Get_Name`. Pas de conversion sur un nom non borné. Coût : établir la correspondance argument -> option dans le binder de `Sync_AST_To_Handles`. Je recommande (a) si la correspondance existe déjà ; je ne l'ai pas vérifiée.
+(b) Borner les noms déclarés : précondition `Length (Name) <= MAX_INPUT_LENGTH` sur les créations d'arguments (`aclida-cli-arguments.ads`). C'est un contrat public plus strict ; chaque appelant doit alors prouver la borne.
+(c) Stocker le nom long des options enregistrées en `String_Type` (`Recorded_Option`, `Get_Option_Chain`, `Find_By_*`, `Remove_Option_Entries`). C'est le chantier le plus large, à mon avis plutôt S1b.
+
+Je n'ai pas touché `Mirror` ni `root_command.adb`. Le verdict P1 F2 reste ouvert. Question : quelle option pour `Mirror` (a, b ou c) ? Je n'ajoute pas de conversion de type dans l'intervalle.
