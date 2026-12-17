@@ -90,7 +90,6 @@
 
 pragma SPARK_Mode (On);
 
-with Aclida.Conversion;
 with Aclida.UTF_8;
 with Ada.Assertions;
 with Aclida.CLI.Arguments;
@@ -389,40 +388,5 @@ private
       Limit   : Form_Text_Limit;
       Parsed  : out T;
       Outcome : out Aclida.CLI.Types.Validation_Result);
-
-   --  The String_Type ingress of the boolean argument and option: a text above Limit octets fails on its length
-   --  before it is converted; otherwise its UTF-8 text is dispatched to the UTF-8 Add_Value_From_String (or
-   --  Add_Value_From_Ingress, with its raw octets Raw) of the boolean kind.  The overriding primitives pass
-   --  Aclida.CLI.Ingress.Argv_Limit; Limit cannot exceed it, so the conversion keeps the length bound it is proved
-   --  under.
-   procedure Add_Text_Within_Limit
-     (Arg     : in out Enum_Argument'Class;
-      Value   : String_Type;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
-
-   procedure Add_Text_Within_Limit
-     (Arg     : in out Enum_Option'Class;
-      Value   : String_Type;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
-
-   procedure Add_Ingress_Within_Limit
-     (Arg     : in out Enum_Argument'Class;
-      Value   : String_Type;
-      Raw     : String;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
-
-   procedure Add_Ingress_Within_Limit
-     (Arg     : in out Enum_Option'Class;
-      Value   : String_Type;
-      Raw     : String;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
 end Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms;

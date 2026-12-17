@@ -3376,9 +3376,9 @@ package body Aclida_Completion_Tests is
         Shell_Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Aclida.CLI.Arity.Optional);
    begin
       Assert (not Args.Is_Set (Arg), "A fresh shell argument must be unset");
-      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"pwsh")), "pwsh must be accepted by the selector");
+      Assert (Args.Rejection_Message (Arg.all, "pwsh") = "", "pwsh must be accepted by the selector");
 
-      Aclida_Value_Support.Add_Accepted (Arg.all, +"pwsh");
+      Aclida_Value_Support.Add_Accepted (Arg.all, "pwsh");
       Assert (Args.Is_Set (Arg), "pwsh must set the selector argument");
       Assert (Args.Get_Value (Arg) = "pwsh", "The accepted alias must be stored verbatim");
    end Test_Typed_Shell_Argument_Parses;
@@ -3397,13 +3397,13 @@ package body Aclida_Completion_Tests is
       --  Constraint_Error); the did-you-mean is a help line of the run
       --  diagnostic (FUNC-DIAG-008).  Calling the total conversion below is
       --  itself the non-raising assertion.
-      Message := Args.Rejection_Message (Arg.all, +"zhs");
+      Message := To_String_Type (Args.Rejection_Message (Arg.all, "zhs"));
       Assert
         (To_Latin_1 (Message)
          = "value 'zhs' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'",
          "Close miss must list the allowed values, got: " & To_Latin_1 (Message));
 
-      Message := Args.Rejection_Message (Arg.all, +"notashell123");
+      Message := To_String_Type (Args.Rejection_Message (Arg.all, "notashell123"));
       Assert
         (Contains (To_Latin_1 (Message), "value 'notashell123' is not one of the allowed values: "),
          "The rejection must identify the invalid value and list the supported shells");
@@ -3412,7 +3412,7 @@ package body Aclida_Completion_Tests is
          "The rejection must show the registry aliases next to canonical names");
 
       Assert
-        (Aclida_Value_Support.Rejection_Message (Arg.all'Access, +"notashell123") = To_Latin_1 (Message),
+        (Aclida_Value_Support.Rejection_Message (Arg.all'Access, "notashell123") = To_Latin_1 (Message),
          "Add_Value_From_String reports the same rejection as Rejection_Message");
       Assert (not Args.Is_Set (Arg), "A rejected value must not set the selector");
    end Test_Typed_Shell_Argument_Rejects_Unknown;

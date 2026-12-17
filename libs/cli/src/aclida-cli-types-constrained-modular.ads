@@ -941,7 +941,9 @@ private
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Modular_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
+     (Arg     : in out Modular_Argument;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Arg : in out Modular_Argument);
@@ -952,19 +954,19 @@ private
    with Global => (In_Out => Aclida.CLI.User_Code.World);
 
    overriding
-   function Get_Allowed_Values_Description (Arg : Modular_Argument) return String_Type;
+   function Get_Allowed_Values_Description (Arg : Modular_Argument) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Type_Info (Arg : Modular_Argument) return Aclida.CLI.Arguments.Type_Info;
 
    overriding
-   function Get_Default_Value_As_String (Arg : access Modular_Argument) return String_Type;
+   function Get_Default_Value_As_String (Arg : access Modular_Argument) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Default_Count (Arg : access Modular_Argument) return Natural;
 
    overriding
-   function Get_Default_Value (Arg : access Modular_Argument; Index : Positive) return String_Type;
+   function Get_Default_Value (Arg : access Modular_Argument; Index : Positive) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Modular_Option Private Part
@@ -983,7 +985,7 @@ private
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Modular_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
+     (Arg : in out Modular_Option; Value : Aclida.UTF_8.UTF_8_String; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Arg : in out Modular_Option);
@@ -994,19 +996,19 @@ private
    with Global => (In_Out => Aclida.CLI.User_Code.World);
 
    overriding
-   function Get_Allowed_Values_Description (Arg : Modular_Option) return String_Type;
+   function Get_Allowed_Values_Description (Arg : Modular_Option) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Type_Info (Arg : Modular_Option) return Aclida.CLI.Arguments.Type_Info;
 
    overriding
-   function Get_Default_Value_As_String (Arg : access Modular_Option) return String_Type;
+   function Get_Default_Value_As_String (Arg : access Modular_Option) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Default_Count (Arg : access Modular_Option) return Natural;
 
    overriding
-   function Get_Default_Value (Arg : access Modular_Option; Index : Positive) return String_Type;
+   function Get_Default_Value (Arg : access Modular_Option; Index : Positive) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Modular_Environment_Variable Private Part
@@ -1025,7 +1027,9 @@ private
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Modular_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
+     (Arg     : in out Modular_Environment_Variable;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Arg : in out Modular_Environment_Variable);
@@ -1038,35 +1042,39 @@ private
    with Global => (In_Out => Aclida.CLI.User_Code.World);
 
    overriding
-   function Get_Allowed_Values_Description (Arg : Modular_Environment_Variable) return String_Type;
+   function Get_Allowed_Values_Description (Arg : Modular_Environment_Variable) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Type_Info (Arg : Modular_Environment_Variable) return Aclida.CLI.Arguments.Type_Info;
 
    overriding
-   function Get_Default_Value_As_String (Arg : access Modular_Environment_Variable) return String_Type;
+   function Get_Default_Value_As_String (Arg : access Modular_Environment_Variable) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Default_Count (Arg : access Modular_Environment_Variable) return Natural;
 
    overriding
-   function Get_Default_Value (Arg : access Modular_Environment_Variable; Index : Positive) return String_Type;
+   function Get_Default_Value
+     (Arg : access Modular_Environment_Variable; Index : Positive) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Add_Value_From_Ingress
      (Arg     : in out Modular_Argument;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Modular_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result);
+     (Arg     : in out Modular_Option;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Add_Value_From_Ingress
      (Arg     : in out Modular_Environment_Variable;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result);
 

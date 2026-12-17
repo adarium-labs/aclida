@@ -701,7 +701,7 @@ package body Aclida_Typed_Booleans_Tests is
          Env     : constant Args.Argument_Access := Bools.Create_Environment_Variable (Name => "FLAG");
          Outcome : Aclida.CLI.Types.Validation_Result;
       begin
-         Args.Add_Value_From_Ingress (Env.all, To_String_Type (Token), Token, Outcome);
+         Args.Add_Value_From_Ingress (Env.all, Token, Token, Outcome);
          Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), Label & ": must be accepted");
          Assert (Bool_Enums.Get_Value (Env) = Expected, Label & ": typed value");
          Assert (Bool_Enums.Get_Raw_Value (Env) = Token, Label & ": raw value keeps the received text");
@@ -729,7 +729,7 @@ package body Aclida_Typed_Booleans_Tests is
              (Name => "FLAG", Enable_Numeric => Numeric, Enable_Yes_No => Yes_No, Enable_On_Off => On_Off);
          Outcome : Aclida.CLI.Types.Validation_Result;
       begin
-         Args.Add_Value_From_Ingress (Env.all, To_String_Type (Token), Token, Outcome);
+         Args.Add_Value_From_Ingress (Env.all, Token, Token, Outcome);
          Assert (Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome), Label & ": must be a failure");
          Assert (Aclida.CLI.Native_Vectors.Length (Args.Get_Raw_Values (Env)) = 0, Label & ": no value must be stored");
       end Check_Env_Rejected;
@@ -750,15 +750,15 @@ package body Aclida_Typed_Booleans_Tests is
       procedure Check_Argument (Arg : Args.Argument_Access; Label : String) is
          Outcome : Aclida.CLI.Types.Validation_Result;
       begin
-         Args.Add_Value_From_String (Arg.all, To_String_Type ("maybe"), Outcome);
+         Args.Add_Value_From_String (Arg.all, "maybe", Outcome);
          Assert (Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome), Label & ": string path must fail");
-         Args.Add_Value_From_Ingress (Arg.all, To_String_Type ("maybe"), "maybe", Outcome);
+         Args.Add_Value_From_Ingress (Arg.all, "maybe", "maybe", Outcome);
          Assert (Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome), Label & ": ingress path must fail");
          Assert
            (Aclida.CLI.Native_Vectors.Length (Args.Get_Raw_Values (Arg)) = 0,
             Label & ": no value must be stored after the rejections");
 
-         Args.Add_Value_From_String (Arg.all, To_String_Type ("yes"), Outcome);
+         Args.Add_Value_From_String (Arg.all, "yes", Outcome);
          Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), Label & ": yes must be accepted");
          Assert
            (Aclida.CLI.Native_Vectors.Length (Args.Get_Raw_Values (Arg)) = 1,

@@ -22,8 +22,6 @@ package body Aclida_Conversion_Failure_Tests is
 
    use type Ada.Containers.Count_Type;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    type Small_Integer is range 0 .. 10;
    type Small_Modular is mod 16;
    type Small_Float is digits 6 range 0.0 .. 10.0;
@@ -47,7 +45,7 @@ package body Aclida_Conversion_Failure_Tests is
       procedure Rejected (Text : String; What : String) is
       begin
          Assert
-           (Aclida_Value_Support.Rejection_Message (Instance, +Text) /= "",
+           (Aclida_Value_Support.Rejection_Message (Instance, Text) /= "",
             Label & ": " & What & " '" & Text & "' is rejected");
       end Rejected;
    begin
@@ -57,7 +55,7 @@ package body Aclida_Conversion_Failure_Tests is
       Assert
         (Args.String_Type_Vectors.Length (Args.Get_Values (Instance)) = 0,
          Label & ": a rejection leaves the argument unchanged");
-      Assert (Aclida_Value_Support.Rejection_Message (Instance, +Valid) = "", Label & ": '" & Valid & "' is accepted");
+      Assert (Aclida_Value_Support.Rejection_Message (Instance, Valid) = "", Label & ": '" & Valid & "' is accepted");
    end Check_Kind;
 
    generic

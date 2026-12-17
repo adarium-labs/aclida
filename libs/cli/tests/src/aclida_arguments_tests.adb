@@ -159,9 +159,9 @@ package body Aclida_Arguments_Tests is
         String_Args.Create_Argument (Name => "test", Arity_In => Aclida.CLI.Arity.One_Plus);
    begin
       --  Add multiple values
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("value1"));
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("value2"));
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("value3"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "value1");
+      Aclida_Value_Support.Add_Accepted (Arg.all, "value2");
+      Aclida_Value_Support.Add_Accepted (Arg.all, "value3");
 
       declare
          Values : constant Args.String_Type_Vectors.Vector := Args.Get_Values (Arg);
@@ -184,13 +184,13 @@ package body Aclida_Arguments_Tests is
       Assert (Args.Get_Flag_Count (Flag) = 0, "Initial flag count should be 0");
 
       --  Simulate flag being set multiple times
-      Aclida_Value_Support.Add_Accepted (Flag.all, Empty_String);
+      Aclida_Value_Support.Add_Accepted (Flag.all, "");
       Assert (Args.Get_Flag_Count (Flag) = 1, "Flag count should be 1 after first set");
 
-      Aclida_Value_Support.Add_Accepted (Flag.all, Empty_String);
+      Aclida_Value_Support.Add_Accepted (Flag.all, "");
       Assert (Args.Get_Flag_Count (Flag) = 2, "Flag count should be 2 after second set");
 
-      Aclida_Value_Support.Add_Accepted (Flag.all, Empty_String);
+      Aclida_Value_Support.Add_Accepted (Flag.all, "");
       Assert (Args.Get_Flag_Count (Flag) = 3, "Flag count should be 3 after third set");
    end Test_Get_Flag_Count;
 
@@ -233,10 +233,10 @@ package body Aclida_Arguments_Tests is
       Assert (not Args.Is_Set (Arg), "Argument should not be set initially");
       Assert (not Args.Is_Set (Flag), "Flag should not be set initially");
 
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("value"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "value");
       Assert (Args.Is_Set (Arg), "Argument should be set after adding value");
 
-      Aclida_Value_Support.Add_Accepted (Flag.all, Empty_String);
+      Aclida_Value_Support.Add_Accepted (Flag.all, "");
       Assert (Args.Is_Set (Flag), "Flag should be set after adding value");
    end Test_Is_Set;
 
@@ -255,24 +255,20 @@ package body Aclida_Arguments_Tests is
    begin
       --  Flags should return their default value as a string
       Assert
-        (To_Latin_1 (Args.Get_Default_Value_As_String (Flag_False)) /= "",
+        (Args.Get_Default_Value_As_String (Flag_False) /= "",
          "Flag with default False should have non-empty default value string");
       Assert
-        (To_Latin_1 (Args.Get_Default_Value_As_String (Flag_True)) /= "",
+        (Args.Get_Default_Value_As_String (Flag_True) /= "",
          "Flag with default True should have non-empty default value string");
 
       --  Positional argument should return empty default value string
       Assert
-        (To_Latin_1 (Args.Get_Default_Value_As_String (Positional)) = "",
+        (Args.Get_Default_Value_As_String (Positional) = "",
          "Positional argument should have empty default value string");
 
       --  Verify the actual default value strings match expected values
-      Assert
-        (To_Latin_1 (Args.Get_Default_Value_As_String (Flag_False)) = "false",
-         "Flag with default False should return 'false'");
-      Assert
-        (To_Latin_1 (Args.Get_Default_Value_As_String (Flag_True)) = "true",
-         "Flag with default True should return 'true'");
+      Assert (Args.Get_Default_Value_As_String (Flag_False) = "false", "Flag with default False should return 'false'");
+      Assert (Args.Get_Default_Value_As_String (Flag_True) = "true", "Flag with default True should return 'true'");
    end Test_Default_Value_As_String;
 
    --  @relation(FUNC-PARSE-010)
@@ -286,16 +282,16 @@ package body Aclida_Arguments_Tests is
       Assert (not Args.Is_Set (Flag), "Flag should not be set initially");
 
       --  Simulate -v (first occurrence)
-      Aclida_Value_Support.Add_Accepted (Flag.all, Empty_String);
+      Aclida_Value_Support.Add_Accepted (Flag.all, "");
       Assert (Args.Get_Flag_Count (Flag) = 1, "Count should be 1 after -v");
       Assert (Args.Is_Set (Flag), "Flag should be set after first occurrence");
 
       --  Simulate -vv (second occurrence)
-      Aclida_Value_Support.Add_Accepted (Flag.all, Empty_String);
+      Aclida_Value_Support.Add_Accepted (Flag.all, "");
       Assert (Args.Get_Flag_Count (Flag) = 2, "Count should be 2 after -vv");
 
       --  Simulate -vvv (third occurrence)
-      Aclida_Value_Support.Add_Accepted (Flag.all, Empty_String);
+      Aclida_Value_Support.Add_Accepted (Flag.all, "");
       Assert (Args.Get_Flag_Count (Flag) = 3, "Count should be 3 after -vvv");
 
       --  Reset should clear the count
@@ -433,7 +429,7 @@ package body Aclida_Arguments_Tests is
       --  Text (U+FFFD, EF BF BD) and received octets (FF) differ: the raw value must be the octets.
       Args.Add_Value_From_Ingress
         (Env.all,
-         To_String_Type (Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#)),
+         Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#),
          [1 => Character'Val (16#FF#)],
          Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");

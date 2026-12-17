@@ -22,7 +22,6 @@
 
 with Aclida.Containers.String_Vectors;
 with Ada.Exceptions;
-with Aclida.UTF_8.Substitution;
 with Ada.Strings.Fixed;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Validation.Concrete_Conditions;
@@ -1475,33 +1474,24 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out String_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Arg : in out String_Argument; Value : Aclida.UTF_8.UTF_8_String; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
    begin
       --  Not an ingress path: the value's own octets are its raw value (no raw copy).
-      Add_Value_From_Ingress (Arg, Value, To_UTF_8 (Value), Outcome);
+      Add_Value_From_Ingress (Arg, Value, Value, Outcome);
    end Add_Value_From_String;
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out String_Argument; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg     : in out String_Argument;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      --  Ill-formed text is replaced, not rejected (ADR-0045 D3, design 1.0). A value above the
-      --  length limit is a validation failure, not an encoding rejection.
-      declare
-         Text : constant String := To_UTF_8 (Value);
-      begin
-         if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
-            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
-            return;
-         end if;
-         Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Value, Raw, Outcome);
-         --  Store typed value (for strings, typed = raw): the substituted text, and the native octets.
-         Aclida.CLI.Stored_String_Vectors.Append_Ingress
-           (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values),
-            Aclida.UTF_8.Substitution.To_Well_Formed (Text),
-            Raw);
-      end;
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Value, Raw, Outcome);
+      --  Store typed value (for strings, typed = raw): the substituted text, and the native octets.
+      Aclida.CLI.Stored_String_Vectors.Append_Ingress
+        (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values), Value, Raw);
    end Add_Value_From_Ingress;
 
    overriding
@@ -1520,13 +1510,13 @@ is
    end Check_Validators;
 
    overriding
-   function Get_Allowed_Values_Description (Arg : String_Argument) return String_Type is
+   function Get_Allowed_Values_Description (Arg : String_Argument) return Aclida.UTF_8.UTF_8_String is
       Desc : constant String_Type := Build_Constraint_Description (Arg.Constraints);
    begin
       if Length (Desc) > 0 then
-         return To_String_Type ("[") & Desc & To_String_Type ("]");
+         return "[" & To_UTF_8 (Desc) & "]";
       else
-         return Empty_String;
+         return "";
       end if;
    end Get_Allowed_Values_Description;
 
@@ -1537,12 +1527,12 @@ is
    end Get_Completion_Values;
 
    overriding
-   function Get_Default_Value_As_String (Arg : access String_Argument) return String_Type is
+   function Get_Default_Value_As_String (Arg : access String_Argument) return Aclida.UTF_8.UTF_8_String is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         return To_String_Type (Value_Vectors.First_Element (Arg.Default_Values));
+         return Value_Vectors.First_Element (Arg.Default_Values);
       else
-         return Empty_String;
+         return "";
       end if;
    end Get_Default_Value_As_String;
 
@@ -1553,9 +1543,9 @@ is
    end Default_Count;
 
    overriding
-   function Get_Default_Value (Arg : access String_Argument; Index : Positive) return String_Type is
+   function Get_Default_Value (Arg : access String_Argument; Index : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+      return Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
@@ -1570,33 +1560,24 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out String_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Arg : in out String_Option; Value : Aclida.UTF_8.UTF_8_String; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
    begin
       --  Not an ingress path: the value's own octets are its raw value (no raw copy).
-      Add_Value_From_Ingress (Arg, Value, To_UTF_8 (Value), Outcome);
+      Add_Value_From_Ingress (Arg, Value, Value, Outcome);
    end Add_Value_From_String;
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out String_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg     : in out String_Option;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      --  Ill-formed text is replaced, not rejected (ADR-0045 D3, design 1.0). A value above the
-      --  length limit is a validation failure, not an encoding rejection.
-      declare
-         Text : constant String := To_UTF_8 (Value);
-      begin
-         if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
-            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
-            return;
-         end if;
-         Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Value, Raw, Outcome);
-         --  Store typed value (for strings, typed = raw): the substituted text, and the native octets.
-         Aclida.CLI.Stored_String_Vectors.Append_Ingress
-           (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values),
-            Aclida.UTF_8.Substitution.To_Well_Formed (Text),
-            Raw);
-      end;
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Value, Raw, Outcome);
+      --  Store typed value (for strings, typed = raw): the substituted text, and the native octets.
+      Aclida.CLI.Stored_String_Vectors.Append_Ingress
+        (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values), Value, Raw);
    end Add_Value_From_Ingress;
 
    overriding
@@ -1614,13 +1595,13 @@ is
    end Check_Validators;
 
    overriding
-   function Get_Allowed_Values_Description (Arg : String_Option) return String_Type is
+   function Get_Allowed_Values_Description (Arg : String_Option) return Aclida.UTF_8.UTF_8_String is
       Desc : constant String_Type := Build_Constraint_Description (Arg.Constraints);
    begin
       if Length (Desc) > 0 then
-         return To_String_Type ("[") & Desc & To_String_Type ("]");
+         return "[" & To_UTF_8 (Desc) & "]";
       else
-         return Empty_String;
+         return "";
       end if;
    end Get_Allowed_Values_Description;
 
@@ -1631,12 +1612,12 @@ is
    end Get_Completion_Values;
 
    overriding
-   function Get_Default_Value_As_String (Arg : access String_Option) return String_Type is
+   function Get_Default_Value_As_String (Arg : access String_Option) return Aclida.UTF_8.UTF_8_String is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         return To_String_Type (Value_Vectors.First_Element (Arg.Default_Values));
+         return Value_Vectors.First_Element (Arg.Default_Values);
       else
-         return Empty_String;
+         return "";
       end if;
    end Get_Default_Value_As_String;
 
@@ -1647,9 +1628,9 @@ is
    end Default_Count;
 
    overriding
-   function Get_Default_Value (Arg : access String_Option; Index : Positive) return String_Type is
+   function Get_Default_Value (Arg : access String_Option; Index : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+      return Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
@@ -2737,52 +2718,25 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out String_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg     : in out String_Environment_Variable;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      --  Ill-formed text is replaced, not rejected (ADR-0045 D3, design 1.0). A value above the
-      --  length limit is a validation failure, not an encoding rejection.
-      declare
-         Text : constant String := To_UTF_8 (Value);
-      begin
-         if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
-            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
-            return;
-         end if;
-         Add_Value_From_Ingress (Arg, Value, Text, Outcome);
-      end;
+      Add_Value_From_Ingress (Arg, Value, Value, Outcome);
    end Add_Value_From_String;
 
    overriding
    procedure Add_Value_From_Ingress
      (Arg     : in out String_Environment_Variable;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Add_Env_Ingress_Bounded (Arg, Value, Raw, Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, Outcome);
-   end Add_Value_From_Ingress;
-
-   procedure Add_Env_Ingress_Bounded
-     (Arg     : in out String_Environment_Variable;
-      Value   : String_Type;
-      Raw     : String;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
-      Text : constant String := To_UTF_8 (Value);
-   begin
-      if Text'Length > Limit then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
-         return;
-      end if;
       Aclida.CLI.Arguments.Store_Environment_Ingress (Arg, Value, Raw, Outcome);
-      --  Store typed value (for strings, typed = raw): the substituted text, and the native octets.
+      --  Store typed value (for strings, typed = raw): the text, and the native octets.
       Aclida.CLI.Stored_String_Vectors.Append_Ingress
-        (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values),
-         Aclida.UTF_8.Substitution.To_Well_Formed (Text),
-         Raw);
-   end Add_Env_Ingress_Bounded;
+        (Aclida.CLI.Stored_String_Vectors.Vector (Arg.Typed_Values), Value, Raw);
+   end Add_Value_From_Ingress;
 
    overriding
    procedure Reset (Arg : in out String_Environment_Variable) is
@@ -2802,23 +2756,23 @@ is
    end Check_Validators;
 
    overriding
-   function Get_Allowed_Values_Description (Arg : String_Environment_Variable) return String_Type is
+   function Get_Allowed_Values_Description (Arg : String_Environment_Variable) return Aclida.UTF_8.UTF_8_String is
       Desc : constant String_Type := Build_Constraint_Description (Arg.Constraints);
    begin
       if Length (Desc) > 0 then
-         return To_String_Type ("[") & Desc & To_String_Type ("]");
+         return "[" & To_UTF_8 (Desc) & "]";
       else
-         return Empty_String;
+         return "";
       end if;
    end Get_Allowed_Values_Description;
 
    overriding
-   function Get_Default_Value_As_String (Arg : access String_Environment_Variable) return String_Type is
+   function Get_Default_Value_As_String (Arg : access String_Environment_Variable) return Aclida.UTF_8.UTF_8_String is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         return To_String_Type (Value_Vectors.First_Element (Arg.Default_Values));
+         return Value_Vectors.First_Element (Arg.Default_Values);
       else
-         return Empty_String;
+         return "";
       end if;
    end Get_Default_Value_As_String;
 
@@ -2829,9 +2783,10 @@ is
    end Default_Count;
 
    overriding
-   function Get_Default_Value (Arg : access String_Environment_Variable; Index : Positive) return String_Type is
+   function Get_Default_Value
+     (Arg : access String_Environment_Variable; Index : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+      return Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------

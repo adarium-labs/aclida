@@ -100,15 +100,14 @@ package body Aclida_Types_Constrained_Floats_Tests is
       --  value quoted. Only that diagnostic is accepted (ADR-0041: the
       --  rejection is the failure outcome, not an exception).
       Assert
-        (Aclida_Value_Support.Rejection_Message (Temp_Opt.all'Access, To_String_Type ("8e39"))
+        (Aclida_Value_Support.Rejection_Message (Temp_Opt.all'Access, "8e39")
          = "value '8e39' is not in the range " & Temp_Args.Range_Description,
          "8e39 is reported as out of range");
 
       --  1e999 is beyond Long_Float: the numeral reader returns a Failure and
       --  the option reports the value it was given, as a diagnostic.
       Assert
-        (Aclida_Value_Support.Rejection_Message (Huge_Opt.all'Access, To_String_Type ("1e999"))
-         = "value '1e999' is not a number",
+        (Aclida_Value_Support.Rejection_Message (Huge_Opt.all'Access, "1e999") = "value '1e999' is not a number",
          "1e999 is reported as not a number, with the value quoted");
    end Test_Huge_Literal_Rejected;
 
@@ -124,14 +123,14 @@ package body Aclida_Types_Constrained_Floats_Tests is
    begin
       --  A 17-digit numeral is rounded from its exact value: it converts to the
       --  same Temperature as the short numeral it equals.
-      Aclida_Value_Support.Add_Accepted (Long_Opt.all, To_String_Type ("36.60000000000000001"));
-      Aclida_Value_Support.Add_Accepted (Plain_Opt.all, To_String_Type ("36.6"));
+      Aclida_Value_Support.Add_Accepted (Long_Opt.all, "36.60000000000000001");
+      Aclida_Value_Support.Add_Accepted (Plain_Opt.all, "36.6");
       Assert
         (Temp_Args.Get_Value (Long_Opt) = Temp_Args.Get_Value (Plain_Opt),
          "a 17-digit numeral rounds to the same Temperature as 36.6");
 
       --  A negative zero numeral keeps its sign.
-      Aclida_Value_Support.Add_Accepted (Zero_Opt.all, To_String_Type ("-0.0"));
+      Aclida_Value_Support.Add_Accepted (Zero_Opt.all, "-0.0");
       Assert (Temperature'Copy_Sign (1.0, Temp_Args.Get_Value (Zero_Opt)) = -1.0, "-0.0 keeps its sign");
    end Test_Literal_Rounds_Exactly;
 
@@ -238,7 +237,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
-      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, To_String_Type ("36.6"));
+      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, "36.6");
       Assert (Temp_Args.Has_Value (Temp_Opt), "Should have a value after successful parse");
       Assert (abs (Temp_Args.Get_Value (Temp_Opt) - 36.6) < 0.001, "Parsed value should be 36.6");
    end Test_Parse_Valid_Temp;
@@ -248,7 +247,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
-      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, To_String_Type ("-40.5"));
+      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, "-40.5");
       Assert (abs (Temp_Args.Get_Value (Temp_Opt) - (-40.5)) < 0.001, "Parsed value should be -40.5");
    end Test_Parse_Negative_Temp;
 
@@ -259,7 +258,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    begin
       --  Below absolute zero
       Assert
-        (Aclida_Value_Support.Rejection_Message (Temp_Opt.all'Access, To_String_Type ("-300.0"))
+        (Aclida_Value_Support.Rejection_Message (Temp_Opt.all'Access, "-300.0")
          = "value '-300.0' is not in the range " & Temp_Args.Range_Description,
          "Parsing '-300.0' should fail (below absolute zero)");
    end Test_Parse_Invalid_Temp_Out_Of_Range;
@@ -270,8 +269,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
       Assert
-        (Aclida_Value_Support.Rejection_Message (Temp_Opt.all'Access, To_String_Type ("hot"))
-         = "value 'hot' is not a number",
+        (Aclida_Value_Support.Rejection_Message (Temp_Opt.all'Access, "hot") = "value 'hot' is not a number",
          "Parsing 'hot' should fail (not a number)");
    end Test_Parse_Invalid_Temp_Not_Number;
 
@@ -280,9 +278,9 @@ package body Aclida_Types_Constrained_Floats_Tests is
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
-      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, To_String_Type ("20.0"));
-      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, To_String_Type ("25.5"));
-      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, To_String_Type ("30.0"));
+      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, "20.0");
+      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, "25.5");
+      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, "30.0");
 
       Assert (Temp_Args.Value_Count (Temp_Opt) = 3, "Should have 3 values");
       Assert (abs (Temp_Args.Get_Value_At (Temp_Opt, 1) - 20.0) < 0.001, "First value should be 20.0");
@@ -407,7 +405,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
         Prob_Args.Create_Option (Long_Name => To_String_Type ("probability"));
    begin
       Prob_Args.Add_Validator (Prob_Opt, Validate_Non_Zero'Access);
-      Aclida_Value_Support.Add_Accepted (Prob_Opt.all, To_String_Type ("0.5"));
+      Aclida_Value_Support.Add_Accepted (Prob_Opt.all, "0.5");
       Assert
         (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Prob_Opt)),
          "Probability 0.5 should pass non-zero validation");
@@ -422,7 +420,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Result   : Validation_Result;
    begin
       Prob_Args.Add_Validator (Prob_Opt, Validate_Non_Zero'Access);
-      Aclida_Value_Support.Add_Accepted (Prob_Opt.all, To_String_Type ("0.0"));
+      Aclida_Value_Support.Add_Accepted (Prob_Opt.all, "0.0");
       Result := Aclida.CLI.Arguments.Validate (Prob_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Probability 0.0 should fail non-zero validation");
       Assert
@@ -467,22 +465,22 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Pct_Opt : constant Pct_Args.Argument_Access := Pct_Args.Create_Option (Long_Name => To_String_Type ("percent"));
    begin
       --  Valid percentage
-      Aclida_Value_Support.Add_Accepted (Pct_Opt.all, To_String_Type ("50.0"));
+      Aclida_Value_Support.Add_Accepted (Pct_Opt.all, "50.0");
       Assert (Pct_Args.Has_Value (Pct_Opt), "Parsing '50.0' should succeed");
 
       --  At boundaries
-      Aclida_Value_Support.Add_Accepted (Pct_Opt.all, To_String_Type ("0.0"));
-      Aclida_Value_Support.Add_Accepted (Pct_Opt.all, To_String_Type ("100.0"));
+      Aclida_Value_Support.Add_Accepted (Pct_Opt.all, "0.0");
+      Aclida_Value_Support.Add_Accepted (Pct_Opt.all, "100.0");
 
       --  Out of range
       Aclida.CLI.Arguments.Reset (Pct_Opt.all);
       Assert
-        (Aclida_Value_Support.Rejection_Message (Pct_Opt.all'Access, To_String_Type ("150.0"))
+        (Aclida_Value_Support.Rejection_Message (Pct_Opt.all'Access, "150.0")
          = "value '150.0' is not in the range " & Pct_Args.Range_Description,
          "Parsing '150.0' should fail (out of range)");
 
       Assert
-        (Aclida_Value_Support.Rejection_Message (Pct_Opt.all'Access, To_String_Type ("-10.0"))
+        (Aclida_Value_Support.Rejection_Message (Pct_Opt.all'Access, "-10.0")
          = "value '-10.0' is not in the range " & Pct_Args.Range_Description,
          "Parsing '-10.0' should fail (out of range)");
    end Test_Percentage_Range;
@@ -557,17 +555,17 @@ package body Aclida_Types_Constrained_Floats_Tests is
         Temp_Args.Create_Environment_Variable (Name => To_String_Type ("TEMP"));
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("12.5"), "12.50", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "12.5", "12.50", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
       Assert (Pct_Args.Get_Value (Arg) = Percentage'(12.5), "The argument must store 12.5");
       Assert (Pct_Args.Get_Raw_Value (Arg) = "12.50", "The argument raw value must keep the received octets");
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("0.5"), "0.500", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, "0.5", "0.500", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
       Assert (Prob_Args.Get_Value (Opt) = Probability'(0.5), "The option must store 0.5");
       Assert (Prob_Args.Get_Raw_Value (Opt) = "0.500", "The option raw value must keep the received octets");
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("21.5"), "21.500", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, "21.5", "21.500", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert (Temp_Args.Get_Value (Env) = Temperature'(21.5), "The environment must store 21.5");
       Assert (Temp_Args.Get_Raw_Value (Env) = "21.500", "The environment raw value must keep the received text");
@@ -583,12 +581,11 @@ package body Aclida_Types_Constrained_Floats_Tests is
         Pct_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Percentage'(50.0));
       Outcome        : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_String (Option_Value.all, To_String_Type ("33.25"), Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_String (Option_Value.all, "33.25", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option text must be accepted");
       Assert (Pct_Args.Get_Raw_Value (Option_Value) = "33.25", "The option raw value must be the text of the value");
       Assert
-        (Pct_Args.Get_Raw_Value (Default_Option)
-         = As_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value_As_String (Default_Option)),
+        (Pct_Args.Get_Raw_Value (Default_Option) = Aclida.CLI.Arguments.Get_Default_Value_As_String (Default_Option),
          "The raw value of a default must be its rendered text");
    end Test_Empty_Received_Octets_Use_Text;
 
@@ -602,7 +599,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
         Prob_Args.Create_Environment_Variable (Name => To_String_Type ("PROB"));
       Outcome           : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Argument_Value.all, To_String_Type ("12.5"), "12.5", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Argument_Value.all, "12.5", "12.5", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
       Assert (Pct_Args.Value_Count (Argument_Value) = 1, "The argument must hold one value before the reset");
       Assert
@@ -613,7 +610,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
         (Natural (Aclida.CLI.Native_Vectors.Length (Pct_Args.Get_Raw_Values (Argument_Value))) = 0,
          "A reset argument must hold no raw value");
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Environment_Value.all, To_String_Type ("0.5"), "0.5", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Environment_Value.all, "0.5", "0.5", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert (Prob_Args.Value_Count (Environment_Value) = 1, "The environment must hold one value before the reset");
       Assert
@@ -633,7 +630,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
         Pct_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Percentage'(50.0));
       Outcome    : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, To_String_Type ("12.5"), "", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, "12.5", "", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
       Assert (Pct_Args.Get_Value (Option_Arg) = Percentage'(12.5), "The option must store 12.5");
       Assert (Pct_Args.Get_Raw_Value (Option_Arg) = "", "An empty received raw value must not become the default text");

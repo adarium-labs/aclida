@@ -11,7 +11,6 @@
 --    @relation(FUNC-VAL-010)
 
 with Aclida.Containers.String_Vectors;
-with Aclida.CLI.Ingress;
 with Aclida.CLI.Stored_String_Vectors;
 with Aclida.UTF_8.Substitution;
 with Ada.Exceptions;
@@ -1165,8 +1164,7 @@ is
         then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress
-        (Aclida.CLI.Arguments.Argument (Arg), To_String_Type (Text), Raw, Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
       if Validation_Results.Is_Ok (Outcome) then
          Value_Vectors.Append (Arg.Typed_Values, Parsed);
          Raw_Strings.Append (Arg.Raws, Raw);
@@ -1185,8 +1183,7 @@ is
         then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress
-        (Aclida.CLI.Arguments.Argument (Arg), To_String_Type (Text), Raw, Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
       if Validation_Results.Is_Ok (Outcome) then
          Value_Vectors.Append (Arg.Typed_Values, Parsed);
          Raw_Strings.Append (Arg.Raws, Raw);
@@ -1205,7 +1202,7 @@ is
         then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
    begin
-      Aclida.CLI.Arguments.Store_Environment_Ingress (Arg, To_String_Type (Text), Raw, Outcome);
+      Aclida.CLI.Arguments.Store_Environment_Ingress (Arg, Text, Raw, Outcome);
       if Validation_Results.Is_Ok (Outcome) then
          Value_Vectors.Append (Arg.Typed_Values, Parsed);
          Raw_Strings.Append (Arg.Raws, Raw);
@@ -1213,16 +1210,6 @@ is
    end Store_Typed;
 
    overriding
-   procedure Add_Value_From_String
-     (Arg : in out Enum_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
-   begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Outcome);
-      end if;
-   end Add_Value_From_String;
-
    procedure Add_Value_From_String
      (Arg : in out Enum_Argument; Value : Aclida.UTF_8.UTF_8_String; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
@@ -1255,16 +1242,11 @@ is
       Check_Values (Arg.Type_Validator, Arg.Validators, Arg.Typed_Values, Result, Outcome);
    end Check_Validators;
 
-   function Get_Allowed_Values_Description_Text (Arg : Enum_Argument) return Aclida.UTF_8.UTF_8_String is
+   overriding
+   function Get_Allowed_Values_Description (Arg : Enum_Argument) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Arg);
    begin
       return Valid_Values_Description;
-   end Get_Allowed_Values_Description_Text;
-
-   overriding
-   function Get_Allowed_Values_Description (Arg : Enum_Argument) return String_Type is
-   begin
-      return To_String_Type (Get_Allowed_Values_Description_Text (Arg));
    end Get_Allowed_Values_Description;
 
    overriding
@@ -1281,19 +1263,14 @@ is
       return Build_Completion_Values;
    end Get_Completion_Values;
 
-   function Get_Default_Value_As_String_Text (Arg : access Enum_Argument) return Aclida.UTF_8.UTF_8_String is
+   overriding
+   function Get_Default_Value_As_String (Arg : access Enum_Argument) return Aclida.UTF_8.UTF_8_String is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
          return Representation_Of (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return "";
       end if;
-   end Get_Default_Value_As_String_Text;
-
-   overriding
-   function Get_Default_Value_As_String (Arg : access Enum_Argument) return String_Type is
-   begin
-      return To_String_Type (Get_Default_Value_As_String_Text (Arg));
    end Get_Default_Value_As_String;
 
    overriding
@@ -1302,15 +1279,10 @@ is
       return Natural (Value_Vectors.Length (Arg.Default_Values));
    end Default_Count;
 
-   function Get_Default_Value_Text (Arg : access Enum_Argument; Index : Positive) return Aclida.UTF_8.UTF_8_String is
+   overriding
+   function Get_Default_Value (Arg : access Enum_Argument; Index : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
       return Representation_Of (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
-   end Get_Default_Value_Text;
-
-   overriding
-   function Get_Default_Value (Arg : access Enum_Argument; Index : Positive) return String_Type is
-   begin
-      return To_String_Type (Get_Default_Value_Text (Arg, Index));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
@@ -1324,16 +1296,6 @@ is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String
-     (Arg : in out Enum_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
-   begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Outcome);
-      end if;
-   end Add_Value_From_String;
-
    procedure Add_Value_From_String
      (Arg : in out Enum_Option; Value : Aclida.UTF_8.UTF_8_String; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
@@ -1365,16 +1327,11 @@ is
       Check_Values (Arg.Type_Validator, Arg.Validators, Arg.Typed_Values, Result, Outcome);
    end Check_Validators;
 
-   function Get_Allowed_Values_Description_Text (Arg : Enum_Option) return Aclida.UTF_8.UTF_8_String is
+   overriding
+   function Get_Allowed_Values_Description (Arg : Enum_Option) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Arg);
    begin
       return Valid_Values_Description;
-   end Get_Allowed_Values_Description_Text;
-
-   overriding
-   function Get_Allowed_Values_Description (Arg : Enum_Option) return String_Type is
-   begin
-      return To_String_Type (Get_Allowed_Values_Description_Text (Arg));
    end Get_Allowed_Values_Description;
 
    overriding
@@ -1391,19 +1348,14 @@ is
       return Build_Completion_Values;
    end Get_Completion_Values;
 
-   function Get_Default_Value_As_String_Text (Arg : access Enum_Option) return Aclida.UTF_8.UTF_8_String is
+   overriding
+   function Get_Default_Value_As_String (Arg : access Enum_Option) return Aclida.UTF_8.UTF_8_String is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
          return Representation_Of (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return "";
       end if;
-   end Get_Default_Value_As_String_Text;
-
-   overriding
-   function Get_Default_Value_As_String (Arg : access Enum_Option) return String_Type is
-   begin
-      return To_String_Type (Get_Default_Value_As_String_Text (Arg));
    end Get_Default_Value_As_String;
 
    overriding
@@ -1412,15 +1364,10 @@ is
       return Natural (Value_Vectors.Length (Arg.Default_Values));
    end Default_Count;
 
-   function Get_Default_Value_Text (Arg : access Enum_Option; Index : Positive) return Aclida.UTF_8.UTF_8_String is
+   overriding
+   function Get_Default_Value (Arg : access Enum_Option; Index : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
       return Representation_Of (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
-   end Get_Default_Value_Text;
-
-   overriding
-   function Get_Default_Value (Arg : access Enum_Option; Index : Positive) return String_Type is
-   begin
-      return To_String_Type (Get_Default_Value_Text (Arg, Index));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
@@ -1640,18 +1587,6 @@ is
    overriding
    procedure Add_Value_From_String
      (Arg     : in out Enumeration_Environment_Variable;
-      Value   : String_Type;
-      Outcome : out Aclida.CLI.Types.Validation_Result) is
-   begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Outcome);
-      end if;
-   end Add_Value_From_String;
-
-   procedure Add_Value_From_String
-     (Arg     : in out Enumeration_Environment_Variable;
       Value   : Aclida.UTF_8.UTF_8_String;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    is
@@ -1685,18 +1620,11 @@ is
       Check_Values (Arg.Type_Validator, Arg.Validators, Arg.Typed_Values, Result, Outcome);
    end Check_Validators;
 
-   function Get_Allowed_Values_Description_Text
-     (Arg : Enumeration_Environment_Variable) return Aclida.UTF_8.UTF_8_String
-   is
+   overriding
+   function Get_Allowed_Values_Description (Arg : Enumeration_Environment_Variable) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Arg);
    begin
       return Valid_Values_Description;
-   end Get_Allowed_Values_Description_Text;
-
-   overriding
-   function Get_Allowed_Values_Description (Arg : Enumeration_Environment_Variable) return String_Type is
-   begin
-      return To_String_Type (Get_Allowed_Values_Description_Text (Arg));
    end Get_Allowed_Values_Description;
 
    overriding
@@ -1708,20 +1636,15 @@ is
       return Build_Allowed_Value_Details;
    end Get_Allowed_Values_Detailed;
 
-   function Get_Default_Value_As_String_Text
-     (Arg : access Enumeration_Environment_Variable) return Aclida.UTF_8.UTF_8_String is
+   overriding
+   function Get_Default_Value_As_String (Arg : access Enumeration_Environment_Variable) return Aclida.UTF_8.UTF_8_String
+   is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
          return Representation_Of (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return "";
       end if;
-   end Get_Default_Value_As_String_Text;
-
-   overriding
-   function Get_Default_Value_As_String (Arg : access Enumeration_Environment_Variable) return String_Type is
-   begin
-      return To_String_Type (Get_Default_Value_As_String_Text (Arg));
    end Get_Default_Value_As_String;
 
    overriding
@@ -1730,16 +1653,11 @@ is
       return Natural (Value_Vectors.Length (Arg.Default_Values));
    end Default_Count;
 
-   function Get_Default_Value_Text
+   overriding
+   function Get_Default_Value
      (Arg : access Enumeration_Environment_Variable; Index : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
       return Representation_Of (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
-   end Get_Default_Value_Text;
-
-   overriding
-   function Get_Default_Value (Arg : access Enumeration_Environment_Variable; Index : Positive) return String_Type is
-   begin
-      return To_String_Type (Get_Default_Value_Text (Arg, Index));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
@@ -2070,8 +1988,7 @@ is
       end if;
       --  Not stored: the value is a default, whose raw value is the text its Get_Default_Value renders.
       if Index <= Aclida.CLI.Arguments.Default_Count (Arg) then
-         return
-           Aclida.CLI.Stored_String_Vectors.Rebase (To_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value (Arg, Index)));
+         return Aclida.CLI.Stored_String_Vectors.Rebase (Aclida.CLI.Arguments.Get_Default_Value (Arg, Index));
       end if;
       return "";
    end Get_Raw_Value_At;
@@ -2100,17 +2017,6 @@ is
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Enum_Argument; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
-   begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_Ingress (Arg, Seam.To_UTF_8_Text (Value), Raw, Outcome);
-      end if;
-   end Add_Value_From_Ingress;
-
-   procedure Add_Value_From_Ingress
      (Arg     : in out Enum_Argument;
       Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
@@ -2127,16 +2033,6 @@ is
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Enum_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result) is
-   begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_Ingress (Arg, Seam.To_UTF_8_Text (Value), Raw, Outcome);
-      end if;
-   end Add_Value_From_Ingress;
-
-   procedure Add_Value_From_Ingress
      (Arg     : in out Enum_Option;
       Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
@@ -2152,19 +2048,6 @@ is
    end Add_Value_From_Ingress;
 
    overriding
-   procedure Add_Value_From_Ingress
-     (Arg     : in out Enumeration_Environment_Variable;
-      Value   : String_Type;
-      Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result) is
-   begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_Ingress (Arg, Seam.To_UTF_8_Text (Value), Raw, Outcome);
-      end if;
-   end Add_Value_From_Ingress;
-
    procedure Add_Value_From_Ingress
      (Arg     : in out Enumeration_Environment_Variable;
       Value   : Aclida.UTF_8.UTF_8_String;

@@ -458,13 +458,13 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    type Silent_Flag_Access is access all Silent_Flag;
 
    overriding
-   function Get_Default_Value_As_String (Flag_Instance : access Silent_Flag) return String_Type;
+   function Get_Default_Value_As_String (Flag_Instance : access Silent_Flag) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Default_Value_As_String (Flag_Instance : access Silent_Flag) return String_Type is
+   function Get_Default_Value_As_String (Flag_Instance : access Silent_Flag) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Flag_Instance);
    begin
-      return +"";
+      return "";
    end Get_Default_Value_As_String;
 
    --  A flag whose default text is empty still carries its boolean default.

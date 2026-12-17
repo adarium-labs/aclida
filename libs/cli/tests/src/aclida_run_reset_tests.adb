@@ -192,8 +192,7 @@ package body Aclida_Run_Reset_Tests is
          Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run" & Run_Number'Image & " must succeed");
          Assert (Mirror.Default_Count = 1, "run" & Run_Number'Image & ": the declared default is kept");
          Assert
-           (To_Latin_1 (Mirror.Get_Default_Value_As_String) = "dflt",
-            "run" & Run_Number'Image & ": the default is still 'dflt'");
+           (Mirror.Get_Default_Value_As_String = "dflt", "run" & Run_Number'Image & ": the default is still 'dflt'");
          --  FUNC-ENV-004: an unset variable with a default records the
          --  Default source and reads as set (KI-028).
          Assert

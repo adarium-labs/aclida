@@ -182,7 +182,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       Assert (not Handle.Is_Set, "Captured argument handle SHALL report Is_Set = False before population");
 
       --  Act: simulate parser populating the argument through the captured handle
-      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("main.adb"));
+      Aclida_Value_Support.Add_Accepted (Handle.all, "main.adb");
 
       --  Assert
       Assert (Handle.Is_Set, "Captured argument handle SHALL report Is_Set = True after value population");
@@ -200,7 +200,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
    begin
       Assert (not Handle.Is_Set, "Captured option handle SHALL report Is_Set = False before population");
 
-      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("result.txt"));
+      Aclida_Value_Support.Add_Accepted (Handle.all, "result.txt");
 
       Assert (Handle.Is_Set, "Captured option handle SHALL report Is_Set = True after value population");
       Assert
@@ -221,7 +221,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       Assert (not Handle.Is_Set, "Captured flag handle SHALL report Is_Set = False before being set");
 
       --  Simulate parser activating the flag
-      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("true"));
+      Aclida_Value_Support.Add_Accepted (Handle.all, "true");
 
       Assert (Handle.Is_Set, "Captured Flag_Access handle SHALL report Is_Set = True after activation");
    end Test_Captured_Flag_Is_Set;
@@ -234,7 +234,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       Handle : constant Args.Argument_Access := String_Args.Create_Argument ("target", "Build target");
    begin
       --  Populate at "execution time" — same object, same reference
-      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("release"));
+      Aclida_Value_Support.Add_Accepted (Handle.all, "release");
 
       Assert
         (Handle.Is_Set,
@@ -264,9 +264,9 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
           (Long_Name => To_String_Type ("verbose"), Short_Name => 'v', Description => To_String_Type ("Verbose mode"));
 
       --  Simulate parser populating the handles
-      Aclida_Value_Support.Add_Accepted (Shared_Name_Arg.all, To_String_Type ("myapp"));
-      Aclida_Value_Support.Add_Accepted (Shared_Port_Option.all, To_String_Type ("8080"));
-      Aclida_Value_Support.Add_Accepted (Shared_Verbose_Flag.all, To_String_Type ("true"));
+      Aclida_Value_Support.Add_Accepted (Shared_Name_Arg.all, "myapp");
+      Aclida_Value_Support.Add_Accepted (Shared_Port_Option.all, "8080");
+      Aclida_Value_Support.Add_Accepted (Shared_Verbose_Flag.all, "true");
 
       --  Attach handler to engine and execute
       Exe.Attach_Handler (Engine, Cmd.Command_Id'First, Captured_Handle_Handler'Access);

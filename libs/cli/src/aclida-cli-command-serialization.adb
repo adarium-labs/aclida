@@ -1188,11 +1188,11 @@ is
          Hint  : constant String_Type := Args.Get_Default_Hint (Handle);
       begin
          if Count = 1 then
-            Emit_Str (Level, Default_Key, Args.Get_Default_Value (Handle, 1));
+            Emit_Str (Level, Default_Key, To_String_Type (Args.Get_Default_Value (Handle, 1)));
          elsif Count > 1 then
             Emit_Open (Level, Default_Key, "[");
             for I in 1 .. Count loop
-               Emit_Element (Level + 1, Args.Get_Default_Value (Handle, I));
+               Emit_Element (Level + 1, To_String_Type (Args.Get_Default_Value (Handle, I)));
             end loop;
             Emit_Close (Level, "]");
          elsif not String_Types.Is_Empty (Hint) then
@@ -1432,7 +1432,7 @@ is
          --  entity is constrained (ADR-0033 §10.11; the per-value details
          --  live in x-aclida-type.values).
          declare
-            Allowed_S : constant String_Type := Args.Get_Allowed_Values_Description (Handle.all);
+            Allowed_S : constant String_Type := To_String_Type (Args.Get_Allowed_Values_Description (Handle.all));
          begin
             if not String_Types.Is_Empty (Allowed_S) then
                Emit_Str (O_Level, "x-aclida-allowed", Allowed_S);
@@ -1513,7 +1513,7 @@ is
          Info        : constant Args.Type_Info := Args.Get_Type_Info (Handle.all);
          Accepted    : constant Args.String_Type_Vectors.Vector := Accepted_Values (Info);
          Arg_Eff_Env : constant String_Type := Feed_Env_Name (Handle, Env_Bound);
-         Allowed_S   : constant String_Type := Args.Get_Allowed_Values_Description (Handle.all);
+         Allowed_S   : constant String_Type := To_String_Type (Args.Get_Allowed_Values_Description (Handle.all));
       begin
          Emit_Str (A_Level, "name", Args.Get_Name (Handle));
          if Args.Is_Required (Handle) then
@@ -1566,7 +1566,7 @@ is
          if E.Handle /= null then
             declare
                Handle    : constant Args.Argument_Access := E.Handle;
-               Allowed_S : constant String_Type := Args.Get_Allowed_Values_Description (Handle.all);
+               Allowed_S : constant String_Type := To_String_Type (Args.Get_Allowed_Values_Description (Handle.all));
             begin
                Emit_Defaults (E_Level, "default", "defaultHint", Handle);
                if not String_Types.Is_Empty (Allowed_S) then

@@ -637,7 +637,7 @@ is
             end;
          elsif not Identity_Only then
             declare
-               Allowed_S : constant String_Type := Args.Get_Allowed_Values_Description (Arg.all);
+               Allowed_S : constant String_Type := To_String_Type (Args.Get_Allowed_Values_Description (Arg.all));
                Ann       : Annotation (Annot_Allowed_Values);
             begin
                if Length (Allowed_S) > 0 then

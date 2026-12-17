@@ -17,7 +17,8 @@ is
         (Source => Aclida.CLI.Environment.Unset, Value => String_Types.Empty_String);
    begin
       if Aclida.CLI.Env_Text.Outcomes.Is_Failure (Outcome) then
-         return (Failed => True, Length => 0, Code => Aclida.CLI.Env_Text.Outcomes.Get_Error (Outcome));
+         return
+           (Failed => True, Length => 0, Text_Length => 0, Code => Aclida.CLI.Env_Text.Outcomes.Get_Error (Outcome));
       end if;
 
       declare
@@ -25,33 +26,39 @@ is
       begin
          case Aclida.CLI.Env_Text.Classify_Item (Item, Limit) is
             when Aclida.CLI.Env_Text.Unset     =>
-               return (Failed => False, Length => 0, Reading => Unset_Reading, Raw => "");
+               return (Failed => False, Length => 0, Text_Length => 0, Reading => Unset_Reading, Raw => "", Text => "");
 
             when Aclida.CLI.Env_Text.Empty     =>
                return
-                 (Failed  => False,
-                  Length  => 0,
-                  Reading => (Source => Aclida.CLI.Environment.Empty, Value => String_Types.Empty_String),
-                  Raw     => "");
+                 (Failed      => False,
+                  Length      => 0,
+                  Text_Length => 0,
+                  Reading     => (Source => Aclida.CLI.Environment.Empty, Value => String_Types.Empty_String),
+                  Raw         => "",
+                  Text        => "");
 
             when Aclida.CLI.Env_Text.Oversized =>
                return
-                 (Failed  => False,
-                  Length  => 0,
-                  Reading => (Source => Aclida.CLI.Environment.Oversized, Value => String_Types.Empty_String),
-                  Raw     => "");
+                 (Failed      => False,
+                  Length      => 0,
+                  Text_Length => 0,
+                  Reading     => (Source => Aclida.CLI.Environment.Oversized, Value => String_Types.Empty_String),
+                  Raw         => "",
+                  Text        => "");
 
             when Aclida.CLI.Env_Text.Present   =>
                declare
                   Octets : constant String := Aclida.OS_Ingress_Value.Raw (Item);
+                  Text   : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Env_Text.Value_Item (Item, Limit);
                begin
                   return
-                    (Failed  => False,
-                     Length  => Octets'Length,
-                     Reading =>
-                       (Source => Aclida.CLI.Environment.Present,
-                        Value  => String_Types.To_String_Type (Aclida.CLI.Env_Text.Value_Item (Item, Limit))),
-                     Raw     => Octets);
+                    (Failed      => False,
+                     Length      => Octets'Length,
+                     Text_Length => Text'Length,
+                     Reading     =>
+                       (Source => Aclida.CLI.Environment.Present, Value => String_Types.To_String_Type (Text)),
+                     Raw         => Octets,
+                     Text        => Text);
                end;
          end case;
       end;

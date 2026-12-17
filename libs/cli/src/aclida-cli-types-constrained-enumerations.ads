@@ -1026,9 +1026,6 @@ private
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Enum_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
-
-   procedure Add_Value_From_String
      (Arg : in out Enum_Argument; Value : Aclida.UTF_8.UTF_8_String; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
@@ -1040,7 +1037,7 @@ private
    with Global => (In_Out => Aclida.CLI.User_Code.World);
 
    overriding
-   function Get_Allowed_Values_Description (Arg : Enum_Argument) return String_Type;
+   function Get_Allowed_Values_Description (Arg : Enum_Argument) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Type_Info (Arg : Enum_Argument) return Aclida.CLI.Arguments.Type_Info;
@@ -1057,13 +1054,13 @@ private
    function Get_Accepted_Values (Arg : Enum_Argument) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
 
    overriding
-   function Get_Default_Value_As_String (Arg : access Enum_Argument) return String_Type;
+   function Get_Default_Value_As_String (Arg : access Enum_Argument) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Default_Count (Arg : access Enum_Argument) return Natural;
 
    overriding
-   function Get_Default_Value (Arg : access Enum_Argument; Index : Positive) return String_Type;
+   function Get_Default_Value (Arg : access Enum_Argument; Index : Positive) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Enum_Option Private Part
@@ -1082,9 +1079,6 @@ private
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Enum_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
-
-   procedure Add_Value_From_String
      (Arg : in out Enum_Option; Value : Aclida.UTF_8.UTF_8_String; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
@@ -1096,7 +1090,7 @@ private
    with Global => (In_Out => Aclida.CLI.User_Code.World);
 
    overriding
-   function Get_Allowed_Values_Description (Arg : Enum_Option) return String_Type;
+   function Get_Allowed_Values_Description (Arg : Enum_Option) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Type_Info (Arg : Enum_Option) return Aclida.CLI.Arguments.Type_Info;
@@ -1113,13 +1107,13 @@ private
    function Get_Accepted_Values (Arg : Enum_Option) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
 
    overriding
-   function Get_Default_Value_As_String (Arg : access Enum_Option) return String_Type;
+   function Get_Default_Value_As_String (Arg : access Enum_Option) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Default_Count (Arg : access Enum_Option) return Natural;
 
    overriding
-   function Get_Default_Value (Arg : access Enum_Option; Index : Positive) return String_Type;
+   function Get_Default_Value (Arg : access Enum_Option; Index : Positive) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Enumeration_Environment_Variable Private Part
@@ -1139,11 +1133,6 @@ private
    overriding
    procedure Add_Value_From_String
      (Arg     : in out Enumeration_Environment_Variable;
-      Value   : String_Type;
-      Outcome : out Aclida.CLI.Types.Validation_Result);
-
-   procedure Add_Value_From_String
-     (Arg     : in out Enumeration_Environment_Variable;
       Value   : Aclida.UTF_8.UTF_8_String;
       Outcome : out Aclida.CLI.Types.Validation_Result);
 
@@ -1158,7 +1147,7 @@ private
    with Global => (In_Out => Aclida.CLI.User_Code.World);
 
    overriding
-   function Get_Allowed_Values_Description (Arg : Enumeration_Environment_Variable) return String_Type;
+   function Get_Allowed_Values_Description (Arg : Enumeration_Environment_Variable) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Type_Info (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.Type_Info;
@@ -1172,13 +1161,15 @@ private
      (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.Allowed_Value_Details;
 
    overriding
-   function Get_Default_Value_As_String (Arg : access Enumeration_Environment_Variable) return String_Type;
+   function Get_Default_Value_As_String
+     (Arg : access Enumeration_Environment_Variable) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Default_Count (Arg : access Enumeration_Environment_Variable) return Natural;
 
    overriding
-   function Get_Default_Value (Arg : access Enumeration_Environment_Variable; Index : Positive) return String_Type;
+   function Get_Default_Value
+     (Arg : access Enumeration_Environment_Variable; Index : Positive) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Child-Unit Support (Boolean_Forms; not part of the public interface)
@@ -1238,9 +1229,6 @@ private
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Enum_Argument; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result);
-
-   procedure Add_Value_From_Ingress
      (Arg     : in out Enum_Argument;
       Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
@@ -1248,21 +1236,12 @@ private
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Enum_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result);
-
-   procedure Add_Value_From_Ingress
      (Arg     : in out Enum_Option;
       Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
-   procedure Add_Value_From_Ingress
-     (Arg     : in out Enumeration_Environment_Variable;
-      Value   : String_Type;
-      Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result);
-
    procedure Add_Value_From_Ingress
      (Arg     : in out Enumeration_Environment_Variable;
       Value   : Aclida.UTF_8.UTF_8_String;

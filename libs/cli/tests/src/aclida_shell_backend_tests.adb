@@ -1250,13 +1250,13 @@ package body Aclida_Shell_Backend_Tests is
       Arg : constant Args.Argument_Access :=
         Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Ari.Optional);
    begin
-      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"bash")), "The canonical name bash must be accepted");
-      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"BASH")), "Canonical matching must be case-insensitive");
-      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"pwsh")), "The pwsh alias must be accepted");
-      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"PWSH")), "Alias matching must be case-insensitive");
+      Assert (Args.Rejection_Message (Arg.all, "bash") = "", "The canonical name bash must be accepted");
+      Assert (Args.Rejection_Message (Arg.all, "BASH") = "", "Canonical matching must be case-insensitive");
+      Assert (Args.Rejection_Message (Arg.all, "pwsh") = "", "The pwsh alias must be accepted");
+      Assert (Args.Rejection_Message (Arg.all, "PWSH") = "", "Alias matching must be case-insensitive");
       Assert (not Args.Is_Set (Arg), "A fresh selector must be unset");
 
-      Aclida_Value_Support.Add_Accepted (Arg.all, +"BASH");
+      Aclida_Value_Support.Add_Accepted (Arg.all, "BASH");
       Assert (Args.Is_Set (Arg), "An accepted value must set the selector");
    end Test_Selector_Accepts_Canonical_And_Alias;
 
@@ -1281,8 +1281,7 @@ package body Aclida_Shell_Backend_Tests is
       end;
 
       Assert
-        (not Is_Empty (Args.Rejection_Message (Arg.all, +"csh")),
-         "Rejection_Message must be non-empty for an unknown value");
+        (Args.Rejection_Message (Arg.all, "csh") /= "", "Rejection_Message must be non-empty for an unknown value");
 
       Info := Args.Get_Type_Info (Arg.all);
       Assert
@@ -1298,17 +1297,17 @@ package body Aclida_Shell_Backend_Tests is
         Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Ari.Optional);
       Msg : String_Type;
    begin
-      Msg := Args.Rejection_Message (Arg.all, +"csh");
+      Msg := To_String_Type (Args.Rejection_Message (Arg.all, "csh"));
       Assert (not Is_Empty (Msg), "The unknown value must produce a rejection message");
       Assert
         (Has (To_Latin_1 (Msg), "'powershell'/'pwsh'"),
          "The rejection message must quote the registry listing with aliases");
-      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"bash")), "An accepted value must not be rejected");
+      Assert (Args.Rejection_Message (Arg.all, "bash") = "", "An accepted value must not be rejected");
 
       --  A68: the selector's conversion is total; calling it with a rejected
       --  value must not raise, and must not store anything.
       Assert
-        (Aclida_Value_Support.Rejection_Message (Arg.all'Access, +"csh")
+        (Aclida_Value_Support.Rejection_Message (Arg.all'Access, "csh")
          = "value 'csh' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'",
          "a rejected value is reported as a failure outcome");
       Assert (not Args.Is_Set (Arg), "A rejected value must not be stored");
@@ -1354,11 +1353,9 @@ package body Aclida_Shell_Backend_Tests is
            Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Ari.Optional);
       begin
 
-         Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"toy")), "The registered canonical name must be accepted");
-         Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"T")), "The registered alias must be accepted");
-         Assert
-           (not Is_Empty (Args.Rejection_Message (Arg.all, +"nu")),
-            "A name matching no backend must still be rejected");
+         Assert (Args.Rejection_Message (Arg.all, "toy") = "", "The registered canonical name must be accepted");
+         Assert (Args.Rejection_Message (Arg.all, "T") = "", "The registered alias must be accepted");
+         Assert (Args.Rejection_Message (Arg.all, "nu") /= "", "A name matching no backend must still be rejected");
 
          Info := Args.Get_Type_Info (Arg.all);
          Assert

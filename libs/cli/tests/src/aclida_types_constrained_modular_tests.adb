@@ -154,7 +154,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       pragma Unreferenced (T);
       Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
    begin
-      Aclida_Value_Support.Add_Accepted (Hash_Opt.all, To_String_Type ("1000000"));
+      Aclida_Value_Support.Add_Accepted (Hash_Opt.all, "1000000");
       Assert (Hash_Args.Has_Value (Hash_Opt), "Should have a value after successful parse");
       Assert (Hash_Args.Get_Value (Hash_Opt) = 1000000, "Parsed value should be 1000000");
    end Test_Parse_Valid_Hash;
@@ -166,7 +166,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
    begin
       --  Maximum value for 32-bit: 4294967295
-      Aclida_Value_Support.Add_Accepted (Hash_Opt.all, To_String_Type ("4294967295"));
+      Aclida_Value_Support.Add_Accepted (Hash_Opt.all, "4294967295");
       Assert (Hash_Args.Get_Value (Hash_Opt) = 4294967295, "Parsed value should be 4294967295");
    end Test_Parse_Large_Hash;
 
@@ -176,7 +176,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
    begin
       Assert
-        (Aclida_Value_Support.Rejection_Message (Hash_Opt.all'Access, To_String_Type ("-1"))
+        (Aclida_Value_Support.Rejection_Message (Hash_Opt.all'Access, "-1")
          = "value '-1' is not an integer in the range 0 .. 4294967295",
          "Parsing '-1' should fail (modular types are unsigned)");
    end Test_Parse_Invalid_Hash_Negative;
@@ -188,7 +188,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    begin
       --  Exceeds 32-bit max: 4294967296
       Assert
-        (Aclida_Value_Support.Rejection_Message (Hash_Opt.all'Access, To_String_Type ("4294967296"))
+        (Aclida_Value_Support.Rejection_Message (Hash_Opt.all'Access, "4294967296")
          = "value '4294967296' is not an integer in the range 0 .. 4294967295",
          "Parsing '4294967296' should fail (exceeds modulus)");
    end Test_Parse_Invalid_Hash_Too_Large;
@@ -199,7 +199,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
    begin
       Assert
-        (Aclida_Value_Support.Rejection_Message (Hash_Opt.all'Access, To_String_Type ("abcd"))
+        (Aclida_Value_Support.Rejection_Message (Hash_Opt.all'Access, "abcd")
          = "value 'abcd' is not an integer in the range 0 .. 4294967295",
          "Parsing 'abcd' should fail (not a decimal number)");
    end Test_Parse_Invalid_Hash_Not_Number;
@@ -209,9 +209,9 @@ package body Aclida_Types_Constrained_Modular_Tests is
       pragma Unreferenced (T);
       Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
    begin
-      Aclida_Value_Support.Add_Accepted (Hash_Opt.all, To_String_Type ("100"));
-      Aclida_Value_Support.Add_Accepted (Hash_Opt.all, To_String_Type ("200"));
-      Aclida_Value_Support.Add_Accepted (Hash_Opt.all, To_String_Type ("300"));
+      Aclida_Value_Support.Add_Accepted (Hash_Opt.all, "100");
+      Aclida_Value_Support.Add_Accepted (Hash_Opt.all, "200");
+      Aclida_Value_Support.Add_Accepted (Hash_Opt.all, "300");
 
       Assert (Hash_Args.Value_Count (Hash_Opt) = 3, "Should have 3 values");
       Assert (Hash_Args.Get_Value_At (Hash_Opt, 1) = 100, "First value should be 100");
@@ -335,7 +335,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Byte_Opt : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("byte"));
    begin
       Byte_Args.Add_Validator (Byte_Opt, Validate_Not_Reserved'Access);
-      Aclida_Value_Support.Add_Accepted (Byte_Opt.all, To_String_Type ("100"));
+      Aclida_Value_Support.Add_Accepted (Byte_Opt.all, "100");
       Assert
         (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Byte_Opt)),
          "Byte 100 should pass reserved validation");
@@ -349,7 +349,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Result   : Validation_Result;
    begin
       Byte_Args.Add_Validator (Byte_Opt, Validate_Not_Reserved'Access);
-      Aclida_Value_Support.Add_Accepted (Byte_Opt.all, To_String_Type ("255"));
+      Aclida_Value_Support.Add_Accepted (Byte_Opt.all, "255");
       Result := Aclida.CLI.Arguments.Validate (Byte_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Byte 255 should fail reserved validation");
       Assert
@@ -393,21 +393,21 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Byte_Opt : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("byte"));
    begin
       --  Valid byte values
-      Aclida_Value_Support.Add_Accepted (Byte_Opt.all, To_String_Type ("0"));
+      Aclida_Value_Support.Add_Accepted (Byte_Opt.all, "0");
       Assert (Byte_Args.Has_Value (Byte_Opt), "Parsing '0' should succeed");
 
-      Aclida_Value_Support.Add_Accepted (Byte_Opt.all, To_String_Type ("255"));
-      Aclida_Value_Support.Add_Accepted (Byte_Opt.all, To_String_Type ("128"));
+      Aclida_Value_Support.Add_Accepted (Byte_Opt.all, "255");
+      Aclida_Value_Support.Add_Accepted (Byte_Opt.all, "128");
 
       --  Out of range
       Aclida.CLI.Arguments.Reset (Byte_Opt.all);
       Assert
-        (Aclida_Value_Support.Rejection_Message (Byte_Opt.all'Access, To_String_Type ("256"))
+        (Aclida_Value_Support.Rejection_Message (Byte_Opt.all'Access, "256")
          = "value '256' is not an integer in the range 0 .. 255",
          "Parsing '256' should fail (exceeds byte range)");
 
       Assert
-        (Aclida_Value_Support.Rejection_Message (Byte_Opt.all'Access, To_String_Type ("-1"))
+        (Aclida_Value_Support.Rejection_Message (Byte_Opt.all'Access, "-1")
          = "value '-1' is not an integer in the range 0 .. 255",
          "Parsing '-1' should fail (negative)");
    end Test_Byte_Range;
@@ -494,17 +494,17 @@ package body Aclida_Types_Constrained_Modular_Tests is
         Byte_Args.Create_Environment_Variable (Name => To_String_Type ("BYTE"));
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("200"), "0200", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "200", "0200", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
       Assert (Byte_Args.Get_Value (Arg) = Byte'(200), "The argument must store 200");
       Assert (Byte_Args.Get_Raw_Value (Arg) = "0200", "The argument raw value must keep the received octets");
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("7"), "07", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, "7", "07", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
       Assert (Byte_Args.Get_Value (Opt) = Byte'(7), "The option must store 7");
       Assert (Byte_Args.Get_Raw_Value (Opt) = "07", "The option raw value must keep the received octets");
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("255"), "0255", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, "255", "0255", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert (Byte_Args.Get_Value (Env) = Byte'(255), "The environment must store 255");
       Assert (Byte_Args.Get_Raw_Value (Env) = "0255", "The environment raw value must keep the received text");
@@ -529,7 +529,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
         Byte_Args.Create_Environment_Variable (Name => To_String_Type ("BYTE"));
       Outcome           : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Argument_Value.all, To_String_Type ("7"), "7", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Argument_Value.all, "7", "7", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
       Assert (Byte_Args.Value_Count (Argument_Value) = 1, "The argument must hold one value before the reset");
       Assert (Byte_Args.Get_Raw_Value (Argument_Value) = "7", "The argument must hold its raw value before the reset");
@@ -539,7 +539,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
         (Natural (Aclida.CLI.Native_Vectors.Length (Byte_Args.Get_Raw_Values (Argument_Value))) = 0,
          "A reset argument must hold no raw value");
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Environment_Value.all, To_String_Type ("9"), "9", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Environment_Value.all, "9", "9", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert (Byte_Args.Value_Count (Environment_Value) = 1, "The environment must hold one value before the reset");
       Assert
@@ -559,7 +559,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
         Byte_Args.Create_Option (Long_Name => To_String_Type ("share"), Default => Byte'(255));
       Outcome    : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, To_String_Type ("7"), "", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, "7", "", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
       Assert (Byte_Args.Get_Value (Option_Arg) = Byte'(7), "The option must store 7");
       Assert
@@ -607,7 +607,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Assert (Byte_Args.Get_Value (Default_Env) = Byte'(16), "The default must be 16");
       Assert (Byte_Args.Get_Value_At (Default_Env, 1) = Byte'(16), "The default collection must hold 16 at 1");
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Absent_Env.all, To_String_Type ("300"), "300", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Absent_Env.all, "300", "300", Outcome);
       Assert (not Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "An out-of-range value must be refused");
       Assert (Byte_Args.Value_Count (Absent_Env) = 0, "A refused value must leave the variable without value");
    end Test_Unset_Environment_Uses_Default_Or_Absence;
@@ -619,7 +619,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Arg     : constant Byte_Args.Argument_Access := Byte_Args.Create_Argument (Name => To_String_Type ("level"));
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("7"), "007", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "7", "007", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
       Assert (Byte_Args.Get_Raw_Value_At (Arg, 1) = "007", "The raw value at 1 must keep the received octets");
    end Test_Get_Raw_Value_At_Received;

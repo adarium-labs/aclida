@@ -703,7 +703,7 @@ package body Aclida_Help_Layout_Tests is
       pragma Unreferenced (T);
 
       function Text (Arg : Args.Argument_Access) return String
-      is (To_UTF_8 (Args.Get_Allowed_Values_Description (Arg.all)));
+      is (Args.Get_Allowed_Values_Description (Arg.all));
 
       Values : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "speed");
       Both   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "user");

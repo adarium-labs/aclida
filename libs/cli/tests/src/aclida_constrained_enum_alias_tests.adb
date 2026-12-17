@@ -23,8 +23,6 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    package Booleans renames Aclida.CLI.Types.Constrained.Booleans;
    package Bool_Enums renames Aclida.CLI.Types.Constrained.Booleans.Bool_Enums;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    ---------------------------------------------------------------------------
    --  Generic instantiations — two separate instantiations of same enum type
    --  to verify per-instantiation alias isolation (FUNC-CE-001).
@@ -138,7 +136,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_SINGLE");
    begin
       Enum_A.Add_Alias_For (Entity, Info, "information");
-      Aclida_Value_Support.Add_Accepted (Entity.all, +"information");
+      Aclida_Value_Support.Add_Accepted (Entity.all, "information");
       Assert (Enum_A.Has_Value (Entity), "Has_Value must be True after binding a registered alias");
       Assert (Enum_A.Get_Value (Entity) = Info, "Get_Value must return Info when alias 'information' is bound");
    end Test_Single_Alias_Resolved_In_Parse;
@@ -152,8 +150,8 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       Enum_A.Add_Alias_For (Entity_1, Warn, "warning");
       Enum_A.Add_Alias_For (Entity_2, Warn, "w");
 
-      Aclida_Value_Support.Add_Accepted (Entity_1.all, +"warning");
-      Aclida_Value_Support.Add_Accepted (Entity_2.all, +"w");
+      Aclida_Value_Support.Add_Accepted (Entity_1.all, "warning");
+      Aclida_Value_Support.Add_Accepted (Entity_2.all, "w");
 
       Assert
         (Enum_A.Has_Value (Entity_1) and then Enum_A.Get_Value (Entity_1) = Warn,
@@ -169,7 +167,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_CASE");
    begin
       Enum_A.Add_Alias_For (Entity, Err, "error");
-      Aclida_Value_Support.Add_Accepted (Entity.all, +"ERROR");
+      Aclida_Value_Support.Add_Accepted (Entity.all, "ERROR");
       Assert (Enum_A.Has_Value (Entity), "Has_Value must be True when alias is bound in different case");
       Assert
         (Enum_A.Get_Value (Entity) = Err,
@@ -187,7 +185,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    begin
       Enum_A.Add_Alias_For (Entity, Err, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'(E_Acute & "t" & E_Acute))));
       Aclida_Value_Support.Add_Accepted
-        (Entity.all, From_Wide_Wide_String (Wide_Wide_String'(C_Acute & "T" & C_Acute)));
+        (Entity.all, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'(C_Acute & "T" & C_Acute))));
       Assert (Enum_A.Has_Value (Entity), "the capitals of a non-ASCII alias shall resolve to it");
       Assert (Enum_A.Get_Value (Entity) = Err, "the non-ASCII alias shall resolve to its value");
    end Test_Alias_Lookup_Non_ASCII_Case_Insensitive;
@@ -205,14 +203,15 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       Enum_A.Add_Alias_For (Kept, Err, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e"))));
       Enum_A.Add_Alias_For (Doubled, Err, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e"))));
       Enum_A.Add_Alias_For (Mixed, Err, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e"))));
-      Aclida_Value_Support.Add_Accepted (Kept.all, From_Wide_Wide_String (Wide_Wide_String'("STRA" & Sharp_S & "E")));
+      Aclida_Value_Support.Add_Accepted
+        (Kept.all, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'("STRA" & Sharp_S & "E"))));
       Assert (Enum_A.Get_Value (Kept) = Err, "the capitals with the sharp s kept shall resolve to the alias");
       Aclida_Value_Support.Add_Accepted
-        (Mixed.all, From_Wide_Wide_String (Wide_Wide_String'("S" & "tra" & Sharp_S & "e")));
+        (Mixed.all, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'("S" & "tra" & Sharp_S & "e"))));
       Assert
         (Enum_A.Get_Value (Mixed) = Err, "the mixed-case spelling with the sharp s kept shall resolve to the alias");
       Assert
-        (Aclida_Value_Support.Rejection_Message (Doubled.all'Access, +"STRASSE") /= "",
+        (Aclida_Value_Support.Rejection_Message (Doubled.all'Access, "STRASSE") /= "",
          "STRASSE shall not match the sharp-s alias: simple folding is length-preserving");
    end Test_Alias_Lookup_Simple_Folding_Keeps_Sharp_S;
 
@@ -222,7 +221,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_CANONICAL");
    begin
       Enum_A.Add_Alias_For (Entity, Fatal, "crit");
-      Aclida_Value_Support.Add_Accepted (Entity.all, +"fatal");
+      Aclida_Value_Support.Add_Accepted (Entity.all, "fatal");
       Assert
         (Enum_A.Has_Value (Entity), "Has_Value must be True when binding canonical image 'fatal' alongside an alias");
       Assert (Enum_A.Get_Value (Entity) = Fatal, "Get_Value must return Fatal when canonical image 'fatal' is bound");
@@ -237,7 +236,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       Enum_A.Add_Alias_For (Entity_A, Trace, "trc");
 
       Assert
-        (Aclida_Value_Support.Rejection_Message (Entity_B.all'Access, +"trc")
+        (Aclida_Value_Support.Rejection_Message (Entity_B.all'Access, "trc")
          = "value 'trc' is not one of the allowed values: 'trace', 'debug', 'info', 'warn', 'err', 'fatal'"
          and then not Enum_B.Has_Value (Entity_B),
          "Alias 'trc' registered in Enum_A must not be resolved by Enum_B");
@@ -249,7 +248,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => "BOOL_CUSTOM_ALIAS");
    begin
       Bool_Enums.Add_Alias_For (Entity, True, "enabled");
-      Aclida_Value_Support.Add_Accepted (Entity.all, +"enabled");
+      Aclida_Value_Support.Add_Accepted (Entity.all, "enabled");
       Assert
         (Bool_Enums.Has_Value (Entity), "Has_Value must be True after binding custom alias 'enabled' on Bool_Enums");
       Assert (Bool_Enums.Get_Value (Entity) = True, "Get_Value must return True when 'enabled' is aliased to True");
@@ -261,7 +260,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_ENV_ENTITY");
    begin
       Enum_A.Add_Alias_For (Entity, Debug, "verbose-debug");
-      Aclida_Value_Support.Add_Accepted (Entity.all, +"verbose-debug");
+      Aclida_Value_Support.Add_Accepted (Entity.all, "verbose-debug");
       Assert
         (Enum_A.Has_Value (Entity), "Env var entity must participate in alias resolution like other argument types");
       Assert

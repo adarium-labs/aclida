@@ -452,8 +452,7 @@ package body Aclida_Value_Providers_Tests is
    begin
       Assert (Args.Default_Count (Opt) = 1, "String option with a default must report Default_Count = 1");
       Assert
-        (To_Latin_1 (Args.Get_Default_Value (Opt, 1)) = "anonymous",
-         "Get_Default_Value must return the declared string default");
+        (Args.Get_Default_Value (Opt, 1) = "anonymous", "Get_Default_Value must return the declared string default");
    end Test_String_Default_Count_And_Value;
 
    procedure Test_Integer_Default_Count_And_Value (T : in out Value_Providers_Test) is
@@ -465,7 +464,7 @@ package body Aclida_Value_Providers_Tests is
    begin
       Assert (Args.Default_Count (Opt) = 1, "Integer option with a default must report Default_Count = 1");
       Assert
-        (Contains (To_Latin_1 (Args.Get_Default_Value (Opt, 1)), "8080"),
+        (Contains (Args.Get_Default_Value (Opt, 1), "8080"),
          "Get_Default_Value must render the declared integer default");
    end Test_Integer_Default_Count_And_Value;
 
@@ -478,7 +477,7 @@ package body Aclida_Value_Providers_Tests is
    begin
       Assert (Args.Default_Count (Opt) = 1, "Enumeration option with a default must report Default_Count = 1");
       Assert
-        (Length (Args.Get_Default_Value (Opt, 1)) > 0,
+        (Args.Get_Default_Value (Opt, 1)'Length > 0,
          "Get_Default_Value must render the declared enumeration default as a non-empty string");
    end Test_Enumeration_Default_Count_And_Value;
 

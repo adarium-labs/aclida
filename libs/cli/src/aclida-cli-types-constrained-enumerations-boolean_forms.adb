@@ -5,7 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Aclida.CLI.Ingress;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Text_Seam;
 with Aclida.UTF_8_Storage;
@@ -61,21 +60,8 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result);
 
-   --  The framework dispatches the String_Type primitives (Abstract_Argument profile); these
-   --  override them so that the form translation of Boolean_Argument runs, not Enum_Argument's.
    overriding
-   procedure Add_Value_From_String
-     (Arg : in out Boolean_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
-
-   overriding
-   procedure Add_Value_From_Ingress
-     (Arg     : in out Boolean_Argument;
-      Value   : String_Type;
-      Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result);
-
-   overriding
-   function Get_Allowed_Values_Description (Arg : Boolean_Argument) return String_Type;
+   function Get_Allowed_Values_Description (Arg : Boolean_Argument) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Allowed_Values_Detailed (Arg : Boolean_Argument) return Aclida.CLI.Arguments.Allowed_Value_Details;
@@ -100,17 +86,8 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result);
 
-   --  String_Type primitives, as for Boolean_Argument above.
    overriding
-   procedure Add_Value_From_String
-     (Arg : in out Boolean_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
-
-   overriding
-   procedure Add_Value_From_Ingress
-     (Arg : in out Boolean_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result);
-
-   overriding
-   function Get_Allowed_Values_Description (Arg : Boolean_Option) return String_Type;
+   function Get_Allowed_Values_Description (Arg : Boolean_Option) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Allowed_Values_Detailed (Arg : Boolean_Option) return Aclida.CLI.Arguments.Allowed_Value_Details;
@@ -306,7 +283,7 @@ is
          Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
          return;
       end if;
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg, To_String_Type (Value), Raw, Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg, Value, Raw, Outcome);
    end Parse_And_Store;
 
    --  A rejected token leaves the argument unchanged (ADR-0041).  The
@@ -357,54 +334,10 @@ is
       end if;
    end Add_Value_From_Ingress;
 
-   procedure Add_Text_Within_Limit
-     (Arg     : in out Enum_Argument'Class;
-      Value   : String_Type;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result) is
-   begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Outcome);
-      end if;
-   end Add_Text_Within_Limit;
-
    overriding
-   procedure Add_Value_From_String
-     (Arg : in out Boolean_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
+   function Get_Allowed_Values_Description (Arg : Boolean_Argument) return Aclida.UTF_8.UTF_8_String is
    begin
-      Add_Text_Within_Limit (Enum_Argument'Class (Arg), Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-   end Add_Value_From_String;
-
-   procedure Add_Ingress_Within_Limit
-     (Arg     : in out Enum_Argument'Class;
-      Value   : String_Type;
-      Raw     : String;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result) is
-   begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_Ingress (Arg, Seam.To_UTF_8_Text (Value), Raw, Outcome);
-      end if;
-   end Add_Ingress_Within_Limit;
-
-   overriding
-   procedure Add_Value_From_Ingress
-     (Arg     : in out Boolean_Argument;
-      Value   : String_Type;
-      Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result) is
-   begin
-      Add_Ingress_Within_Limit (Enum_Argument'Class (Arg), Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-   end Add_Value_From_Ingress;
-
-   overriding
-   function Get_Allowed_Values_Description (Arg : Boolean_Argument) return String_Type is
-   begin
-      return To_String_Type (Forms (Arg.Toggles, Quoted => False, With_Aliases => False));
+      return Forms (Arg.Toggles, Quoted => False, With_Aliases => False);
    end Get_Allowed_Values_Description;
 
    overriding
@@ -483,52 +416,10 @@ is
       end if;
    end Add_Value_From_Ingress;
 
-   procedure Add_Text_Within_Limit
-     (Arg     : in out Enum_Option'Class;
-      Value   : String_Type;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result) is
-   begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Outcome);
-      end if;
-   end Add_Text_Within_Limit;
-
    overriding
-   procedure Add_Value_From_String
-     (Arg : in out Boolean_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
+   function Get_Allowed_Values_Description (Arg : Boolean_Option) return Aclida.UTF_8.UTF_8_String is
    begin
-      Add_Text_Within_Limit (Enum_Option'Class (Arg), Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-   end Add_Value_From_String;
-
-   procedure Add_Ingress_Within_Limit
-     (Arg     : in out Enum_Option'Class;
-      Value   : String_Type;
-      Raw     : String;
-      Limit   : Natural;
-      Outcome : out Aclida.CLI.Types.Validation_Result) is
-   begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_Ingress (Arg, Seam.To_UTF_8_Text (Value), Raw, Outcome);
-      end if;
-   end Add_Ingress_Within_Limit;
-
-   overriding
-   procedure Add_Value_From_Ingress
-     (Arg : in out Boolean_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
-   begin
-      Add_Ingress_Within_Limit (Enum_Option'Class (Arg), Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-   end Add_Value_From_Ingress;
-
-   overriding
-   function Get_Allowed_Values_Description (Arg : Boolean_Option) return String_Type is
-   begin
-      return To_String_Type (Forms (Arg.Toggles, Quoted => False, With_Aliases => False));
+      return Forms (Arg.Toggles, Quoted => False, With_Aliases => False);
    end Get_Allowed_Values_Description;
 
    overriding

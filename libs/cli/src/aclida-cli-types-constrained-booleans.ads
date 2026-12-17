@@ -59,7 +59,6 @@
 pragma SPARK_Mode (Off);
 
 with Aclida.UTF_8;
-with String_Types;
 with Ada.Assertions;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
@@ -109,7 +108,8 @@ package Aclida.CLI.Types.Constrained.Booleans is
    --  enum-style "true, false" canonical list.
    --  @relation(FUNC-ENV-007) @relation(FUNC-HELP-007)
    overriding
-   function Get_Allowed_Values_Description (Var : Boolean_Presence_Environment_Variable) return String_Type;
+   function Get_Allowed_Values_Description
+     (Var : Boolean_Presence_Environment_Variable) return Aclida.UTF_8.UTF_8_String;
 
    --  Typed-value facts: Kind_Boolean_Presence and Presence_Means (the
    --  enumeration values are not listed).  @relation(FUNC-ENV-007) @relation(FUNC-HELP-007)
@@ -498,20 +498,18 @@ private
    overriding
    procedure Add_Value_From_String
      (Arg     : in out Boolean_Value_Env_Var;
-      Value   : String_Types.String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Add_Value_From_Ingress
      (Arg     : in out Boolean_Value_Env_Var;
-      Value   : String_Types.String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
-   function Get_Allowed_Values_Description (Arg : Boolean_Value_Env_Var) return String_Types.String_Type;
-
-   function Get_Allowed_Values_Description_Text (Arg : Boolean_Value_Env_Var) return Aclida.UTF_8.UTF_8_String;
+   function Get_Allowed_Values_Description (Arg : Boolean_Value_Env_Var) return Aclida.UTF_8.UTF_8_String;
 
    function Forms (Arg : Boolean_Value_Env_Var'Class; Quoted : Boolean) return Aclida.UTF_8.UTF_8_String;
 

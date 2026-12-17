@@ -157,7 +157,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
         Port_Args.Create_Argument (Name => To_String_Type ("port"));
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("00080"), "00080", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "00080", "00080", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "00080 must be accepted");
       Assert (Port_Args.Get_Value (Arg) = 80, "00080 must bind 80");
       Assert (Port_Args.Get_Raw_Value (Arg) = "00080", "Get_Raw_Value must keep the spelling 00080");
@@ -172,9 +172,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
         Port_Args.Create_Argument (Name => To_String_Type ("ports"));
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("00080"), "00080", Outcome);
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("8080"), "8080", Outcome);
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("00443"), "00443", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "00080", "00080", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "8080", "8080", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "00443", "00443", Outcome);
       Assert (Port_Args.Get_Raw_Value_At (Arg, 1) = "00080", "index 1 must keep 00080");
       Assert (Port_Args.Get_Raw_Value_At (Arg, 2) = "8080", "index 2 must keep 8080");
       Assert (Port_Args.Get_Raw_Value_At (Arg, 3) = "00443", "index 3 must keep 00443");
@@ -199,7 +199,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
         Port_Args.Create_Environment_Variable (Name => To_String_Type ("PORT"));
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("00080"), "00080", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, "00080", "00080", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "00080 must be accepted from the environment");
       Assert (Port_Args.Get_Raw_Value (Env) = "00080", "the environment raw value must keep the spelling 00080");
    end Test_Env_Raw_Value_Keeps_Spelling;
@@ -226,7 +226,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       pragma Unreferenced (T);
       Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
-      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("443"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, "443");
       Assert (Port_Args.Has_Value (Port_Opt), "Should have a value after successful parse");
       Assert (Port_Args.Get_Value (Port_Opt) = 443, "Parsed value should be 443");
    end Test_Parse_Valid_Port;
@@ -237,7 +237,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
       Assert
-        (Aclida_Value_Support.Rejection_Message (Port_Opt.all'Access, To_String_Type ("70000"))
+        (Aclida_Value_Support.Rejection_Message (Port_Opt.all'Access, "70000")
          = "value '70000' is not an integer in the range 0 .. 65535",
          "Parsing '70000' should fail (out of range)");
       --  ADR-0041 (llr_9_val.32): a rejected value leaves the argument unchanged
@@ -250,7 +250,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
       Assert
-        (Aclida_Value_Support.Rejection_Message (Port_Opt.all'Access, To_String_Type ("abc"))
+        (Aclida_Value_Support.Rejection_Message (Port_Opt.all'Access, "abc")
          = "value 'abc' is not an integer in the range 0 .. 65535",
          "Parsing 'abc' should fail (not a number)");
    end Test_Parse_Invalid_Port_Not_Number;
@@ -261,9 +261,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
       pragma Unreferenced (T);
       Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
-      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("80"));
-      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("443"));
-      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("8080"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, "80");
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, "443");
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, "8080");
 
       Assert (Port_Args.Value_Count (Port_Opt) = 3, "Should have 3 values");
       Assert (Port_Args.Get_Value_At (Port_Opt, 1) = 80, "First value should be 80");
@@ -451,9 +451,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
       Outcome  : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("8080"), Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, "8080", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "8080 is accepted");
-      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("70000"), Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, "70000", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome), "70000 is rejected by the outcome, not raised");
       Assert
         ((Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome)))
@@ -478,7 +478,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Result   : Validation_Result;
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Defect'Access);
-      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("8443"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, "8443");
       --  The raise is caught at the dispatch boundary: no exception leaves Validate.
       Result := Aclida.CLI.Arguments.Validate (Port_Opt);
       Assert (Validation_Results.Is_Failure (Result), "a raising validator fails closed: no value is read as valid");
@@ -510,7 +510,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
-      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("8443"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, "8443");
       Assert
         (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
          "Eligible port should pass non-privileged validation");
@@ -524,7 +524,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Result   : Validation_Result;
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
-      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("80"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, "80");
       Result := Aclida.CLI.Arguments.Validate (Port_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail non-privileged validation");
       Assert
@@ -545,7 +545,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Port_Args.Add_Validator (Port_Opt, Validate_Not_Dev_Port'Access);
 
       --  Test port 80 - should fail first validator
-      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("80"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, "80");
       Result := Aclida.CLI.Arguments.Validate (Port_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail first validator");
       Assert
@@ -556,7 +556,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
       --  Reset and test port 8080 - should pass first, fail second
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
-      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("8080"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, "8080");
       Result := Aclida.CLI.Arguments.Validate (Port_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Port 8080 should fail second validator");
       Assert
@@ -567,7 +567,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
       --  Reset and test port 9000 - should pass both
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
-      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("9000"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, "9000");
       Assert
         (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
          "Port 9000 should pass both validators");
@@ -583,7 +583,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Port_Args.Set_Type_Validator (Port_Opt, Validate_Non_Privileged'Access);
 
       --  Test port 80 - should fail type validator
-      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("80"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, "80");
       Result := Aclida.CLI.Arguments.Validate (Port_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail type-level validator");
       Assert
@@ -594,7 +594,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
       --  Reset and test port 3000 - should pass type validator
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
-      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("3000"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, "3000");
       Assert
         (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
          "Port 3000 should pass type-level validator");
@@ -639,16 +639,16 @@ package body Aclida_Types_Constrained_Integers_Tests is
            Description => To_String_Type ("Temperature in Celsius"));
    begin
       --  Parse negative value
-      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, To_String_Type ("-20"));
+      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, "-20");
       Assert (Temp_Args.Get_Value (Temp_Opt) = -20, "Value should be -20");
 
       --  Parse at lower bound
-      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, To_String_Type ("-40"));
+      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, "-40");
       Assert (Temp_Args.Get_Value_At (Temp_Opt, 2) = -40, "Second value should be -40");
 
       --  Parse below lower bound should fail
       Assert
-        (Aclida_Value_Support.Rejection_Message (Temp_Opt.all'Access, To_String_Type ("-50"))
+        (Aclida_Value_Support.Rejection_Message (Temp_Opt.all'Access, "-50")
          = "value '-50' is not an integer in the range -40 .. 85",
          "Parsing '-50' should fail (out of range)");
    end Test_Negative_Values;
@@ -773,7 +773,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
         Port_Args.Create_Environment_Variable (Name => To_String_Type ("PORT"));
       Outcome         : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Environment_Arg.all, To_String_Type ("8080"), "08080", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Environment_Arg.all, "8080", "08080", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert (Port_Args.Get_Value (Environment_Arg) = Port_Number'(8080), "The environment must store 8080");
       Assert
@@ -799,7 +799,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
         Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
       Outcome    : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, To_String_Type ("9000"), "", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, "9000", "", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
       Assert (Port_Args.Get_Value (Option_Arg) = 9000, "the option must store 9000");
       Assert
@@ -822,13 +822,13 @@ package body Aclida_Types_Constrained_Integers_Tests is
         Port_Args.Create_Environment_Variable (Name => To_String_Type ("PORT"));
       Outcome    : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("8080"), "08080", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "8080", "08080", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
       Assert (Port_Args.Get_Raw_Value (Arg) = "08080", "The argument raw value must keep the received text");
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, To_String_Type ("9000"), "09000", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, "9000", "09000", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
       Assert (Port_Args.Get_Raw_Value (Option_Arg) = "09000", "The option raw value must keep the received text");
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env_Var.all, To_String_Type ("7000"), "07000", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env_Var.all, "7000", "07000", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert (Port_Args.Get_Raw_Value (Env_Var) = "07000", "The environment raw value must keep the received text");
    end Test_Raw_Values_Of_Each_Kind;
@@ -852,7 +852,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Arg     : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => To_String_Type ("port"));
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("8080"), "08080", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "8080", "08080", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
       Assert (Port_Args.Get_Raw_Value_At (Arg, 1) = "08080", "The raw value at 1 must keep the received octets");
    end Test_Get_Raw_Value_At_Received;

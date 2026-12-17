@@ -21,6 +21,7 @@ with Aclida.CLI.Environment;
 with Aclida.CLI.Env_Text;
 with Aclida.CLI.Ingress;
 with Aclida.OS_Ingress;
+with Aclida.UTF_8;
 with String_Types;
 
 private package Aclida.CLI.Env_Reader
@@ -35,18 +36,21 @@ is
 
    --  The one outcome of a lookup (A-U3w-11): exactly one of
    --    * a classified reading with the raw octets of the value it read (Failed = False): Raw is the
-   --      octets of the received value when Reading.Source is Present, and empty otherwise;
+   --      octets of the received value when Reading.Source is Present, and empty otherwise; Text is its
+   --      well-formed text (Aclida.CLI.Env_Text.Value_Item), empty otherwise;
    --    * a failure of the OS read with its native code (Failed = True), no class and no octets: the
    --      variable is neither absent nor present, its existence is unknown.
    --  Reading is the one Read_With_Limit returns for the same read, when the read did not fail.
    type Raw_Reading
-     (Failed : Boolean;
-      Length : Natural)
+     (Failed      : Boolean;
+      Length      : Natural;
+      Text_Length : Natural)
    is record
       case Failed is
          when False =>
             Reading : Aclida.CLI.Environment.Env_Reading;
             Raw     : String (1 .. Length);
+            Text    : Aclida.UTF_8.UTF_8_String (1 .. Text_Length);
 
          when True =>
             Code : Aclida.OS_Ingress.OS_Error_Code;

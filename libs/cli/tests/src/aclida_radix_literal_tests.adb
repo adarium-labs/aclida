@@ -201,7 +201,7 @@ package body Aclida_Radix_Literal_Tests is
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := New_Port;
    begin
-      Aclida_Value_Support.Add_Accepted (Opt.all, +" 80 ");
+      Aclida_Value_Support.Add_Accepted (Opt.all, " 80 ");
       Assert (Port_Args.Get_Value (Opt) = 80, "AC7: ' 80 ' converts to 80");
    end Test_AC7_Surrounding_Spaces;
 

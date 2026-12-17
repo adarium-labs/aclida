@@ -56,7 +56,6 @@ with Aclida_Failure_Text_Bound_Tests;
 with Aclida_Types_Constrained_Strings_Tests;
 with Aclida_Argv_Ingress_Tests;
 with Aclida_Env_Raw_Tests;
-with Aclida_Typed_Ingress_Limit_Tests;
 with Aclida_Unified_Defaults_Tests;
 with Aclida_CLI_Hooks_Tests;
 with Aclida_CLI_Prerequisites_Tests;
@@ -137,7 +136,6 @@ procedure Aclida_Cli_Tests is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       Result.Add_Test (Aclida.CLI.Ingress_Tests.Suite);
-      Result.Add_Test (Aclida_Typed_Ingress_Limit_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Integers_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Raw_Tests.Suite);
       Result.Add_Test (Aclida_Raw_Values_Tests.Suite);

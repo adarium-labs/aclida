@@ -3,7 +3,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Aclida.CLI.Ingress;
 with Aclida.CLI.Text_Seam;
 with Aclida.UTF_8_Storage;
 with Aclida.CLI.I18n.Call_Sites;
@@ -67,15 +66,10 @@ is
 
       if Ingress then
          Bool_Enums.Add_Value_From_Ingress
-           (Bool_Enums.Enumeration_Environment_Variable (Arg),
-            To_String_Type (Aclida.UTF_8_Storage.Value (Translated)),
-            Raw,
-            Outcome);
+           (Bool_Enums.Enumeration_Environment_Variable (Arg), Aclida.UTF_8_Storage.Value (Translated), Raw, Outcome);
       else
          Bool_Enums.Add_Value_From_String
-           (Bool_Enums.Enumeration_Environment_Variable (Arg),
-            To_String_Type (Aclida.UTF_8_Storage.Value (Translated)),
-            Outcome);
+           (Bool_Enums.Enumeration_Environment_Variable (Arg), Aclida.UTF_8_Storage.Value (Translated), Outcome);
       end if;
       if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
          Outcome :=
@@ -86,27 +80,21 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Boolean_Value_Env_Var; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Arg     : in out Boolean_Value_Env_Var;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Store_Spelling (Arg, Seam.To_UTF_8_Text (Value), "", False, Outcome);
-      end if;
+      Store_Spelling (Arg, Value, "", False, Outcome);
    end Add_Value_From_String;
 
    overriding
    procedure Add_Value_From_Ingress
      (Arg     : in out Boolean_Value_Env_Var;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Store_Spelling (Arg, Seam.To_UTF_8_Text (Value), Raw, True, Outcome);
-      end if;
+      Store_Spelling (Arg, Value, Raw, True, Outcome);
    end Add_Value_From_Ingress;
 
    --  Help description: emit canonical "true"/"false" grouped with any enabled
@@ -147,7 +135,8 @@ is
       return Aclida.UTF_8_Storage.Value (True_Forms) & (", ") & Aclida.UTF_8_Storage.Value (False_Forms);
    end Forms;
 
-   function Get_Allowed_Values_Description_Text (Arg : Boolean_Value_Env_Var) return Aclida.UTF_8.UTF_8_String
+   overriding
+   function Get_Allowed_Values_Description (Arg : Boolean_Value_Env_Var) return Aclida.UTF_8.UTF_8_String
    is (Forms (Arg, Quoted => False));
 
    overriding
@@ -218,7 +207,8 @@ is
       return Var.Presence_Means_Flag;
    end Get_Presence_Means;
 
-   function Get_Allowed_Values_Description_Text
+   overriding
+   function Get_Allowed_Values_Description
      (Var : Boolean_Presence_Environment_Variable) return Aclida.UTF_8.UTF_8_String
    is
       Presence    : constant Boolean := Var.Presence_Means_Flag;
@@ -232,18 +222,6 @@ is
       else
          return ("non-empty => ") & T_Val & (", empty/unset => ") & F_Val;
       end if;
-   end Get_Allowed_Values_Description_Text;
-
-   overriding
-   function Get_Allowed_Values_Description (Var : Boolean_Presence_Environment_Variable) return String_Type is
-   begin
-      return To_String_Type (Get_Allowed_Values_Description_Text (Var));
-   end Get_Allowed_Values_Description;
-
-   overriding
-   function Get_Allowed_Values_Description (Arg : Boolean_Value_Env_Var) return String_Type is
-   begin
-      return To_String_Type (Get_Allowed_Values_Description_Text (Arg));
    end Get_Allowed_Values_Description;
 
    function Create_Environment_Variable

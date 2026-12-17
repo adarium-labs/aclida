@@ -333,7 +333,7 @@ package body Aclida_I18n_Tests is
    --  exception.
    function Add_Value_Raised_Message (Arg : Args.Argument_Access; Value : String) return String is
    begin
-      return Aclida_Value_Support.Rejection_Message (Arg, To_String_Type (Value));
+      return Aclida_Value_Support.Rejection_Message (Arg, Value);
    end Add_Value_Raised_Message;
 
    --  Validate the typed argument and return its failure message ("" when it
@@ -1724,7 +1724,7 @@ package body Aclida_I18n_Tests is
       Format_Args.Value_Vectors.Append (Allowed, "a");
       Format_Args.Value_Vectors.Append (Allowed, "b");
       Format_Args.Allow_Values (Arg, Allowed);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("x"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "x");
       declare
          Message : constant String := Validate_Failure_Message (Arg);
       begin

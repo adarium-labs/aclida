@@ -306,7 +306,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
             By_Rep       : Boolean := False;
             Option       : constant Args.Argument_Access := Args.Create_Option (Long_Name => "x");
             Message      : constant String :=
-              Aclida_Value_Support.Rejection_Message (Option.all'Access, From_Wide_Wide_String (Text));
+              Aclida_Value_Support.Rejection_Message (Option.all'Access, To_UTF_8 (From_Wide_Wide_String (Text)));
          begin
             begin
                Attribute := E'Wide_Wide_Value (Text);
@@ -372,7 +372,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       pragma Unreferenced (T);
       Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => "log-level");
    begin
-      Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("Warning"));
+      Aclida_Value_Support.Add_Accepted (Log_Opt.all, "Warning");
       Assert (Log_Args.Has_Value (Log_Opt), "Should have a value after successful parse");
       Assert (Log_Args.Get_Value (Log_Opt) = Warning, "Parsed value should be Warning");
    end Test_Parse_Valid_Enum;
@@ -383,15 +383,15 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => "log-level");
    begin
       --  Test lowercase
-      Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("debug"));
+      Aclida_Value_Support.Add_Accepted (Log_Opt.all, "debug");
       Assert (Log_Args.Get_Value (Log_Opt) = Debug, "Parsed value should be Debug");
 
       --  Test uppercase
-      Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("ERROR"));
+      Aclida_Value_Support.Add_Accepted (Log_Opt.all, "ERROR");
       Assert (Log_Args.Get_Value_At (Log_Opt, 2) = Error, "Parsed value should be Error");
 
       --  Test mixed case
-      Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("CrItIcAl"));
+      Aclida_Value_Support.Add_Accepted (Log_Opt.all, "CrItIcAl");
       Assert (Log_Args.Get_Value_At (Log_Opt, 3) = Critical, "Parsed value should be Critical");
    end Test_Parse_Case_Insensitive;
 
@@ -408,15 +408,15 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Upper  : constant Scale_Args.Argument_Access := Scale_Args.Create_Option (Long_Name => "upper");
       Folded : constant Scale_Args.Argument_Access := Scale_Args.Create_Option (Long_Name => "folded");
    begin
-      Aclida_Value_Support.Add_Accepted (Upper.all, To_String_Type ("KILO"));
+      Aclida_Value_Support.Add_Accepted (Upper.all, "KILO");
       Assert (Scale_Args.Get_Value (Upper) = Kilo, "the ASCII spelling shall parse to Kilo");
 
       if Length (From_Wide_Wide_String (Wide_Wide_String'(1 => K_Sign))) = 1 then
-         Aclida_Value_Support.Add_Accepted (Folded.all, Kelvin);
+         Aclida_Value_Support.Add_Accepted (Folded.all, To_UTF_8 (Kelvin));
          Assert (Scale_Args.Get_Value (Folded) = Kilo, "the folded spelling shall parse to Kilo");
       else
          Assert
-           (Aclida_Value_Support.Rejection_Message (Folded.all'Access, Kelvin) /= "",
+           (Aclida_Value_Support.Rejection_Message (Folded.all'Access, To_UTF_8 (Kelvin)) /= "",
             "standard back end: the KELVIN SIGN is not folded and the spelling is rejected");
       end if;
    end Test_Literal_Simple_Folding_Non_ASCII;
@@ -427,7 +427,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => "log-level");
    begin
       Assert
-        (Aclida_Value_Support.Rejection_Message (Log_Opt.all'Access, To_String_Type ("verbose"))
+        (Aclida_Value_Support.Rejection_Message (Log_Opt.all'Access, "verbose")
          = "value 'verbose' is not one of the allowed values: 'debug', 'info', 'warning', 'error', 'critical'",
          "Parsing 'verbose' should fail (not a valid enum)");
    end Test_Parse_Invalid_Enum;
@@ -437,9 +437,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       pragma Unreferenced (T);
       Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => "log-level");
    begin
-      Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("debug"));
-      Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("info"));
-      Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("error"));
+      Aclida_Value_Support.Add_Accepted (Log_Opt.all, "debug");
+      Aclida_Value_Support.Add_Accepted (Log_Opt.all, "info");
+      Aclida_Value_Support.Add_Accepted (Log_Opt.all, "error");
 
       Assert (Log_Args.Value_Count (Log_Opt) = 3, "Should have 3 values");
       Assert (Log_Args.Get_Value_At (Log_Opt, 1) = Debug, "First value should be Debug");
@@ -527,7 +527,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Comp_Args.Set_Value_Representation (Gzip, "gz");
       Comp_Args.Set_Value_Representation (Bzip2, "bz2");
       Assert
-        (Aclida.CLI.Arguments.Get_Default_Value_As_String (Comp_Opt) = To_String_Type ("gz"),
+        (Aclida.CLI.Arguments.Get_Default_Value_As_String (Comp_Opt) = "gz",
          "Default string should continue to use enum representation");
       Comp_Args.Reset_Representation_Configuration;
    end Test_Default_Collection_Preserves_Representations;
@@ -582,7 +582,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => "log-level");
    begin
       Log_Args.Add_Validator (Log_Opt, Validate_Production_Safe'Access);
-      Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("info"));
+      Aclida_Value_Support.Add_Accepted (Log_Opt.all, "info");
       Assert
         (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Log_Opt)),
          "Info level should pass production-safe validation");
@@ -596,7 +596,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Result  : Validation_Result;
    begin
       Log_Args.Add_Validator (Log_Opt, Validate_Production_Safe'Access);
-      Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("debug"));
+      Aclida_Value_Support.Add_Accepted (Log_Opt.all, "debug");
       Result := Aclida.CLI.Arguments.Validate (Log_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Debug level should fail production-safe validation");
       Assert
@@ -622,7 +622,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => "log-level");
    begin
       Log_Args.Add_Validator (Log_Opt, Raise_On_Debug'Access);
-      Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("debug"));
+      Aclida_Value_Support.Add_Accepted (Log_Opt.all, "debug");
       Assert
         (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Log_Opt)),
          "a raising validator fails closed: the value is not read as valid");
@@ -697,11 +697,11 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Format_Opt : constant Format_Args.Argument_Access := Format_Args.Create_Option (Long_Name => "format");
    begin
       --  Test parsing enum with underscore
-      Aclida_Value_Support.Add_Accepted (Format_Opt.all, To_String_Type ("plain_text"));
+      Aclida_Value_Support.Add_Accepted (Format_Opt.all, "plain_text");
       Assert (Format_Args.Get_Value (Format_Opt) = Plain_Text, "Parsed value should be Plain_Text");
 
       --  Test uppercase with underscore
-      Aclida_Value_Support.Add_Accepted (Format_Opt.all, To_String_Type ("PLAIN_TEXT"));
+      Aclida_Value_Support.Add_Accepted (Format_Opt.all, "PLAIN_TEXT");
       Assert (Format_Args.Value_Count (Format_Opt) = 2, "Should have 2 values after second parse");
    end Test_Underscore_Enum;
 
@@ -717,7 +717,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Protocol_Args.Reset_Representation_Configuration;
       Protocol_Args.Configure_Representation (Prefix => "proto_", Suffix => "_enum_t");
 
-      Aclida_Value_Support.Add_Accepted (Protocol_Opt.all, To_String_Type ("grpc"));
+      Aclida_Value_Support.Add_Accepted (Protocol_Opt.all, "grpc");
       Assert (Protocol_Args.Get_Value (Protocol_Opt) = Proto_GRPC_Enum_T, "Should parse trimmed representation");
 
       Desc := To_String_Type (Protocol_Args.Valid_Values_Description);
@@ -734,7 +734,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Format_Args.Reset_Representation_Configuration;
       Format_Args.Configure_Representation (Separator => "_");
 
-      Aclida_Value_Support.Add_Accepted (Format_Opt.all, To_String_Type ("plain_text"));
+      Aclida_Value_Support.Add_Accepted (Format_Opt.all, "plain_text");
       Assert
         (Format_Args.Get_Value (Format_Opt) = Plain_Text, "Underscore separator should be accepted when configured");
       Assert
@@ -754,7 +754,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Assert
         (Run_Args.Representation_Of (Dry_Run) = "dry" & Middle_Dot & "run",
          "the separator is a code point: Dry_Run must be represented dry" & Middle_Dot & "run");
-      Aclida_Value_Support.Add_Accepted (Mode_Opt.all, To_String_Type ("dry" & Middle_Dot & "run"));
+      Aclida_Value_Support.Add_Accepted (Mode_Opt.all, "dry" & Middle_Dot & "run");
       Assert
         (Run_Args.Get_Value (Mode_Opt) = Dry_Run,
          "dry" & Middle_Dot & "run must be accepted when the multi-octet separator is configured");
@@ -788,10 +788,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Comp_Args.Set_Value_Representation (Bzip2, "bz2");
       Comp_Args.Set_Value_Representation (Lzma, "lzma2");
 
-      Aclida_Value_Support.Add_Accepted (Comp_Opt.all, To_String_Type ("bz2"));
+      Aclida_Value_Support.Add_Accepted (Comp_Opt.all, "bz2");
       Assert (Comp_Args.Get_Value_At (Comp_Opt, 1) = Bzip2, "Explicit representation should parse to enum value");
       Assert
-        (Aclida.CLI.Arguments.Get_Default_Value_As_String (Comp_Opt) = To_String_Type ("gz"),
+        (Aclida.CLI.Arguments.Get_Default_Value_As_String (Comp_Opt) = "gz",
          "Default string should use explicit representation");
       Assert
         (To_String_Type (Comp_Args.Valid_Values_Description) = To_String_Type ("off, gz, bz2, lzma2"),
@@ -852,10 +852,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Assert (Log_Args.Value_Count (Arg) = 0, "A fresh argument must have zero values");
       Assert (Aclida.CLI.Arguments.Default_Count (Arg) = 0, "A fresh argument must have no default");
       Assert
-        (Is_Empty (Aclida.CLI.Arguments.Get_Default_Value_As_String (Arg)),
+        (Aclida.CLI.Arguments.Get_Default_Value_As_String (Arg) = "",
          "A fresh argument's default string must be empty");
       Assert
-        (Length (Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all)) > 0,
+        (Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all)'Length > 0,
          "The allowed-values description must be non-empty");
       declare
          Completion_Values : constant Aclida.CLI.Arguments.String_Type_Vectors.Vector :=
@@ -869,7 +869,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
         (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Arg)),
          "Validating an argument with no values must succeed");
 
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("warning"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "warning");
       Assert (Log_Args.Has_Value (Arg), "A converted argument must report a value");
       Assert (Aclida.CLI.Arguments.Is_Set (Arg), "A converted argument must be set");
       Assert (Log_Args.Value_Count (Arg) = 1, "One conversion must store one typed value");
@@ -881,7 +881,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
       Assert (Aclida.CLI.Arguments.Default_Count (Default) = 1, "The declared default must be counted");
       Assert
-        (Aclida.CLI.Arguments.Get_Default_Value_As_String (Default) = To_String_Type ("info"),
+        (Aclida.CLI.Arguments.Get_Default_Value_As_String (Default) = "info",
          "The default string must use the value representation");
       Assert (Log_Args.Has_Value (Default), "A default-only argument must report a value");
 
@@ -900,7 +900,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Arg : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => "level");
    begin
       Assert
-        (Aclida_Value_Support.Rejection_Message (Arg.all'Access, To_String_Type ("verbose"))
+        (Aclida_Value_Support.Rejection_Message (Arg.all'Access, "verbose")
          = "value 'verbose' is not one of the allowed values: 'debug', 'info', 'warning', 'error', 'critical'",
          "Converting an unknown value must be reported as a rejection");
    end Test_Argument_Invalid_Value_Raises;
@@ -915,25 +915,25 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    begin
       --  Instance validator only: the type-validator branch is skipped.
       Log_Args.Add_Validator (Instance_Only, Reject_Critical'Access);
-      Aclida_Value_Support.Add_Accepted (Instance_Only.all, To_String_Type ("info"));
+      Aclida_Value_Support.Add_Accepted (Instance_Only.all, "info");
       Result := Aclida.CLI.Arguments.Validate (Instance_Only);
       Assert (not Validation_Results.Is_Failure (Result), "Info must pass the instance validator");
-      Aclida_Value_Support.Add_Accepted (Instance_Only.all, To_String_Type ("critical"));
+      Aclida_Value_Support.Add_Accepted (Instance_Only.all, "critical");
       Result := Aclida.CLI.Arguments.Validate (Instance_Only);
       Assert (Validation_Results.Is_Failure (Result), "Critical must fail the instance validator");
 
       --  No validators: the validator loop does not run.
-      Aclida_Value_Support.Add_Accepted (Unvalidated.all, To_String_Type ("info"));
+      Aclida_Value_Support.Add_Accepted (Unvalidated.all, "info");
       Result := Aclida.CLI.Arguments.Validate (Unvalidated);
       Assert (not Validation_Results.Is_Failure (Result), "An argument without validators must pass");
 
       --  Type validator and instance validator: both paths run.
       Log_Args.Set_Type_Validator (Typed, Reject_Critical'Access);
       Log_Args.Add_Validator (Typed, Reject_Critical'Access);
-      Aclida_Value_Support.Add_Accepted (Typed.all, To_String_Type ("info"));
+      Aclida_Value_Support.Add_Accepted (Typed.all, "info");
       Result := Aclida.CLI.Arguments.Validate (Typed);
       Assert (not Validation_Results.Is_Failure (Result), "Info must pass the type and instance validators");
-      Aclida_Value_Support.Add_Accepted (Typed.all, To_String_Type ("critical"));
+      Aclida_Value_Support.Add_Accepted (Typed.all, "critical");
       Result := Aclida.CLI.Arguments.Validate (Typed);
       Assert (Validation_Results.Is_Failure (Result), "Critical must fail the type validator");
    end Test_Argument_Validators;
@@ -996,7 +996,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Env     : constant Log_Args.Argument_Access := Log_Args.Create_Environment_Variable (Name => "LEVEL");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, To_String_Type ("error"), "Error", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Opt.all, "error", "Error", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option literal must be accepted");
       Assert (Log_Args.Get_Value (Opt) = Log_Level'(Error), "The option must store Error");
       Assert (Log_Args.Get_Raw_Value (Opt) = "Error", "The raw value must keep the received octets");
@@ -1007,7 +1007,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
          Assert (Aclida.CLI.Native_Vectors.Element (Raws, 1) = "Error", "The stored raw value must be Error");
       end;
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, To_String_Type ("critical"), "critical", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Env.all, "critical", "critical", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment literal must be accepted");
       Assert (Log_Args.Get_Value (Env) = Log_Level'(Critical), "The environment variable must store Critical");
       Assert (Log_Args.Get_Raw_Value (Env) = "critical", "The environment raw value must keep the received text");
@@ -1029,7 +1029,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Arg     : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => "level");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("verbose"), "verbose", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "verbose", "verbose", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome), "An unknown literal must fail the ingress");
       Assert (Log_Args.Value_Count (Arg) = 0, "A rejected literal must store no value");
    end Test_Ingress_Rejects_Unknown_Literal;
@@ -1041,7 +1041,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Option_Arg : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => "level", Default => Info);
       Outcome    : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, To_String_Type ("error"), "", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Arg.all, "error", "", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
       Assert (Log_Args.Get_Raw_Value (Option_Arg) = "", "An empty received raw value must not become the default text");
       declare

@@ -80,7 +80,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Set_Value (Arg : String_Args.Argument_Access; Value : String_Type) is
    begin
       Aclida.CLI.Arguments.Reset (Arg.all);
-      Aclida_Value_Support.Add_Accepted (Arg.all, Value);
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (Value));
    end Set_Value;
 
    procedure Clear_Value (Arg : String_Args.Argument_Access) is
@@ -581,7 +581,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Cafe_UTF_8 : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
       Arg        : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "city");
    begin
-      Aclida_Value_Support.Add_Accepted (Arg.all, Text_Of (Cafe_UTF_8));
+      Aclida_Value_Support.Add_Accepted (Arg.all, Cafe_UTF_8);
       Assert (String_Args.Get_Value (Arg) = Cafe_UTF_8, "a non-ASCII value must round-trip exactly");
       Assert (String_Args.Get_Value_At (Arg, 1) = Cafe_UTF_8, "Get_Value_At must return the same octets");
    end Test_Non_ASCII_Value_Round_Trips;
@@ -598,7 +598,13 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg      : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "city");
    begin
       --  The value is replaced, not rejected (ADR-0045 D3): the value is accepted and stored.
-      Aclida_Value_Support.Add_Accepted (Arg.all, Input);
+      declare
+         Outcome : Aclida.CLI.Types.Validation_Result;
+      begin
+         Aclida.CLI.Arguments.Add_Value_From_Ingress
+           (Arg.all, Aclida.UTF_8.Substitution.To_Well_Formed (Bad), Bad, Outcome);
+         Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "the ingress value must be accepted");
+      end;
       Assert
         (String_Args.Get_Value (Arg) = Expected,
          "the stored value must be the U+FFFD substitution of the input octets");
@@ -622,7 +628,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Handle  : constant Aclida.CLI.Arguments.Argument_Access := new Aclida.CLI.Arguments.Argument;
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Handle.all, Input, Bad, Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress
+        (Handle.all, Aclida.UTF_8.Substitution.To_Well_Formed (Bad), Bad, Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "the ingress value must be accepted");
       Assert
         (Aclida.CLI.Arguments.Get_Value (Handle) = Aclida.UTF_8.Substitution.To_Well_Formed (Octets),
@@ -635,7 +642,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
          Str_Handle : constant Aclida.CLI.Arguments.Argument_Access := String_Args.Create_Argument (Name => "name");
       begin
          --  A string handle: the argument-level raw is the octets received, the same as its instance.
-         Aclida.CLI.Arguments.Add_Value_From_Ingress (Str_Handle.all, Input, Bad, Outcome);
+         Aclida.CLI.Arguments.Add_Value_From_Ingress
+           (Str_Handle.all, Aclida.UTF_8.Substitution.To_Well_Formed (Bad), Bad, Outcome);
          Assert
            (Aclida.CLI.Arguments.Get_Raw_Value (Str_Handle) = Octets,
             "a string handle's argument-level raw must be the octets received");
@@ -657,7 +665,13 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Replaced : constant String :=
         "caf" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & ".txt";
    begin
-      Aclida_Value_Support.Add_Accepted (Arg.all, Input);
+      declare
+         Outcome : Aclida.CLI.Types.Validation_Result;
+      begin
+         Aclida.CLI.Arguments.Add_Value_From_Ingress
+           (Arg.all, Aclida.UTF_8.Substitution.To_Well_Formed (Bad), Bad, Outcome);
+         Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "the ingress value must be accepted");
+      end;
       Assert
         (String_Args.Get_Value (Arg) = Aclida.UTF_8.Substitution.To_Well_Formed (Octets),
          "the text must be the U+FFFD substitution of the native octets");
@@ -681,7 +695,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Cafe_UTF_8 : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
       Arg        : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "city");
    begin
-      Aclida_Value_Support.Add_Accepted (Arg.all, Text_Of (Cafe_UTF_8));
+      Aclida_Value_Support.Add_Accepted (Arg.all, Cafe_UTF_8);
       Assert (String_Args.Get_Raw_Value (Arg) = Cafe_UTF_8, "a well-formed value's raw value is its text");
       Assert (String_Args.Get_Raw_Value (Arg)'First = 1, "Get_Raw_Value must have lower bound 1");
    end Test_Raw_Value_Equals_Text_When_Well_Formed;
@@ -693,9 +707,15 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Bad : constant String := "caf" & Character'Val (16#E9#) & ".txt";
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "tags");
    begin
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("alpha"));
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type (Bad));
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("gamma"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "alpha");
+      declare
+         Outcome : Aclida.CLI.Types.Validation_Result;
+      begin
+         Aclida.CLI.Arguments.Add_Value_From_Ingress
+           (Arg.all, Aclida.UTF_8.Substitution.To_Well_Formed (Bad), Bad, Outcome);
+         Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "the ingress value must be accepted");
+      end;
+      Aclida_Value_Support.Add_Accepted (Arg.all, "gamma");
       Assert (String_Args.Get_Raw_Value_At (Arg, 1) = "alpha", "Index 1 raw value must be 'alpha'");
       Assert (String_Args.Get_Raw_Value_At (Arg, 3) = "gamma", "Index 3 raw value must be 'gamma'");
       Assert
@@ -716,7 +736,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
          Assert (String_Args.Value_Vectors.Length (V) = 0, "Get_Values on fresh argument must return empty vector");
       end;
       --  Add a value through the base Add_Value_From_String
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("alpha"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "alpha");
       declare
          V : constant String_Args.Value_Vector := String_Args.Get_Values (Arg);
       begin
@@ -732,9 +752,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
       pragma Unreferenced (T);
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "tags");
    begin
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("alpha"));
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("beta"));
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("gamma"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "alpha");
+      Aclida_Value_Support.Add_Accepted (Arg.all, "beta");
+      Aclida_Value_Support.Add_Accepted (Arg.all, "gamma");
 
       Assert (String_Args.Get_Value_At (Arg, 1) = "alpha", "Index 1 must be 'alpha'");
       Assert (String_Args.Get_Value_At (Arg, 2) = "beta", "Index 2 must be 'beta'");
@@ -747,8 +767,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
       pragma Unreferenced (T);
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "files");
    begin
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("a.txt"));
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("b.txt"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "a.txt");
+      Aclida_Value_Support.Add_Accepted (Arg.all, "b.txt");
 
       Assert (String_Args.Value_Count (Arg) = 2, "Must store 2 values");
       Assert (String_Args.Has_Value (Arg), "Has_Value must be True");
@@ -1080,7 +1100,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "username");
    begin
       String_Args.Length_At_Least (Arg, 3);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("alice"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "alice");
       Assert (not Validation_Fails (Arg), "Value 'alice' (5 chars) must pass Length_At_Least(3)");
    end Test_Length_At_Least_Accepts_Valid;
 
@@ -1091,7 +1111,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "username");
    begin
       String_Args.Length_At_Least (Arg, 5);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("al"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "al");
       Assert (Validation_Fails (Arg), "Value 'al' (2 chars) must fail Length_At_Least(5)");
    end Test_Length_At_Least_Rejects_Short;
 
@@ -1102,7 +1122,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "tag");
    begin
       String_Args.Length_At_Most (Arg, 8);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("short"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "short");
       Assert (not Validation_Fails (Arg), "Value 'short' (5 chars) must pass Length_At_Most(8)");
    end Test_Length_At_Most_Accepts_Valid;
 
@@ -1113,7 +1133,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "tag");
    begin
       String_Args.Length_At_Most (Arg, 4);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("toolong"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "toolong");
       Assert (Validation_Fails (Arg), "Value 'toolong' (7 chars) must fail Length_At_Most(4)");
    end Test_Length_At_Most_Rejects_Long;
 
@@ -1124,7 +1144,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "password");
    begin
       String_Args.Length_In_Range (Arg, Min => 8, Max => 32);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("mysecret"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "mysecret");
       Assert (not Validation_Fails (Arg), "Value 'mysecret' (8 chars) must pass Length_In_Range(8, 32)");
    end Test_Length_In_Range_Accepts_Valid;
 
@@ -1135,7 +1155,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "password");
    begin
       String_Args.Length_In_Range (Arg, Min => 8, Max => 32);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("short"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "short");
       Assert (Validation_Fails (Arg), "Value 'short' (5 chars) must fail Length_In_Range(8, 32)");
    end Test_Length_In_Range_Rejects_Out_Of_Range;
 
@@ -1159,7 +1179,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "word");
    begin
       String_Args.Length_In_Range (Arg, Min => 3, Max => 3);
-      Aclida_Value_Support.Add_Accepted (Arg.all, Ete);
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (Ete));
       Assert
         (not Validation_Fails (Arg),
          "KI-046 H: 'été' (3 code points) must pass Length_In_Range(3, 3) on every back end");
@@ -1172,7 +1192,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "word");
    begin
       String_Args.Length_At_Most (Arg, 3);
-      Aclida_Value_Support.Add_Accepted (Arg.all, Ete);
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (Ete));
       Assert (not Validation_Fails (Arg), "KI-046 H: 'été' (3 code points) must pass Length_At_Most(3)");
    end Test_Length_Counts_Code_Points_At_Most;
 
@@ -1183,7 +1203,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "word");
    begin
       String_Args.Length_At_Least (Arg, 4);
-      Aclida_Value_Support.Add_Accepted (Arg.all, Ete);
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (Ete));
       Assert (Validation_Fails (Arg), "KI-046 H: 'été' (3 code points) must fail Length_At_Least(4)");
    end Test_Length_Counts_Code_Points_At_Least;
 
@@ -1239,7 +1259,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Extra : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "extra");
    begin
       Rel_Option := String_Args.Create_Argument (Name => "word");
-      Aclida_Value_Support.Add_Accepted (Rel_Option.all, Value);
+      Aclida_Value_Support.Add_Accepted (Rel_Option.all, To_UTF_8 (Value));
       return
         Aclida.CLI.Validation.Single_Results.Is_Success
           (Aclida.CLI.Validation.Typed_Rules.Evaluate
@@ -1251,7 +1271,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Extra : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "extra");
    begin
       Rel_Option := String_Args.Create_Argument (Name => "word");
-      Aclida_Value_Support.Add_Accepted (Rel_Option.all, Value);
+      Aclida_Value_Support.Add_Accepted (Rel_Option.all, To_UTF_8 (Value));
       return
         Aclida.CLI.Validation.Single_Results.Is_Success
           (Aclida.CLI.Validation.Typed_Rules.Evaluate
@@ -1265,7 +1285,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "emoji");
    begin
       String_Args.Length_In_Range (Arg, Min => 1, Max => 1);
-      Aclida_Value_Support.Add_Accepted (Arg.all, Smile);
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (Smile));
       Assert
         (not Validation_Fails (Arg),
          "KI-046 H: U+1F600 (1 code point, 4 bytes, 2 UTF-16 units) must pass Length_In_Range(1, 1)");
@@ -1336,7 +1356,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "word");
    begin
       String_Args.Allow_Only_Characters (Arg, String_Types.To_UTF_8 (Allowed));
-      Aclida_Value_Support.Add_Accepted (Arg.all, Value);
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (Value));
       return Validation_Fails (Arg);
    end Allow_Only_Fails;
 
@@ -1344,7 +1364,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "word");
    begin
       String_Args.Forbid_Characters (Arg, String_Types.To_UTF_8 (Forbidden));
-      Aclida_Value_Support.Add_Accepted (Arg.all, Value);
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (Value));
       return Validation_Fails (Arg);
    end Forbid_Fails;
 
@@ -1384,7 +1404,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "word");
    begin
       String_Args.Allow_Only_Characters (Arg, String_Types.To_UTF_8 (E_Acute & Smile));
-      Aclida_Value_Support.Add_Accepted (Arg.all, A_Grave);
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (A_Grave));
       declare
          Message : constant String := Validation_Error_Message (Arg);
       begin
@@ -1407,7 +1427,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "name");
    begin
       String_Args.Require_Non_Empty (Arg);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type (""));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "");
       Assert (Validation_Fails (Arg), "Empty string must fail Require_Non_Empty");
    end Test_Require_Non_Empty_Rejects_Empty;
 
@@ -1420,7 +1440,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
         Make_Vector_3 (To_String_Type ("json"), To_String_Type ("yaml"), To_String_Type ("toml"));
    begin
       String_Args.Allow_Values (Arg, Allowed);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("json"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "json");
       Assert (not Validation_Fails (Arg), "'json' must pass Allow_Values ([json, yaml, toml])");
    end Test_Allow_Values_Accepts_Member;
 
@@ -1433,7 +1453,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
         Make_Vector_3 (To_String_Type ("json"), To_String_Type ("yaml"), To_String_Type ("toml"));
    begin
       String_Args.Allow_Values (Arg, Allowed);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("xml"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "xml");
       Assert (Validation_Fails (Arg), "'xml' must fail Allow_Values ([json, yaml, toml])");
    end Test_Allow_Values_Rejects_Non_Member;
 
@@ -1446,7 +1466,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
         Make_Vector (To_String_Type ("prod"), To_String_Type ("production"));
    begin
       String_Args.Forbid_Values (Arg, Forbidden);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("staging"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "staging");
       Assert (not Validation_Fails (Arg), "'staging' must pass Forbid_Values ([prod, production])");
    end Test_Forbid_Values_Accepts_Non_Member;
 
@@ -1459,7 +1479,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
         Make_Vector (To_String_Type ("prod"), To_String_Type ("production"));
    begin
       String_Args.Forbid_Values (Arg, Forbidden);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("prod"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "prod");
       Assert (Validation_Fails (Arg), "'prod' must fail Forbid_Values ([prod, production])");
    end Test_Forbid_Values_Rejects_Member;
 
@@ -1470,7 +1490,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "slug");
    begin
       String_Args.Allow_Only_Characters (Arg, Allowed_Characters => "abcdefghijklmnopqrstuvwxyz-");
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("my-service"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "my-service");
       Assert (not Validation_Fails (Arg), "'my-service' must pass Allow_Only_Characters (lowercase + '-')");
    end Test_Allow_Only_Characters_Accepts_Valid;
 
@@ -1481,7 +1501,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "slug");
    begin
       String_Args.Allow_Only_Characters (Arg, Allowed_Characters => "abcdefghijklmnopqrstuvwxyz-");
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("My_Service"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "My_Service");
       Assert (Validation_Fails (Arg), "'My_Service' (uppercase + underscore) must fail Allow_Only_Characters");
    end Test_Allow_Only_Characters_Rejects_Invalid;
 
@@ -1495,11 +1515,11 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Grave   : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "letter");
    begin
       String_Args.Allow_Only_Characters (Acute, Allowed_Characters => E_Acute);
-      Aclida_Value_Support.Add_Accepted (Acute.all, To_String_Type (E_Acute));
+      Aclida_Value_Support.Add_Accepted (Acute.all, E_Acute);
       Assert (not Validation_Fails (Acute), "the allowed set holding e-acute must accept e-acute");
 
       String_Args.Allow_Only_Characters (Grave, Allowed_Characters => E_Acute);
-      Aclida_Value_Support.Add_Accepted (Grave.all, To_String_Type (E_Grave));
+      Aclida_Value_Support.Add_Accepted (Grave.all, E_Grave);
       Assert (Validation_Fails (Grave), "the allowed set holding only e-acute must reject e-grave");
    end Test_Allow_Only_Characters_Distinguishes_Code_Points;
 
@@ -1513,11 +1533,11 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Acute   : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "word");
    begin
       String_Args.Forbid_Characters (Grave, Forbidden_Characters => E_Acute);
-      Aclida_Value_Support.Add_Accepted (Grave.all, To_String_Type (E_Grave));
+      Aclida_Value_Support.Add_Accepted (Grave.all, E_Grave);
       Assert (not Validation_Fails (Grave), "forbidding e-acute must not reject e-grave");
 
       String_Args.Forbid_Characters (Acute, Forbidden_Characters => E_Acute);
-      Aclida_Value_Support.Add_Accepted (Acute.all, To_String_Type (E_Acute));
+      Aclida_Value_Support.Add_Accepted (Acute.all, E_Acute);
       Assert (Validation_Fails (Acute), "forbidding e-acute must reject e-acute");
    end Test_Forbid_Characters_Distinguishes_Code_Points;
 
@@ -1581,7 +1601,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "token");
    begin
       String_Args.Forbid_Characters (Arg, Forbidden_Characters => " \t\n");
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("abc123"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "abc123");
       Assert (not Validation_Fails (Arg), "'abc123' must pass Forbid_Characters (whitespace)");
    end Test_Forbid_Characters_Accepts_Valid;
 
@@ -1592,7 +1612,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "token");
    begin
       String_Args.Forbid_Characters (Arg, Forbidden_Characters => " ");
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("has space"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "has space");
       Assert (Validation_Fails (Arg), "'has space' must fail Forbid_Characters (' ')");
    end Test_Forbid_Characters_Rejects_Forbidden;
 
@@ -1605,7 +1625,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
         Make_Vector_3 (To_String_Type ("json"), To_String_Type ("yaml"), To_String_Type ("toml"));
    begin
       String_Args.Allow_Values (Arg, Allowed);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("xml"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "xml");
 
       declare
          Message : constant String := Validation_Error_Message (Arg);
@@ -1624,7 +1644,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "slug");
    begin
       String_Args.Allow_Only_Characters (Arg, Allowed_Characters => "abc-");
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("d"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "d");
 
       declare
          Message : constant String := Validation_Error_Message (Arg);
@@ -1644,7 +1664,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "identifier");
    begin
       String_Args.Allow_Only_Characters (Arg, Allowed_Characters => String_Args.Alphabetic_Characters);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("abc1"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "abc1");
 
       declare
          Message : constant String := Validation_Error_Message (Arg);
@@ -1666,7 +1686,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "identifier");
    begin
       String_Args.Allow_Only_Characters (Arg, Allowed_Characters => String_Args.Alphanumeric_Characters & "-_");
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("bad!"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "bad!");
 
       declare
          Message : constant String := Validation_Error_Message (Arg);
@@ -1684,7 +1704,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "token");
    begin
       String_Args.Forbid_Characters (Arg, Forbidden_Characters => " ");
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("has space"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "has space");
 
       declare
          Message : constant String := Validation_Error_Message (Arg);
@@ -1701,7 +1721,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "service-name");
    begin
       String_Args.Require_Prefix (Arg, Prefix => "svc-");
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("svc-auth"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "svc-auth");
       Assert (not Validation_Fails (Arg), "'svc-auth' must pass Require_Prefix('svc-')");
    end Test_Require_Prefix_Accepts_Correct;
 
@@ -1712,7 +1732,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "service-name");
    begin
       String_Args.Require_Prefix (Arg, Prefix => "svc-");
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("auth-service"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "auth-service");
       Assert (Validation_Fails (Arg), "'auth-service' must fail Require_Prefix('svc-')");
    end Test_Require_Prefix_Rejects_Wrong;
 
@@ -1723,7 +1743,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "filename");
    begin
       String_Args.Require_Suffix (Arg, Suffix => ".json");
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("config.json"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "config.json");
       Assert (not Validation_Fails (Arg), "'config.json' must pass Require_Suffix('.json')");
    end Test_Require_Suffix_Accepts_Correct;
 
@@ -1734,7 +1754,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "filename");
    begin
       String_Args.Require_Suffix (Arg, Suffix => ".json");
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("config.yaml"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "config.yaml");
       Assert (Validation_Fails (Arg), "'config.yaml' must fail Require_Suffix('.json')");
    end Test_Require_Suffix_Rejects_Wrong;
 
@@ -1745,7 +1765,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "url");
    begin
       String_Args.Require_Substring (Arg, Substring => "://");
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("https://example.com"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "https://example.com");
       Assert (not Validation_Fails (Arg), "'https://example.com' must pass Require_Substring('://')");
    end Test_Require_Substring_Accepts_Containing;
 
@@ -1756,7 +1776,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "url");
    begin
       String_Args.Require_Substring (Arg, Substring => "://");
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("example.com"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "example.com");
       Assert (Validation_Fails (Arg), "'example.com' must fail Require_Substring('://')");
    end Test_Require_Substring_Rejects_Missing;
 
@@ -1808,11 +1828,11 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --  Regex-like constraint supplied through Add_Validator, not a built-in
       String_Args.Add_Validator (Arg, Validate_Starts_With_Https'Access);
 
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("https://example.com"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "https://example.com");
       Assert (not Validation_Fails (Arg), "HTTPS URL must pass custom validator");
 
       Aclida.CLI.Arguments.Reset (Arg.all);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("http://example.com"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "http://example.com");
       Assert (Validation_Fails (Arg), "HTTP URL must fail custom validator checking for 'https://'");
    end Test_Regex_Via_Custom_Validator;
 
@@ -1923,7 +1943,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "username");
    begin
       String_Args.Add_Validator (Arg, Reject_Admin'Access);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("alice"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "alice");
       Assert (not Validation_Fails (Arg), "'alice' must pass instance validator Reject_Admin");
    end Test_Instance_Validator_Accepts_Valid;
 
@@ -1934,7 +1954,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "username");
    begin
       String_Args.Add_Validator (Arg, Reject_Admin'Access);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("admin"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "admin");
       Assert (Validation_Fails (Arg), "'admin' must fail instance validator Reject_Admin");
    end Test_Instance_Validator_Rejects_Invalid;
 
@@ -1948,17 +1968,17 @@ package body Aclida_Types_Constrained_Strings_Tests is
       String_Args.Add_Validator (Arg, Reject_Root'Access);
 
       --  "admin" fails first validator
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("admin"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "admin");
       Assert (Validation_Fails (Arg), "'admin' must fail the first validator");
 
       Aclida.CLI.Arguments.Reset (Arg.all);
       --  "root" passes first, fails second
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("root"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "root");
       Assert (Validation_Fails (Arg), "'root' must fail the second validator");
 
       Aclida.CLI.Arguments.Reset (Arg.all);
       --  "bob" passes both
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("bob"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "bob");
       Assert (not Validation_Fails (Arg), "'bob' must pass both validators");
    end Test_Multiple_Instance_Validators_Order;
 
@@ -1987,7 +2007,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "username");
    begin
       String_Args.Add_Validator (Arg, Raise_On_Admin'Access);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("admin"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "admin");
       Assert (Validation_Fails (Arg), "a raising instance validator fails closed");
       declare
          Outcome : constant Aclida.CLI.Callback_Outcome.Outcome := Aclida.CLI.Arguments.Last_Validator_Outcome (Arg);
@@ -2001,7 +2021,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
             "the outcome carries the exception message, got " & As_UTF_8 (Outcome.Exception_Message));
       end;
       Aclida.CLI.Arguments.Reset (Arg.all);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("alice"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "alice");
       Assert
         (not Validation_Fails (Arg),
          "a value the validator accepts is valid: the recorded raise is per call, not sticky");
@@ -2017,7 +2037,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "slug");
    begin
       String_Args.Set_Type_Validator (Arg, Raise_On_Type_Check'Access);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("boom"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "boom");
       Assert (Validation_Fails (Arg), "a raising type-level validator fails closed");
       Assert
         (not Aclida.CLI.Callback_Outcome.Is_Ok (Aclida.CLI.Arguments.Last_Validator_Outcome (Arg)),
@@ -2033,7 +2053,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Add_Validator (Arg, Raise_On_Admin'Access);
       String_Args.Add_Validator (Arg, Reject_Admin'Access);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("admin"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "admin");
       Assert (Validation_Fails (Arg), "'admin' fails");
       Outcome := Aclida.CLI.Arguments.Last_Validator_Outcome (Arg);
       Assert
@@ -2056,7 +2076,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
          --  A heap copy: a local object cannot be named through the library-level access type.
          Copy : Option_Pointer := new String_Args.String_Option'(String_Args.String_Option (Arg.all));
       begin
-         Aclida_Value_Support.Add_Accepted (Copy.all, To_String_Type ("admin"));
+         Aclida_Value_Support.Add_Accepted (Copy.all, "admin");
          Assert (Validation_Fails (String_Args.Argument_Access (Copy)), "the copy keeps the validator");
          Free_Option (Copy);
          Assert (not Validation_Fails (Arg), "the original has no value and is valid");
@@ -2071,7 +2091,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "slug");
    begin
       String_Args.Set_Type_Validator (Arg, Type_Require_Lowercase'Access);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("lowercase-slug"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "lowercase-slug");
       Assert (not Validation_Fails (Arg), "'lowercase-slug' must pass type-level lowercase validator");
    end Test_Type_Validator_Accepts_Valid;
 
@@ -2082,7 +2102,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "slug");
    begin
       String_Args.Set_Type_Validator (Arg, Type_Require_Lowercase'Access);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("Mixed-Case"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "Mixed-Case");
       Assert (Validation_Fails (Arg), "'Mixed-Case' must fail type-level lowercase validator");
    end Test_Type_Validator_Rejects_Invalid;
 
@@ -2103,22 +2123,22 @@ package body Aclida_Types_Constrained_Strings_Tests is
       String_Args.Add_Validator (Arg, Reject_Admin'Access);
 
       --  "ab" is too short — must fail at built-in stage
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("ab"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "ab");
       Assert (Validation_Fails (Arg), "'ab' must fail built-in Length_At_Least(3)");
 
       Aclida.CLI.Arguments.Reset (Arg.all);
       --  "UPPERCASE" passes length but fails type validator
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("UPPERCASE"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "UPPERCASE");
       Assert (Validation_Fails (Arg), "'UPPERCASE' must fail type-level lowercase check");
 
       Aclida.CLI.Arguments.Reset (Arg.all);
       --  "admin" passes length and type, fails instance
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("admin"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "admin");
       Assert (Validation_Fails (Arg), "'admin' must fail instance validator");
 
       Aclida.CLI.Arguments.Reset (Arg.all);
       --  "alice" passes all
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("alice"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "alice");
       Assert (not Validation_Fails (Arg), "'alice' must pass all validation stages");
    end Test_Validation_Order_Builtin_Then_Type_Then_Instance;
 
@@ -2634,7 +2654,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "item");
    begin
       Assert (not String_Args.Has_Typed_Value (Arg), "Has_Typed_Value must be False before any value is stored");
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("widget"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, "widget");
       Assert (String_Args.Has_Typed_Value (Arg), "Has_Typed_Value must be True after Add_Value_From_String");
    end Test_Has_Typed_Value_Reflects_Typed_Store;
 
@@ -2703,10 +2723,10 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Allow_Values (Arg, Allowed);
       declare
-         Desc     : constant String_Type := Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all);
-         Desc_Str : constant String := To_Latin_1 (Desc);
+         Desc     : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all);
+         Desc_Str : constant String := Desc;
       begin
-         Assert (Length (Desc) > 0, "Get_Allowed_Values_Description must be non-empty when Allow_Values is set");
+         Assert (Desc'Length > 0, "Get_Allowed_Values_Description must be non-empty when Allow_Values is set");
          Assert (Contains (Desc_Str, "'json'"), "Help description must display 'json'");
          Assert (Contains (Desc_Str, "'yaml'"), "Help description must display 'yaml'");
          Assert (Contains (Desc_Str, "'toml'"), "Help description must display 'toml'");
@@ -2721,8 +2741,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Length_In_Range (Arg, Min => 3, Max => 32);
       declare
-         Desc     : constant String_Type := Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all);
-         Desc_Str : constant String := To_Latin_1 (Desc);
+         Desc     : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all);
+         Desc_Str : constant String := Desc;
       begin
          Assert (Desc_Str'Length > 0, "Get_Allowed_Values_Description must be non-empty with length bounds");
          Assert (Contains (Desc_Str, "3"), "Help description must display the minimum bound");
@@ -2739,7 +2759,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       String_Args.Allow_Only_Characters (Arg, String_Args.Alphanumeric_Characters);
 
       declare
-         Desc_Str : constant String := To_Latin_1 (Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all));
+         Desc_Str : constant String := Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all);
       begin
          Assert (Contains (Desc_Str, "alphanumeric"), "Help description must use the recognized alphanumeric name");
          Assert
@@ -2759,7 +2779,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       String_Args.Allow_Only_Characters (Arg, String_Args.Alphanumeric_Characters & "-_");
 
       declare
-         Desc_Str : constant String := To_Latin_1 (Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all));
+         Desc_Str : constant String := Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all);
       begin
          Assert (Contains (Desc_Str, "alphanumeric"), "Help description must keep the semantic base name");
          Assert (Contains (Desc_Str, "'-'"), "Help description must list extra literal characters");
@@ -2775,10 +2795,10 @@ package body Aclida_Types_Constrained_Strings_Tests is
         String_Args.Create_Argument (Name => "env", Default => "production");
    begin
       declare
-         Def_Str : constant String_Type := Aclida.CLI.Arguments.Get_Default_Value_As_String (Arg);
+         Def_Str : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Arguments.Get_Default_Value_As_String (Arg);
       begin
-         Assert (Length (Def_Str) > 0, "Get_Default_Value_As_String must return non-empty string for 'production'");
-         Assert (Def_Str = To_String_Type ("production"), "Get_Default_Value_As_String must equal 'production'");
+         Assert (Def_Str'Length > 0, "Get_Default_Value_As_String must return non-empty string for 'production'");
+         Assert (Def_Str = "production", "Get_Default_Value_As_String must equal 'production'");
       end;
    end Test_Default_Value_As_String_Returns_Default;
 
@@ -2789,9 +2809,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "target");
    begin
       declare
-         Def_Str : constant String_Type := Aclida.CLI.Arguments.Get_Default_Value_As_String (Arg);
+         Def_Str : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Arguments.Get_Default_Value_As_String (Arg);
       begin
-         Assert (Def_Str = To_String_Type (""), "Get_Default_Value_As_String must return empty string when no default");
+         Assert (Def_Str = "", "Get_Default_Value_As_String must return empty string when no default");
       end;
    end Test_Default_Value_As_String_Empty_Without_Default;
 

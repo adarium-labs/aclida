@@ -187,7 +187,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
    begin
-      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, To_String_Type ("99.99"));
+      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, "99.99");
       Assert (Currency_Args.Has_Value (Amount_Opt), "Should have a value after successful parse");
       Assert
         (abs (Long_Float (Currency_Args.Get_Value (Amount_Opt)) - 99.99) < 0.02,
@@ -202,13 +202,13 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    begin
       --  Exceeds maximum
       Assert
-        (Aclida_Value_Support.Rejection_Message (Amount_Opt.all'Access, To_String_Type ("2000000.00"))
+        (Aclida_Value_Support.Rejection_Message (Amount_Opt.all'Access, "2000000.00")
          = "value '2000000.00' is not a number in the range " & Currency_Args.Range_Description,
          "Parsing '2000000.00' should fail (out of range)");
 
       --  Negative (below minimum)
       Assert
-        (Aclida_Value_Support.Rejection_Message (Amount_Opt.all'Access, To_String_Type ("-50.00"))
+        (Aclida_Value_Support.Rejection_Message (Amount_Opt.all'Access, "-50.00")
          = "value '-50.00' is not a number in the range " & Currency_Args.Range_Description,
          "Parsing '-50.00' should fail (negative)");
    end Test_Parse_Invalid_Currency_Out_Of_Range;
@@ -220,7 +220,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
    begin
       Assert
-        (Aclida_Value_Support.Rejection_Message (Amount_Opt.all'Access, To_String_Type ("abc"))
+        (Aclida_Value_Support.Rejection_Message (Amount_Opt.all'Access, "abc")
          = "value 'abc' is not a number in the range " & Currency_Args.Range_Description,
          "Parsing 'abc' should fail (not a number)");
    end Test_Parse_Invalid_Currency_Not_Number;
@@ -231,9 +231,9 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
    begin
-      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, To_String_Type ("10.50"));
-      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, To_String_Type ("25.00"));
-      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, To_String_Type ("99.99"));
+      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, "10.50");
+      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, "25.00");
+      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, "99.99");
 
       Assert (Currency_Args.Value_Count (Amount_Opt) = 3, "Should have 3 values");
       Assert
@@ -362,7 +362,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
    begin
       Currency_Args.Add_Validator (Amount_Opt, Validate_Min_Transaction'Access);
-      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, To_String_Type ("5.00"));
+      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, "5.00");
       Assert
         (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Amount_Opt)),
          "Amount 5.00 should pass min transaction validation");
@@ -377,7 +377,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       Result     : Validation_Result;
    begin
       Currency_Args.Add_Validator (Amount_Opt, Validate_Min_Transaction'Access);
-      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, To_String_Type ("0.50"));
+      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, "0.50");
       Result := Aclida.CLI.Arguments.Validate (Amount_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Amount 0.50 should fail min transaction validation");
       Assert
@@ -423,22 +423,22 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         Duration_Args.Create_Option (Long_Name => To_String_Type ("duration"));
    begin
       --  Valid duration
-      Aclida_Value_Support.Add_Accepted (Dur_Opt.all, To_String_Type ("3600.5"));
+      Aclida_Value_Support.Add_Accepted (Dur_Opt.all, "3600.5");
       Assert (Duration_Args.Has_Value (Dur_Opt), "Parsing '3600.5' should succeed (1 hour in seconds)");
 
       --  At boundaries
-      Aclida_Value_Support.Add_Accepted (Dur_Opt.all, To_String_Type ("0.0"));
-      Aclida_Value_Support.Add_Accepted (Dur_Opt.all, To_String_Type ("86400.0"));
+      Aclida_Value_Support.Add_Accepted (Dur_Opt.all, "0.0");
+      Aclida_Value_Support.Add_Accepted (Dur_Opt.all, "86400.0");
 
       --  Out of range
       Aclida.CLI.Arguments.Reset (Dur_Opt.all);
       Assert
-        (Aclida_Value_Support.Rejection_Message (Dur_Opt.all'Access, To_String_Type ("100000.0"))
+        (Aclida_Value_Support.Rejection_Message (Dur_Opt.all'Access, "100000.0")
          = "value '100000.0' is not a number in the range " & Duration_Args.Range_Description,
          "Parsing '100000.0' should fail (exceeds 24 hours)");
 
       Assert
-        (Aclida_Value_Support.Rejection_Message (Dur_Opt.all'Access, To_String_Type ("-1.0"))
+        (Aclida_Value_Support.Rejection_Message (Dur_Opt.all'Access, "-1.0")
          = "value '-1.0' is not a number in the range " & Duration_Args.Range_Description,
          "Parsing '-1.0' should fail (negative)");
    end Test_Duration_Range;
@@ -763,21 +763,20 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         Duration_Args.Create_Environment_Variable (Name => To_String_Type ("TIMEOUT"));
       Outcome           : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Argument_Value.all, To_String_Type ("7.25"), "7.250", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Argument_Value.all, "7.25", "7.250", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
       Assert (Currency_Args.Get_Value (Argument_Value) = Currency'(7.25), "The argument must store 7.25");
       Assert
         (Currency_Args.Get_Raw_Value (Argument_Value) = "7.250",
          "The argument raw value must keep the received octets");
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Value.all, To_String_Type ("12.5"), "12.50", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Value.all, "12.5", "12.50", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
       Assert (Currency_Args.Get_Value (Option_Value) = Currency'(12.5), "The option must store 12.5");
       Assert
         (Currency_Args.Get_Raw_Value (Option_Value) = "12.50", "The option raw value must keep the received octets");
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress
-        (Environment_Value.all, To_String_Type ("3600.5"), "3600.500", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Environment_Value.all, "3600.5", "3600.500", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert
         (Duration_Args.Get_Value (Environment_Value) = Duration_Seconds'(3600.5), "The environment must store 3600.5");
@@ -796,13 +795,13 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         Currency_Args.Create_Option (Long_Name => To_String_Type ("fee"), Default => Currency'(1.5));
       Outcome        : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_String (Option_Value.all, To_String_Type ("19.25"), Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_String (Option_Value.all, "19.25", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option text must be accepted");
       Assert
         (Currency_Args.Get_Raw_Value (Option_Value) = "19.25", "The option raw value must be the text of the value");
       Assert
         (Currency_Args.Get_Raw_Value (Default_Option)
-         = As_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value_As_String (Default_Option)),
+         = Aclida.CLI.Arguments.Get_Default_Value_As_String (Default_Option),
          "The raw value of a default must be its rendered text");
    end Test_Empty_Received_Octets_Use_Text;
 
@@ -816,7 +815,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         Duration_Args.Create_Environment_Variable (Name => To_String_Type ("TIMEOUT"));
       Outcome           : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Argument_Value.all, To_String_Type ("7.25"), "7.25", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Argument_Value.all, "7.25", "7.25", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
       Assert (Currency_Args.Value_Count (Argument_Value) = 1, "The argument must hold one value before the reset");
       Assert
@@ -828,7 +827,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         (Natural (Aclida.CLI.Native_Vectors.Length (Currency_Args.Get_Raw_Values (Argument_Value))) = 0,
          "A reset argument must hold no raw value");
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Environment_Value.all, To_String_Type ("60.5"), "60.5", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Environment_Value.all, "60.5", "60.5", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The environment value must be accepted");
       Assert
         (Duration_Args.Value_Count (Environment_Value) = 1, "The environment must hold one value before the reset");
@@ -850,7 +849,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"), Default => Currency'(1.5));
       Outcome      : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Value.all, To_String_Type ("19.25"), "", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Option_Value.all, "19.25", "", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The option value must be accepted");
       Assert (Currency_Args.Get_Value (Option_Value) = Currency'(19.25), "The option must store 19.25");
       Assert
@@ -903,7 +902,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         (Duration_Args.Get_Value_At (Default_Env, 1) = Duration_Seconds'(60.0),
          "The default collection must hold the default at 1");
 
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Absent_Env.all, To_String_Type ("90000"), "90000", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Absent_Env.all, "90000", "90000", Outcome);
       Assert (not Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "An out-of-range value must be refused");
       Assert (Duration_Args.Value_Count (Absent_Env) = 0, "A refused value must leave the variable without value");
    end Test_Unset_Environment_Uses_Default_Or_Absence;
@@ -916,7 +915,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         Currency_Args.Create_Argument (Name => To_String_Type ("amount"));
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("7.25"), "7.250", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "7.25", "7.250", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "The argument value must be accepted");
       Assert (Currency_Args.Get_Raw_Value_At (Arg, 1) = "7.250", "The raw value at 1 must keep the received octets");
    end Test_Get_Raw_Value_At_Received;
@@ -929,8 +928,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         Currency_Args.Create_Option (Long_Name => To_String_Type ("fee"), Default => Currency'(1.5));
    begin
       Assert
-        (Currency_Args.Get_Raw_Value_At (Option_Arg, 1)
-         = As_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value_As_String (Option_Arg)),
+        (Currency_Args.Get_Raw_Value_At (Option_Arg, 1) = Aclida.CLI.Arguments.Get_Default_Value_As_String (Option_Arg),
          "The raw value at 1 of a default must be its rendered text");
    end Test_Get_Raw_Value_At_Default;
 

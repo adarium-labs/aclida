@@ -5,6 +5,8 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8.Substitution;
+with Aclida.UTF_8;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Containers;
@@ -53,7 +55,7 @@ package body Aclida_Raw_Values_Tests is
    overriding
    procedure Add_Value_From_String
      (Argument_Instance : in out Default_Ingress_Variable;
-      Value             : String_Type;
+      Value             : Aclida.UTF_8.UTF_8_String;
       Outcome           : out Aclida.CLI.Types.Validation_Result);
 
    overriding
@@ -72,7 +74,7 @@ package body Aclida_Raw_Values_Tests is
    overriding
    procedure Add_Value_From_String
      (Argument_Instance : in out Default_Ingress_Variable;
-      Value             : String_Type;
+      Value             : Aclida.UTF_8.UTF_8_String;
       Outcome           : out Aclida.CLI.Types.Validation_Result)
    is
       pragma Unreferenced (Argument_Instance, Value);
@@ -218,12 +220,12 @@ package body Aclida_Raw_Values_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Bad     : constant String := "caf" & Character'Val (16#E9#) & ".txt";
-      Input   : constant String_Type := To_String_Type (Bad);
       Handle  : constant Aclida.CLI.Arguments.Argument_Access := new Aclida.CLI.Arguments.Argument;
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Handle.all, To_String_Type ("a"), "a", Outcome);
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Handle.all, Input, Bad, Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Handle.all, "a", "a", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress
+        (Handle.all, Aclida.UTF_8.Substitution.To_Well_Formed (Bad), Bad, Outcome);
       declare
          V : constant Native.Vector := Aclida.CLI.Arguments.Get_Raw_Values (Handle);
       begin
@@ -244,9 +246,9 @@ package body Aclida_Raw_Values_Tests is
       Arg     : constant Aclida.CLI.Arguments.Argument_Access := Counts.Create_Argument (Name => "count");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("007"), "007", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "007", "007", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "007 must be accepted");
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("0x2A"), "0x2A", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "0x2A", "0x2A", Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "0x2A must be accepted");
       declare
          V : constant Native.Vector := Counts.Get_Raw_Values (Arg);
@@ -270,8 +272,8 @@ package body Aclida_Raw_Values_Tests is
       Arg     : constant Aclida.CLI.Arguments.Argument_Access := Bytes.Create_Argument (Name => "bytes");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("007"), "007", Outcome);
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("008"), "008", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "007", "007", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "008", "008", Outcome);
       declare
          V : constant Native.Vector := Bytes.Get_Raw_Values (Arg);
       begin
@@ -313,8 +315,8 @@ package body Aclida_Raw_Values_Tests is
       Arg     : constant Aclida.CLI.Arguments.Argument_Access := Ratios.Create_Argument (Name => "ratio");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("1.50"), "1.50", Outcome);
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("2.00"), "2.00", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "1.50", "1.50", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "2.00", "2.00", Outcome);
       declare
          V : constant Native.Vector := Ratios.Get_Raw_Values (Arg);
       begin
@@ -330,8 +332,8 @@ package body Aclida_Raw_Values_Tests is
       Arg     : constant Aclida.CLI.Arguments.Argument_Access := Steps.Create_Argument (Name => "step");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("2.50"), "2.50", Outcome);
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("1.25"), "1.25", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "2.50", "2.50", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "1.25", "1.25", Outcome);
       declare
          V : constant Native.Vector := Steps.Get_Raw_Values (Arg);
       begin
@@ -347,8 +349,8 @@ package body Aclida_Raw_Values_Tests is
       Arg     : constant Aclida.CLI.Arguments.Argument_Access := Shades.Create_Argument (Name => "shade");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("Dark"), "Dark", Outcome);
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("Light"), "Light", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "Dark", "Dark", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "Light", "Light", Outcome);
       declare
          V : constant Native.Vector := Shades.Get_Raw_Values (Arg);
       begin
@@ -363,12 +365,12 @@ package body Aclida_Raw_Values_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Bad     : constant String := "caf" & Character'Val (16#E9#) & ".txt";
-      Input   : constant String_Type := To_String_Type (Bad);
       Arg     : constant Aclida.CLI.Arguments.Argument_Access := Texts.Create_Argument (Name => "name");
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, Input, Bad, Outcome);
-      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, To_String_Type ("a"), "a", Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress
+        (Arg.all, Aclida.UTF_8.Substitution.To_Well_Formed (Bad), Bad, Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg.all, "a", "a", Outcome);
       declare
          V : constant Native.Vector := Texts.Get_Raw_Values (Arg);
       begin
@@ -394,7 +396,7 @@ package body Aclida_Raw_Values_Tests is
       Raw      : constant String := "a" & Character'Val (16#C3#) & Character'Val (16#28#);
       Outcome  : Aclida.CLI.Types.Validation_Result;
    begin
-      Variable.Add_Value_From_Ingress (To_String_Type ("a?("), Raw, Outcome);
+      Variable.Add_Value_From_Ingress ("a?(", Raw, Outcome);
       Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "the value is accepted");
       Assert (Aclida.CLI.Arguments.Get_Raw_Value (Handle) = Raw, "the raw value is the octets received");
    end Test_Default_Environment_Ingress_Stores_Raw;

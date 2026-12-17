@@ -382,7 +382,7 @@ package body Aclida_Integration_Tests is
              (Long_Name   => To_String_Type ("verbose"),
               Short_Name  => Character_Type'Val (0),
               Description => To_String_Type ("Verbose output"));
-         Aclida_Value_Support.Add_Accepted (Shared_Verbose_Flag.all, To_String_Type ("true"));
+         Aclida_Value_Support.Add_Accepted (Shared_Verbose_Flag.all, "true");
 
          Ext_Opt := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose output"));
          Opt.Set_Present (Ext_Opt);
@@ -430,7 +430,7 @@ package body Aclida_Integration_Tests is
       begin
          --  Use captured handle to simulate parser writing the argument value
          Shared_File_Arg := String_Args.Create_Argument (Name => "file", Description => "Input file");
-         Aclida_Value_Support.Add_Accepted (Shared_File_Arg.all, To_String_Type ("input.txt"));
+         Aclida_Value_Support.Add_Accepted (Shared_File_Arg.all, "input.txt");
 
          Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path), Arg_Checking_Handler'Access);
 

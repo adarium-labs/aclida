@@ -343,7 +343,7 @@ package body Aclida_Optional_Value_Tests is
       Assert (Args.Get_Default_Hint (A) = +"terminal-dependent", "029 A (enum): the hint is stored");
       Assert (Args.Is_Optional_Value (B) and then Args.Implicit_Count (B) = 1, "029 B (enum): one implicit value");
       Assert
-        (Args.Get_Default_Value_As_String (B) = To_String_Type (Color_Args.Representation_Of (Auto)),
+        (Args.Get_Default_Value_As_String (B) = Color_Args.Representation_Of (Auto),
          "029 B (enum): the default is Auto, independent of the implicit value");
       Assert (Args.Is_Optional_Value (C) and then Args.Implicit_Count (C) = 2, "029 C (enum): two implicit values");
       Assert

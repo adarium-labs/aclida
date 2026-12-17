@@ -265,12 +265,12 @@ package body Aclida.CLI.Arguments is
    --  Help Generation Primitives
    ---------------------------------------------------------------------------
 
-   function Get_Allowed_Values_Description (Argument_Instance : Abstract_Argument) return String_Type is
+   function Get_Allowed_Values_Description (Argument_Instance : Abstract_Argument) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Argument_Instance);
    begin
       --  Base implementation returns generic placeholder.
       --  Derived types override to provide type-specific descriptions.
-      return To_String_Type ("");
+      return "";
    end Get_Allowed_Values_Description;
 
    function Get_Allowed_Values_Detailed (Argument_Instance : Abstract_Argument) return Allowed_Value_Details is
@@ -321,25 +321,17 @@ package body Aclida.CLI.Arguments is
 
    overriding
    procedure Add_Value_From_String
-     (Argument_Instance : in out Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Argument_Instance : in out Argument;
+      Value             : Aclida.UTF_8.UTF_8_String;
+      Outcome           : out Aclida.CLI.Types.Validation_Result) is
    begin
-      --  Ill-formed text is replaced, not rejected (ADR-0045 D3, design 1.0). A value above the
-      --  length limit is a validation failure, not an encoding rejection.
-      declare
-         Text : constant String := To_UTF_8 (Value);
-      begin
-         if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
-            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
-            return;
-         end if;
-         Stored_String_Vectors.Append_Text (Argument_Instance.Values, Aclida.UTF_8.Substitution.To_Well_Formed (Text));
-         Outcome := Aclida.CLI.Types.Validation_Success;
-      end;
+      Stored_String_Vectors.Append_Text (Argument_Instance.Values, Value);
+      Outcome := Aclida.CLI.Types.Validation_Success;
    end Add_Value_From_String;
 
    procedure Add_Value_From_Ingress
      (Argument_Instance : in out Abstract_Argument;
-      Value             : String_Type;
+      Value             : Aclida.UTF_8.UTF_8_String;
       Raw               : String;
       Outcome           : out Aclida.CLI.Types.Validation_Result)
    is
@@ -348,49 +340,23 @@ package body Aclida.CLI.Arguments is
       Add_Value_From_String (Abstract_Argument'Class (Argument_Instance), Value, Outcome);
    end Add_Value_From_Ingress;
 
-   procedure Store_Ingress
-     (Values  : in out Stored_String_Vectors.Vector;
-      Value   : String_Type;
-      Raw     : String;
-      Outcome : out Aclida.CLI.Types.Validation_Result) is
-   begin
-      Store_Ingress (Values, Value, Raw, Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH, Outcome);
-   end Store_Ingress;
-
-   procedure Store_Ingress
-     (Values  : in out Stored_String_Vectors.Vector;
-      Value   : String_Type;
-      Raw     : String;
-      Limit   : Ingress_Text_Limit;
-      Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
-      Text : constant String := To_UTF_8 (Value);
-   begin
-      --  Same length rule as Add_Value_From_String: above the limit is a failure, not an encoding rejection.
-      if Text'Length > Limit then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
-         return;
-      end if;
-      Stored_String_Vectors.Append_Ingress (Values, Aclida.UTF_8.Substitution.To_Well_Formed (Text), Raw);
-      Outcome := Aclida.CLI.Types.Validation_Success;
-   end Store_Ingress;
-
    overriding
    procedure Add_Value_From_Ingress
      (Argument_Instance : in out Argument;
-      Value             : String_Type;
+      Value             : Aclida.UTF_8.UTF_8_String;
       Raw               : String;
       Outcome           : out Aclida.CLI.Types.Validation_Result) is
    begin
       --  Stores the text and the raw octets the ingress received (ADR-0045 section 4). Not dispatching: the typed
       --  families store their own values and call this for the raw copy.
-      Store_Ingress (Argument_Instance.Values, Value, Raw, Outcome);
+      Stored_String_Vectors.Append_Ingress (Argument_Instance.Values, Value, Raw);
+      Outcome := Aclida.CLI.Types.Validation_Success;
    end Add_Value_From_Ingress;
 
    overriding
    procedure Add_Value_From_Ingress
      (Argument_Instance : in out Environment_Variable;
-      Value             : String_Type;
+      Value             : Aclida.UTF_8.UTF_8_String;
       Raw               : String;
       Outcome           : out Aclida.CLI.Types.Validation_Result) is
    begin
@@ -399,11 +365,12 @@ package body Aclida.CLI.Arguments is
 
    procedure Store_Environment_Ingress
      (Argument_Instance : in out Environment_Variable'Class;
-      Value             : String_Type;
+      Value             : Aclida.UTF_8.UTF_8_String;
       Raw               : String;
       Outcome           : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Store_Ingress (Argument_Instance.Values, Value, Raw, Outcome);
+      Stored_String_Vectors.Append_Ingress (Argument_Instance.Values, Value, Raw);
+      Outcome := Aclida.CLI.Types.Validation_Success;
    end Store_Environment_Ingress;
 
    overriding
@@ -560,14 +527,14 @@ package body Aclida.CLI.Arguments is
    --  @relation(FUNC-HELP-020)
    function Get_Default_Display (Argument_Instance : Argument_Access) return String_Type is
       Count   : constant Natural := Default_Count (Argument_Instance);
-      Default : String_Type := Get_Default_Value_As_String (Argument_Instance);
+      Default : String_Type := To_String_Type (Get_Default_Value_As_String (Argument_Instance));
    begin
       --  Several declared defaults: every value, in declaration order,
       --  joined by ", " (the documentation tool prints the same text).
       if Count > 1 then
-         Default := Get_Default_Value (Argument_Instance, 1);
+         Default := To_String_Type (Get_Default_Value (Argument_Instance, 1));
          for I in 2 .. Count loop
-            Default := Default & String'(", ") & Get_Default_Value (Argument_Instance, I);
+            Default := Default & String'(", ") & To_String_Type (Get_Default_Value (Argument_Instance, I));
          end loop;
       end if;
       if Length (Default) > 0 then
@@ -729,7 +696,7 @@ package body Aclida.CLI.Arguments is
 
    overriding
    procedure Add_Value_From_String
-     (Flag_Instance : in out Flag; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+     (Flag_Instance : in out Flag; Value : Aclida.UTF_8.UTF_8_String; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       pragma Unreferenced (Value);
    begin
@@ -765,12 +732,12 @@ package body Aclida.CLI.Arguments is
    end Check_Validators;
 
    overriding
-   function Get_Default_Value_As_String (Flag_Instance : access Flag) return String_Type is
+   function Get_Default_Value_As_String (Flag_Instance : access Flag) return Aclida.UTF_8.UTF_8_String is
    begin
       if Flag_Instance.Default_Value then
-         return To_String_Type ("true");
+         return "true";
       else
-         return To_String_Type ("false");
+         return "false";
       end if;
    end Get_Default_Value_As_String;
 
@@ -832,7 +799,7 @@ package body Aclida.CLI.Arguments is
       then
          return Stored_String_Vectors.Raw_At (Environment_Variable'Class (Argument_Instance.all).Values, 1);
       elsif Uses_Declared_Default (Argument_Instance) and then Default_Count (Argument_Instance) > 0 then
-         return Stored_String_Vectors.Rebase (To_UTF_8 (Get_Default_Value (Argument_Instance, 1)));
+         return Stored_String_Vectors.Rebase (Get_Default_Value (Argument_Instance, 1));
       else
          return "";
       end if;
@@ -861,7 +828,7 @@ package body Aclida.CLI.Arguments is
       elsif Uses_Declared_Default (Argument_Instance) then
          for I in 1 .. Default_Count (Argument_Instance) loop
             Aclida.CLI.Native_Vectors.Append
-              (Result, Stored_String_Vectors.Rebase (To_UTF_8 (Get_Default_Value (Argument_Instance, I))));
+              (Result, Stored_String_Vectors.Rebase (Get_Default_Value (Argument_Instance, I)));
          end loop;
       end if;
       return Result;

@@ -730,13 +730,11 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Modular_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Arg     : in out Modular_Argument;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      end if;
+      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
 
    --  Stores a typed value: the text and raw copy of the argument, then the typed value and its raw octets.
@@ -747,8 +745,7 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress
-        (Aclida.CLI.Arguments.Argument (Arg), To_String_Type (Text), Raw, Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed);
       Raw_Strings.Append (Arg.Raws, Raw);
    end Store_Typed;
@@ -760,8 +757,7 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Aclida.CLI.Arguments.Add_Value_From_Ingress
-        (Aclida.CLI.Arguments.Argument (Arg), To_String_Type (Text), Raw, Outcome);
+      Aclida.CLI.Arguments.Add_Value_From_Ingress (Aclida.CLI.Arguments.Argument (Arg), Text, Raw, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed);
       Raw_Strings.Append (Arg.Raws, Raw);
    end Store_Typed;
@@ -773,7 +769,7 @@ is
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      Aclida.CLI.Arguments.Store_Environment_Ingress (Arg, To_String_Type (Text), Raw, Outcome);
+      Aclida.CLI.Arguments.Store_Environment_Ingress (Arg, Text, Raw, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed);
       Raw_Strings.Append (Arg.Raws, Raw);
    end Store_Typed;
@@ -835,19 +831,19 @@ is
    end Check_Validators;
 
    overriding
-   function Get_Allowed_Values_Description (Arg : Modular_Argument) return String_Type is
+   function Get_Allowed_Values_Description (Arg : Modular_Argument) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Arg);
    begin
-      return To_String_Type ("[") & Range_Description & To_String_Type ("]");
+      return "[" & Range_Description & "]";
    end Get_Allowed_Values_Description;
 
    overriding
-   function Get_Default_Value_As_String (Arg : access Modular_Argument) return String_Type is
+   function Get_Default_Value_As_String (Arg : access Modular_Argument) return Aclida.UTF_8.UTF_8_String is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         return Image_Text (Value_Vectors.First_Element (Arg.Default_Values));
+         return Implicit_Image (Value_Vectors.First_Element (Arg.Default_Values));
       else
-         return Empty_String;
+         return "";
       end if;
    end Get_Default_Value_As_String;
 
@@ -858,9 +854,9 @@ is
    end Default_Count;
 
    overriding
-   function Get_Default_Value (Arg : access Modular_Argument; Index : Positive) return String_Type is
+   function Get_Default_Value (Arg : access Modular_Argument; Index : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Image_Text (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+      return Implicit_Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
@@ -875,13 +871,10 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Modular_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Arg : in out Modular_Option; Value : Aclida.UTF_8.UTF_8_String; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      end if;
+      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
 
    procedure Add_Raw
@@ -938,19 +931,19 @@ is
    end Check_Validators;
 
    overriding
-   function Get_Allowed_Values_Description (Arg : Modular_Option) return String_Type is
+   function Get_Allowed_Values_Description (Arg : Modular_Option) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Arg);
    begin
-      return To_String_Type ("[") & Range_Description & To_String_Type ("]");
+      return "[" & Range_Description & "]";
    end Get_Allowed_Values_Description;
 
    overriding
-   function Get_Default_Value_As_String (Arg : access Modular_Option) return String_Type is
+   function Get_Default_Value_As_String (Arg : access Modular_Option) return Aclida.UTF_8.UTF_8_String is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         return Image_Text (Value_Vectors.First_Element (Arg.Default_Values));
+         return Implicit_Image (Value_Vectors.First_Element (Arg.Default_Values));
       else
-         return Empty_String;
+         return "";
       end if;
    end Get_Default_Value_As_String;
 
@@ -961,9 +954,9 @@ is
    end Default_Count;
 
    overriding
-   function Get_Default_Value (Arg : access Modular_Option; Index : Positive) return String_Type is
+   function Get_Default_Value (Arg : access Modular_Option; Index : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Image_Text (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+      return Implicit_Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
@@ -1219,14 +1212,11 @@ is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Modular_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg     : in out Modular_Environment_Variable;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Value_From_String (Arg, Seam.To_UTF_8_Text (Value), Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      end if;
+      Add_Value_From_String (Arg, Value, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_String;
 
    procedure Add_Raw
@@ -1286,19 +1276,19 @@ is
    end Check_Validators;
 
    overriding
-   function Get_Allowed_Values_Description (Arg : Modular_Environment_Variable) return String_Type is
+   function Get_Allowed_Values_Description (Arg : Modular_Environment_Variable) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Arg);
    begin
-      return To_String_Type ("[") & Range_Description & To_String_Type ("]");
+      return "[" & Range_Description & "]";
    end Get_Allowed_Values_Description;
 
    overriding
-   function Get_Default_Value_As_String (Arg : access Modular_Environment_Variable) return String_Type is
+   function Get_Default_Value_As_String (Arg : access Modular_Environment_Variable) return Aclida.UTF_8.UTF_8_String is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         return Image_Text (Value_Vectors.First_Element (Arg.Default_Values));
+         return Implicit_Image (Value_Vectors.First_Element (Arg.Default_Values));
       else
-         return Empty_String;
+         return "";
       end if;
    end Get_Default_Value_As_String;
 
@@ -1309,9 +1299,10 @@ is
    end Default_Count;
 
    overriding
-   function Get_Default_Value (Arg : access Modular_Environment_Variable; Index : Positive) return String_Type is
+   function Get_Default_Value
+     (Arg : access Modular_Environment_Variable; Index : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Image_Text (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+      return Implicit_Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
@@ -1608,8 +1599,7 @@ is
       end if;
       --  Not stored: the value is a default, whose raw value is the text its Get_Default_Value renders.
       if Index <= Aclida.CLI.Arguments.Default_Count (Arg) then
-         return
-           Aclida.CLI.Stored_String_Vectors.Rebase (To_UTF_8 (Aclida.CLI.Arguments.Get_Default_Value (Arg, Index)));
+         return Aclida.CLI.Stored_String_Vectors.Rebase (Aclida.CLI.Arguments.Get_Default_Value (Arg, Index));
       end if;
       return "";
    end Get_Raw_Value_At;
@@ -1639,41 +1629,31 @@ is
    overriding
    procedure Add_Value_From_Ingress
      (Arg     : in out Modular_Argument;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Raw (Arg, Seam.To_UTF_8_Text (Value), Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      end if;
+      Add_Raw (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_Ingress;
 
    overriding
    procedure Add_Value_From_Ingress
-     (Arg : in out Modular_Option; Value : String_Type; Raw : String; Outcome : out Aclida.CLI.Types.Validation_Result)
-   is
+     (Arg     : in out Modular_Option;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Raw     : String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Raw (Arg, Seam.To_UTF_8_Text (Value), Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      end if;
+      Add_Raw (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_Ingress;
 
    overriding
    procedure Add_Value_From_Ingress
      (Arg     : in out Modular_Environment_Variable;
-      Value   : String_Type;
+      Value   : Aclida.UTF_8.UTF_8_String;
       Raw     : String;
       Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      if not Aclida.CLI.Ingress.Length_OK (String_Types.Length (Value), Aclida.CLI.Ingress.Argv_Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
-      else
-         Add_Raw (Arg, Seam.To_UTF_8_Text (Value), Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
-      end if;
+      Add_Raw (Arg, Value, Raw, Aclida.CLI.Ingress.Argv_Limit, Outcome);
    end Add_Value_From_Ingress;
 
 end Aclida.CLI.Types.Constrained.Modular;

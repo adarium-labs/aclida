@@ -4491,6 +4491,57 @@ package body Aclida.CLI.Commands.Root_Command is
       return D;
    end Env_Value_Error;
 
+   package Text_Element_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, Aclida.UTF_8.UTF_8_String);
+
+   --  The text of each element of an environment value, typed (decision A-U5b-5): the well-formed text
+   --  Value_Item gave (Text), cut at the ':' fields of a multi-value binding by Value_Slices.Cut. ':' is
+   --  one octet, so a cut next to it is at a character boundary: each field is a well-formed exact substring.
+   function Env_Element_Texts (Text : Aclida.UTF_8.UTF_8_String; Multi : Boolean) return Text_Element_Vectors.Vector is
+      Result : Text_Element_Vectors.Vector;
+      Start  : Natural := 0;
+   begin
+      if Multi then
+         for I in Text'Range loop
+            if Text (I) = Aclida.CLI.Env_Fields.Separator then
+               Result.Append (Aclida.CLI.Value_Slices.Cut (Text, Start, I - 1));
+               Start := I;
+            end if;
+         end loop;
+         Result.Append (Aclida.CLI.Value_Slices.Cut (Text, Start, Text'Length));
+      else
+         Result.Append (Text);
+      end if;
+      return Result;
+   end Env_Element_Texts;
+
+   --  The fields of one source element split on the declared delimiters (FUNC-PARSE-015), typed: the field
+   --  ranges are those of Ari.Split_Delimited, the texts the scalar slices of the element, as for an argv value
+   --  (Lexed_Text, decision A-U5b-6.1).
+   function Split_Element_Texts
+     (Entity : Args.Argument_Access; Element : Aclida.UTF_8.UTF_8_String) return Text_Element_Vectors.Vector
+   is
+      Delimiters : constant String_Type := Args.Get_Delimiters (Entity);
+      Result     : Text_Element_Vectors.Vector;
+   begin
+      if Length (Delimiters) = 0 then
+         Result.Append (Element);
+         return Result;
+      end if;
+      declare
+         Pieces : constant Ari.Delimited_Split :=
+           Ari.Split_Delimited (To_String_Type (Element), Delimiters, Limit => Positive'Last);
+      begin
+         for K in 1 .. Natural (Ari.Delimited_Field_Vectors.Length (Pieces.Fields)) loop
+            declare
+               Span : constant Ari.Field_Span := Ari.Delimited_Field_Vectors.Element (Pieces.Fields, K).Span;
+            begin
+               Result.Append (Aclida.CLI.Value_Slices.Scalar_Slice (Element, Span.First - 1, Span.Last));
+            end;
+         end loop;
+      end;
+      return Result;
+   end Split_Element_Texts;
+
    --  The completion cursor and the completion shell name of an environment reading (Q-U3-3, A3).
    --  The class of an environment reading, for the decisions of Aclida.CLI.Env_Decisions (Q-U3-3, A3).
    function Env_Class_Of (Source : Env.Env_Source) return Aclida.CLI.Env_Text.Env_Class is
@@ -5448,7 +5499,10 @@ package body Aclida.CLI.Commands.Root_Command is
                         Note_Sensitive_Value (Reg_Arg, Positional_Value);
                         declare
                            Reserve   : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
-                           Rejection : constant String_Type := Args.Rejection_Message (Reg_Arg.all, Positional_Value);
+                           Rejection : constant String_Type :=
+                             To_String_Type
+                               (Args.Rejection_Message
+                                  (Reg_Arg.all, Lexed_Text (Lexed_Argv, Positional_Value, Token_Origin (Value_Loc))));
                         begin
                            if not Is_Empty (Rejection) then
                               declare
@@ -5494,7 +5548,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               begin
                                  Args.Add_Value_From_Ingress
                                    (Reg_Arg.all,
-                                    Positional_Value,
+                                    Lexed_Text (Lexed_Argv, Positional_Value, Token_Origin (Value_Loc)),
                                     Native_Value (Native_Argv, To_UTF_8 (Positional_Value), Token_Origin (Value_Loc)),
                                     Outcome);
                                  if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
@@ -5641,7 +5695,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Note_Sensitive_Value (Reg_Arg, Value);
             declare
                Reserve   : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
-               Rejection : constant String_Type := Args.Rejection_Message (Reg_Arg.all, Value);
+               Rejection : constant String_Type := To_String_Type (Args.Rejection_Message (Reg_Arg.all, Text_Value));
             begin
                if not Is_Empty (Rejection) then
                   declare
@@ -5675,7 +5729,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   declare
                      Outcome : Aclida.CLI.Types.Validation_Result;
                   begin
-                     Args.Add_Value_From_Ingress (Reg_Arg.all, Value, Raw_Octets, Outcome);
+                     Args.Add_Value_From_Ingress (Reg_Arg.all, Text_Value, Raw_Octets, Outcome);
                      if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                         --  A conversion error: primary on the value, secondary on
                         --  the option word (FUNC-DIAG-001); no arity error follows
@@ -5807,7 +5861,7 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             Run_Locations (J).Append (Arg_Location'(Word => Word_Loc, Value => Aclida.CLI.Parsing.No_Loc));
             if Present then
-               Args.Add_Value_From_String (Reg_Arg.all, Empty_String, Outcome);
+               Args.Add_Value_From_String (Reg_Arg.all, "", Outcome);
             else
                Args.Reset (Reg_Arg.all);
                Args.Set_Flag_Value (Args.Flag (Reg_Arg.all), False);
@@ -6060,10 +6114,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                         Outcome : Aclida.CLI.Types.Validation_Result;
                      begin
-                        Args.Add_Value_From_String
-                          (Entity.all,
-                           (if Presence_Means then To_String_Type ("true") else To_String_Type ("false")),
-                           Outcome);
+                        Args.Add_Value_From_String (Entity.all, (if Presence_Means then "true" else "false"), Outcome);
                         if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                            Append_Reserved (Diags, Env_Value_Error (Entity, Env_Name, Reading.Value, Outcome), Reserve);
                         else
@@ -6097,26 +6148,19 @@ package body Aclida.CLI.Commands.Root_Command is
                   elsif Action = Env_Internal.Bind then
                      if Args.Is_Variadic (Entity) then
                         declare
-                           Values : constant Args.String_Type_Vectors.Vector :=
-                             Env.Decode_Multi_Value (Reading.Value, ':');
+                           Values : constant Text_Element_Vectors.Vector :=
+                             Env_Element_Texts (Lookup.Text, Multi => True);
                            Stored : Boolean := False;
                         begin
-                           for J in 1 .. Natural (Args.String_Type_Vectors.Length (Values)) loop
+                           for J in 1 .. Natural (Text_Element_Vectors.Length (Values)) loop
                               declare
                                  Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                                  Outcome : Aclida.CLI.Types.Validation_Result;
                               begin
-                                 Note_Sensitive_Value
-                                   (Entity,
-                                    Args.String_Type_Vectors.Element
-                                      (Values, Args.String_Type_Vectors.Extended_Index (J)));
+                                 Note_Sensitive_Value (Entity, To_String_Type (Values (J)));
                                  --  ADR-0045 section 4: the field keeps its own raw octets.
                                  Args.Add_Value_From_Ingress
-                                   (Entity.all,
-                                    Args.String_Type_Vectors.Element
-                                      (Values, Args.String_Type_Vectors.Extended_Index (J)),
-                                    Aclida.CLI.Env_Fields.Field_Raw (Lookup.Raw, J),
-                                    Outcome);
+                                   (Entity.all, Values (J), Aclida.CLI.Env_Fields.Field_Raw (Lookup.Raw, J), Outcome);
                                  if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                                     Append_Reserved
                                       (Diags, Env_Value_Error (Entity, Env_Name, Reading.Value, Outcome), Reserve);
@@ -6136,7 +6180,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Outcome : Aclida.CLI.Types.Validation_Result;
                         begin
                            Note_Sensitive_Value (Entity, Reading.Value);
-                           Args.Add_Value_From_Ingress (Entity.all, Reading.Value, Lookup.Raw, Outcome);
+                           Args.Add_Value_From_Ingress (Entity.all, Lookup.Text, Lookup.Raw, Outcome);
                            if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                               Append_Reserved
                                 (Diags, Env_Value_Error (Entity, Env_Name, Reading.Value, Outcome), Reserve);
@@ -6293,7 +6337,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Bind_Source_Elements
      (Root_Cmd     : Root_Command_Access;
       Entity       : Args.Argument_Access;
-      Elements     : Args.String_Type_Vectors.Vector;
+      Elements     : Text_Element_Vectors.Vector;
       Source       : Aclida.CLI.Value_Source.Value_Source;
       Source_Note  : Translated_Text;
       Env_Var      : String_Type;
@@ -6314,10 +6358,10 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       for Element of Elements loop
          Index := Index + 1;
-         Note_Sensitive_Value (Entity, Element);
+         Note_Sensitive_Value (Entity, To_String_Type (Element));
          declare
-            Fields : constant Args.String_Type_Vectors.Vector := Args.Split_Option_Value (Entity, Element);
-            Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Fields));
+            Fields : constant Text_Element_Vectors.Vector := Split_Element_Texts (Entity, Element);
+            Count  : constant Natural := Natural (Text_Element_Vectors.Length (Fields));
          begin
             Total := Total + Count;
             for Field of Fields loop
@@ -6325,13 +6369,10 @@ package body Aclida.CLI.Commands.Root_Command is
                   Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                   Outcome : Aclida.CLI.Types.Validation_Result;
                begin
-                  Note_Sensitive_Value (Entity, Field);
+                  Note_Sensitive_Value (Entity, To_String_Type (Field));
                   --  A single-field element keeps its raw octets (ADR-0045 section 4); a
                   --  further split (declared delimiters) keeps the text of each field.
-                  if Count = 1
-                    and then Index <= Natural (Element_Raws.Length)
-                    and then String_Types."=" (Field, Element)
-                  then
+                  if Count = 1 and then Index <= Natural (Element_Raws.Length) and then Field = Element then
                      Args.Add_Value_From_Ingress (Entity.all, Field, Element_Raws (Index), Outcome);
                   else
                      Args.Add_Value_From_String (Entity.all, Field, Outcome);
@@ -6511,7 +6552,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  The source of these values, for the
                               --  diagnostics (FUNC-DIAG-005)
                               Provider_Note : Translated_Text;
-                              Elements      : Args.String_Type_Vectors.Vector;
+                              Elements      : Text_Element_Vectors.Vector;
                               Raws          : Raw_Element_Vectors.Vector;
                               --  A value above the ingress limit (A-U5b-6.2) is not bound.
                               Too_Long      : Boolean := False;
@@ -6540,8 +6581,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                     Value : constant String_Type := VP.Element (Vals, K);
                                  begin
                                     if Aclida.CLI.Ingress.Length_OK (Length (Value), Limit) then
-                                       Args.String_Type_Vectors.Append
-                                         (Elements, To_String_Type (Aclida.CLI.Text_Seam.To_UTF_8_Text (Value)));
+                                       Text_Element_Vectors.Append
+                                         (Elements, Aclida.CLI.Text_Seam.To_UTF_8_Text (Value));
                                        Raw_Element_Vectors.Append (Raws, To_UTF_8 (Value));
                                     else
                                        Too_Long := True;
@@ -6719,7 +6760,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               Bind_Source_Elements
                                 (Root_Cmd,
                                  Entity,
-                                 Env.Decode_Multi_Value (Reading.Value, ':'),
+                                 Env_Element_Texts (Lookup.Text, Multi => True),
                                  Aclida.CLI.Value_Source.Environment,
                                  Env_Note (Effective),
                                  Env_Var      => Effective,
@@ -6732,9 +6773,9 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  Add_Value_From_String ignores the value for
                               --  Flag entities — pure presence semantics.
                               declare
-                                 Single : Args.String_Type_Vectors.Vector;
+                                 Single : Text_Element_Vectors.Vector;
                               begin
-                                 Args.String_Type_Vectors.Append (Single, Reading.Value);
+                                 Text_Element_Vectors.Append (Single, Lookup.Text);
                                  Bind_Source_Elements
                                    (Root_Cmd,
                                     Entity,
@@ -6793,7 +6834,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                   Outcome : Aclida.CLI.Types.Validation_Result;
                begin
-                  Note_Sensitive_Value (Entity, Args.Get_Default_Value (Entity, I));
+                  Note_Sensitive_Value (Entity, To_String_Type (Args.Get_Default_Value (Entity, I)));
                   Args.Add_Value_From_String (Entity.all, Args.Get_Default_Value (Entity, I), Outcome);
                   if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                      Failed := True;

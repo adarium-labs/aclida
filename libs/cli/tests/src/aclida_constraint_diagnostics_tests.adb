@@ -8,6 +8,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-DIAG-007) @relation(FUNC-VAL-003)
 
+with Aclida.UTF_8;
 with Ada.Strings.Fixed;
 
 with AUnit.Assertions; use AUnit.Assertions;
@@ -184,16 +185,19 @@ package body Aclida_Constraint_Diagnostics_Tests is
    type Rejecting_Option is new Args.Option with null record;
 
    overriding
-   function Rejection_Message (Self : Rejecting_Option; Value : String_Type) return String_Type;
+   function Rejection_Message
+     (Self : Rejecting_Option; Value : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Rejection_Message (Self : Rejecting_Option; Value : String_Type) return String_Type is
+   function Rejection_Message
+     (Self : Rejecting_Option; Value : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is
       pragma Unreferenced (Self);
    begin
-      if Value = To_String_Type ("bad") then
-         return To_String_Type ("rejected value");
+      if Value = "bad" then
+         return "rejected value";
       end if;
-      return +"";
+      return "";
    end Rejection_Message;
 
    --  A public Option subtype with one malformed declared default: the default
@@ -205,11 +209,13 @@ package body Aclida_Constraint_Diagnostics_Tests is
    function Default_Count (Self : access Bad_Default_Option) return Natural;
 
    overriding
-   function Get_Default_Value (Self : access Bad_Default_Option; Index : Positive) return String_Type;
+   function Get_Default_Value (Self : access Bad_Default_Option; Index : Positive) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Add_Value_From_String
-     (Self : in out Bad_Default_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
+     (Self    : in out Bad_Default_Option;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    function Default_Count (Self : access Bad_Default_Option) return Natural is
@@ -219,15 +225,17 @@ package body Aclida_Constraint_Diagnostics_Tests is
    end Default_Count;
 
    overriding
-   function Get_Default_Value (Self : access Bad_Default_Option; Index : Positive) return String_Type is
+   function Get_Default_Value (Self : access Bad_Default_Option; Index : Positive) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self, Index);
    begin
-      return To_String_Type ("bad");
+      return "bad";
    end Get_Default_Value;
 
    overriding
    procedure Add_Value_From_String
-     (Self : in out Bad_Default_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+     (Self    : in out Bad_Default_Option;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       pragma Unreferenced (Self, Value);
    begin

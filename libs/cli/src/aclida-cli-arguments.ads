@@ -117,6 +117,7 @@
 with Ada.Assertions;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.UTF_8;
+with Aclida.Conversion;
 with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Native_Vectors;
 private with Aclida.CLI.Stored_String_Vectors;
@@ -806,29 +807,34 @@ package Aclida.CLI.Arguments is
    --  Converts and stores a value from string input (conversion handled by
    --  type). On success the value is stored and Outcome is Ok; on failure
    --  Argument_Instance is unchanged and Outcome carries the translated
-   --  diagnostic (ADR-0041). Conversion never raises for caller data.
+   --  diagnostic (ADR-0041). Conversion never raises for caller data. Value is well-formed UTF-8
+   --  text (ADR-0045) of at most Aclida.Conversion.MAX_INPUT_LENGTH octets, the bound the argv
+   --  ingress guarantees on repaired text (decision A-U5b-1); no body checks the length.
    procedure Add_Value_From_String
      (Argument_Instance : in out Abstract_Argument;
-      Value             : String_Type;
+      Value             : Aclida.UTF_8.UTF_8_String;
       Outcome           : out Aclida.CLI.Types.Validation_Result)
-   is abstract;
+   is abstract
+   with Pre'Class => Value'Length <= Aclida.Conversion.MAX_INPUT_LENGTH;
 
    --  Framework ingress hook, not meant for clients: stores a value read from the
    --  command line or the environment, with Raw, the raw value it was read as (ADR-0045 section 4,
    --  decision A5 of the U3 lot: the octets received). Value is the text the argument stores; it can be a
    --  translation of the received octets (an alias such as yes or 1 is stored as its canonical text, true),
-   --  so Raw and Value may differ. A Value above the substitution's input limit is rejected before anything
-   --  is stored. The default forwards to Add_Value_From_String and ignores Raw (no raw storage); the
+   --  so Raw and Value may differ. Value is well-formed UTF-8 text of at most
+   --  Aclida.Conversion.MAX_INPUT_LENGTH octets (decision A-U5b-1). The default forwards to
+   --  Add_Value_From_String and ignores Raw (no raw storage); the
    --  constrained-string arguments and the typed kinds override it to keep the raw copy.
    procedure Add_Value_From_Ingress
      (Argument_Instance : in out Abstract_Argument;
-      Value             : String_Type;
+      Value             : Aclida.UTF_8.UTF_8_String;
       Raw               : String;
       Outcome           : out Aclida.CLI.Types.Validation_Result)
    with
      Pre'Class =>
-       (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-        then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
+       Value'Length <= Aclida.Conversion.MAX_INPUT_LENGTH
+       and then (if Value'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+                 then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
 
    --  Resets the argument to its initial state (clears values)
    procedure Reset (Argument_Instance : in out Abstract_Argument) is abstract;
@@ -892,8 +898,9 @@ package Aclida.CLI.Arguments is
    --  @param Value             The candidate value
    --  @return The invalid-value message, or Empty_String when accepted
    --  @relation(FUNC-DIAG-008)
-   function Rejection_Message (Argument_Instance : Abstract_Argument; Value : String_Type) return String_Type
-   is (Empty_String);
+   function Rejection_Message
+     (Argument_Instance : Abstract_Argument; Value : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is ("");
 
    ---------------------------------------------------------------------------
    --  Help Generation Primitives (Dispatching)
@@ -901,7 +908,7 @@ package Aclida.CLI.Arguments is
 
    --  Returns a description of allowed values for this argument type.
    --  Examples: "[1..100]", "yes|no", "<file>", "[integer]"
-   function Get_Allowed_Values_Description (Argument_Instance : Abstract_Argument) return String_Type;
+   function Get_Allowed_Values_Description (Argument_Instance : Abstract_Argument) return Aclida.UTF_8.UTF_8_String;
 
    --  One allowed value together with its optional help description, for the
    --  detailed --help rendering of constrained enumeration entities.
@@ -1058,8 +1065,8 @@ package Aclida.CLI.Arguments is
    function Get_Accepted_Values (Argument_Instance : Abstract_Argument) return String_Type_Vectors.Vector;
 
    --  Returns the default value as a string for help display.
-   function Get_Default_Value_As_String (Argument_Instance : access Abstract_Argument) return String_Type
-   is (Empty_String);
+   function Get_Default_Value_As_String (Argument_Instance : access Abstract_Argument) return Aclida.UTF_8.UTF_8_String
+   is ("");
 
    --  Returns the number of declared default values for this argument.
    --
@@ -1082,8 +1089,9 @@ package Aclida.CLI.Arguments is
    --  **Preconditions:**
    --    - Index <= Default_Count (Argument_Instance)
    --  @relation(FUNC-SHELL-002-C) @relation(FUNC-SHELL-003)
-   function Get_Default_Value (Argument_Instance : access Abstract_Argument; Index : Positive) return String_Type
-   is (Empty_String)
+   function Get_Default_Value
+     (Argument_Instance : access Abstract_Argument; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   is ("")
    with Pre'Class => Index <= Default_Count (Argument_Instance);
 
    ---------------------------------------------------------------------------
@@ -1097,13 +1105,10 @@ package Aclida.CLI.Arguments is
    overriding
    procedure Add_Value_From_Ingress
      (Argument_Instance : in out Argument;
-      Value             : String_Type;
+      Value             : Aclida.UTF_8.UTF_8_String;
       Raw               : String;
       Outcome           : out Aclida.CLI.Types.Validation_Result)
-   with
-     Post =>
-       (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-        then Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome));
+   with Post => Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome);
 
    ---------------------------------------------------------------------------
    --  Concrete Option Type (Named Options)
@@ -1516,13 +1521,10 @@ package Aclida.CLI.Arguments is
    overriding
    procedure Add_Value_From_Ingress
      (Argument_Instance : in out Environment_Variable;
-      Value             : String_Type;
+      Value             : Aclida.UTF_8.UTF_8_String;
       Raw               : String;
       Outcome           : out Aclida.CLI.Types.Validation_Result)
-   with
-     Post =>
-       (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-        then Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome));
+   with Post => Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome);
 
    --  Stores a value read from the environment with Raw, the raw octets it was read as, for any
    --  Environment_Variable'Class (decision A27 of the U3 lot). Not primitive: the typed families
@@ -1531,31 +1533,17 @@ package Aclida.CLI.Arguments is
    --  The Pre and the Post are those of the override, which forwards here.
    procedure Store_Environment_Ingress
      (Argument_Instance : in out Environment_Variable'Class;
-      Value             : String_Type;
+      Value             : Aclida.UTF_8.UTF_8_String;
       Raw               : String;
       Outcome           : out Aclida.CLI.Types.Validation_Result)
    with
      Pre  =>
-       (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-        then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH),
-     Post =>
-       (if To_UTF_8 (Value)'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
-        then Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome));
+       Value'Length <= Aclida.Conversion.MAX_INPUT_LENGTH
+       and then (if Value'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+                 then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH),
+     Post => Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome);
 
 private
-
-   --  The octet limit of an ingress text: the seam bound, as the limit parameter of the Store_Ingress overload below.
-   subtype Ingress_Text_Limit is Natural range 0 .. Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
-
-   --  Stores the text and the raw octets of an ingress value; a text longer than Limit octets is a failure. The public
-   --  path passes the seam bound. The tests pass a small Limit (through a child package), so the boundary needs no
-   --  large value.
-   procedure Store_Ingress
-     (Values  : in out Stored_String_Vectors.Vector;
-      Value   : String_Type;
-      Raw     : String;
-      Limit   : Ingress_Text_Limit;
-      Outcome : out Aclida.CLI.Types.Validation_Result);
 
    ---------------------------------------------------------------------------
    --  Literal Parameter Types - Private Part
@@ -1701,7 +1689,9 @@ private
 
    overriding
    procedure Add_Value_From_String
-     (Argument_Instance : in out Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
+     (Argument_Instance : in out Argument;
+      Value             : Aclida.UTF_8.UTF_8_String;
+      Outcome           : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Argument_Instance : in out Argument);
@@ -1788,7 +1778,7 @@ private
 
    overriding
    procedure Add_Value_From_String
-     (Flag_Instance : in out Flag; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
+     (Flag_Instance : in out Flag; Value : Aclida.UTF_8.UTF_8_String; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Flag_Instance : in out Flag);
@@ -1801,7 +1791,7 @@ private
    with Global => null;
 
    overriding
-   function Get_Default_Value_As_String (Flag_Instance : access Flag) return String_Type;
+   function Get_Default_Value_As_String (Flag_Instance : access Flag) return Aclida.UTF_8.UTF_8_String;
 
    --  Kind => Kind_Flag.  @relation(FUNC-HELP-007)
    overriding

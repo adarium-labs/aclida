@@ -11,7 +11,8 @@ with Aclida.Errors;
 
 package body Aclida_Value_Support is
 
-   procedure Add_Accepted (Argument_Instance : in out Aclida.CLI.Arguments.Abstract_Argument'Class; Value : String_Type)
+   procedure Add_Accepted
+     (Argument_Instance : in out Aclida.CLI.Arguments.Abstract_Argument'Class; Value : Aclida.UTF_8.UTF_8_String)
    is
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
@@ -24,7 +25,8 @@ package body Aclida_Value_Support is
    end Add_Accepted;
 
    function Rejection_Message
-     (Argument_Instance : access Aclida.CLI.Arguments.Abstract_Argument'Class; Value : String_Type) return String
+     (Argument_Instance : access Aclida.CLI.Arguments.Abstract_Argument'Class; Value : Aclida.UTF_8.UTF_8_String)
+      return String
    is
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin

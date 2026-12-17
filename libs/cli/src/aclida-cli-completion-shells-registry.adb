@@ -7,6 +7,7 @@
 --  Requirements Implementation:
 --    @relation(FUNC-SHELL-009)
 
+with Aclida.UTF_8;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Types;
@@ -39,14 +40,17 @@ package body Aclida.CLI.Completion.Shells.Registry is
    type Shell_Selector_Argument_Access is access all Shell_Selector_Argument;
 
    overriding
-   function Rejection_Message (Argument_Instance : Shell_Selector_Argument; Value : String_Type) return String_Type;
+   function Rejection_Message
+     (Argument_Instance : Shell_Selector_Argument; Value : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Shell_Selector_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
+     (Arg     : in out Shell_Selector_Argument;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
-   function Get_Allowed_Values_Description (Arg : Shell_Selector_Argument) return String_Type;
+   function Get_Allowed_Values_Description (Arg : Shell_Selector_Argument) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Allowed_Values_Detailed (Arg : Shell_Selector_Argument) return Args.Allowed_Value_Details;
@@ -322,41 +326,47 @@ package body Aclida.CLI.Completion.Shells.Registry is
    end Create_Selector;
 
    overriding
-   function Rejection_Message (Argument_Instance : Shell_Selector_Argument; Value : String_Type) return String_Type is
+   function Rejection_Message
+     (Argument_Instance : Shell_Selector_Argument; Value : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is
+      Name : constant String_Type := To_String_Type (Value);
    begin
-      if Is_Registered (Argument_Instance.Registry_Handle.all, Value) then
-         return Empty_String;
+      if Is_Registered (Argument_Instance.Registry_Handle.all, Name) then
+         return "";
       end if;
 
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "value '{0}' is not one of the allowed values: {1}",
-           Ctxt    => "error",
-           Params  => [1 => Value, 2 => Allowed_Description (Argument_Instance, Quoted => True)],
-           Default =>
-             To_String_Type ("value '")
-             & Value
-             & To_String_Type ("' is not one of the allowed values: ")
-             & Allowed_Description (Argument_Instance, Quoted => True));
+        To_UTF_8
+          (I18n_Calls.Tr_Template
+             (Msgid   => "value '{0}' is not one of the allowed values: {1}",
+              Ctxt    => "error",
+              Params  => [1 => Name, 2 => Allowed_Description (Argument_Instance, Quoted => True)],
+              Default =>
+                To_String_Type ("value '")
+                & Name
+                & To_String_Type ("' is not one of the allowed values: ")
+                & Allowed_Description (Argument_Instance, Quoted => True)));
    end Rejection_Message;
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Shell_Selector_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
+     (Arg     : in out Shell_Selector_Argument;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       --  A rejected value leaves Arg unchanged and returns the registry's
       --  rejection (ADR-0041); the source boundary appends it.
-      if Is_Registered (Arg.Registry_Handle.all, Value) then
+      if Is_Registered (Arg.Registry_Handle.all, To_String_Type (Value)) then
          Args.Add_Value_From_String (Args.Argument (Arg), Value, Outcome);
       else
-         Outcome := Aclida.CLI.Types.Validation_Failure (Rejection_Message (Arg, Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Rejection_Message (Arg, Value)));
       end if;
    end Add_Value_From_String;
 
    overriding
-   function Get_Allowed_Values_Description (Arg : Shell_Selector_Argument) return String_Type is
+   function Get_Allowed_Values_Description (Arg : Shell_Selector_Argument) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Allowed_Description (Arg, Quoted => False);
+      return To_UTF_8 (Allowed_Description (Arg, Quoted => False));
    end Get_Allowed_Values_Description;
 
    overriding

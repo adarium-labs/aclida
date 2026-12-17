@@ -6,6 +6,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -542,7 +543,9 @@ package body Aclida_Root_Command_Branch_Tests is
 
    overriding
    procedure Add_Value_From_String
-     (Arg : in out Refusing_Presence; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+     (Arg     : in out Refusing_Presence;
+      Value   : Aclida.UTF_8.UTF_8_String;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       pragma Unreferenced (Arg, Value);
    begin
