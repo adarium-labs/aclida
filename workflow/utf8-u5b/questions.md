@@ -635,3 +635,33 @@ API nouvelle au-delà de la forme décidée.
   `Exit_Code_Entry` devient privé. Le précédent est la suppression d'`Option_Alias_Vectors`, classée A9 par
   Terra r1 S2c. Elle n'a aucun usage hors de command.ads. Elle sera listée dans report.md § « Changements d'API
   publique ».
+
+## Q-U5b-17 — 2026-12-17 — codeur S3 — alias courts d'option (`Option_Text.Short_Aliases`) et `Alias_Vector` UTF-8
+
+Projet Aclida, lot U5b, sous-lot S3. Suite de A-U5b-16 (accepté). Question bloquante : elle touche un contrat public.
+
+Constat. Dans `aclida-cli-command-options.ads` (`Option_Text.Texts`, l. 278), `Short_Aliases : Alias_Vector (Max_Option_Aliases)`
+stocke les alias courts, un caractère (`Character`) chacun. À HEAD, `Alias_Vector` est un vecteur de `String_Type` :
+il accepte tout octet, y compris 128..255. Avec la décision acceptée, `Alias_Vector` devient
+`Aclida.Containers.String_Vectors.Vector`, dont chaque élément doit être du UTF-8 bien formé. Or `From_Character (C)`
+pour `C >= Character'Val (128)` produit un octet seul invalide en UTF-8. Le stocker exige donc une conversion non
+prouvée (interdite par AoRTE). `Add_Short_Alias (Item, Alias : Character_Type)` est public (`command-options.ads`,
+l. 266) ; `Has_Short_Alias` (adb l. 43) compare le premier caractère.
+
+Options :
+  (a) recommandée : une précondition `Character'Pos (Alias) < 128` sur `Add_Short_Alias` (et sur les appels qui
+      mènent à `Has_Short_Alias`). Un alias court non ASCII ne tient pas dans un argv UTF-8 ; le contrat devient
+      prouvable. Changement public : le test `Test_Add_Short_Alias` (aclida_command_options_tests.adb:491..521) n'utilise
+      que `'d'` et `'?'`, donc sans effet sur les tests connus. Il faut confirmer qu'aucun appelant n'en passe ≥ 128.
+  (b) encoder un alias court en UTF-8 du point de code Latin-1 (un octet pour l'ASCII, deux pour 128..255) et décoder
+      dans `Has_Short_Alias`. Sémantique ASCII inchangée, mais nouvelle preuve de codage/décodage à produire.
+  (c) garder les octets bruts dans un composant privé de type `String_Type`, avec un nom de type visible sans opération,
+      comme A-U5b-16. Ça ajoute un nom visible dans `Option_Text`.
+
+Recommandation : (a). Accord demandé.
+
+État : `command.ads` et `command.adb` sont remis à HEAD. Le WIP complet (ads + adb, 760 lignes) est dans
+`/tmp/u5b-s3-wip2-command.patch` ; il compile jusqu'à `command-options.ads`, qui manque encore les qualifications
+`String_Types.` (visibilité héritée de `Command`), `Character_Type` → `Character`, et `Alias_Vectors` → `String_Vectors`.
+Reste après cette décision : `command-options.adb` (mécanique), les appelants (tests, `root_command`), `gmake format`,
+le gate et le test `-qV`.
