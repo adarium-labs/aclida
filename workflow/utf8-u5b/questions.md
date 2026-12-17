@@ -829,3 +829,60 @@ A-U5b-20 — 2026-12-17 — orchestrateur :
     comprenant `Get_Long_Description`.
   - (3) Vecteurs à éléments `Stored_String` (parameter_checks) : égalité plate, sur la leçon de S2d.
 - Le critère est inchangé : exactement les lignes de baseline. La preuve se refait sur un codeur neuf.
+
+## Q-U5b-21 — 2026-12-17 — codeur S3 preuve — Command_Lookup : la précondition sur les identifiants de sous-commandes ne peut pas être tenue par les appelants sans changer leurs contrats publics
+
+Projet Aclida, lot U5b, sous-lot S3 (Aclida.CLI.Command, en UTF-8). Suite de Q-U5b-20 / A-U5b-20. Trois corrections
+faites (point 2 et point 3 de A-U5b-20, plus un finding hors liste). Le point 1 est bloqué : aucune forme de
+précondition ne peut être tenue par les trois appelants sans changer leurs contrats publics. Je ne commite pas de code.
+
+Constat, `gmake prove-unit` (3 passages, dont le dernier sur le WIP courant) :
+- `aclida-cli-command.adb` (+ `.ads`) : 14 findings, tous « known » (`findings = baseline`). Zéro NEW. La baseline
+  en compte 17 : 3 lignes ne sont plus reproduites (le finding `Make_Topic` de `.ads`, et 2 lignes de `.adb`). Ces 3
+  lignes disparues sont une amélioration, pas une régression, mais le critère « exactement les 17 lignes » n'est pas
+  atteint. À confirmer par `gmake prove-diff` ; la mise à jour de baseline reste une décision humaine.
+- `aclida-cli-command_lookup.adb` : 2 findings NEW, toujours là (baseline 0) :
+  - l.24:40, `Named_Like`, `Get_Command (Registry, Sub_Id)` : `precondition might fail` (Element hors bornes) ;
+  - l.42:43, `Find_Subcommand_Text`, `Get_Command (Registry, Parent_Id)` : `precondition might fail`.
+- `command-options.adb` : non relancé dans cette session (6 findings = baseline au passage précédent).
+
+Corrections faites :
+- (2) `Make_Command` : postcondition `Get_Description (Make_Command'Result) = Description`. `Get_Long_Description`
+  passe de fonction à corps seul à fonction-expression visible en partie privée (comme `Get_Name`), car une fonction
+  à corps seul est opaque pour le prouveur. Le finding `Make_Topic` (`.ads`) disparaît.
+- (3) `Exit_Code_Store_Vectors` : formel `"=" => Exit_Code_Entries_Equal` (égalité plate sur le code, déjà déclarée
+  dans `.ads`) au lieu de l'égalité prédéfinie de `Exit_Code_Entry`, qui compare les textes privés. Les 3
+  `parameter_checks` (Eq_Reflexive/Symmetric/Transitive) disparaissent. Note : ce formel ne compare que le code ;
+  le commentaire de l'instance le dit déjà. Aucun autre usage de `=` sur ce vecteur n'a été trouvé.
+- Hors liste : `Resolution_Error_Result` (`.ads:674`, postcondition `Status`) échouait car `Error_Result_Text` était
+  une fonction à corps sans contrat. Elle devient une fonction-expression (même usage, l.685). Finding disparu.
+
+Blocage du point (1) : `Find_Subcommand_Text` doit savoir que les identifiants listés dans `Subcommands` sont dans
+`1..Command_Count`. Seul un invariant de registre peut le donner : étendre `Is_Tree` (ghost, `aclida-cli-command.ads`
+~l.551 et l.1038) avec la clause « chaque `Subcommands` d'un identifiant 1..Count pointe dans 1..Count », puis la
+maintenir dans `Initialize_Root`, `Add_Subcommand`, `Update_Command` (Post Is_Tree). Cela ne suffit pas : pour que la
+précondition `Is_Tree (Registry)` de `Find_Subcommand_Text` soit tenue, il faut la poser sur ses appelants :
+- `Aclida.CLI.Command.Resolve_Command` (`aclida-cli-command.ads:692`, public) : `Pre => Has_Root (Registry)` seul.
+  Il faudrait ajouter `Is_Tree (Registry)` à son Pre (public, et ses appelants devraient le prouver).
+- `Aclida.CLI.Completion.Engine` (`aclida-cli-completion-engine.adb:34`, fonctions publiques à paramètre `Registry`) :
+  même propagation.
+- `Aclida.CLI.Commands.Root_Command.Find_Subcommand` (`aclida-cli-commands-root_command.ads:1255` et `:1265`, prend un
+  `Root_Command_Access`) : le registre est dans un objet accédé sans invariant. Aucun contrat ne donne `Is_Tree`.
+Donc la précondition n'est pas tenable par les trois appelants sans changer leurs contrats publics (Pre) ou le type.
+
+Options (choix humain, car elles touchent des contrats publics) :
+  (a) Invariant de type sur `Command_Registry` (`with Type_Invariant => Is_Tree`), donc tenu partout sans précondition.
+      Changement de contrat du type public ; toutes les opérations doivent le prouver. Coût élevé, le plus propre.
+  (b) Ajouter `Is_Tree (Registry)` au Pre de `Resolve_Command`, des fonctions publiques du Completion.Engine et de
+      `Root_Command.Find_Subcommand`, puis l'établir dans Root_Command. Changement d'API publique (renforcement de Pre),
+      propagation dans trois unités.
+  (c) Accepter les 2 findings de `command_lookup.adb` comme baseline (commit dédié, décision de l'orchestrateur). Le
+      point (1) est alors abandonné sans changer de contrat. Le critère « 0 NEW » n'est pas tenu.
+
+Pistes non essayées : l'extension d'`Is_Tree` seule (je ne l'ai pas tentée, car sans précondition côté appelants elle
+ne ferme pas les 2 findings de `command_lookup.adb`). Le lemme privé et la fonction ghost ne résolvent pas le problème
+d'appelants : la preuve de la validité d'un identifiant doit venir d'un invariant accessible à l'appelant.
+
+État : WIP non commité dans le worktree, diff sauvegardé dans `/tmp/u5b-s3-wip6.patch` (les 2 fichiers neufs dans
+`/tmp/u5b-s3-wip6-new/`). Aucun build dev/release, tests ou format après ces corrections : le gate s'arrête sur la
+preuve rouge. 3 passages de preuve utilisés sur 6. Baseline intacte.
