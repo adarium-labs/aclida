@@ -90,6 +90,9 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
     diagnostic ordinaire au point d'entrée), jamais une garde défensive ; choix d'API/comportement non décidé →
     question humaine.
 
+17. (humain A-U5b-10, 2026-12-17) Aucune autre unité ne prend de pragma `Assertion_Policy … Ignore` sans nouvelle
+    question humaine (Value_Slices seule autorisée).
+
 ## Journal
 - 2026-12-15 : démarrage. `.proof-cache` ensemencé depuis le checkout principal (1,7 Gio ; obj/ non copié → reprouver
   common et style d'abord). Skills chargés, lectures faites. CLAUDE.md et parent-handoff non versionnés : lus

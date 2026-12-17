@@ -514,3 +514,9 @@ Les options (a), lier l'argument à l'option déclarée, et (b), borner les noms
 est écartée aussi, car elle contredit S2b.
 F1 de la revue r1 : réfuté par le codeur. `String_Types.Simple_To_Lower` d'anystrings garde aussi la longueur
 (string_types.ads:353-365). La revue r2 doit le confirmer.
+
+A-U5b-10 — 2026-12-17 — humain (via parent) : (a). La politique d'assertions locale de `Value_Slices` est acceptée :
+`Ghost`, `Post` et `Loop_Invariant => Ignore` dans cette unité seulement. Ses contrats sont prouvés mais non vérifiés
+à l'exécution ; le reste de libs/cli garde `-gnata`. Backlog U7 : une règle proposée pour l'ADR-0046, ou un
+amendement, qui couvre ces pragmas locaux et régularise le précédent libs/common/src/aclida-os_ingress_decoding.ads:44.
+Aucune autre unité ne prend ce pragma sans nouvelle question.

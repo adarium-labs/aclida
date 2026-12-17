@@ -33,7 +33,10 @@ Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par l
 | libs/cli/examples/{prerequisites,doc_producer_demo,showcase_app} | S2d : constructeurs à la place des agrégats |
 
 ## d. Exemptions et baselines
-(aucune)
+- Aucune exemption ni baseline.
+- Décision humaine A-U5b-10 (2026-12-17) : politique d'assertions locale de `Aclida.CLI.Value_Slices`
+  (`Ghost`/`Post`/`Loop_Invariant => Ignore`, value_slices.ads:41, value_slices.adb:13, lemmes) ; contrats prouvés,
+  non vérifiés à l'exécution ; le reste de libs/cli garde `-gnata`.
 
 ## e. Backlog et reports
 - Vers U5c (A-U5b-6.1) : prouver le lien entre la tranche typée du pont `Value_Slices` et la valeur de l'AST
@@ -41,6 +44,9 @@ Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par l
 
 - Terra r4 S2b-3 (P2, non bloquant) : les 4 tests `Test_Implicit_Bridge_*` n'assertent pas le brut exact de
   l'implicite.
+
+- Vers U7 (A-U5b-10) : règle proposée pour l'ADR-0046 (ou amendement) sur les pragmas `Assertion_Policy … Ignore`
+  locaux d'unités SPARK prouvées, avec régularisation de libs/common/src/aclida-os_ingress_decoding.ads:44.
 
 ## Nouveaux msgid .pot (verbatim)
 (à remplir)
