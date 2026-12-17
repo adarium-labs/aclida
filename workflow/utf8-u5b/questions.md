@@ -816,3 +816,16 @@ Recommandation : (b) pour le lookup et Make_Topic, puis (a) pour les 3 parameter
 
 Question : quelle option ? Sans réponse, S3 ne peut pas être gaté ni commité. Le WIP complet (diff depuis HEAD et les deux
 fichiers neufs) est dans /tmp/u5b-s3-wip5.patch et /tmp/u5b-wip5/ (non commité).
+
+A-U5b-20 — 2026-12-17 — orchestrateur :
+- Mettre à jour la baseline est REFUSÉ : cela relève de l'humain, et une régression n'est pas admise.
+- Replacer la recherche dans command.adb est REFUSÉ aussi, car A-U5b-18 / O-U5b-16 l'interdit.
+- Correction de preuve demandée, sans interdit :
+  - (1) `Command_Lookup` : établir que les identifiants listés dans `Subcommands` sont valides. Le moyen reste
+    ouvert : précondition sur `Find_Child`, invariant de registre exprimé par une fonction fantôme (Ghost), lemme
+    privé, ou formel de générique muni d'une précondition plus forte. La précondition doit être tenue par les trois
+    appelants.
+  - (2) `Make_Topic` et `Get_Description` : compléter les postconditions de `Make_*` de façon cohérente, en
+    comprenant `Get_Long_Description`.
+  - (3) Vecteurs à éléments `Stored_String` (parameter_checks) : égalité plate, sur la leçon de S2d.
+- Le critère est inchangé : exactement les lignes de baseline. La preuve se refait sur un codeur neuf.
