@@ -418,3 +418,30 @@ Recommandation de l'orchestrateur : (a), cohérente avec le choix humain de Q-B5
 l'exécution quand leur coût est quadratique) et avec le précédent d'os_ingress_decoding. La revue Terra juge (a)
 conforme. Sans réponse : le gate de S1a-3 se termine, rien n'est fusionné ; les sous-lots suivants avancent, et seul
 ce point reste ouvert jusqu'à la clôture.
+
+## Q-U5b-11 — 2026-12-17 — codeur S2c — O-U5b-10 appliqué : forme imbriquée des textes et 71 vérifications de preuve nouvelles sur command-options.adb
+
+Contexte : O-U5b-10 est appliqué dans `libs/cli/src/aclida-cli-command-options.ads/.adb` (build debug et release OK, 3175 tests verts). `Extended_Option` reste un record public ; `Short_Name` et `Get_Short` sont inchangés ; les quatre textes et les deux collections d'alias sont dans un composant `Texts` de type privé, lu par des accesseurs `UTF_8_String`.
+
+Deux points demandent une décision.
+
+1. Forme du type privé. Le type est déclaré dans un paquet imbriqué `Option_Text` de la partie visible (même motif que `Option_Values.Stored_Value`), et non dans la partie privée du paquet. Raison : avec un type privé défini dans la partie privée, les instances `Extended_Option_Vectors` et `Recorded_Option_Vectors` (partie visible, command-options.ads:505 et :547) échouent avec « premature use of type with private component ». Extended_Option reste public. Faut-il ratifier cette forme ?
+
+2. Preuve. `gmake prove-unit UNIT=libs/cli/src/aclida-cli-command-options.adb` rend 77 vérifications non prouvées, dont 71 hors baseline (baseline : 6 pour cette unité). Causes observées : les accesseurs de texte sont maintenant des fonctions à corps (GNATprove ne les développe pas), donc les prédicats `Recorded_Option` / `Is_Recorded` (via `First_Text = ""`) et les préconditions `Element` ne se prouvent plus ; l'instance `Value_Vectors` et les `Stored_String_Vectors` ajoutent des limites de pas (« provers reached step limit »). Le verdict prove-diff cli n'a pas pu être obtenu : le VPS paseo-agents a son disque plein (`/` 100 %, 0 Go libres), donc le gate n'a pas été lancé.
+
+Options :
+(a) ratifier la forme, ouvrir un lot de preuve dédié aux 71 vérifications, et ne mettre à jour la baseline qu'à la clôture du lot (recommandé, selon la règle « mise à jour de baseline en commit dédié ») ;
+(b) revenir à `Extended_Option` avec un composant privé défini en partie privée, comme `Prerequisite_Definition` (S2d) : cela casse les accès publics aux composants de texte et `Short_Name` avec eux, donc contraire à O-U5b-10 ;
+(c) garder des accesseurs de texte transparents pour GNATprove (fonctions-expression visibles) : impossible tant que le texte est privé.
+
+Autres écarts, mécaniques et listés :
+- `Value_Vector` (Get_Option_Chain) : les éléments deviennent `Option_Values.Stored_Value` (texte via `Opt.Option_Values.Text`), et non plus `String_Type`.
+- `Short_Aliases` garde ses éléments `String_Type` d'un octet (pas de changement de sémantique).
+- `Context` : les paramètres `Name`/`Long` des fonctions qui passent aux options passent en `UTF_8_String` (adaptation mécanique imposée, O-U5b-1). Les champs `Value_Text` restent `String_Type`.
+- `root_command.adb` : cinq sites adaptés via `Text_Seam.To_UTF_8_Text` (pas de migration de fond).
+- Tests : adaptations mécaniques (littéraux, `Option_Values.Text`) ; aucun test ajouté ; aucun `--@covers` modifié.
+- Exemples : aucun n'est modifié (ils n'utilisent que `Local_Priority`).
+
+LLR qui citent une signature changée (aucune édition, `requirements/` non touché) : `requirements/llr/llr_8_parse.yaml`, `llr_10_constrained_strings.yaml`, `llr_13_help_topics.yaml`, `llr_21_command_ir_json_dump.yaml`, et `requirements/backlog/llr/llr_4_handler_captured_arg_access_backlog.yaml`.
+
+Réponse attendue : (a), (b) ou (c), et la forme Option_Text (ratifiée ou non).
