@@ -377,3 +377,44 @@ prouvée : lemme privé ASCII ⇒ bien formé, ou représentations UTF-8 de U5a.
 ouvert jusque-là. (C) est écarté.
 Le brut des champs 2+ absent de l'API publique du contexte (`Get_Option_Chain`) est noté pour S4 (migration de
 Context), sans accesseur nouveau.
+
+## Q-U5b-10 — 2026-12-17 — orchestrateur (cadre parent ; revue Terra 4384737d : « conforme ») — politique d'assertions locale de Value_Slices
+
+Projet Aclida, lot U5b : migration UTF-8 de l'API des arguments, commandes, options, contexte, prérequis et validation.
+Le sous-lot S1a-3 corrige une erreur d'exécution possible, exigence AoRTE (décision O-U5b-9). L'unité privée
+`Aclida.CLI.Value_Slices` découpe les textes UTF-8 réparés. Elle accepte désormais jusqu'à
+`Aclida.Conversion.MAX_INPUT_LENGTH` octets, grâce à un parcours privé prouvé. Ses postconditions décrivent le
+résultat au moyen d'un modèle fantôme récursif, `Boundary_After` : l'octet qui suit N caractères.
+
+Fait. Le commit bccbf2a6 ajoute dans cette unité des politiques d'assertions locales :
+- spec : `pragma Assertion_Policy (Ghost => Ignore, Post => Ignore)` (value_slices.ads:41) ;
+- corps : `(Ghost => Ignore, Loop_Invariant => Ignore)` (value_slices.adb:13) ;
+- lemmes : `Ghost => Ignore`, plus `Assert => Ignore` dans le corps des lemmes.
+Le crate libs/cli est compilé avec `-gnata` (aclida_cli.gpr:59-62). Ces pragmas retirent donc, dans cette unité, la
+VÉRIFICATION À L'EXÉCUTION des postconditions et des invariants de boucle. Ces contrats sont non fantômes pour `Cut`,
+`Scalar_Slice` et `Octets_Before_Scalars`.
+Rien ne change pour la preuve : GNATprove les prouve tous (0 non prouvé, revue Terra). Les préconditions restent
+contrôlées à l'exécution.
+Raison technique : une postcondition qui nomme une entité fantôme ignorée doit elle-même être ignorée (règle de
+cohérence des politiques). Garder `Ghost => Check` évaluerait le modèle récursif à chaque appel, en O(n) par
+évaluation et O(n²) dans les invariants de boucle. Ce coût n'a pas été mesuré.
+Précédent : `libs/common/src/aclida-os_ingress_decoding.ads:44` porte le même pragma (commit ef4d840e, lot U3). Aucune
+décision humaine ne le couvre. L'ADR-0046 (décision Q-B5-5) ne traite que des sources de libs/common.
+
+Déjà décidé, sans réouverture : la correction AoRTE elle-même (O-U5b-9) ; pas d'Assume/Annotate ; pas de baseline.
+
+Options :
+- (a) Accepter la politique locale, sur le modèle d'os_ingress_decoding. Les contrats sont prouvés, non vérifiés à
+  l'exécution ; la vérification à l'exécution reste active dans le reste de libs/cli. Coût nul, réversible.
+  L'écart est consigné au rapport, et proposé pour l'ADR-0046 ou un ADR qui l'amende au lot U7.
+- (b) Exécuter aussi ces contrats : `Ghost => Check`, plus aucun `Ignore` local. Le coût d'exécution n'est pas mesuré :
+  O(n²) dans les boucles de découpage, sur des arguments qui peuvent atteindre ~2 Go. Ajouter d'abord une mesure,
+  environ 0,5 j, et peut-être des tests de temps rouges comme au lot B5.
+- (c) Réécrire les postconditions sans le modèle fantôme, avec des expressions non fantômes linéaires, pour garder
+  `Post => Check`. Il faut re-prouver l'unité ; coût d'environ 1 à 2 j, au risque d'atteindre la limite de preuve
+  (déjà vue en Q-U5b-7 et Q-U5b-8).
+
+Recommandation de l'orchestrateur : (a), cohérente avec le choix humain de Q-B5-5 (contrats prouvés non vérifiés à
+l'exécution quand leur coût est quadratique) et avec le précédent d'os_ingress_decoding. La revue Terra juge (a)
+conforme. Sans réponse : le gate de S1a-3 se termine, rien n'est fusionné ; les sous-lots suivants avancent, et seul
+ce point reste ouvert jusqu'à la clôture.
