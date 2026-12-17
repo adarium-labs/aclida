@@ -296,7 +296,11 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - Sonnet `67fbe499` (archivé) : 1803c845 (5904 → Lexed_Text ; 5941 → littéral Builtin_*_Long ; Lexed_Text vide → "" +
   Pre origine valide ou vide) ; 3180 OK ; prove-unit root_command 0. Inventaire : 712 (Winner_Tokens raccourcis,
   avant lot) à reporter U5c/U5e. ÉCART : `-h` enregistré « help » au lieu de « h » (changement de comportement ?).
-- En vol : Terra r3 delta S2c (AoRTE, h→help, Pre Lexed_Text, inventaire).
+- Terra r3 S2c `d41aa30d` (archivé) : DO NOT SHIP. F3 AoRTE CORRIGÉ ; NOUVEAU P1 : régression `-h`→« help » (base :
+  « h », « V ») → texte d'un caractère depuis le nœud court. (3) Pre Lexed_Text cohérente. (4) 6594 : Limit ≤
+  Substitution.MAX aux appels actuels mais Run_With_Limit sans Pre de borne (backlog) ; 712 bien avant lot.
+  Refus revue S2c : 3 (Haiku 2, Sonnet 1).
+- En vol : codeur Sonnet neuf S2c r3 fix (orthographe courte).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,

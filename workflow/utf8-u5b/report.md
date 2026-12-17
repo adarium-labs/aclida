@@ -48,5 +48,10 @@ Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par l
 - Vers U7 (A-U5b-10) : règle proposée pour l'ADR-0046 (ou amendement) sur les pragmas `Assertion_Policy … Ignore`
   locaux d'unités SPARK prouvées, avec régularisation de libs/common/src/aclida-os_ingress_decoding.ads:44.
 
+- Vers U5c/U5e : root_command.adb ~712, `Winner_Tokens` des raccourcis (antérieur au lot, ec1ac17a) convertit par
+  `Text_Seam.To_UTF_8_Text` sans borne établie (AoRTE).
+- Backlog outillage/preuve : `Run_With_Limit` / `Internal.Run_With_Limit` n'expriment pas `Limit <=
+  Substitution.MAX_INPUT_LENGTH` en précondition (appels actuels conformes).
+
 ## Nouveaux msgid .pot (verbatim)
 (à remplir)
