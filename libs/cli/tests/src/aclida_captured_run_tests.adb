@@ -355,7 +355,7 @@ package body Aclida_Captured_Run_Tests is
    --  in a different case (it must carry no meaning).
    procedure Spoofing_Handler (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Metadata (Context, To_String_Type ("Raised-Hook-Message"), To_String_Type ("spoofed boom"));
+      Ctx.Set_Metadata (Context, "Raised-Hook-Message", "spoofed boom");
    end Spoofing_Handler;
 
    --  A handler that picks a non-zero exit code without setting an error.
@@ -367,14 +367,14 @@ package body Aclida_Captured_Run_Tests is
    --  The same two spoofs on a handler that fails (Set_Error / Report).
    procedure Spoofing_Failing_Handler (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Metadata (Context, To_String_Type ("RAISED-hook-message"), To_String_Type ("spoofed boom"));
+      Ctx.Set_Metadata (Context, "RAISED-hook-message", "spoofed boom");
       Ctx.Set_Error (Context, To_String_Type ("handler failed"));
       Ctx.Set_Exit_Code (Context, 4);
    end Spoofing_Failing_Handler;
 
    procedure Spoofing_Reporting_Handler (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Metadata (Context, To_String_Type ("raised-hook-message"), To_String_Type ("spoofed boom"));
+      Ctx.Set_Metadata (Context, "raised-hook-message", "spoofed boom");
       Ctx.Report (Context, Diag.Error ("handler-diag", To_String_Type ("reported failure")));
    end Spoofing_Reporting_Handler;
 

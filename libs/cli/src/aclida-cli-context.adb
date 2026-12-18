@@ -13,6 +13,7 @@
 --    @relation(FUNC-VAL-009)
 
 with Aclida.Defaults;
+with Aclida.UTF_8.Case_Mapping;
 
 package body Aclida.CLI.Context
   with SPARK_Mode
@@ -22,10 +23,11 @@ is
    --  Helper Functions
    ---------------------------------------------------------------------------
 
-   --  Case-insensitive string comparison
-   function Equal_Case_Insensitive (Left, Right : String_Type) return Boolean is
+   --  Case-insensitive comparison of two UTF-8 texts: the simple (Unicode) lower case of each, which is
+   --  what String_Types.Simple_To_Lower did on the String_Type texts (the same octets give the same result).
+   function Equal_Case_Insensitive (Left, Right : Aclida.UTF_8.UTF_8_String) return Boolean is
    begin
-      return Simple_To_Lower (Left) = Simple_To_Lower (Right);
+      return Aclida.UTF_8.Case_Mapping.Simple_Lower (Left) = Aclida.UTF_8.Case_Mapping.Simple_Lower (Right);
    end Equal_Case_Insensitive;
 
    ---------------------------------------------------------------------------
@@ -53,7 +55,7 @@ is
             Reported_Texts  => Empty_String,
             Error_Writes    => 0,
             Frozen_Below    => False),
-         Metadata           => Metadata_Vectors.Empty_Vector (Max_Metadata),
+         Metadata           => Empty_Metadata,
          Prerequisites      =>
            (Mode            => Aclida.CLI.Prerequisites.Evaluate_Normally,
             Last_Index      => 0,
@@ -305,31 +307,26 @@ is
    --  Metadata Access
    ---------------------------------------------------------------------------
 
-   function Get_Metadata (Ctx : Execution_Context; Key : String_Type) return String_Type is
+   function Get_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
+      --  Empty unless an entry matches (the default of the storage is the empty text)
+      Found : Aclida.UTF_8_Storage.Stored_String;
    begin
-      for I in 1 .. Natural (Metadata_Vectors.Length (Ctx.Metadata)) loop
-         declare
-            Entry_Val : constant Metadata_Entry := Metadata_Vectors.Element (Ctx.Metadata, I);
-         begin
-            if Equal_Case_Insensitive (Entry_Val.Key, Key) then
-               return Entry_Val.Value;
-            end if;
-         end;
+      for I in 1 .. Ctx.Metadata.Count loop
+         if Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (I).Key), Key) then
+            Found := Ctx.Metadata.Entries (I).Value;
+            exit;
+         end if;
       end loop;
 
-      return Empty_String;
+      return Aclida.UTF_8_Storage.Value (Found);
    end Get_Metadata;
 
-   function Has_Metadata (Ctx : Execution_Context; Key : String_Type) return Boolean is
+   function Has_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Boolean is
    begin
-      for I in 1 .. Natural (Metadata_Vectors.Length (Ctx.Metadata)) loop
-         declare
-            Entry_Val : constant Metadata_Entry := Metadata_Vectors.Element (Ctx.Metadata, I);
-         begin
-            if Equal_Case_Insensitive (Entry_Val.Key, Key) then
-               return True;
-            end if;
-         end;
+      for I in 1 .. Ctx.Metadata.Count loop
+         if Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (I).Key), Key) then
+            return True;
+         end if;
       end loop;
 
       return False;
@@ -397,24 +394,22 @@ is
       end loop;
    end Remove_Option_Entries;
 
-   procedure Set_Metadata (Ctx : in out Execution_Context; Key : String_Type; Value : String_Type) is
+   procedure Set_Metadata
+     (Ctx : in out Execution_Context; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String) is
    begin
       --  Check if key already exists
-      for I in 1 .. Natural (Metadata_Vectors.Length (Ctx.Metadata)) loop
-         declare
-            Entry_Val : Metadata_Entry := Metadata_Vectors.Element (Ctx.Metadata, I);
-         begin
-            if Equal_Case_Insensitive (Entry_Val.Key, Key) then
-               Entry_Val.Value := Value;
-               Metadata_Vectors.Replace_Element (Ctx.Metadata, I, Entry_Val);
-               return;
-            end if;
-         end;
+      for I in 1 .. Ctx.Metadata.Count loop
+         if Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (I).Key), Key) then
+            Ctx.Metadata.Entries (I).Value := Aclida.UTF_8_Storage.To_Stored (Value);
+            return;
+         end if;
       end loop;
 
       --  Add new entry if key doesn't exist
-      if Natural (Metadata_Vectors.Length (Ctx.Metadata)) < Max_Metadata then
-         Metadata_Vectors.Append (Ctx.Metadata, (Key => Key, Value => Value));
+      if Ctx.Metadata.Count < Max_Metadata then
+         Ctx.Metadata.Count := Ctx.Metadata.Count + 1;
+         Ctx.Metadata.Entries (Ctx.Metadata.Count) :=
+           (Key => Aclida.UTF_8_Storage.To_Stored (Key), Value => Aclida.UTF_8_Storage.To_Stored (Value));
       end if;
    end Set_Metadata;
 

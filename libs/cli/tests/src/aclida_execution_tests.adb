@@ -20,6 +20,7 @@
 
 with Aclida_Execution_Mirror;
 with Ada.Assertions;
+with Ada.Characters.Handling;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -28,6 +29,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Context;
+with Aclida.UTF_8;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Handler_Handle;
@@ -87,7 +89,7 @@ package body Aclida_Execution_Tests is
 
    procedure Modify_Context_Handler (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Metadata (Context, To_String_Type ("handler_ran"), To_String_Type ("true"));
+      Ctx.Set_Metadata (Context, "handler_ran", "true");
       Append_Log ("handler");
    end Modify_Context_Handler;
 
@@ -615,28 +617,124 @@ package body Aclida_Execution_Tests is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
-      Ctx.Set_Metadata (Context, To_String_Type ("version"), To_String_Type ("1.0.0"));
-      Ctx.Set_Metadata (Context, To_String_Type ("author"), To_String_Type ("Test"));
+      Ctx.Set_Metadata (Context, "version", "1.0.0");
+      Ctx.Set_Metadata (Context, "author", "Test");
 
-      Assert (Ctx.Has_Metadata (Context, To_String_Type ("version")), "Should have 'version' metadata");
-      Assert
-        (Ctx.Get_Metadata (Context, To_String_Type ("version")) = To_String_Type ("1.0.0"),
-         "Version should be '1.0.0'");
-      Assert
-        (Ctx.Get_Metadata (Context, To_String_Type ("author")) = To_String_Type ("Test"), "Author should be 'Test'");
-      Assert (not Ctx.Has_Metadata (Context, To_String_Type ("missing")), "Should not have 'missing' metadata");
+      Assert (Ctx.Has_Metadata (Context, "version"), "Should have 'version' metadata");
+      Assert (Ctx.Get_Metadata (Context, "version") = "1.0.0", "Version should be '1.0.0'");
+      Assert (Ctx.Get_Metadata (Context, "author") = "Test", "Author should be 'Test'");
+      Assert (not Ctx.Has_Metadata (Context, "missing"), "Should not have 'missing' metadata");
    end Test_Metadata_Access;
+
+   procedure Test_Metadata_Exact_Value_Non_ASCII (T : in out Execution_Test) is
+      --@covers llr_3_hooks.6
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      --  Key "Café" and value "Prét €": the UTF-8 octets of é (C3 A9) and of € (E2 82 AC)
+      Key     : constant Aclida.UTF_8.UTF_8_String := "Caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Value   : constant Aclida.UTF_8.UTF_8_String :=
+        "Pr"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & "t "
+        & Character'Val (16#E2#)
+        & Character'Val (16#82#)
+        & Character'Val (16#AC#);
+   begin
+      Ctx.Set_Metadata (Context, Key, Value);
+
+      Assert (Ctx.Has_Metadata (Context, Key), "The non-ASCII key should be found");
+      Assert (Ctx.Get_Metadata (Context, Key) = Value, "The non-ASCII value should come back byte for byte");
+      Assert (Ctx.Get_Metadata (Context, Key)'Length = 9, "The value should be 9 octets long");
+      Assert (not Ctx.Has_Metadata (Context, "Cafe"), "The ASCII spelling should not match the non-ASCII key");
+   end Test_Metadata_Exact_Value_Non_ASCII;
+
+   procedure Test_Metadata_Key_Case_Insensitive (T : in out Execution_Test) is
+      --@covers llr_3_hooks.6
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+   begin
+      Ctx.Set_Metadata (Context, "Mode", "fast");
+
+      Assert (Ctx.Has_Metadata (Context, "MODE"), "A key should match in another case");
+      Assert (Ctx.Get_Metadata (Context, "mode") = "fast", "The value should be found through another case");
+
+      --  The update keeps the stored key text and replaces the value of the same entry
+      Ctx.Set_Metadata (Context, "MODE", "slow");
+      Assert (Ctx.Get_Metadata (Context, "Mode") = "slow", "The update through another case should replace the value");
+      Assert (not Ctx.Has_Metadata (Context, "modes"), "A longer key should not match");
+   end Test_Metadata_Key_Case_Insensitive;
+
+   procedure Test_Metadata_Fold_Matches_Backend (T : in out Execution_Test) is
+      --@covers llr_3_hooks.6
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+   begin
+      --  Each ASCII octet, stored and probed with its upper and lower case: the key matches exactly when
+      --  String_Types.Simple_To_Lower makes the two texts equal (the comparison this migration keeps).
+      for Octet in 0 .. 127 loop
+         declare
+            Stored      : constant String := [1 => Character'Val (Octet)];
+            Probe_Upper : constant String := [1 => Ada.Characters.Handling.To_Upper (Character'Val (Octet))];
+            Probe_Lower : constant String := [1 => Ada.Characters.Handling.To_Lower (Character'Val (Octet))];
+         begin
+            Context := Create_Test_Context;
+            Ctx.Set_Metadata (Context, Stored, "v");
+
+            Assert
+              (Ctx.Has_Metadata (Context, Probe_Upper)
+               = (Simple_To_Lower (To_String_Type (Stored)) = Simple_To_Lower (To_String_Type (Probe_Upper))),
+               "ASCII key fold must match Simple_To_Lower (upper probe), octet" & Natural'Image (Octet));
+            Assert
+              (Ctx.Has_Metadata (Context, Probe_Lower)
+               = (Simple_To_Lower (To_String_Type (Stored)) = Simple_To_Lower (To_String_Type (Probe_Lower))),
+               "ASCII key fold must match Simple_To_Lower (lower probe), octet" & Natural'Image (Octet));
+         end;
+      end loop;
+
+      --  Two well-formed non-ASCII keys, E-acute capital (C3 89) and small (C3 A9): the expected result is the
+      --  String_Types comparison of the same texts (simple Unicode lower case), as before the migration
+      declare
+         Capital : constant String := Character'Val (16#C3#) & Character'Val (16#89#);
+         Small   : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      begin
+         Context := Create_Test_Context;
+         Ctx.Set_Metadata (Context, Capital, "upper");
+
+         Assert (Ctx.Has_Metadata (Context, Capital), "The same non-ASCII key should match itself");
+         Assert
+           (Ctx.Has_Metadata (Context, Small)
+            = (Simple_To_Lower (To_String_Type (Capital)) = Simple_To_Lower (To_String_Type (Small))),
+            "The non-ASCII fold must match Simple_To_Lower on the same octets");
+      end;
+   end Test_Metadata_Fold_Matches_Backend;
+
+   procedure Test_Metadata_Full_Store_Keeps_First_Entries (T : in out Execution_Test) is
+      --@covers llr_3_hooks.6
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+   begin
+      --  Keys "ka" .. one letter per entry; the one past Max_Metadata is not stored (no error)
+      for Index in 1 .. Ctx.Max_Metadata + 1 loop
+         Ctx.Set_Metadata (Context, "k" & Character'Val (Character'Pos ('a') + Index - 1), "v");
+      end loop;
+
+      Assert (Ctx.Has_Metadata (Context, "ka"), "The first entry should be stored");
+      Assert
+        (not Ctx.Has_Metadata (Context, "k" & Character'Val (Character'Pos ('a') + Ctx.Max_Metadata)),
+         "The entry past the capacity should not be stored");
+   end Test_Metadata_Full_Store_Keeps_First_Entries;
 
    procedure Test_Metadata_Update (T : in out Execution_Test) is
       --@covers llr_3_hooks.6
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
-      Ctx.Set_Metadata (Context, To_String_Type ("key"), To_String_Type ("value1"));
-      Assert (Ctx.Get_Metadata (Context, To_String_Type ("key")) = To_String_Type ("value1"), "Initial value");
+      Ctx.Set_Metadata (Context, "key", "value1");
+      Assert (Ctx.Get_Metadata (Context, "key") = "value1", "Initial value");
 
-      Ctx.Set_Metadata (Context, To_String_Type ("key"), To_String_Type ("value2"));
-      Assert (Ctx.Get_Metadata (Context, To_String_Type ("key")) = To_String_Type ("value2"), "Updated value");
+      Ctx.Set_Metadata (Context, "key", "value2");
+      Assert (Ctx.Get_Metadata (Context, "key") = "value2", "Updated value");
    end Test_Metadata_Update;
 
    ---------------------------------------------------------------------------
@@ -729,10 +827,8 @@ package body Aclida_Execution_Tests is
       Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
-      Assert (Ctx.Has_Metadata (Context, To_String_Type ("handler_ran")), "Handler should have set metadata");
-      Assert
-        (Ctx.Get_Metadata (Context, To_String_Type ("handler_ran")) = To_String_Type ("true"),
-         "Metadata value should be 'true'");
+      Assert (Ctx.Has_Metadata (Context, "handler_ran"), "Handler should have set metadata");
+      Assert (Ctx.Get_Metadata (Context, "handler_ran") = "true", "Metadata value should be 'true'");
    end Test_Handler_Modifies_Context;
 
    procedure Test_Execution_No_Handler (T : in out Execution_Test) is
@@ -1977,6 +2073,12 @@ package body Aclida_Execution_Tests is
       --  Metadata tests
       S.Add_Test (Caller.Create ("Test_Metadata_Access", Test_Metadata_Access'Access));
       S.Add_Test (Caller.Create ("Test_Metadata_Update", Test_Metadata_Update'Access));
+      S.Add_Test (Caller.Create ("Test_Metadata_Exact_Value_Non_ASCII", Test_Metadata_Exact_Value_Non_ASCII'Access));
+      S.Add_Test (Caller.Create ("Test_Metadata_Key_Case_Insensitive", Test_Metadata_Key_Case_Insensitive'Access));
+      S.Add_Test (Caller.Create ("Test_Metadata_Fold_Matches_Backend", Test_Metadata_Fold_Matches_Backend'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Metadata_Full_Store_Keeps_First_Entries", Test_Metadata_Full_Store_Keeps_First_Entries'Access));
 
       --  Handler registration tests
       S.Add_Test (Caller.Create ("Test_Create_Engine", Test_Create_Engine'Access));

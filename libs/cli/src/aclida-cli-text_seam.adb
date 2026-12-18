@@ -42,6 +42,11 @@ is
       end if;
    end Message_Text;
 
+   function Message_Text_Of (Item : String_Type) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Message_Text (Ada.Strings.Unbounded.To_String (Item), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
+   end Message_Text_Of;
+
    function Make_Error (Message : String_Type) return Aclida.Errors.String_Error is
    begin
       return

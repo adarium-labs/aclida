@@ -88,7 +88,6 @@
 --    @relation(FUNC-HOOK-006) -- Global lifecycle hooks (Phase_Initialize, Phase_Finalize)
 
 with Ada.Containers;
-with SPARK.Containers.Formal.Vectors;
 with Aclida.UTF_8;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
@@ -135,20 +134,13 @@ is
    Max_Options : constant := Opt.Max_Extended_Options;
 
    ---------------------------------------------------------------------------
-   --  Metadata Entry Type
+   --  Metadata Store Type
    ---------------------------------------------------------------------------
 
-   --  Key-value metadata for execution
-   type Metadata_Entry is record
-      Key   : String_Type;
-      Value : String_Type;
-   end record;
-
-   --  Equality of entries is the predefined one: the key and the value.
-   package Metadata_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Metadata_Entry, "=" => "=");
-
-   subtype Metadata_Vector is Metadata_Vectors.Vector;
+   --  Key-value metadata of a run: UTF-8 text in private storage (ADR-0045).
+   --  Its entries are not visible: the text goes through Set_Metadata,
+   --  Get_Metadata and Has_Metadata.
+   type Metadata_Store is private;
 
    ---------------------------------------------------------------------------
    --  Execution State
@@ -308,8 +300,8 @@ is
       --  Execution state
       State : Execution_State;
 
-      --  Metadata
-      Metadata : Metadata_Vector (Max_Metadata);
+      --  Metadata (private storage, see Metadata_Store)
+      Metadata : Metadata_Store;
 
       --  Prerequisite evaluation state
       Prerequisites : Prerequisite_State;
@@ -564,11 +556,12 @@ is
    --  Metadata Access
    ---------------------------------------------------------------------------
 
-   --  Get metadata by key.
-   function Get_Metadata (Ctx : Execution_Context; Key : String_Type) return String_Type;
+   --  Get metadata by key (the empty text when the key is absent). A key matches an entry whose key
+   --  is equal case-insensitively: the simple (Unicode) lower case of both, as before the UTF-8 migration.
+   function Get_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    --  Check if metadata key exists.
-   function Has_Metadata (Ctx : Execution_Context; Key : String_Type) return Boolean;
+   function Has_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Context Modification
@@ -626,8 +619,10 @@ is
       Origin_Id : Cmd.Command_Id_Extended)
    with Post => Option_Count (Ctx) <= Option_Count (Ctx'Old);
 
-   --  Set metadata value.
-   procedure Set_Metadata (Ctx : in out Execution_Context; Key : String_Type; Value : String_Type);
+   --  Set metadata value. An existing key (case-insensitive, as Get_Metadata) keeps its key text and takes
+   --  the value; a new key is appended while the store has room (else the call changes nothing).
+   procedure Set_Metadata
+     (Ctx : in out Execution_Context; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String);
 
    --  Set execution phase. A recorded failure takes precedence over the lifecycle phase: while one is recorded
    --  the phase stays Phase_Error, whatever phase is set; Clear_Error ends the failure.
@@ -696,6 +691,27 @@ is
    renames Diagnostic_Reports.Report_Error;
 
 private
+
+   --  One metadata entry: its key and its value, UTF-8 text in private storage (ADR-0045).
+   type Metadata_Entry is record
+      Key   : Aclida.UTF_8_Storage.Stored_String;
+      Value : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
+   --  The entry array of a run: the first Count elements are the stored entries, in order. A plain
+   --  array (no generic container) keeps the proof of the store on its own, not on a container model.
+   subtype Metadata_Count is Natural range 0 .. Max_Metadata;
+   type Metadata_Entries is array (Positive range 1 .. Max_Metadata) of Metadata_Entry;
+
+   --  The full view of Metadata_Store: declared before the functions below, whose bodies read Execution_Context.
+   type Metadata_Store is record
+      Count   : Metadata_Count;
+      Entries : Metadata_Entries;
+   end record;
+
+   --  No entry is stored past Count: every slot holds the empty texts (default initialisation of the storage).
+   function Empty_Metadata return Metadata_Store
+   is ((Count => 0, Entries => [others => (Key => <>, Value => <>)]));
 
    --  The resolved command name: one UTF-8 text in private storage (ADR-0045).
    type Command_Name_Text is record

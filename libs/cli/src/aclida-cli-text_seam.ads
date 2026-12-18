@@ -110,6 +110,13 @@ is
         Octets'Length > Limit and then not Aclida.UTF_8.Is_Well_Formed (Octets) =>
           Message_Text'Result = OVERSIZED_MALFORMED_MESSAGE);
 
+   --  The UTF-8 text of Item, a String_Type value of any length: Message_Text of
+   --  its octets with the limit Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH. Total;
+   --  a well-formed Item comes back unchanged (A-U5b-23: the only production path
+   --  from String_Type to UTF-8).
+   function Message_Text_Of (Item : String_Type) return Aclida.UTF_8.UTF_8_String
+   with Global => null;
+
    --  An error whose message is Message (a UTF-8 text, or a String_Type value).
    --  The String_Type form is total: the message text is Message_Text of its
    --  octets with the limit Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH.

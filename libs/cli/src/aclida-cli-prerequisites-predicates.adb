@@ -241,12 +241,11 @@ is
 
       case Item.Kind is
          when Metadata_Key_Present         =>
-            Outcome := (if Ctx.Has_Metadata (Context, Text (Metadata_Presence_Key_Of (Item))) then Passed else Failed);
+            Outcome := (if Ctx.Has_Metadata (Context, Metadata_Presence_Key_Of (Item)) then Passed else Failed);
 
          when Metadata_Key_Equals          =>
-            if Ctx.Has_Metadata (Context, Text (Metadata_Equals_Key_Of (Item)))
-              and then Ctx.Get_Metadata (Context, Text (Metadata_Equals_Key_Of (Item)))
-                       = Text (Metadata_Equals_Value_Of (Item))
+            if Ctx.Has_Metadata (Context, Metadata_Equals_Key_Of (Item))
+              and then Ctx.Get_Metadata (Context, Metadata_Equals_Key_Of (Item)) = Metadata_Equals_Value_Of (Item)
             then
                Outcome := Passed;
             end if;

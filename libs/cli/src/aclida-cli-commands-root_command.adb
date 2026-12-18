@@ -52,6 +52,7 @@ with Aclida.CLI.Value_Slices;
 with Aclida.OS_Ingress;
 with Aclida.Conversion;
 with Aclida.OS_Ingress_Decoding;
+with Aclida.UTF_8_Storage;
 with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
@@ -955,16 +956,17 @@ package body Aclida.CLI.Commands.Root_Command is
    --  The current run's argument vector, space-joined (program name first),
    --  as exposed to error hooks under metadata key "argument-vector"
    --  (ADR-0030: a diagnostic is data for a second consumer).
-   function Argument_Vector_Text return String_Type is
-      Result : String_Type := Empty_String;
+   function Argument_Vector_Text return Aclida.UTF_8.UTF_8_String is
+      --  A Stored_String accumulates the text: a UTF_8_String object is constrained by its initial value.
+      Result : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored ("");
    begin
       for I in 1 .. Natural (Current_Run.Argv.Length) loop
          if I > 1 then
-            Result := Result & To_String_Type (" ");
+            Aclida.UTF_8_Storage.Append (Result, " ");
          end if;
-         Result := Result & Current_Run.Argv.Element (I);
+         Aclida.UTF_8_Storage.Append (Result, Aclida.CLI.Text_Seam.Message_Text_Of (Current_Run.Argv.Element (I)));
       end loop;
-      return Result;
+      return Aclida.UTF_8_Storage.Value (Result);
    end Argument_Vector_Text;
 
    --  Report a hook Error that an Event or Finalizer point does NOT turn
@@ -7621,7 +7623,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Ctx.Set_Command_Name (Hook_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)));
          end if;
          Ctx.Set_Error (Hook_Context, Error_Message);
-         Ctx.Set_Metadata (Hook_Context, To_String_Type ("argument-vector"), Argument_Vector_Text);
+         Ctx.Set_Metadata (Hook_Context, "argument-vector", Argument_Vector_Text);
          Hks.Execute_Hooks_At_Point
            (Hooks      => Root_Cmd.Engine.Hooks,
             Hook_Point => Point,

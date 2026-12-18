@@ -154,7 +154,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
    function Spark_Compatible_Guard (Context : Ctx.Execution_Context) return Boolean is
    begin
-      return Ctx.Has_Metadata (Context, To_String_Type ("verified"));
+      return Ctx.Has_Metadata (Context, "verified");
    end Spark_Compatible_Guard;
 
    procedure Recording_Handler (Context : in out Ctx.Execution_Context) is
@@ -717,7 +717,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Result             : Pri.Evaluation_Result;
    begin
       Reset_Test_State;
-      Ctx.Set_Metadata (Context, To_String_Type ("profile"), To_String_Type ("release"));
+      Ctx.Set_Metadata (Context, "profile", "release");
       Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata ("profile"));
       Cmd.Add_Prerequisite
         (Command_Definition,
@@ -745,8 +745,8 @@ package body Aclida_CLI_Prerequisites_Tests is
         (Command_Definition,
          Pri.Require_Metadata_Value
            (Key => "profile", Expected_Value => "release", Message => "release profile required"));
-      Ctx.Set_Metadata (Other_Context, To_String_Type ("profile"), To_String_Type ("debug"));
-      Ctx.Set_Metadata (Right_Context, To_String_Type ("profile"), To_String_Type ("release"));
+      Ctx.Set_Metadata (Other_Context, "profile", "debug");
+      Ctx.Set_Metadata (Right_Context, "profile", "release");
       Absent_Context.Command_Definition := Command_Definition;
       Other_Context.Command_Definition := Command_Definition;
       Right_Context.Command_Definition := Command_Definition;

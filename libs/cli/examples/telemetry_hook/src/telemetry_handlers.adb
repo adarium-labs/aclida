@@ -21,7 +21,7 @@ package body Telemetry_Handlers is
    procedure Handle_Deploy (Context : in out Aclida.CLI.Context.Execution_Context) is
    begin
       --  Store only the computed result in metadata (not an argument).
-      Aclida.CLI.Context.Set_Metadata (Context, To_String_Type ("deploy_result"), To_String_Type ("success"));
+      Aclida.CLI.Context.Set_Metadata (Context, "deploy_result", "success");
 
       Ada.Text_IO.Put_Line ("Deploying to environment...");
    end Handle_Deploy;

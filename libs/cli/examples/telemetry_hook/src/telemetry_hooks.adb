@@ -9,6 +9,7 @@ with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
 with Aclida.CLI.Arguments;
+with Aclida.UTF_8;
 
 with Telemetry_Config;
 with Telemetry_Handlers;
@@ -34,7 +35,8 @@ package body Telemetry_Hooks is
    --  Helper: read a metadata value from context, returning default if absent
    --  -----------------------------------------------------------------------
    function Get_Meta_Or_Default
-     (Context : Ctx.Execution_Context; Key : String_Type; Default : String_Type) return String_Type is
+     (Context : Ctx.Execution_Context; Key : Aclida.UTF_8.UTF_8_String; Default : Aclida.UTF_8.UTF_8_String)
+      return Aclida.UTF_8.UTF_8_String is
    begin
       if Ctx.Has_Metadata (Context, Key) then
          return Ctx.Get_Metadata (Context, Key);
@@ -64,8 +66,7 @@ package body Telemetry_Hooks is
       Has_Err  : constant Boolean := Ctx.Has_Error (Context);
 
       --  Computed result stored by the handler (not an argument/flag value).
-      Deploy_Result : constant String_Type :=
-        Get_Meta_Or_Default (Context, To_String_Type ("deploy_result"), To_String_Type ("n/a"));
+      Deploy_Result : constant Aclida.UTF_8.UTF_8_String := Get_Meta_Or_Default (Context, "deploy_result", "n/a");
 
       Payload : String_Type;
    begin
@@ -99,7 +100,7 @@ package body Telemetry_Hooks is
                  & " verbose="
                  & Boolean'Image (Deploy_Verbose)
                  & " result="
-                 & To_Latin_1 (Deploy_Result));
+                 & Deploy_Result);
          end;
       else
          Payload :=

@@ -91,6 +91,10 @@ package Aclida_Execution_Tests is
 
    --  Test metadata update
    procedure Test_Metadata_Update (T : in out Execution_Test);
+   procedure Test_Metadata_Exact_Value_Non_ASCII (T : in out Execution_Test);
+   procedure Test_Metadata_Key_Case_Insensitive (T : in out Execution_Test);
+   procedure Test_Metadata_Fold_Matches_Backend (T : in out Execution_Test);
+   procedure Test_Metadata_Full_Store_Keeps_First_Entries (T : in out Execution_Test);
 
    ---------------------------------------------------------------------------
    --  Test Cases - Handler Registration

@@ -77,18 +77,15 @@ package body Hook_Points_Handlers is
       IO.Put_Line ("[On_Finalize] Cleaning up resources...");
 
       --  Read metadata set by earlier hooks or handlers
-      if Ctx.Has_Metadata (Context, To_String_Type ("deployments_count")) then
+      if Ctx.Has_Metadata (Context, "deployments_count") then
          --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
          IO.Put_Line
-           ("[On_Finalize] Total deployments this session: "
-            & To_Latin_1 (Ctx.Get_Metadata (Context, To_String_Type ("deployments_count"))));
+           ("[On_Finalize] Total deployments this session: " & Ctx.Get_Metadata (Context, "deployments_count"));
       end if;
 
-      if Ctx.Has_Metadata (Context, To_String_Type ("last_environment")) then
+      if Ctx.Has_Metadata (Context, "last_environment") then
          --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
-         IO.Put_Line
-           ("[On_Finalize] Last environment: "
-            & To_Latin_1 (Ctx.Get_Metadata (Context, To_String_Type ("last_environment"))));
+         IO.Put_Line ("[On_Finalize] Last environment: " & Ctx.Get_Metadata (Context, "last_environment"));
       end if;
 
       IO.Put_Line ("[On_Finalize] Shutdown complete.");
@@ -216,7 +213,7 @@ package body Hook_Points_Handlers is
             & (if Strings.Has_Value (Environment_Arg) then Strings.Get_Value (Environment_Arg) else "(unspecified)"));
 
          --  Set metadata so On_Finalize can report it
-         Ctx.Set_Metadata (Context, To_String_Type ("dry_run"), To_String_Type ("true"));
+         Ctx.Set_Metadata (Context, "dry_run", "true");
          Ctx.Set_Exit_Code (Context, 0);
 
          --  Hook_Short_Circuit at a Lifecycle point stops remaining hooks
@@ -241,11 +238,9 @@ package body Hook_Points_Handlers is
    begin
       IO.Put_Line ("[On_Post_Handler] Post-deployment reporting...");
 
-      if Ctx.Has_Metadata (Context, To_String_Type ("deploy_result")) then
+      if Ctx.Has_Metadata (Context, "deploy_result") then
          --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
-         IO.Put_Line
-           ("[On_Post_Handler] Deploy result: "
-            & To_Latin_1 (Ctx.Get_Metadata (Context, To_String_Type ("deploy_result"))));
+         IO.Put_Line ("[On_Post_Handler] Deploy result: " & Ctx.Get_Metadata (Context, "deploy_result"));
       end if;
 
       Result := Hks.Hook_Types.Hook_Continue;
@@ -261,7 +256,7 @@ package body Hook_Points_Handlers is
       --  Hook_Short_Circuit skips the remaining On_Pre_Handler hooks, not
       --  the handler: the dry-run hook leaves "dry_run" in the metadata and
       --  the handler honours it.
-      if Ctx.Has_Metadata (Context, To_String_Type ("dry_run")) then
+      if Ctx.Has_Metadata (Context, "dry_run") then
          IO.Put_Line ("[Handler:deploy] Dry run: nothing deployed.");
          return;
       end if;
@@ -275,24 +270,22 @@ package body Hook_Points_Handlers is
       --  Store deployment info in context metadata for later hooks
       Ctx.Set_Metadata
         (Context,
-         To_String_Type ("last_environment"),
-         (if Strings.Has_Value (Environment_Arg)
-          then To_String_Type (Strings.Get_Value (Environment_Arg))
-          else To_String_Type ("unknown")));
+         "last_environment",
+         (if Strings.Has_Value (Environment_Arg) then Strings.Get_Value (Environment_Arg) else "unknown"));
 
-      Ctx.Set_Metadata (Context, To_String_Type ("deploy_result"), To_String_Type ("success"));
+      Ctx.Set_Metadata (Context, "deploy_result", "success");
 
       --  Increment deployment counter in metadata
       declare
          --  XXX(t3): lossy Natural'Value boundary, migrate via T3/T4
          Count_Str : constant String :=
-           (if Ctx.Has_Metadata (Context, To_String_Type ("deployments_count"))
-            then To_Latin_1 (Ctx.Get_Metadata (Context, To_String_Type ("deployments_count")))
+           (if Ctx.Has_Metadata (Context, "deployments_count")
+            then Ctx.Get_Metadata (Context, "deployments_count")
             else "0");
          New_Count : constant String :=
            Ada.Strings.Fixed.Trim (Natural'Image (Natural'Value (Count_Str) + 1), Ada.Strings.Left);
       begin
-         Ctx.Set_Metadata (Context, To_String_Type ("deployments_count"), To_String_Type (New_Count));
+         Ctx.Set_Metadata (Context, "deployments_count", New_Count);
       end;
 
       IO.Put_Line ("[Handler:deploy] Deployment complete.");
@@ -307,7 +300,7 @@ package body Hook_Points_Handlers is
          IO.Put_Line ("[Handler:rollback] Rolling back: " & Strings.Get_Value (Environment_Arg));
       end if;
 
-      Ctx.Set_Metadata (Context, To_String_Type ("deploy_result"), To_String_Type ("rolled_back"));
+      Ctx.Set_Metadata (Context, "deploy_result", "rolled_back");
 
       IO.Put_Line ("[Handler:rollback] Rollback complete.");
    end Handle_Rollback;

@@ -269,7 +269,7 @@ package body Aclida_CLI_Hooks_Tests is
    begin
       Hks.Hook_Context_Vectors.Append
         (Hook_Ctx, (Key => To_String_Type ("shared"), Value => To_String_Type ("payload")));
-      Ctx.Set_Metadata (Context, To_String_Type ("persisted"), To_String_Type ("meta"));
+      Ctx.Set_Metadata (Context, "persisted", "meta");
       Result := Hks.Hook_Types.Hook_Continue;
    end Context_Scope_Writer_Hook;
 
@@ -286,7 +286,7 @@ package body Aclida_CLI_Hooks_Tests is
             end if;
          end;
       end loop;
-      Hook_Metadata_Seen := Ctx.Get_Metadata (Context, To_String_Type ("persisted"));
+      Hook_Metadata_Seen := To_String_Type (Ctx.Get_Metadata (Context, "persisted"));
       Result := Hks.Hook_Types.Hook_Continue;
    end Context_Scope_Reader_Hook;
 
@@ -392,7 +392,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Hook_Ctx);
    begin
       Error_Hook_Diagnostic := Ctx.Get_Error_Message (Context);
-      Error_Hook_Argument_Vector := Ctx.Get_Metadata (Context, To_String_Type ("argument-vector"));
+      Error_Hook_Argument_Vector := To_String_Type (Ctx.Get_Metadata (Context, "argument-vector"));
       Error_Hook_Command_Name := To_String_Type (Ctx.Get_Command_Name (Context));
       Result := Hks.Hook_Types.Hook_Continue;
    end Error_Context_Reader_Hook;
