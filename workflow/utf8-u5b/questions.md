@@ -1220,3 +1220,61 @@ comme écart dans le rapport de revue.
 
 Effet sans réponse : rien n'est commité pour S4b-fix ; HEAD reste aa97c658 (code 49a35393) avec la Post de compteur seule,
 le finding P1 reste ouvert. La gate VPS n'est pas lancée. Le WIP reste dans le worktree et dans le patch ci-dessus.
+
+## Q-U5b-34 — (numéro 33 déjà pris par l'orchestrateur, renuméroté) — 2026-12-18 — codeur S4d-2 — preuve bloquée : troncature UTF-8 de `Aclida.CLI.Context` (`Failure_Text`, `Reported_Key`)
+
+Lot : S4d-2, passage de `Failure_Text` et `Reported_Key` (`aclida-cli-context.ads`) en UTF-8, avec `Bounded_Failure_Text`
+et la seconde découpe d'`Append_Failure_Text` branchés sur `Aclida.CLI.Failure_Cut` (A-U5b-2). Base : `b9ecac1a`.
+
+Comportement actuel avec le WIP : fonctionnel. `gmake build` dev et release, les tests (3208 / 3208, dont 9 nouveaux aux valeurs
+exactes : coupes de 2, 3 et 4 octets, frontière, texte déjà marqué, NUL, non-ASCII bout en bout, 300 000 octets) et
+l'exemple `telemetry_hook` passent. Le blocage est la preuve de `libs/cli/src/aclida-cli-context.adb` : `gmake prove-unit`
+donne 0 erreur SPARK, mais 51 vérifications non prouvées (« provers reached step limit »). Avant le lot, ce fichier n'a pas
+de finding (il n'est pas dans `tools/proof_baseline/cli.txt`) : ce sont 51 NEW. `failure_cut.adb` est prouvé (0 finding).
+
+Ce qui a été essayé (trois tentatives) :
+1. Invariant de borne sur la vue partielle (`type Failure_Text is private with Type_Invariant => ...`) : rejeté par SPARK
+   (« type invariant on private_type_declaration … not allowed », SPARK RM 7.3.2).
+2. Invariant sur la vue complète (`record Text : Stored_String end record with Type_Invariant => Length (Text) <= MAX`),
+   lecteurs à Post `<= MAX` : 0 erreur SPARK, 51 vérifications non prouvées (step limit sur `Length` de `Stored_String`,
+   à l'appel de `To_Failure_Text`, au défaut des records, au retour de `Create_Context`).
+3. Plus les Post des constructeurs (`Failure_Text_Length (To_Failure_Text'Result) = Octets'Length`, idem `Reported_Key`) :
+   toujours 51. Les pas se consomment sur la longueur de `Unbounded_String` que `Stored_String` expose.
+
+Décisions déjà prises (non rediscutées) : A-U5b-2 (Post de la troncature, `Failure_Cut.Cut` et `Kept_Octets` réutilisés),
+O-U5b-20 (`Failure_Text` / `Reported_Key` en UTF-8, bornes dans les contrats), O-U5b-21 (lemmes `Ghost => Static` ; ici le
+lemme `Lemma_Concatenation` de `libs/common` est `Ghost` non `Static` : il ne se lie pas depuis `Context`, donc la
+concaténation passe par `Stored_String.Append`, sans appel ghost), conversion totale `Text_Seam.Message_Text_Of` avant
+troncature (A-U5b-23, avec la rebase à la borne 1 dans le contrat). Aucun `Assume`, aucun budget, aucune baseline touchée.
+
+Options :
+(a) Longueur explicite : ajouter à `Failure_Text` et `Reported_Key` un champ `Octets : Natural` à côté du texte stocké ;
+    invariant `Octets <= MAX` (entier, prouvé sans le prouveur de chaînes) ; lien `Length (Text) = Octets` dans les Post des
+    constructeurs et des mutateurs. Coût : un changement de forme des deux types privés, une passe de preuve (≈ 6 min par
+    tentative). Réversible (rien d'autre n'est visible du public).
+(b) Tampon borné `String (1 .. MAX)` + longueur, sans `Unbounded` : preuve plus simple, mais 65 536 octets par champ et par
+    copie d'`Execution_Context` (Create, `Execution_State` des middlewares) ; coût mémoire et temps ; difficile à revenir.
+(c) Accepter les 51 vérifications comme écart NEW de `prove-diff` pour `context.adb` : ratchet de baseline, interdit à
+    l'agent ; décision humaine.
+(d) Abandonner la borne d'invariant et ne garder que les contrats : non prouvable (un lecteur ne peut pas établir `<= MAX`
+    sans invariant). Écarté, cité pour complétude.
+
+Recommandation : (a). C'est le plus petit changement qui retire la chaîne de longueurs de `Stored_String` du chemin de preuve,
+et il ne touche pas au public.
+
+Effet sans réponse : le lot S4d-2 reste WIP. Rien n'est commité (HEAD reste `b9ecac1a`) ; la gate VPS n'est pas lancée. Le
+patch du WIP est `/tmp/u5b-s4d2/wip.patch` (1470 lignes, base `b9ecac1a`), les journaux de preuve sont dans `/tmp/u5b-s4d2/`.
+Le worktree garde ce WIP non commité pour reprise.
+
+## Q-U5b-33 — 2026-12-18 — orchestrateur n°2 (DIVERGENCE avec la revue Terra r3 add9194e) — S4b : preuve de la Pre de `Set_Metadata` pour une clé équivalente sans casse
+Contexte : S4b (métadonnées du contexte, 7a38c757, gate VPS vert hors A-U5b-22). La Post de `Set_Metadata` garantit
+compteur, `Has_Metadata (Ctx, Key)` et `Get_Metadata (Ctx, Key) = Value` (prouvés) : `Set ("ka")` puis, magasin plein,
+`Set ("ka")` se prouve sans test. Terra r3 (P1, DO NOT SHIP) : avec une orthographe équivalente sans casse
+(`Set ("KA")` après `Set ("ka")`, magasin plein), l'appelant ne peut pas prouver la Pre SANS test, aucun contrat
+public ne liant « ka » et « KA » (comparateur privé) ; exige une frontière de preuve publique. Orchestrateur (avis
+formé après lecture de Terra) : A-U5b-30.B satisfaite, la Pre se prouve en testant `Has_Metadata (Ctx, "KA")` d'abord
+(exemples hook_points/telemetry_hook) ; le cas sans test exige une API publique nouvelle.
+Options : (a) [reco] accepter 7a38c757 et documenter (coût 0, réversible) ; (b) fonction ghost publique
+`Same_Metadata_Key` + Post quantifiée (~0,5–1 j, preuve incertaine, API ghost) ; (c) fonction publique
+`Normalized_Key` + Post (~1 j, API exécutable). Envoyée au parent le 2026-12-18. S4b : 2 refus en revue → prochain
+correctif éventuel : Sonnet neuf.

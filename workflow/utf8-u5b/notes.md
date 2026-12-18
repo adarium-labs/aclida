@@ -596,3 +596,17 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   Failure_Cut 053a1bf7 prouvée au VPS après format) ; head 7a38c757.
 - MA POSITION (avant revue r3) : P1 corrigé ; Get en fonction-expression = même spec publique (corps visible ?) à
   vérifier : si l'expression est dans la partie PRIVÉE, pas de changement d'API ; coût négligeable (≤ 16 entrées).
+- Terra r3 S4b `add9194e` (archivé) : DO NOT SHIP, P1 : clé équivalente sans casse (« KA » après « ka ») à pleine
+  capacité non prouvable sans test (pas de contrat public d'équivalence). DIVERGENCE (mon avis formé APRÈS lecture :
+  A-U5b-30.B satisfaite par test Has_Metadata) → Q-U5b-33 envoyée au parent. Refus revue S4b : 2 → Sonnet ensuite.
+- S4d-2 Haiku `ab607f70` (archivé) : RIEN commité ; WIP /tmp/u5b-s4d2/wip.patch (21 fichiers, vérifié = diff, puis
+  worktree remis à HEAD) ; 3208 tests OK, release OK, failure_cut 0 ; context.adb : 51 unproved « step limit »
+  (longueur d'Unbounded_String exposée par Stored_String). Question du codeur renumérotée Q-U5b-34. Options : (a)
+  champ `Octets : Natural` explicite + invariant entier ; (b) tampon String (1 .. MAX) ; (c) ratchet (humain).
+  ÉCART DE FORME : Failure_Text/Reported_Key devenus TYPES PRIVÉS (Failure_Text_Value, To_Failure_Text,
+  Append_Reported_Key) au lieu de sous-types de UTF_8_String (s4-design) → changement d'API à juger.
+- MA POSITION Q-U5b-34 (avant avis Codex) : (b) rejetée (64 Kio par champ et par copie, coût mémoire) ; (c) = humain,
+  à éviter ; (a) plausible mais un champ redondant peut diverger → préférer d'abord isoler la longueur dans une petite
+  unité privée (stockage borné opaque avec fonction `Length` et Post de longueur sur constructeurs/Append), patron
+  « atome opaque + lemmes » ; le passage en types privés est sans doute imposé (sous-type non contraint impossible
+  comme composant) → couvert par A9/O-U5b-20 si aucune capacité publique n'est perdue ; sinon question humaine.
