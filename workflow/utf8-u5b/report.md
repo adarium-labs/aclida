@@ -66,6 +66,14 @@
   `Command.Serialization.Set_Authors`, `Root_Command.Set_Authors`/`Get_Authors`/`Should_Early_Exit`,
   `Completion.Engine.Generate_Completions` : vecteur UTF-8 ; `Environment.Decode_Multi_Value` → type local
   `Environment.String_Type_Vectors` (A-U5b-27). Liste vérifiée exhaustive par Terra r1 S1b-2b `d1546250`.
+- `Aclida.CLI.Context` (S4a, f1146a85) : `Get_Command_Name`/`Set_Command_Name`, `Get_Value (Option_Result)` en UTF-8 ;
+  `Execution_Context.Command_Name` dans le type privé `Command_Name_Text` ; `Option_Result.Value_Text` privé (O-U5b-20).
+- `Aclida.CLI.Context` (S4b, cc90debf + correctif) : `Metadata_Entry`, `Metadata_Vector`, `Metadata_Vectors` SUPPRIMÉS
+  (A-U5b-30.A) ; `Execution_Context.Metadata` → `Metadata_Store` privé ; `Set/Get/Has_Metadata` en UTF-8 ;
+  `Set_Metadata` reçoit la Pre `Has_Metadata (Ctx, Key) or else Metadata_Count (Ctx) < Max_Metadata` et
+  `Metadata_Count` est AJOUTÉE (A-U5b-30.B : plus de perte silencieuse au-delà de la capacité).
+- `Aclida.CLI.Context` (S4c, f09f5990) : `Prerequisite_State.Failure_Message` → type privé `Prerequisite_Failure_Text` ;
+  `Get_/Set_Prerequisite_Failure_Message` AJOUTÉS (UTF-8, sans borne) ; `Mode`, `Last_Index`, `Failed` inchangés.
 - (à compléter à chaque sous-lot)
 
 ## Hors périmètre
