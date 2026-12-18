@@ -503,3 +503,4 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   aveugle de l'écart From_Env.Path : préexistant (d72f5ee3), P1 historique hors lot → O-U5b-19, backlog report § e.
 - Astra S4 `70af048e` (archivé) → s4-design.md ; O-U5b-20 (consensus). S4 = S4a nom + Option_Result, S4b métadonnées,
   S4c Prerequisite_State + Predicates, S4d Failure_Text/Reported_Key/Bounded_Failure_Text + diagnostics/hooks.
+- En vol : codeur S4a Haiku `967e2462-8d3d-45b9-a87d-a5dbd07b3bbf` (nom du contexte + Option_Result ; VPS build-dev build-release build-all-crates test-cli e2e prove prove-diff-cli pre-review).
