@@ -569,3 +569,19 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   prédicat (pas Stored_String) — interdit ? (« jamais String pour stocker » vise le texte exposé) ; si aucune voie
   cli : (a) Post ajoutée à Simple_Lower dans common = changement de contrat public hors périmètre → question humaine
   ; (c)/(d) = laisser P1 ouvert → question humaine aussi (A-U5b-30.B non satisfaite).
+- Astra `265feb34` (archivé) : Q-U5b-32 → voie interne (comparateur `Left = Right or else Simple_Lower = Simple_Lower`,
+  pas de clé repliée stockée, Find = premier indice) → O-U5b-22 ; parent : accepté ; revue r3 doit vérifier relation
+  identique sur test non ASCII (« Été »/« été ») et coût raisonnable.
+- S4d-1 r2 Haiku `f8bb2be2` (en attente, non archivé) : unité privée Aclida.CLI.Failure_Cut (non suivie, non commitée)
+  prouvée 0 finding, build OK ; Cut/Kept_Octets (exécutables) APPELLENT des lemmes Ghost Static (le précédent
+  sparklib_bridge n'appelle ses lemmes Static que depuis du ghost Static). Reste : rebase Failure_Text/Reported_Key,
+  Append_Failure_Text, propagation (context.ads:396, execution.adb:338, middleware_chain, observation, hooks.adb:387),
+  tests, gate.
+- MA POSITION (avant avis Terra) : un appel de procédure ghost dans un corps non ghost est une instruction GHOST
+  (effacée quand son niveau est désactivé) ; la sémantique exécutable de Cut ne dépend pas du lemme → conforme à
+  l'intention de la condition du parent (aucun comportement/contrat exécutable dépendant d'un niveau Static) ; à
+  confirmer par Terra et à signaler au parent (lecture littérale différente).
+- Parent : sa condition Static précisée (comportement exécutable et contrats publics indépendants de Static ; appels
+  ghost conformes si Terra confirme légalité -gnata dev/release, aucune valeur non fantôme Static, Post/prédicats
+  contrôlés). Terra `5740b8f9` (archivé) : CONFORME sur les 3 points (copie /tmp compilée -gnata dev et -O2 ;
+  RM 6.9(4), 11.4.3(7)). Décision : Failure_Cut commitée seule par f8bb2be2, puis S4b fix (O-U5b-22), puis S4d-2.
