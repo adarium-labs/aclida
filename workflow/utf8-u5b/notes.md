@@ -543,3 +543,16 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   → contrat incomplet. Je le classe P2 non bloquant (A-U5b-30.B satisfaite pour l'usage d'ajout), backlog Track 3 ;
   si Terra le classe P1 → codeur Sonnet pour le prouver (isoler Find_Metadata dans une petite unité / lemme), pas de
   question humaine tant que l'API ne change pas.
+- Terra r2 S4b `e68f81e5` (archivé) : DO NOT SHIP, P1 : Post de Set_Metadata sans `Has_Metadata (Ctx, Key)` → re-Set
+  d'une clé existante à pleine capacité non prouvable par l'appelant (A-U5b-30.B non satisfaite). Je suis Terra (ma
+  position le prévoyait) : pas de divergence. Refus revue S4b : 1. Correctif : codeur Haiku neuf (Post de présence
+  prouvée ; Get = Value souhaitable).
+- S4d-1 Haiku `1063433a` (archivé) : RIEN commité ; Q-U5b-31 (questions.md) : bien-formation du préfixe coupé =
+  récurrence → invariant quantifié O(p²) sous -gnata sans Assertion_Policy (réservée à Value_Slices, A-U5b-10).
+  Options (a) unité Failure_Cut avec Ignore, (b) lemme dans Value_Slices.Lemmas, (c) coût O(p²). WIP
+  /tmp/u5b-s4d1/aclida-cli-failure_cut.{ads,adb} (Kept_Octets quasi prouvé).
+- MA POSITION Q-U5b-31 (avant l'avis Astra) : chercher d'abord une voie SANS nouvelle politique : réutiliser les
+  lemmes EXISTANTS de Value_Slices (Lemma_Slice_Well_Formed / Cut / Boundary) sur une fenêtre bornée (copie locale
+  'First = 1 d'au plus MAX + 3 octets, ou déplacements relatifs) ; si impossible, (b) est dans la lettre de A-U5b-10
+  (pas de nouvelle unité) mais en étend la portée → question humaine quand même ; (a) = nouvelle unité → question
+  humaine obligatoire (règle 17) ; (c) rejetée (tests inutilisables).

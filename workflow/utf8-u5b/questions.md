@@ -1130,3 +1130,43 @@ A-U5b-30 (humain via parent, 2026-12-18) :
   telemetry_hook et le test Max_Metadata+1 (qui attend désormais la violation de contrat sous -gnata). Écritures du
   framework (argument-vector) : établir la précondition (prouvée ou par construction), sans garde défensive.
 - Suite : correctif S4b par un codeur neuf après S4c, puis revue Terra neuve.
+
+## Q-U5b-31 — 2026-12-18 — codeur S4d-1 — preuve de la troncature (A-U5b-2) : lemme de préfixe à boucle, politique d'assertions
+
+Projet Aclida, lot U5b, sous-lot S4d-1 (`Failure_Text` / `Reported_Key` rebasés sur `UTF_8_String`, `Bounded_Failure_Text`).
+Aucun code commité ; rien n'est modifié dans le worktree (WIP hors arbre, voir plus bas).
+
+Comportement actuel (inchangé pour l'ASCII) : `Bounded_Failure_Text` coupe à exactement `MAX_FAILURE_TEXT_LENGTH`
+(65 536 octets) et ajoute `" [truncated]"`. Sur du texte multi-octets (« é » = 2 octets), la coupe peut tomber au milieu
+d'un caractère : le résultat n'est pas UTF-8 bien formé.
+
+Décisions déjà prises (non rediscutées) : A-U5b-2 (Post : longueur ≤ MAX ; entrée qui tient = identité ; sinon
+préfixe UTF-8 complet le plus long jusqu'à `MAX − 12`, puis marqueur, sans frontière dans `p+1 .. B`) ; O-U5b-20 ;
+A-U5b-10 (`Ghost`, `Post`, `Loop_Invariant => Ignore` réservé à `Aclida.CLI.Value_Slices`).
+
+Ce qui bloque. La Post impose que `Text(1..p) & marqueur` soit bien formé (prédicat dynamique de `Failure_Text`). Pour
+un texte bien formé, « le préfixe jusqu'à une frontière est bien formé » ne se démontre que par récurrence sur les
+offsets : un lemme à boucle dont l'invariant est quantifié (`for all O in 0 .. Offset => Is_Covered (...)`, même forme que
+`Aclida.UTF_8.Lemma_Concatenation`). Ce lemme se prouve en principe. Mais sans `Assertion_Policy` il s'exécute sous
+`-gnata` (libs/cli et libs/common) : la vérification de l'invariant est O(p) à chaque tour, donc O(p²) ≈ 2·10⁹
+évaluations pour p ≈ 65 524 (estimation, à mesurer). Chaque troncature d'un texte de 65 536 octets rendrait la suite de
+tests inutilisable. Ce qui se prouve sans boucle : la coupe `Kept_Octets` (la frontière la plus proche de B, à trois
+octets près), sauf un point d'étape de preuve (step limit) qui se résout par assertions intermédiaires.
+
+Options :
+- (a) Une nouvelle unité privée `Aclida.CLI.Failure_Cut` (SPARK On spec et corps) avec `Assertion_Policy (Ghost, Post,
+  Loop_Invariant => Ignore)`, comme Value_Slices. Coût à l'exécution : nul. Exige de lever la règle « aucune autre unité »
+  de A-U5b-10 (à inscrire au backlog U7 avec ADR-0046). Réversible.
+- (b) Ajouter le lemme de préfixe à `Aclida.CLI.Value_Slices.Lemmas` (même famille, politique déjà acceptée, sans borne
+  `MAX_INPUT_LENGTH` puisque le préfixe n'en a pas besoin). Coût : élargit une unité déjà chargée ; la politique s'applique
+  par la règle de déclaration des unités enfants. Réversible.
+- (c) Garder la politique par défaut (sans `Ignore`) et accepter le coût O(p²) sous `-gnata`. Mesures à faire ; probablement
+  inacceptable pour les tests de troncature à 65 536 octets.
+
+Recommandation : (b), puisque la politique de Value_Slices est déjà acceptée et que le lemme est le frère de
+`Lemma_Slice_Well_Formed`. (a) si l'humain préfère une unité dédiée.
+
+Effet sans réponse : S4d-1 reste bloqué sur la preuve de `Bounded_Failure_Text` ; S4d-2 (propagation aux diagnostics,
+hooks et `Report_Error`) n'est pas commencé. Les autres sous-lots ne dépendent pas de S4d-1. État du worktree : HEAD
+e9f9012b inchangé. WIP (non commité, non prouvé) : `/tmp/u5b-s4d1/aclida-cli-failure_cut.{ads,adb}` (`Kept_Octets` et
+le lemme de préfixe à corps nul, qui échoue à la preuve comme prévu).
