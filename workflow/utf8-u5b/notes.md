@@ -99,6 +99,10 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
     (relues par le parent au merge). Toute question humaine est ENVOYÉE au parent (send_agent_prompt) dès qu'elle est
     posée.
 
+19. (parent 2026-12-18) Jalons (sous-lot clos, question humaine, blocage) → message explicite au parent par
+    send_agent_prompt AVEC `notifyOnFinish: false` (sinon boucle de notifications) ; par
+    send_agent_prompt. Résumés du parent (sans « Parent — ») : ne pas y répondre.
+
 ## Journal
 - 2026-12-15 : démarrage. `.proof-cache` ensemencé depuis le checkout principal (1,7 Gio ; obj/ non copié → reprouver
   common et style d'abord). Skills chargés, lectures faites. CLAUDE.md et parent-handoff non versionnés : lus
@@ -382,7 +386,8 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
   .adb:43, aclida_completion_tests.adb:4198) convertissent par String_Types.To_UTF_8 direct au lieu du chemin total ;
   F2 P2 test Get_Values sans doublon ni valeur vide. API publique : toute couverte (liste dans la revue) ; production
   conforme ; hors lot mécanique ; lignes réservées intactes. Refus revue S1b-2b : 1.
-- En attente : correctif S1b-2b (codeur Claude après reset 3 h ou décision humaine Codex via le parent).
+- Parent 2026-12-18 : limite Claude réinitialisée (humain) ; codeurs Claude seulement ; échec de limite → rapporter aussitôt.
+- En vol : codeur S1b-2b fix r1 Haiku (tests helpers chemin total + doublons/vides).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
@@ -412,3 +417,18 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 ## Prochaine action
 - À la notification S2 : vérifier hash, git status/log, /tmp/u5b-s2/rc + tableau (HEAD testé) ; puis revue Terra r1 aveugle. S1a après A-U5b-1.
 
+
+## HANDOFF (2026-12-18) — état pour un éventuel orchestrateur neuf
+- Branche feat/utf8-u5b-arguments-command, base main 9c53ef20 (rebasée), HEAD code 5b116da1 (S1b-2b).
+- CLOS (revue SHIPS + gate VPS vert hors 2 lignes A-U5b-22) : S2d, S2b-1/2/3, S1a-1/2/3, S2c (+S1b-1), S3 (be1a0a63,
+  c035ec76), S1b-2a (2e748731).
+- S1b-2b (5b116da1) : gate VPS OK hors A-U5b-22 ; Terra r1 DO NOT SHIP (tests seulement) → codeur Haiku
+  `3c66531d-9682-4058-829e-9f65d580bbac` EN VOL (helpers chemin total + test doublons/vides + gate VPS léger) ; puis
+  Terra r2 neuve à l'aveugle.
+- RESTE : S4 (Context, Prerequisites.Predicates, Failure_Text/Reported_Key, Bounded_Failure_Text = A-U5b-2 humain ;
+  écart noté : brut des champs 2+ absent de Get_Option_Chain ; Context.Prerequisite_State.Failure_Message String_Type),
+  S5 (Validation, 19 fichiers), S6 (exigences : LLR citant des signatures changées — llr_1/6/7/8/9/12/13/17/18/19/20/21,
+  `--@covers none:` à revoir, trace pour Value_Slices), S7 clôture (baseline A-U5b-22 : diff montré au parent avant
+  commit ; créneau tour au parent ; closing + ci-local-fast).
+- Questions humaines ouvertes : aucune. Règles 1-19 ci-dessus ; règle 18 = avis Codex AVANT toute décision non-planif.
+- Messages au parent : send_agent_prompt avec notifyOnFinish=false.
