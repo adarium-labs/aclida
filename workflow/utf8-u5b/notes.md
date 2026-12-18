@@ -585,3 +585,7 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   ghost conformes si Terra confirme légalité -gnata dev/release, aucune valeur non fantôme Static, Post/prédicats
   contrôlés). Terra `5740b8f9` (archivé) : CONFORME sur les 3 points (copie /tmp compilée -gnata dev et -O2 ;
   RM 6.9(4), 11.4.3(7)). Décision : Failure_Cut commitée seule par f8bb2be2, puis S4b fix (O-U5b-22), puis S4d-2.
+- S4d-1 r2 Haiku `f8bb2be2` (archivé) : 053a1bf7 (Failure_Cut seule, 2 fichiers) ; local dev/tests 3197/prove-unit 0
+  (avant format ; release et re-preuve après format NON faites → S4d-2). Passation : s4d-handoff.md. Pas de VPS.
+- Artefact `libs/cli/ghost_static_check` (binaire laissé par Terra 5740b8f9 malgré la consigne /tmp) → trash.
+- Ordre : S4b fix r3 (O-U5b-22) → revue Terra r3 → S4d-2 (s4d-handoff.md) → revue → S5.
