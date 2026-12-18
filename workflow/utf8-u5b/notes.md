@@ -510,3 +510,14 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
 - S4a Haiku `967e2462` (archivé) : f1146a85 (Get/Set_Command_Name, Get_Value d'Option_Result en UTF-8 ; Command_Name
   dans un type privé ; 16 fichiers dont 3 exemples + 10 tests mécaniques). VÉRIFIÉ hôte run 436f6ede : 7/8 RC 0,
   prove-diff-cli = 3 FIXED + 2 NEW A-U5b-22 seulement ; head f1146a85 ; 3190 tests. Revue Terra r1 suivante.
+- Terra r1 S4a `febaa4ce` (archivé) : SHIPS, 0 finding. S4a CLOS (jalon envoyé au parent).
+- S4b Haiku `623c7f72` (archivé) : cc90debf (15 fichiers ; 3194 tests). VÉRIFIÉ hôte run 52136f6b : 7/8 RC 0,
+  prove-diff-cli = 3 FIXED + 2 NEW A-U5b-22 seulement ; head cc90debf. Écarts : (1) tableau borné + compteur
+  (Metadata_Store privé) au lieu du vecteur formel imbriqué (17 NEW dans l'instance) ; types publics Metadata_Entry,
+  Metadata_Vector(s) retirés ; (2) repli de casse = Case_Mapping.Simple_Lower (équivalent au backend Simple_To_Lower) ;
+  (3) Text_Seam.Message_Text_Of ajouté (privé) ; lacune : pas de test de valeur exacte d'argument-vector non ASCII.
+- MA POSITION (avant la revue Terra, règle 20) : (1) retrait des types publics conforme à A9 SI aucune capacité
+  publique n'est perdue ; si l'énumération des métadonnées d'un contexte était possible publiquement (itérer
+  Ctx.Metadata) et ne l'est plus → API publique non décidée → question humaine (via parent) ; le stockage tableau est
+  un détail privé acceptable ; (2) correct, c'est le comportement d'avant ; (3) acceptable si Message_Text_Of est total
+  (substitution, sans précondition) ; la lacune argument-vector non ASCII = test à ajouter (P2, ne bloque pas seule).
