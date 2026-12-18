@@ -617,3 +617,7 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   nouvelle ; ordre du plan (descriptions → condition_interface → effect_interface → typed_constraints →
   concrete_conditions → concrete_effects → typed_rules → typed_relationships → constraints → validation), tranches
   Haiku ≤ ~40 fichiers ; points humains : suppression de capacité publique, borne/rejet nouveau, AdaSAT touché.
+- Astra `2f925524` (archivé) : 51 = 23 diagnostics + 28 localisations ; causes : invariants des porteurs déclarés dans
+  Context (12), Pre inter-unités ('First = 1 non garanti par Cut ; marqueur ; Append_Text) (4), 2 débordements réels
+  (Find `Haystack'Length + 1` ; Pre d'Append_Reported_Key), 5 périphériques (pollution). Post publique de
+  Bounded_Failure_Text du WIP incomplète (cas tronqué). Concordant → O-U5b-23 (report.md). S4d-2 r2 : codeur neuf.
