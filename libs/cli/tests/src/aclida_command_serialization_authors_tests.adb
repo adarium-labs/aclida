@@ -40,9 +40,6 @@ package body Aclida_Command_Serialization_Authors_Tests is
       return Result;
    end Words_Of;
 
-   function Text_Of (Item : String_Type) return Aclida.UTF_8.UTF_8_String
-   is (String_Types.To_UTF_8 (Item));
-
    package Cmd renames Aclida.CLI.Command;
    package Ser renames Aclida.CLI.Command.Serialization;
    package CO renames Aclida.CLI.Callback_Outcome;
@@ -423,15 +420,16 @@ package body Aclida_Command_Serialization_Authors_Tests is
    procedure Test_Author_Strings_Escaped_Uniformly (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.12
       pragma Unreferenced (T);
-      Accent     : constant String_Type :=
+      Accent      : constant String_Type :=
         String_Types.Get_Value (String_Types.From_UTF_8 (Character'Val (16#C3#) & Character'Val (16#89#)));
-      Elodie     : constant String_Type := String_Types."&" (Accent, To_String_Type ("lodie"));
-      Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
-      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Input      : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
-      Doc        : String_Type;
+      Elodie      : constant String_Type := String_Types."&" (Accent, To_String_Type ("lodie"));
+      Elodie_Utf8 : constant Aclida.UTF_8.UTF_8_String := Character'Val (16#C3#) & Character'Val (16#89#) & "lodie";
+      Reg_Holder  : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
+      Reg         : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Input       : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
+      Doc         : String_Type;
    begin
-      Ser.Set_Authors (Input, Words_Of (Text_Of (Elodie)));
+      Ser.Set_Authors (Input, Words_Of (Elodie_Utf8));
       Doc := Document (Input);
 
       --  Uniform lowercase \uXXXX (REQ-IRJSON-009 / D7): 0xC9 -> \u00c9.
@@ -451,13 +449,19 @@ package body Aclida_Command_Serialization_Authors_Tests is
       --  holds no astral code point as one character and skips it.
       if Character_Type'Size /= 16 then
          declare
-            Emoji  : constant String_Type :=
+            Emoji       : constant String_Type :=
               From_Wide_Wide_String (Wide_Wide_String'(1 => Wide_Wide_Character'Val (16#1F600#)));
-            Astral : constant String_Type := String_Types."&" (To_String_Type ("Emoji Author "), Emoji);
-            Input2 : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
-            Doc2   : String_Type;
+            Astral      : constant String_Type := String_Types."&" (To_String_Type ("Emoji Author "), Emoji);
+            Astral_Utf8 : constant Aclida.UTF_8.UTF_8_String :=
+              "Emoji Author "
+              & Character'Val (16#F0#)
+              & Character'Val (16#9F#)
+              & Character'Val (16#98#)
+              & Character'Val (16#80#);
+            Input2      : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
+            Doc2        : String_Type;
          begin
-            Ser.Set_Authors (Input2, Words_Of (Text_Of (Astral)));
+            Ser.Set_Authors (Input2, Words_Of (Astral_Utf8));
             Doc2 := Document (Input2);
             Assert
               (Doc_Contains (Doc2, Quoted (To_Latin_1 (Ser.To_Json_String (Astral)))),

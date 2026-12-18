@@ -4182,8 +4182,9 @@ package body Aclida_Completion_Tests is
       Root_Id         : Cmd.Command_Id;
       Summer_Id       : Cmd.Command_Id;
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
-      Summer          : Cmd.Command :=
-        Cmd.Make_Command (String_Types.To_UTF_8 (From_Wide_Wide_String ("été")), "Summer");
+      Ete_Utf8        : constant Aclida.UTF_8.UTF_8_String :=
+        Character'Val (16#C3#) & Character'Val (16#A9#) & "t" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Summer          : Cmd.Command := Cmd.Make_Command (Ete_Utf8, "Summer");
       Result          : Completion_Result;
    begin
       Build_Surface_Handles;
@@ -4195,7 +4196,7 @@ package body Aclida_Completion_Tests is
         Engine.Generate_Completions
           (Registry,
            Root_Id,
-           Words_Of ("myapp", String_Types.To_UTF_8 (From_Wide_Wide_String ("été")), "-"),
+           Words_Of ("myapp", Ete_Utf8, "-"),
            3,
            Argument_Lookup   => Surface_Lookup'Access,
            Positional_Lookup => Surface_Positional_Lookup'Access);

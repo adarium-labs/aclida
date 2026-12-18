@@ -192,16 +192,26 @@ package body Aclida_Arguments_Tests is
       Arg        : constant Args.Argument_Access := String_Args.Create_Argument (Name => "test");
    begin
       Aclida_Value_Support.Add_Accepted (Arg.all, Acute);
+      Aclida_Value_Support.Add_Accepted (Arg.all, "");
+      Aclida_Value_Support.Add_Accepted (Arg.all, Acute);
       Aclida_Value_Support.Add_Accepted (Arg.all, Arrow_Grin);
       declare
          Values : constant Aclida.Containers.String_Vectors.Vector := Args.Get_Values (Arg);
       begin
-         Assert (Natural (Aclida.Containers.String_Vectors.Length (Values)) = 2, "two non-ASCII values must be kept");
+         Assert
+           (Natural (Aclida.Containers.String_Vectors.Length (Values)) = 4,
+            "four values, the repeat and the empty one included, must be kept");
          Assert
            (Aclida.Containers.String_Vectors.Element (Values, 1) = Acute, "the first value must be e-acute exactly");
          Assert
-           (Aclida.Containers.String_Vectors.Element (Values, 2) = Arrow_Grin,
-            "the second value must be arrow then grinning face exactly");
+           (Aclida.Containers.String_Vectors.Element (Values, 2) = "",
+            "the empty value must be kept in second position");
+         Assert
+           (Aclida.Containers.String_Vectors.Element (Values, 3) = Acute,
+            "the repeated e-acute must be kept in third position");
+         Assert
+           (Aclida.Containers.String_Vectors.Element (Values, 4) = Arrow_Grin,
+            "the last value must be arrow then grinning face exactly");
       end;
    end Test_Get_Values_Non_ASCII_Repeats;
 
