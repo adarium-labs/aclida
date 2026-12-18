@@ -7615,11 +7615,10 @@ package body Aclida.CLI.Commands.Root_Command is
          if Command_Id /= Cmd.No_Command then
             Hook_Context := Ctx.Create_Context (Cmd.Command_Id (Command_Id), Path);
             Ctx.Set_Command_Name
-              (Hook_Context,
-               To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Command_Id)))));
+              (Hook_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Command_Id))));
          else
             Hook_Context := Ctx.Create_Context;
-            Ctx.Set_Command_Name (Hook_Context, Get_Name (Root_Cmd));
+            Ctx.Set_Command_Name (Hook_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)));
          end if;
          Ctx.Set_Error (Hook_Context, Error_Message);
          Ctx.Set_Metadata (Hook_Context, To_String_Type ("argument-vector"), Argument_Vector_Text);
@@ -7842,8 +7841,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Outcome      : Hks.Hook_Outcome;
          Error_Msg    : String_Type;
       begin
-         Ctx.Set_Command_Name
-           (Init_Context, To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id))));
+         Ctx.Set_Command_Name (Init_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)));
          Hks.Execute_Hooks_At_Point
            (Hooks      => Root_Cmd.Engine.Hooks,
             Hook_Point => Hks.On_Initialize,
@@ -8227,7 +8225,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   declare
                      Resolved_Cmd_Id     : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
                      Resolved_Cmd        : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Resolved_Cmd_Id);
-                     Resolved_Name       : constant String := Cmd.Get_Name (Resolved_Cmd);
+                     Resolved_Name       : constant Aclida.UTF_8.UTF_8_String := Cmd.Get_Name (Resolved_Cmd);
                      Context             : aliased Ctx.Execution_Context :=
                        Ctx.Create_Context (Resolved_Cmd_Id, Resolution.Path);
                      Exec_Result         : Exec.Execution_Result;
@@ -8266,7 +8264,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      end Is_On_Path;
                   begin
                      --  Set command name in context
-                     Ctx.Set_Command_Name (Context, To_String_Type (Resolved_Name));
+                     Ctx.Set_Command_Name (Context, Resolved_Name);
                      Context.Command_Definition := Resolved_Cmd;
 
                      --  On_Initialize hooks scoped to the resolved subcommand
@@ -9414,7 +9412,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Outcome     : Hks.Hook_Outcome;
                Error_Msg   : String_Type;
             begin
-               Ctx.Set_Command_Name (Fin_Context, Get_Name (Root_Cmd));
+               Ctx.Set_Command_Name (Fin_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)));
                --  This context is built from the run's exit code and last error, because
                --  the run's own context is not at hand on this path (an exception,
                --  an early exit). On the normal path the hooks get the run's context,

@@ -114,7 +114,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
       Context.Command_Definition := Command_Definition;
-      Ctx.Set_Command_Name (Context, To_String_Type (Cmd.Get_Name (Command_Definition)));
+      Ctx.Set_Command_Name (Context, Cmd.Get_Name (Command_Definition));
       return Context;
    end Create_Context_For;
 

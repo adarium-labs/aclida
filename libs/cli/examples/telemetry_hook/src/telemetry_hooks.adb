@@ -57,7 +57,7 @@ package body Telemetry_Hooks is
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
-      Cmd_Name : constant String := To_Latin_1 (Ctx.Get_Command_Name (Context));
+      Cmd_Name : constant String := Ctx.Get_Command_Name (Context);
       --  A recorded failure takes precedence: the phase is Phase_Error while one is recorded, also in this hook
       --  (the lifecycle phase is not visible then). Has_Err tells whether a failure is recorded.
       Phase    : constant Ctx.Execution_Phase := Ctx.Get_Phase (Context);
@@ -163,7 +163,7 @@ package body Telemetry_Hooks is
    is
       pragma Unreferenced (Hook_Ctx);
       --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
-      Cmd_Name : constant String := To_Latin_1 (Ctx.Get_Command_Name (Context));
+      Cmd_Name : constant String := Ctx.Get_Command_Name (Context);
       Payload  : constant String_Type := To_String_Type ("cmd=" & Cmd_Name & " status=validation_ok");
    begin
       Emit_Event (To_String_Type ("command.validation_success"), Payload);

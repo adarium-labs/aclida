@@ -36,7 +36,7 @@ is
    begin
       return
         (Command_Id         => Cmd.No_Command,
-         Command_Name       => Empty_String,
+         Command_Name       => (Text => Aclida.UTF_8_Storage.To_Stored ("")),
          Command_Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
          Command_Definition => Cmd.Make_Command (""),
          Options            => Opt.Recorded_Option_Vectors.Empty_Vector (Opt.Max_Extended_Options),
@@ -105,11 +105,12 @@ is
    is (Occ_State  => Opt_Entry.Occurrence,
        Origin     => Aclida.CLI.Value_Source.CLI,
        Value_Text =>
-         (if Opt.Is_Flag (Opt_Entry)
-          then (if Opt.Get_Flag_Value (Opt_Entry) then To_String_Type ("true") else To_String_Type ("false"))
-          elsif Opt_Entry.Occurrence = Vs.Empty
-          then Empty_String
-          else To_String_Type (Opt.First_Text (Opt_Entry))),
+         Aclida.UTF_8_Storage.To_Stored
+           (if Opt.Is_Flag (Opt_Entry)
+            then (if Opt.Get_Flag_Value (Opt_Entry) then "true" else "false")
+            elsif Opt_Entry.Occurrence = Vs.Empty
+            then ""
+            else Opt.First_Text (Opt_Entry)),
        Bound      => Opt.Is_Flag (Opt_Entry) or else Opt.Value_Count (Opt_Entry) >= 1,
        Raw_Value  =>
          (if Opt.Is_Flag (Opt_Entry)
@@ -541,9 +542,9 @@ is
       end if;
    end Set_Exit_Code;
 
-   procedure Set_Command_Name (Ctx : in out Execution_Context; Name : String_Type) is
+   procedure Set_Command_Name (Ctx : in out Execution_Context; Name : Aclida.UTF_8.UTF_8_String) is
    begin
-      Ctx.Command_Name := Name;
+      Ctx.Command_Name := (Text => Aclida.UTF_8_Storage.To_Stored (Name));
    end Set_Command_Name;
 
    procedure Clear_Error (Ctx : in out Execution_Context) is

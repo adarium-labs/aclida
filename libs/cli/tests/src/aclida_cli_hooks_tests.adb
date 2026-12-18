@@ -393,7 +393,7 @@ package body Aclida_CLI_Hooks_Tests is
    begin
       Error_Hook_Diagnostic := Ctx.Get_Error_Message (Context);
       Error_Hook_Argument_Vector := Ctx.Get_Metadata (Context, To_String_Type ("argument-vector"));
-      Error_Hook_Command_Name := Ctx.Get_Command_Name (Context);
+      Error_Hook_Command_Name := To_String_Type (Ctx.Get_Command_Name (Context));
       Result := Hks.Hook_Types.Hook_Continue;
    end Error_Context_Reader_Hook;
 

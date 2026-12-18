@@ -163,7 +163,7 @@ package body Aclida_Argv_Ingress_Tests is
       Result : constant Aclida.CLI.Context.Option_Result := Aclida.CLI.Context.Get_Local_Option (Context, Cafe_Name);
    begin
       Cafe_Value_Matches :=
-        Aclida.CLI.Context.Has_Bound_Value (Result) and then To_UTF_8 (Aclida.CLI.Context.Get_Value (Result)) = "x";
+        Aclida.CLI.Context.Has_Bound_Value (Result) and then Aclida.CLI.Context.Get_Value (Result) = "x";
    end Read_Cafe_Handler;
 
    procedure Test_Non_ASCII_Long_Name_Recorded (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -416,8 +416,7 @@ package body Aclida_Argv_Ingress_Tests is
       Assert (Occ.String_Args.Get_Value (Handle) = Replacement & "(", "the handle: exact text");
       Assert (Occ.String_Args.Get_Raw_Value (Handle) = C3_28, "the handle: raw octets");
       Assert (Aclida.CLI.Context.Has_Bound_Value (Bridge_Result), "the context holds a bound value");
-      Assert
-        (Aclida.CLI.Context.Get_Value (Bridge_Result) = To_String_Type (Replacement & "("), "the context: exact text");
+      Assert (Aclida.CLI.Context.Get_Value (Bridge_Result) = Replacement & "(", "the context: exact text");
       Assert (Aclida.CLI.Context.Get_Raw_Value (Bridge_Result) = C3_28, "the context: raw octets");
    end Test_Shortcut_Shift_Context;
 
@@ -740,9 +739,7 @@ package body Aclida_Argv_Ingress_Tests is
       Assert (Occ.String_Args.Get_Raw_Value (Handle) = Raw, Label & ": the raw octets");
       --  The same value, read back from the execution context by the handler
       Assert (Aclida.CLI.Context.Has_Bound_Value (Bridge_Result), Label & ": the context holds a bound value");
-      Assert
-        (Aclida.CLI.Context.Get_Value (Bridge_Result) = To_String_Type (Expected),
-         Label & ": the exact text in the context");
+      Assert (Aclida.CLI.Context.Get_Value (Bridge_Result) = Expected, Label & ": the exact text in the context");
       Assert (Aclida.CLI.Context.Get_Raw_Value (Bridge_Result) = Raw, Label & ": the raw octets in the context");
    end Check_Text_Bridge;
 
@@ -763,8 +760,7 @@ package body Aclida_Argv_Ingress_Tests is
       Assert (Args.Get_Implicit_Value (Handle, 1) = Expected, Label & ": the implicit text on the handle");
       Assert (Aclida.CLI.Context.Has_Bound_Value (Bridge_Result), Label & ": the context holds a bound value");
       Assert
-        (Aclida.CLI.Context.Get_Value (Bridge_Result) = To_String_Type (Expected),
-         Label & ": the exact implicit text in the context");
+        (Aclida.CLI.Context.Get_Value (Bridge_Result) = Expected, Label & ": the exact implicit text in the context");
    end Check_Implicit_Bridge;
 
    --  Test_Implicit_Bridge_Integer verifies the clause "bind the implicit values on a bare optional-value
@@ -916,7 +912,7 @@ package body Aclida_Argv_Ingress_Tests is
       Assert
         (Aclida.CLI.Context.State (Bridge_Result) = Aclida.CLI.Value_State.Given,
          "a non-ASCII value: the occurrence state is Given");
-      Assert (Aclida.CLI.Context.Get_Value (Bridge_Result) = To_String_Type (E_ACUTE), "the exact text");
+      Assert (Aclida.CLI.Context.Get_Value (Bridge_Result) = E_ACUTE, "the exact text");
    end Test_Option_Value_State_Given;
 
    --  Runs "sub" Arg with the post-parse hook on "sub" (the root declares its own -h when Own_H, so help falls

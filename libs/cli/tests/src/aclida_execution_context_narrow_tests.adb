@@ -197,7 +197,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
         (Ctx.On_Command_Line (Result),
          "FUNC-ECN-004/011: Get_Option with Strategy SHALL find option added via Record_Occurrence");
       Assert
-        (Ctx.Get_Value (Result) = To_String_Type ("true"),
+        (Ctx.Get_Value (Result) = "true",
          "FUNC-ECN-011: Get_Option value SHALL equal the value inserted via Add_Option");
    end Test_Level_Aware_Get_Option_Local_Priority;
 
@@ -221,7 +221,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
         (Ctx.On_Command_Line (Result),
          "FUNC-ECN-004/011: Get_Option with Global_Priority SHALL find option added via Add_Option");
       Assert
-        (Ctx.Get_Value (Result) = To_String_Type ("enabled"),
+        (Ctx.Get_Value (Result) = "enabled",
          "FUNC-ECN-011: Get_Option value SHALL equal the value inserted via Add_Option");
    end Test_Level_Aware_Get_Option_Root_Priority;
 
@@ -243,7 +243,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       --  Assert
       Assert
         (Ctx.On_Command_Line (Result), "FUNC-ECN-011: Get_Option with Global_Priority SHALL find option in context");
-      Assert (Ctx.Get_Value (Result) = To_String_Type ("yes"), "FUNC-ECN-011: value SHALL match what was inserted");
+      Assert (Ctx.Get_Value (Result) = "yes", "FUNC-ECN-011: value SHALL match what was inserted");
    end Test_Level_Aware_Get_Option_Global_Priority;
 
    --  @relation(FUNC-ECN-011)
@@ -262,7 +262,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
 
       --  Assert
       Assert (Ctx.On_Command_Line (Result), "FUNC-ECN-011: Get_Local_Option SHALL return value from local level");
-      Assert (Ctx.Get_Value (Result) = To_String_Type ("prod.conf"), "FUNC-ECN-011: local option value SHALL match");
+      Assert (Ctx.Get_Value (Result) = "prod.conf", "FUNC-ECN-011: local option value SHALL match");
    end Test_Level_Aware_Get_Local_Option;
 
    --  @relation(FUNC-ECN-011)
@@ -295,7 +295,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
 
       --  Assert
       Assert (Ctx.On_Command_Line (Result), "FUNC-ECN-011: Get_Root_Option SHALL find value at root level");
-      Assert (Ctx.Get_Value (Result) = To_String_Type ("info"), "FUNC-ECN-011: root option value SHALL match");
+      Assert (Ctx.Get_Value (Result) = "info", "FUNC-ECN-011: root option value SHALL match");
    end Test_Level_Aware_Get_Root_Option;
 
    --  @relation(FUNC-ECN-011)
@@ -436,7 +436,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       --  The retained strategized overload, not the removed by-name one.
       Result := Ctx.Get_Option (Context, "output", Opt.Local_Priority);
       Assert
-        (Ctx.On_Command_Line (Result) and then Ctx.Get_Value (Result) = To_String_Type ("result.bin"),
+        (Ctx.On_Command_Line (Result) and then Ctx.Get_Value (Result) = "result.bin",
          "FUNC-ECN-004: the retained strategized Get_Option SHALL find the option added via Add_Option");
    end Test_Removed_Name_Accessor_Probe_And_Captured_Path;
 
@@ -516,7 +516,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Result : constant Ctx.Option_Result := Ctx.Get_Local_Option (Context, "x");
       Raw    : constant String := Ctx.Get_Raw_Value (Result);
    begin
-      Flag_Probe_Text := Ctx.Get_Value (Result);
+      Flag_Probe_Text := To_String_Type (Ctx.Get_Value (Result));
       Flag_Probe_Last := Raw'Length;
       Flag_Probe_Raw (1 .. Raw'Length) := Raw;
       Flag_Probe_State := Ctx.State (Result);
@@ -683,8 +683,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
 
       Result := Ctx.Get_Local_Option (Context, "output");
       Assert (Ctx.On_Command_Line (Result), "Get_Local_Option finds the last occurrence");
-      Assert
-        (Ctx.Get_Value (Result) = To_String_Type ("new"), "Get_Local_Option returns the value of the last occurrence");
+      Assert (Ctx.Get_Value (Result) = "new", "Get_Local_Option returns the value of the last occurrence");
 
       Values := Ctx.Get_Option_Chain (Context, "output");
       Assert
@@ -747,13 +746,13 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Assert
         (Ctx.On_Command_Line (Result) and then Ctx.Has_Bound_Value (Result), "Given is on the command line, bound");
       Assert (Ctx.Source (Result) = Aclida.CLI.Value_Source.CLI, "a counted occurrence is sourced from CLI");
-      Assert (Ctx.Get_Value (Result) = To_String_Type ("v"), "Given returns its value");
+      Assert (Ctx.Get_Value (Result) = "v", "Given returns its value");
 
       --  Empty: bound, the empty value
       Result := Ctx.Get_Local_Option (Context, "empty");
       Assert (Ctx.State (Result) = Aclida.CLI.Value_State.Empty, "an empty-token occurrence is Empty");
       Assert (Ctx.Has_Bound_Value (Result), "Empty binds the empty value");
-      Assert (Ctx.Get_Value (Result) = Empty_String, "Empty returns the empty string");
+      Assert (Ctx.Get_Value (Result) = "", "Empty returns the empty string");
 
       --  Bare with no value: on the command line, nothing bound
       Result := Ctx.Get_Local_Option (Context, "bare");
@@ -766,7 +765,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Result := Ctx.Get_Local_Option (Context, "flag");
       Assert (Ctx.State (Result) = Aclida.CLI.Value_State.Given, "a flag occurrence is Given");
       Assert (Ctx.Has_Bound_Value (Result), "a flag always has a bound value");
-      Assert (Ctx.Get_Value (Result) = To_String_Type ("true"), "a present flag reads as true");
+      Assert (Ctx.Get_Value (Result) = "true", "a present flag reads as true");
 
       --  Absent: not found, nothing bound, no source
       Result := Ctx.Get_Local_Option (Context, "missing");
@@ -852,9 +851,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Assert
         (Ctx.On_Command_Line (Ctx.Get_Local_Option (Context, "verbose")),
          "the other declaration at the same level stays");
-      Assert
-        (Ctx.Get_Value (Ctx.Get_Root_Option (Context, "output")) = To_String_Type ("c"),
-         "the output entry of another level stays");
+      Assert (Ctx.Get_Value (Ctx.Get_Root_Option (Context, "output")) = "c", "the output entry of another level stays");
    end Test_Remove_Option_Entries_Scope;
 
    procedure Wrap_Remove_Option_Entries_Scope (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -936,7 +933,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
         (Context, Opt.No_Short, "files", Leaf, False, Aclida.CLI.Value_State.Given, True, "b", "b", True, False, Added);
 
       Assert
-        (Ctx.Get_Value (Ctx.Get_Local_Option (Context, "files")) = To_String_Type ("a"),
+        (Ctx.Get_Value (Ctx.Get_Local_Option (Context, "files")) = "a",
          "the accessor reads the first value of the occurrence");
 
       Values := Ctx.Get_Option_Chain (Context, "files");

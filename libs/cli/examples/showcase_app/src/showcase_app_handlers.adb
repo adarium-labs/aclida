@@ -16,7 +16,6 @@ with Ada.Text_IO;
 with Aclida.CLI.Arguments;
 with Showcase_App_Args;
 with Showcase_App_Types;
-with String_Types; use String_Types;
 
 package body Showcase_App_Handlers is
 
@@ -213,9 +212,7 @@ package body Showcase_App_Handlers is
    begin
       if Args.Get_Flag (A.Verbose_Flag) then
          --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
-         IO.Put_Line
-           (IO.Standard_Error,
-            "[hook on_pre_handler] resolved command: " & To_Latin_1 (Ctx.Get_Command_Name (Context)));
+         IO.Put_Line (IO.Standard_Error, "[hook on_pre_handler] resolved command: " & Ctx.Get_Command_Name (Context));
       end if;
       Result := Hks.Hook_Types.Hook_Continue;
    end Log_Before_Handler;

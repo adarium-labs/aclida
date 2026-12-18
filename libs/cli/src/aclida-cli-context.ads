@@ -102,6 +102,7 @@ with Aclida.CLI.Value_State;
 with Aclida.CLI.Native_Vectors;
 with String_Types; use String_Types;
 with Aclida_Cli_Config;
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Context
   with SPARK_Mode
@@ -271,6 +272,10 @@ is
    --  Execution Context Type
    ---------------------------------------------------------------------------
 
+   --  The resolved command name: UTF-8 text in private storage (ADR-0045). Its
+   --  components are not visible: the text goes through the accessors.
+   type Command_Name_Text is private;
+
    --  Full execution context passed to handlers.
    --
    --  After EXECUTION-CONTEXT-NARROW the record holds only:
@@ -287,7 +292,7 @@ is
    type Execution_Context is record
       --  Command reference
       Command_Id         : Cmd.Command_Id_Extended;                 --  Resolved command ID
-      Command_Name       : String_Type;                             --  Resolved command name
+      Command_Name       : Command_Name_Text;                       --  Resolved command name (UTF-8, private)
       Command_Path       : Cmd.Command_Path (Cmd.Max_Path_Depth);  --  Full command path
       Command_Definition : Cmd.Command;                            --  Resolved command definition
 
@@ -345,9 +350,8 @@ is
    function Get_Command_Id (Ctx : Execution_Context) return Cmd.Command_Id_Extended
    is (Ctx.Command_Id);
 
-   --  Get the resolved command name.
-   function Get_Command_Name (Ctx : Execution_Context) return String_Type
-   is (Ctx.Command_Name);
+   --  Get the resolved command name (UTF-8).
+   function Get_Command_Name (Ctx : Execution_Context) return Aclida.UTF_8.UTF_8_String;
 
    --  Check if context has a command.
    function Has_Command (Ctx : Execution_Context) return Boolean
@@ -445,7 +449,7 @@ is
 
    --  Get option value.
    --  @relation(FUNC-PARSE-005)
-   function Get_Value (Result : Option_Result) return String_Type
+   function Get_Value (Result : Option_Result) return Aclida.UTF_8.UTF_8_String
    with Pre => Has_Bound_Value (Result);
 
    --  Get the raw value of the bound value: the octets it was received as (ADR-0045 section 4). A flag
@@ -653,7 +657,7 @@ is
    procedure Set_Exit_Code (Ctx : in out Execution_Context; Exit_Code : Integer);
 
    --  Set the command name (for context population).
-   procedure Set_Command_Name (Ctx : in out Execution_Context; Name : String_Type);
+   procedure Set_Command_Name (Ctx : in out Execution_Context; Name : Aclida.UTF_8.UTF_8_String);
 
    --  Clear error state.
    procedure Clear_Error (Ctx : in out Execution_Context);
@@ -693,13 +697,21 @@ is
 
 private
 
+   --  The resolved command name: one UTF-8 text in private storage (ADR-0045).
+   type Command_Name_Text is record
+      Text : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
+   function Get_Command_Name (Ctx : Execution_Context) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Ctx.Command_Name.Text));
+
    --  The option lookup result (ADR-0043 D13).  The invariant is the proof obligation of
    --  every lookup return; it reads only the fields below.  Bare: no clause on Bound (the
    --  entry cannot see the implicit values, ADR-0043 D1).
    type Option_Result is record
       Occ_State  : Vs.Value_State := Vs.Absent;
       Origin     : Aclida.CLI.Value_Source.Value_Source := Aclida.CLI.Value_Source.Unset;
-      Value_Text : String_Type := Empty_String;
+      Value_Text : Aclida.UTF_8_Storage.Stored_String;
       Bound      : Boolean := False;
       --  The octets of the bound value as received: one octet string when a value is bound, none otherwise
       Raw_Value  : Aclida.CLI.Native_Vectors.Vector;
@@ -708,15 +720,18 @@ private
      Type_Invariant =>
        --  Absent: the entry does not exist; nothing bound, nothing said
        (if Occ_State = Vs.Absent
-        then not Bound and then Length (Value_Text) = 0 and then Origin = Aclida.CLI.Value_Source.Unset)
+        then
+          not Bound
+          and then Aclida.UTF_8_Storage.Length (Value_Text) = 0
+          and then Origin = Aclida.CLI.Value_Source.Unset)
        --  every counted occurrence is sourced from the command line
        and then (if Occ_State /= Vs.Absent then Origin = Aclida.CLI.Value_Source.CLI)
        --  Empty and Given always have a mirrored value
        and then (if Occ_State in Vs.Empty | Vs.Given then Bound)
        --  an Empty occurrence mirrors the empty token
-       and then (if Occ_State = Vs.Empty then Length (Value_Text) = 0)
+       and then (if Occ_State = Vs.Empty then Aclida.UTF_8_Storage.Length (Value_Text) = 0)
        --  no bound value, no text
-       and then (if not Bound then Length (Value_Text) = 0)
+       and then (if not Bound then Aclida.UTF_8_Storage.Length (Value_Text) = 0)
        --  the octets of the bound value: exactly one octet string when a value is bound, none otherwise
        and then (if Bound
                  then Aclida.CLI.Native_Vectors.Length (Raw_Value) = 1
@@ -731,8 +746,8 @@ private
    function Source (Result : Option_Result) return Aclida.CLI.Value_Source.Value_Source
    is (Result.Origin);
 
-   function Get_Value (Result : Option_Result) return String_Type
-   is (Result.Value_Text);
+   function Get_Value (Result : Option_Result) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Result.Value_Text));
 
    function Get_Raw_Value (Result : Option_Result) return String
    is (Aclida.CLI.Native_Vectors.Element (Result.Raw_Value, 1));

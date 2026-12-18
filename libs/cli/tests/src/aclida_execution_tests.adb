@@ -448,21 +448,31 @@ package body Aclida_Execution_Tests is
    procedure Test_Context_Command_Name (T : in out Execution_Test) is
       --@covers none: context command-name state has no test-verified requirement
       pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
+      Context        : Ctx.Execution_Context := Create_Test_Context;
+      --  é (U+00E9) and 命 (U+547D): the UTF-8 octets of a non-ASCII command name
+      NON_ASCII_NAME : constant String :=
+        "caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & "-"
+        & Character'Val (16#E5#)
+        & Character'Val (16#91#)
+        & Character'Val (16#BD#);
    begin
       --  Initially empty
-      Assert (Ctx.Get_Command_Name (Context) = Empty_String, "Initial command name should be empty");
+      Assert (Ctx.Get_Command_Name (Context) = "", "Initial command name should be empty");
 
       --  Test set/get command name
-      Ctx.Set_Command_Name (Context, To_String_Type ("test-command"));
-      Assert
-        (Ctx.Get_Command_Name (Context) = To_String_Type ("test-command"), "Command name should be 'test-command'");
+      Ctx.Set_Command_Name (Context, "test-command");
+      Assert (Ctx.Get_Command_Name (Context) = "test-command", "Command name should be 'test-command'");
 
       --  Test update
-      Ctx.Set_Command_Name (Context, To_String_Type ("new-command"));
-      Assert
-        (Ctx.Get_Command_Name (Context) = To_String_Type ("new-command"),
-         "Command name should be updated to 'new-command'");
+      Ctx.Set_Command_Name (Context, "new-command");
+      Assert (Ctx.Get_Command_Name (Context) = "new-command", "Command name should be updated to 'new-command'");
+
+      --  Test non-ASCII name: the exact UTF-8 octets come back
+      Ctx.Set_Command_Name (Context, NON_ASCII_NAME);
+      Assert (Ctx.Get_Command_Name (Context) = NON_ASCII_NAME, "a non-ASCII command name is stored exactly");
    end Test_Context_Command_Name;
 
    procedure Test_Set_Exit_Code (T : in out Execution_Test) is
@@ -556,7 +566,7 @@ package body Aclida_Execution_Tests is
 
       --  Assert
       Assert (Ctx.On_Command_Line (Result), "Get_Option with Strategy should find 'output' option");
-      Assert (Ctx.Get_Value (Result) = To_String_Type ("result.txt"), "Option value should be 'result.txt'");
+      Assert (Ctx.Get_Value (Result) = "result.txt", "Option value should be 'result.txt'");
    end Test_Option_Access_With_Strategy;
 
    --  @relation(FUNC-ECN-011)
@@ -577,7 +587,7 @@ package body Aclida_Execution_Tests is
 
       --  Assert
       Assert (Ctx.On_Command_Line (Result), "Get_Local_Option should find 'config'");
-      Assert (Ctx.Get_Value (Result) = To_String_Type ("app.conf"), "Local option value should be 'app.conf'");
+      Assert (Ctx.Get_Value (Result) = "app.conf", "Local option value should be 'app.conf'");
    end Test_Get_Local_Option;
 
    --  @relation(FUNC-ECN-004)

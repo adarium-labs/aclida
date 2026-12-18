@@ -405,7 +405,7 @@ package body Aclida_I18n_Tests is
       Cmd.Path_Vectors.Append (Path, 1);
       Context := Ctx.Create_Context (1, Path);
       Context.Command_Definition := Command_Definition;
-      Ctx.Set_Command_Name (Context, To_String_Type (Cmd.Get_Name (Command_Definition)));
+      Ctx.Set_Command_Name (Context, Cmd.Get_Name (Command_Definition));
       return Context;
    end Make_Prereq_Context;
 

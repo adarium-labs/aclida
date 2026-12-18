@@ -150,15 +150,15 @@ package body Aclida_Occurrence_Test_Support is
       end if;
       View_X_Found := Ctx.On_Command_Line (View);
       if View_X_Found then
-         View_X_Value := Ctx.Get_Value (View);
+         View_X_Value := To_String_Type (Ctx.Get_Value (View));
       end if;
       Local_X_Found := Ctx.On_Command_Line (Loc);
       if Local_X_Found then
-         Local_X_Value := Ctx.Get_Value (Loc);
+         Local_X_Value := To_String_Type (Ctx.Get_Value (Loc));
       end if;
       Root_Level_X_Found := Ctx.On_Command_Line (Top);
       if Root_Level_X_Found then
-         Root_Level_X_Value := Ctx.Get_Value (Top);
+         Root_Level_X_Value := To_String_Type (Ctx.Get_Value (Top));
       end if;
    end Observe;
 
