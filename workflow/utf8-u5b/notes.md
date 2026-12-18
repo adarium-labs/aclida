@@ -93,6 +93,12 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 17. (humain A-U5b-10, 2026-12-17) Aucune autre unité ne prend de pragma `Assertion_Policy … Ignore` sans nouvelle
     question humaine (Value_Slices seule autorisée).
 
+18. (humain via parent, 2026-12-18, SANS EXCEPTION) Toute décision qui n'est pas de la pure planification (forme
+    d'API, contrat, interdit, test, classification) passe par un avis Codex À L'AVEUGLE AVANT d'être prise ;
+    « application d'un précédent » ne dispense pas. Les décisions déjà prises sans avis restent marquées au rapport
+    (relues par le parent au merge). Toute question humaine est ENVOYÉE au parent (send_agent_prompt) dès qu'elle est
+    posée.
+
 ## Journal
 - 2026-12-15 : démarrage. `.proof-cache` ensemencé depuis le checkout principal (1,7 Gio ; obj/ non copié → reprouver
   common et style d'abord). Skills chargés, lectures faites. CLAUDE.md et parent-handoff non versionnés : lus
