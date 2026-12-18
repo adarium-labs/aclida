@@ -103,6 +103,9 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
     send_agent_prompt AVEC `notifyOnFinish: false` (sinon boucle de notifications) ; par
     send_agent_prompt. Résumés du parent (sans « Parent — ») : ne pas y répondre.
 
+20. (parent 2026-12-18) Avant de lire un avis Codex, écrire MA position dans notes.md (comparaison aveugle).
+    O-U5b-20 a été formée après l'avis Astra : écart noté au rapport.
+
 ## Journal
 - 2026-12-15 : démarrage. `.proof-cache` ensemencé depuis le checkout principal (1,7 Gio ; obj/ non copié → reprouver
   common et style d'abord). Skills chargés, lectures faites. CLAUDE.md et parent-handoff non versionnés : lus
@@ -504,3 +507,6 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
 - Astra S4 `70af048e` (archivé) → s4-design.md ; O-U5b-20 (consensus). S4 = S4a nom + Option_Result, S4b métadonnées,
   S4c Prerequisite_State + Predicates, S4d Failure_Text/Reported_Key/Bounded_Failure_Text + diagnostics/hooks.
 - En vol : codeur S4a Haiku `967e2462-8d3d-45b9-a87d-a5dbd07b3bbf` (nom du contexte + Option_Result ; VPS build-dev build-release build-all-crates test-cli e2e prove prove-diff-cli pre-review).
+- S4a Haiku `967e2462` (archivé) : f1146a85 (Get/Set_Command_Name, Get_Value d'Option_Result en UTF-8 ; Command_Name
+  dans un type privé ; 16 fichiers dont 3 exemples + 10 tests mécaniques). VÉRIFIÉ hôte run 436f6ede : 7/8 RC 0,
+  prove-diff-cli = 3 FIXED + 2 NEW A-U5b-22 seulement ; head f1146a85 ; 3190 tests. Revue Terra r1 suivante.
