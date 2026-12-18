@@ -418,17 +418,77 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - À la notification S2 : vérifier hash, git status/log, /tmp/u5b-s2/rc + tableau (HEAD testé) ; puis revue Terra r1 aveugle. S1a après A-U5b-1.
 
 
-## HANDOFF (2026-12-18) — état pour un éventuel orchestrateur neuf
-- Branche feat/utf8-u5b-arguments-command, base main 9c53ef20 (rebasée), HEAD code 5b116da1 (S1b-2b).
-- CLOS (revue SHIPS + gate VPS vert hors 2 lignes A-U5b-22) : S2d, S2b-1/2/3, S1a-1/2/3, S2c (+S1b-1), S3 (be1a0a63,
-  c035ec76), S1b-2a (2e748731).
-- S1b-2b (5b116da1) : gate VPS OK hors A-U5b-22 ; Terra r1 DO NOT SHIP (tests seulement) → codeur Haiku
-  `3c66531d-9682-4058-829e-9f65d580bbac` EN VOL (helpers chemin total + test doublons/vides + gate VPS léger) ; puis
-  Terra r2 neuve à l'aveugle.
-- RESTE : S4 (Context, Prerequisites.Predicates, Failure_Text/Reported_Key, Bounded_Failure_Text = A-U5b-2 humain ;
-  écart noté : brut des champs 2+ absent de Get_Option_Chain ; Context.Prerequisite_State.Failure_Message String_Type),
-  S5 (Validation, 19 fichiers), S6 (exigences : LLR citant des signatures changées — llr_1/6/7/8/9/12/13/17/18/19/20/21,
-  `--@covers none:` à revoir, trace pour Value_Slices), S7 clôture (baseline A-U5b-22 : diff montré au parent avant
-  commit ; créneau tour au parent ; closing + ci-local-fast).
-- Questions humaines ouvertes : aucune. Règles 1-19 ci-dessus ; règle 18 = avis Codex AVANT toute décision non-planif.
-- Messages au parent : send_agent_prompt avec notifyOnFinish=false.
+
+## HANDOFF 2026-12-18 (décision humaine : orchestrateur remplacé pour casser une boucle de notifications)
+
+### Contexte
+- Lot U5b (ADR-0045) : migration UTF-8 des unités `arguments*`, `command*`, `command-options*`, `context*`,
+  `prerequisites*`, `validation*` de libs/cli + reports U5a. Worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u5b,
+  branche feat/utf8-u5b-arguments-command, base main = origin/main = 9c53ef20 (branche rebasée dessus). Parent :
+  agent 27a76fac-e9f8-40f6-9e39-e73bfba5e71e. Plan : plan.md ; décisions : report.md § c et questions.md ; API : report.md
+  § « Changements d'API publique » ; hors périmètre : report.md § « Hors périmètre » ; backlog : report.md § e.
+- HEAD de code : 5b116da1 (S1b-2b). HEAD branche : ce commit de handoff.
+
+### Sous-lots (statut | commits | refus revue / échecs gate-preuve)
+| Sous-lot | Statut | Commits | Refus / échecs |
+|---|---|---|---|
+| S2d prérequis | CLOS (Terra r1 SHIPS 16c09134 ; VPS 9/9 @d15886f6) | 2c5f1fcb, 155906d9, d15886f6 | 0 / 2 (→ Sonnet) |
+| S2b-1 Value_Slices | CLOS (Terra r2 SHIPS e9124aa5) | 513f4852..340c2de4 | 1 / 2 |
+| S2b-2 valeurs parsées + pont | CLOS (Terra r2 SHIPS eaaf04f7) | 4c73569a, 322350ec, 5b55131c | 1 / 1 (format) |
+| S2b-3 implicites | CLOS (Terra r4 SHIPS 85416085) | 62a47996, a5c8cfd6, 82d144a9, b4619805 | 1 / 1 |
+| S1a-1 fournisseurs | CLOS (Terra r1 SHIPS f028cc16) | 79ab4e4b, d2e95c70 | 0 / 1 (format) |
+| S1a-2 primitives + Pre'Class | CLOS (Terra r1 SHIPS f960c0d1) | 2fcf1a12 | 0 / 0 (Haiku s'est arrêté sur la taille → Sonnet) |
+| S1a-3 borne AoRTE | CLOS (Terra r1 SHIPS 4384737d ; A-U5b-10 humain) | bccbf2a6 | 0 / 1 (disque VPS) |
+| S2c Extended_Option + S1b-1 noms + AoRTE AST | CLOS (Terra r4 SHIPS e5cf78b4) | eae3d213, 2364b695, ee2a831b, 107060b0, 76d4e841, 1803c845, 466cc4a8 | 3 (Haiku 2, Sonnet 1) / 1 ; prochain refus → Opus |
+| S3 Command | CLOS (Terra r2 SHIPS 26dadf07 ; VPS @ff6d0041 8/9 + 2 lignes A-U5b-22) | be1a0a63, c035ec76 | 1 / 1 |
+| S1b-2a textes déclaratifs | CLOS (Terra r1 SHIPS 6564debc ; VPS @ff6d0041 idem) | 2e748731 | 0 / 0 |
+| S1b-2b collections | EN COURS : VPS @5b116da1 8/9 + 2 lignes A-U5b-22 ; Terra r1 d1546250 DO NOT SHIP (tests : F1 P1 helpers `String_Types.To_UTF_8` direct dans aclida_command_serialization_authors_tests.adb:43 et aclida_completion_tests.adb:~4198 ; F2 P2 test Get_Values sans doublon/vide) | 5b116da1 | 1 / 0 |
+| S4 Context, Prerequisites.Predicates | À FAIRE | — | — |
+| S5 Validation (19 fichiers) | À FAIRE | — | — |
+| S6 exigences, docs, pot | À FAIRE | — | — |
+| S7 clôture | À FAIRE | — | — |
+
+### Agents en vol
+- Codeur Haiku `3c66531d-9682-4058-829e-9f65d580bbac` — correctif S1b-2b r1 : F1 (helpers de test par le chemin total
+  `Text_Seam.Message_Text` ou littéraux UTF-8 sans conversion), F2 (séquence « é », « », « é », « →😀 »), commit, puis
+  gate VPS DÉTACHÉ (build-dev test-cli pre-review:BASE=main) et attente par `gmake remote-gate-wait`. À sa
+  notification : vérifier hash, `git status`, `.rc` et `head=` sur l'hôte (~/remote-gate/feat-utf8-u5b-arguments-command),
+  puis revue Terra r2 NEUVE à l'aveugle (rappeler la règle --@covers partiel et A-U5b-23/24).
+- Aucun autre agent. Aucun run VPS lancé par l'orchestrateur ; seul le run éventuel de 3c66531d.
+
+### Décisions humaines (questions.md)
+A-U5b-1 (Pre'Class ≤ Conversion.MAX_INPUT_LENGTH, repli (c) non nécessaire), A-U5b-2 (Post de Bounded_Failure_Text :
+longueur ≤ MAX, marqueur, plus long préfixe UTF-8 complet — À APPLIQUER EN S4), A-U5b-5 (pont privé de tranches dans
+root_command), A-U5b-6.1 (lien tranche↔AST = précondition testée, précédent A12 ; preuve en U5c), A-U5b-6.2 (fournisseurs
+= entrée externe), A-U5b-10 (Assertion_Policy locale acceptée pour Value_Slices SEULE), A-U5b-15 (Error_Name : octets
+exacts privés, typage + accesseur en U5c), A-U5b-22 (baseline : retirer 3 lignes FIXED command.adb ×2 « loop invariant »
+Current_Id/Sub_Id + command.ads Make_Topic, ajouter 2 lignes command_lookup.adb « precondition might fail » ; 112 → 111 ;
+à la clôture, commit dédié `gmake prove-baseline-update`, diff de cli.txt MONTRÉ AU PARENT AVANT le commit ; toute autre
+ligne = nouvelle question).
+Questions humaines ouvertes : AUCUNE.
+
+### Décisions orchestrateur (report.md § c ; « sans avis Codex préalable » marquées)
+O-U5b-1..18 et A-U5b-3/4/9/11/12/13/16/17/18/19/20/23/24/25/26/27/28. Marquées sans avis préalable : A-U5b-11, 12, 13,
+16, 17, 19 (O-U5b-17), 20, 23, 24, 25 — à relire par le parent au merge.
+
+### Règles permanentes (voir § « Règles permanentes » plus haut pour le texte complet)
+1 Codex aveugle avant décision / questions obligatoires ; 2 questions autoportantes en français ; 3 rôles (Haiku neuf,
+Terra neuf par round, escalade 2 → Sonnet → 2 → Opus → parent ; ≤ 2 sous-agents ; Serena) ; 4 builds sous flock -j2 ;
+5 preuve = prove-diff crate entière au VPS, interdits (budget, Assume/Annotate, défensif, baseline/exemption) ; 6 gates
+distants sur la BRANCHE ; 7 attente au premier plan ; 8 hôtes partagés : rien supprimer ; 9 commits Conventional -s,
+fichier par fichier, ni merge ni push origin ; 10 notes à jour ; 11 prove-unit = diagnostic ; 12 SPARK_Mode explicite
+sur unité ajoutée, pas sur corps existants ; 13 outillage fusionné (prove froide, closing + build-all-crates, MASKING) ;
+14 flux DETACH=1 + remote-gate-wait ; 15 l'orchestrateur ne code JAMAIS ; 16 API publique visible → humain, AoRTE sans
+« inatteignable en pratique » ; 17 aucun autre Assertion_Policy Ignore que Value_Slices ; 18 avis Codex AVANT toute
+décision non-planification, même par précédent ; 19 jalons envoyés au parent par send_agent_prompt avec
+notifyOnFinish=false, résumés du parent ignorés.
+Packets codeur : `gmake format` après le dernier edit et avant commit + `git status` propre ; aucun sous-agent lancé par
+un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release -- -j2`.
+
+### Prochaine action
+1. Notification de 3c66531d → vérifier → Terra r2 S1b-2b.
+2. S4 : avant code, avis Astra aveugle sur la forme (records de Context, Failure_Text/Reported_Key, Bounded_Failure_Text
+   A-U5b-2, Prerequisite_State.Failure_Message, brut des champs 2+ de Get_Option_Chain) ; puis codeur Haiku.
+3. S5, S6 (LLR citant des signatures changées : llr_1, 6, 7, 8, 9, 12, 13, 17, 18, 19, 20, 21 ; traces Value_Slices,
+   Command_Lookup ; `--@covers none:` à revoir), puis S7 (rebase sur main, diff baseline au parent, créneau tour au parent,
+   closing + ci-local-fast, report.md « prêt à merger »).
