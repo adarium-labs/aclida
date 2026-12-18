@@ -501,3 +501,5 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   `70af048e-d6be-485b-92ce-3ce5036e69cd` (aveugle, sujets de § Prochaine action 2).
 - Terra r2 S1b-2b `555e4304` (archivé) : SHIPS, 0 finding. S1b-2b CLOS (revue + VPS @346805fa vérifié). Classification
   aveugle de l'écart From_Env.Path : préexistant (d72f5ee3), P1 historique hors lot → O-U5b-19, backlog report § e.
+- Astra S4 `70af048e` (archivé) → s4-design.md ; O-U5b-20 (consensus). S4 = S4a nom + Option_Result, S4b métadonnées,
+  S4c Prerequisite_State + Predicates, S4d Failure_Text/Reported_Key/Bounded_Failure_Text + diagnostics/hooks.
