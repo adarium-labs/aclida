@@ -492,3 +492,10 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
 3. S5, S6 (LLR citant des signatures changées : llr_1, 6, 7, 8, 9, 12, 13, 17, 18, 19, 20, 21 ; traces Value_Slices,
    Command_Lookup ; `--@covers none:` à revoir), puis S7 (rebase sur main, diff baseline au parent, créneau tour au parent,
    closing + ci-local-fast, report.md « prêt à merger »).
+
+## Orchestrateur n°2 (2026-12-18, remplace 28764692 ; mêmes règles)
+- Codeur `3c66531d` (archivé) : 346805fa (F1 : Text_Seam enfant privé invisible des tests → littéraux UTF-8 directs ;
+  F2 : séquence é, « », é, →😀). VÉRIFIÉ hôte : build-dev/test-cli/pre-review RC 0, head=346805fa ; 3190 tests.
+  Écart signalé non traité : aclida_completion_tests.adb ~4123-4167 `To_UTF_8 (From_Env.Path)` directs (même motif F1).
+- En vol : Terra r2 S1b-2b `555e4304-6a8d-4ca6-8a9f-a1f3f00c8ada` (delta 5b116da1..346805fa) ; Astra S4 forme
+  `70af048e-d6be-485b-92ce-3ce5036e69cd` (aveugle, sujets de § Prochaine action 2).
