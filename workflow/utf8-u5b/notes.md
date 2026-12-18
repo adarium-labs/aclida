@@ -610,3 +610,10 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   unité privée (stockage borné opaque avec fonction `Length` et Post de longueur sur constructeurs/Append), patron
   « atome opaque + lemmes » ; le passage en types privés est sans doute imposé (sous-type non contraint impossible
   comme composant) → couvert par A9/O-U5b-20 si aucune capacité publique n'est perdue ; sinon question humaine.
+- MA POSITION S5 (forme, avant avis Astra) : même patron que S3/S4 : profils publics String_Type → UTF_8_String ;
+  records publics porteurs de texte → composants privés (Stored_String) + accesseurs UTF-8, records gardés publics
+  pour leurs composants non textuels ; vecteurs publics de texte → Aclida.Containers.String_Vectors (O-U5b-3) ;
+  conversions String_Type → UTF-8 seulement par Text_Seam (A-U5b-23) ; messages de diagnostic : pas de borne
+  nouvelle ; ordre du plan (descriptions → condition_interface → effect_interface → typed_constraints →
+  concrete_conditions → concrete_effects → typed_rules → typed_relationships → constraints → validation), tranches
+  Haiku ≤ ~40 fichiers ; points humains : suppression de capacité publique, borne/rejet nouveau, AdaSAT touché.
