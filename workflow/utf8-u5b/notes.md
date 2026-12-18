@@ -589,3 +589,10 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   (avant format ; release et re-preuve après format NON faites → S4d-2). Passation : s4d-handoff.md. Pas de VPS.
 - Artefact `libs/cli/ghost_static_check` (binaire laissé par Terra 5740b8f9 malgré la consigne /tmp) → trash.
 - Ordre : S4b fix r3 (O-U5b-22) → revue Terra r3 → S4d-2 (s4d-handoff.md) → revue → S5.
+- S4b fix r3 Haiku `ff05c905` (archivé) : 7a38c757 (Post Set_Metadata = compteur ∧ Has ∧ Get = Value ; Find (Store, Key)
+  premier indice ; comparateur `L = R or else Simple_Lower` ; Get en fonction-expression ; 2 pragma Assert, sans lemme
+  Static ; 2 tests : re-Set tranche 3..4 à pleine capacité, « Été »/« été »/« ÉTÉ » vs « Ete »/« Été2 » ; 3199 tests).
+  VÉRIFIÉ hôte run 66f11238 : 7/8 RC 0, prove-diff-cli = 2 NEW A-U5b-22 seulement (aucun dans context ni failure_cut :
+  Failure_Cut 053a1bf7 prouvée au VPS après format) ; head 7a38c757.
+- MA POSITION (avant revue r3) : P1 corrigé ; Get en fonction-expression = même spec publique (corps visible ?) à
+  vérifier : si l'expression est dans la partie PRIVÉE, pas de changement d'API ; coût négligeable (≤ 16 entrées).
