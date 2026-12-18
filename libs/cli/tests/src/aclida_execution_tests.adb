@@ -750,6 +750,60 @@ package body Aclida_Execution_Tests is
          "The last stored entry should stay intact");
    end Test_Metadata_Full_Store_Keeps_First_Entries;
 
+   procedure Test_Metadata_Full_Store_Slice_Key_Update (T : in out Execution_Test) is
+      --@covers llr_3_hooks.6
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      --  The key is a slice whose lower bound is 3, not 1
+      Padded  : constant Aclida.UTF_8.UTF_8_String := "xxKA";
+      Key     : constant Aclida.UTF_8.UTF_8_String := Padded (3 .. 4);
+   begin
+      for Index in 1 .. Ctx.Max_Metadata loop
+         Ctx.Set_Metadata (Context, "k" & Character'Val (Character'Pos ('a') + Index - 1), "v");
+      end loop;
+      Assert (Ctx.Metadata_Count (Context) = Ctx.Max_Metadata, "A full store should count Max_Metadata entries");
+
+      --  Re-set of an existing key at full capacity: the entry takes the value, the count is unchanged
+      Ctx.Set_Metadata (Context, Key, "again");
+      Assert
+        (Ctx.Metadata_Count (Context) = Ctx.Max_Metadata, "A slice-key update at full capacity should keep the count");
+      Assert (Ctx.Has_Metadata (Context, Key), "The slice key should be present after the update");
+      Assert (Ctx.Get_Metadata (Context, Key) = "again", "The slice key should give the new value");
+      Assert (Ctx.Get_Metadata (Context, "ka") = "again", "The matched entry should take the new value");
+      Assert (Ctx.Get_Metadata (Context, "kb") = "v", "The other entries should keep their value");
+   end Test_Metadata_Full_Store_Slice_Key_Update;
+
+   procedure Test_Metadata_Key_Fold_Non_ASCII_Relation (T : in out Execution_Test) is
+      --@covers llr_3_hooks.6
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      --  Stored key "Été" (E-acute capital C3 89, small C3 A9); "été" and "ÉTÉ" are the same key, while
+      --  "Ete" and "Été2" are other keys. The expected matches are those of String_Types.Simple_To_Lower.
+      Stored  : constant String :=
+        Character'Val (16#C3#) & Character'Val (16#89#) & "t" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Lower   : constant String :=
+        Character'Val (16#C3#) & Character'Val (16#A9#) & "t" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Upper   : constant String :=
+        Character'Val (16#C3#) & Character'Val (16#89#) & "T" & Character'Val (16#C3#) & Character'Val (16#89#);
+      Plain   : constant String := "Ete";
+      Other   : constant String := Stored & "2";
+   begin
+      Ctx.Set_Metadata (Context, Stored, "v");
+      Assert (Ctx.Metadata_Count (Context) = 1, "The non-ASCII key should be stored once");
+
+      Assert (Ctx.Has_Metadata (Context, Stored), "A non-ASCII key should match itself");
+      Assert (Ctx.Has_Metadata (Context, Lower), "The lower-case spelling should match the capital one");
+      Assert (Ctx.Has_Metadata (Context, Upper), "The upper-case spelling should match the capital one");
+      Assert (not Ctx.Has_Metadata (Context, Plain), "The ASCII spelling should not match");
+      Assert (not Ctx.Has_Metadata (Context, Other), "A longer non-ASCII key should not match");
+
+      Assert
+        (Ctx.Has_Metadata (Context, Lower)
+         = (Simple_To_Lower (To_String_Type (Stored)) = Simple_To_Lower (To_String_Type (Lower))),
+         "The non-ASCII fold must match Simple_To_Lower on the same octets");
+      Assert (Ctx.Get_Metadata (Context, Upper) = "v", "The value should come back through the other case");
+   end Test_Metadata_Key_Fold_Non_ASCII_Relation;
+
    procedure Test_Metadata_Update (T : in out Execution_Test) is
       --@covers llr_3_hooks.6
       pragma Unreferenced (T);
@@ -2104,6 +2158,10 @@ package body Aclida_Execution_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Metadata_Full_Store_Keeps_First_Entries", Test_Metadata_Full_Store_Keeps_First_Entries'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Metadata_Full_Store_Slice_Key_Update", Test_Metadata_Full_Store_Slice_Key_Update'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Metadata_Key_Fold_Non_ASCII_Relation", Test_Metadata_Key_Fold_Non_ASCII_Relation'Access));
 
       --  Handler registration tests
       S.Add_Test (Caller.Create ("Test_Create_Engine", Test_Create_Engine'Access));

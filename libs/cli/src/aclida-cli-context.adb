@@ -302,42 +302,37 @@ is
    --  Metadata Access
    ---------------------------------------------------------------------------
 
-   function Get_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
-      --  Empty unless an entry matches (the default of the storage is the empty text)
-      Found : Aclida.UTF_8_Storage.Stored_String;
+   function Find_Metadata (Store : Metadata_Store; Key : Aclida.UTF_8.UTF_8_String) return Natural is
    begin
-      for I in 1 .. Ctx.Metadata.Count loop
-         if Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (I).Key), Key) then
-            Found := Ctx.Metadata.Entries (I).Value;
-            exit;
-         end if;
-      end loop;
-
-      return Aclida.UTF_8_Storage.Value (Found);
-   end Get_Metadata;
-
-   function Find_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Natural is
-   begin
-      for I in 1 .. Ctx.Metadata.Count loop
+      for I in 1 .. Store.Count loop
          pragma
            Loop_Invariant
              (for all J in 1 .. I - 1 =>
-                not Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (J).Key), Key));
-         if Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (I).Key), Key) then
+                not Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Store.Entries (J).Key), Key));
+         if Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Store.Entries (I).Key), Key) then
             return I;
          end if;
+         --  Ground fact of this iteration: the invariant holds for the next one.
+         pragma Assert (not Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Store.Entries (I).Key), Key));
       end loop;
 
       return 0;
    end Find_Metadata;
 
    --  Expression functions: their definitions are visible to the proof of this unit (the public
-   --  contracts do not repeat them).
+   --  contracts do not repeat them). Get_Metadata is one too, so the postcondition of Set_Metadata
+   --  can read the value of the key after the call.
    function Metadata_Count (Ctx : Execution_Context) return Natural
    is (Ctx.Metadata.Count);
 
    function Has_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Boolean
-   is (Find_Metadata (Ctx, Key) > 0);
+   is (Find_Metadata (Ctx.Metadata, Key) > 0);
+
+   --  Empty unless an entry matches (the default of the storage is the empty text)
+   function Get_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (if Find_Metadata (Ctx.Metadata, Key) = 0
+       then ""
+       else Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (Find_Metadata (Ctx.Metadata, Key)).Value));
 
    ---------------------------------------------------------------------------
    --  Context Modification
@@ -404,16 +399,21 @@ is
    procedure Set_Metadata
      (Ctx : in out Execution_Context; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String)
    is
-      Index : constant Natural := Find_Metadata (Ctx, Key);
+      Index : constant Natural := Find_Metadata (Ctx.Metadata, Key);
    begin
       if Index > 0 then
-         --  The key exists: its entry takes the value, the count is unchanged.
+         --  The key exists: its entry takes the value, the count is unchanged. The entry keeps its key, so it
+         --  still matches (ground instance for the proof of the lookup after the call).
          Ctx.Metadata.Entries (Index).Value := Aclida.UTF_8_Storage.To_Stored (Value);
+         pragma Assert (Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (Index).Key), Key));
       else
          --  No entry has the key, so the precondition gives room for a new one.
          Ctx.Metadata.Count := Ctx.Metadata.Count + 1;
          Ctx.Metadata.Entries (Ctx.Metadata.Count) :=
            (Key => Aclida.UTF_8_Storage.To_Stored (Key), Value => Aclida.UTF_8_Storage.To_Stored (Value));
+         pragma
+           Assert
+             (Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (Ctx.Metadata.Count).Key), Key));
       end if;
    end Set_Metadata;
 

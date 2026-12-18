@@ -645,13 +645,16 @@ is
    --  @param Ctx   The execution context (modified in place)
    --  @param Key   The metadata key
    --  @param Value The metadata value
+   --  The postcondition: the key is then present, and Get_Metadata gives the value stored under it.
    procedure Set_Metadata
      (Ctx : in out Execution_Context; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String)
    with
      Pre  => Has_Metadata (Ctx, Key) or else Metadata_Count (Ctx) < Max_Metadata,
      Post =>
        Metadata_Count (Ctx)
-       = (if Has_Metadata (Ctx'Old, Key) then Metadata_Count (Ctx'Old) else Metadata_Count (Ctx'Old) + 1);
+       = (if Has_Metadata (Ctx'Old, Key) then Metadata_Count (Ctx'Old) else Metadata_Count (Ctx'Old) + 1)
+       and then Has_Metadata (Ctx, Key)
+       and then Get_Metadata (Ctx, Key) = Value;
 
    --  Set execution phase. A recorded failure takes precedence over the lifecycle phase: while one is recorded
    --  the phase stays Phase_Error, whatever phase is set; Clear_Error ends the failure.
@@ -743,22 +746,26 @@ private
    is ((Count => 0, Entries => [others => (Key => <>, Value => <>)]));
 
    --  Key equality of the metadata: the simple (Unicode) lower case of both (as before the UTF-8 migration).
+   --  The first disjunct gives the match of a key with itself directly, whatever the bounds of the texts;
+   --  it does not change the relation (equal texts have equal lower cases).
    function Equal_Case_Insensitive (Left, Right : Aclida.UTF_8.UTF_8_String) return Boolean
-   is (Aclida.UTF_8.Case_Mapping.Simple_Lower (Left) = Aclida.UTF_8.Case_Mapping.Simple_Lower (Right));
+   is (Left = Right
+       or else Aclida.UTF_8.Case_Mapping.Simple_Lower (Left) = Aclida.UTF_8.Case_Mapping.Simple_Lower (Right));
 
-   --  Position of the entry of Key (the first one matching), 0 when no entry matches. Declared here, with
-   --  its contract: Has_Metadata and Set_Metadata are built on it (see the package body).
-   function Find_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Natural
+   --  Position of the first entry matching Key, 0 when no entry matches. A positive result is a matching
+   --  entry and no entry before it matches. Has_Metadata, Get_Metadata and Set_Metadata are built on it.
+   function Find_Metadata (Store : Metadata_Store; Key : Aclida.UTF_8.UTF_8_String) return Natural
    with
      Post =>
-       Find_Metadata'Result <= Ctx.Metadata.Count
+       Find_Metadata'Result <= Store.Count
        and then (if Find_Metadata'Result = 0
                  then
-                   (for all I in 1 .. Ctx.Metadata.Count =>
-                      not Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (I).Key), Key))
+                   (for all I in 1 .. Store.Count =>
+                      not Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Store.Entries (I).Key), Key))
                  else
-                   Equal_Case_Insensitive
-                     (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (Find_Metadata'Result).Key), Key));
+                   Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Store.Entries (Find_Metadata'Result).Key), Key)
+                   and then (for all J in 1 .. Find_Metadata'Result - 1 =>
+                               not Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Store.Entries (J).Key), Key)));
 
    --  The failure message of the prerequisite state: UTF-8 text in private storage (ADR-0045).
    type Prerequisite_Failure_Text is record
