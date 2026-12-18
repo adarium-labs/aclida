@@ -556,3 +556,16 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   'First = 1 d'au plus MAX + 3 octets, ou déplacements relatifs) ; si impossible, (b) est dans la lettre de A-U5b-10
   (pas de nouvelle unité) mais en étend la portée → question humaine quand même ; (a) = nouvelle unité → question
   humaine obligatoire (règle 17) ; (c) rejetée (tests inutilisables).
+- Astra `871c481a` (archivé) : Q-U5b-31 → lemme privé `Ghost => Static` (précédent sparklib_bridge.adb:26), aucune
+  Assertion_Policy ; concordant avec ma position → O-U5b-21 ; parent : accepté, condition : aucun code non fantôme ni
+  contrat public ne dépend d'un niveau Static (Terra vérifie).
+- Correctif S4b r2 Haiku `bfc3c0d5` (archivé) : RIEN commité ; Has dans la Post prouvée (recherche sur le store +
+  Store_Metadata privé + clé minuscule `Lower` stockée) sauf 1 finding : Simple_Lower (libs/common) sans Post de
+  bien-formation → Q-U5b-32. WIP /tmp/u5b-s4b-fix2/wip-presence.patch (vérifié = diff du worktree, puis worktree
+  remis à HEAD par checkout des 2 fichiers).
+- MA POSITION Q-U5b-32 (avant l'avis Codex) : chercher une voie interne à cli sans toucher common : (i) ne PAS stocker
+  la minuscule comme UTF_8_String : comparer à la recherche avec une fonction de repli prouvée égale sur les deux
+  côtés (lemme de congruence isolé, opaque) ; (ii) stocker la clé repliée dans un type privé d'octets non soumis au
+  prédicat (pas Stored_String) — interdit ? (« jamais String pour stocker » vise le texte exposé) ; si aucune voie
+  cli : (a) Post ajoutée à Simple_Lower dans common = changement de contrat public hors périmètre → question humaine
+  ; (c)/(d) = laisser P1 ouvert → question humaine aussi (A-U5b-30.B non satisfaite).

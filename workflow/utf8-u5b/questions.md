@@ -1170,3 +1170,53 @@ Effet sans réponse : S4d-1 reste bloqué sur la preuve de `Bounded_Failure_Text
 hooks et `Report_Error`) n'est pas commencé. Les autres sous-lots ne dépendent pas de S4d-1. État du worktree : HEAD
 e9f9012b inchangé. WIP (non commité, non prouvé) : `/tmp/u5b-s4d1/aclida-cli-failure_cut.{ads,adb}` (`Kept_Octets` et
 le lemme de préfixe à corps nul, qui échoue à la preuve comme prévu).
+
+## Q-U5b-32 — 2026-12-18 — codeur S4b (fix présence) — Post « Has_Metadata (Ctx, Key) » de `Set_Metadata` : la preuve exige une propriété UTF-8 de `Simple_Lower`
+
+Projet Aclida, lot U5b, sous-lot S4b (métadonnées du contexte, `Set_Metadata`). Constat de la revue Terra r2 (P1) : après
+`Set_Metadata (Ctx, "k", v)`, un appelant ne peut pas déduire `Has_Metadata (Ctx, "k")`, donc ne peut pas établir la
+précondition d'un second `Set` à pleine capacité. Le finding est fondé (CONFIRMED).
+
+Comportement actuel (HEAD aa97c658, rien n'est commité) : la Post ne garantit que le compteur. Exemple : store plein
+(`Max_Metadata` entrées), `Set_Metadata (Ctx, "Licence", "x")` sur une clé nouvelle est refusé par la précondition ; sur une
+clé existante en casse différente (`"license"` présente), la Post ne dit pas que la clé est trouvée.
+
+Ce qui a été tenté (la Post de présence est prouvée sur la Post de `Set_Metadata` et `Store_Metadata`, sans Assume, sans
+budget, sans baseline) :
+1. `Has_Metadata` dans la Post directement : « provers reached step limit » sur `Set_Metadata` (contexte entier).
+2. Recherche sur `Metadata_Store` seul (et non sur `Execution_Context`) : `Find_Metadata (Store, Key)` ; écriture déplacée
+   dans `Store_Metadata` (petite unité sur le store) : Post `Find > 0` et compteur, prouvées.
+3. Comparaison par `Simple_Lower (Key)` des deux côtés : la congruence `Value (E.Key) = Key ⇒ Simple_Lower (Value (E.Key))
+   = Simple_Lower (Key)` dépasse la limite de pas, même dans une petite unité.
+4. Forme minuscule stockée à l'écriture (`Lower`, comparaison d'égalités de chaînes exactes, sans congruence). Seul point
+   restant (ligne `aclida-cli-context.adb:344`, prédicat) : `Simple_Lower` renvoie un `String` ; stocker `Lower` exige un
+   `UTF_8_String` bien formé (prédicat dynamique de `Aclida.UTF_8.UTF_8_String`), et la Post de `Simple_Lower`
+   (`libs/common/src/aclida-utf_8-case_mapping.ads`) ne dit que la longueur et le premier indice. Le prouveur ne peut donc
+   pas établir la validité du résultat.
+
+Décisions déjà prises (non rediscutées) : A-U5b-30.B (précondition de capacité, `Metadata_Count` publique), A-U5b-10, ADR-0045,
+interdits (Assume, budget, Assertion_Policy, baseline, code défensif).
+
+État du WIP (hors commit) : patch `/tmp/u5b-s4b-fix2/wip-presence.patch` (2 fichiers : `aclida-cli-context.ads/.adb`).
+Build libs/cli : 0. Tests : 3197 réussis, 0 échec (compte inchangé). `gmake prove-unit` sur context.adb : 1 finding (le
+prédicat ci-dessus), la Post de présence de `Set_Metadata` est prouvée.
+
+Options (le choix est à faire par l'humain) :
+- (a) Ajouter à `Aclida.UTF_8.Case_Mapping.Simple_Lower` (libs/common) une Post « S bien formé ⇒ résultat bien formé » et
+  prouver le corps dans common. Pas de nouvelle fonction publique ; change le contrat d'une fonction publique de common ;
+  preuve à refaire dans common (la marche de casse est lourde pour le prouveur : risque de limite de pas). Coût : un sous-lot
+  dédié dans common. Réversible (retirer la Post).
+- (b) Ajouter dans common une fonction publique `Lower_Key (S : UTF_8_String) return UTF_8_String` avec la même Post. Même coût
+  de preuve, plus d'API publique. Réversible, mais plus de surface.
+- (c) Ne pas ajouter la présence à la Post : garder la Post actuelle (compteur) et faire porter la présence par les tests
+  à l'exécution (ce que le code fait déjà) ; le finding P1 est alors accepté comme écart documenté. Coût nul ; le contrat
+  ne prouve pas le re-Set à pleine capacité pour un appelant SPARK.
+- (d) Revenir à la comparaison d'origine (`Simple_Lower` des deux côtés, sans stockage) et ne prouver que le compteur : même
+  résultat que (c), plus de code à maintenir.
+
+Recommandation : (a). C'est le plus petit changement de contrat (une Post, sans API nouvelle), et il corrige la cause (la
+validité UTF-8 de la casse). Si le sous-lot dans common ne se prouve pas, (c) est le repli honnête, avec le finding P1 noté
+comme écart dans le rapport de revue.
+
+Effet sans réponse : rien n'est commité pour S4b-fix ; HEAD reste aa97c658 (code 49a35393) avec la Post de compteur seule,
+le finding P1 reste ouvert. La gate VPS n'est pas lancée. Le WIP reste dans le worktree et dans le patch ci-dessus.
