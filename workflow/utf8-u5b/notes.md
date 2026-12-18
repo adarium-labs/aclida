@@ -530,3 +530,16 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
 - MA POSITION S4c (avant revue Terra) : conforme à O-U5b-20 ; `Failure_Message => <>` (défaut du type privé = vide)
   acceptable ; diagnostic par défaut via Message_Text_Of = A-U5b-23 (substitution sur texte mal formé > MAX attendue) ;
   tests via Evaluate_Single suffisants (pas de test Run complet exigé) ; à vérifier : défaut vide réellement vide.
+- Terra r1 S4c `4e741547` (archivé) : SHIPS, 0 finding. S4c CLOS (jalon envoyé au parent).
+- Correctif S4b Haiku `f2ede821` (archivé) : 49a35393 (Pre de Set_Metadata + Metadata_Count + Post de compteur ;
+  Create_Context Post Count = 0 ; argument-vector écrit en premier sur contexte frais, Pre prouvée ; exemples :
+  helper qui teste la Pre, sinon message stderr ; test Max+1 attend Assertion_Error). VÉRIFIÉ hôte run 90cde7fd :
+  7/8 RC 0, prove-diff-cli = 3 FIXED + 2 NEW A-U5b-22 seulement ; head 49a35393 ; 3197 tests.
+  Écart 1 : Post sans `Has_Metadata (Ctx, Key)` ni `Get_Metadata = Value` (step limit sur le quantificateur de
+  Find_Metadata ; Get = Value exigerait un invariant d'unicité des clés).
+- MA POSITION écart 1 (avant revue Terra) : A-U5b-30.B exige une Pre que l'appelant PUISSE PROUVER ; la Post de
+  compteur (+ Create_Context Count = 0) suffit pour enchaîner des Set de clés nouvelles ; mais un appelant qui
+  re-Set la même clé à pleine capacité ne peut pas prouver `Has_Metadata` après le premier Set sans le conjoint Has
+  → contrat incomplet. Je le classe P2 non bloquant (A-U5b-30.B satisfaite pour l'usage d'ajout), backlog Track 3 ;
+  si Terra le classe P1 → codeur Sonnet pour le prouver (isoler Find_Metadata dans une petite unité / lemme), pas de
+  question humaine tant que l'API ne change pas.
