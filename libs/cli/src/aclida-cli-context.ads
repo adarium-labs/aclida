@@ -89,6 +89,7 @@
 
 with Ada.Containers;
 with Aclida.UTF_8;
+with Aclida.UTF_8.Case_Mapping;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Arguments;
@@ -332,7 +333,8 @@ is
    with
      Post =>
        Get_Command_Id (Create_Context'Result) = Cmd.No_Command
-       and then Get_Phase (Create_Context'Result) = Phase_Not_Started;
+       and then Get_Phase (Create_Context'Result) = Phase_Not_Started
+       and then Metadata_Count (Create_Context'Result) = 0;
 
    --  Create context with command reference.
    --  @relation(FUNC-CMD-009)
@@ -343,7 +345,8 @@ is
      Pre  => Cmd.Path_Length (Path) > 0 and then Path.Capacity = Cmd.Max_Path_Depth,
      Post =>
        Get_Command_Id (Create_Context'Result) = Cmd.Command_Id_Extended (Command_Id)
-       and then Get_Phase (Create_Context'Result) = Phase_Not_Started;
+       and then Get_Phase (Create_Context'Result) = Phase_Not_Started
+       and then Metadata_Count (Create_Context'Result) = 0;
 
    ---------------------------------------------------------------------------
    --  Context State Accessors
@@ -567,11 +570,16 @@ is
    --  Metadata Access
    ---------------------------------------------------------------------------
 
+   --  Number of metadata entries of the run: at most Max_Metadata. A run that has
+   --  Max_Metadata entries takes no new key: Set_Metadata then requires an existing key.
+   function Metadata_Count (Ctx : Execution_Context) return Natural
+   with Post => Metadata_Count'Result <= Max_Metadata;
+
    --  Get metadata by key (the empty text when the key is absent). A key matches an entry whose key
    --  is equal case-insensitively: the simple (Unicode) lower case of both, as before the UTF-8 migration.
    function Get_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
-   --  Check if metadata key exists.
+   --  Check if metadata key exists (a key matches as Get_Metadata).
    function Has_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Boolean;
 
    ---------------------------------------------------------------------------
@@ -631,9 +639,19 @@ is
    with Post => Option_Count (Ctx) <= Option_Count (Ctx'Old);
 
    --  Set metadata value. An existing key (case-insensitive, as Get_Metadata) keeps its key text and takes
-   --  the value; a new key is appended while the store has room (else the call changes nothing).
+   --  the value; a new key is appended. The caller establishes the precondition: the key exists, or the
+   --  store has room. Nothing is dropped: the postcondition gives the count after the call (+1 for a new key,
+   --  unchanged for an existing one).
+   --  @param Ctx   The execution context (modified in place)
+   --  @param Key   The metadata key
+   --  @param Value The metadata value
    procedure Set_Metadata
-     (Ctx : in out Execution_Context; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String);
+     (Ctx : in out Execution_Context; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String)
+   with
+     Pre  => Has_Metadata (Ctx, Key) or else Metadata_Count (Ctx) < Max_Metadata,
+     Post =>
+       Metadata_Count (Ctx)
+       = (if Has_Metadata (Ctx'Old, Key) then Metadata_Count (Ctx'Old) else Metadata_Count (Ctx'Old) + 1);
 
    --  Set execution phase. A recorded failure takes precedence over the lifecycle phase: while one is recorded
    --  the phase stays Phase_Error, whatever phase is set; Clear_Error ends the failure.
@@ -711,18 +729,36 @@ private
 
    --  The entry array of a run: the first Count elements are the stored entries, in order. A plain
    --  array (no generic container) keeps the proof of the store on its own, not on a container model.
-   subtype Metadata_Count is Natural range 0 .. Max_Metadata;
+   subtype Metadata_Slots is Natural range 0 .. Max_Metadata;
    type Metadata_Entries is array (Positive range 1 .. Max_Metadata) of Metadata_Entry;
 
    --  The full view of Metadata_Store: declared before the functions below, whose bodies read Execution_Context.
    type Metadata_Store is record
-      Count   : Metadata_Count;
+      Count   : Metadata_Slots;
       Entries : Metadata_Entries;
    end record;
 
    --  No entry is stored past Count: every slot holds the empty texts (default initialisation of the storage).
    function Empty_Metadata return Metadata_Store
    is ((Count => 0, Entries => [others => (Key => <>, Value => <>)]));
+
+   --  Key equality of the metadata: the simple (Unicode) lower case of both (as before the UTF-8 migration).
+   function Equal_Case_Insensitive (Left, Right : Aclida.UTF_8.UTF_8_String) return Boolean
+   is (Aclida.UTF_8.Case_Mapping.Simple_Lower (Left) = Aclida.UTF_8.Case_Mapping.Simple_Lower (Right));
+
+   --  Position of the entry of Key (the first one matching), 0 when no entry matches. Declared here, with
+   --  its contract: Has_Metadata and Set_Metadata are built on it (see the package body).
+   function Find_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Natural
+   with
+     Post =>
+       Find_Metadata'Result <= Ctx.Metadata.Count
+       and then (if Find_Metadata'Result = 0
+                 then
+                   (for all I in 1 .. Ctx.Metadata.Count =>
+                      not Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (I).Key), Key))
+                 else
+                   Equal_Case_Insensitive
+                     (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (Find_Metadata'Result).Key), Key));
 
    --  The failure message of the prerequisite state: UTF-8 text in private storage (ADR-0045).
    type Prerequisite_Failure_Text is record

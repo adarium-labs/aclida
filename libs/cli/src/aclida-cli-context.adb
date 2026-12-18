@@ -13,7 +13,6 @@
 --    @relation(FUNC-VAL-009)
 
 with Aclida.Defaults;
-with Aclida.UTF_8.Case_Mapping;
 
 package body Aclida.CLI.Context
   with SPARK_Mode
@@ -25,10 +24,6 @@ is
 
    --  Case-insensitive comparison of two UTF-8 texts: the simple (Unicode) lower case of each, which is
    --  what String_Types.Simple_To_Lower did on the String_Type texts (the same octets give the same result).
-   function Equal_Case_Insensitive (Left, Right : Aclida.UTF_8.UTF_8_String) return Boolean is
-   begin
-      return Aclida.UTF_8.Case_Mapping.Simple_Lower (Left) = Aclida.UTF_8.Case_Mapping.Simple_Lower (Right);
-   end Equal_Case_Insensitive;
 
    ---------------------------------------------------------------------------
    --  Context Creation
@@ -321,16 +316,28 @@ is
       return Aclida.UTF_8_Storage.Value (Found);
    end Get_Metadata;
 
-   function Has_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Boolean is
+   function Find_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Natural is
    begin
       for I in 1 .. Ctx.Metadata.Count loop
+         pragma
+           Loop_Invariant
+             (for all J in 1 .. I - 1 =>
+                not Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (J).Key), Key));
          if Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (I).Key), Key) then
-            return True;
+            return I;
          end if;
       end loop;
 
-      return False;
-   end Has_Metadata;
+      return 0;
+   end Find_Metadata;
+
+   --  Expression functions: their definitions are visible to the proof of this unit (the public
+   --  contracts do not repeat them).
+   function Metadata_Count (Ctx : Execution_Context) return Natural
+   is (Ctx.Metadata.Count);
+
+   function Has_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Boolean
+   is (Find_Metadata (Ctx, Key) > 0);
 
    ---------------------------------------------------------------------------
    --  Context Modification
@@ -395,18 +402,15 @@ is
    end Remove_Option_Entries;
 
    procedure Set_Metadata
-     (Ctx : in out Execution_Context; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String) is
+     (Ctx : in out Execution_Context; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String)
+   is
+      Index : constant Natural := Find_Metadata (Ctx, Key);
    begin
-      --  Check if key already exists
-      for I in 1 .. Ctx.Metadata.Count loop
-         if Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (I).Key), Key) then
-            Ctx.Metadata.Entries (I).Value := Aclida.UTF_8_Storage.To_Stored (Value);
-            return;
-         end if;
-      end loop;
-
-      --  Add new entry if key doesn't exist
-      if Ctx.Metadata.Count < Max_Metadata then
+      if Index > 0 then
+         --  The key exists: its entry takes the value, the count is unchanged.
+         Ctx.Metadata.Entries (Index).Value := Aclida.UTF_8_Storage.To_Stored (Value);
+      else
+         --  No entry has the key, so the precondition gives room for a new one.
          Ctx.Metadata.Count := Ctx.Metadata.Count + 1;
          Ctx.Metadata.Entries (Ctx.Metadata.Count) :=
            (Key => Aclida.UTF_8_Storage.To_Stored (Key), Value => Aclida.UTF_8_Storage.To_Stored (Value));

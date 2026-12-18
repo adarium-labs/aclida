@@ -7607,23 +7607,26 @@ package body Aclida.CLI.Commands.Root_Command is
          Command_Id    : Cmd.Command_Id_Extended := Cmd.No_Command;
          Path          : Cmd.Command_Path := Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth))
       is
-         Hook_Context : Ctx.Execution_Context;
+         Hook_Context : Ctx.Execution_Context :=
+           (if Command_Id /= Cmd.No_Command
+            then Ctx.Create_Context (Cmd.Command_Id (Command_Id), Path)
+            else Ctx.Create_Context);
          Outcome      : Hks.Hook_Outcome;
          Outcome_Msg  : String_Type;
       begin
+         --  The context is fresh (Metadata_Count = 0 < Max_Metadata): the argument vector is stored first,
+         --  while the count is known from its creation.
+         Ctx.Set_Metadata (Hook_Context, "argument-vector", Argument_Vector_Text);
          --  Build the context from what failed: the resolved command when
          --  the path is known, else the root (the command name always names
          --  the command the error belongs to).
          if Command_Id /= Cmd.No_Command then
-            Hook_Context := Ctx.Create_Context (Cmd.Command_Id (Command_Id), Path);
             Ctx.Set_Command_Name
               (Hook_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Command_Id))));
          else
-            Hook_Context := Ctx.Create_Context;
             Ctx.Set_Command_Name (Hook_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)));
          end if;
          Ctx.Set_Error (Hook_Context, Error_Message);
-         Ctx.Set_Metadata (Hook_Context, "argument-vector", Argument_Vector_Text);
          Hks.Execute_Hooks_At_Point
            (Hooks      => Root_Cmd.Engine.Hooks,
             Hook_Point => Point,

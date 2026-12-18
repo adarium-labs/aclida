@@ -617,8 +617,11 @@ package body Aclida_Execution_Tests is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
+      Assert (Ctx.Metadata_Count (Context) = 0, "A fresh context should hold no metadata");
       Ctx.Set_Metadata (Context, "version", "1.0.0");
+      Assert (Ctx.Metadata_Count (Context) = 1, "One new key should give a count of 1");
       Ctx.Set_Metadata (Context, "author", "Test");
+      Assert (Ctx.Metadata_Count (Context) = 2, "A second new key should give a count of 2");
 
       Assert (Ctx.Has_Metadata (Context, "version"), "Should have 'version' metadata");
       Assert (Ctx.Get_Metadata (Context, "version") = "1.0.0", "Version should be '1.0.0'");
@@ -661,6 +664,7 @@ package body Aclida_Execution_Tests is
 
       --  The update keeps the stored key text and replaces the value of the same entry
       Ctx.Set_Metadata (Context, "MODE", "slow");
+      Assert (Ctx.Metadata_Count (Context) = 1, "An update through another case should not add an entry");
       Assert (Ctx.Get_Metadata (Context, "Mode") = "slow", "The update through another case should replace the value");
       Assert (not Ctx.Has_Metadata (Context, "modes"), "A longer key should not match");
    end Test_Metadata_Key_Case_Insensitive;
@@ -712,17 +716,38 @@ package body Aclida_Execution_Tests is
    procedure Test_Metadata_Full_Store_Keeps_First_Entries (T : in out Execution_Test) is
       --@covers llr_3_hooks.6
       pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
+      Context  : Ctx.Execution_Context := Create_Test_Context;
+      Overflow : constant String := "k" & Character'Val (Character'Pos ('a') + Ctx.Max_Metadata);
    begin
-      --  Keys "ka" .. one letter per entry; the one past Max_Metadata is not stored (no error)
-      for Index in 1 .. Ctx.Max_Metadata + 1 loop
+      --  Keys "ka" .. one letter per entry: each new key is stored while the store has room
+      for Index in 1 .. Ctx.Max_Metadata loop
+         Assert
+           (Ctx.Metadata_Count (Context) < Ctx.Max_Metadata,
+            "The store should have room before entry" & Natural'Image (Index));
          Ctx.Set_Metadata (Context, "k" & Character'Val (Character'Pos ('a') + Index - 1), "v");
       end loop;
+      Assert (Ctx.Metadata_Count (Context) = Ctx.Max_Metadata, "A full store should count Max_Metadata entries");
 
-      Assert (Ctx.Has_Metadata (Context, "ka"), "The first entry should be stored");
+      --  At full capacity an existing key (another case) still takes its value; the count is unchanged
+      Ctx.Set_Metadata (Context, "KA", "updated");
+      Assert (Ctx.Metadata_Count (Context) = Ctx.Max_Metadata, "An update at full capacity keeps the count");
+      Assert (Ctx.Get_Metadata (Context, "ka") = "updated", "An update at full capacity should take the value");
+
+      --  A new key at full capacity violates the precondition of Set_Metadata: nothing is stored or dropped
+      begin
+         Ctx.Set_Metadata (Context, Overflow, "v");
+         Assert (False, "A new key past Max_Metadata should violate the precondition of Set_Metadata");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+
+      Assert (not Ctx.Has_Metadata (Context, Overflow), "The entry past the capacity should not be stored");
+      Assert (Ctx.Metadata_Count (Context) = Ctx.Max_Metadata, "The count should stay at Max_Metadata");
+      Assert (Ctx.Get_Metadata (Context, "ka") = "updated", "The first entries should stay intact");
       Assert
-        (not Ctx.Has_Metadata (Context, "k" & Character'Val (Character'Pos ('a') + Ctx.Max_Metadata)),
-         "The entry past the capacity should not be stored");
+        (Ctx.Get_Metadata (Context, "k" & Character'Val (Character'Pos ('a') + Ctx.Max_Metadata - 1)) = "v",
+         "The last stored entry should stay intact");
    end Test_Metadata_Full_Store_Keeps_First_Entries;
 
    procedure Test_Metadata_Update (T : in out Execution_Test) is

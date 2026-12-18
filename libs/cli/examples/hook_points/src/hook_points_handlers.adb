@@ -34,6 +34,17 @@ package body Hook_Points_Handlers is
       return Empty_String;
    end Read_Hook_Context;
 
+   --  Store a metadata value of the run. A new key takes a place only while the store has room
+   --  (Metadata_Count < Max_Metadata): a full store is reported on standard error, and the value is not stored.
+   procedure Store_Metadata (Context : in out Ctx.Execution_Context; Key : String; Value : String) is
+   begin
+      if Ctx.Has_Metadata (Context, Key) or else Ctx.Metadata_Count (Context) < Ctx.Max_Metadata then
+         Ctx.Set_Metadata (Context, Key, Value);
+      else
+         IO.Put_Line (IO.Standard_Error, "[metadata] store full, not stored: " & Key);
+      end if;
+   end Store_Metadata;
+
    -------------------------------------------------------------------------
    --  (a) On_Initialize_Load_Config
    --  Global lifecycle hook. Guaranteed category: fires before parsing.
@@ -213,7 +224,7 @@ package body Hook_Points_Handlers is
             & (if Strings.Has_Value (Environment_Arg) then Strings.Get_Value (Environment_Arg) else "(unspecified)"));
 
          --  Set metadata so On_Finalize can report it
-         Ctx.Set_Metadata (Context, "dry_run", "true");
+         Store_Metadata (Context, "dry_run", "true");
          Ctx.Set_Exit_Code (Context, 0);
 
          --  Hook_Short_Circuit at a Lifecycle point stops remaining hooks
@@ -268,12 +279,12 @@ package body Hook_Points_Handlers is
       end if;
 
       --  Store deployment info in context metadata for later hooks
-      Ctx.Set_Metadata
+      Store_Metadata
         (Context,
          "last_environment",
          (if Strings.Has_Value (Environment_Arg) then Strings.Get_Value (Environment_Arg) else "unknown"));
 
-      Ctx.Set_Metadata (Context, "deploy_result", "success");
+      Store_Metadata (Context, "deploy_result", "success");
 
       --  Increment deployment counter in metadata
       declare
@@ -285,7 +296,7 @@ package body Hook_Points_Handlers is
          New_Count : constant String :=
            Ada.Strings.Fixed.Trim (Natural'Image (Natural'Value (Count_Str) + 1), Ada.Strings.Left);
       begin
-         Ctx.Set_Metadata (Context, "deployments_count", New_Count);
+         Store_Metadata (Context, "deployments_count", New_Count);
       end;
 
       IO.Put_Line ("[Handler:deploy] Deployment complete.");
@@ -300,7 +311,7 @@ package body Hook_Points_Handlers is
          IO.Put_Line ("[Handler:rollback] Rolling back: " & Strings.Get_Value (Environment_Arg));
       end if;
 
-      Ctx.Set_Metadata (Context, "deploy_result", "rolled_back");
+      Store_Metadata (Context, "deploy_result", "rolled_back");
 
       IO.Put_Line ("[Handler:rollback] Rollback complete.");
    end Handle_Rollback;

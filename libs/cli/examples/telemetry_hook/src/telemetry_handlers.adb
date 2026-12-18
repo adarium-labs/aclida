@@ -20,8 +20,13 @@ package body Telemetry_Handlers is
    ---------------------------------------------------------------------------
    procedure Handle_Deploy (Context : in out Aclida.CLI.Context.Execution_Context) is
    begin
-      --  Store only the computed result in metadata (not an argument).
-      Aclida.CLI.Context.Set_Metadata (Context, "deploy_result", "success");
+      --  Store only the computed result in metadata (not an argument). A new key takes a place only while the
+      --  store has room: a full store is reported on standard error, and the result is not stored.
+      if Ctx.Has_Metadata (Context, "deploy_result") or else Ctx.Metadata_Count (Context) < Ctx.Max_Metadata then
+         Ctx.Set_Metadata (Context, "deploy_result", "success");
+      else
+         Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "metadata store full: deploy_result not stored");
+      end if;
 
       Ada.Text_IO.Put_Line ("Deploying to environment...");
    end Handle_Deploy;
