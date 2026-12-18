@@ -251,14 +251,25 @@ is
       Frozen_Below    : Boolean := False;
    end record;
 
+   --  The failure message of the prerequisite state: UTF-8 text in private storage (ADR-0045).
+   --  Its component is not visible: the text goes through the accessors below.
+   type Prerequisite_Failure_Text is private;
+
    --  Typed prerequisite-control state threaded through execution.
    --  @relation(FUNC-CMD-018) @relation(FUNC-CMD-020)
    type Prerequisite_State is record
       Mode            : Aclida.CLI.Prerequisites.Evaluation_Mode := Aclida.CLI.Prerequisites.Evaluate_Normally;
       Last_Index      : Natural := 0;
       Failed          : Boolean := False;
-      Failure_Message : String_Type := Empty_String;
+      Failure_Message : Prerequisite_Failure_Text;
    end record;
+
+   --  Get the failure message of the prerequisite state (UTF-8).
+   function Get_Prerequisite_Failure_Message (State : Prerequisite_State) return Aclida.UTF_8.UTF_8_String;
+
+   --  Set the failure message of the prerequisite state. The text is stored as given:
+   --  no bound and no truncation.
+   procedure Set_Prerequisite_Failure_Message (State : in out Prerequisite_State; Message : Aclida.UTF_8.UTF_8_String);
 
    ---------------------------------------------------------------------------
    --  Execution Context Type
@@ -712,6 +723,14 @@ private
    --  No entry is stored past Count: every slot holds the empty texts (default initialisation of the storage).
    function Empty_Metadata return Metadata_Store
    is ((Count => 0, Entries => [others => (Key => <>, Value => <>)]));
+
+   --  The failure message of the prerequisite state: UTF-8 text in private storage (ADR-0045).
+   type Prerequisite_Failure_Text is record
+      Text : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
+   function Get_Prerequisite_Failure_Message (State : Prerequisite_State) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (State.Failure_Message.Text));
 
    --  The resolved command name: one UTF-8 text in private storage (ADR-0045).
    type Command_Name_Text is record

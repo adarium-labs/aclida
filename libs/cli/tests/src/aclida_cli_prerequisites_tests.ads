@@ -98,6 +98,15 @@ package Aclida_CLI_Prerequisites_Tests is
    --  @relation(FUNC-CMD-019)
    procedure Test_Default_Failure_Message_Is_Informative (T : in out Prerequisites_Test);
 
+   --  @relation(FUNC-CMD-019)
+   procedure Test_Prerequisite_Failure_Message_Round_Trips_UTF_8 (T : in out Prerequisites_Test);
+
+   --  @relation(FUNC-CMD-019)
+   procedure Test_Non_ASCII_Failure_Message_Is_Reported_Verbatim (T : in out Prerequisites_Test);
+
+   --  @relation(FUNC-CMD-019)
+   procedure Test_Non_ASCII_Default_Failure_Message_Is_Reported (T : in out Prerequisites_Test);
+
    ---------------------------------------------------------------------------
    --  Test Cases - Execution Integration (FUNC-CMD-020)
    ---------------------------------------------------------------------------

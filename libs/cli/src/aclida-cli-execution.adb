@@ -486,7 +486,7 @@ is
                Ctx.Set_Phase (Context, Ctx.Phase_Prerequisites);
                Context.Prerequisites.Last_Index := 0;
                Context.Prerequisites.Failed := False;
-               Context.Prerequisites.Failure_Message := Empty_String;
+               Ctx.Set_Prerequisite_Failure_Message (Context.Prerequisites, "");
             end if;
          end if;
 
@@ -513,10 +513,10 @@ is
             Mw_Callbacks.Drive_Report_Predicate (Chain.Run, Mach.Predicate_Holds, Obs.Observe (Context), False);
 
          else
-            Failure := To_String_Type (Pre.Error_Message_Of (Evaluation));
+            Ctx.Set_Prerequisite_Failure_Message (Context.Prerequisites, Pre.Error_Message_Of (Evaluation));
+            Failure := To_String_Type (Ctx.Get_Prerequisite_Failure_Message (Context.Prerequisites));
             Context.Prerequisites.Last_Index := Pre.Failed_Index_Of (Evaluation);
             Context.Prerequisites.Failed := True;
-            Context.Prerequisites.Failure_Message := Failure;
 
             if Pre.Is_Callback_Raised (Evaluation) then
                --  A raising predicate: the handler does not run; the post hooks and the finalizers do.

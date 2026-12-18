@@ -26,6 +26,7 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
+with Aclida.UTF_8;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Prerequisites.Predicates;
@@ -446,6 +447,62 @@ package body Aclida_CLI_Prerequisites_Tests is
       Context.Command_Definition := Command_Definition;
       Evaluate_Chain (Command_Definition, Context, Result);
    end Evaluate_Single;
+
+   --  Non-ASCII test text: the letter e with an acute accent, as its UTF-8 octets.
+   function E_Acute return Aclida.UTF_8.UTF_8_String
+   is (Character'Val (16#C3#) & Character'Val (16#A9#));
+
+   --  The failure message of a prerequisite state reads back the UTF-8 text it was given;
+   --  a later write replaces it.
+   procedure Test_Prerequisite_Failure_Message_Round_Trips_UTF_8 (T : in out Prerequisites_Test) is
+      --@covers none: accessors of Aclida.CLI.Context.Prerequisite_State (ADR-0045, S4c), no LLR of their own
+      pragma Unreferenced (T);
+      State : Ctx.Prerequisite_State;
+   begin
+      Assert
+        (Ctx.Get_Prerequisite_Failure_Message (State)'Length = 0,
+         "a new prerequisite state shall hold no failure message");
+
+      Ctx.Set_Prerequisite_Failure_Message (State, "cl" & E_Acute & "e requise");
+      Assert
+        (Ctx.Get_Prerequisite_Failure_Message (State) = "cl" & E_Acute & "e requise",
+         "the failure message shall read back the UTF-8 text exactly");
+
+      Ctx.Set_Prerequisite_Failure_Message (State, "");
+      Assert
+        (Ctx.Get_Prerequisite_Failure_Message (State)'Length = 0,
+         "writing an empty text shall clear the failure message");
+   end Test_Prerequisite_Failure_Message_Round_Trips_UTF_8;
+
+   --  A non-ASCII custom message is reported verbatim: the octets of the prerequisite message, unchanged.
+   --  @relation(FUNC-CMD-019)
+   procedure Test_Non_ASCII_Failure_Message_Is_Reported_Verbatim (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.4
+      pragma Unreferenced (T);
+      Result : Pri.Evaluation_Result;
+   begin
+      Evaluate_Single (Pri.Require_Metadata ("config", "cl" & E_Acute & "e requise"), Result);
+
+      Assert (not Pri.Is_Satisfied (Result), "a missing metadata key shall fail the prerequisite");
+      Assert
+        (Pri.Error_Message_Of (Result) = "cl" & E_Acute & "e requise",
+         "the custom non-ASCII message shall be reported verbatim");
+   end Test_Non_ASCII_Failure_Message_Is_Reported_Verbatim;
+
+   --  The default message names a non-ASCII metadata key with its UTF-8 octets.
+   --  @relation(FUNC-CMD-019)
+   procedure Test_Non_ASCII_Default_Failure_Message_Is_Reported (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.2 llr_2_cmd_prerequisites.4
+      pragma Unreferenced (T);
+      Result : Pri.Evaluation_Result;
+   begin
+      Evaluate_Single (Pri.Require_Metadata ("cl" & E_Acute & "e"), Result);
+
+      Assert (not Pri.Is_Satisfied (Result), "a missing metadata key shall fail the prerequisite");
+      Assert
+        (Pri.Error_Message_Of (Result) = "the command 'deploy' requires the metadata key 'cl" & E_Acute & "e'",
+         "the default message shall carry the non-ASCII key unchanged");
+   end Test_Non_ASCII_Default_Failure_Message_Is_Reported;
 
    --  A missing file fails the chain at its position, with the default message
    --  naming the command and the path.
@@ -1481,6 +1538,18 @@ package body Aclida_CLI_Prerequisites_Tests is
         (Caller.Create
            ("Test_Raising_Predicate_Finalizer_Observes_Callback_Error",
             Test_Raising_Predicate_Finalizer_Observes_Callback_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Prerequisite_Failure_Message_Round_Trips_UTF_8",
+            Test_Prerequisite_Failure_Message_Round_Trips_UTF_8'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Non_ASCII_Failure_Message_Is_Reported_Verbatim",
+            Test_Non_ASCII_Failure_Message_Is_Reported_Verbatim'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Non_ASCII_Default_Failure_Message_Is_Reported",
+            Test_Non_ASCII_Default_Failure_Message_Is_Reported'Access));
       return S;
    end Suite;
 

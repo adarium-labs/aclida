@@ -12,6 +12,7 @@ use type String_Types.Directories.File_Kind;
 with Aclida.CLI.Env_Text;
 with Aclida.OS_Ingress;
 with Aclida.CLI.Ingress;
+with Aclida.CLI.Text_Seam;
 with Aclida.UTF_8_Storage;
 
 package body Aclida.CLI.Prerequisites.Predicates
@@ -21,6 +22,7 @@ is
    package Cmd renames Aclida.CLI.Command;
    package Ctx renames Aclida.CLI.Context;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Seam renames Aclida.CLI.Text_Seam;
 
    --  The stored text crosses to the String_Type interface of the context and of the I18n seam.
    function Text (Item : Aclida.UTF_8.UTF_8_String) return String_Type
@@ -76,22 +78,20 @@ is
    --  whatever its length; an oversized value is never equal to an expected value.
    --  An OS failure of the read (Windows only) is read as "absent": the predicate has no error channel,
    --  so the variable counts as not set (Aclida.CLI.Env_Text.Is_Present_Outcome, A-U3w-10).
-   function Environment_Present (Variable_Name : String_Type) return Boolean is
+   function Environment_Present (Variable_Name : Aclida.UTF_8.UTF_8_String) return Boolean is
       Outcome : Aclida.OS_Ingress.Environment_Results.Result;
    begin
-      Aclida.OS_Ingress.Read_Environment (String_Types.To_UTF_8 (Variable_Name), Outcome);
+      Aclida.OS_Ingress.Read_Environment (Variable_Name, Outcome);
       return Aclida.CLI.Env_Text.Is_Present_Outcome (Outcome);
    end Environment_Present;
 
    --  An OS failure of the read is read as "absent", so the value is never equal to the expected one
    --  (Aclida.CLI.Env_Text.Equals_Outcome, A-U3w-10).
-   function Environment_Equals (Variable_Name, Expected_Value : String_Type) return Boolean is
+   function Environment_Equals (Variable_Name, Expected_Value : Aclida.UTF_8.UTF_8_String) return Boolean is
       Outcome : Aclida.OS_Ingress.Environment_Results.Result;
    begin
-      Aclida.OS_Ingress.Read_Environment (String_Types.To_UTF_8 (Variable_Name), Outcome);
-      return
-        Aclida.CLI.Env_Text.Equals_Outcome
-          (Outcome, String_Types.To_UTF_8 (Expected_Value), Aclida.CLI.Ingress.Argv_Limit);
+      Aclida.OS_Ingress.Read_Environment (Variable_Name, Outcome);
+      return Aclida.CLI.Env_Text.Equals_Outcome (Outcome, Expected_Value, Aclida.CLI.Ingress.Argv_Limit);
    end Environment_Equals;
 
    function Default_Message (Command_Definition : Cmd.Command; Item : Prerequisite_Definition) return String_Type is
@@ -208,13 +208,14 @@ is
       end case;
    end Default_Message;
 
-   function Failure_Message (Command_Definition : Cmd.Command; Item : Prerequisite_Definition) return String_Type is
+   function Failure_Message
+     (Command_Definition : Cmd.Command; Item : Prerequisite_Definition) return Aclida.UTF_8.UTF_8_String is
    begin
-      if Is_Empty (Text (Failure_Message_Of (Item))) then
-         return Default_Message (Command_Definition, Item);
+      if Failure_Message_Of (Item)'Length = 0 then
+         return Seam.Message_Text_Of (Default_Message (Command_Definition, Item));
       end if;
 
-      return Text (Failure_Message_Of (Item));
+      return Failure_Message_Of (Item);
    end Failure_Message;
 
    --  Outcome of checking one prerequisite. Raised is kept apart from Failed:
@@ -257,12 +258,11 @@ is
             Outcome := (if Path_Matches (Text (Path_Of (Item)), Expect_Directory => True) then Passed else Failed);
 
          when Environment_Variable_Present =>
-            Outcome := (if Environment_Present (Text (Environment_Presence_Name_Of (Item))) then Passed else Failed);
+            Outcome := (if Environment_Present (Environment_Presence_Name_Of (Item)) then Passed else Failed);
 
          when Environment_Variable_Equals  =>
             Outcome :=
-              (if Environment_Equals
-                    (Text (Environment_Equals_Name_Of (Item)), Text (Environment_Equals_Value_Of (Item)))
+              (if Environment_Equals (Environment_Equals_Name_Of (Item), Environment_Equals_Value_Of (Item))
                then Passed
                else Failed);
 
@@ -338,16 +338,16 @@ is
             Evaluation := Satisfied_Evaluation;
 
          when Failed =>
-            Evaluation := Failed_Evaluation (Index, String_Types.To_UTF_8 (Failure_Message (Command_Definition, Item)));
+            Evaluation := Failed_Evaluation (Index, Failure_Message (Command_Definition, Item));
 
          when Raised =>
             Evaluation :=
               Raised_Evaluation
                 (Failed_Index   => Index,
                  Error_Message  =>
-                   String_Types.To_UTF_8
+                   Seam.Message_Text_Of
                      (Callback_Message (Command_Definition, Item, Exception_Name, Exception_Message)),
-                 Exception_Name => String_Types.To_UTF_8 (Exception_Name));
+                 Exception_Name => Seam.Message_Text_Of (Exception_Name));
       end case;
    end Evaluate_Predicate;
 

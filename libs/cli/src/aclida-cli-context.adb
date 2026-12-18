@@ -60,7 +60,7 @@ is
            (Mode            => Aclida.CLI.Prerequisites.Evaluate_Normally,
             Last_Index      => 0,
             Failed          => False,
-            Failure_Message => Empty_String),
+            Failure_Message => <>),
          Conflict_Strategy  => Opt.Local_Priority);
    end Create_Context;
 
@@ -541,6 +541,12 @@ is
    begin
       Ctx.Command_Name := (Text => Aclida.UTF_8_Storage.To_Stored (Name));
    end Set_Command_Name;
+
+   procedure Set_Prerequisite_Failure_Message (State : in out Prerequisite_State; Message : Aclida.UTF_8.UTF_8_String)
+   is
+   begin
+      State.Failure_Message := (Text => Aclida.UTF_8_Storage.To_Stored (Message));
+   end Set_Prerequisite_Failure_Message;
 
    procedure Clear_Error (Ctx : in out Execution_Context) is
    begin
