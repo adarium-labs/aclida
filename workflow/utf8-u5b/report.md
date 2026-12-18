@@ -58,6 +58,12 @@
   Delimiters, `Hint`/`Delimiter_String`, `Split_Option_Value`, `New_Flag`, `Create_Selector.Description` en UTF-8.
   Comportement : une description aux octets mal formés est désormais REFUSÉE par le prédicat `UTF_8_String`
   (`Set_Description`), elle n'est plus réparée en U+FFFD à l'affichage (Terra r1 : conséquence légitime de l'ADR-0045).
+- `Aclida.CLI.Arguments` (S1b-2b, 5b116da1) : `String_Type_Vectors` et `String_Type_Array` SUPPRIMÉS (O-U5b-3) ;
+  `Text_Lists` ajouté ; `Get_Values`, `Get_Completion_Values`, `Get_Accepted_Values`, `Split_Option_Value`,
+  `Make_Enumeration_Value_Info`/`Aliases_Of` en `Aclida.Containers.String_Vectors.Vector` ;
+  `Command.Serialization.Set_Authors`, `Root_Command.Set_Authors`/`Get_Authors`/`Should_Early_Exit`,
+  `Completion.Engine.Generate_Completions` : vecteur UTF-8 ; `Environment.Decode_Multi_Value` → type local
+  `Environment.String_Type_Vectors` (A-U5b-27). Liste vérifiée exhaustive par Terra r1 S1b-2b `d1546250`.
 - (à compléter à chaque sous-lot)
 
 ## Hors périmètre

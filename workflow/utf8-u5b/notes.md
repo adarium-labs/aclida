@@ -378,7 +378,11 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - Parent : toute question humaine (baseline, API publique, divergence) doit lui être ENVOYÉE dès qu'elle est posée
   (send_agent_prompt au parent), pas seulement écrite dans questions.md.
 - Contrainte : agents Claude (Haiku/Sonnet/Opus) indisponibles jusqu'au reset (limite hebdomadaire) ; Codex OK.
-- En vol : Terra r1 S1b-2b.
+- Terra r1 S1b-2b `d1546250` (archivé) : DO NOT SHIP. F1 P1 deux helpers de TEST (aclida_command_serialization_authors_tests
+  .adb:43, aclida_completion_tests.adb:4198) convertissent par String_Types.To_UTF_8 direct au lieu du chemin total ;
+  F2 P2 test Get_Values sans doublon ni valeur vide. API publique : toute couverte (liste dans la revue) ; production
+  conforme ; hors lot mécanique ; lignes réservées intactes. Refus revue S1b-2b : 1.
+- En attente : correctif S1b-2b (codeur Claude après reset 3 h ou décision humaine Codex via le parent).
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,
