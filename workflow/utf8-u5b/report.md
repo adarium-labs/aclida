@@ -73,7 +73,12 @@ Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par l
 | libs/cli/examples/{prerequisites,doc_producer_demo,showcase_app} | S2d : constructeurs à la place des agrégats |
 
 ## d. Exemptions et baselines
-- Aucune exemption ni baseline.
+- Aucune exemption.
+- Baseline (décision humaine A-U5b-22, 2026-12-18), pour le SEUL déplacement d'obligations vers
+  `Aclida.CLI.Command_Lookup` : à la clôture, commit dédié `gmake prove-baseline-update`, diff montré au parent
+  avant commit. Retirer les 3 lignes FIXED (`aclida-cli-command.adb` ×2 « loop invariant » Current_Id/Sub_Id,
+  `aclida-cli-command.ads` « Make_Topic ») et ajouter les 2 lignes `aclida-cli-command_lookup.adb` « precondition might
+  fail ». cli.txt passe de 112 à 111 lignes.
 - Décision humaine A-U5b-10 (2026-12-17) : politique d'assertions locale de `Aclida.CLI.Value_Slices`
   (`Ghost`/`Post`/`Loop_Invariant => Ignore`, value_slices.ads:41, value_slices.adb:13, lemmes) ; contrats prouvés,
   non vérifiés à l'exécution ; le reste de libs/cli garde `-gnata`.
@@ -100,6 +105,11 @@ Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par l
 - Vers U5c (A-U5b-15, humain) : typer en UTF-8 le nom de commande inconnu issu de l'AST
   (`Resolution_Result.Error_Name`, type `Unknown_Command_Name`, octets exacts aujourd'hui) et ajouter son accesseur
   UTF-8 public.
+
+- Vers Track 3 (preuve), A-U5b-22 : risque non prouvé PRÉEXISTANT, les identifiants listés dans `Subcommands` ne
+  sont pas prouvés valides (`Is_Tree` ne borne que les liens vers les parents). 2 obligations dans
+  `aclida-cli-command_lookup.adb` (l.24 `Named_Like`, l.42 `Find_Subcommand_Text`). Pistes : invariant de type
+  sur `Command_Registry`, ou `Is_Tree` étendu aux enfants.
 
 ## Nouveaux msgid .pot (verbatim)
 (à remplir)

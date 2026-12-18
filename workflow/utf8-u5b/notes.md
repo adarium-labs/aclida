@@ -363,7 +363,16 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 - S1b-2b `942fdfba` (archivé) : WIP 40 fichiers non commité (/tmp/u5b-s1b2b/wip.patch) ; 3190 OK ; arrêt Q-U5b-27
   (6ce78e36) Decode_Multi_Value d'Environment (U5e) → A-U5b-27 (71f5d126) : reste String_Type, type local.
   ÉCART : sous-agent de tests lancé dans le même worktree (2 écrivains) → interdit dans les packets.
-- En vol : codeur S1b-2b fin Haiku `8060ed05-3187-4f03-bf5e-b618977a2078`.
+- S1b-2b fin `8060ed05` (archivé) : A-U5b-27 appliqué ; 10 unités à 0 ; environment.adb 6 non prouvés EN LOCAL
+  (corps et instance identiques à la base) → Q-U5b-28 (b6aa831e) → A-U5b-28 (41a56ee5) : verdict VPS d'abord.
+- Codeur `d2cd6a4f` (archivé, erreur : limite hebdomadaire Claude atteinte, reset 3h Europe/Paris) : avait commité
+  5b116da1 (S1b-2b) et lancé le gate. VÉRIFIÉ hôte head 5b116da1 : 8/9 RC 0, prove-diff-cli = 3 FIXED + 2 NEW
+  command_lookup seulement ; environment.adb 0 → Q-U5b-28 close. Delta d'API S1b-2b non mesuré (codeur coupé).
+- A-U5b-22 humain (2026-12-18) : baseline move accepté pour ce seul déplacement, diff montré au parent avant commit.
+- Parent : toute question humaine (baseline, API publique, divergence) doit lui être ENVOYÉE dès qu'elle est posée
+  (send_agent_prompt au parent), pas seulement écrite dans questions.md.
+- Contrainte : agents Claude (Haiku/Sonnet/Opus) indisponibles jusqu'au reset (limite hebdomadaire) ; Codex OK.
+- En vol : Terra r1 S1b-2b.
 - (ancien) codeur S2b-1 Value_Slices Haiku `c0a1c21d-3b7a-45f1-b1e5-d24061ca1e03` (fichiers neufs, VPS → /tmp/u5b-s2b1).
   Si S2d revient DO NOT SHIP : le correctif attend la fin de S2b-1 (un seul écrivain).
 - Astra S2p `417faa72` (archivé) : unité `Value_Slices` (Boundary/Cut, intervalles semi-ouverts, Sequence_Width_At,

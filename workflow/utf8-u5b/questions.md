@@ -1099,3 +1099,15 @@ Décision : commiter S1b-2b tel quel, puis faire trancher par `prove-diff-cli` a
 - Si le VPS ne signale aucun nouveau finding dans environment.adb, rien à faire.
 - Sinon, Q-U5b-28 sera posée à l'humain avec les findings du VPS. Ses options (1) exemption et (2) baseline sont des
   décisions humaines.
+
+A-U5b-22 — 2026-12-18 — humain (via parent) : (a). Mise à jour de baseline acceptée POUR CE SEUL DÉPLACEMENT.
+- Quand : à la clôture, dans un commit dédié produit par `gmake prove-baseline-update`.
+- Diff exact de tools/proof_baseline/cli.txt (112 → 111 lignes) :
+  - retirer les 3 lignes FIXED : 2 lignes `aclida-cli-command.adb` « … loop invariant » (Current_Id, Sub_Id) et la ligne
+    `aclida-cli-command.ads` « Make_Topic » ;
+  - ajouter les 2 lignes `aclida-cli-command_lookup.adb` « precondition might fail ».
+- Le diff de cli.txt est montré au parent AVANT le commit. Toute autre ligne = nouvelle question.
+
+A-U5b-28, verdict du 2026-12-18 : gate VPS au head 5b116da1 (S1b-2b commité). Toutes les étapes sont à RC 0, sauf
+prove-diff-cli, dont les seules lignes sont les 3 FIXED et les 2 NEW de command_lookup (A-U5b-22). AUCUN finding
+dans environment.adb : les 6 non-prouvés locaux étaient un écart propre à l'hôte. Q-U5b-28 est close sans action.
