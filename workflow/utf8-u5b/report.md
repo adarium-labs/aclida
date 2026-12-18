@@ -30,6 +30,7 @@
 | A-U5b-16 | `Unknown_Command_Name` (type privé visible sans opération) accepté ; suppression publique d'`Exit_Code_Vectors` (A9) | SANS avis Codex préalable (écart de méthode) ; validée a posteriori par Terra r1 S3 `f51a469a` (point 1 : « couverts par ADR-0045/A9 et A-U5b-14/16/19 ») |
 | A-U5b-17 | Alias courts d'option = vecteur privé de `Character_Type`, profils inchangés (gel U5c) | SANS avis Codex préalable (écart de méthode) ; vérifiée par Terra r1/r2 S3 (`f51a469a` a relevé l'écart du code, `26dadf07` a confirmé la correction) |
 | A-U5b-20 | Correction de preuve S3 exigée (baseline et retour du lookup dans command.adb refusés) | SANS avis Codex préalable ; la suite a été classée par Terra `3a6675ef` (déplacement d'obligations → Q-U5b-22) |
+| O-U5b-19 | `To_UTF_8 (From_Env.Path)` directs de `aclida_completion_tests.adb:4123,4133` (octets mal formés injectés l.4110-4111, conversion non totale) : PRÉEXISTANTS (d72f5ee3, avant 9c53ef20), non touchés par U5b → backlog, pas de correction dans U5b ; l.4158/4167 sans défaut | Terra 555e4304 (classification aveugle) + orchestrateur (consensus) |
 | O-U5b-5 | Ordre : S2 → S1b → S1a → S3 → S4 → S5 → S6 → S7 ; rechiffrage après S2 | planification (orchestrateur), Astra : ordre feuilles d'abord, convergent |
 
 ## Changements d'API publique (synthèse)
@@ -116,6 +117,10 @@ Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par l
   sont pas prouvés valides (`Is_Tree` ne borne que les liens vers les parents). 2 obligations dans
   `aclida-cli-command_lookup.adb` (l.24 `Named_Like`, l.42 `Find_Subcommand_Text`). Pistes : invariant de type
   sur `Command_Registry`, ou `Is_Tree` étendu aux enfants.
+
+- Vers le lot propriétaire des tests de chemins d'installation / environnement brut (O-U5b-19, P1 historique de
+  test) : `aclida_completion_tests.adb:4123,4133` convertissent un `String_Type` chargé d'octets mal formés par
+  `To_UTF_8` direct (non total) ; passer par un chemin total ou des littéraux UTF-8.
 
 ## Nouveaux msgid .pot (verbatim)
 (à remplir)

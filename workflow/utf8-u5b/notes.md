@@ -442,7 +442,7 @@ base main = origin/main = `86640c81`. Rend compte au parent (agent `27a76fac-e9f
 | S2c Extended_Option + S1b-1 noms + AoRTE AST | CLOS (Terra r4 SHIPS e5cf78b4) | eae3d213, 2364b695, ee2a831b, 107060b0, 76d4e841, 1803c845, 466cc4a8 | 3 (Haiku 2, Sonnet 1) / 1 ; prochain refus → Opus |
 | S3 Command | CLOS (Terra r2 SHIPS 26dadf07 ; VPS @ff6d0041 8/9 + 2 lignes A-U5b-22) | be1a0a63, c035ec76 | 1 / 1 |
 | S1b-2a textes déclaratifs | CLOS (Terra r1 SHIPS 6564debc ; VPS @ff6d0041 idem) | 2e748731 | 0 / 0 |
-| S1b-2b collections | EN COURS : VPS @5b116da1 8/9 + 2 lignes A-U5b-22 ; Terra r1 d1546250 DO NOT SHIP (tests : F1 P1 helpers `String_Types.To_UTF_8` direct dans aclida_command_serialization_authors_tests.adb:43 et aclida_completion_tests.adb:~4198 ; F2 P2 test Get_Values sans doublon/vide) | 5b116da1 | 1 / 0 |
+| S1b-2b collections | CLOS (Terra r2 SHIPS 555e4304 ; VPS @346805fa 3/3) | 5b116da1, 346805fa | 1 / 0 |
 | S4 Context, Prerequisites.Predicates | À FAIRE | — | — |
 | S5 Validation (19 fichiers) | À FAIRE | — | — |
 | S6 exigences, docs, pot | À FAIRE | — | — |
@@ -499,3 +499,5 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   Écart signalé non traité : aclida_completion_tests.adb ~4123-4167 `To_UTF_8 (From_Env.Path)` directs (même motif F1).
 - En vol : Terra r2 S1b-2b `555e4304-6a8d-4ca6-8a9f-a1f3f00c8ada` (delta 5b116da1..346805fa) ; Astra S4 forme
   `70af048e-d6be-485b-92ce-3ce5036e69cd` (aveugle, sujets de § Prochaine action 2).
+- Terra r2 S1b-2b `555e4304` (archivé) : SHIPS, 0 finding. S1b-2b CLOS (revue + VPS @346805fa vérifié). Classification
+  aveugle de l'écart From_Env.Path : préexistant (d72f5ee3), P1 historique hors lot → O-U5b-19, backlog report § e.
