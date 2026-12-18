@@ -1111,3 +1111,22 @@ A-U5b-22 — 2026-12-18 — humain (via parent) : (a). Mise à jour de baseline 
 A-U5b-28, verdict du 2026-12-18 : gate VPS au head 5b116da1 (S1b-2b commité). Toutes les étapes sont à RC 0, sauf
 prove-diff-cli, dont les seules lignes sont les 3 FIXED et les 2 NEW de command_lookup (A-U5b-22). AUCUN finding
 dans environment.adb : les 6 non-prouvés locaux étaient un écart propre à l'hôte. Q-U5b-28 est close sans action.
+
+## Q-U5b-30 — 2026-12-18 — orchestrateur n°2 (QUESTION de la revue Terra 11d774d9 + point AoRTE du parent) — métadonnées du contexte (S4b, cc90debf)
+Contexte : S4b passe `Set/Get/Has_Metadata` d'`Aclida.CLI.Context` en UTF-8. (A) Le commit retire de la partie
+publique `Metadata_Entry`, `Metadata_Vector`, `Metadata_Vectors` (énumération, comptage, édition directe de
+`Ctx.Metadata` perdus ; aucun usage dans src/exemples/tests/docgen ; le vecteur formel donnait 17 checks non prouvés →
+tableau + compteur privés). (B) Capacité `Max_Metadata` (1..64, défaut 16, libs/cli/alire.toml:31) PRÉEXISTANTE : au
+(Max_Metadata+1)e `Set_Metadata` d'une clé nouvelle l'appel ne fait rien, sans Pre, Result ni diagnostic
+(fa46a80d context.adb:400-419) ; identique après S4b ; atteignable par tout appelant ; classé non conforme AoRTE par
+Terra. Options A : (a) accepter, (b) énumération publique en lecture, (c) vecteur public. Options B : (a) report,
+(b) Pre prouvable + `Metadata_Count`, (c) statut retourné, (d) magasin non borné. Reco : A(a) + B(b). Envoyée au parent.
+
+A-U5b-30 (humain via parent, 2026-12-18) :
+- A = (a) : suppression de `Metadata_Entry` / `Metadata_Vector` / `Metadata_Vectors` acceptée (A9, précédent
+  `Exit_Code_Vectors`).
+- B = (b) : précondition prouvable sur `Set_Metadata` : `Has_Metadata (Ctx, Key) or else Metadata_Count (Ctx) <
+  Max_Metadata` + fonction publique `Metadata_Count` ; plus de perte silencieuse ; adapter les exemples hook_points et
+  telemetry_hook et le test Max_Metadata+1 (qui attend désormais la violation de contrat sous -gnata). Écritures du
+  framework (argument-vector) : établir la précondition (prouvée ou par construction), sans garde défensive.
+- Suite : correctif S4b par un codeur neuf après S4c, puis revue Terra neuve.

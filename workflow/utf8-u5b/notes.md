@@ -521,3 +521,12 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   Ctx.Metadata) et ne l'est plus → API publique non décidée → question humaine (via parent) ; le stockage tableau est
   un détail privé acceptable ; (2) correct, c'est le comportement d'avant ; (3) acceptable si Message_Text_Of est total
   (substitution, sans précondition) ; la lacune argument-vector non ASCII = test à ajouter (P2, ne bloque pas seule).
+- Parent : borne de capacité des métadonnées = question humaine (AoRTE). Terra 11d774d9 (archivé) : QUESTION API
+  (suppression des types publics) + faits capacité (préexistante, silencieuse, atteignable). Q-U5b-30 → A-U5b-30 :
+  A(a) suppression acceptée ; B(b) Pre prouvable + Metadata_Count, test Max+1 = violation de contrat, argument-vector
+  établi sans garde. S4b : refus revue 0 (question, pas DO NOT SHIP) ; correctif codeur neuf.
+- S4c Haiku `6a8fc739` (archivé) : f09f5990 (6 fichiers, 3197 tests). VÉRIFIÉ hôte run 13662989 : 7/8 RC 0,
+  prove-diff-cli = 3 FIXED + 2 NEW A-U5b-22 seulement ; head f09f5990.
+- MA POSITION S4c (avant revue Terra) : conforme à O-U5b-20 ; `Failure_Message => <>` (défaut du type privé = vide)
+  acceptable ; diagnostic par défaut via Message_Text_Of = A-U5b-23 (substitution sur texte mal formé > MAX attendue) ;
+  tests via Evaluate_Single suffisants (pas de test Run complet exigé) ; à vérifier : défaut vide réellement vide.
