@@ -20,6 +20,9 @@ is
    function Is_Empty (Container : Vector) return Boolean
    is (Stored.Is_Empty (Container.Texts));
 
+   function Position_Index (Container : Vector; Position : Cursor) return Natural
+   is (if Natural (Position) in 1 .. Natural (Length (Container)) then Natural (Position) else 0);
+
    function Has_Element (Container : Vector; Position : Cursor) return Boolean
    is (Natural (Position) in 1 .. Natural (Length (Container)));
 

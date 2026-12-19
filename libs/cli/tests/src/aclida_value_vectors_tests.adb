@@ -320,6 +320,47 @@ package body Aclida_Value_Vectors_Tests is
       Assert (VV.Length (Container) = 6, "the length follows every append and prepend");
    end Test_Append_Prepend;
 
+   --  @covers none: support of the UTF-8 description vector (A-U5b-44)
+   procedure Test_Find_First_Occurrence (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Container : VV.Vector := VV.Empty_Vector;
+   begin
+      VV.Append (Container, "b");
+      VV.Append (Container, "a");
+      VV.Append (Container, "b");
+      Assert (VV.Find (Container, "b") = VV.First (Container), "Find returns the first of two equal texts");
+      Assert (VV.Find (Container, "b") /= VV.Last (Container), "Find does not return the later of two equal texts");
+      Assert
+        (VV.Next (Container, VV.Find (Container, "a")) = VV.Last (Container),
+         "the position after the unique text is the last one");
+   end Test_Find_First_Occurrence;
+
+   --  @covers none: support of the UTF-8 description vector (A-U5b-44)
+   procedure Test_Next_Previous_At_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Container : constant VV.Vector := Pair;
+      Second    : constant VV.Cursor := VV.Next (Container, VV.First (Container));
+   begin
+      Assert (VV.Previous (Container, Second) = VV.First (Container), "Previous undoes Next");
+      Assert (Second = VV.Last (Container), "Next of the first of two positions is the last one");
+      Assert (VV.Next (Container, Second) = VV.No_Element, "Next of the last position is No_Element");
+      Assert (VV.Next (Container, VV.No_Element) = VV.No_Element, "Next of No_Element is No_Element");
+      Assert (VV.Previous (Container, VV.No_Element) = VV.No_Element, "Previous of No_Element is No_Element");
+      Assert (VV.First (VV.Empty_Vector) = VV.No_Element, "First of an empty vector is No_Element");
+      Assert (VV.Last (VV.Empty_Vector) = VV.No_Element, "Last of an empty vector is No_Element");
+   end Test_Next_Previous_At_Bounds;
+
+   --  @covers none: support of the UTF-8 description vector (A-U5b-44)
+   procedure Test_Replace_By_Cursor_Frame (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Container : VV.Vector := Sample;
+   begin
+      VV.Replace_Element (Container, VV.Next (Container, VV.First (Container)), "mid");
+      Assert (VV.Element (Container, 1) = "alpha", "the text before the replaced position is unchanged");
+      Assert (VV.Element (Container, 2) = "mid", "the replaced position holds the new text");
+      Assert (VV.Element (Container, 3) = Nichi_Hon, "the text after the replaced position is unchanged");
+   end Test_Replace_By_Cursor_Frame;
+
    ---------------------------------------------------------------------------
    --  Registration
    ---------------------------------------------------------------------------
@@ -361,6 +402,12 @@ package body Aclida_Value_Vectors_Tests is
       AUnit.Test_Cases.Add_Routine (T, (Test_Delete'Access, AUnit.Format ("Vector: Delete by index and Count")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Append_Prepend'Access, AUnit.Format ("Vector: Append and Prepend with Count")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Find_First_Occurrence'Access, AUnit.Format ("Vector: Find returns the first of equal texts")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Next_Previous_At_Bounds'Access, AUnit.Format ("Vector: Next and Previous at the bounds")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Replace_By_Cursor_Frame'Access, AUnit.Format ("Vector: Replace_Element by cursor keeps the others")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

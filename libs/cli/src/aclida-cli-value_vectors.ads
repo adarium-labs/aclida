@@ -76,21 +76,53 @@ is
    function Has_Element (Container : Vector; Position : Cursor) return Boolean
    with Global => null;
 
-   --  The first position, or No_Element for an empty vector.
+   --  The index, within 1 .. Length (Container), of the text Position designates; 0 when Position designates no
+   --  text (No_Element, or a position outside Container).  A ghost function: it states the contracts below and
+   --  is not executable.
+   function Position_Index (Container : Vector; Position : Cursor) return Natural
+   with
+     Ghost  => True,
+     Global => null,
+     Post   =>
+       Position_Index'Result <= Natural (Length (Container))
+       and then (Position_Index'Result /= 0) = Has_Element (Container, Position)
+       and then (if Position = No_Element then Position_Index'Result = 0);
+
+   --  The first position (index 1), or No_Element for an empty vector.
    function First (Container : Vector) return Cursor
-   with Global => null, Post => Has_Element (Container, First'Result) = (Length (Container) > 0);
+   with
+     Global => null,
+     Post   =>
+       Has_Element (Container, First'Result) = (Length (Container) > 0)
+       and then (if Length (Container) > 0 then Position_Index (Container, First'Result) = 1);
 
-   --  The last position, or No_Element for an empty vector.
+   --  The last position (index Length), or No_Element for an empty vector.
    function Last (Container : Vector) return Cursor
-   with Global => null, Post => Has_Element (Container, Last'Result) = (Length (Container) > 0);
+   with
+     Global => null,
+     Post   =>
+       Has_Element (Container, Last'Result) = (Length (Container) > 0)
+       and then (if Length (Container) > 0 then Position_Index (Container, Last'Result) = Natural (Length (Container)));
 
-   --  The position after Position, or No_Element past the last one.
+   --  The position after Position (its index plus one), or No_Element past the last one.
    function Next (Container : Vector; Position : Cursor) return Cursor
-   with Global => null;
+   with
+     Global => null,
+     Post   =>
+       Has_Element (Container, Next'Result)
+       = (Has_Element (Container, Position)
+          and then Position_Index (Container, Position) < Natural (Length (Container)))
+       and then (if Has_Element (Container, Next'Result)
+                 then Position_Index (Container, Next'Result) = Position_Index (Container, Position) + 1);
 
-   --  The position before Position, or No_Element before the first one.
+   --  The position before Position (its index minus one), or No_Element before the first one.
    function Previous (Container : Vector; Position : Cursor) return Cursor
-   with Global => null;
+   with
+     Global => null,
+     Post   =>
+       Has_Element (Container, Previous'Result) = (Position_Index (Container, Position) > 1)
+       and then (if Has_Element (Container, Previous'Result)
+                 then Position_Index (Container, Previous'Result) = Position_Index (Container, Position) - 1);
 
    ---------------------------------------------------------------------------
    --  Element access
@@ -100,9 +132,12 @@ is
    function Element (Container : Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
    with Global => null, Pre => Index <= Natural (Length (Container));
 
-   --  The text at Position.
+   --  The text at Position: the text at its index.
    function Element (Container : Vector; Position : Cursor) return Aclida.UTF_8.UTF_8_String
-   with Global => null, Pre => Has_Element (Container, Position);
+   with
+     Global => null,
+     Pre    => Has_Element (Container, Position),
+     Post   => Element'Result = Element (Container, Position_Index (Container, Position));
 
    --  Replaces the text at Index; the length is unchanged.
    procedure Replace_Element (Container : in out Vector; Index : Positive; New_Item : Aclida.UTF_8.UTF_8_String)
@@ -115,12 +150,18 @@ is
        and then (for all I in 1 .. Natural (Length (Container)) =>
                    (if I /= Index then Element (Container, I) = Element (Container'Old, I)));
 
-   --  Replaces the text at Position; the length is unchanged.
+   --  Replaces the text at Position; the length is unchanged, and the text at every other index is unchanged.
    procedure Replace_Element (Container : in out Vector; Position : Cursor; New_Item : Aclida.UTF_8.UTF_8_String)
    with
      Global => null,
      Pre    => Has_Element (Container, Position),
-     Post   => Length (Container) = Length (Container)'Old and then Element (Container, Position) = New_Item;
+     Post   =>
+       Length (Container) = Length (Container)'Old
+       and then Has_Element (Container, Position)
+       and then Element (Container, Position) = New_Item
+       and then (for all I in 1 .. Natural (Length (Container)) =>
+                   (if I /= Position_Index (Container'Old, Position)
+                    then Element (Container, I) = Element (Container'Old, I)));
 
    --  The first and the last text; the vector is not empty.
    function First_Element (Container : Vector) return Aclida.UTF_8.UTF_8_String
@@ -136,12 +177,15 @@ is
    --  Searching
    ---------------------------------------------------------------------------
 
-   --  The position of the first text equal to Item, or No_Element.
+   --  The position of the first text equal to Item, or No_Element: no text before the result is equal to Item.
    function Find (Container : Vector; Item : Aclida.UTF_8.UTF_8_String) return Cursor
    with
      Global => null,
      Post   =>
-       (if Has_Element (Container, Find'Result) then Element (Container, Find'Result) = Item)
+       (if Has_Element (Container, Find'Result)
+        then
+          Element (Container, Find'Result) = Item
+          and then (for all I in 1 .. Position_Index (Container, Find'Result) - 1 => Element (Container, I) /= Item))
        and then (if not Has_Element (Container, Find'Result)
                  then (for all I in 1 .. Natural (Length (Container)) => Element (Container, I) /= Item));
 
@@ -217,26 +261,42 @@ is
    --  Concatenation
    ---------------------------------------------------------------------------
 
+   --  The texts of Left come first, in order, then the texts of Right.
    function "&" (Left, Right : Vector) return Vector
    with
      Global => null,
      Pre    => Length (Left) <= Ada.Containers.Count_Type'Last - Length (Right),
-     Post   => Length ("&"'Result) = Length (Left) + Length (Right);
+     Post   =>
+       Length ("&"'Result) = Length (Left) + Length (Right)
+       and then (for all I in 1 .. Natural (Length (Left)) => Element ("&"'Result, I) = Element (Left, I))
+       and then (for all I in 1 .. Natural (Length (Right)) =>
+                   Element ("&"'Result, Natural (Length (Left)) + I) = Element (Right, I));
 
+   --  Left, then the text Right at index Length (Left) + 1.
    function "&" (Left : Vector; Right : Aclida.UTF_8.UTF_8_String) return Vector
    with
      Global => null,
      Pre    => Length (Left) < Ada.Containers.Count_Type'Last,
-     Post   => Length ("&"'Result) = Length (Left) + 1;
+     Post   =>
+       Length ("&"'Result) = Length (Left) + 1
+       and then (for all I in 1 .. Natural (Length (Left)) => Element ("&"'Result, I) = Element (Left, I))
+       and then Element ("&"'Result, Natural (Length (Left)) + 1) = Right;
 
+   --  The text Left at index 1, then the texts of Right, in order.
    function "&" (Left : Aclida.UTF_8.UTF_8_String; Right : Vector) return Vector
    with
      Global => null,
      Pre    => Length (Right) < Ada.Containers.Count_Type'Last,
-     Post   => Length ("&"'Result) = Length (Right) + 1;
+     Post   =>
+       Length ("&"'Result) = Length (Right) + 1
+       and then Element ("&"'Result, 1) = Left
+       and then (for all I in 1 .. Natural (Length (Right)) => Element ("&"'Result, I + 1) = Element (Right, I));
 
+   --  The text Left at index 1, then the text Right at index 2.
    function "&" (Left, Right : Aclida.UTF_8.UTF_8_String) return Vector
-   with Global => null, Post => Length ("&"'Result) = 2;
+   with
+     Global => null,
+     Post   => Length ("&"'Result) = 2 and then Element ("&"'Result, 1) = Left and then Element ("&"'Result, 2) = Right;
 
 private
 
