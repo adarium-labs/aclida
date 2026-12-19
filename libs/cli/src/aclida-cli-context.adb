@@ -35,17 +35,43 @@ is
    function Failure_Text_Of (Slot : Stored_Failure_Text) return Failure_Text
    is (Aclida.CLI.Bounded_Stored_Text.Failure_Value (Slot.Text));
 
-   function Reported_Key_Of (Key : Stored_Reported_Key) return Reported_Key
-   is (Aclida.CLI.Bounded_Stored_Text.Key_Value (Key.Text));
-
    function To_Failure_Slot (Text : Failure_Text) return Stored_Failure_Text
    is ((Text => Aclida.CLI.Bounded_Stored_Text.To_Failure_Store (Text)));
 
    function Empty_Failure_Slot return Stored_Failure_Text
    is ((Text => Aclida.CLI.Bounded_Stored_Text.To_Failure_Store ("")));
 
-   function Empty_Key_Slot return Stored_Reported_Key
-   is ((Text => Aclida.CLI.Bounded_Stored_Text.To_Key_Store ("")));
+   function Empty_Failure_Record return Failure_Record
+   is ((Messages => Aclida.CLI.Failure_Messages.Empty));
+
+   --  The failure texts of a run (A-U5b-41): the readers and the operations go through Failure_Messages.
+   function First_Failure_Text (Failure : Failure_Record) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Failure_Messages.First_Value (Failure.Messages));
+
+   function Later_Failure_Text (Failure : Failure_Record) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Failure_Messages.Later_Value (Failure.Messages));
+
+   function Is_Later_Truncated (Failure : Failure_Record) return Boolean
+   is (Aclida.CLI.Failure_Messages.Is_Full (Failure.Messages));
+
+   function Dedupe_Key (Failure : Failure_Record) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Failure_Messages.Key_Value (Failure.Messages));
+
+   procedure Set_First_Failure (Failure : in out Failure_Record; Text : Failure_Text) is
+   begin
+      Aclida.CLI.Failure_Messages.Set_First (Failure.Messages, Text);
+   end Set_First_Failure;
+
+   procedure Add_Failure_Text (Failure : in out Failure_Record; Text : Failure_Text; Was_Cut : Boolean; Keyed : Boolean)
+   is
+   begin
+      Aclida.CLI.Failure_Messages.Add_Text (Failure.Messages, Text, Was_Cut, TRUNCATION_MARKER, Keyed);
+   end Add_Failure_Text;
+
+   procedure Clear_Failure_Record (Failure : out Failure_Record) is
+   begin
+      Failure := (Messages => Aclida.CLI.Failure_Messages.Empty);
+   end Clear_Failure_Record;
 
    --  The statement of Is_Prescribed_Cut (its Post in the specification). An ordinary function, not an expression
    --  function: the statement is proved against the cut of Failure_Cut below, and is not inlined in the callers.
@@ -92,17 +118,14 @@ is
          Options            => Opt.Recorded_Option_Vectors.Empty_Vector (Opt.Max_Extended_Options),
          Unknown_Params     => AST.Unknown_Parameter_Vectors.Empty_Vector (AST.MAX_UNKNOWN_PARAMETERS),
          State              =>
-           (Phase           => Phase_Not_Started,
-            Error_Msg       => Empty_Failure_Slot,
-            Exit_Code       => 0,
-            Should_Exit     => False,
-            Last_Error_Msg  => Empty_Failure_Slot,
-            Later_Error_Msg => Empty_Failure_Slot,
-            Later_Truncated => False,
-            In_Hook         => False,
-            Reported_Texts  => Empty_Key_Slot,
-            Error_Writes    => 0,
-            Frozen_Below    => False),
+           (Phase          => Phase_Not_Started,
+            Exit_Code      => 0,
+            Should_Exit    => False,
+            Last_Error_Msg => Empty_Failure_Slot,
+            Failure        => Empty_Failure_Record,
+            In_Hook        => False,
+            Error_Writes   => 0,
+            Frozen_Below   => False),
          Metadata           => Empty_Metadata,
          Prerequisites      =>
            (Mode            => Aclida.CLI.Prerequisites.Evaluate_Normally,
@@ -355,37 +378,17 @@ is
    --  Metadata Access
    ---------------------------------------------------------------------------
 
-   function Find_Metadata (Store : Metadata_Store; Key : Aclida.UTF_8.UTF_8_String) return Natural is
-   begin
-      for I in 1 .. Store.Count loop
-         pragma
-           Loop_Invariant
-             (for all J in 1 .. I - 1 =>
-                not Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Store.Entries (J).Key), Key));
-         if Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Store.Entries (I).Key), Key) then
-            return I;
-         end if;
-         --  Ground fact of this iteration: the invariant holds for the next one.
-         pragma Assert (not Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Store.Entries (I).Key), Key));
-      end loop;
-
-      return 0;
-   end Find_Metadata;
-
-   --  Expression functions: their definitions are visible to the proof of this unit (the public
-   --  contracts do not repeat them). Get_Metadata is one too, so the postcondition of Set_Metadata
-   --  can read the value of the key after the call.
+   --  Thin delegations to Aclida.CLI.Metadata_Table, whose contracts carry the proof (A-U5b-41). Expression
+   --  functions: their definitions are visible to the proof of Set_Metadata.
    function Metadata_Count (Ctx : Execution_Context) return Natural
-   is (Ctx.Metadata.Count);
+   is (Aclida.CLI.Metadata_Table.Count (Ctx.Metadata.Entries));
 
    function Has_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Boolean
-   is (Find_Metadata (Ctx.Metadata, Key) > 0);
+   is (Aclida.CLI.Metadata_Table.Has (Ctx.Metadata.Entries, Key));
 
-   --  Empty unless an entry matches (the default of the storage is the empty text)
+   --  Empty unless an entry matches
    function Get_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
-   is (if Find_Metadata (Ctx.Metadata, Key) = 0
-       then ""
-       else Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (Find_Metadata (Ctx.Metadata, Key)).Value));
+   is (Aclida.CLI.Metadata_Table.Value_Of (Ctx.Metadata.Entries, Key));
 
    ---------------------------------------------------------------------------
    --  Context Modification
@@ -450,24 +453,9 @@ is
    end Remove_Option_Entries;
 
    procedure Set_Metadata
-     (Ctx : in out Execution_Context; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String)
-   is
-      Index : constant Natural := Find_Metadata (Ctx.Metadata, Key);
+     (Ctx : in out Execution_Context; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String) is
    begin
-      if Index > 0 then
-         --  The key exists: its entry takes the value, the count is unchanged. The entry keeps its key, so it
-         --  still matches (ground instance for the proof of the lookup after the call).
-         Ctx.Metadata.Entries (Index).Value := Aclida.UTF_8_Storage.To_Stored (Value);
-         pragma Assert (Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (Index).Key), Key));
-      else
-         --  No entry has the key, so the precondition gives room for a new one.
-         Ctx.Metadata.Count := Ctx.Metadata.Count + 1;
-         Ctx.Metadata.Entries (Ctx.Metadata.Count) :=
-           (Key => Aclida.UTF_8_Storage.To_Stored (Key), Value => Aclida.UTF_8_Storage.To_Stored (Value));
-         pragma
-           Assert
-             (Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Ctx.Metadata.Entries (Ctx.Metadata.Count).Key), Key));
-      end if;
+      Aclida.CLI.Metadata_Table.Set (Ctx.Metadata.Entries, Key, Value);
    end Set_Metadata;
 
    --  A phase transition never erases a recorded failure (first failure wins, llr_1_cmd.22, human decision
@@ -519,106 +507,46 @@ is
       return 0;
    end Find;
 
-   --  Left & Middle & Right, the concatenation of three well-formed texts from 1. The storage appends
-   --  under its own proof (its postcondition is the concatenation), so no ghost lemma is called here.
-   function Join_Three
-     (Left : Aclida.UTF_8.UTF_8_String; Middle : Aclida.UTF_8.UTF_8_String; Right : Aclida.UTF_8.UTF_8_String)
-      return Aclida.UTF_8.UTF_8_String
-   with
-     Global => null,
-     Pre    =>
-       Left'First = 1
-       and then Middle'First = 1
-       and then Right'First = 1
-       and then Left'Length <= MAX_FAILURE_TEXT_LENGTH
-       and then Middle'Length <= 2
-       and then Right'Length <= MAX_FAILURE_TEXT_LENGTH,
-     Post   => Join_Three'Result = Left & Middle & Right and then Join_Three'Result'First = 1
-   is
-      Joined : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored (Left);
-   begin
-      Aclida.UTF_8_Storage.Append (Joined, Middle);
-      Aclida.UTF_8_Storage.Append (Joined, Right);
-      return Aclida.UTF_8_Storage.Value (Joined);
-   end Join_Three;
+   --  The NUL character that delimits an entry of the dedupe key: a text containing it is not keyed.
+   Mark : constant Aclida.UTF_8.UTF_8_String := [1 => Character'Val (0)];
 
    --  First failure wins: the first message, then the later texts after "; " (Get_Error_Message).
    function Get_Error_Message (Ctx : Execution_Context) return Aclida.UTF_8.UTF_8_String is
-      First : constant Aclida.UTF_8.UTF_8_String := Failure_Text_Of (Ctx.State.Error_Msg);
-      Later : constant Aclida.UTF_8.UTF_8_String := Failure_Text_Of (Ctx.State.Later_Error_Msg);
+      First : constant Aclida.UTF_8.UTF_8_String := First_Failure_Text (Ctx.State.Failure);
+      Later : constant Aclida.UTF_8.UTF_8_String := Later_Failure_Text (Ctx.State.Failure);
    begin
       if Later'Length = 0 then
          return First;
       end if;
-      return Join_Three (First, "; ", Later);
+      return Aclida.CLI.Failure_Messages.Join (First, "; ", Later);
    end Get_Error_Message;
 
-   --  The dedupe entry of a bounded text: the text between two NUL characters (a whole text is matched).
-   function Key_Entry (Octets : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
-   with
-     Global => null,
-     Pre    => Octets'First = 1 and then Octets'Length <= MAX_FAILURE_TEXT_LENGTH,
-     Post   => Key_Entry'Result'First = 1 and then Key_Entry'Result'Length = Octets'Length + 2
-   is
-      Mark : constant Aclida.UTF_8.UTF_8_String := [1 => Character'Val (0)];
-      Key  : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored (Mark);
-   begin
-      Aclida.UTF_8_Storage.Append (Key, Octets);
-      Aclida.UTF_8_Storage.Append (Key, Mark);
-      return Aclida.UTF_8_Storage.Value (Key);
-   end Key_Entry;
-
-   --  Constants of the dedupe and of the joined message: literals of UTF_8_String, proved once here.
-   Mark      : constant Aclida.UTF_8.UTF_8_String := [1 => Character'Val (0)];
-   Separator : constant Aclida.UTF_8.UTF_8_String := "; ";
-   No_Text   : constant Aclida.UTF_8.UTF_8_String := "";
-
-   --  Add a later failure text (UTF-8). The raw text may be longer than the bound: it is kept here whole, so the
-   --  cut is known whatever the text before it: a cut text makes the message full (Later_Truncated).
+   --  Add a later failure text (UTF-8). The raw text may be longer than the bound: its bounded form is what
+   --  the record keeps, and Cut tells the record that the raw text was cut (a cut text makes the message full).
    procedure Append_Text (Ctx : in out Execution_Context; Text : Aclida.UTF_8.UTF_8_String) with Pre => Text'First = 1
    is
       Cut       : constant Boolean := Text'Length > MAX_FAILURE_TEXT_LENGTH;
       Octets    : constant Failure_Text := Bounded_Failure_Text (Text);
-      --  An entry of Reported_Texts is a text between two NUL characters, so a whole text is matched, never a part
+      --  An entry of the dedupe key is a text between two NUL characters, so a whole text is matched, never a part
       --  of another text. A text containing a NUL is never looked up in the delimited key: it is matched only by
       --  exact equality with the first failure message, and it is not keyed.
       Keyed     : constant Boolean := Find (Octets, Mark) = 0;
-      Entry_Key : constant Aclida.UTF_8.UTF_8_String := Key_Entry (Octets);
+      Entry_Key : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Failure_Messages.Key_Entry (Octets);
    begin
       --  Each text is reported once, wherever it stands in the message (human decision 2026-11-08, plan step 8).
       if Octets'Length = 0
-        or else Octets = Failure_Text_Of (Ctx.State.Error_Msg)
-        or else (Keyed and then Find (Reported_Key_Of (Ctx.State.Reported_Texts), Entry_Key) > 0)
+        or else Octets = First_Failure_Text (Ctx.State.Failure)
+        or else (Keyed and then Find (Dedupe_Key (Ctx.State.Failure), Entry_Key) > 0)
       then
          return;
       end if;
 
-      if Failure_Text_Of (Ctx.State.Error_Msg)'Length = 0 then
-         Ctx.State.Error_Msg := To_Failure_Slot (Octets);
-      elsif Ctx.State.Later_Truncated then
-         return;  --  The message ends with TRUNCATION_MARKER: a later text is ignored.
-      else
-         declare
-            Later  : constant Failure_Text := Failure_Text_Of (Ctx.State.Later_Error_Msg);
-            Middle : constant Aclida.UTF_8.UTF_8_String := (if Later'Length = 0 then No_Text else Separator);
-            --  The joined message is kept whole while it fits; otherwise its longest prefix that fits with the marker
-            --  is kept. A message that already ends with the marker (Later empty, Octets cut) is kept as it is.
-            Full   : constant Aclida.UTF_8.UTF_8_String := Join_Three (Later, Middle, Octets);
-         begin
-            Ctx.State.Later_Error_Msg :=
-              To_Failure_Slot (Aclida.CLI.Failure_Cut.Cut (Full, TRUNCATION_MARKER, MAX_FAILURE_TEXT_LENGTH));
-            if Cut or else Full'Length > MAX_FAILURE_TEXT_LENGTH then
-               Ctx.State.Later_Truncated := True;
-            end if;
-         end;
+      --  The message ends with TRUNCATION_MARKER: a later text is ignored.
+      if Is_Later_Truncated (Ctx.State.Failure) then
+         return;
       end if;
 
-      --  A key that would overflow MAX_REPORTED_TEXTS_LENGTH is not added (dedupe limited to the keyed texts).
-      if Keyed
-        and then Reported_Key_Of (Ctx.State.Reported_Texts)'Length + Entry_Key'Length <= MAX_REPORTED_TEXTS_LENGTH
-      then
-         Aclida.CLI.Bounded_Stored_Text.Append_Key (Ctx.State.Reported_Texts.Text, Entry_Key);
-      end if;
+      Add_Failure_Text (Ctx.State.Failure, Octets, Cut, Keyed);
    end Append_Text;
 
    procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type) is
@@ -637,7 +565,7 @@ is
          Append_Text (Ctx, Text);  --  raw: Append_Text tracks the cut
 
       else
-         Ctx.State.Error_Msg := To_Failure_Slot (Bounded);
+         Set_First_Failure (Ctx.State.Failure, Bounded);
          if Ctx.State.Exit_Code = 0 then
             Ctx.State.Exit_Code := 1;  --  Default error exit code
 
@@ -657,7 +585,7 @@ is
          Append_Text (Ctx, Text);  --  raw: Append_Text tracks the cut
 
       else
-         Ctx.State.Error_Msg := To_Failure_Slot (Bounded);
+         Set_First_Failure (Ctx.State.Failure, Bounded);
          Ctx.State.Exit_Code := Exit_Code;
       end if;
       Ctx.State.Phase := Phase_Error;
@@ -704,11 +632,8 @@ is
       if Ctx.State.Phase = Phase_Error then
          Ctx.State.Phase := Phase_Not_Started;
       end if;
-      Ctx.State.Error_Msg := Empty_Failure_Slot;
+      Clear_Failure_Record (Ctx.State.Failure);
       Ctx.State.Last_Error_Msg := Empty_Failure_Slot;
-      Ctx.State.Later_Error_Msg := Empty_Failure_Slot;
-      Ctx.State.Later_Truncated := False;
-      Ctx.State.Reported_Texts := Empty_Key_Slot;
       Ctx.State.Should_Exit := False;
       Ctx.State.Exit_Code := 0;
    end Clear_Error;

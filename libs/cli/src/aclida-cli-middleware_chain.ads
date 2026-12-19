@@ -88,31 +88,25 @@ is
       --  The state of the first raise, as the raising frame restored it: the
       --  outcome of the raise is decided on it (first failure wins, llr_1_cmd.22).
       Raised_State     : Ctx.Execution_State :=
-        (Phase           => Ctx.Execution_Phase'First,
-         Error_Msg       => Ctx.Empty_Failure_Text,
-         Exit_Code       => 0,
-         Should_Exit     => False,
-         Last_Error_Msg  => Ctx.Empty_Failure_Text,
-         Later_Error_Msg => Ctx.Empty_Failure_Text,
-         Later_Truncated => False,
-         In_Hook         => False,
-         Reported_Texts  => Ctx.Empty_Reported_Key,
-         Error_Writes    => 0,
-         Frozen_Below    => False);
+        (Phase          => Ctx.Execution_Phase'First,
+         Exit_Code      => 0,
+         Should_Exit    => False,
+         Last_Error_Msg => Ctx.Empty_Failure_Text,
+         Failure        => Ctx.Empty_Failure_Record,
+         In_Hook        => False,
+         Error_Writes   => 0,
+         Frozen_Below   => False);
       --  The state after the latest completed Next: a middleware that raises after
       --  its Next returned keeps the outcome of the chain below it (ADR-0042).
       Checkpoint_State : Ctx.Execution_State :=
-        (Phase           => Ctx.Execution_Phase'First,
-         Error_Msg       => Ctx.Empty_Failure_Text,
-         Exit_Code       => 0,
-         Should_Exit     => False,
-         Last_Error_Msg  => Ctx.Empty_Failure_Text,
-         Later_Error_Msg => Ctx.Empty_Failure_Text,
-         Later_Truncated => False,
-         In_Hook         => False,
-         Reported_Texts  => Ctx.Empty_Reported_Key,
-         Error_Writes    => 0,
-         Frozen_Below    => False);
+        (Phase          => Ctx.Execution_Phase'First,
+         Exit_Code      => 0,
+         Should_Exit    => False,
+         Last_Error_Msg => Ctx.Empty_Failure_Text,
+         Failure        => Ctx.Empty_Failure_Record,
+         In_Hook        => False,
+         Error_Writes   => 0,
+         Frozen_Below   => False);
       Checkpoint_Diag  : Diagnostic_Snapshot := Empty_Snapshot;
       Checkpoint_Guard : Boolean := False;  --  translator guard at the checkpoint (T3-11, ADR-0042 3.4)
    end record;

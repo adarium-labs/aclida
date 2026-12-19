@@ -158,8 +158,8 @@ package body Aclida_Failure_Text_Bound_Tests is
       Context : Ctx.Execution_Context := Make_Context;
    begin
       --  Each later text is added with its two NUL marks to the dedupe key, which stays within its bound by the
-      --  type invariant of Execution_State. Here 40 distinct texts of 2 000 octets fill the message (the key is
-      --  not filled); the message is then full and the later texts are ignored, and no text raises.
+      --  type invariant of Failure_Record. Here 40 distinct texts of 2 000 octets fill the message; the message
+      --  is then full and the later texts are ignored, and no text raises.
       Ctx.Set_Error (Context, To_String_Type ("first"));
       for Index in 1 .. 40 loop
          Ctx.Append_Failure_Text (Context, To_String_Type (Letter_Text (2_000, Character'Val (64 + Index))));
@@ -168,6 +168,38 @@ package body Aclida_Failure_Text_Bound_Tests is
         (Ctx.Get_Error_Message (Context)'Length <= 2 * Ctx.MAX_FAILURE_TEXT_LENGTH + 2,
          "the joined message stays within twice the bound plus two");
    end Test_Long_Append_Sequence_Does_Not_Raise;
+
+   procedure Test_Dedupe_Key_At_Its_Bound_Does_Not_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.51
+      pragma Unreferenced (T);
+      Context     : Ctx.Execution_Context := Make_Context;
+      First_Text  : constant String_Type := Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH, 'a');
+      Second_Text : constant String_Type := Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH, 'b');
+      Third_Text  : constant String_Type := Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH, 'c');
+   begin
+      --  The first text is keyed by its append, then the second one: the key holds both entries, so it is
+      --  2 * 65 536 + 4 octets. A repeat of either text is not added again: the dedupe is exact.
+      Ctx.Append_Failure_Text (Context, First_Text);
+      Ctx.Append_Failure_Text (Context, First_Text);
+      Ctx.Append_Failure_Text (Context, Second_Text);
+      Ctx.Append_Failure_Text (Context, Second_Text);
+      Assert
+        (Ctx.Get_Error_Message (Context)'Length = 2 * Ctx.MAX_FAILURE_TEXT_LENGTH + 2,
+         "each text is reported once: the first text, the separator, the second text");
+      Assert (not Ctx.Is_Later_Truncated (Context.State.Failure), "the message is not yet full");
+
+      --  The third text does not fit: its entry is added to the key (at most 65 538 octets, so the key stays
+      --  within its bound), the later text is cut with the marker, and the message is full.
+      Ctx.Append_Failure_Text (Context, Third_Text);
+      Ctx.Append_Failure_Text (Context, Third_Text);
+      Assert (Ctx.Is_Later_Truncated (Context.State.Failure), "the third text cuts the message");
+      Assert
+        (Ctx.Get_Error_Message (Context)'Length = 2 * Ctx.MAX_FAILURE_TEXT_LENGTH + 2,
+         "the cut message stays within the bound");
+      Assert
+        (Ends_With (To_String_Type (Ctx.Get_Error_Message (Context)), Marker_Text),
+         "the cut later text ends with the marker");
+   end Test_Dedupe_Key_At_Its_Bound_Does_Not_Raise;
 
    procedure Test_Record_Failure_Keeps_The_Bound (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.51
@@ -209,7 +241,7 @@ package body Aclida_Failure_Text_Bound_Tests is
            (Length (Message) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH,
             "a first later text of exactly the bound is kept whole");
          Assert (not Ends_With (Message, Marker_Text), "an exact fit has no marker");
-         Assert (not Context.State.Later_Truncated, "an exact fit is not full");
+         Assert (not Ctx.Is_Later_Truncated (Context.State.Failure), "an exact fit is not full");
       end;
    end Test_First_Later_Text_Of_Exact_Bound_Kept_Whole;
 
@@ -230,7 +262,7 @@ package body Aclida_Failure_Text_Bound_Tests is
             "a later text of exactly the remaining room is kept whole");
          Assert (not Ends_With (Message, Marker_Text), "an exact fit has no marker");
          Assert (Ends_With (Message, To_String_Type ("yy")), "the text is kept in full");
-         Assert (not Context.State.Later_Truncated, "an exact fit is not full");
+         Assert (not Ctx.Is_Later_Truncated (Context.State.Failure), "an exact fit is not full");
       end;
    end Test_Later_Text_Of_Exact_Room_Kept_Whole;
 
@@ -251,7 +283,7 @@ package body Aclida_Failure_Text_Bound_Tests is
          Assert
            (Ends_With (Message, To_String_Type ("y" & Ctx.TRUNCATION_MARKER)),
             "the longest prefix that fits is followed by the marker");
-         Assert (Context.State.Later_Truncated, "a cut message is full");
+         Assert (Ctx.Is_Later_Truncated (Context.State.Failure), "a cut message is full");
          Before := Message;
       end;
 
@@ -270,7 +302,7 @@ package body Aclida_Failure_Text_Bound_Tests is
       Assert
         (Length (To_String_Type (Ctx.Get_Error_Message (Context))) = 5 + 2 + 65_526,
          "a text that fits whole is stored whole");
-      Assert (not Context.State.Later_Truncated, "fewer characters than the marker is not yet full");
+      Assert (not Ctx.Is_Later_Truncated (Context.State.Failure), "fewer characters than the marker is not yet full");
 
       --  "; " and ten characters do not fit in the 10 left: the longest prefix that fits with
       --  the marker overwrites the tail.
@@ -284,7 +316,7 @@ package body Aclida_Failure_Text_Bound_Tests is
          Assert
            (Ends_With (Message, To_String_Type ("y" & Ctx.TRUNCATION_MARKER)), "the tail is replaced by the marker");
          Assert (Index (Message, To_String_Type ("zz")) = 0, "the new text is not appended after the marker");
-         Assert (Context.State.Later_Truncated, "the message is full");
+         Assert (Ctx.Is_Later_Truncated (Context.State.Failure), "the message is full");
       end;
    end Test_Room_Below_Marker_Length_Overwritten_By_Marker;
 
@@ -298,7 +330,7 @@ package body Aclida_Failure_Text_Bound_Tests is
       Assert
         (Length (To_String_Type (Ctx.Get_Error_Message (Context))) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH,
          "the message is exactly the bound");
-      Assert (not Context.State.Later_Truncated, "an exact bound is not full");
+      Assert (not Ctx.Is_Later_Truncated (Context.State.Failure), "an exact bound is not full");
 
       Ctx.Append_Failure_Text (Context, To_String_Type ("zz"));
       declare
@@ -307,7 +339,7 @@ package body Aclida_Failure_Text_Bound_Tests is
          Assert (Length (Message) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH, "the message stays exactly the bound");
          Assert (Ends_With (Message, Marker_Text), "the marker replaces the last 12 characters");
          Assert (Index (Message, To_String_Type ("zz")) = 0, "the new text is not appended");
-         Assert (Context.State.Later_Truncated, "the message is full");
+         Assert (Ctx.Is_Later_Truncated (Context.State.Failure), "the message is full");
       end;
    end Test_Exact_Bound_Then_Text_Replaces_Tail;
 
@@ -328,7 +360,7 @@ package body Aclida_Failure_Text_Bound_Tests is
            (Length (Message) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH,
             "the oversized later text is stored cut to the bound");
          Assert (Ends_With (Message, Marker_Text), "the cut later text ends with the marker");
-         Assert (Context.State.Later_Truncated, "a cut later text makes the message full");
+         Assert (Ctx.Is_Later_Truncated (Context.State.Failure), "a cut later text makes the message full");
          Before := Message;
       end;
 
@@ -351,7 +383,7 @@ package body Aclida_Failure_Text_Bound_Tests is
       Assert
         (Length (Before) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH
          and then Ends_With (Before, Marker_Text)
-         and then Context.State.Later_Truncated,
+         and then Ctx.Is_Later_Truncated (Context.State.Failure),
          "Set_Error with an oversized later text stores it cut, and the message is full");
 
       Ctx.Set_Error (Context, To_String_Type ("zz"));
@@ -373,7 +405,7 @@ package body Aclida_Failure_Text_Bound_Tests is
       Assert
         (Length (Before) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH
          and then Ends_With (Before, Marker_Text)
-         and then Context.State.Later_Truncated,
+         and then Ctx.Is_Later_Truncated (Context.State.Failure),
          "Record_Failure with an oversized later text stores it cut, and the message is full");
 
       Ctx.Record_Failure (Context, To_String_Type ("zz"), 5);
@@ -427,6 +459,10 @@ package body Aclida_Failure_Text_Bound_Tests is
         (T,
          (Test_Long_Append_Sequence_Does_Not_Raise'Access,
           AUnit.Format ("A long sequence of later texts does not raise")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Dedupe_Key_At_Its_Bound_Does_Not_Raise'Access,
+          AUnit.Format ("The dedupe key at its bound does not raise, and dedupe is exact")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Record_Failure_Keeps_The_Bound'Access, AUnit.Format ("Record_Failure keeps the bound")));
       AUnit.Test_Cases.Add_Routine

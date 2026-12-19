@@ -16,7 +16,7 @@ is
          Exit_Code        => Get_Exit_Code (Ctx),
          Should_Exit      => Should_Exit (Ctx),
          Writes           => Mach.Write_Count (Error_Write_Count (Ctx)),
-         Message_Recorded => Failure_Text_Of (Ctx.State.Error_Msg)'Length > 0);
+         Message_Recorded => First_Failure_Text (Ctx.State.Failure)'Length > 0);
    end Observe;
 
 end Aclida.CLI.Context.Observation;

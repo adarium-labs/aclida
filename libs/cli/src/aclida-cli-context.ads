@@ -89,7 +89,6 @@
 
 with Ada.Containers;
 with Aclida.UTF_8;
-with Aclida.UTF_8.Case_Mapping;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Arguments;
@@ -104,6 +103,8 @@ with String_Types; use String_Types;
 with Aclida_Cli_Config;
 private with Aclida.UTF_8_Storage;
 private with Aclida.CLI.Bounded_Stored_Text;
+private with Aclida.CLI.Failure_Messages;
+private with Aclida.CLI.Metadata_Table;
 
 package Aclida.CLI.Context
   with SPARK_Mode
@@ -212,20 +213,56 @@ is
    --  Its component is not visible: the text goes through Failure_Text_Of.
    type Stored_Failure_Text is private;
 
-   --  The dedupe key held in private storage: at most MAX_REPORTED_TEXTS_LENGTH octets.
-   type Stored_Reported_Key is private;
-
-   --  The empty failure text and the empty dedupe key: the default slots.
+   --  The empty failure text: the default of the last failure slot.
    Empty_Failure_Text : constant Stored_Failure_Text;
-   Empty_Reported_Key : constant Stored_Reported_Key;
 
    --  The failure text held in a slot, with lower bound 1.
    function Failure_Text_Of (Slot : Stored_Failure_Text) return Failure_Text
    with Global => null, Post => Failure_Text_Of'Result'First = 1;
 
-   --  The dedupe key held in a slot, with lower bound 1.
-   function Reported_Key_Of (Key : Stored_Reported_Key) return Reported_Key
-   with Global => null, Post => Reported_Key_Of'Result'First = 1;
+   --  The failure texts of a run (A-U5b-41): the first failure text, the later texts joined by "; ", whether the
+   --  later text is full (cut at its bound), and the dedupe key of the later texts. Their storage is private: the
+   --  operations below read and write them. The key is bounded by an invariant of that storage, so an append
+   --  needs no guard.
+   type Failure_Record is private;
+
+   --  The empty failure record: no text, no key, not full.
+   function Empty_Failure_Record return Failure_Record
+   with Global => null;
+
+   --  The first failure text, with lower bound 1 (empty when no failure is recorded).
+   function First_Failure_Text (Failure : Failure_Record) return Aclida.UTF_8.UTF_8_String
+   with Global => null, Post => First_Failure_Text'Result'First = 1;
+
+   --  The later failure texts, joined by "; ", with lower bound 1.
+   function Later_Failure_Text (Failure : Failure_Record) return Aclida.UTF_8.UTF_8_String
+   with Global => null, Post => Later_Failure_Text'Result'First = 1;
+
+   --  True once the later texts are cut at their bound and end with TRUNCATION_MARKER: the message is then full,
+   --  and a later text is ignored. Explicit, not inferred from the text: a message of MAX_FAILURE_TEXT_LENGTH
+   --  characters that is not cut is not full.
+   function Is_Later_Truncated (Failure : Failure_Record) return Boolean
+   with Global => null;
+
+   --  The later failure texts reported so far, each as an entry between two NUL characters, with lower bound 1.
+   function Dedupe_Key (Failure : Failure_Record) return Aclida.UTF_8.UTF_8_String
+   with
+     Global => null,
+     Post   => Dedupe_Key'Result'First = 1 and then Dedupe_Key'Result'Length <= MAX_REPORTED_TEXTS_LENGTH;
+
+   --  Sets the first failure text of a record that has none.
+   procedure Set_First_Failure (Failure : in out Failure_Record; Text : Failure_Text)
+   with Global => null, Pre => First_Failure_Text (Failure)'Length = 0 and then Text'First = 1;
+
+   --  Adds a bounded text that is not already reported (the caller has checked it), as the first text of an empty
+   --  record, or as a later text otherwise. Was_Cut tells that the raw text was cut to fit. Keyed adds the text to
+   --  the dedupe key.
+   procedure Add_Failure_Text (Failure : in out Failure_Record; Text : Failure_Text; Was_Cut : Boolean; Keyed : Boolean)
+   with Global => null, Pre => Text'First = 1 and then Text'Length > 0 and then not Is_Later_Truncated (Failure);
+
+   --  Clears the failure record: no text, no key, not full.
+   procedure Clear_Failure_Record (Failure : out Failure_Record)
+   with Global => null;
 
    --  The cut that A-U5b-2 prescribes for Text, as a ghost predicate of Text and of its result. Its Post is the
    --  full statement: Result is Text when Text fits; otherwise Result is Text (1 .. P) & TRUNCATION_MARKER, where
@@ -274,37 +311,25 @@ is
 
    --  Execution state record
    type Execution_State is record
-      Phase           : Execution_Phase;
-      Error_Msg       : Stored_Failure_Text;  --  Error message if Phase = Phase_Error
-      Exit_Code       : Integer;      --  Requested exit code (0 = success)
-      Should_Exit     : Boolean;      --  True if execution should terminate
-      --  The message of the latest Set_Error. Error_Msg keeps the first failure
-      --  of the run (llr_1_cmd.22); this one is the text a later rejection reports.
-      Last_Error_Msg  : Stored_Failure_Text;
-      --  The later failure texts of the run, separated by "; ": a later plain error
-      --  or rejection is reported after the first one (first failure wins). The
-      --  stored text is the untruncated joined text while it fits MAX_FAILURE_TEXT_LENGTH;
-      --  otherwise it is its prefix ending with TRUNCATION_MARKER (see Later_Truncated).
-      Later_Error_Msg : Stored_Failure_Text;
-      --  True once Later_Error_Msg has been cut and ends with TRUNCATION_MARKER: the
-      --  message is then full, and a later text is ignored. Explicit, not inferred from
-      --  the text: a message of MAX_FAILURE_TEXT_LENGTH characters that is not cut is not full.
-      Later_Truncated : Boolean := False;
+      Phase          : Execution_Phase;
+      Exit_Code      : Integer;      --  Requested exit code (0 = success)
+      Should_Exit    : Boolean;      --  True if execution should terminate
+      --  The message of the latest Set_Error. The first failure of the run is kept
+      --  in Failure (llr_1_cmd.22); this one is the text a later rejection reports.
+      Last_Error_Msg : Stored_Failure_Text;
+      --  The failure texts of the run: the first failure, the later texts joined by "; " (first
+      --  failure wins), whether the later texts are full, and the dedupe key (see Failure_Record).
+      --  Read them through First_Failure_Text, Later_Failure_Text, Is_Later_Truncated and Dedupe_Key.
+      Failure        : Failure_Record;
       --  True while a hook runs. A hook (and a middleware after its Next, see
       --  the chain) cannot change the exit code once a failure is recorded.
-      In_Hook         : Boolean := False;
-      --  The later failure texts reported so far, each as an entry between two NUL
-      --  characters, so a text is matched whole. A text already in it is not appended
-      --  again, wherever it stands (human decision 2026-11-08, plan step 8). A key
-      --  that would overflow MAX_REPORTED_TEXTS_LENGTH is not added: the text is then
-      --  reported without a key, and may be reported again later.
-      Reported_Texts  : Stored_Reported_Key;
+      In_Hook        : Boolean := False;
       --  Number of Set_Error and Record_Failure calls of the run. A hook compares it
       --  before and after its invocation: a change means the hook supplied its own text.
-      Error_Writes    : Write_Count := 0;
+      Error_Writes   : Write_Count := 0;
       --  True in a middleware frame after its Next returned: the failure recorded below
       --  it is frozen against Clear_Error from that frame (review of c51982c, point 1).
-      Frozen_Below    : Boolean := False;
+      Frozen_Below   : Boolean := False;
    end record;
 
    --  The failure message of the prerequisite state: UTF-8 text in private storage (ADR-0045).
@@ -460,7 +485,7 @@ is
    --  A failure is recorded: the error phase, or the message of the first
    --  failure that a later phase kept (first failure wins, llr_1_cmd.22).
    function Has_Failure (Ctx : Execution_Context) return Boolean
-   is (Ctx.State.Phase = Phase_Error or else Failure_Text_Of (Ctx.State.Error_Msg)'Length > 0);
+   is (Ctx.State.Phase = Phase_Error or else First_Failure_Text (Ctx.State.Failure)'Length > 0);
 
    --  The message of the latest Set_Error, which Get_Error_Message does not
    --  replace once a failure is recorded: the text a later rejection reports (UTF-8).
@@ -790,48 +815,14 @@ is
 
 private
 
-   --  One metadata entry: its key and its value, UTF-8 text in private storage (ADR-0045).
-   type Metadata_Entry is record
-      Key   : Aclida.UTF_8_Storage.Stored_String;
-      Value : Aclida.UTF_8_Storage.Stored_String;
-   end record;
-
-   --  The entry array of a run: the first Count elements are the stored entries, in order. A plain
-   --  array (no generic container) keeps the proof of the store on its own, not on a container model.
-   subtype Metadata_Slots is Natural range 0 .. Max_Metadata;
-   type Metadata_Entries is array (Positive range 1 .. Max_Metadata) of Metadata_Entry;
-
-   --  The full view of Metadata_Store: declared before the functions below, whose bodies read Execution_Context.
+   --  The metadata of a run: one private table of Aclida.CLI.Metadata_Table, which holds the entries and
+   --  proves their operations on its own (A-U5b-41). This wrapper adds nothing.
    type Metadata_Store is record
-      Count   : Metadata_Slots;
-      Entries : Metadata_Entries;
+      Entries : Aclida.CLI.Metadata_Table.Table;
    end record;
 
-   --  No entry is stored past Count: every slot holds the empty texts (default initialisation of the storage).
    function Empty_Metadata return Metadata_Store
-   is ((Count => 0, Entries => [others => (Key => <>, Value => <>)]));
-
-   --  Key equality of the metadata: the simple (Unicode) lower case of both (as before the UTF-8 migration).
-   --  The first disjunct gives the match of a key with itself directly, whatever the bounds of the texts;
-   --  it does not change the relation (equal texts have equal lower cases).
-   function Equal_Case_Insensitive (Left, Right : Aclida.UTF_8.UTF_8_String) return Boolean
-   is (Left = Right
-       or else Aclida.UTF_8.Case_Mapping.Simple_Lower (Left) = Aclida.UTF_8.Case_Mapping.Simple_Lower (Right));
-
-   --  Position of the first entry matching Key, 0 when no entry matches. A positive result is a matching
-   --  entry and no entry before it matches. Has_Metadata, Get_Metadata and Set_Metadata are built on it.
-   function Find_Metadata (Store : Metadata_Store; Key : Aclida.UTF_8.UTF_8_String) return Natural
-   with
-     Post =>
-       Find_Metadata'Result <= Store.Count
-       and then (if Find_Metadata'Result = 0
-                 then
-                   (for all I in 1 .. Store.Count =>
-                      not Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Store.Entries (I).Key), Key))
-                 else
-                   Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Store.Entries (Find_Metadata'Result).Key), Key)
-                   and then (for all J in 1 .. Find_Metadata'Result - 1 =>
-                               not Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Store.Entries (J).Key), Key)));
+   is ((Entries => Aclida.CLI.Metadata_Table.Empty));
 
    --  The failure text and the dedupe key in private storage (ADR-0045). Their bounds are the invariants
    --  of the stores of Aclida.CLI.Bounded_Stored_Text, proved there; this record adds no invariant, so the
@@ -840,12 +831,13 @@ private
       Text : Aclida.CLI.Bounded_Stored_Text.Failure_Store;
    end record;
 
-   type Stored_Reported_Key is record
-      Text : Aclida.CLI.Bounded_Stored_Text.Key_Store;
-   end record;
-
    Empty_Failure_Text : constant Stored_Failure_Text := (Text => Aclida.CLI.Bounded_Stored_Text.To_Failure_Store (""));
-   Empty_Reported_Key : constant Stored_Reported_Key := (Text => Aclida.CLI.Bounded_Stored_Text.To_Key_Store (""));
+
+   --  The failure texts of a run: one private record of Aclida.CLI.Failure_Messages, whose invariant bounds the
+   --  dedupe key (A-U5b-41). This wrapper adds nothing; the record is copied whole with the execution state.
+   type Failure_Record is record
+      Messages : Aclida.CLI.Failure_Messages.Message_Data;
+   end record;
 
    --  The failure message of the prerequisite state: UTF-8 text in private storage (ADR-0045).
    type Prerequisite_Failure_Text is record

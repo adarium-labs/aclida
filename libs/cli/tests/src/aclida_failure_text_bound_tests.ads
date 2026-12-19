@@ -44,9 +44,13 @@ package Aclida_Failure_Text_Bound_Tests is
    --  Below the bound the dedupe still holds: a repeated text is reported once.
    procedure Test_Dedupe_Below_The_Bound (T : in out AUnit.Test_Cases.Test_Case'Class);
 
-   --  A long sequence of later texts does not raise: the text is reported without a key, so
-   --  a repeated one is reported again (dedupe is limited to the keyed texts).
+   --  A long sequence of later texts does not raise: every later text is keyed within the bound of the key
+   --  (the invariant of the failure record), and the message is full at the end.
    procedure Test_Long_Append_Sequence_Does_Not_Raise (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  The dedupe key pushed to its bound through the public API: two texts keyed, then a cut third text. No
+   --  exception is raised, and a repeated text is not added again.
+   procedure Test_Dedupe_Key_At_Its_Bound_Does_Not_Raise (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  Record_Failure keeps the same bound for the first failure and its last text.
    procedure Test_Record_Failure_Keeps_The_Bound (T : in out AUnit.Test_Cases.Test_Case'Class);
