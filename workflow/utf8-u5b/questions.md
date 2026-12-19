@@ -1287,3 +1287,62 @@ Validate_All peut produire plus d'erreurs que de places. (a) [reco] garder (born
 Point 2 (DIVERGENCE Astra / orchestrateur) : `Get_Referenced_Arguments` (effect_interface.ads:143) et `String_Type_Array`
 : Astra propose de supprimer ; orchestrateur : garder et migrer (vecteur UTF-8 ordonné, ~0,5 j). (a) garder [mon avis] ;
 (b) supprimer. Envoyée au parent le 2026-12-19. Sans réponse : S5a/S5b démarrent ; S5c/S5e attendent.
+
+## Q-U5b-36 — 2026-12-19 — codeur S5a — les profils UTF-8 de `Validation.Descriptions` cassent la compilation hors S5a (ESCALADE)
+Lot : S5a (famille descriptions : `Description`, `Value_Vectors`, callbacks de `Walk`), forme décidée O-U5b-24.
+Changement fait en WIP (non commité) : les constructeurs `Equal`, `Not_Equal`, `Less`, `Less_Or_Equal`, `Greater`,
+`Greater_Or_Equal`, `In_Range`, `Length_*`, `Starts_With`, `Ends_With`, `Contains`, `Only_Characters`,
+`Without_Characters`, `Fail` prennent `Aclida.UTF_8.UTF_8_String` (et non plus `String_Type`) ; les nœuds stockent les
+textes en `Stored_String` ; `Value_Vectors.Vector` devient un vecteur privé UTF-8 sans plafond (`Value_Vector` = enregistrement
+privé autour de `Ada.Containers.Vectors` d'éléments `Stored_String`, avec `Element`/`Append` typés) ; les callbacks de
+`Walk` reçoivent UTF-8. Ces constructeurs et ces callbacks sont des profils publics : O-U5b-24 interdit de garder
+`String_Type` dans les profils (pas de surcharge).
+Ce qui casse : le compilateur (`alr build -- -j2 -k`) échoue dans trois unités hors S5a, sans aucune erreur dans
+`Validation.Descriptions` ni dans son client de sérialisation (qui compilent) :
+- `libs/cli/src/aclida-cli-validation-typed_constraints.adb` : 56 appels (lignes 366 à 388) passent des `String_Type`
+  (`Value`, `Image (Self.Min_Value)`, `Image (Self.Max_Value)`) à `Dsc.Less`, `Dsc.Equal`, `Dsc.In_Range`, etc. (S5b/S5c) ;
+- `libs/cli/src/aclida-cli-types-constrained-strings.adb` : 26 appels (lignes 2853 à 2919) passent `Self.Expected`,
+  `Self.Pattern`, `Self.Char_Set`, `Values` à `Dsc.Equal`, `Dsc.One_Of`, `Dsc.Starts_With`, `Dsc.Only_Characters`, etc.
+  (famille contraintes chaîne, hors S5a) ;
+- `libs/cli/src/aclida-cli-validation-concrete_effects.adb:703` : `Dsc.Fail (Self.Custom_Message)` ; `Custom_Message`
+  est un `String_Type` (concrete_effects.ads:291), que la ligne S5c rend privé en UTF-8.
+Exemple de comportement actuel : `Dsc.Less (Arg, Image (Min))` stocke l'image en `String_Type` ; après le changement,
+l'appelant doit fournir du UTF-8 : aucun appelant de S5a ne peut le faire sans toucher ces trois fichiers.
+Décisions déjà prises : O-U5b-24 (forme S5a) ; A-U5b-23 (la conversion String_Type → UTF-8 en production passe seulement
+par `Aclida.CLI.Text_Seam.Message_Text_Of`, total, sans précondition ; jamais `To_UTF_8` direct) ; A-U5b-30 (pas de
+capacité nouvelle sans Pre prouvable) ; interdit de surcharges `String_Type` des profils publics.
+Options :
+(a) [reco] Adapter les 84 appels des trois unités dans le même sous-lot que S5a, par `Text_Seam.Message_Text_Of`
+    (conversion totale, A-U5b-23), sans toucher autre chose. Coût : mécanique, environ 1 à 2 heures, plus preuve
+    d'unité sur les trois fichiers. Réversible : les conversions disparaissent quand S5b, S5c, S5e migrent leurs
+    appelants. Effet : un état intermédiaire compile, conforme à la règle du découpage.
+(b) Réordonner : migrer les profils de S5a avec les appelants de S5b à S5e en un seul sous-lot. Coût : lot énorme,
+    hors règle « chaque sous-lot compile » ; à éviter.
+(c) Garder les constructeurs en `String_Type` en S5a (conversion interne vers UTF-8 dans `Descriptions`) et migrer les
+    profils plus tard. Coût : faible, mais contredit le critère « plus de String_Type dans les profils publics de la
+    famille descriptions » et reporte la dette.
+Choix secondaire à confirmer (déjà appliqué en WIP) : le client de sérialisation garde son émetteur en `String_Type`
+(sortie inchangée) et convertit à la frontière d'émission avec `To_String_Type` (String → String_Type, comme
+`Emit_Image`) ; à remplacer par l'émetteur UTF-8 lors d'un lot ultérieur.
+WIP : `/tmp/u5b-s5a/s5a-wip.patch` (417 lignes, base 0cd32f23) ; journal de build `/tmp/u5b-s5a/build-wip.log`. Le
+worktree garde le WIP non commité (3 fichiers : descriptions.ads, descriptions.adb, command-serialization.adb) pour
+reprise. Rien n'est commité ni prouvé ; les tests et `prove-unit` n'ont pas été lancés (libs/cli ne compile pas encore).
+Effet sans réponse : S5a reste en WIP, aucun commit S5a ; S5b à S5e, qui dépendent de la même décision, attendent.
+
+A-U5b-33 (humain via parent, 2026-12-19) = (c) : fonction publique EXÉCUTABLE `Normalized_Key (K : UTF_8_String)
+return UTF_8_String` (même relation que le comparateur actuel O-U5b-22 : deux clés sont la même clé ssi leurs
+Normalized_Key sont égales) ; Post de Set_Metadata exprimée sur la clé normalisée, de sorte qu'un appelant prouve la Pre
+SANS test pour toute orthographe équivalente (Set "ka" puis, magasin plein, Set "KA"). Contraintes : prouvé sans
+Assume/Annotate/budget/baseline ; AoRTE (bien-formation UTF-8 du résultat — si elle exige de toucher libs/common ou une
+autre API publique : question humaine) ; tests « Été »/« été »/« ÉTÉ », réécriture à pleine capacité avec autre casse,
+sans test préalable dans un programme SPARK de test si possible. Escalade : codeur Sonnet neuf (S4b : 2 refus). Avis
+Astra aveugle sur la forme AVANT code.
+
+## Q-U5b-37 — 2026-12-19 — orchestrateur n°2 (avis Astra aveugle 347a0cf3) — A-U5b-33 exige de toucher libs/common
+Faits : `Simple_Lower` (libs/common/src/aclida-utf_8-case_mapping.ads:127) ne garantit que bornes et longueur, pas la
+bien-formation UTF-8 du résultat → Normalized_Key en UTF_8_String exige une Post nouvelle dans libs/common
+(`if Is_Well_Formed (S) then Is_Well_Formed (Simple_Lower'Result)`, 1–2 j, preuve incertaine) ; même alors, l'égalité
+normalisée de deux LITTÉRAUX (« ka »/« KA ») n'est pas prouvable statiquement (table Unicode opaque) : test seulement.
+Options : (a) modifier libs/common + forme Astra (~2–3 j) ; (b) Normalized_Key en octets (String) dans cli (~1 j,
+écart à A-U5b-33) ; (c) [reco] revenir à 7a38c757 documenté, renforcement de Simple_Lower au backlog. Envoyée au
+parent le 2026-12-19. S4b bloqué, rien codé.

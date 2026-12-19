@@ -635,3 +635,35 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   est lisible dans la spec (fonction d'expression ghost dans la partie PRIVÉE ou visible) ; à classer par Terra, P1
   probable ; (2) garde inatteignable = code défensif / inatteignable → règle : à l'humain si confirmé (ou retirer la
   garde en prouvant la borne par Pre/invariant) ; (3) mesure exigée ; (4) à vérifier antérieur ; (5) à surveiller.
+- Terra r1 S4d `b993e4ae` (archivé) : DO NOT SHIP. P1-S4D-01 Post publique de Bounded_Failure_Text opaque
+  (Is_Prescribed_Cut défini dans le corps) ; P1-S4D-02 garde Reported_Key ≤ MAX_REPORTED défensive inatteignable
+  (supprimer, prouver la Pre d'Append_Key par borne structurelle/invariant) ; P3 nom du test dedupe. Concordant avec
+  ma position → pas de question. Refus revue S4d : 1. Correctif après S5a.
+- S5a Haiku `66f83985` (EN ATTENTE, WIP dans le worktree, /tmp/u5b-s5a/s5a-wip.patch) : Q-U5b-36 : passer
+  Descriptions en UTF-8 casse 84 appels hors S5a (typed_constraints.adb 366-388 : 56 ; types-constrained-strings.adb
+  2853-2919 : 26 ; concrete_effects.adb:703 : 1). Options : (a) conversion au site d'appel par Message_Text_Of ;
+  (b) fusion S5a..S5e ; (c) garder String_Type dans les constructeurs.
+- MA POSITION Q-U5b-36 (avant avis Terra) : (a) = précédent A-U5b-3 (conversion au site d'appel = mécanique) + chemin
+  total A-U5b-23 ; ponts temporaires, retirés quand S5b/S5c migrent les appelants (à lister au rapport) ; risque à
+  vérifier : substitution sur octets mal formés change-t-elle un résultat OBSERVABLE (comparaison, sérialisation) ?
+  si oui → pont à éviter ou question ; (b) rejetée (taille) ; (c) contredit O-U5b-24.
+- Terra `744e6ee3` (archivé) : Q-U5b-36 → (a) ; Descriptions ne valident jamais ; U+FFFD seulement dans l'IR d'un texte
+  mal formé du code applicatif → O-U5b-25 (consensus) ; codeur S5a 66f83985 relancé.
+- A-U5b-33 (humain) = (c) Normalized_Key publique exécutable + Post de Set_Metadata sur la clé normalisée.
+- MA POSITION forme A-U5b-33 (avant avis Astra) : `function Normalized_Key (Key : UTF_8_String) return UTF_8_String`
+  = `Simple_Lower (Key)` rebasé à 1 ; relation : Equal_Case_Insensitive (L, R) ⇔ Normalized_Key (L) = Normalized_Key (R)
+  (vrai si Simple_Lower est déterministe et indépendant des bornes : à établir) ; Has_Metadata (Ctx, K) spécifié
+  publiquement par une fonction de clés normalisées (ex. `Has_Normalized (Ctx, Normalized_Key (K))` ou Post de Set :
+  `for all K2 => (if Normalized_Key (K2) = Normalized_Key (Key) then Has_Metadata (Ctx, K2) and Get = Value)`) ;
+  BLOCAGE ATTENDU : le résultat UTF_8_String exige la bien-formation de Simple_Lower → Post dans libs/common →
+  question humaine (Q-U5b-32 option a) ; alternative sans common : Normalized_Key qui rend un String (octets) au lieu
+  d'UTF_8_String — écart à la lettre de A-U5b-33 → question aussi.
+- Astra `347a0cf3` (archivé) : A-U5b-33 exige une Post de bien-formation sur Simple_Lower (libs/common) ; littéraux
+  non prouvables même alors → Q-U5b-37 envoyée au parent (reco c : revenir à 7a38c757).
+- S5a Haiku `66f83985` (archivé) : 2b41ecf1 (17 fichiers ; 3210 tests ; 13 ponts Message_Text_Of listés :
+  typed_constraints.adb 365, 395, 396 ; types-constrained-strings.adb 2855, 2858, 2880, 2882, 2908, 2911, 2914, 2925,
+  2929 ; concrete_effects.adb 704 ; sérialisation To_String_Type 1728, 1739, 1740, 1749, 1764 ; Value_Vectors privé :
+  plus d'itération `for V of`, ni Clear/First_Element — capacité réduite à juger). VPS run f363663b @2b41ecf1 :
+  build-dev/release/all-crates/test-cli/e2e RC 0 (vérifié) ; prove : DISQUE VPS PLEIN (77G/77G, No space left),
+  prove-diff-cli et pre-review non lancés. Run précédent 55d66d54 @ca3787ac (sans le test non-ASCII) : 8 étapes,
+  prove-diff = A-U5b-22 seul. proof-archive du slug = 5 Go. BLOCAGE remonté au parent.
