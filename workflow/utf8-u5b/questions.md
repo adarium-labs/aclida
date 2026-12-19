@@ -1503,3 +1503,17 @@ Options :
 - (2) Text_Bridge : (a) ajouter `- method: test` à `llr_8_parse.70` (LLR hors périmètre S6a) ; (b) corriger les `--@covers` des 5 tests (ou les retirer si la LLR n'est pas la bonne).
 
 Recommandation du codeur : (1)(b) et (2)(a), à valider. Sans réponse : S6a est commité avec la gate `validate-reqs` verte et `trace-check` rouge pour ces 20 erreurs ; le reste de S6 (README, docs, pot) n'est pas bloqué.
+
+A-U5b-44 (humain via parent, 2026-12-19) = (b) d'abord, (a) en repli : fonction GHOST publique de position (ex.
+`Position_Index (V, Position) return Natural with Ghost`) pour exprimer Find = première occurrence, Next = index + 1
+et simplifier Replace_Element ; SEULEMENT si (b) échoue (illégalité SPARK, preuve impossible sans interdit, contrat
+inexploitable par un client SPARK de test) → (a) `To_Index (Position : Cursor) return Natural` exécutable, à signaler
+au parent avec la raison exacte. P1 Replace_Element par curseur : codeur Sonnet comme prévu.
+A-U5b-45 (humain via parent, 2026-12-19) = (a1) : même petit algorithme « ajouter s'il reste une place, sinon lever la
+troncature, poursuivre » écrit dans Validation (Validate_All) et dans Root_Command (Bind_Shortcuts), documenté comme le
+même algorithme et testé des deux côtés ; Root_Command lit Error_Count/Max_Errors publics et lève la troncature par une
+nouvelle procédure PUBLIQUE `Mark_Truncated (A : in out Aggregate_Result)` (Post : Is_Truncated (A), compteur et
+erreurs inchangés) ; ajout d'API publique listé au report. Types.Validation_Failure (types.ads:76) → backlog U5c.
+Réponse orchestrateur à Q-U5b-46 (codeur S6a) : (1) la clause LLR de Value_Vectors (O-U5b-27, décidée) sera écrite
+APRÈS le correctif S5a (contrats figés) ; (2) Test_Text_Bridge_* / llr_8_parse.70 (proof seule) : décision de
+classification avec avis Codex avant la clôture.

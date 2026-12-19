@@ -815,3 +815,8 @@ côté client : boucle/lemme ghost à tenter par un Sonnet (escalade : Haiku blo
   peut `with` un enfant privé d'Aclida.CLI ; la spec publique de Validation le nomme seulement en `private with` pour
   compléter Aggregate_Result → aucune API publique changée ; consensus suffit. (b) = humain ; (c) contredit A-U5b-40.
   Types.Validation_Failure : hors S5e tel que cadré par s5-design ? à faire classer (oubli de U5b ou autre lot).
+- S6a Haiku `2500265c` (archivé) : 7239914d (llr_6, llr_7, llr_21, llr_2.8 implemented_by) + 7976f5ac (re-tag
+  Test_Get_Values → llr_10_constrained_strings.4) ; validate-reqs 0 ; trace-check RC 2 : 15 E-TRACE-UNTRACED
+  (tests Value_Vectors none:) + 5 E-TRACE-METHOD (Test_Text_Bridge_* → llr_8_parse.70 proof seule) — préexistants au
+  diff S6a (par lecture) ; à régler avant S7 (clause Value_Vectors après S5a ; Text_Bridge : avis Codex).
+- A-U5b-44 (ghost de position d'abord), A-U5b-45 (a1 : deux boucles + Mark_Truncated public) inscrites.

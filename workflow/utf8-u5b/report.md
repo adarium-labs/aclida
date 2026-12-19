@@ -107,6 +107,8 @@
   `Aclida.CLI.Metadata_Table` (contrats publics des métadonnées inchangés). Capacité perdue décidée (A-U5b-41) :
   réaffectation isolée d'un des 4 champs.
 - Décidés, à appliquer : A-U5b-42 (Value_Vectors sous-ensemble prouvable), A-U5b-40 (deux collectes internes).
+- Décidés, à appliquer : A-U5b-44 (Value_Vectors : fonction ghost publique de position), A-U5b-45 (procédure
+  publique AJOUTÉE `Validation.Mark_Truncated (A)`).
 - (à compléter à chaque sous-lot)
 
 ## Hors périmètre
@@ -171,6 +173,8 @@ Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par l
 
 - Vers U5e (O-U5b-28) : `Root_Command.Set_Epilogue` et `Set_Metadata` (magasin `Root.Metadata_Map`) encore en String_Type.
 - Hors lot (O-U5b-28) : requirements/llr/llr_17_env.yaml:441 cite `Set_Option_Category_Description`, inexistant avant U5b.
+
+- Vers U5c (A-U5b-45) : `Aclida.CLI.Types.Validation_Failure` (types.ads:76) encore en String_Type.
 
 ## Nouveaux msgid .pot (verbatim)
 (à remplir)
