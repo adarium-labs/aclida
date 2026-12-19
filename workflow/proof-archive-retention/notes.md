@@ -73,3 +73,5 @@ Mini-lot outillage. Worktree `/home/heziode/.paseo/worktrees/2sulhz1d/proof-arch
   Refus T2 : 0. Les 13 lignes > 120 de remote_gate.sh existent déjà sur main (hors périmètre).
 - T1 codeur Haiku : 5940c227 → 97059f3d + 468411f6 (prove_cold 169, remote 272, local 220 checks). Échec
   d'écriture du marqueur `complete` → sortie 1 (preuve non lancée, comme mv). Branches BSD non exécutées. Refus T1 : 0.
+- Terra r1 52e14819 : SHIPS (P2 corrigé 67f55709, P3 backlog). Runner 00ab6422 : VPS run a25f678c ok,
+  démo DÉMONTRÉE. Lot prêt à merger (report.md).
