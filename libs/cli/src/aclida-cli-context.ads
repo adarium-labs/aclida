@@ -701,6 +701,17 @@ is
    --  @param Key   The metadata key
    --  @param Value The metadata value
    --  The postcondition: the key is then present, and Get_Metadata gives the value stored under it.
+   --
+   --  Keys are compared case-insensitively (simple Unicode lower case of both texts), so "Mode" and "mode" name
+   --  one entry. The precondition and the postcondition are stated for the key EXACTLY as passed: after the call,
+   --  Has_Metadata (Ctx, Key) holds and Get_Metadata (Ctx, Key) = Value. The public contract does not relate two
+   --  different spellings of one key, so it says nothing about Has_Metadata (Ctx, Other_Spelling) before the call.
+   --  A caller that rewrites a key under another case on a store at full capacity (Metadata_Count = Max_Metadata)
+   --  therefore tests that spelling first; the precondition then follows from the test:
+   --    if Has_Metadata (Ctx, "MODE") then
+   --       Set_Metadata (Ctx, "MODE", Value);  --  Pre holds: the key exists, whatever the count
+   --    end if;
+   --  Without the test, the call is accepted only while Metadata_Count (Ctx) < Max_Metadata.
    procedure Set_Metadata
      (Ctx : in out Execution_Context; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String)
    with
