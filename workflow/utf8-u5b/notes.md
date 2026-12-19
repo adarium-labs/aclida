@@ -805,3 +805,13 @@ d'Ada.Containers.Vectors) rend tout exprimable (Find : aucun élément égal aux
 + 1) mais sort de la liste de A-U5b-42 → API publique non décidée → question humaine, reco ajouter To_Index ; VV-001
 côté client : boucle/lemme ghost à tenter par un Sonnet (escalade : Haiku bloqué) sans changer l'API.
 - Terra 2ea89c28 (archivé) : concordant (Find première occurrence inexprimable ; reco To_Index) → Q-U5b-44 au parent. Worktree S5a remis à HEAD ; WIP : /tmp/u5b-s5a-fix2/ (wip-s5a-fix2.patch complet, wip-value_vectors-ads-current.patch, client .ads/.adb).
+- S5e Haiku `9cf61115` (archivé) : RIEN codé ; Q-U5b-45 (questions.md, non commitée) : ajout interne partagé
+  Validate_All / Bind_Shortcuts (A-U5b-40) exige une primitive visible des deux ; Aggregate_Result privé dans
+  Validation ; un enfant privé de Validation n'est pas visible de Root_Command. Options : (a) unité privée
+  Aclida.CLI.Validation_Collection (enfant d'Aclida.CLI) portant la représentation de l'agrégat et l'ajout interne,
+  Aggregate_Result complété dessus (modèle Metadata_Table) ; (b) opération publique ; (c) boucle dupliquée.
+  Signalé hors S5e : Aclida.CLI.Types.Validation_Failure (types.ads:76, String_Type) ; Text_Seam.Make_Error (String_Type).
+- MA POSITION Q-U5b-45 (avant avis Codex) : (a), si légal en Ada : le CORPS de Root_Command (descendant d'Aclida.CLI)
+  peut `with` un enfant privé d'Aclida.CLI ; la spec publique de Validation le nomme seulement en `private with` pour
+  compléter Aggregate_Result → aucune API publique changée ; consensus suffit. (b) = humain ; (c) contredit A-U5b-40.
+  Types.Validation_Failure : hors S5e tel que cadré par s5-design ? à faire classer (oubli de U5b ou autre lot).

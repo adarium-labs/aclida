@@ -1461,3 +1461,31 @@ seulement Previous (Next (P)) = P). Options : (a) [reco Terra + moi] ajouter `To
 Natural` (standard Ada.Containers.Vectors) ; (b) fonction ghost publique de position ; (c) retirer la promesse du
 commentaire de Find. VV-001 : codeur Sonnet, cadre sur les curseurs de Container'Old, sans changement d'API. Envoyée au
 parent ; S5a ouvert.
+
+## Q-U5b-45 — 2026-12-19 — codeur S5e — où loger la collecte interne partagée (A-U5b-40) ? (ESCALADE, aucun code modifié)
+
+Contexte : lot U5b, sous-lot S5e (validateurs simples, chaîne, agrégat `Aclida.CLI.Validation`, capacités de O-U5b-26).
+A-U5b-40 = (a) : `Validate_All` (dans `aclida-cli-validation.adb`) et `Root_Command.Bind_Shortcuts`
+(`aclida-cli-commands-root_command.adb`, collecte `Shortcut_Errors` ligne ~7560) doivent partager UN ajout INTERNE
+PRIVÉ : ajouter si une place reste, sinon lever `Is_Truncated` de l'agrégat, garder les premières erreurs, poursuivre.
+Aucun changement d'API publique pour ces deux opérations.
+
+Problème : la Pre publique de `Add_Error` (Error_Count < Max_Errors, O-U5b-26) interdit l'ajout direct dans ces deux
+chemins. Le partage exige une primitive accessible à `Aclida.CLI.Validation` ET à `Aclida.CLI.Commands.Root_Command`.
+Or `Aggregate_Result` est PRIVÉ dans `aclida-cli-validation.ads` : une unité privée enfant de `Aclida.CLI.Validation`
+ne peut pas être withée par `Root_Command` (qui n'en est pas un descendant), et son type privé n'est visible que dans
+les unités descendantes de `Validation` ou dans son corps.
+
+Options :
+- (a) [reco codeur] Unité privée NON-enfant de `Validation` : `private package Aclida.CLI.Validation_Collection`
+  (enfant de `Aclida.CLI`, visible par tous les descendants d'`Aclida.CLI`, précédent `Aclida.CLI.Metadata_Table` du
+  A-U5b-43). Y déplacer la déclaration complète de `Aggregate_Result` (et son `Error_Storage`) ; `Aclida.CLI.Validation`
+  la réexporte par type privé. Aucune API publique nouvelle. Coût : restructuration du type privé, toutes les unités qui
+  lisent `Aggregate_Result` restent inchangées (opérations publiques conservées). Réversible.
+- (b) Opération PUBLIQUE nouvelle dans `Aclida.CLI.Validation` (ex. `Add_Error_Or_Truncate`), appelée par
+  `Bind_Shortcuts`. Simple, mais ajoute une API publique non planifiée : décision humaine selon le consensus du lot.
+- (c) Boucle privée dupliquée dans `root_command.adb` (sans primitive partagée) : contraire à « UN ajout interne partagé »
+  de A-U5b-40. Non recommandé.
+
+Sans réponse : rien n'est modifié ni commité ; le lot S5e reste bloqué entier (la Pre de `Add_Error` casserait
+`Bind_Shortcuts` au-delà de 32 erreurs).
