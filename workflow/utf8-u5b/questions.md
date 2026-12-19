@@ -1278,3 +1278,12 @@ Options : (a) [reco] accepter 7a38c757 et documenter (coût 0, réversible) ; (b
 `Same_Metadata_Key` + Post quantifiée (~0,5–1 j, preuve incertaine, API ghost) ; (c) fonction publique
 `Normalized_Key` + Post (~1 j, API exécutable). Envoyée au parent le 2026-12-18. S4b : 2 refus en revue → prochain
 correctif éventuel : Sonnet neuf.
+
+## Q-U5b-35 — 2026-12-19 — orchestrateur n°2 (avis Astra a657bc63) — S5 Validation : capacités et primitive obsolescente
+Point 1 : chaîne de validateurs et agrégat d'erreurs à capacité configurable (défaut 16 et 32, libs/cli/alire.toml:29) ;
+au dépassement l'élément est refusé mais signalé par `Is_Truncated` (tests aclida_validation_tests.adb:154, :305) ;
+Validate_All peut produire plus d'erreurs que de places. (a) [reco] garder (borne documentée + diagnostic), coût 0 ;
+(b) aligner sur A-U5b-30 (Pre + compteur), ~1 j.
+Point 2 (DIVERGENCE Astra / orchestrateur) : `Get_Referenced_Arguments` (effect_interface.ads:143) et `String_Type_Array`
+: Astra propose de supprimer ; orchestrateur : garder et migrer (vecteur UTF-8 ordonné, ~0,5 j). (a) garder [mon avis] ;
+(b) supprimer. Envoyée au parent le 2026-12-19. Sans réponse : S5a/S5b démarrent ; S5c/S5e attendent.

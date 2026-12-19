@@ -621,3 +621,17 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   Context (12), Pre inter-unités ('First = 1 non garanti par Cut ; marqueur ; Append_Text) (4), 2 débordements réels
   (Find `Haystack'Length + 1` ; Pre d'Append_Reported_Key), 5 périphériques (pollution). Post publique de
   Bounded_Failure_Text du WIP incomplète (cas tronqué). Concordant → O-U5b-23 (report.md). S4d-2 r2 : codeur neuf.
+- Astra S5 `a657bc63` (archivé) → s5-design.md ; O-U5b-24 ; Q-U5b-35 (capacités Is_Truncated ; suppression
+  Get_Referenced_Arguments = divergence) envoyée au parent.
+- S4d-2 r2 Haiku `1e6607ce` (archivé) : 72f5b85f (24 fichiers ; unité privée Bounded_Stored_Text ; Failure_Text/
+  Reported_Key sous-types publics UTF-8 ; porteurs Stored_* privés ; Post de Bounded_Failure_Text = 'First, ≤ MAX,
+  ghost public `Is_Prescribed_Cut` à définition dans le CORPS (atome opaque) ; Cut 'First = 1 ; 3208 tests).
+  VÉRIFIÉ hôte run d7d614d0 : 7/8 RC 0, prove-diff-cli = 2 NEW A-U5b-22 seulement ; head 72f5b85f.
+  Points : (1) Post opaque ; (2) garde `Reported_Key ≤ MAX_REPORTED` de la déduplication déclarée INATTEIGNABLE et
+  laissée dans le code ; test réécrit ; (3) durée du test taille réelle non mesurée ; (4) warning -gnatc
+  Option_Resultinvariant ; (5) flake de preuve Set_Metadata (1 step limit puis prouvé).
+- MA POSITION (avant revue Terra S4d) : (1) Post opaque : un client ne peut rien déduire du cas tronqué → ne
+  satisfait pas « Post publique A-U5b-2 complète » d'O-U5b-23 ; acceptable seulement si la définition d'Is_Prescribed_Cut
+  est lisible dans la spec (fonction d'expression ghost dans la partie PRIVÉE ou visible) ; à classer par Terra, P1
+  probable ; (2) garde inatteignable = code défensif / inatteignable → règle : à l'humain si confirmé (ou retirer la
+  garde en prouvant la borne par Pre/invariant) ; (3) mesure exigée ; (4) à vérifier antérieur ; (5) à surveiller.
