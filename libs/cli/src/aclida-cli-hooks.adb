@@ -307,7 +307,7 @@ package body Aclida.CLI.Hooks is
       Text : String_Type := Empty_String;
    begin
       if Ctx.Error_Write_Count (Context) /= Writes_Before then
-         Text := Ctx.Get_Last_Error_Message (Context);
+         Text := To_String_Type (Ctx.Get_Last_Error_Message (Context));
       end if;
 
       if Length (Text) = 0 then

@@ -137,7 +137,8 @@ package body Telemetry_Hooks is
       Exit_C  : constant Integer := Ctx.Get_Exit_Code (Context);
       Has_Err : constant Boolean := Ctx.Has_Error (Context);
       --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
-      Err_Msg : constant String := (if Has_Err then To_Latin_1 (Ctx.Get_Error_Message (Context)) else "");
+      Err_Msg : constant String :=
+        (if Has_Err then To_Latin_1 (To_String_Type (Ctx.Get_Error_Message (Context))) else "");
 
       Payload : String_Type;
    begin

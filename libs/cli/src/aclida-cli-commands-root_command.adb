@@ -924,7 +924,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       Ctx.Set_Error (Scratch, Recorded);
       Ctx.Set_Error (Scratch, Later);
-      return Ctx.Get_Error_Message (Scratch);
+      return To_String_Type (Ctx.Get_Error_Message (Scratch));
    end Joined_Failure;
 
    --  The exit code of a hook rejection of the command Id: 78 (EX_CONFIG)
@@ -4137,7 +4137,7 @@ package body Aclida.CLI.Commands.Root_Command is
                if Ctx.Has_Error (Dump_Context) then
                   --  A provider raised while the registry was serialized (llr_20_shell.60):
                   --  callback-error with exit 3. Nothing failed earlier in this run.
-                  Emit_Diagnostic (Callback_Error_Diagnostic (Ctx.Get_Error_Message (Dump_Context)));
+                  Emit_Diagnostic (Callback_Error_Diagnostic (To_String_Type (Ctx.Get_Error_Message (Dump_Context))));
                   Exit_Code_Out := Exit_Internal;
                else
                   Exit_Code_Out := Exit_Success;

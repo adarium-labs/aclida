@@ -83,7 +83,8 @@ is
      Pre    =>
        Text'First = 1 and then Marker'First = 1 and then Marker'Length <= Bound and then Bound <= Natural'Last - 3,
      Post   =>
-       Cut'Result'Length <= Bound
+       Cut'Result'First = 1
+       and then Cut'Result'Length <= Bound
        and then (if Text'Length <= Bound
                  then Cut'Result = Text
                  else Cut'Result = Text (1 .. Kept_Octets (Text, Bound - Marker'Length)) & Marker);

@@ -79,4 +79,31 @@ package Aclida_Failure_Text_Bound_Tests is
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 
+   --  An ASCII text is reported identical, end to end.
+   procedure Test_Ascii_Text_Is_Kept_Identical (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  A 2-octet character that the bound splits is dropped whole; the marker follows.
+   procedure Test_Two_Octet_Character_Cut_At_The_Bound (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  A 3-octet character that the bound splits is dropped whole; the marker follows.
+   procedure Test_Three_Octet_Character_Cut_At_The_Bound (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  A 4-octet character that the bound splits is dropped whole; the marker follows.
+   procedure Test_Four_Octet_Character_Cut_At_The_Bound (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  A text cut exactly on a character boundary keeps its whole prefix and the marker.
+   procedure Test_Cut_On_A_Character_Boundary_Keeps_The_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  A non-ASCII message is reported with its exact octets, from Set_Error to Get_Error_Message.
+   procedure Test_Non_Ascii_Message_Is_End_To_End (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  A later text cut on its own is already marked: the join keeps it as it is (one marker).
+   procedure Test_Already_Marked_Later_Text_Is_Not_Cut_Again (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  A text holding a NUL is not keyed: it is matched by exact equality and reported twice.
+   procedure Test_Nul_Text_Is_Not_Keyed_Then_Reported_Twice (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  Texts of 300 000 octets, far above the bound, are cut exactly (first and later text).
+   procedure Test_Real_Size_Texts_Are_Bounded (T : in out AUnit.Test_Cases.Test_Case'Class);
+
 end Aclida_Failure_Text_Bound_Tests;

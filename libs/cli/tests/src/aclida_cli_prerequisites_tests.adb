@@ -1190,7 +1190,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    begin
       Finalizer_Has_Error := Ctx.Has_Error (Context);
       Finalizer_Exit := Ctx.Get_Exit_Code (Context);
-      Finalizer_Message := Ctx.Get_Error_Message (Context);
+      Finalizer_Message := To_String_Type (Ctx.Get_Error_Message (Context));
       Result := Hks.Hook_Types.Hook_Continue;
    end Observe_Predicate_Finalize;
 

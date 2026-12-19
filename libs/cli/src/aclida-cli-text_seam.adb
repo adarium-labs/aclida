@@ -7,6 +7,8 @@
 
 with Ada.Strings.Unbounded;
 
+with Aclida.UTF_8_Storage;
+
 package body Aclida.CLI.Text_Seam
   with SPARK_Mode
 is
@@ -43,8 +45,11 @@ is
    end Message_Text;
 
    function Message_Text_Of (Item : String_Type) return Aclida.UTF_8.UTF_8_String is
+      Text : constant Aclida.UTF_8.UTF_8_String :=
+        Message_Text (Ada.Strings.Unbounded.To_String (Item), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
    begin
-      return Message_Text (Ada.Strings.Unbounded.To_String (Item), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
+      --  The storage returns its octets with lower bound 1 (Message_Text keeps the bounds of its argument).
+      return Aclida.UTF_8_Storage.Value (Aclida.UTF_8_Storage.To_Stored (Text));
    end Message_Text_Of;
 
    function Make_Error (Message : String_Type) return Aclida.Errors.String_Error is

@@ -137,7 +137,7 @@ package body Aclida_Execution_Tests is
    begin
       Seen_Has_Error := Ctx.Has_Error (Context);
       Seen_Exit_Code := Ctx.Get_Exit_Code (Context);
-      Seen_Message := Ctx.Get_Error_Message (Context);
+      Seen_Message := To_String_Type (Ctx.Get_Error_Message (Context));
    end Observe_Post_Hook;
 
    procedure Post_Hook_1 (Context : in out Ctx.Execution_Context) is
@@ -431,7 +431,9 @@ package body Aclida_Execution_Tests is
       --  Test error state
       Ctx.Set_Error (Context, To_String_Type ("Test error"));
       Assert (Ctx.Has_Error (Context), "Should have error");
-      Assert (Ctx.Get_Error_Message (Context) = To_String_Type ("Test error"), "Error message should match");
+      Assert
+        (To_String_Type (Ctx.Get_Error_Message (Context)) = To_String_Type ("Test error"),
+         "Error message should match");
       Assert (Ctx.Should_Exit (Context), "Should request exit on error");
 
       --  Test clear error

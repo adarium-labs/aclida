@@ -148,7 +148,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Observed_Has_Error := Ctx.Has_Error (Context);
       Observed_Exit := Ctx.Get_Exit_Code (Context);
-      Observed_Message := Ctx.Get_Error_Message (Context);
+      Observed_Message := To_String_Type (Ctx.Get_Error_Message (Context));
       Result := Hks.Hook_Types.Hook_Continue;
    end Observe_Finalize_Hook;
 
@@ -470,7 +470,7 @@ package body Aclida_Captured_Run_Tests is
       Outer_Finalize_Calls := Outer_Finalize_Calls + 1;
       Outer_Finalize_Had_Error := Ctx.Has_Error (Context);
       if Ctx.Has_Error (Context) then
-         Outer_Finalize_Error := Ctx.Get_Error_Message (Context);
+         Outer_Finalize_Error := To_String_Type (Ctx.Get_Error_Message (Context));
       end if;
       Result := Hks.Hook_Types.Hook_Continue;
    end Count_Outer_Finalize_Hook;

@@ -75,7 +75,7 @@ package body Aclida_Middleware_Outcome_Tests is
    begin
       Seen_Has_Error := Ctx.Has_Error (Context);
       Seen_Exit_Code := Ctx.Get_Exit_Code (Context);
-      Seen_Message := Ctx.Get_Error_Message (Context);
+      Seen_Message := To_String_Type (Ctx.Get_Error_Message (Context));
    end Observe;
 
    --  Nested Execute_Command started from a middleware (a nested public Run is rejected, llr_1_cmd.18):
@@ -772,7 +772,8 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Error, "a phase transition keeps the error phase");
       Assert (Ctx.Has_Error (Context), "the failure is still an error after the transition");
       Ctx.Set_Phase (Context, Ctx.Phase_Post_Hooks);
-      Assert (Ctx.Get_Error_Message (Context) = To_String_Type ("first"), "the recorded message is kept");
+      Assert
+        (To_String_Type (Ctx.Get_Error_Message (Context)) = To_String_Type ("first"), "the recorded message is kept");
 
       Ctx.Clear_Error (Context);
       Ctx.Set_Phase (Context, Ctx.Phase_Handler);
@@ -791,30 +792,32 @@ package body Aclida_Middleware_Outcome_Tests is
       Ctx.Set_Error (Context, To_String_Type ("c"));
       Ctx.Set_Error (Context, To_String_Type ("b"));
       Assert
-        (Ctx.Get_Error_Message (Context) = To_String_Type ("a; b; c"),
-         "a repeated later text is not reported again; got: " & As_UTF_8 (Ctx.Get_Error_Message (Context)));
+        (To_String_Type (Ctx.Get_Error_Message (Context)) = To_String_Type ("a; b; c"),
+         "a repeated later text is not reported again; got: "
+         & As_UTF_8 (To_String_Type (Ctx.Get_Error_Message (Context))));
       --  A text is matched whole: "y" is not a repeat of the text "x; y" reported before it.
       Ctx.Clear_Error (Context);
       Ctx.Set_Error (Context, To_String_Type ("a"));
       Ctx.Set_Error (Context, To_String_Type ("x; y"));
       Ctx.Set_Error (Context, To_String_Type ("y"));
       Assert
-        (Ctx.Get_Error_Message (Context) = To_String_Type ("a; x; y; y"),
-         "a text inside a reported text is still reported; got: " & As_UTF_8 (Ctx.Get_Error_Message (Context)));
+        (To_String_Type (Ctx.Get_Error_Message (Context)) = To_String_Type ("a; x; y; y"),
+         "a text inside a reported text is still reported; got: "
+         & As_UTF_8 (To_String_Type (Ctx.Get_Error_Message (Context))));
       --  A text with a NUL is not matched through the NUL-delimited key: "b" after "x<NUL>b" is a new text.
       Ctx.Clear_Error (Context);
       Ctx.Set_Error (Context, To_String_Type ("a"));
       Ctx.Set_Error (Context, To_String_Type ("x" & Character'Val (0) & "b"));
       Ctx.Set_Error (Context, To_String_Type ("b"));
       Assert
-        (Ctx.Get_Error_Message (Context) = To_String_Type ("a; x" & Character'Val (0) & "b; b"),
+        (To_String_Type (Ctx.Get_Error_Message (Context)) = To_String_Type ("a; x" & Character'Val (0) & "b; b"),
          "a text after one with a NUL is not dropped as a repeat");
       --  A text containing a NUL equal to the first failure message is reported once: exact equality, not the key.
       Ctx.Clear_Error (Context);
       Ctx.Set_Error (Context, To_String_Type ("a" & Character'Val (0) & "b"));
       Ctx.Set_Error (Context, To_String_Type ("a" & Character'Val (0) & "b"));
       Assert
-        (Ctx.Get_Error_Message (Context) = To_String_Type ("a" & Character'Val (0) & "b"),
+        (To_String_Type (Ctx.Get_Error_Message (Context)) = To_String_Type ("a" & Character'Val (0) & "b"),
          "a NUL text equal to the first message is reported once");
    end Test_Repeated_Failure_Text_Is_Reported_Once;
 
@@ -1786,9 +1789,10 @@ package body Aclida_Middleware_Outcome_Tests is
       --  error the inner frame wrote after its Next is discarded with its effects.
       Assert (Ctx.Has_Error (Context), "the raise is recorded as the run's error");
       Assert
-        (Text_Contains (Ctx.Get_Error_Message (Context), "inner failure"), "the recorded error is the raise's message");
+        (Text_Contains (To_String_Type (Ctx.Get_Error_Message (Context)), "inner failure"),
+         "the recorded error is the raise's message");
       Assert
-        (not Text_Contains (Ctx.Get_Error_Message (Context), "inner after"),
+        (not Text_Contains (To_String_Type (Ctx.Get_Error_Message (Context)), "inner after"),
          "the error the inner frame wrote after its Next is discarded");
       Assert
         (Get_Log = "outer_before,inner_before,handler,inner_after_next,outer_after_next",

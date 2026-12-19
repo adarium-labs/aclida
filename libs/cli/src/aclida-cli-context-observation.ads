@@ -73,7 +73,7 @@ is
        and then Observe'Result.Exit_Code = Get_Exit_Code (Ctx)
        and then Observe'Result.Should_Exit = Should_Exit (Ctx)
        and then Observe'Result.Writes = Mach.Write_Count (Error_Write_Count (Ctx))
-       and then Observe'Result.Message_Recorded = (Length (Ctx.State.Error_Msg) > 0)
+       and then Observe'Result.Message_Recorded = (Failure_Text_Of (Ctx.State.Error_Msg)'Length > 0)
        and then Mach.Has_Failure (Observe'Result) = Has_Failure (Ctx);
 
 end Aclida.CLI.Context.Observation;

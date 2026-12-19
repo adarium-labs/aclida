@@ -12,6 +12,7 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Context;
 with Aclida.CLI.I18n;
+with Aclida.UTF_8;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.I18n.Failure_Test_Seam;
 
@@ -110,7 +111,8 @@ package body Aclida_I18n_Failure_Tests is
       Aclida.CLI.I18n.Activate (Translator, To_String_Type ("fr"));
    end Arm;
 
-   overriding procedure Tear_Down (T : in out I18n_Failure_Test) is
+   overriding
+   procedure Tear_Down (T : in out I18n_Failure_Test) is
       pragma Unreferenced (T);
    begin
       Reset;
@@ -149,13 +151,11 @@ package body Aclida_I18n_Failure_Tests is
       --  Tr_Plural: the count-driven Default for N = 1 and N = 2.
       Arm (Raising'Access);
       Assert
-        (To_Latin_1 (Sites.Tr_Plural ("{0} file", "{0} files", "ctx", 1, One, To_String_Type ("1 file")))
-         = "1 file",
+        (To_Latin_1 (Sites.Tr_Plural ("{0} file", "{0} files", "ctx", 1, One, To_String_Type ("1 file"))) = "1 file",
          "Tr_Plural shall fall back to the singular Default for N = 1");
       Arm (Raising'Access);
       Assert
-        (To_Latin_1 (Sites.Tr_Plural ("{0} file", "{0} files", "ctx", 2, Two, To_String_Type ("2 files")))
-         = "2 files",
+        (To_Latin_1 (Sites.Tr_Plural ("{0} file", "{0} files", "ctx", 2, Two, To_String_Type ("2 files"))) = "2 files",
          "Tr_Plural shall fall back to the plural Default for N = 2");
 
       --  Tr_Text and Tr_Text_Plural carry the Default text.
@@ -179,8 +179,7 @@ package body Aclida_I18n_Failure_Tests is
       Seam.Set_Observer (Observe'Access);
 
       Assert
-        (To_Latin_1 (Sites.Tr (To_String_Type ("First"), "error")) = "First",
-         "first failure shall return the default");
+        (To_Latin_1 (Sites.Tr (To_String_Type ("First"), "error")) = "First", "first failure shall return the default");
       Assert (Seam.Translator_Disabled, "the first failure shall disable the translator for the run");
       Assert (Spy_Calls = 1, "the translator shall be called once");
       Assert (Observed_Calls = 1, "the observer shall be told once");
@@ -237,8 +236,7 @@ package body Aclida_I18n_Failure_Tests is
    begin
       Arm (Raising'Access);
       Assert
-        (To_Latin_1 (Sites.Tr (To_String_Type ("First"), "error")) = "First",
-         "first failure shall return the default");
+        (To_Latin_1 (Sites.Tr (To_String_Type ("First"), "error")) = "First", "first failure shall return the default");
       Assert (Seam.Translator_Disabled, "the guard shall be set after the failure");
 
       --  A later install in the same run (as an in-run help request does).
@@ -277,8 +275,8 @@ package body Aclida_I18n_Failure_Tests is
    procedure Test_Contain_Bounds_Long_Message (T : in out I18n_Failure_Test) is
       --@covers llr_16_i18n.10
       pragma Unreferenced (T);
-      Long    : constant String := [1 .. 300 => 'y'];
-      Exact   : constant String := [1 .. 200 => 'z'];
+      Long  : constant String := [1 .. 300 => 'y'];
+      Exact : constant String := [1 .. 200 => 'z'];
    begin
       Assert (Seam.Bounded_Message (Long)'Length = 200, "a 300-character message shall be bounded to 200");
       Assert (Seam.Bounded_Message (Long) = Long (1 .. 200), "the bound shall keep the prefix");
@@ -450,8 +448,7 @@ package body Aclida_I18n_Failure_Tests is
            Params  => [1 => To_String_Type ("--password")],
            Default => To_String_Type ("default"));
       Assert
-        (To_Latin_1 (Seen_Params) = "--password|",
-         "an unrelated parameter is untouched: " & To_Latin_1 (Seen_Params));
+        (To_Latin_1 (Seen_Params) = "--password|", "an unrelated parameter is untouched: " & To_Latin_1 (Seen_Params));
    end Test_Sensitive_Value_Is_Redacted_Before_Translator;
 
    --  The report of a failure of a consultation that carried a sensitive value
@@ -523,8 +520,7 @@ package body Aclida_I18n_Failure_Tests is
            Params  => [1 => To_String_Type ("anything")],
            Default => To_String_Type ("default"));
       Assert
-        (To_Latin_1 (Seen_Params) = "anything|",
-         "a cleared registry redacts nothing: " & To_Latin_1 (Seen_Params));
+        (To_Latin_1 (Seen_Params) = "anything|", "a cleared registry redacts nothing: " & To_Latin_1 (Seen_Params));
    end Test_Sensitive_Registry_Ignores_Empty_And_Clears;
 
    --  A short secret masks a parameter only where it is the value: a parameter that is
@@ -604,10 +600,9 @@ package body Aclida_I18n_Failure_Tests is
    procedure Test_Opaque_Text_Loses_Every_Occurrence (T : in out I18n_Failure_Test) is
       --@covers llr_16_i18n.11
       pragma Unreferenced (T);
-      Marker  : constant String := "<redacted>";
-      Secret  : constant String_Type := To_String_Type ("s3cr3t");
-      Kept    : constant := Aclida.CLI.Context.MAX_FAILURE_TEXT_LENGTH - Aclida.CLI.Context.TRUNCATION_MARKER'Length;
-      Filler  : constant String_Type := To_String_Type (String'(1 .. Kept - 3 => 'z'));
+      Marker : constant String := "<redacted>";
+      Secret : constant String_Type := To_String_Type ("s3cr3t");
+      Kept   : constant := Aclida.CLI.Context.MAX_FAILURE_TEXT_LENGTH - Aclida.CLI.Context.TRUNCATION_MARKER'Length;
    begin
       Reset;
       Seam.Add_Sensitive_Value (Secret);
@@ -620,13 +615,13 @@ package body Aclida_I18n_Failure_Tests is
 
       --  The bound of a failure text cuts the secret after "s3c": the remnant goes too.
       declare
-         Cut_Text : constant String_Type :=
-           Aclida.CLI.Context.Bounded_Failure_Text (Filler & Secret & To_String_Type (String'(1 .. 40 => 'y')));
+         Octets   : constant Aclida.UTF_8.UTF_8_String :=
+           String'(1 .. Kept - 3 => 'z') & "s3cr3t" & String'(1 .. 40 => 'y');
+         Cut_Text : constant String_Type := To_String_Type (Aclida.CLI.Context.Bounded_Failure_Text (Octets));
          Opaque   : constant String_Type := Sites.Opaque (Cut_Text);
          Latin    : constant String := To_Latin_1 (Opaque);
       begin
-         Assert
-           (Length (Cut_Text) = Aclida.CLI.Context.MAX_FAILURE_TEXT_LENGTH, "the text was cut at its bound");
+         Assert (Length (Cut_Text) = Aclida.CLI.Context.MAX_FAILURE_TEXT_LENGTH, "the text was cut at its bound");
          Assert
            (Latin (Latin'Last - Aclida.CLI.Context.TRUNCATION_MARKER'Length - Marker'Length + 1 .. Latin'Last)
             = Marker & Aclida.CLI.Context.TRUNCATION_MARKER,
@@ -672,18 +667,15 @@ package body Aclida_I18n_Failure_Tests is
       Reset;
       Seam.Add_Sensitive_Value (To_String_Type ("abc"));
       Seam.Add_Sensitive_Value (To_String_Type ("cde"));
-      Assert
-        (To_Latin_1 (Sites.Opaque (To_String_Type ("abcde"))) = Marker, "overlapping values leave no remnant");
+      Assert (To_Latin_1 (Sites.Opaque (To_String_Type ("abcde"))) = Marker, "overlapping values leave no remnant");
 
       Reset;
       Seam.Add_Sensitive_Value (To_String_Type ("e"));
       Seam.Add_Sensitive_Value (To_String_Type ("xyzzy"));
       declare
-         Cut_Text : constant String_Type :=
-           Aclida.CLI.Context.Bounded_Failure_Text
-             (To_String_Type (String'(1 .. Kept - 3 => 'q'))
-              & To_String_Type ("xyzzy")
-              & To_String_Type (String'(1 .. 40 => 'q')));
+         Octets   : constant Aclida.UTF_8.UTF_8_String :=
+           String'(1 .. Kept - 3 => 'q') & "xyzzy" & String'(1 .. 40 => 'q');
+         Cut_Text : constant String_Type := To_String_Type (Aclida.CLI.Context.Bounded_Failure_Text (Octets));
          Latin    : constant String := To_Latin_1 (Sites.Opaque (Cut_Text));
       begin
          Assert
@@ -699,9 +691,9 @@ package body Aclida_I18n_Failure_Tests is
    procedure Test_Redaction_Boundaries (T : in out I18n_Failure_Test) is
       --@covers llr_16_i18n.11
       pragma Unreferenced (T);
-      Marker  : constant String := "<redacted>";
-      Cut     : constant String := Aclida.CLI.Context.TRUNCATION_MARKER;
-      Result  : String_Type;
+      Marker : constant String := "<redacted>";
+      Cut    : constant String := Aclida.CLI.Context.TRUNCATION_MARKER;
+      Result : String_Type;
 
       procedure Check_Param (Param : String; Masked : Boolean) is
       begin
@@ -716,7 +708,8 @@ package body Aclida_I18n_Failure_Tests is
             "parameter '" & Param & "' expected masked =" & Boolean'Image (Masked) & ": " & To_Latin_1 (Seen_Params));
       end Check_Param;
 
-      function Opaque (Text : String) return String is (To_Latin_1 (Sites.Opaque (To_String_Type (Text))));
+      function Opaque (Text : String) return String
+      is (To_Latin_1 (Sites.Opaque (To_String_Type (Text))));
    begin
       Arm (Recording'Access);
       Seam.Add_Sensitive_Value (Empty_String);
@@ -779,10 +772,7 @@ package body Aclida_I18n_Failure_Tests is
    begin
       Result :=
         Sites.Tr_Template
-          (Msgid   => "text {0}",
-           Ctxt    => "error",
-           Params  => [1 => Param],
-           Default => To_String_Type ("default"));
+          (Msgid => "text {0}", Ctxt => "error", Params => [1 => Param], Default => To_String_Type ("default"));
       Assert (To_Latin_1 (Result) = "text {0}", Label & ": the translator answered");
       Assert
         ((To_Latin_1 (Seen_Params) = "<redacted>|") = Masked,
@@ -824,7 +814,7 @@ package body Aclida_I18n_Failure_Tests is
       Marker   : constant String := "<redacted>";
       Kept     : constant := Aclida.CLI.Context.MAX_FAILURE_TEXT_LENGTH - Aclida.CLI.Context.TRUNCATION_MARKER'Length;
       Cut_Text : constant String_Type :=
-        Aclida.CLI.Context.Bounded_Failure_Text (To_String_Type (String'(1 .. Kept + 100 => 'q')));
+        To_String_Type (Aclida.CLI.Context.Bounded_Failure_Text (String'(1 .. Kept + 100 => 'q')));
    begin
       Reset;
       Seam.Add_Sensitive_Value (To_String_Type (String'(1 .. Kept + 1 => 'q')));
@@ -932,8 +922,7 @@ package body Aclida_I18n_Failure_Tests is
       Arm_Empty;
       Text := Sites.Tr_Text ("Unit {0} is bad", "error", One_Param, To_String_Type ("Unit x is bad"));
       Assert
-        (To_Latin_1 (Text.Text) = "Unit x is bad",
-         "Tr_Text shall carry the Default when the translation is empty");
+        (To_Latin_1 (Text.Text) = "Unit x is bad", "Tr_Text shall carry the Default when the translation is empty");
       Assert (To_Latin_1 (Text.Msgid) = "Unit {0} is bad", "Tr_Text shall keep the msgid");
       Assert (Spy_Calls = 1, "Tr_Text: the translator shall be called once");
    end Test_Empty_Translation_Tr_Text_Carries_Default;
@@ -946,8 +935,7 @@ package body Aclida_I18n_Failure_Tests is
    begin
       Arm_Empty;
       Assert
-        (To_Latin_1 (Sites.Tr_Plural ("{0} file", "{0} files", "ctx", 2, Two, To_String_Type ("2 files")))
-         = "2 files",
+        (To_Latin_1 (Sites.Tr_Plural ("{0} file", "{0} files", "ctx", 2, Two, To_String_Type ("2 files"))) = "2 files",
          "Tr_Plural shall render the plural Default when the translation is empty");
       Assert (Spy_Calls = 1, "Tr_Plural: the translator shall be called once");
    end Test_Empty_Translation_Tr_Plural_Uses_Default;
@@ -957,33 +945,21 @@ package body Aclida_I18n_Failure_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       S : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      S.Add_Test
-        (Caller.Create
-           ("Test_Fallback_Defaults_Per_Helper", Test_Fallback_Defaults_Per_Helper'Access));
+      S.Add_Test (Caller.Create ("Test_Fallback_Defaults_Per_Helper", Test_Fallback_Defaults_Per_Helper'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Fallback_Failure_Disables_Later_Calls", Test_Fallback_Failure_Disables_Later_Calls'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Fallback_Observer_Message_Is_Bounded", Test_Fallback_Observer_Message_Is_Bounded'Access));
+        (Caller.Create ("Test_Fallback_Observer_Message_Is_Bounded", Test_Fallback_Observer_Message_Is_Bounded'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Propagate_Reraises_Translator_Failure", Test_Propagate_Reraises_Translator_Failure'Access));
+      S.Add_Test (Caller.Create ("Test_Activate_Does_Not_Reset_Guard", Test_Activate_Does_Not_Reset_Guard'Access));
+      S.Add_Test (Caller.Create ("Test_Contain_Empty_Exception_Message", Test_Contain_Empty_Exception_Message'Access));
+      S.Add_Test (Caller.Create ("Test_Contain_Bounds_Long_Message", Test_Contain_Bounds_Long_Message'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Activate_Does_Not_Reset_Guard", Test_Activate_Does_Not_Reset_Guard'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Contain_Empty_Exception_Message", Test_Contain_Empty_Exception_Message'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Contain_Bounds_Long_Message", Test_Contain_Bounds_Long_Message'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Contain_Bounds_Redacted_Expansion", Test_Contain_Bounds_Redacted_Expansion'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Observer_That_Raises_Is_Ignored", Test_Observer_That_Raises_Is_Ignored'Access));
+        (Caller.Create ("Test_Contain_Bounds_Redacted_Expansion", Test_Contain_Bounds_Redacted_Expansion'Access));
+      S.Add_Test (Caller.Create ("Test_Observer_That_Raises_Is_Ignored", Test_Observer_That_Raises_Is_Ignored'Access));
       S.Add_Test
         (Caller.Create
            ("Test_No_Observer_Installed_Contains_Silently", Test_No_Observer_Installed_Contains_Silently'Access));
@@ -1004,50 +980,38 @@ package body Aclida_I18n_Failure_Tests is
             Test_Short_Secret_Masks_Only_Where_It_Is_The_Value'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Quoted_Folded_And_Joined_Values_Are_Masked",
-            Test_Quoted_Folded_And_Joined_Values_Are_Masked'Access));
+           ("Test_Quoted_Folded_And_Joined_Values_Are_Masked", Test_Quoted_Folded_And_Joined_Values_Are_Masked'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Opaque_Text_Loses_Every_Occurrence", Test_Opaque_Text_Loses_Every_Occurrence'Access));
+        (Caller.Create ("Test_Opaque_Text_Loses_Every_Occurrence", Test_Opaque_Text_Loses_Every_Occurrence'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Opaque_Text_Handles_Overlapping_And_Marker_Values",
             Test_Opaque_Text_Handles_Overlapping_And_Marker_Values'Access));
+      S.Add_Test (Caller.Create ("Test_Redaction_Boundaries", Test_Redaction_Boundaries'Access));
+      S.Add_Test (Caller.Create ("Test_Word_Boundary_Decides_Masking", Test_Word_Boundary_Decides_Masking'Access));
+      S.Add_Test (Caller.Create ("Test_Secret_Longer_Than_Kept_Text", Test_Secret_Longer_Than_Kept_Text'Access));
       S.Add_Test
-        (Caller.Create ("Test_Redaction_Boundaries", Test_Redaction_Boundaries'Access));
-      S.Add_Test
-         (Caller.Create
-            ("Test_Word_Boundary_Decides_Masking", Test_Word_Boundary_Decides_Masking'Access));
-      S.Add_Test
-         (Caller.Create
-            ("Test_Secret_Longer_Than_Kept_Text", Test_Secret_Longer_Than_Kept_Text'Access));
-      S.Add_Test
-         (Caller.Create
-            ("Test_Length_Preserving_Lower_Case_Matches_Values",
-             Test_Length_Preserving_Lower_Case_Matches_Values'Access));
+        (Caller.Create
+           ("Test_Length_Preserving_Lower_Case_Matches_Values",
+            Test_Length_Preserving_Lower_Case_Matches_Values'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Failure_Report_Masks_A_Value_In_The_Message",
             Test_Failure_Report_Masks_A_Value_In_The_Message'Access));
+      S.Add_Test (Caller.Create ("Test_Empty_Translation_Tr_Uses_Msgid", Test_Empty_Translation_Tr_Uses_Msgid'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Empty_Translation_Tr_Uses_Msgid", Test_Empty_Translation_Tr_Uses_Msgid'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Empty_Translation_Tr_Template_Uses_Default",
-            Test_Empty_Translation_Tr_Template_Uses_Default'Access));
+           ("Test_Empty_Translation_Tr_Template_Uses_Default", Test_Empty_Translation_Tr_Template_Uses_Default'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Empty_Translation_Tr_Template_ST_Uses_Default",
             Test_Empty_Translation_Tr_Template_ST_Uses_Default'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Empty_Translation_Tr_Text_Carries_Default",
-            Test_Empty_Translation_Tr_Text_Carries_Default'Access));
+           ("Test_Empty_Translation_Tr_Text_Carries_Default", Test_Empty_Translation_Tr_Text_Carries_Default'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Empty_Translation_Tr_Plural_Uses_Default",
-            Test_Empty_Translation_Tr_Plural_Uses_Default'Access));
+           ("Test_Empty_Translation_Tr_Plural_Uses_Default", Test_Empty_Translation_Tr_Plural_Uses_Default'Access));
       return S;
    end Suite;
 

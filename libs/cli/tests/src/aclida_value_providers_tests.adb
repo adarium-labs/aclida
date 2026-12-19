@@ -1430,7 +1430,7 @@ package body Aclida_Value_Providers_Tests is
    begin
       Finalize_Error_Seen := Aclida.CLI.Context.Has_Error (Context);
       Finalize_Exit := Aclida.CLI.Context.Get_Exit_Code (Context);
-      Finalize_Message := Aclida.CLI.Context.Get_Error_Message (Context);
+      Finalize_Message := To_String_Type (Aclida.CLI.Context.Get_Error_Message (Context));
       Result := Hks.Hook_Types.Hook_Continue;
    end Observe_Finalize;
 

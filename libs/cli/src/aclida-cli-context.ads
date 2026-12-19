@@ -103,6 +103,7 @@ with Aclida.CLI.Native_Vectors;
 with String_Types; use String_Types;
 with Aclida_Cli_Config;
 private with Aclida.UTF_8_Storage;
+private with Aclida.CLI.Bounded_Stored_Text;
 
 package Aclida.CLI.Context
   with SPARK_Mode
@@ -183,54 +184,83 @@ is
    --  Failure Text Bound
    ---------------------------------------------------------------------------
 
-   --  Maximum length, in characters of String_Type, of one failure text: the
-   --  first failure message, the message of the latest Set_Error, and the
-   --  later texts joined to it. Every stored failure text is kept within it, so
-   --  the concatenations that build the reported message have a provable length
-   --  and the run never raises on a long text (AoRTE, human decision 2026-11-09).
-   --  A longer text is truncated: its prefix is kept and TRUNCATION_MARKER ends it,
-   --  inside the bound. Get_Error_Message joins two such texts: at most 2 * MAX + 2.
+   --  Maximum length, in octets of UTF-8, of one failure text: the first failure message, the
+   --  message of the latest Set_Error, and the later texts joined to it. Every stored failure text
+   --  is kept within it, so the concatenations that build the reported message have a provable
+   --  length and the run never raises on a long text (AoRTE, human decision 2026-11-09).
+   --  A longer text is truncated: its prefix is kept and TRUNCATION_MARKER ends it, inside the
+   --  bound. Get_Error_Message joins two such texts: at most 2 * MAX + 2 octets.
    MAX_FAILURE_TEXT_LENGTH : constant := 65_536;
 
-   --  Maximum length of the dedupe key Reported_Texts: four full failure texts
-   --  (each keyed text is wrapped in two NUL marks). A text that does not fit is
-   --  reported without a new key: dedupe is then limited to the texts already keyed.
+   --  Maximum length, in octets, of the dedupe key Reported_Texts: four full failure texts
+   --  (each keyed text is wrapped in two NUL marks). A text that does not fit is reported
+   --  without a new key: dedupe is then limited to the texts already keyed.
    MAX_REPORTED_TEXTS_LENGTH : constant := 262_144;
 
-   --  Appended to a failure text cut at its bound. Its length is inside the bound.
-   TRUNCATION_MARKER : constant String := " [truncated]";
+   --  Appended to a failure text cut at its bound. ASCII, so well formed; its length is inside the bound.
+   TRUNCATION_MARKER : constant Aclida.UTF_8.UTF_8_String := " [truncated]";
 
-   --  A failure text: at most MAX_FAILURE_TEXT_LENGTH characters at all times.
-   subtype Failure_Text is String_Type with Dynamic_Predicate => Length (Failure_Text) <= MAX_FAILURE_TEXT_LENGTH;
+   --  A failure text: well-formed UTF-8 of at most MAX_FAILURE_TEXT_LENGTH octets (ADR-0045).
+   subtype Failure_Text is Aclida.UTF_8.UTF_8_String
+   with Dynamic_Predicate => Failure_Text'Length <= MAX_FAILURE_TEXT_LENGTH;
 
-   --  The dedupe key of the later texts: at most MAX_REPORTED_TEXTS_LENGTH characters.
-   subtype Reported_Key is String_Type with Dynamic_Predicate => Length (Reported_Key) <= MAX_REPORTED_TEXTS_LENGTH;
+   --  The dedupe key of the later texts: well-formed UTF-8 of at most MAX_REPORTED_TEXTS_LENGTH octets.
+   subtype Reported_Key is Aclida.UTF_8.UTF_8_String
+   with Dynamic_Predicate => Reported_Key'Length <= MAX_REPORTED_TEXTS_LENGTH;
 
-   --  Total truncation (never raises): the text itself when it fits, otherwise
-   --  its prefix followed by TRUNCATION_MARKER, exactly MAX_FAILURE_TEXT_LENGTH long.
-   function Bounded_Failure_Text (Text : String_Type) return Failure_Text
-   is (if Length (Text) <= MAX_FAILURE_TEXT_LENGTH
-       then Failure_Text (Text)
-       else Slice (Text, 1, MAX_FAILURE_TEXT_LENGTH - TRUNCATION_MARKER'Length) & TRUNCATION_MARKER)
+   --  The failure text held in private storage (ADR-0045): at most MAX_FAILURE_TEXT_LENGTH octets.
+   --  Its component is not visible: the text goes through Failure_Text_Of.
+   type Stored_Failure_Text is private;
+
+   --  The dedupe key held in private storage: at most MAX_REPORTED_TEXTS_LENGTH octets.
+   type Stored_Reported_Key is private;
+
+   --  The empty failure text and the empty dedupe key: the default slots.
+   Empty_Failure_Text : constant Stored_Failure_Text;
+   Empty_Reported_Key : constant Stored_Reported_Key;
+
+   --  The failure text held in a slot, with lower bound 1.
+   function Failure_Text_Of (Slot : Stored_Failure_Text) return Failure_Text
+   with Global => null, Post => Failure_Text_Of'Result'First = 1;
+
+   --  The dedupe key held in a slot, with lower bound 1.
+   function Reported_Key_Of (Key : Stored_Reported_Key) return Reported_Key
+   with Global => null, Post => Reported_Key_Of'Result'First = 1;
+
+   --  The cut that A-U5b-2 prescribes for Text, as a predicate of Text and of its result: the result is
+   --  Text when Text fits; otherwise it is a prefix of Text that ends at a character boundary, followed
+   --  by TRUNCATION_MARKER, and no character boundary of Text lies between that prefix and the room left
+   --  for the marker. Ghost: its definition is in the package body, so a client sees only this predicate
+   --  (the quantified statement is not in the context of every caller).
+   function Is_Prescribed_Cut (Text : Aclida.UTF_8.UTF_8_String; Result : Aclida.UTF_8.UTF_8_String) return Boolean
+   with Ghost, Global => null;
+
+   --  Total truncation (never raises): the text itself when it fits; otherwise its longest prefix
+   --  that ends a character and leaves room for TRUNCATION_MARKER, followed by TRUNCATION_MARKER
+   --  (A-U5b-2, the cut of Aclida.CLI.Failure_Cut, see Is_Prescribed_Cut).
+   function Bounded_Failure_Text (Text : Aclida.UTF_8.UTF_8_String) return Failure_Text
    with
-     Post =>
-       Length (Bounded_Failure_Text'Result)
-       = (if Length (Text) <= MAX_FAILURE_TEXT_LENGTH then Length (Text) else MAX_FAILURE_TEXT_LENGTH);
+     Global => null,
+     Pre    => Text'First = 1,
+     Post   =>
+       Bounded_Failure_Text'Result'First = 1
+       and then Bounded_Failure_Text'Result'Length <= MAX_FAILURE_TEXT_LENGTH
+       and then Is_Prescribed_Cut (Text, Bounded_Failure_Text'Result);
 
    --  Execution state record
    type Execution_State is record
       Phase           : Execution_Phase;
-      Error_Msg       : Failure_Text;  --  Error message if Phase = Phase_Error
+      Error_Msg       : Stored_Failure_Text;  --  Error message if Phase = Phase_Error
       Exit_Code       : Integer;      --  Requested exit code (0 = success)
       Should_Exit     : Boolean;      --  True if execution should terminate
       --  The message of the latest Set_Error. Error_Msg keeps the first failure
       --  of the run (llr_1_cmd.22); this one is the text a later rejection reports.
-      Last_Error_Msg  : Failure_Text := Empty_String;
+      Last_Error_Msg  : Stored_Failure_Text;
       --  The later failure texts of the run, separated by "; ": a later plain error
       --  or rejection is reported after the first one (first failure wins). The
       --  stored text is the untruncated joined text while it fits MAX_FAILURE_TEXT_LENGTH;
       --  otherwise it is its prefix ending with TRUNCATION_MARKER (see Later_Truncated).
-      Later_Error_Msg : Failure_Text := Empty_String;
+      Later_Error_Msg : Stored_Failure_Text;
       --  True once Later_Error_Msg has been cut and ends with TRUNCATION_MARKER: the
       --  message is then full, and a later text is ignored. Explicit, not inferred from
       --  the text: a message of MAX_FAILURE_TEXT_LENGTH characters that is not cut is not full.
@@ -243,7 +273,7 @@ is
       --  again, wherever it stands (human decision 2026-11-08, plan step 8). A key
       --  that would overflow MAX_REPORTED_TEXTS_LENGTH is not added: the text is then
       --  reported without a key, and may be reported again later.
-      Reported_Texts  : Reported_Key := Empty_String;
+      Reported_Texts  : Stored_Reported_Key;
       --  Number of Set_Error and Record_Failure calls of the run. A hook compares it
       --  before and after its invocation: a change means the hook supplied its own text.
       Error_Writes    : Write_Count := 0;
@@ -389,14 +419,14 @@ is
    function Get_Exit_Code (Ctx : Execution_Context) return Integer
    is (Ctx.State.Exit_Code);
 
-   --  Get error message.
+   --  Get error message (UTF-8, lower bound 1).
    --  The failure's message: the first failure, then the later texts after "; ".
-   --  At most 2 * MAX_FAILURE_TEXT_LENGTH + 2 characters: two bounded texts and "; ".
-   function Get_Error_Message (Ctx : Execution_Context) return String_Type
-   is (if Length (Ctx.State.Later_Error_Msg) = 0
-       then Ctx.State.Error_Msg
-       else Ctx.State.Error_Msg & String'("; ") & Ctx.State.Later_Error_Msg)
-   with Post => Length (Get_Error_Message'Result) <= 2 * MAX_FAILURE_TEXT_LENGTH + 2;
+   --  At most 2 * MAX_FAILURE_TEXT_LENGTH + 2 octets: two bounded texts and "; ".
+   function Get_Error_Message (Ctx : Execution_Context) return Aclida.UTF_8.UTF_8_String
+   with
+     Global => null,
+     Post   =>
+       Get_Error_Message'Result'First = 1 and then Get_Error_Message'Result'Length <= 2 * MAX_FAILURE_TEXT_LENGTH + 2;
 
    --  Check if execution had error.
    function Has_Error (Ctx : Execution_Context) return Boolean
@@ -405,12 +435,12 @@ is
    --  A failure is recorded: the error phase, or the message of the first
    --  failure that a later phase kept (first failure wins, llr_1_cmd.22).
    function Has_Failure (Ctx : Execution_Context) return Boolean
-   is (Ctx.State.Phase = Phase_Error or else Length (Ctx.State.Error_Msg) > 0);
+   is (Ctx.State.Phase = Phase_Error or else Failure_Text_Of (Ctx.State.Error_Msg)'Length > 0);
 
    --  The message of the latest Set_Error, which Get_Error_Message does not
-   --  replace once a failure is recorded: the text a later rejection reports.
-   function Get_Last_Error_Message (Ctx : Execution_Context) return String_Type
-   is (Ctx.State.Last_Error_Msg);
+   --  replace once a failure is recorded: the text a later rejection reports (UTF-8).
+   function Get_Last_Error_Message (Ctx : Execution_Context) return Aclida.UTF_8.UTF_8_String
+   is (Failure_Text_Of (Ctx.State.Last_Error_Msg));
 
    --  Number of error writes of the run (Set_Error and Record_Failure), monotonic.
    function Error_Write_Count (Ctx : Execution_Context) return Write_Count
@@ -766,6 +796,20 @@ private
                    Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Store.Entries (Find_Metadata'Result).Key), Key)
                    and then (for all J in 1 .. Find_Metadata'Result - 1 =>
                                not Equal_Case_Insensitive (Aclida.UTF_8_Storage.Value (Store.Entries (J).Key), Key)));
+
+   --  The failure text and the dedupe key in private storage (ADR-0045). Their bounds are the invariants
+   --  of the stores of Aclida.CLI.Bounded_Stored_Text, proved there; this record adds no invariant, so the
+   --  bound does not spread into the records of the context (O-U5b-23).
+   type Stored_Failure_Text is record
+      Text : Aclida.CLI.Bounded_Stored_Text.Failure_Store;
+   end record;
+
+   type Stored_Reported_Key is record
+      Text : Aclida.CLI.Bounded_Stored_Text.Key_Store;
+   end record;
+
+   Empty_Failure_Text : constant Stored_Failure_Text := (Text => Aclida.CLI.Bounded_Stored_Text.To_Failure_Store (""));
+   Empty_Reported_Key : constant Stored_Reported_Key := (Text => Aclida.CLI.Bounded_Stored_Text.To_Key_Store (""));
 
    --  The failure message of the prerequisite state: UTF-8 text in private storage (ADR-0045).
    type Prerequisite_Failure_Text is record

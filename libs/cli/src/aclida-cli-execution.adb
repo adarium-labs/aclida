@@ -9,6 +9,7 @@ with Aclida.CLI.Context.Observation;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Prerequisites.Predicates;
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Execution_Machine;
 with Aclida.Defaults;
 
@@ -267,7 +268,7 @@ is
          return
            (Status           => Exec_Middleware_Error,
             Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
-            Error_Msg        => Ctx.Get_Error_Message (Context),
+            Error_Msg        => To_String_Type (Ctx.Get_Error_Message (Context)),
             Callback_Raised  => True,
             Callback_Message => Message);
 
@@ -335,15 +336,15 @@ is
    --  not added again. Total (human decision 2026-11-09, FIXED-9): both texts are bounded
    --  first, so the joined text is at most 2 * MAX_FAILURE_TEXT_LENGTH + 2 characters.
    function Join_Failure_Message (First : String_Type; Later : String_Type) return String_Type is
-      Head : constant Ctx.Failure_Text := Ctx.Bounded_Failure_Text (First);
-      Tail : constant Ctx.Failure_Text := Ctx.Bounded_Failure_Text (Later);
+      Head : constant Ctx.Failure_Text := Ctx.Bounded_Failure_Text (Aclida.CLI.Text_Seam.Message_Text_Of (First));
+      Tail : constant Ctx.Failure_Text := Ctx.Bounded_Failure_Text (Aclida.CLI.Text_Seam.Message_Text_Of (Later));
    begin
-      if Length (Head) = 0 then
-         return Tail;
-      elsif Length (Tail) = 0 or else Tail = Head then
-         return Head;
+      if Head'Length = 0 then
+         return To_String_Type (Tail);
+      elsif Tail'Length = 0 or else Tail = Head then
+         return To_String_Type (Head);
       else
-         return Head & String'("; ") & Tail;
+         return To_String_Type (Head) & String'("; ") & To_String_Type (Tail);
       end if;
    end Join_Failure_Message;
 
@@ -358,14 +359,14 @@ is
          return
            (Status          => Exec_Middleware_Error,
             Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-            Error_Msg       => Ctx.Get_Error_Message (Context),
+            Error_Msg       => To_String_Type (Ctx.Get_Error_Message (Context)),
             others          => <>);
       end if;
 
       return
         (Status          => Exec_Handler_Error,
          Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-         Error_Msg       => Ctx.Get_Error_Message (Context),
+         Error_Msg       => To_String_Type (Ctx.Get_Error_Message (Context)),
          others          => <>);
    end Recorded_Failure;
 
@@ -472,7 +473,7 @@ is
                   Final :=
                     (Status          => Exec_Middleware_Error,
                      Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-                     Error_Msg       => Ctx.Get_Error_Message (Context),
+                     Error_Msg       => To_String_Type (Ctx.Get_Error_Message (Context)),
                      others          => <>);
 
                else
@@ -571,7 +572,7 @@ is
                   Final :=
                     (Status          => Exec_Pre_Hook_Error,
                      Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-                     Error_Msg       => Ctx.Get_Error_Message (Context),
+                     Error_Msg       => To_String_Type (Ctx.Get_Error_Message (Context)),
                      others          => <>);
 
                when Mach.Pre_Hook_Rejected =>
@@ -636,10 +637,10 @@ is
                Final :=
                  (Status          => Exec_Post_Hook_Error,
                   Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg       => Ctx.Get_Error_Message (Context),
+                  Error_Msg       => To_String_Type (Ctx.Get_Error_Message (Context)),
                   others          => <>);
             end if;
-            Final.Error_Msg := Ctx.Get_Error_Message (Context);
+            Final.Error_Msg := To_String_Type (Ctx.Get_Error_Message (Context));
 
          elsif Outcome = Hks.Outcome_Error then
             Final := (Status => Exec_Post_Hook_Rejected, Error_Msg => Msg, others => <>);
@@ -651,7 +652,7 @@ is
             Final :=
               (Status           => Exec_Post_Hook_Error,
                Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
-               Error_Msg        => Ctx.Get_Error_Message (Context),
+               Error_Msg        => To_String_Type (Ctx.Get_Error_Message (Context)),
                Callback_Raised  => Hook_Raised,
                Callback_Message => Hook_Text);
 
@@ -662,14 +663,14 @@ is
                   Final :=
                     (Status           => Exec_Middleware_Error,
                      Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
-                     Error_Msg        => Ctx.Get_Error_Message (Context),
+                     Error_Msg        => To_String_Type (Ctx.Get_Error_Message (Context)),
                      Callback_Raised  => Hook_Raised,
                      Callback_Message => Hook_Text);
                else
                   Final :=
                     (Status           => Exec_Handler_Error,
                      Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
-                     Error_Msg        => Ctx.Get_Error_Message (Context),
+                     Error_Msg        => To_String_Type (Ctx.Get_Error_Message (Context)),
                      Callback_Raised  => Hook_Raised,
                      Callback_Message => Hook_Text);
                end if;

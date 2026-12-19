@@ -391,7 +391,7 @@ package body Aclida_CLI_Hooks_Tests is
    is
       pragma Unreferenced (Hook_Ctx);
    begin
-      Error_Hook_Diagnostic := Ctx.Get_Error_Message (Context);
+      Error_Hook_Diagnostic := To_String_Type (Ctx.Get_Error_Message (Context));
       Error_Hook_Argument_Vector := To_String_Type (Ctx.Get_Metadata (Context, "argument-vector"));
       Error_Hook_Command_Name := To_String_Type (Ctx.Get_Command_Name (Context));
       Result := Hks.Hook_Types.Hook_Continue;
@@ -1896,16 +1896,19 @@ package body Aclida_CLI_Hooks_Tests is
          "the run's context shall carry the callback-error exit code 3, got"
          & Integer'Image (Ctx.Get_Exit_Code (Context)));
       Assert
-        (Message_Has (Ctx.Get_Error_Message (Context), "the hook at On_Pre_Handler raised the exception"),
+        (Message_Has
+           (To_String_Type (Ctx.Get_Error_Message (Context)), "the hook at On_Pre_Handler raised the exception"),
          "the run's context error message shall be the callback-error diagnostic");
       Assert
-        (Message_Has (Ctx.Get_Error_Message (Context), Ada.Exceptions.Exception_Name (Legacy_Raise_Boom'Identity)),
+        (Message_Has
+           (To_String_Type (Ctx.Get_Error_Message (Context)),
+            Ada.Exceptions.Exception_Name (Legacy_Raise_Boom'Identity)),
          "the run's context error message shall carry the exception name");
       Assert
-        (Message_Has (Ctx.Get_Error_Message (Context), "error boom"),
+        (Message_Has (To_String_Type (Ctx.Get_Error_Message (Context)), "error boom"),
          "the run's context error message shall carry the exception message");
       Assert
-        (not Message_Has (Ctx.Get_Error_Message (Context), "leaked hook message"),
+        (not Message_Has (To_String_Type (Ctx.Get_Error_Message (Context)), "leaked hook message"),
          "the error message the raising hook set shall not remain in the run's context");
       Assert
         (Get_Order_Log = "legacy_set_error_raise",
