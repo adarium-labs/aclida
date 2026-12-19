@@ -335,9 +335,9 @@ is
    --  (first failure wins). A later text that is empty or repeats the first is
    --  not added again. Total (human decision 2026-11-09, FIXED-9): both texts are bounded
    --  first, so the joined text is at most 2 * MAX_FAILURE_TEXT_LENGTH + 2 characters.
-   function Join_Failure_Message (First : String_Type; Later : String_Type) return String_Type is
-      Head : constant Ctx.Failure_Text := Ctx.Bounded_Failure_Text (Aclida.CLI.Text_Seam.Message_Text_Of (First));
-      Tail : constant Ctx.Failure_Text := Ctx.Bounded_Failure_Text (Aclida.CLI.Text_Seam.Message_Text_Of (Later));
+   --  The join of two bounded texts: a helper on the bounded values only, so that its proof does not carry the
+   --  statement of Bounded_Failure_Text.
+   function Join_Bounded (Head : Ctx.Failure_Text; Tail : Ctx.Failure_Text) return String_Type is
    begin
       if Head'Length = 0 then
          return To_String_Type (Tail);
@@ -346,6 +346,13 @@ is
       else
          return To_String_Type (Head) & String'("; ") & To_String_Type (Tail);
       end if;
+   end Join_Bounded;
+
+   function Join_Failure_Message (First : String_Type; Later : String_Type) return String_Type is
+      Head : constant Ctx.Failure_Text := Ctx.Bounded_Failure_Text (Aclida.CLI.Text_Seam.Message_Text_Of (First));
+      Tail : constant Ctx.Failure_Text := Ctx.Bounded_Failure_Text (Aclida.CLI.Text_Seam.Message_Text_Of (Later));
+   begin
+      return Join_Bounded (Head, Tail);
    end Join_Failure_Message;
 
    --  The result of a plain failure (an error that was set, not raised) that a

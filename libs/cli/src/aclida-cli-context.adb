@@ -47,30 +47,39 @@ is
    function Empty_Key_Slot return Stored_Reported_Key
    is ((Text => Aclida.CLI.Bounded_Stored_Text.To_Key_Store ("")));
 
-   --  A-U5b-2 as a predicate: the body of the ghost Is_Prescribed_Cut. A boundary is an offset that
-   --  Failure_Cut does not reject: the text is well formed up to a cut at Q when Q is not a continuation.
-   function Is_Prescribed_Cut (Text : Aclida.UTF_8.UTF_8_String; Result : Aclida.UTF_8.UTF_8_String) return Boolean
-   is (Text'First = 1
-       and then Result'First = 1
-       and then (if Text'Length <= MAX_FAILURE_TEXT_LENGTH
-                 then Result = Text
-                 else
-                   Result'Length >= TRUNCATION_MARKER'Length
-                   and then Result'Length <= MAX_FAILURE_TEXT_LENGTH
-                   and then not Aclida.CLI.Failure_Cut.Is_Continuation (Text, Result'Length - TRUNCATION_MARKER'Length)
-                   and then Result (Result'Length - TRUNCATION_MARKER'Length + 1 .. Result'Length) = TRUNCATION_MARKER
-                   and then Result (1 .. Result'Length - TRUNCATION_MARKER'Length)
-                            = Text (1 .. Result'Length - TRUNCATION_MARKER'Length)
-                   and then (for all Q in
-                               Result'Length
-                               - TRUNCATION_MARKER'Length
-                               + 1
-                               .. MAX_FAILURE_TEXT_LENGTH - TRUNCATION_MARKER'Length =>
-                               Aclida.CLI.Failure_Cut.Is_Continuation (Text, Q))));
+   --  The statement of Is_Prescribed_Cut (its Post in the specification). An ordinary function, not an expression
+   --  function: the statement is proved against the cut of Failure_Cut below, and is not inlined in the callers.
+   function Is_Prescribed_Cut (Text : Aclida.UTF_8.UTF_8_String; Result : Aclida.UTF_8.UTF_8_String) return Boolean is
+   begin
+      return
+        Text'First = 1
+        and then Result'First = 1
+        and then (if Text'Length <= MAX_FAILURE_TEXT_LENGTH
+                  then Result = Text
+                  else
+                    Result'Length >= TRUNCATION_MARKER'Length
+                    and then Result'Length <= MAX_FAILURE_TEXT_LENGTH
+                    and then Result'Length - TRUNCATION_MARKER'Length < Text'Length
+                    and then Aclida.UTF_8.Octet_At (Text, Result'Length - TRUNCATION_MARKER'Length)
+                             not in 16#80# .. 16#BF#
+                    and then Result (Result'Length - TRUNCATION_MARKER'Length + 1 .. Result'Length) = TRUNCATION_MARKER
+                    and then Result (1 .. Result'Length - TRUNCATION_MARKER'Length)
+                             = Text (1 .. Result'Length - TRUNCATION_MARKER'Length)
+                    and then (for all Q in
+                                Result'Length
+                                - TRUNCATION_MARKER'Length
+                                + 1
+                                .. MAX_FAILURE_TEXT_LENGTH - TRUNCATION_MARKER'Length =>
+                                Q < Text'Length and then Aclida.UTF_8.Octet_At (Text, Q) in 16#80# .. 16#BF#));
+   end Is_Prescribed_Cut;
 
    function Bounded_Failure_Text (Text : Aclida.UTF_8.UTF_8_String) return Failure_Text is
+      Cut_Text : constant Aclida.UTF_8.UTF_8_String :=
+        Aclida.CLI.Failure_Cut.Cut (Text, TRUNCATION_MARKER, MAX_FAILURE_TEXT_LENGTH);
    begin
-      return Aclida.CLI.Failure_Cut.Cut (Text, TRUNCATION_MARKER, MAX_FAILURE_TEXT_LENGTH);
+      --  The prescribed cut, by the lemma of Failure_Cut: its statement is the Post of Is_Prescribed_Cut.
+      Aclida.CLI.Failure_Cut.Lemma_Cut_Prescribed (Text, TRUNCATION_MARKER, Cut_Text, MAX_FAILURE_TEXT_LENGTH);
+      return Cut_Text;
    end Bounded_Failure_Text;
 
    function Create_Context return Execution_Context is

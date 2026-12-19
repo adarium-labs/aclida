@@ -152,13 +152,14 @@ package body Aclida_Failure_Text_Bound_Tests is
          "a repeated text below the bound is reported once");
    end Test_Dedupe_Below_The_Bound;
 
-   procedure Test_Full_Dedupe_Key_Does_Not_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Long_Append_Sequence_Does_Not_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.51
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Make_Context;
    begin
-      --  The key holds each later text with its two NUL marks, so it grows with the joined message and
-      --  never exceeds the message bound: 40 distinct texts of 2 000 octets fill the message and no text raises.
+      --  Each later text is added with its two NUL marks to the dedupe key, which stays within its bound by the
+      --  type invariant of Execution_State. Here 40 distinct texts of 2 000 octets fill the message (the key is
+      --  not filled); the message is then full and the later texts are ignored, and no text raises.
       Ctx.Set_Error (Context, To_String_Type ("first"));
       for Index in 1 .. 40 loop
          Ctx.Append_Failure_Text (Context, To_String_Type (Letter_Text (2_000, Character'Val (64 + Index))));
@@ -166,7 +167,7 @@ package body Aclida_Failure_Text_Bound_Tests is
       Assert
         (Ctx.Get_Error_Message (Context)'Length <= 2 * Ctx.MAX_FAILURE_TEXT_LENGTH + 2,
          "the joined message stays within twice the bound plus two");
-   end Test_Full_Dedupe_Key_Does_Not_Raise;
+   end Test_Long_Append_Sequence_Does_Not_Raise;
 
    procedure Test_Record_Failure_Keeps_The_Bound (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.51
@@ -423,7 +424,9 @@ package body Aclida_Failure_Text_Bound_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Dedupe_Below_The_Bound'Access, AUnit.Format ("Dedupe holds below the bound")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Full_Dedupe_Key_Does_Not_Raise'Access, AUnit.Format ("A full dedupe key does not raise")));
+        (T,
+         (Test_Long_Append_Sequence_Does_Not_Raise'Access,
+          AUnit.Format ("A long sequence of later texts does not raise")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Record_Failure_Keeps_The_Bound'Access, AUnit.Format ("Record_Failure keeps the bound")));
       AUnit.Test_Cases.Add_Routine

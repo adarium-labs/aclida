@@ -227,13 +227,38 @@ is
    function Reported_Key_Of (Key : Stored_Reported_Key) return Reported_Key
    with Global => null, Post => Reported_Key_Of'Result'First = 1;
 
-   --  The cut that A-U5b-2 prescribes for Text, as a predicate of Text and of its result: the result is
-   --  Text when Text fits; otherwise it is a prefix of Text that ends at a character boundary, followed
-   --  by TRUNCATION_MARKER, and no character boundary of Text lies between that prefix and the room left
-   --  for the marker. Ghost: its definition is in the package body, so a client sees only this predicate
-   --  (the quantified statement is not in the context of every caller).
+   --  The cut that A-U5b-2 prescribes for Text, as a ghost predicate of Text and of its result. Its Post is the
+   --  full statement: Result is Text when Text fits; otherwise Result is Text (1 .. P) & TRUNCATION_MARKER, where
+   --  P is the length of Result less the marker, P ends a character (the octet at P + 1 is not a continuation
+   --  octet, or P = Text'Length), and every octet from P + 1 to the room left for the marker is a continuation
+   --  octet, so no character boundary of Text lies in that room. A client calls this function to use the
+   --  statement; the callers of Bounded_Failure_Text do not see the quantified part.
    function Is_Prescribed_Cut (Text : Aclida.UTF_8.UTF_8_String; Result : Aclida.UTF_8.UTF_8_String) return Boolean
-   with Ghost, Global => null;
+   with
+     Ghost,
+     Global => null,
+     Post   =>
+       Is_Prescribed_Cut'Result
+       = (Text'First = 1
+          and then Result'First = 1
+          and then (if Text'Length <= MAX_FAILURE_TEXT_LENGTH
+                    then Result = Text
+                    else
+                      Result'Length >= TRUNCATION_MARKER'Length
+                      and then Result'Length <= MAX_FAILURE_TEXT_LENGTH
+                      and then Result'Length - TRUNCATION_MARKER'Length < Text'Length
+                      and then Aclida.UTF_8.Octet_At (Text, Result'Length - TRUNCATION_MARKER'Length)
+                               not in 16#80# .. 16#BF#
+                      and then Result (Result'Length - TRUNCATION_MARKER'Length + 1 .. Result'Length)
+                               = TRUNCATION_MARKER
+                      and then Result (1 .. Result'Length - TRUNCATION_MARKER'Length)
+                               = Text (1 .. Result'Length - TRUNCATION_MARKER'Length)
+                      and then (for all Q in
+                                  Result'Length
+                                  - TRUNCATION_MARKER'Length
+                                  + 1
+                                  .. MAX_FAILURE_TEXT_LENGTH - TRUNCATION_MARKER'Length =>
+                                  Q < Text'Length and then Aclida.UTF_8.Octet_At (Text, Q) in 16#80# .. 16#BF#)));
 
    --  Total truncation (never raises): the text itself when it fits; otherwise its longest prefix
    --  that ends a character and leaves room for TRUNCATION_MARKER, followed by TRUNCATION_MARKER

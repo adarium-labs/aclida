@@ -180,4 +180,52 @@ is
       end;
    end Cut;
 
+   --  The octets after the boundary of Kept_Octets, up to Limit, are continuation octets: the statement of
+   --  Kept_Octets, quantified over Octet_At (the form of the statement of Lemma_Cut_Prescribed).
+   procedure Lemma_Room_Continuations (Text : Aclida.UTF_8.UTF_8_String; Limit : Natural)
+   with
+     Ghost  => Static,
+     Global => null,
+     Pre    => Text'First = 1 and then Limit <= Natural'Last - 3 and then Limit < Text'Length,
+     Post   =>
+       (for all Q in Kept_Octets (Text, Limit) + 1 .. Limit => Aclida.UTF_8.Octet_At (Text, Q) in 16#80# .. 16#BF#);
+
+   procedure Lemma_Room_Continuations (Text : Aclida.UTF_8.UTF_8_String; Limit : Natural) is
+      Last : constant Natural := Kept_Octets (Text, Limit);
+   begin
+      for Index in Last + 1 .. Limit loop
+         pragma
+           Loop_Invariant
+             (for all Earlier in Last + 1 .. Index - 1 => Aclida.UTF_8.Octet_At (Text, Earlier) in 16#80# .. 16#BF#);
+         pragma Assert (Is_Continuation (Text, Index));
+      end loop;
+   end Lemma_Room_Continuations;
+
+   procedure Lemma_Cut_Prescribed
+     (Text   : Aclida.UTF_8.UTF_8_String;
+      Marker : Aclida.UTF_8.UTF_8_String;
+      Result : Aclida.UTF_8.UTF_8_String;
+      Bound  : Natural) is
+   begin
+      pragma Assert (Cut (Text, Marker, Bound) = Result);
+      if Text'Length > Bound then
+         declare
+            --  Result is Text (1 .. Last) & Marker, with Last the boundary given by Kept_Octets.
+            Last : constant Natural := Kept_Octets (Text, Bound - Marker'Length);
+         begin
+            pragma Assert (Last <= Bound - Marker'Length);
+            pragma Assert (Last < Text'Length);
+            pragma Assert (Result'Length = Last + Marker'Length);
+            pragma Assert (Result (1 .. Last) = Text (1 .. Last));
+            pragma Assert (Result (Last + 1 .. Result'Length) = Marker);
+            pragma Assert (not Is_Continuation (Text, Last));
+            Lemma_Cut_Well_Formed (Text, Marker, Last);
+            pragma Assert (Result = Text (1 .. Last) & Marker);
+            pragma Assert (Bound - Marker'Length <= Natural'Last - 3);
+            pragma Assert (Bound - Marker'Length < Text'Length);
+            Lemma_Room_Continuations (Text, Bound - Marker'Length);
+         end;
+      end if;
+   end Lemma_Cut_Prescribed;
+
 end Aclida.CLI.Failure_Cut;

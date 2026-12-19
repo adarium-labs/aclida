@@ -89,4 +89,38 @@ is
                  then Cut'Result = Text
                  else Cut'Result = Text (1 .. Kept_Octets (Text, Bound - Marker'Length)) & Marker);
 
+   --  The cut Result of Text (Result = Cut (Text, Marker, Bound)) is the prescribed one of A-U5b-2, in the statement
+   --  of Aclida.CLI.Context.Is_Prescribed_Cut (the same shape, with Marker and Bound). Proved here, on this small
+   --  unit: the body of Aclida.CLI.Context calls it as a lemma, so the quantified statement is not proved there.
+   procedure Lemma_Cut_Prescribed
+     (Text   : Aclida.UTF_8.UTF_8_String;
+      Marker : Aclida.UTF_8.UTF_8_String;
+      Result : Aclida.UTF_8.UTF_8_String;
+      Bound  : Natural)
+   with
+     Ghost  => Static,
+     Global => null,
+     Pre    =>
+       Text'First = 1
+       and then Marker'First = 1
+       and then Marker'Length <= Bound
+       and then Bound <= Natural'Last - 3
+       and then Result'First = 1
+       and then Result = Cut (Text, Marker, Bound),
+     Post   =>
+       Text'First = 1
+       and then Result'First = 1
+       and then Aclida.UTF_8.Is_Well_Formed (Result)
+       and then (if Text'Length <= Bound
+                 then Result = Text
+                 else
+                   Result'Length >= Marker'Length
+                   and then Result'Length <= Bound
+                   and then Result'Length - Marker'Length < Text'Length
+                   and then Aclida.UTF_8.Octet_At (Text, Result'Length - Marker'Length) not in 16#80# .. 16#BF#
+                   and then Result (Result'Length - Marker'Length + 1 .. Result'Length) = Marker
+                   and then Result (1 .. Result'Length - Marker'Length) = Text (1 .. Result'Length - Marker'Length)
+                   and then (for all Q in Result'Length - Marker'Length + 1 .. Bound - Marker'Length =>
+                               Q < Text'Length and then Aclida.UTF_8.Octet_At (Text, Q) in 16#80# .. 16#BF#));
+
 end Aclida.CLI.Failure_Cut;
