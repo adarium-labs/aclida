@@ -1489,3 +1489,17 @@ Options :
 
 Sans réponse : rien n'est modifié ni commité ; le lot S5e reste bloqué entier (la Pre de `Add_Error` casserait
 `Bind_Shortcuts` au-delà de 32 erreurs).
+
+## Q-U5b-46 — 2026-12-19 — codeur S6a — trace-check rouge (20 erreurs) : 15 tests Value_Vectors sans LLR, 5 tests Text_Bridge sur une LLR sans méthode test
+
+Projet Aclida, lot U5b, sous-lot S6a (alignement des LLR sur l'API UTF-8). Les LLR de S6a sont corrigées et `gmake validate-reqs` est vert (RC 0). `gmake trace-check` reste rouge (`E-TRACE-UNTRACED` et `E-TRACE-METHOD`, 20 erreurs). Aucun de ces fichiers n'est modifié par S6a ; je n'ai pas relancé la gate sur HEAD (constat par lecture, à confirmer).
+
+Constat :
+- (1) `libs/cli/tests/src/aclida_value_vectors_tests.adb` : 15 tests sont tagués `--@covers none:` (lignes 113 à 309) et deviennent `E-TRACE-UNTRACED`. Le rapport O-U5b-27 (report.md:40) décide d'ajouter une clause LLR sous hlr_3_cli_validation.6 pour `Aclida.CLI.Value_Vectors`. Votre brief S6a demande de ne PAS créer de LLR pour Value_Vectors tant qu'une décision humaine n'est pas prise : divergence entre les deux.
+- (2) `libs/cli/tests/src/aclida_argv_ingress_tests.adb` : 5 tests `Test_Text_Bridge_*` (lignes 830 à 862) couvrent `llr_8_parse.70`, dont la `verification` n'est que `method: proof` (`requirements/llr/llr_8_parse.yaml:1370-1371`) → `E-TRACE-METHOD`. Fichiers et LLR hors S6a.
+
+Options :
+- (1) Value_Vectors : (a) créer maintenant la clause LLR de O-U5b-27 (vecteur UTF-8 ordonné, bornes Pre), ce qui s'écarte du brief ; (b) garder `none:` jusqu'à décision humaine, la gate reste rouge.
+- (2) Text_Bridge : (a) ajouter `- method: test` à `llr_8_parse.70` (LLR hors périmètre S6a) ; (b) corriger les `--@covers` des 5 tests (ou les retirer si la LLR n'est pas la bonne).
+
+Recommandation du codeur : (1)(b) et (2)(a), à valider. Sans réponse : S6a est commité avec la gate `validate-reqs` verte et `trace-check` rouge pour ces 20 erreurs ; le reste de S6 (README, docs, pot) n'est pas bloqué.

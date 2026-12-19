@@ -253,7 +253,7 @@ description:
         * ``code``        — the integer exit code value, negative values
           included (an application may declare a negative exit status).
         * ``description`` — the entry's description (``Get_Exit_Code_Entry`` /
-          the ``Description`` component), emitted as a plain string.
+          ``Entry_Description``), emitted as a plain string.
         * Entries appear in the order the exit codes were declared on the
           command.
         * The ``From_Style`` provenance is not emitted and is not mapped onto a
@@ -279,7 +279,8 @@ description:
       empty):
 
         * A command with a category (``Category_Access`` pointing at a
-          ``Category_Description{Name, Description}``) carries its OWN category
+          ``Category_Description``, read through ``Name_Of`` and
+          ``Description_Of``) carries its OWN category
           as ``"x-aclida-category"``; a consumer grouping command listings
           (llr_23_markdown_docs.20) reads this member.
         * An option or positional whose feed handle carries a category carries

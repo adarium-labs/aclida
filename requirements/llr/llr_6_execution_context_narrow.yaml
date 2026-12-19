@@ -29,7 +29,7 @@ description:
   2:
     text: |-
       The framework shall remove the public execution-context accessor
-      ``Get_Argument (Ctx : Execution_Context; Name : String_Type)`` from
+      ``Get_Argument`` from
       ``aclida-cli-context.ads`` and its implementation from
       ``aclida-cli-context.adb``, without retaining a deprecated alias.
     parent_req:
@@ -47,7 +47,7 @@ description:
   3:
     text: |-
       The framework shall remove the public execution-context accessor
-      ``Get_Argument_Ref (Ctx : Execution_Context; Name : String_Type)`` from
+      ``Get_Argument_Ref`` from
       ``aclida-cli-context.ads`` and its implementation from
       ``aclida-cli-context.adb``, without retaining a deprecated alias.
     parent_req:
@@ -65,7 +65,7 @@ description:
   4:
     text: |-
       The framework shall remove the public execution-context accessor
-      ``Get_Option (Ctx : Execution_Context; Name : String_Type)`` from
+      ``Get_Option`` from
       ``aclida-cli-context.ads`` and its implementation from
       ``aclida-cli-context.adb``, without retaining a deprecated alias.
     parent_req:
@@ -81,7 +81,7 @@ description:
   5:
     text: |-
       The framework shall remove the public execution-context accessor
-      ``Get_Flag (Ctx : Execution_Context; Name : String_Type)`` from
+      ``Get_Flag`` from
       ``aclida-cli-context.ads`` and its implementation from
       ``aclida-cli-context.adb``, without retaining a deprecated alias.
     parent_req:

@@ -35,10 +35,11 @@ description:
   2:
     text: |-
       The framework shall expose on ``Root_Command`` a builder-style declaration
-      API ``Add_Exit_Code`` mirroring the ``Set_Epilogue``/``Set_Metadata``
-      pattern, appending one ``Exit_Code_Entry`` (``Code`` of subtype
-      ``Exit_Code`` and ``Description``) to the command's bounded exit-code
-      container and using the string abstraction exclusively for descriptions.
+      API ``Add_Exit_Code (Cmd; Code; Description : UTF_8_String)``, appending
+      one private ``Exit_Code_Entry`` (``Code`` of subtype ``Exit_Code`` and a
+      UTF-8 ``Description``, read back through ``Entry_Code`` and
+      ``Entry_Description``, built by ``Make_Exit_Code_Entry``) to the command's
+      bounded exit-code container.
     parent_req:
       - hlr_1_cli_commands.9
     verification: test

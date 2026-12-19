@@ -154,6 +154,7 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Prerequisites
+      - Aclida.CLI.Prerequisites.Vectors
     meta:
       priority: must
       status: implemented
