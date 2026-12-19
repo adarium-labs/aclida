@@ -64,6 +64,7 @@ with Aclida.CLI.Environment.Oversized_Tests;
 with Aclida_Typed_Env_Vars_Tests;
 with Aclida_Constrained_Enum_Alias_Tests;
 with Aclida_Constrained_Enum_Description_Tests;
+with Aclida_Value_Vectors_Tests;
 with Aclida_Enum_Description_Help_Tests;
 with Aclida_Value_Providers_Tests;
 with Aclida_Shortcuts_Tests;
@@ -189,6 +190,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Typed_Env_Vars_Tests.Suite);
       Result.Add_Test (Aclida_Constrained_Enum_Alias_Tests.Suite);
       Result.Add_Test (Aclida_Constrained_Enum_Description_Tests.Suite);
+      Result.Add_Test (Aclida_Value_Vectors_Tests.Suite);
       Result.Add_Test (Aclida_Enum_Description_Help_Tests.Suite);
       Result.Add_Test (Aclida_Value_Providers_Tests.Suite);
       Result.Add_Test (Aclida_Shortcuts_Tests.Suite);

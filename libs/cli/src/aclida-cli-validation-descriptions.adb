@@ -12,27 +12,6 @@ package body Aclida.CLI.Validation.Descriptions is
 
    package Storage renames Aclida.UTF_8_Storage;
 
-   package body Value_Vectors is
-
-      function Empty_Vector return Vector
-      is (Items => Stored_Values.Empty_Vector);
-
-      function Length (Container : Vector) return Ada.Containers.Count_Type
-      is (Stored_Values.Length (Container.Items));
-
-      function Is_Empty (Container : Vector) return Boolean
-      is (Stored_Values.Is_Empty (Container.Items));
-
-      function Element (Container : Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
-      is (Storage.Value (Stored_Values.Element (Container.Items, Index)));
-
-      procedure Append (Container : in out Vector; Item : Aclida.UTF_8.UTF_8_String) is
-      begin
-         Stored_Values.Append (Container.Items, Storage.To_Stored (Item));
-      end Append;
-
-   end Value_Vectors;
-
    ---------------------------------------------------------------------------
    --  Building
    ---------------------------------------------------------------------------

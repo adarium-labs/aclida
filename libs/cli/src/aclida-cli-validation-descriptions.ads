@@ -35,10 +35,9 @@
 --
 --  SPARK Status: Not SPARK (validation package, SPARK Off)
 
-with Ada.Containers;
 with Ada.Containers.Indefinite_Vectors;
-with Ada.Containers.Vectors;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Value_Vectors;
 with Aclida.UTF_8;
 private with Aclida.UTF_8_Storage;
 
@@ -90,26 +89,9 @@ package Aclida.CLI.Validation.Descriptions is
         "="          => Aclida.CLI.Arguments."=");
 
    --  Ordered value texts of a node (decimal digits for lengths, the text of
-   --  a string or the image of a typed value).  The vector is private and has
-   --  no configured capacity; texts are read and appended as UTF-8.
-   type Value_Vector is private;
-
-   package Value_Vectors is
-
-      subtype Vector is Value_Vector;
-
-      function Empty_Vector return Vector;
-
-      function Length (Container : Vector) return Ada.Containers.Count_Type;
-
-      function Is_Empty (Container : Vector) return Boolean;
-
-      function Element (Container : Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
-      with Pre => Index <= Natural (Length (Container));
-
-      procedure Append (Container : in out Vector; Item : Aclida.UTF_8.UTF_8_String);
-
-   end Value_Vectors;
+   --  a string or the image of a typed value): the UTF-8 vector of
+   --  Aclida.CLI.Value_Vectors (A-U5b-42), with no configured capacity.
+   package Value_Vectors renames Aclida.CLI.Value_Vectors;
 
    --  The description of one condition or effect.  Default: Unknown.
    type Description is private;
@@ -211,16 +193,6 @@ package Aclida.CLI.Validation.Descriptions is
    function Some_Handle (Item : Description) return Boolean;
 
 private
-
-   package Stored_Values is new
-     Ada.Containers.Vectors
-       (Index_Type   => Positive,
-        Element_Type => Aclida.UTF_8_Storage.Stored_String,
-        "="          => Aclida.UTF_8_Storage."=");
-
-   type Value_Vector is record
-      Items : Stored_Values.Vector;
-   end record;
 
    --  One node of a described tree.  The variant fixes the operands of each
    --  operator: no node can carry an operand its operator does not take.
