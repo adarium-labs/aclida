@@ -97,6 +97,14 @@
   `Expected`, `Pattern`, `Char_Set` privés (Stored_String).
 - Décidés, à appliquer : A-U5b-37 (S4b : commentaire de spec, pas de Normalized_Key), A-U5b-39 (Value_Vectors surface
   complète), A-U5b-41 (4 champs de déduplication dans un composant privé à invariant).
+- `Aclida.CLI.Context` (S4d A-U5b-41, 14769f76) : `Execution_State.Error_Msg`, `Later_Error_Msg`, `Later_Truncated`,
+  `Reported_Texts` → un champ `Failure : Failure_Record` (privé, invariant de borne de la clé de déduplication, unité
+  privée `Aclida.CLI.Failure_Messages`) ; AJOUTÉS `Empty_Failure_Record`, `First_Failure_Text`, `Later_Failure_Text`,
+  `Is_Later_Truncated`, `Dedupe_Key`, `Set_First_Failure`, `Add_Failure_Text`, `Clear_Failure_Record` ; RETIRÉS
+  `Stored_Reported_Key`, `Empty_Reported_Key`, `Reported_Key_Of` ; magasin de métadonnées délégué à l'unité privée
+  `Aclida.CLI.Metadata_Table` (contrats publics des métadonnées inchangés). Capacité perdue décidée (A-U5b-41) :
+  réaffectation isolée d'un des 4 champs.
+- Décidés, à appliquer : A-U5b-42 (Value_Vectors sous-ensemble prouvable), A-U5b-40 (deux collectes internes).
 - (à compléter à chaque sous-lot)
 
 ## Hors périmètre

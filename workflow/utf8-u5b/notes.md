@@ -740,3 +740,14 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   Message changée (mécanique ?) ; Text_Vectors : nouveau type public ou existant ? ordre identique ; Render_Text
   interne en String_Type + Message_Text_Of à la sortie : substitution observable sur texte mal formé (même classe
   qu'O-U5b-25 : IR/diagnostic seulement ?) ; unités Off : pas de régression de preuve.
+- Runner `c722b2bb` (archivé) : run 20407626 @358cda3f : 7/8 RC 0, prove-diff = A-U5b-22 seul (VÉRIFIÉ hôte). S5b CLOS
+  (jalon). S5a (A-U5b-42 à appliquer) et S4d couverts mais non clos.
+- Réponses humaines : A-U5b-42 = (a) ; A-U5b-40 = (a). Mini-lot proof-archive-retention mergé : main = 1c93b4c4 →
+  rebase au prochain point stable, avant le prochain gate.
+- S4d fix r2 Haiku `781f573a` (archivé) : e9014f91 (style S5c) ; A-U5b-41 bloqué (Set_Metadata nouvelle clé, step
+  limit) → Sonnet `eb87613b` (archivé) : 14769f76 (unités privées Failure_Messages + Metadata_Table ; 0 finding sur
+  6 unités ; 3216 tests ; contrats publics inchangés).
+- MA POSITION S4d r2 (avant revue) : P1-S4D-01 (b178d279) et P1-S4D-02 (14769f76) corrigés si : Post publique de
+  Bounded_Failure_Text exploitable (client de preuve), garde supprimée et Pre d'Append_Key prouvée par l'invariant,
+  aucune capacité perdue au-delà de A-U5b-41, contrats des métadonnées identiques (diff), Metadata_Table = délégation
+  sans changement de sémantique (comparateur O-U5b-22, premier indice).

@@ -1407,3 +1407,48 @@ autoportante.
 A-U5b-41 (humain, 2026-12-19) = (a) : Error_Msg, Later_Error_Msg, Later_Truncated, Reported_Texts regroupés dans UN
 composant privé copiable à invariant (clé ≤ somme bornée des textes), lecteurs publics + opérations
 initialiser/ajouter/effacer ; garde supprimée, borne prouvée ; les 2 agrégats internes de middleware_chain migrent.
+
+## Q-U5b-43 — 2026-12-19 — codeur A-U5b-41 (fix S4d) — finding de preuve NEW sur Set_Metadata après regroupement des champs de déduplication
+
+Fait (non commité, WIP dans /tmp/u5b-s4d-fix2/wip-A-U5b-41.patch + fichiers nouveaux copiés à côté) :
+- A-U5b-41 implémenté : les quatre champs (premier texte, textes ultérieurs, indicateur de troncature, clé) sont un
+  composant privé `Failure_Record` (wrapper public dans `Aclida.CLI.Context`, contenu dans la nouvelle unité privée
+  `Aclida.CLI.Failure_Messages`). Invariant de type : clé ≤ somme bornée des textes hors troncature ; troncature ⇒
+  premier texte non vide et clé ≤ 196 614. Garde `Append_Key` supprimée ; la borne est prouvée (unité : 0 finding).
+- Lecteurs publics : `First_Failure_Text`, `Later_Failure_Text`, `Is_Later_Truncated`, `Dedupe_Key` ; opérations :
+  `Empty_Failure_Record`, `Set_First_Failure`, `Add_Failure_Text`, `Clear_Failure_Record`.
+- Tests : suite complète 3216 réussis, 0 échec (3215 au HEAD + un test de borne de clé par l'API publique).
+  Commit d'étape 0 fait : e9014f91 (style, test de conditions/effets).
+
+Blocage : `gmake prove-diff` (cli, capture -k) signale 1 finding NEW dans `aclida-cli-context.ads` : la Post de
+`Set_Metadata` (contrat S4b, A-U5b-37, corps et contrat inchangés) `Get_Metadata (Ctx, Key) = Value` passe à
+« provers reached step and memory limit » dès que `Execution_State` contient le composant `Failure`. Elle passe à HEAD.
+Cause non isolée. Essais : unité privée séparée (fait) ; retrait des Post redondants ; lecteurs en String ; constante
+→ fonction ; retrait des Post internes des lecteurs (fait régresser `Left'First = 1` et `Haystack'First = 1`, rétabli).
+Le prouveur ne voit pas de lien direct avec le corps de Set_Metadata (il ne touche que Ctx.Metadata).
+
+Autre point, non causé par ce lot à ma connaissance : 8 findings NEW dans `aclida-cli-command_lookup.adb` et
+`aclida-cli-environment.adb`. Ces unités ne dépendent pas de Aclida.CLI.Context. À vérifier sur la gate VPS contre
+HEAD (écart d'environnement de preuve ?) ; je n'ai pas pu rejouer HEAD ici dans le budget.
+
+Options (décision humaine : le contrat S4b et la baseline ne sont pas à moi) :
+(a) [reco] Reformuler la Post de Set_Metadata en deux (ou un lemme ghost) sans changer le contrat : la clé existante
+    et la clé nouvelle, séparément, ce qui réduit la VC. Touche S4b, donc accord humain.
+(b) Accepter le finding comme connu : mise à jour de tools/proof_baseline/cli.txt dans un commit dédié, réservé à l'humain.
+(c) Exposer `Failure_Record` avec son invariant visible (type public, sans unité privée) : contredit A-U5b-41 (privé)
+    et rouvre la pollution de context.adb.
+
+Demande : choisir (a) ou (b) pour Set_Metadata ; confirmer si les 8 NEW de command_lookup/environment sont un écart
+d'environnement (vérification par la gate VPS). Aucun commit du fix n'a été fait : l'état n'est pas prouvé.
+
+A-U5b-42 (humain via parent, 2026-12-19) = (a) : Value_Vectors = sous-ensemble PROUVABLE (remplace A-U5b-39) : for-of
+via Iterable (y c. reverse), curseurs First/Last/Next/Previous/Has_Element, Element (index et curseur),
+Replace_Element, &, Clear, First/Last_Element, Find/Contains, Insert/Delete/Append/Prepend ; sans
+Ada.Iterator_Interfaces, indexation V (I), types Reference, Generic_Sorting ; preuve complète.
+A-U5b-40 (humain via parent, 2026-12-19) = (a) : agrégat BORNÉ, deux collectes internes : A-U5b-35.1 inchangée pour
+les ajouts directs ; Bind_Shortcuts et Validate_All partagent un ajout interne privé qui garde les premières erreurs,
+lève Is_Truncated et poursuit ; aucun changement d'API.
+Réponse orchestrateur à Q-U5b-43 (codeur 781f573a) : pas de question humaine ; reformulation de preuve à contrat
+public identique autorisée ; résolu par le codeur Sonnet eb87613b en sortant le magasin de métadonnées dans l'unité
+privée `Aclida.CLI.Metadata_Table` (14769f76, contrats publics inchangés, 0 finding). Les 8 NEW locaux de
+command_lookup/environment : écart d'environnement local (Q-U5b-28), verdict au gate VPS.
