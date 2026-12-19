@@ -1005,11 +1005,11 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    procedure Test_Get_Referenced_UTF_8_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: labels UTF-8 et ordre (S5c, O-U5b-24)
       pragma Unreferenced (T);
-      Accent    : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Accent     : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
       Accent_Arg : constant Args.Argument_Access :=
         Args.Argument_Access (Args.New_Flag (Long_Name => "caf" & Accent, Description => "accent"));
-      Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have ([Accent_Arg, Verbose_Arg]);
-      Refs      : constant Eff_If.String_Type_Array := Effect.Get_Referenced_Arguments;
+      Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have ([Accent_Arg, Verbose_Arg]);
+      Refs       : constant Eff_If.String_Type_Array := Effect.Get_Referenced_Arguments;
    begin
       Assert (Eff_If.Text_Vectors.Length (Refs) = 2, "two labels for two arguments");
       Assert (Eff_If.Text_Vectors.Element (Refs, 1) = "caf" & Accent, "the first label is the accented argument");
