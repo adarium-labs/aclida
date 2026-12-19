@@ -1404,13 +1404,10 @@ is
       return False;  --  Not meaningful for enums
    end Enum_Greater_Or_Equal;
 
-   function Image_Text (Value : T) return String_Type
-   is (To_String_Type (Image (Value)));
-
    package Enum_Typed_Constraints is new
      Aclida.CLI.Validation.Typed_Constraints
        (T               => T,
-        Image           => Image_Text,
+        Image           => Image,
         "<"             => Enum_Less_Than,
         ">"             => Enum_Greater_Than,
         "<="            => Enum_Less_Or_Equal,

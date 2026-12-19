@@ -200,9 +200,6 @@ is
    function Implicit_Image (Value : T) return Aclida.UTF_8.UTF_8_String
    is (Trimmed_Text (Numeric.Image (Value)));
 
-   function Display_Image (Value : T) return String_Type
-   is (To_String_Type (Implicit_Image (Value)));
-
    --  The declared T'Delta in the same form.  It goes through
    --  Long_Long_Float, not T: a delta that is not a multiple of T'Small
    --  would be rounded (and draw a -gnatwb warning in every instance).  The
@@ -765,7 +762,7 @@ is
 
    function Range_Description return Aclida.UTF_8.UTF_8_String is
    begin
-      return Text_Of (Display_Image (T'First) & To_String_Type (" .. ") & Display_Image (T'Last));
+      return Implicit_Image (T'First) & " .. " & Implicit_Image (T'Last);
    end Range_Description;
 
    ---------------------------------------------------------------------------
@@ -1018,8 +1015,8 @@ is
    --  Constraint Builder Implementation
    ---------------------------------------------------------------------------
 
-   function Image (Value : T) return String_Type
-   is (Display_Image (Value));
+   function Image (Value : T) return Aclida.UTF_8.UTF_8_String
+   is (Implicit_Image (Value));
 
    package Fixed_Typed_Constraints is new
      Aclida.CLI.Validation.Typed_Constraints
@@ -1591,7 +1588,7 @@ is
    ---------------------------------------------------------------------------
 
    --  The facts shared by the three entity types: the bounds in the help's
-   --  "[lo .. hi]" form (Display_Image), T'Delta, the validators.
+   --  "[lo .. hi]" form (Implicit_Image), T'Delta, the validators.
    function Fixed_Type_Info
      (Validators : Validator_List; Type_Validator : Type_Validator_Access) return Aclida.CLI.Arguments.Type_Info
    is ((Kind               => Aclida.CLI.Arguments.Kind_Fixed_Point,

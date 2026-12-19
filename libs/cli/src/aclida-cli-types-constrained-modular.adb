@@ -31,11 +31,7 @@ is
    --  Generic adapter bridging T'Wide_Wide_Image with Aclida.UTF_8.UTF_8_String.
    package Numeric is new Aclida.CLI.Types.Numeric_Conversions (T => T, Image_Of => T'Wide_Wide_Image);
 
-   --  Internal text of a value, as String_Type (the UTF-8 octets, see Numeric_Conversions).
-   function Image_Text (Value : T) return String_Type
-   is (To_String_Type (Numeric.Image (Value)));
-
-   --  The same image as UTF-8 text: the factories store it as the implicit value.
+   --  The image of a value as UTF-8 text: the factories store it as the implicit value.
    function Implicit_Image (Value : T) return Aclida.UTF_8.UTF_8_String
    is (Numeric.Image (Value));
 
@@ -589,7 +585,7 @@ is
 
    function Range_Description return Aclida.UTF_8.UTF_8_String is
    begin
-      return Text_Of (Image_Text (T'First) & To_String_Type (" .. ") & Image_Text (T'Last));
+      return Implicit_Image (T'First) & " .. " & Implicit_Image (T'Last);
    end Range_Description;
 
    --  I18N-LOCALIZATION (§4.6.V, ctxt "error", D4): routed BEFORE the raise
@@ -960,7 +956,7 @@ is
    package Modular_Typed_Constraints is new
      Aclida.CLI.Validation.Typed_Constraints
        (T               => T,
-        Image           => Image_Text,
+        Image           => Implicit_Image,
         Has_Typed_Value => Has_Typed_Value,
         Get_Typed_Value => Get_Typed_Value);
 
@@ -1525,17 +1521,17 @@ is
    --  T'Modulus in decimal: the digits of T'Last plus one (T'Modulus itself
    --  may exceed every integer type, e.g. mod 2**128).
    function Modulus_Image return Aclida.UTF_8.UTF_8_String is
-      Text : Wide_Wide_String := To_Wide_Wide_String (Image_Text (T'Last));
+      Text : String := Implicit_Image (T'Last);  --  ASCII decimal digits
    begin
       for I in reverse Text'Range loop
          if Text (I) = '9' then
             Text (I) := '0';
          elsif Text (I) in '0' .. '8' then
-            Text (I) := Wide_Wide_Character'Succ (Text (I));
-            return Text_Of (From_Wide_Wide_String (Text));
+            Text (I) := Character'Succ (Text (I));
+            return Text;
          end if;
       end loop;
-      return Text_Of (From_Wide_Wide_String ("1" & Text));
+      return "1" & Text;
    end Modulus_Image;
 
    --  The facts shared by the three entity types: the bounds in the help's

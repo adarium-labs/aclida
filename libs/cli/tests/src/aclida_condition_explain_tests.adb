@@ -16,6 +16,7 @@ with AUnit.Test_Cases;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
+with Aclida.UTF_8;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
@@ -32,8 +33,8 @@ package body Aclida_Condition_Explain_Tests is
 
    package Age_Args is new Aclida.CLI.Types.Constrained.Integers (T => Age_Range);
 
-   function Age_Image (V : Age_Range) return String_Type
-   is (To_String_Type (Ada.Strings.Fixed.Trim (V'Image, Ada.Strings.Left)));
+   function Age_Image (V : Age_Range) return Aclida.UTF_8.UTF_8_String
+   is (Ada.Strings.Fixed.Trim (V'Image, Ada.Strings.Left));
 
    package Age_Rules is new
      Aclida.CLI.Validation.Typed_Constraints

@@ -36,6 +36,7 @@ with Ada.Containers.Vectors;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation.Descriptions;
+with Aclida.UTF_8;
 
 package Aclida.CLI.Validation.Condition_Interface is
 
@@ -61,15 +62,15 @@ package Aclida.CLI.Validation.Condition_Interface is
    --  @relation(FUNC-VCAR-001)
    type Argument_Present_Function is access function (Argument_Ref : Argument_Access) return Boolean;
 
-   --  Retrieves the parsed value of a registered argument as a String_Type.
+   --  Retrieves the parsed value of a registered argument as UTF-8 text.
    --
-   --  Returns Empty_String when the argument was not provided.
+   --  Returns the empty text when the argument was not provided.
    --
    --  @param Argument_Ref Captured handle obtained at registration time.
    --                       Must not be null.
-   --  @return The argument value as String_Type, or Empty_String if absent
+   --  @return The argument value as UTF_8_String, or the empty text if absent
    --  @relation(FUNC-VCAR-001)
-   type Argument_Value_Function is access function (Argument_Ref : Argument_Access) return String_Type;
+   type Argument_Value_Function is access function (Argument_Ref : Argument_Access) return Aclida.UTF_8.UTF_8_String;
 
    --  Reports whether the value of a registered argument present on the
    --  command line failed conversion to its declared type during this run.
@@ -285,8 +286,7 @@ private
    --  and the formal instance is checked by GNATprove whatever the unit's
    --  mode, which reports errors on the access-typed Arg of Involvement
    --  (lesson in .opencode/ada-lessons-learned.md).
-   package Involvement_Vectors is new
-     Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Involvement);
+   package Involvement_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Involvement);
 
    type Involvement_List is record
       Items : Involvement_Vectors.Vector;  --  empty by default, no capacity

@@ -18,6 +18,7 @@ with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Arguments;
+with Aclida.UTF_8;
 with String_Types;     use String_Types;
 
 package body Aclida_Concrete_Conditions_Effects_Tests is
@@ -87,15 +88,15 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Is_Present;
 
    --  @relation(FUNC-VCAR-001)
-   function Get_Value (Argument_Ref : Args.Argument_Access) return String_Type is
+   function Get_Value (Argument_Ref : Args.Argument_Access) return Aclida.UTF_8.UTF_8_String is
       Name : constant String := Args.Get_Name (Argument_Ref);
    begin
       if Name = "output" then
-         return To_String_Type ("file.txt");
+         return "file.txt";
       elsif Name = "verbose" then
-         return To_String_Type ("true");
+         return "true";
       else
-         return Empty_String;
+         return "";
       end if;
    end Get_Value;
 

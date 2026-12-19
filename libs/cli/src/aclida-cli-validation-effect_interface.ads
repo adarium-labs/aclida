@@ -72,13 +72,13 @@ package Aclida.CLI.Validation.Effect_Interface is
    --  so no conversion is needed when a typed rule forwards its callbacks.
    subtype Argument_Present_Function is Condition_Interface.Argument_Present_Function;
 
-   --  Retrieves the parsed value of a registered argument as a String_Type.
+   --  Retrieves the parsed value of a registered argument as UTF-8 text.
    --
-   --  Returns Empty_String when the argument was not provided.
+   --  Returns the empty text when the argument was not provided.
    --
    --  @param Argument_Ref Captured handle obtained at registration time.
    --                       Must not be null.
-   --  @return The argument value as String_Type, or Empty_String if absent
+   --  @return The argument value as UTF_8_String, or the empty text if absent
    --  @relation(FUNC-VCAR-001)
    subtype Argument_Value_Function is Condition_Interface.Argument_Value_Function;
 

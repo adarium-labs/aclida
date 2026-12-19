@@ -78,9 +78,6 @@ is
       end;
    end Implicit_Image;
 
-   function Display_Image (Value : T) return String_Type
-   is (To_String_Type (Implicit_Image (Value)));
-
    ---------------------------------------------------------------------------
    --  Validator dispatch (ADR-0042 layer 8)
    ---------------------------------------------------------------------------
@@ -613,7 +610,7 @@ is
 
    function Range_Description return Aclida.UTF_8.UTF_8_String is
    begin
-      return Text_Of (Display_Image (T'First) & To_String_Type (" .. ") & Display_Image (T'Last));
+      return Implicit_Image (T'First) & " .. " & Implicit_Image (T'Last);
    end Range_Description;
 
    --  I18N-LOCALIZATION (§4.6.U, ctxt "error", D4): conversion-failure
@@ -1015,8 +1012,8 @@ is
    --  Constraint Builder Implementation
    ---------------------------------------------------------------------------
 
-   function Image (Value : T) return String_Type
-   is (Display_Image (Value));
+   function Image (Value : T) return Aclida.UTF_8.UTF_8_String
+   is (Implicit_Image (Value));
 
    package Float_Typed_Constraints is new
      Aclida.CLI.Validation.Typed_Constraints
@@ -1599,7 +1596,7 @@ is
    ---------------------------------------------------------------------------
 
    --  The facts shared by the three entity types: the bounds in the help's
-   --  "[lo .. hi]" form (Display_Image), T'Digits, the validators.
+   --  "[lo .. hi]" form (Implicit_Image), T'Digits, the validators.
    function Float_Type_Info
      (Validators : Validator_List; Type_Validator : Type_Validator_Access) return Aclida.CLI.Arguments.Type_Info
    is ((Kind               => Aclida.CLI.Arguments.Kind_Float,

@@ -1577,14 +1577,14 @@ package body Aclida.CLI.Commands.Root_Command is
    end Rel_Is_Argument_Present;
 
    --  Callback: retrieve the parsed value of a registered argument.
-   --  Returns Empty_String when the argument was not provided.
+   --  Returns the empty text when the argument was not provided.
    --  @relation(FUNC-VCAR-001)
-   function Rel_Get_Argument_Value (Argument_Ref : Args.Argument_Access) return String_Type is
+   function Rel_Get_Argument_Value (Argument_Ref : Args.Argument_Access) return Aclida.UTF_8.UTF_8_String is
    begin
       if Args.Is_Set (Argument_Ref) then
-         return To_String_Type (Args.Get_Value (Argument_Ref));
+         return Args.Get_Value (Argument_Ref);
       else
-         return Empty_String;
+         return "";
       end if;
    end Rel_Get_Argument_Value;
 

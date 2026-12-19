@@ -20,6 +20,7 @@ with Aclida.CLI.Value_Source;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.Errors;
+with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
 
 with Aclida_Value_Support;
@@ -67,12 +68,12 @@ package body Aclida_Types_Constrained_Strings_Tests is
       return String_Args.Has_Typed_Value (Argument_Ref);
    end Is_Present;
 
-   function Get_Value (Argument_Ref : Aclida.CLI.Arguments.Argument_Access) return String_Type is
+   function Get_Value (Argument_Ref : Aclida.CLI.Arguments.Argument_Access) return Aclida.UTF_8.UTF_8_String is
    begin
       if String_Args.Has_Typed_Value (Argument_Ref) then
-         return To_String_Type (String_Args.Get_Typed_Value (Argument_Ref));
+         return String_Args.Get_Typed_Value (Argument_Ref);
       end if;
-      return To_String_Type ("");
+      return "";
    end Get_Value;
 
    --  Replace the captured handle's typed value (reset first, so a prior

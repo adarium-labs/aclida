@@ -31,11 +31,7 @@ is
    --  Generic adapter bridging T'Wide_Wide_Image with Aclida.UTF_8.UTF_8_String.
    package Numeric is new Aclida.CLI.Types.Numeric_Conversions (T => T, Image_Of => T'Wide_Wide_Image);
 
-   --  Internal text of a value, as String_Type (the UTF-8 octets, see Numeric_Conversions).
-   function Image_Text (Value : T) return String_Type
-   is (To_String_Type (Numeric.Image (Value)));
-
-   --  The same image as UTF-8 text: the factories store it as the implicit value.
+   --  The image of a value as UTF-8 text: the factories store it as the implicit value.
    function Implicit_Image (Value : T) return Aclida.UTF_8.UTF_8_String
    is (Numeric.Image (Value));
 
@@ -779,7 +775,7 @@ is
 
    function Range_Description return Aclida.UTF_8.UTF_8_String is
    begin
-      return Text_Of (Image_Text (T'First) & To_String_Type (" .. ") & Image_Text (T'Last));
+      return Implicit_Image (T'First) & " .. " & Implicit_Image (T'Last);
    end Range_Description;
 
    --  I18N-LOCALIZATION (§4.6.T, ctxt "error", D4): conversion-failure
@@ -1086,7 +1082,7 @@ is
    package Integer_Typed_Constraints is new
      Aclida.CLI.Validation.Typed_Constraints
        (T               => T,
-        Image           => Image_Text,
+        Image           => Implicit_Image,
         Has_Typed_Value => Has_Typed_Value,
         Get_Typed_Value => Get_Typed_Value);
 

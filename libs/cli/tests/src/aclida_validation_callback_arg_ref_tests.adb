@@ -26,6 +26,7 @@
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Arguments;
+with Aclida.UTF_8;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Effect_Interface;
@@ -87,17 +88,25 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
       return Name = "present-arg" or else Name = "present-arg-2" or else Name = "value-arg";
    end Mock_Is_Present;
 
+   --  A value callback returning "café" as UTF-8 octets, whatever the handle.
+   --  @relation(FUNC-VCAR-001)
+   function Mock_Get_Value_Non_ASCII (Argument_Ref : Args.Argument_Access) return Aclida.UTF_8.UTF_8_String is
+      pragma Unreferenced (Argument_Ref);
+   begin
+      return "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+   end Mock_Get_Value_Non_ASCII;
+
    --  @relation(FUNC-VCAR-001)
    --  @relation(FUNC-VCAR-004)
-   function Mock_Get_Value (Argument_Ref : Args.Argument_Access) return String_Type is
+   function Mock_Get_Value (Argument_Ref : Args.Argument_Access) return Aclida.UTF_8.UTF_8_String is
       Name : constant String := Args.Get_Name (Argument_Ref);
    begin
       if Name = "value-arg" then
-         return To_String_Type ("hello-value");
+         return "hello-value";
       elsif Name = "present-arg" then
-         return To_String_Type ("true");
+         return "true";
       else
-         return Empty_String;
+         return "";
       end if;
    end Mock_Get_Value;
 
@@ -120,7 +129,10 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    procedure Test_Present_Function_Accepts_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-VCAR-001)
-   procedure Test_Value_Function_Returns_String_Type (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Value_Function_Returns_UTF_8 (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-VCAR-001)
+   procedure Test_Value_Function_Returns_Non_ASCII_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-VCAR-002)
    procedure Test_Flag_Access_Dispatches_Via_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -147,8 +159,12 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
           AUnit.Format ("Argument_Present_Function accepts not-null Argument_Access")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Value_Function_Returns_String_Type'Access,
-          AUnit.Format ("Argument_Value_Function returns String_Type via Argument_Access")));
+         (Test_Value_Function_Returns_UTF_8'Access,
+          AUnit.Format ("Argument_Value_Function returns UTF_8_String via Argument_Access")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Value_Function_Returns_Non_ASCII_Octets'Access,
+          AUnit.Format ("Argument_Value_Function returns non-ASCII UTF-8 octets unchanged")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Flag_Access_Dispatches_Via_Argument_Access'Access,
@@ -176,17 +192,29 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
       Assert (Result, "Mock callback should return True for present-arg");
    end Test_Present_Function_Accepts_Argument_Access;
 
-   procedure Test_Value_Function_Returns_String_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Value_Function_Returns_UTF_8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_5_validation_callback_arg_ref.1
       --  @relation(FUNC-VCAR-001)
-      --  Verify: Argument_Value_Function returns String_Type (not plain String).
+      --  Verify: Argument_Value_Function returns UTF_8_String (the value is exact).
       pragma Unreferenced (T);
       Value_Fn : constant Cond_If.Argument_Value_Function := Mock_Get_Value'Access;
-      Result   : constant String_Type := Value_Fn (Value_Arg);
+      Result   : constant Aclida.UTF_8.UTF_8_String := Value_Fn (Value_Arg);
+   begin
+      Assert (Result = "hello-value", "Value callback should return the expected UTF_8_String for value-arg");
+   end Test_Value_Function_Returns_UTF_8;
+
+   procedure Test_Value_Function_Returns_Non_ASCII_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.1
+      --  @relation(FUNC-VCAR-001)
+      --  Verify: the value callback hands back the exact UTF-8 octets of a non-ASCII value ("café", five octets).
+      pragma Unreferenced (T);
+      Value_Fn : constant Cond_If.Argument_Value_Function := Mock_Get_Value_Non_ASCII'Access;
+      Result   : constant Aclida.UTF_8.UTF_8_String := Value_Fn (Value_Arg);
    begin
       Assert
-        (To_Latin_1 (Result) = "hello-value", "Value callback should return the expected String_Type for value-arg");
-   end Test_Value_Function_Returns_String_Type;
+        (Result = "caf" & Character'Val (16#C3#) & Character'Val (16#A9#) and then Result'Length = 5,
+         "the value callback must return the five UTF-8 octets of 'café' unchanged");
+   end Test_Value_Function_Returns_Non_ASCII_Octets;
 
    procedure Test_Flag_Access_Dispatches_Via_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_5_validation_callback_arg_ref.2

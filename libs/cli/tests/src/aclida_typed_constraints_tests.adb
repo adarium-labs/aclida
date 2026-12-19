@@ -14,6 +14,9 @@ with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.CLI.Validation.Typed_Constraints;
+with Aclida.UTF_8;
+with Ada.Strings.Fixed;
 with String_Types;     use String_Types;
 
 package body Aclida_Typed_Constraints_Tests is
@@ -37,6 +40,23 @@ package body Aclida_Typed_Constraints_Tests is
    type Log_Level is (Debug, Info, Warning, Error, Fatal);
    package Log_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Log_Level);
 
+   --  A non-ASCII image for the generic Image formal (UTF-8 octets, "zéro").
+   function Glyph_Image (Value : Age_Range) return Aclida.UTF_8.UTF_8_String is
+   begin
+      if Value = 0 then
+         return "z" & Character'Val (16#C3#) & Character'Val (16#A9#) & "ro";
+      else
+         return "other";
+      end if;
+   end Glyph_Image;
+
+   package Glyph_Rules is new
+     Aclida.CLI.Validation.Typed_Constraints
+       (T               => Age_Range,
+        Image           => Glyph_Image,
+        Has_Typed_Value => Age_Args.Has_Value,
+        Get_Typed_Value => Age_Args.Get_Value);
+
    ---------------------------------------------------------------------------
    --  Test Case: Integer Constraint Builder API
    ---------------------------------------------------------------------------
@@ -58,6 +78,7 @@ package body Aclida_Typed_Constraints_Tests is
    procedure Test_Create_In_Range (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Condition_String_Representation (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Condition_Primary_Option_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Image_Formal_Carries_UTF_8_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    use type Cond_If.Condition_Outcome;
 
@@ -262,6 +283,10 @@ package body Aclida_Typed_Constraints_Tests is
         (T, (Test_Condition_Primary_Option_Name'Access, AUnit.Format ("Condition primary option name")));
       AUnit.Test_Cases.Add_Routine
         (T,
+         (Test_Image_Formal_Carries_UTF_8_Octets'Access,
+          AUnit.Format ("Typed-constraint Image formal carries UTF-8 octets (non-ASCII)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
          (Test_Boolean_Comparisons_On_Present_Option'Access, AUnit.Format ("Boolean comparisons on a present option")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Outcome_Le_Ge_Ne_On_Present_Option'Access, AUnit.Format ("Outcome of le, ge and ne comparisons")));
@@ -378,6 +403,21 @@ package body Aclida_Typed_Constraints_Tests is
    begin
       Assert (Option_Name = "age", String'("Primary option name should be 'age', got: ") & Option_Name);
    end Test_Condition_Primary_Option_Name;
+
+   procedure Test_Image_Formal_Carries_UTF_8_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.12
+      pragma Unreferenced (T);
+      Age_Option : constant Age_Args.Argument_Access :=
+        Age_Args.Create_Option (Long_Name => "age", Description => "User age");
+      Condition  : constant Cond_If.Condition_Interface_Ref := Glyph_Rules.Make_Equals_Condition (Age_Option, 0);
+      --  "= 'zéro'": the UTF-8 octets of the Image formal reach To_String unchanged.
+      Expected   : constant String := "= 'z" & Character'Val (16#C3#) & Character'Val (16#A9#) & "ro'";
+      Text       : constant Aclida.UTF_8.UTF_8_String := To_UTF_8 (Condition.To_String);
+   begin
+      Assert
+        (Ada.Strings.Fixed.Index (Text, Expected) > 0,
+         "the Image formal's UTF-8 text must reach To_String byte for byte; got: " & Text);
+   end Test_Image_Formal_Carries_UTF_8_Octets;
 
    ---------------------------------------------------------------------------
    --  Test Case: Boundary Value Tests

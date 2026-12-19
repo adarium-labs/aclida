@@ -382,10 +382,10 @@ package body Aclida_I18n_Tests is
    end Rule_Is_Present;
 
    --  Value mock: no values needed by the presence-only sweep rules.
-   function Rule_Get_Value (Argument_Ref : Args.Argument_Access) return String_Type is
+   function Rule_Get_Value (Argument_Ref : Args.Argument_Access) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Argument_Ref);
    begin
-      return Empty_String;
+      return "";
    end Rule_Get_Value;
 
    --  Always-failing predicate for the deterministic prerequisite identity

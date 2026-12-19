@@ -16,7 +16,7 @@
 --  The callbacks (Argument_Present_Function, Argument_Value_Function) defined
 --  in Condition_Interface and Effect_Interface each take:
 --
---     (Argument_Ref : not null Argument_Access) return Boolean  -- or String_Type
+--     (Argument_Ref : not null Argument_Access) return Boolean  -- or UTF_8_String
 --
 --  The library's own internal implementations (Rel_Is_Argument_Present and
 --  Rel_Get_Argument_Value) satisfy this contract by calling Args.Is_Set and
