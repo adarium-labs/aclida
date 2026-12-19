@@ -126,7 +126,7 @@ EOF
 # 2a/2c/env fixtures: env-step reports the environment a step gets; the per-crate prove-diff rows
 # fail or pass on their own; flow is the real command line of gate_steps.txt
 cat >>"$T/steps.table" <<'EOF'
-env-step|no||printf '%s|%s\n' "${COLORFGBG-unset}" "$REMOTE_GATE_STATE" > "$FIXTURE_HOME/env.txt"
+env-step|no||echo "${COLORFGBG-unset}|$REMOTE_GATE_STATE|${REMOTE_GATE_SLUG-}" > "$FIXTURE_HOME/env.txt"
 prove-diff-cli|no||exit 1
 prove-diff-common|no||true
 flow|no||tools/ci/run_prove_flow.sh "$REMOTE_GATE_STATE/prove-flow.txt"
@@ -639,8 +639,8 @@ check "2c: per-crate failure: exit 1" [ "$RC" -eq 1 ]
 
 # The environment of a step: COLORFGBG removed, the state dir exported
 gate tester@fakehost flow-gate env-step
-check "env: COLORFGBG absent and REMOTE_GATE_STATE set in the step" \
-   [ "$(cat "$FIX/env.txt")" = "unset|$FG" ]
+check "env: COLORFGBG absent, REMOTE_GATE_STATE set, REMOTE_GATE_SLUG the state dir name" \
+   [ "$(cat "$FIX/env.txt")" = "unset|$FG|${FG##*/}" ]
 
 # ---------------------------------------------------------------------------
 # Case 10: the closing preset expands to the full closing line, in order, and only alone

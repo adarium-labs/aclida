@@ -78,11 +78,17 @@ cat >"$T/steps.table" <<'EOF'
 ok-step|no||true
 bad-step|no||exit 3
 heavy-step|yes||printf 'heavy\n' > "$REMOTE_GATE_STATE/heavy-ran.txt"
-env-step|no||printf '%s|%s|%s\n' "${COLORFGBG-unset}" "$( [ -t 0 ] && echo tty || echo notty )" "$REMOTE_GATE_STATE" > "$REMOTE_GATE_STATE/env.txt"
 session-step|no||python3 -c 'import os, sys; open(sys.argv[1], "w").write(str(os.getsid(0)))' "$REMOTE_GATE_STATE/sid.txt"
 pre-review|yes|BASE|echo pre-review-stub
 count-step|no||echo x >> "$REMOTE_GATE_STATE/count.txt"; sleep 2
 preset pair ok-step env-step
+EOF
+# Environment of a step: envstep writes COLORFGBG, stdin, the state dir and the slug (REMOTE_GATE_SLUG)
+cat >"$T/envstep.sh" <<'EOF'
+#!/usr/bin/env bash
+# self-test fixture: the environment a step gets
+echo "${COLORFGBG-unset}|$(tty -s && echo tty || echo notty)|$REMOTE_GATE_STATE|${REMOTE_GATE_SLUG-}" \
+   >"$REMOTE_GATE_STATE/env.txt"
 EOF
 # Request arguments: argstep echoes what it received (the caller's environment and its arguments);
 # long-step records its pid and sleeps (interrupt and SIGKILL cases); dirty-probe never runs in a refusal
@@ -112,6 +118,7 @@ echo started >"$REMOTE_GATE_STATE/tree-started.txt"
 wait
 EOF
 cat >>"$T/steps.table" <<EOF
+env-step|no||bash $T/envstep.sh
 argstep|no|BASE,PRE_REVIEW_ALLOW|bash $T/argstep.sh stub
 long-step|no||bash $T/long-step.sh
 heavy-tree|yes||bash $T/heavy-tree.sh
@@ -166,6 +173,8 @@ check "run: .log written per step" grep -q "== bad-step at $SHA" "$STATE/bad-ste
 check "run: env-step saw COLORFGBG unset" grep -q "^unset|" "$STATE/env.txt"
 check "run: env-step stdin is not a terminal" grep -q "|notty|" "$STATE/env.txt"
 check "run: env-step has the state dir" grep -qF "|$STATE" "$STATE/env.txt"
+check "run: env-step has the slug of the state dir (REMOTE_GATE_SLUG)" \
+   grep -qF "|$STATE|$(basename "$STATE")" "$STATE/env.txt"
 check "run: heavy step ran" [ -f "$STATE/heavy-ran.txt" ]
 check "run: heavy step took the heavy lock file" [ -f "$REMOTE_GATE_HEAVY_LOCK" ]
 check "run: the checkout is untouched (no file from a step)" \

@@ -391,7 +391,7 @@ D="$HOME/remote-gate/$SLUG"
 WT="$HOME/workspaces/aclida-$SLUG"
 CMD=$(printf '%s' "$CMD_B64" | base64 -d)
 # Scratch files of a step go to its state dir, never to the worktree (a later TREE check stays clean).
-export REMOTE_GATE_STATE="$D" REMOTE_GATE_STEP="$STEP"
+export REMOTE_GATE_STATE="$D" REMOTE_GATE_SLUG="$SLUG" REMOTE_GATE_STEP="$STEP"
 # Same environment as the local driver: a terminal colour hint would change the style tests, and an
 # operator's PRE_REVIEW_ALLOW reaches a step only as a request argument.
 unset COLORFGBG PRE_REVIEW_ALLOW

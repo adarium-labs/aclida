@@ -252,7 +252,8 @@ print_plan() {
 # runner (exec), so a signal relayed by run_detached.py reaches the command itself, not a waiting bash.
 write_runner() { # $1: step  $2: command  $3: heavy  $4: file
    {
-      printf 'export REMOTE_GATE_STATE=%q REMOTE_GATE_STEP=%q\n' "$STATE" "$1"
+      # The slug is the name of the state dir (STATE = STATE_BASE/slug): prove_cold checks the two agree.
+      printf 'export REMOTE_GATE_STATE=%q REMOTE_GATE_SLUG=%q REMOTE_GATE_STEP=%q\n' "$STATE" "${STATE##*/}" "$1"
       # A colour hint would change the style tests; PRE_REVIEW_ALLOW reaches a step only as a request
       # argument (the environment of the caller is never forwarded).
       printf 'unset COLORFGBG PRE_REVIEW_ALLOW\n'
