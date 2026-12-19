@@ -157,7 +157,7 @@ package body Aclida_Arguments_Tests is
    end Test_Handle_Is_Null_Only_For_No_Handle;
 
    procedure Test_Get_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the positional value-vector accessor is not cited by a test-verified LLR
+      --@covers llr_10_constrained_strings.4
       pragma Unreferenced (T);
       Arg : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => "test", Arity_In => Aclida.CLI.Arity.One_Plus);
