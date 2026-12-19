@@ -8,6 +8,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-VAL-012) @relation(FUNC-VAL-013)
 
+with Ada.Containers;
 with Ada.Assertions;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -29,6 +30,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    package Rules renames Aclida.CLI.Validation.Typed_Rules;
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
    package Eff_If renames Aclida.CLI.Validation.Effect_Interface;
+   use type Ada.Containers.Count_Type;
 
    use type Cond_If.Condition_Interface_Ref;
    use type Eff_If.Effect_Interface_Ref;
@@ -315,19 +317,13 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Or_Cond      : constant Cond_If.Condition_Interface_Ref := Cond.Make_Or_Condition (Present_Cond, Absent_Cond);
       Not_Cond     : constant Cond_If.Condition_Interface_Ref := Cond.Make_Not_Condition (Present_Cond);
    begin
-      Assert
-        (Present_Cond.Get_Primary_Option_Name = "verbose",
-         "Present condition should return correct option name");
-      Assert
-        (Absent_Cond.Get_Primary_Option_Name = "debug",
-         "Absent condition should return correct option name");
+      Assert (Present_Cond.Get_Primary_Option_Name = "verbose", "Present condition should return correct option name");
+      Assert (Absent_Cond.Get_Primary_Option_Name = "debug", "Absent condition should return correct option name");
       Assert (Always_Cond.Get_Primary_Option_Name'Length = 0, "Always condition should return empty string");
       Assert (Never_Cond.Get_Primary_Option_Name'Length = 0, "Never condition should return empty string");
-      Assert
-        (And_Cond.Get_Primary_Option_Name = "verbose", "AND condition should return left option name");
+      Assert (And_Cond.Get_Primary_Option_Name = "verbose", "AND condition should return left option name");
       Assert (Or_Cond.Get_Primary_Option_Name = "verbose", "OR condition should return left option name");
-      Assert
-        (Not_Cond.Get_Primary_Option_Name = "verbose", "NOT condition should return inner option name");
+      Assert (Not_Cond.Get_Primary_Option_Name = "verbose", "NOT condition should return inner option name");
    end Test_Condition_Get_Primary_Option;
 
    procedure Test_Condition_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -344,8 +340,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
         (Absent_Cond.Evaluate (Is_Present'Access, Get_Value'Access),
          "Absent condition from Argument_Access should work (nonexistent is absent)");
       Assert
-        (Present_Cond.Get_Primary_Option_Name = "verbose",
-         "Condition from Argument_Access should have correct name");
+        (Present_Cond.Get_Primary_Option_Name = "verbose", "Condition from Argument_Access should have correct name");
    end Test_Condition_Argument_Access;
 
    --  T9: a combinator refuses a null child at the faulty call, through its
@@ -416,6 +411,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    procedure Test_Must_Not_Have_Success (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Must_Not_Have_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Fail_Effect (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Get_Referenced_UTF_8_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fail_With_Message_UTF_8 (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Fail_With_Message (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_And_Effect_Both_Success (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_And_Effect_One_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -587,8 +584,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    procedure Test_Fail_With_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.15
       pragma Unreferenced (T);
-      Effect : constant Eff_If.Effect_Interface_Ref :=
-        Eff.Fail_With_Message (To_String_Type ("Custom failure message"));
+      Effect : constant Eff_If.Effect_Interface_Ref := Eff.Fail_With_Message ("Custom failure message");
       Result : constant Val.Validation_Result := Effect.Evaluate (Is_Present'Access, Get_Value'Access);
    begin
       Assert (Val.Single_Results.Is_Failure (Result), "Fail effect with message should always fail");
@@ -623,8 +619,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
         Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Fail_Eff      : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
    begin
-      Assert (Length (Must_Have_Eff.To_String) > 0, "Must have effect should have string representation");
-      Assert (Length (Fail_Eff.To_String) > 0, "Fail effect should have string representation");
+      Assert (Must_Have_Eff.To_String'Length > 0, "Must have effect should have string representation");
+      Assert (Fail_Eff.To_String'Length > 0, "Fail effect should have string representation");
    end Test_Effect_To_String;
 
    procedure Test_Effect_Get_Referenced_Arguments (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -640,10 +636,10 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Refs3             : constant Eff_If.String_Type_Array := Must_Not_Have_Eff.Get_Referenced_Arguments;
       Refs4             : constant Eff_If.String_Type_Array := Fail_Eff.Get_Referenced_Arguments;
    begin
-      Assert (Refs1'Length = 2, "Must have should reference 2 arguments");
-      Assert (Refs2'Length = 2, "Must have one should reference 2 arguments");
-      Assert (Refs3'Length = 2, "Must not have should reference 2 arguments");
-      Assert (Refs4'Length = 0, "Fail should reference 0 arguments");
+      Assert (Eff_If.Text_Vectors.Length (Refs1) = 2, "Must have should reference 2 arguments");
+      Assert (Eff_If.Text_Vectors.Length (Refs2) = 2, "Must have one should reference 2 arguments");
+      Assert (Eff_If.Text_Vectors.Length (Refs3) = 2, "Must not have should reference 2 arguments");
+      Assert (Eff_If.Text_Vectors.Length (Refs4) = 0, "Fail should reference 0 arguments");
    end Test_Effect_Get_Referenced_Arguments;
 
    procedure Test_Effect_Typed_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -708,14 +704,24 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       None  : constant Eff.Argument_Access_Array (1 .. 0) := [others => Verbose_Arg];
       Slice : constant Eff.Argument_Access_Array := Many (3 .. 5);
    begin
-      Assert (Eff.Must_Have (Many).Get_Referenced_Arguments'Length = 17, "Must_Have keeps its 17 arguments");
-      Assert (Eff.Must_Have_One (Many).Get_Referenced_Arguments'Length = 17, "Must_Have_One keeps its 17 arguments");
-      Assert (Eff.Must_Not_Have (Many).Get_Referenced_Arguments'Length = 17, "Must_Not_Have keeps its 17 arguments");
-      Assert (Eff.Must_Have (None).Get_Referenced_Arguments'Length = 0, "an empty Must_Have holds no argument");
+      Assert
+        (Eff_If.Text_Vectors.Length (Eff.Must_Have (Many).Get_Referenced_Arguments) = 17,
+         "Must_Have keeps its 17 arguments");
+      Assert
+        (Eff_If.Text_Vectors.Length (Eff.Must_Have_One (Many).Get_Referenced_Arguments) = 17,
+         "Must_Have_One keeps its 17 arguments");
+      Assert
+        (Eff_If.Text_Vectors.Length (Eff.Must_Not_Have (Many).Get_Referenced_Arguments) = 17,
+         "Must_Not_Have keeps its 17 arguments");
+      Assert
+        (Eff_If.Text_Vectors.Length (Eff.Must_Have (None).Get_Referenced_Arguments) = 0,
+         "an empty Must_Have holds no argument");
       Assert
         (Val.Single_Results.Is_Success (Eff.Must_Have (Many).Evaluate (Is_Present'Access, Get_Value'Access)),
          "17 present arguments satisfy Must_Have");
-      Assert (Eff.Must_Have (Slice).Get_Referenced_Arguments'Length = 3, "a slice (3 .. 5) slides to 1 .. 3");
+      Assert
+        (Eff_If.Text_Vectors.Length (Eff.Must_Have (Slice).Get_Referenced_Arguments) = 3,
+         "a slice (3 .. 5) slides to 1 .. 3");
    end Test_Effects_Of_Any_Size;
 
    procedure Test_Must_Have_To_String_Multi (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -723,7 +729,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Multi_Args : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg, Output_Arg];
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Multi_Args);
-      Str        : constant String := To_Latin_1 (Effect.To_String);
+      Str        : constant String := Effect.To_String;
    begin
       Assert (Str'Length > 0, "Must have To_String with multiple args should produce output");
       Assert (Index (To_String_Type (Str), To_String_Type ("verbose")) > 0, "To_String should contain argument name");
@@ -734,7 +740,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Args_Array : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg];
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have_One (Args_Array);
-      Str        : constant String := To_Latin_1 (Effect.To_String);
+      Str        : constant String := Effect.To_String;
    begin
       Assert (Str'Length > 0, "Must have one To_String should produce output");
    end Test_Must_Have_One_To_String;
@@ -744,7 +750,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Args_Array : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg];
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Args_Array);
-      Str        : constant String := To_Latin_1 (Effect.To_String);
+      Str        : constant String := Effect.To_String;
    begin
       Assert (Str'Length > 0, "Must not have To_String should produce output");
    end Test_Must_Not_Have_To_String;
@@ -755,7 +761,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Left    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
       And_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Make_And_Effect (Left, Right);
-      Str     : constant String := To_Latin_1 (And_Eff.To_String);
+      Str     : constant String := And_Eff.To_String;
    begin
       Assert (Str'Length > 0, "AND effect To_String should produce output");
       Assert (Index (To_String_Type (Str), To_String_Type ("and")) > 0, "AND effect To_String should contain 'and'");
@@ -769,7 +775,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       And_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Make_And_Effect (Left, Right);
       Refs    : constant Eff_If.String_Type_Array := And_Eff.Get_Referenced_Arguments;
    begin
-      Assert (Refs'Length = 2, "AND effect should reference both arguments");
+      Assert (Eff_If.Text_Vectors.Length (Refs) = 2, "AND effect should reference both arguments");
    end Test_And_Effect_Get_Refs;
 
    procedure Test_And_Effect_Left_Only_Fails (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -786,8 +792,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    procedure Test_Fail_Effect_To_String_Custom (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: effect To_String introspection is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Effect : constant Eff_If.Effect_Interface_Ref := Eff.Fail_With_Message (To_String_Type ("Custom failure"));
-      Str    : constant String := To_Latin_1 (Effect.To_String);
+      Effect : constant Eff_If.Effect_Interface_Ref := Eff.Fail_With_Message ("Custom failure");
+      Str    : constant String := Effect.To_String;
    begin
       Assert (Str'Length > 0, "Fail effect To_String with custom message should produce output");
       Assert
@@ -810,7 +816,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Empty_Args : constant Eff.Argument_Access_Array (1 .. 0) := [others => Verbose_Arg];
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Empty_Args);
-      Str        : constant String := To_Latin_1 (Effect.To_String);
+      Str        : constant String := Effect.To_String;
    begin
       Assert (Str'Length > 0, "Must have To_String with empty args should produce output");
       Assert
@@ -823,7 +829,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Single_Arg : constant Eff.Argument_Access_Array := [1 => Verbose_Arg];
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Single_Arg);
-      Str        : constant String := To_Latin_1 (Effect.To_String);
+      Str        : constant String := Effect.To_String;
    begin
       Assert (Str'Length > 0, "Must not have To_String with single arg should produce output");
       Assert
@@ -881,7 +887,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Left   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right  : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
       Or_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Make_Or_Effect (Left, Right);
-      Str    : constant String := To_Latin_1 (Or_Eff.To_String);
+      Str    : constant String := Or_Eff.To_String;
    begin
       Assert (Str'Length > 0, "OR effect To_String should produce output");
       Assert (Index (To_String_Type (Str), To_String_Type ("or")) > 0, "OR effect To_String should contain 'or'");
@@ -895,7 +901,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Or_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Make_Or_Effect (Left, Right);
       Refs   : constant Eff_If.String_Type_Array := Or_Eff.Get_Referenced_Arguments;
    begin
-      Assert (Refs'Length = 2, "OR effect should reference both arguments");
+      Assert (Eff_If.Text_Vectors.Length (Refs) = 2, "OR effect should reference both arguments");
    end Test_Or_Effect_Get_Refs;
 
    --  T9: an effect combinator refuses a null child at the faulty call.
@@ -987,7 +993,38 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Rule_With_Message_Method'Access, AUnit.Format ("Rule with_message method")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Rule_Equality'Access, AUnit.Format ("Rule equality operator")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Fail_With_Message_UTF_8'Access, AUnit.Format ("Fail_With_Message keeps its UTF-8 message")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Get_Referenced_UTF_8_Order'Access, AUnit.Format ("Get_Referenced_Arguments keeps UTF-8 order")));
    end Register_Tests;
+
+   --  S5c (O-U5b-24): the custom message of Fail_With_Message is kept as UTF-8.
+   --  S5c (O-U5b-24): Get_Referenced_Arguments returns its UTF-8 labels in the
+   --  order of the arguments, a non-ASCII label included.
+   procedure Test_Get_Referenced_UTF_8_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: labels UTF-8 et ordre (S5c, O-U5b-24)
+      pragma Unreferenced (T);
+      Accent    : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Accent_Arg : constant Args.Argument_Access :=
+        Args.Argument_Access (Args.New_Flag (Long_Name => "caf" & Accent, Description => "accent"));
+      Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have ([Accent_Arg, Verbose_Arg]);
+      Refs      : constant Eff_If.String_Type_Array := Effect.Get_Referenced_Arguments;
+   begin
+      Assert (Eff_If.Text_Vectors.Length (Refs) = 2, "two labels for two arguments");
+      Assert (Eff_If.Text_Vectors.Element (Refs, 1) = "caf" & Accent, "the first label is the accented argument");
+      Assert (Eff_If.Text_Vectors.Element (Refs, 2) = "verbose", "the second label is the second argument");
+   end Test_Get_Referenced_UTF_8_Order;
+
+   procedure Test_Fail_With_Message_UTF_8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: message UTF-8 exact (S5c, O-U5b-24)
+      pragma Unreferenced (T);
+      Accent   : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Fail_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Fail_With_Message ("caf" & Accent);
+   begin
+      Assert (Fail_Eff.To_String = "caf" & Accent, "the custom message is kept as UTF-8");
+      Assert (Eff_If.Text_Vectors.Is_Empty (Fail_Eff.Get_Referenced_Arguments), "Fail references no argument");
+   end Test_Fail_With_Message_UTF_8;
 
    procedure Test_Rule_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.16

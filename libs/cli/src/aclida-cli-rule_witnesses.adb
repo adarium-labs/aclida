@@ -35,7 +35,7 @@ package body Aclida.CLI.Rule_Witnesses is
    --  directly, with no null fallback.
    function Generate_Auto_Message (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref) return String_Type is
       Cond_Desc : constant String_Type := To_String_Type (Cond.To_String);
-      Eff_Desc  : constant String_Type := Eff.To_String;
+      Eff_Desc  : constant String_Type := To_String_Type (Eff.To_String);
    begin
       --  Generate a message based on the condition and effect.
       --  Format: "Effect_Description when Condition_Description"

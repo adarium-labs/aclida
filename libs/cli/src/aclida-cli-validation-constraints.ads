@@ -39,6 +39,7 @@
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.UTF_8;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
@@ -109,7 +110,7 @@ package Aclida.CLI.Validation.Constraints is
    function Fail return Effect_Interface_Ref renames Aclida.CLI.Validation.Concrete_Effects.Fail;
 
    --  Unconditional failure with custom message
-   function Fail_With_Message (Message : String_Type) return Effect_Interface_Ref
+   function Fail_With_Message (Message : Aclida.UTF_8.UTF_8_String) return Effect_Interface_Ref
    renames Aclida.CLI.Validation.Concrete_Effects.Fail_With_Message;
 
    ---------------------------------------------------------------------------

@@ -1600,7 +1600,7 @@ package body Aclida_I18n_Tests is
       pragma Unreferenced (T);
       Effect      : constant Eff_If.Effect_Interface_Ref :=
         Eff.Must_Have_One (Eff.Argument_Access_Array'[1 => Alpha_Arg, 2 => Beta_Arg]);
-      Description : constant String := To_Latin_1 (Eff_If.To_String (Effect.all));
+      Description : constant String := Eff_If.To_String (Effect.all);
       Result      : constant Val.Validation_Result := Effect.Evaluate (Rule_Is_Present'Access, Rule_Get_Value'Access);
    begin
       I18n.Deactivate;

@@ -22,9 +22,7 @@ package body Aclida.CLI.Validation.Effect_Interface is
    function Get_Referenced_Arguments (Self : Effect_Interface) return String_Type_Array is
       pragma Unreferenced (Self);
    begin
-      return Result : String_Type_Array (1 .. 0) do
-         null;
-      end return;
+      return Text_Vectors.Empty_Vector;
    end Get_Referenced_Arguments;
 
    function Describe_Of (Effect : Effect_Interface'Class) return Dsc.Description is

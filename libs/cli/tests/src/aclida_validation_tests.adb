@@ -8,6 +8,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-VAL-006)
 
+with Ada.Containers;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
@@ -18,6 +19,7 @@ with Aclida.UTF_8;
 with Aclida.CLI.Validation.Effect_Interface;
 
 package body Aclida_Validation_Tests is
+   use type Ada.Containers.Count_Type;
 
    use Aclida.CLI.Validation;
 
@@ -499,7 +501,10 @@ package body Aclida_Validation_Tests is
       A_S_C   : constant String_Type :=
         From_Bytes
           ([Character'Val (16#61#),
-            Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#98#), Character'Val (16#80#),
+            Character'Val (16#F0#),
+            Character'Val (16#9F#),
+            Character'Val (16#98#),
+            Character'Val (16#80#),
             Character'Val (16#63#)]);
       Q       : constant String_Type := To_String_Type ("?");
       QQ      : constant String_Type := To_String_Type ("??");
@@ -706,8 +711,8 @@ package body Aclida_Validation_Tests is
    is (Validation_Success);
 
    overriding
-   function To_String (Self : Application_Effect) return String_Type
-   is (To_String_Type ("application effect"));
+   function To_String (Self : Application_Effect) return Aclida.UTF_8.UTF_8_String
+   is ("application effect");
 
    function Always_Absent (Argument_Ref : Args.Argument_Access) return Boolean is
       pragma Unreferenced (Argument_Ref);
@@ -756,8 +761,7 @@ package body Aclida_Validation_Tests is
       --  RRG-F1: the default derives from To_String, not the empty string,
       --  so a non-overriding application condition still names itself.
       Assert
-        (Condition.Get_Primary_Option_Name = "application condition",
-         "Get_Primary_Option_Name derives from To_String");
+        (Condition.Get_Primary_Option_Name = "application condition", "Get_Primary_Option_Name derives from To_String");
    end Test_Application_Condition_Compiles_And_Evaluates;
 
    procedure Test_Application_Effect_Compiles_And_Evaluates (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -769,7 +773,8 @@ package body Aclida_Validation_Tests is
    begin
       Assert (Single_Results.Is_Success (Result), "application effect evaluates");
       Assert
-        (Effect.Get_Referenced_Arguments'Length = 0, "the obsolescent Get_Referenced_Arguments has a neutral default");
+        (Eff_If.Text_Vectors.Length (Effect.Get_Referenced_Arguments) = 0,
+         "the obsolescent Get_Referenced_Arguments has a neutral default");
    end Test_Application_Effect_Compiles_And_Evaluates;
 
    ---------------------------------------------------------------------------

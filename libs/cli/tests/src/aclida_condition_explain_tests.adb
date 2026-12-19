@@ -500,8 +500,7 @@ package body Aclida_Condition_Explain_Tests is
         Conds."or" (Conds."and" (Less18, Less20), Conds.Absent (Limit));
    begin
       Assert
-        (Conds.Rule_Text (Pair.all)
-         = Text (Conds.Present (Age)) & " or " & Text (Conds.Present (Limit)),
+        (Conds.Rule_Text (Pair.all) = Text (Conds.Present (Age)) & " or " & Text (Conds.Present (Limit)),
          "two presences are joined by or");
       Assert
         (Conds.Rule_Text (Nested.all)

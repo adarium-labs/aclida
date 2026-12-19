@@ -23,6 +23,7 @@
 --    @relation(FUNC-VCAR-006)
 --    @relation(FUNC-VCAR-007)
 
+with Ada.Containers;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Arguments;
@@ -34,9 +35,9 @@ with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types;     use String_Types;
 
 package body Aclida_Validation_Callback_Arg_Ref_Tests is
+   use type Ada.Containers.Count_Type;
 
    package Args renames Aclida.CLI.Arguments;
    package Val renames Aclida.CLI.Validation;
@@ -388,12 +389,16 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
       Refs2        : constant Eff_If.String_Type_Array := Must_One_Ef.Get_Referenced_Arguments;
       Refs3        : constant Eff_If.String_Type_Array := Must_Not_Ef.Get_Referenced_Arguments;
    begin
-      Assert (Refs1'Length = 2, "Must_Have Get_Referenced_Arguments should return 2 labels");
-      Assert (Refs2'Length = 2, "Must_Have_One Get_Referenced_Arguments should return 2 labels");
-      Assert (Refs3'Length = 2, "Must_Not_Have Get_Referenced_Arguments should return 2 labels");
-      --  Each label must be a non-empty String_Type (display label)
-      Assert (Length (Refs1 (Refs1'First)) > 0, "First display label must be non-empty");
-      Assert (Length (Refs1 (Refs1'Last)) > 0, "Second display label must be non-empty");
+      Assert (Eff_If.Text_Vectors.Length (Refs1) = 2, "Must_Have Get_Referenced_Arguments should return 2 labels");
+      Assert (Eff_If.Text_Vectors.Length (Refs2) = 2, "Must_Have_One Get_Referenced_Arguments should return 2 labels");
+      Assert (Eff_If.Text_Vectors.Length (Refs3) = 2, "Must_Not_Have Get_Referenced_Arguments should return 2 labels");
+      --  The labels are UTF-8 and keep the order of the effect's arguments (S5c).
+      Assert
+        (Eff_If.Text_Vectors.Element (Refs1, 1) = Args.Get_Long_Name (Present_Arg),
+         "the first label is the first argument");
+      Assert
+        (Eff_If.Text_Vectors.Element (Refs1, 2) = Args.Get_Long_Name (Absent_Arg),
+         "the second label is the second argument");
    end Test_Get_Referenced_Arguments_Returns_String_Labels;
 
    procedure Test_Present_Condition_Constructed_With_Target_Field (T : in out AUnit.Test_Cases.Test_Case'Class) is

@@ -792,7 +792,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
            (Rules.As_Warning
               (Rules.Rule
                  (Cond.Make_And_Condition (Cond.Present (Host), Cond.Make_Not_Condition (Cond.Absent (Link))),
-                  Eff.Make_Or_Effect (Eff.Fail_With_Message (+"boom"), Eff.Must_Have_One ([Port, Color])),
+                  Eff.Make_Or_Effect (Eff.Fail_With_Message ("boom"), Eff.Must_Have_One ([Port, Color])),
                   +"Custom check")),
             +"rule-1"));
       declare
@@ -1336,7 +1336,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
         (App,
          Strs.When_Length_In_Range_Forbids
            (Option_Instance => Text, Min_Length => 2, Max_Length => 5, Forbidden_Args => [Extra]));
-      Root.Add_Constraint (App, Rules.Rule (Cond.Present (Host), Eff.Fail_With_Message (+""), +"bare failure"));
+      Root.Add_Constraint (App, Rules.Rule (Cond.Present (Host), Eff.Fail_With_Message (""), +"bare failure"));
       declare
          Dump_Text  : constant String := Dump (App);
          --  The constraint entries, in registration order: the in-range,
@@ -1888,7 +1888,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
         (App,
          Rules.Rule
            (Cond.Make_And_Condition (Cond.Present (Host), Cond.Make_Not_Condition (Cond.Absent (Extra))), Eff.Fail));
-      Root.Add_Constraint (App, Rules.Rule (Cond.Always, Eff.Fail_With_Message (+"boom")));
+      Root.Add_Constraint (App, Rules.Rule (Cond.Always, Eff.Fail_With_Message ("boom")));
       declare
          Dump_Text  : constant String := Dump (App);
          Block      : constant String := From_Anchor (Dump_Text, """x-aclida-constraints""");

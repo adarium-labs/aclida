@@ -2105,8 +2105,7 @@ is
                    (Msgid   => "the value of '{0}' starts with '{1}'",
                     Ctxt    => "error",
                     Params  => [To_String_Type (Name), To_String_Type (Pattern)],
-                    Default =>
-                      To_String_Type ("the value of '" & Name & "' starts with '" & Pattern & "'")));
+                    Default => To_String_Type ("the value of '" & Name & "' starts with '" & Pattern & "'")));
 
          when Ends_With_Kind   =>
             return
@@ -2115,8 +2114,7 @@ is
                    (Msgid   => "the value of '{0}' ends with '{1}'",
                     Ctxt    => "error",
                     Params  => [To_String_Type (Name), To_String_Type (Pattern)],
-                    Default =>
-                      To_String_Type ("the value of '" & Name & "' ends with '" & Pattern & "'")));
+                    Default => To_String_Type ("the value of '" & Name & "' ends with '" & Pattern & "'")));
 
          when Contains_Kind    =>
             return
@@ -2125,8 +2123,7 @@ is
                    (Msgid   => "the value of '{0}' contains '{1}'",
                     Ctxt    => "error",
                     Params  => [To_String_Type (Name), To_String_Type (Pattern)],
-                    Default =>
-                      To_String_Type ("the value of '" & Name & "' contains '" & Pattern & "'")));
+                    Default => To_String_Type ("the value of '" & Name & "' contains '" & Pattern & "'")));
       end case;
    end To_String;
 
@@ -2245,7 +2242,7 @@ is
    begin
       return
         new String_Equals_Condition'
-           (Option_Ref => Self.Option_Ref, Expected => Aclida.UTF_8_Storage.To_Stored (Value), Negated => False);
+          (Option_Ref => Self.Option_Ref, Expected => Aclida.UTF_8_Storage.To_Stored (Value), Negated => False);
    end Equals;
 
    function Not_Equals
@@ -2254,7 +2251,7 @@ is
    begin
       return
         new String_Equals_Condition'
-           (Option_Ref => Self.Option_Ref, Expected => Aclida.UTF_8_Storage.To_Stored (Value), Negated => True);
+          (Option_Ref => Self.Option_Ref, Expected => Aclida.UTF_8_Storage.To_Stored (Value), Negated => True);
    end Not_Equals;
 
    function One_Of
@@ -2322,9 +2319,7 @@ is
    begin
       return
         new String_Pattern_Condition'
-           (Option_Ref => Self.Option_Ref,
-            Kind       => Starts_With_Kind,
-            Pattern    => Aclida.UTF_8_Storage.To_Stored (Prefix));
+          (Option_Ref => Self.Option_Ref, Kind => Starts_With_Kind, Pattern => Aclida.UTF_8_Storage.To_Stored (Prefix));
    end Starts_With;
 
    function Ends_With
@@ -2333,9 +2328,7 @@ is
    begin
       return
         new String_Pattern_Condition'
-           (Option_Ref => Self.Option_Ref,
-            Kind       => Ends_With_Kind,
-            Pattern    => Aclida.UTF_8_Storage.To_Stored (Suffix));
+          (Option_Ref => Self.Option_Ref, Kind => Ends_With_Kind, Pattern => Aclida.UTF_8_Storage.To_Stored (Suffix));
    end Ends_With;
 
    function Contains
@@ -2344,9 +2337,7 @@ is
    begin
       return
         new String_Pattern_Condition'
-           (Option_Ref => Self.Option_Ref,
-            Kind       => Contains_Kind,
-            Pattern    => Aclida.UTF_8_Storage.To_Stored (Substring));
+          (Option_Ref => Self.Option_Ref, Kind => Contains_Kind, Pattern => Aclida.UTF_8_Storage.To_Stored (Substring));
    end Contains;
 
    function Only_Characters
@@ -2355,9 +2346,9 @@ is
    begin
       return
         new String_Char_Set_Condition'
-           (Option_Ref => Self.Option_Ref,
-            Kind       => Only_Chars_Kind,
-            Char_Set   => Aclida.UTF_8_Storage.To_Stored (Allowed_Characters));
+          (Option_Ref => Self.Option_Ref,
+           Kind       => Only_Chars_Kind,
+           Char_Set   => Aclida.UTF_8_Storage.To_Stored (Allowed_Characters));
    end Only_Characters;
 
    function Without_Characters
@@ -2368,7 +2359,7 @@ is
         new String_Char_Set_Condition'
           (Option_Ref => Self.Option_Ref,
            Kind       => Without_Chars_Kind,
-            Char_Set   => Aclida.UTF_8_Storage.To_Stored (Forbidden_Characters));
+           Char_Set   => Aclida.UTF_8_Storage.To_Stored (Forbidden_Characters));
    end Without_Characters;
 
    ---------------------------------------------------------------------------
@@ -2923,12 +2914,10 @@ is
    begin
       case Self.Kind is
          when Only_Chars_Kind    =>
-            Into :=
-              Dsc.Only_Characters (Handle (Self.Option_Ref), Aclida.UTF_8_Storage.Value (Self.Char_Set));
+            Into := Dsc.Only_Characters (Handle (Self.Option_Ref), Aclida.UTF_8_Storage.Value (Self.Char_Set));
 
          when Without_Chars_Kind =>
-            Into :=
-              Dsc.Without_Characters (Handle (Self.Option_Ref), Aclida.UTF_8_Storage.Value (Self.Char_Set));
+            Into := Dsc.Without_Characters (Handle (Self.Option_Ref), Aclida.UTF_8_Storage.Value (Self.Char_Set));
       end case;
    end Describe;
 

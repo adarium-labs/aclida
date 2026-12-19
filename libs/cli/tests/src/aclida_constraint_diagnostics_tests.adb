@@ -169,8 +169,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
    is (Aclida.CLI.Validation.Validation_Failure (+""));
 
    overriding
-   function To_String (Self : Silent_Effect) return String_Type
-   is (Self.Text);
+   function To_String (Self : Silent_Effect) return Aclida.UTF_8.UTF_8_String
+   is (To_UTF_8 (Self.Text));
 
    function New_Silent_Effect (Text : String_Type) return Eff_If.Effect_Interface_Ref is
    begin
@@ -1203,10 +1203,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Equal_Cond  : constant Cond_If.Condition_Interface_Ref := Str.Constraints (City).Equals ("caf" & Accent);
       Prefix_Cond : constant Cond_If.Condition_Interface_Ref := Str.Constraints (City).Starts_With (Accent & "x");
    begin
-      Assert_Text
-        (Equal_Cond.To_String,
-         "'--city' = 'caf" & Accent & "'",
-         "Equals renders its UTF-8 value");
+      Assert_Text (Equal_Cond.To_String, "'--city' = 'caf" & Accent & "'", "Equals renders its UTF-8 value");
       Assert_Text
         (Prefix_Cond.To_String,
          "the value of '--city' starts with '" & Accent & "x'",
@@ -3268,9 +3265,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Test_Rule_Text_Keeps_Presence_Under_Negated_Value'Access,
          "Rule_Text keeps the presence under a negated value (A.1)");
       Register_Routine
-        (T,
-         Test_String_Conditions_Render_UTF_8'Access,
-         "String conditions render UTF-8 values exactly (S5c)");
+        (T, Test_String_Conditions_Render_UTF_8'Access, "String conditions render UTF-8 values exactly (S5c)");
       Register_Routine
         (T, Test_Range_Absent_Option_Is_Named'Access, "Not on an absent range names the absence (C.1 cas 1, range)");
       Register_Routine

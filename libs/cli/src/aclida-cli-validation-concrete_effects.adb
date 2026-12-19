@@ -89,8 +89,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       return Aclida.CLI.Validation.Validation_Success;
    end Evaluate;
 
-   overriding
-   function To_String (Self : Must_Have_Effect) return String_Type is
+   function Render_Text (Self : Must_Have_Effect) return String_Type is
    begin
       if Self.Count = 0 then
          --  I18N-LOCALIZATION (§4.6.R, ctxt "error").
@@ -118,14 +117,20 @@ package body Aclida.CLI.Validation.Concrete_Effects is
                 & Format_Argument_List (Self.Arguments, Self.Count)
                 & To_String_Type (" must be present"));
       end if;
+   end Render_Text;
+
+   overriding
+   function To_String (Self : Must_Have_Effect) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.CLI.Text_Seam.Message_Text_Of (Render_Text (Self));
    end To_String;
 
    overriding
    function Get_Referenced_Arguments (Self : Must_Have_Effect) return String_Type_Array is
-      Result : String_Type_Array (1 .. Self.Count);
+      Result : String_Type_Array;
    begin
       for I in 1 .. Self.Count loop
-         Result (I) := To_String_Type (Args.Get_Long_Name (Self.Arguments (I)));
+         Eff_If.Text_Vectors.Append (Result, Args.Get_Long_Name (Self.Arguments (I)));
       end loop;
       return Result;
    end Get_Referenced_Arguments;
@@ -165,8 +170,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
                 & To_String_Type (" is required")));
    end Evaluate;
 
-   overriding
-   function To_String (Self : Must_Have_One_Effect) return String_Type is
+   function Render_Text (Self : Must_Have_One_Effect) return String_Type is
    begin
       --  I18N-LOCALIZATION (§4.6.R, D4): lowercase condition-description
       --  msgid, distinct from the capitalized evaluation message.
@@ -179,14 +183,20 @@ package body Aclida.CLI.Validation.Concrete_Effects is
              To_String_Type ("at least one of ")
              & Format_Argument_List (Self.Arguments, Self.Count)
              & To_String_Type (" must be present"));
+   end Render_Text;
+
+   overriding
+   function To_String (Self : Must_Have_One_Effect) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.CLI.Text_Seam.Message_Text_Of (Render_Text (Self));
    end To_String;
 
    overriding
    function Get_Referenced_Arguments (Self : Must_Have_One_Effect) return String_Type_Array is
-      Result : String_Type_Array (1 .. Self.Count);
+      Result : String_Type_Array;
    begin
       for I in 1 .. Self.Count loop
-         Result (I) := To_String_Type (Args.Get_Long_Name (Self.Arguments (I)));
+         Eff_If.Text_Vectors.Append (Result, Args.Get_Long_Name (Self.Arguments (I)));
       end loop;
       return Result;
    end Get_Referenced_Arguments;
@@ -244,8 +254,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       return Aclida.CLI.Validation.Validation_Success;
    end Evaluate;
 
-   overriding
-   function To_String (Self : Must_Not_Have_Effect) return String_Type is
+   function Render_Text (Self : Must_Not_Have_Effect) return String_Type is
    begin
       if Self.Count = 1 then
          --  §4.6.R (D4 identity): display name as parameter, quotes in msgid.
@@ -267,14 +276,20 @@ package body Aclida.CLI.Validation.Concrete_Effects is
                 & Format_Argument_List (Self.Arguments, Self.Count)
                 & To_String_Type (" must not be present"));
       end if;
+   end Render_Text;
+
+   overriding
+   function To_String (Self : Must_Not_Have_Effect) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.CLI.Text_Seam.Message_Text_Of (Render_Text (Self));
    end To_String;
 
    overriding
    function Get_Referenced_Arguments (Self : Must_Not_Have_Effect) return String_Type_Array is
-      Result : String_Type_Array (1 .. Self.Count);
+      Result : String_Type_Array;
    begin
       for I in 1 .. Self.Count loop
-         Result (I) := To_String_Type (Args.Get_Long_Name (Self.Arguments (I)));
+         Eff_If.Text_Vectors.Append (Result, Args.Get_Long_Name (Self.Arguments (I)));
       end loop;
       return Result;
    end Get_Referenced_Arguments;
@@ -291,8 +306,9 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    is
       pragma Unreferenced (Is_Present, Get_Value);
    begin
-      if Length (Self.Custom_Message) > 0 then
-         return Aclida.CLI.Validation.Validation_Failure (Self.Custom_Message);
+      if Aclida.UTF_8_Storage.Length (Self.Custom_Message) > 0 then
+         return
+           Aclida.CLI.Validation.Validation_Failure (To_String_Type (Aclida.UTF_8_Storage.Value (Self.Custom_Message)));
       else
          --  I18N-LOCALIZATION (§4.6.R, ctxt "error").  (The To_String
          --  "unconditional failure" below is NOT routed: internal sentinel.)
@@ -302,11 +318,10 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       end if;
    end Evaluate;
 
-   overriding
-   function To_String (Self : Fail_Effect) return String_Type is
+   function Render_Text (Self : Fail_Effect) return String_Type is
    begin
-      if Length (Self.Custom_Message) > 0 then
-         return Self.Custom_Message;
+      if Aclida.UTF_8_Storage.Length (Self.Custom_Message) > 0 then
+         return To_String_Type (Aclida.UTF_8_Storage.Value (Self.Custom_Message));
       else
          --  EXCLUSION (I18N-LOCALIZATION): "unconditional failure" is an
          --  INTERNAL sentinel compared byte-exactly by
@@ -315,12 +330,18 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          --  stay untranslated (documented exclusion, tech-spec §4.6).
          return To_String_Type ("unconditional failure");
       end if;
+   end Render_Text;
+
+   overriding
+   function To_String (Self : Fail_Effect) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.CLI.Text_Seam.Message_Text_Of (Render_Text (Self));
    end To_String;
 
    overriding
    function Get_Referenced_Arguments (Self : Fail_Effect) return String_Type_Array is
       pragma Unreferenced (Self);
-      Empty : String_Type_Array (1 .. 0);
+      Empty : String_Type_Array;
    begin
       return Empty;
    end Get_Referenced_Arguments;
@@ -364,15 +385,20 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       end if;
    end Evaluate;
 
-   overriding
-   function To_String (Self : And_Effect) return String_Type is
+   function Render_Text (Self : And_Effect) return String_Type is
    begin
       return
         To_String_Type ("(")
-        & Self.Left.To_String
+        & To_String_Type (Self.Left.To_String)
         & To_String_Type (") and (")
-        & Self.Right.To_String
+        & To_String_Type (Self.Right.To_String)
         & To_String_Type (")");
+   end Render_Text;
+
+   overriding
+   function To_String (Self : And_Effect) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.CLI.Text_Seam.Message_Text_Of (Render_Text (Self));
    end To_String;
 
    overriding
@@ -407,9 +433,9 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       return new Fail_Effect;
    end Fail;
 
-   function Fail_With_Message (Message : String_Type) return Effect_Interface_Ref is
+   function Fail_With_Message (Message : Aclida.UTF_8.UTF_8_String) return Effect_Interface_Ref is
    begin
-      return new Fail_Effect'(Custom_Message => Message);
+      return new Fail_Effect'(Custom_Message => Aclida.UTF_8_Storage.To_Stored (Message));
    end Fail_With_Message;
 
    function Make_And_Effect (Left : Effect_Interface_Ref; Right : Effect_Interface_Ref) return Effect_Interface_Ref is
@@ -462,15 +488,20 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       end;
    end Evaluate;
 
-   overriding
-   function To_String (Self : Or_Effect) return String_Type is
+   function Render_Text (Self : Or_Effect) return String_Type is
    begin
       return
         To_String_Type ("(")
-        & Self.Left.To_String
+        & To_String_Type (Self.Left.To_String)
         & To_String_Type (") or (")
-        & Self.Right.To_String
+        & To_String_Type (Self.Right.To_String)
         & To_String_Type (")");
+   end Render_Text;
+
+   overriding
+   function To_String (Self : Or_Effect) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.CLI.Text_Seam.Message_Text_Of (Render_Text (Self));
    end To_String;
 
    overriding
@@ -630,8 +661,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       return Aclida.CLI.Validation.Validation_Success;
    end Evaluate;
 
-   overriding
-   function To_String (Self : Must_Have_Exactly_One_Effect) return String_Type is
+   function Render_Text (Self : Must_Have_Exactly_One_Effect) return String_Type is
    begin
       --  I18N-LOCALIZATION (ctxt "error"): lowercase description, like
       --  the Must_Have_One one.
@@ -644,14 +674,20 @@ package body Aclida.CLI.Validation.Concrete_Effects is
              To_String_Type ("exactly one of ")
              & Format_Argument_List (Self.Arguments, Self.Count)
              & To_String_Type (" must be present"));
+   end Render_Text;
+
+   overriding
+   function To_String (Self : Must_Have_Exactly_One_Effect) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.CLI.Text_Seam.Message_Text_Of (Render_Text (Self));
    end To_String;
 
    overriding
    function Get_Referenced_Arguments (Self : Must_Have_Exactly_One_Effect) return String_Type_Array is
-      Result : String_Type_Array (1 .. Self.Count);
+      Result : String_Type_Array;
    begin
       for I in 1 .. Self.Count loop
-         Result (I) := To_String_Type (Args.Get_Long_Name (Self.Arguments (I)));
+         Eff_If.Text_Vectors.Append (Result, Args.Get_Long_Name (Self.Arguments (I)));
       end loop;
       return Result;
    end Get_Referenced_Arguments;
@@ -700,8 +736,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    overriding
    procedure Describe (Self : Fail_Effect; Into : in out Eff_If.Description) is
    begin
-      --  BRIDGE (O-U5b-25, retirer en S5c): Custom_Message is String_Type until S5c.
-      Into := Dsc.Fail (Aclida.CLI.Text_Seam.Message_Text_Of (Self.Custom_Message));
+      Into := Dsc.Fail (Aclida.UTF_8_Storage.Value (Self.Custom_Message));
    end Describe;
 
    overriding

@@ -39,6 +39,9 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Descriptions;
+with Aclida.UTF_8;
+
+with Ada.Containers.Indefinite_Vectors;
 
 package Aclida.CLI.Validation.Effect_Interface is
 
@@ -49,7 +52,11 @@ package Aclida.CLI.Validation.Effect_Interface is
 
    --  Array type for argument display-label strings referenced in effects.
    --  Used by Get_Referenced_Arguments for diagnostic output only (not identity).
-   type String_Type_Array is array (Positive range <>) of String_Type;
+   package Text_Vectors is new
+     Ada.Containers.Indefinite_Vectors (Index_Type => Positive, Element_Type => Aclida.UTF_8.UTF_8_String);
+
+   --  The ordered UTF-8 texts, in order of appearance (no capacity).
+   subtype String_Type_Array is Text_Vectors.Vector;
 
    ---------------------------------------------------------------------------
    --  Evaluation Context Functions
@@ -133,7 +140,7 @@ package Aclida.CLI.Validation.Effect_Interface is
    --
    --  @param Self The effect instance
    --  @return Human-readable effect description
-   function To_String (Self : Effect_Interface) return String_Type is abstract;
+   function To_String (Self : Effect_Interface) return Aclida.UTF_8.UTF_8_String is abstract;
 
    --  Lists the argument names referenced by this effect.
    --

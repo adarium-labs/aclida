@@ -30,6 +30,8 @@
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Arguments;
+with Aclida.UTF_8;
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Validation.Concrete_Effects is
 
@@ -123,7 +125,7 @@ package Aclida.CLI.Validation.Concrete_Effects is
    --
    --  @param Message The custom error message to use
    --  @return An effect that always produces a validation error
-   function Fail_With_Message (Message : String_Type) return Effect_Interface_Ref;
+   function Fail_With_Message (Message : Aclida.UTF_8.UTF_8_String) return Effect_Interface_Ref;
 
    ---------------------------------------------------------------------------
    --  Effect Composition
@@ -184,7 +186,7 @@ private
       Get_Value  : Eff_If.Argument_Value_Function := null) return Validation_Result;
 
    overriding
-   function To_String (Self : Must_Have_Effect) return String_Type;
+   function To_String (Self : Must_Have_Effect) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Referenced_Arguments (Self : Must_Have_Effect) return String_Type_Array;
@@ -212,14 +214,13 @@ private
       Get_Value  : Eff_If.Argument_Value_Function := null) return Validation_Result;
 
    overriding
-   function To_String (Self : Must_Have_One_Effect) return String_Type;
+   function To_String (Self : Must_Have_One_Effect) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Referenced_Arguments (Self : Must_Have_One_Effect) return String_Type_Array;
 
    overriding
-   procedure Describe
-     (Self : Must_Have_One_Effect; Into : in out Aclida.CLI.Validation.Effect_Interface.Description);
+   procedure Describe (Self : Must_Have_One_Effect; Into : in out Aclida.CLI.Validation.Effect_Interface.Description);
 
    overriding
    procedure Collect_Involved
@@ -240,7 +241,7 @@ private
       Get_Value  : Eff_If.Argument_Value_Function := null) return Validation_Result;
 
    overriding
-   function To_String (Self : Must_Have_Exactly_One_Effect) return String_Type;
+   function To_String (Self : Must_Have_Exactly_One_Effect) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Referenced_Arguments (Self : Must_Have_Exactly_One_Effect) return String_Type_Array;
@@ -271,14 +272,13 @@ private
       Get_Value  : Eff_If.Argument_Value_Function := null) return Validation_Result;
 
    overriding
-   function To_String (Self : Must_Not_Have_Effect) return String_Type;
+   function To_String (Self : Must_Not_Have_Effect) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Referenced_Arguments (Self : Must_Not_Have_Effect) return String_Type_Array;
 
    overriding
-   procedure Describe
-     (Self : Must_Not_Have_Effect; Into : in out Aclida.CLI.Validation.Effect_Interface.Description);
+   procedure Describe (Self : Must_Not_Have_Effect; Into : in out Aclida.CLI.Validation.Effect_Interface.Description);
 
    overriding
    procedure Collect_Involved
@@ -288,7 +288,7 @@ private
 
    --  Fail effect (unconditional violation)
    type Fail_Effect is new Eff_If.Effect_Interface with record
-      Custom_Message : String_Type := Empty_String;
+      Custom_Message : Aclida.UTF_8_Storage.Stored_String;
    end record;
 
    overriding
@@ -298,7 +298,7 @@ private
       Get_Value  : Eff_If.Argument_Value_Function := null) return Validation_Result;
 
    overriding
-   function To_String (Self : Fail_Effect) return String_Type;
+   function To_String (Self : Fail_Effect) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Referenced_Arguments (Self : Fail_Effect) return String_Type_Array;
@@ -319,7 +319,7 @@ private
       Get_Value  : Eff_If.Argument_Value_Function := null) return Validation_Result;
 
    overriding
-   function To_String (Self : And_Effect) return String_Type;
+   function To_String (Self : And_Effect) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Referenced_Arguments (Self : And_Effect) return String_Type_Array;
@@ -346,7 +346,7 @@ private
       Get_Value  : Eff_If.Argument_Value_Function := null) return Validation_Result;
 
    overriding
-   function To_String (Self : Or_Effect) return String_Type;
+   function To_String (Self : Or_Effect) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Get_Referenced_Arguments (Self : Or_Effect) return String_Type_Array;
