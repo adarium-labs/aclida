@@ -711,3 +711,32 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
 - MA POSITION S5b (avant revue) : conforme à O-U5b-24 ; points à vérifier : Image_Text/Display_Image supprimés —
   publics ? (capacité perdue → question) ; Modulus_Image réécrit : octets identiques pour toute base/valeur ?
   `To_String` en To_String_Type « mécanique » dans typed_constraints : conversion totale ?
+- Terra r1 S5b `4902b50f` (archivé) : SHIPS, 0 finding. S5b : revue close ; gate VPS en attente.
+- Parent 2026-12-19 : disque VPS vidé (64 %) ; autorisation permanente humaine au PARENT de vider la corbeille VPS/tour
+  > 85 % (moi : prévenir, ne rien supprimer). Run f363663b (gnatwhy3 figés 7 h 20 sur execution_machine__chain_next)
+  tué par le parent (humain OK). Runner `c722b2bb` : gate complet détaché sur la branche @358cda3f (S5a + S4d fix +
+  S5b). A-U5b-37 = (c) : S4b revient à 7a38c757 + commentaire de spec (autre casse → tester Has_Metadata) ; A-U5b-33
+  abandonnée ; Simple_Lower (Post de bien-formation + idempotence) → backlog libs/common ; clôture S4b par Terra neuve.
+  A-U5b-39 = (c) : Value_Vectors garde la SURFACE COMPLÈTE d'Ada.Containers.Vectors en UTF-8 sur le vecteur privé,
+  preuve complète ; avis Astra sur la forme avant code. Q-U5b-40 : l'humain demande si l'agrégat d'erreurs (et la
+  chaîne ?) peut être NON BORNÉ et prouvable → Astra aveugle, puis question autoportante. A-U5b-41 = (a) : composant
+  privé copiable à invariant pour les 4 champs de déduplication ; garde supprimée ; 2 agrégats middleware migrent.
+- MA POSITION A-U5b-39 (forme, avant Astra) : vecteur privé enveloppant SPARKlib `SPARK.Containers.Formal.Unbounded_
+  Vectors` (ou Formal.Vectors indéfini) d'éléments Stored_String ; exposer par fonctions/procédures la surface
+  d'Ada.Containers.Vectors (Cursor, First/Next/Has_Element, Element, Replace_Element, Append/Prepend/Insert/Delete,
+  Clear, Find/Contains, First/Last_Element, Length, "&", "=", aspect Iterable pour `for V of`) avec profils
+  UTF_8_String ; contrats tirés des modèles formels ; risque : grosse surface à prouver (≥ 1 j), pollution ; découper
+  en petite unité privée.
+- MA POSITION Q-U5b-40 (non borné, avant Astra) : faisable avec SPARKlib Formal Unbounded_Vectors (préc. dans le dépôt
+  ? à vérifier) ; AoRTE : Append a pour Pre `Length < Capacity / Count_Type'Last` → borne résiduelle Count_Type'Last
+  (non atteignable en pratique mais ATTEIGNABLE en théorie → Pre `Error_Count < Count_Type'Last` prouvable trivialement
+  par l'appelant ? non : boucle non bornée…) ; allocation : Storage_Error hors du modèle SPARK (accepté par le projet ?
+  à vérifier : ADR sur l'allocation) ; effet : plus de Max_Errors ni d'Is_Truncated si la borne résiduelle est prouvable,
+  sinon Pre de taille Count_Type ; Bind_Shortcuts/Validate_All : plus de troncature. Coût ~1–2 j + tests.
+- S5c Haiku `5e029a4d` (archivé) : 52bb69ce (conditions) + e1aeeca9 (effets) ; 3215 tests ; prove-unit : seule unité On
+  touchée = types-constrained-strings.ads (0) ; autres Off/N/A. Ponts S5a retirés (strings 2855…2929, effects 704,
+  Count_Image). Restants : When_Phrase, Rule_Witnesses, Validation_Failure (S5e). Render_Text interne String_Type.
+- MA POSITION S5c (avant revue) : conforme O-U5b-24/A-U5b-35.2 ; à vérifier : façade Validation.Constraints.Fail_With_
+  Message changée (mécanique ?) ; Text_Vectors : nouveau type public ou existant ? ordre identique ; Render_Text
+  interne en String_Type + Message_Text_Of à la sortie : substitution observable sur texte mal formé (même classe
+  qu'O-U5b-25 : IR/diagnostic seulement ?) ; unités Off : pas de régression de preuve.

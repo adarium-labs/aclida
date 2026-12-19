@@ -1393,3 +1393,17 @@ les 4 champs dans un composant privé à invariant (lecteurs publics, opération
 isolée), garde supprimée, borne prouvée, ~1 j ; (b) Pre publique sur Append_Failure_Text/Set_Error/Record_Failure
 (~1–2 j, cascade) ; (c) garder la garde documentée (perte silencieuse). Envoyée au parent. (Q-U5b-38 du codeur
 b9166ba0, ci-dessus, est la question d'origine ; son point 2 est réglé : helper Join_Bounded.)
+
+A-U5b-37 (humain via parent, 2026-12-19) = (c) : S4b revient à l'état 7a38c757 (Post Has/Get sur la clé exacte,
+prouvée ; pour une autre casse l'appelant teste Has_Metadata d'abord), documenté dans la spec de Set_Metadata ;
+A-U5b-33 (Normalized_Key) ABANDONNÉE ; renforcement de Simple_Lower (Post de bien-formation + idempotence) → backlog
+libs/common. Clôture de S4b par une revue Terra neuve (7a38c757 + commentaire de spec).
+A-U5b-39 (humain, 2026-12-19) = (c) : Value_Vectors garde la SURFACE COMPLÈTE d'Ada.Containers.Vectors (curseurs,
+for-of, &, Clear, Replace_Element, First/Last_Element, Find, Insert/Delete…) en UTF-8 sur le vecteur privé ; preuve
+complète (pas d'Assume/budget/baseline) ; avis Astra sur la forme avant code.
+Q-U5b-40 (humain, 2026-12-19) : pas encore de choix ; l'humain demande si l'agrégat d'erreurs (et la chaîne de
+validateurs ?) peut être NON BORNÉ tout en restant prouvable → instruction par Astra aveugle, puis question
+autoportante.
+A-U5b-41 (humain, 2026-12-19) = (a) : Error_Msg, Later_Error_Msg, Later_Truncated, Reported_Texts regroupés dans UN
+composant privé copiable à invariant (clé ≤ somme bornée des textes), lecteurs publics + opérations
+initialiser/ajouter/effacer ; garde supprimée, borne prouvée ; les 2 agrégats internes de middleware_chain migrent.

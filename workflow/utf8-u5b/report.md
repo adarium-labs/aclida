@@ -89,6 +89,14 @@
   privé (Empty_Vector, Length, Is_Empty, Element, Append ; Q-U5b-39 sur les opérations retirées).
 - Décidés, à appliquer : A-U5b-33 (Normalized_Key, Q-U5b-37 ouverte), A-U5b-35.1 (Pre de capacité de Validation,
   O-U5b-26), A-U5b-35.2 (Get_Referenced_Arguments gardé, vecteur UTF-8 ordonné).
+- `Aclida.CLI.Validation` (S5b, d01f8b39) : `Argument_Value_Function` (Condition/Effect_Interface) et formel générique
+  `Image` de Typed_Constraints en UTF-8 ; instances integers/modular/enumerations/floats/fixed_point migrées.
+- `Aclida.CLI.Validation` (S5c, 52bb69ce, e1aeeca9) : `To_String` (conditions et effets), `Get_Primary_Option_Name`,
+  `Rule_Text`, `Fail_With_Message` (effets + façade `Validation.Constraints`) en UTF-8 ; `Get_Referenced_Arguments` :
+  `String_Type_Array` → `Text_Vectors.Vector` UTF-8 ordonné, nom conservé (A-U5b-35.2) ; `Fail_Effect.Custom_Message`,
+  `Expected`, `Pattern`, `Char_Set` privés (Stored_String).
+- Décidés, à appliquer : A-U5b-37 (S4b : commentaire de spec, pas de Normalized_Key), A-U5b-39 (Value_Vectors surface
+  complète), A-U5b-41 (4 champs de déduplication dans un composant privé à invariant).
 - (à compléter à chaque sous-lot)
 
 ## Hors périmètre
@@ -145,6 +153,11 @@ Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par l
 - Vers le lot propriétaire des tests de chemins d'installation / environnement brut (O-U5b-19, P1 historique de
   test) : `aclida_completion_tests.adb:4123,4133` convertissent un `String_Type` chargé d'octets mal formés par
   `To_UTF_8` direct (non total) ; passer par un chemin total ou des littéraux UTF-8.
+
+- Vers libs/common (A-U5b-37) : `Aclida.UTF_8.Case_Mapping.Simple_Lower` sans Post de bien-formation UTF-8 ni
+  d'idempotence ; les ajouter (preuve du corps) permettrait une clé normalisée publique (A-U5b-33 abandonnée).
+- Vers un lot ultérieur (S5c) : rendus internes `Render_Text` des effets encore en `String_Type` (profils publics
+  UTF-8 ; `Message_Text_Of` à la sortie).
 
 ## Nouveaux msgid .pot (verbatim)
 (à remplir)
