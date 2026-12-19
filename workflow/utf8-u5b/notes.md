@@ -667,3 +667,9 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   build-dev/release/all-crates/test-cli/e2e RC 0 (vérifié) ; prove : DISQUE VPS PLEIN (77G/77G, No space left),
   prove-diff-cli et pre-review non lancés. Run précédent 55d66d54 @ca3787ac (sans le test non-ASCII) : 8 étapes,
   prove-diff = A-U5b-22 seul. proof-archive du slug = 5 Go. BLOCAGE remonté au parent.
+- MA POSITION S5a (avant revue Terra) : forme conforme à O-U5b-24/O-U5b-25 ; ponts listés OK ; POINT À JUGER :
+  Value_Vectors privé n'offre plus que Empty_Vector/Length/Is_Empty/Element/Append (perte de `for V of`, Clear,
+  First_Element…) : itération par index reste possible (Length + Element) → capacité d'énumération conservée, mais
+  Clear/remplacement perdus ; si des usages publics réels existaient, ou si la perte n'est pas couverte par
+  O-U5b-24 (« lecture et ajout typés ») → question humaine (API publique) ; sinon OK. Clauses with retirées hors
+  périmètre = mécaniques (-gnatwu).
