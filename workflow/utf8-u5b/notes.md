@@ -751,3 +751,9 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   Bounded_Failure_Text exploitable (client de preuve), garde supprimée et Pre d'Append_Key prouvée par l'invariant,
   aucune capacité perdue au-delà de A-U5b-41, contrats des métadonnées identiques (diff), Metadata_Table = délégation
   sans changement de sémantique (comparateur O-U5b-22, premier indice).
+- Terra r2 S4d `e5244de0` (archivé) : SHIPS, P1-01/P1-02/P3 corrigés. Refus S4d : 1.
+- Rebase Haiku `f9d8f96f` (archivé) : branche rebasée sur main 1c93b4c4 (24d2047c → 2c2c389a, sans conflit, 184
+  commits à une ligne Signed-off-by) ; 3216 tests ; gate run 457aacb7 @2c2c389a VÉRIFIÉ hôte : 7/8 RC 0,
+  prove-diff-cli = 3 FIXED + 2 NEW A-U5b-22 seulement. S4d CLOS, S5c CLOS (jalons au parent).
+- État : clos S1b-2b, S4a, S4b, S4c, S4d, S5b, S5c. Ouverts : S5a (Value_Vectors A-U5b-42), S5d, S5e (A-U5b-35.1,
+  O-U5b-26, A-U5b-40), S6, S7.
