@@ -333,7 +333,8 @@ slug_lock() { mkdir -p "$D" && exec 8>>"$D/.lock" && flock -w "$LOCK_WAIT" 8; }
 EOF
 }
 
-# State of one step, read on the host: "running", "lost", or "done <rc> <head> <start> <end>".
+# State of one step, read on the host: "running", "lost", or "done <rc> <head> <start> <end> <cmd_b64>"
+# (every field is printed, "?" when missing: record_result validates them on the controller side).
 state_script() { # $1: step
    printf 'STEP=%q\nSLUG=%q\nRUN_ID=%q\n' "$1" "$SLUG" "$RUN_ID"
    cat <<'EOF'
@@ -348,13 +349,16 @@ if [ -d "$D" ] && exec 8>>"$D/.lock" && flock -n 8 && grep -qx "run=$RUN_ID" "$D
 fi
 exec 8>&-
 state_done() {
-  # sed fails when .meta is missing; the empty fields then make the result not match the commit.
-  local head start end cmd
+  # Every field is always printed: "?" when missing or empty, so an empty .rc or .meta can never shift
+  # the fields the reader splits. sed fails when .meta is missing; the "?" then makes the result not
+  # match the commit. The reader (record_result) validates them.
+  local rc head start end cmd
+  rc=$(cat "$D/$STEP.rc" 2>/dev/null)
   head=$(sed -n 's/^head=//p' "$D/$STEP.meta" 2>/dev/null)
   start=$(sed -n 's/^start=//p' "$D/$STEP.meta" 2>/dev/null)
   end=$(sed -n 's/^end=//p' "$D/$STEP.meta" 2>/dev/null)
   cmd=$(sed -n 's/^command_b64=//p' "$D/$STEP.meta" 2>/dev/null)
-  printf 'done %s %s %s %s %s\n' "$(cat "$D/$STEP.rc")" "${head:-?}" "${start:-0}" "${end:-0}" "${cmd:-?}"
+  printf 'done %s %s %s %s %s\n' "${rc:-?}" "${head:-?}" "${start:-?}" "${end:-?}" "${cmd:-?}"
 }
 # The runner writes its .rc before it exits. Looking at the .rc first and the process second is
 # racy: a runner that finishes in between reads as lost. So a runner found dead is checked for its
@@ -649,6 +653,19 @@ R_DUR=()
 R_HEAD=()
 record() { R_STEP+=("$1"); R_RC+=("$2"); R_DUR+=("$3"); R_HEAD+=("$4"); }
 
+# Records a step result from the host fields (rc head start end). An RC that is not an integer
+# (empty or garbled .rc) is recorded as "lost", the existing marker of a step with no usable result,
+# and counts as a failure. A start or end that is not an integer (missing .meta field) gives the
+# duration "-" and keeps the RC. The arithmetic only runs on validated integers (10# : no octal).
+record_result() { # $1: row label  $2: rc  $3: head  $4: start  $5: end
+   local label=$1 rc=$2 head=$3 start=$4 end=$5 dur=-
+   [[ $rc =~ ^[0-9]+$ ]] || rc=lost
+   if [[ $start =~ ^[0-9]+$ && $end =~ ^[0-9]+$ ]] && [ "$((10#$end))" -ge "$((10#$start))" ]; then
+      dur="$((10#$end - 10#$start))s"
+   fi
+   record "$label" "$rc" "$dur" "${head:0:12}"
+}
+
 run_step() { # $1: step  $2: command  $3: heavy
    local step=$1 cmd=$2 heavy=$3 rc head start end cmd_b64 want_b64
    # A result is reused only for the same commit AND the same command: a waiver added or dropped
@@ -665,7 +682,7 @@ run_step() { # $1: step  $2: command  $3: heavy
             read -r _ rc head start end cmd_b64 <<<"$QSTATE"
             if [ "$RESUME" = 1 ] && [ "$head" = "$SHA" ] && [ "$cmd_b64" = "$want_b64" ]; then
                echo "remote-gate: reused $step (RC $rc at ${head:0:12})" >&2
-               record "$step" "$rc" "$((end - start))s" "${head:0:12}"
+               record_result "$step" "$rc" "$head" "$start" "$end"
                return 0
             fi ;;
       esac
@@ -687,7 +704,7 @@ run_step() { # $1: step  $2: command  $3: heavy
       return 0
    fi
    read -r _ rc head start end _ <<<"$QSTATE"
-   record "$step" "$rc" "$((end - start))s" "${head:0:12}"
+   record_result "$step" "$rc" "$head" "$start" "$end"
 }
 
 # The exact command line that picks the run up again.
@@ -739,7 +756,7 @@ wait_inherited() {
          record "$step (inherited)" "lost" "-" "-"
       else
          read -r _ rc head start end _ <<<"$QSTATE"
-         record "$step (inherited)" "$rc" "$((end - start))s" "${head:0:12}"
+         record_result "$step (inherited)" "$rc" "$head" "$start" "$end"
       fi
    done
 }

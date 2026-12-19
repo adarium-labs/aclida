@@ -415,6 +415,50 @@ check "resume, live step not requested: released at the end" [ ! -e "$OWN" ]
 stop_live
 
 # ---------------------------------------------------------------------------
+# Case 8g: an incomplete result read on the host never reaches arithmetic. An empty or non-numeric
+# start/end gives the duration "-" (the RC is kept); a non-integer RC (empty .rc) is recorded as lost,
+# which fails the run. Fixture: a live runner writes the .meta and .rc (%b escapes), inherited by --resume.
+# ---------------------------------------------------------------------------
+bad_result() { # $1: .meta content, $2: .rc content (printf %b); @CUR@ stands for the commit
+   local meta=${1//@CUR@/$CUR}
+   rm -f "$SD/live-step.rc" "$SD/live-step.meta"
+   cat >"$SD/live-step.runner" <<EOS
+sleep 2
+printf '%b' '$meta' > '$SD/live-step.meta'
+printf '%b' '$2' > '$SD/live-step.rc'
+rm -f '$SD/live-step.pid'
+EOS
+   bash "$SD/live-step.runner" </dev/null >/dev/null 2>&1 &
+   LIVE_PID=$!
+   echo "$LIVE_PID" >"$SD/live-step.pid"
+   printf 'run=other-run\nsha=%s\nstarted=0\n' "$CUR" >"$OWN"
+   touch -d '2 hours ago' "$OWN"
+   gate --resume tester@fakehost tools/remote-gate after-step
+   stop_live
+}
+# regression: an empty .meta (its fields all missing) with a valid RC: duration "-", the RC kept
+bad_result '' '0\n'
+check "empty meta: exit 0 (the RC is 0)" [ "$RC" -eq 0 ]
+check "empty meta: no crash, the requested step ran" grep -Eq "^after-step +\\| +0 \\|" <<<"$OUT"
+check "empty meta: inherited row, duration -" \
+   grep -Eq "^live-step \\(inherited\\) +\\| +0 \\| +- +\\| tester@fakehost +\\| \\?\$" <<<"$OUT"
+check "empty meta: released at the end" [ ! -e "$OWN" ]
+# regression: start/end missing, only the head present: duration "-"
+bad_result 'head=@CUR@\n' '0\n'
+check "missing start/end: exit 0" [ "$RC" -eq 0 ]
+check "missing start/end: duration -" grep -Eq "^live-step \\(inherited\\) +\\| +0 \\| +- +\\|" <<<"$OUT"
+# regression: a non-numeric start is a syntax error in $(( )): duration "-", no shell crash
+bad_result 'start=1x\nend=2\nhead=@CUR@\n' '0\n'
+check "non-numeric start: exit 0, no crash" [ "$RC" -eq 0 ]
+check "non-numeric start: duration -" grep -Eq "^live-step \\(inherited\\) +\\| +0 \\| +- +\\|" <<<"$OUT"
+# regression: an empty .rc: the step is recorded lost, a failure (exit 1), the complete meta kept
+bad_result 'start=1\nend=2\nhead=@CUR@\n' ''
+check "empty rc: exit 1 (the inherited step is lost)" [ "$RC" -eq 1 ]
+check "empty rc: no crash, lost row, duration from the complete meta" \
+   grep -Eq "^live-step \\(inherited\\) +\\| +lost \\| +1s +\\|" <<<"$OUT"
+check "empty rc: released at the end" [ ! -e "$OWN" ]
+
+# ---------------------------------------------------------------------------
 # Case 8e: the exit trap keeps the reservation while a step runs, releases it otherwise
 # ---------------------------------------------------------------------------
 rm -f "$SSH_SHIM_FAIL"
