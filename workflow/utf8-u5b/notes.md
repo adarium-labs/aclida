@@ -766,3 +766,13 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   acceptable, nom à signaler au parent ; (3)(6) contrats plus faibles que « preuve complète » : P2 si non bloquant
   pour un appelant, P1 si un usage réaliste ne se prouve plus (ex. Replace puis Element d'un autre index) ; (2)(4)(5)
   écarts mineurs à la surface Ada, acceptables (A-U5b-42 liste des opérations, pas leurs variantes).
+- Terra r2 S5a `54a6ab92` (archivé) : DO NOT SHIP, 3 P1 de contrats de Value_Vectors : (VV-001) Replace_Element par
+  curseur sans cadre ; (VV-002) les 4 "&" ne contractualisent que la longueur ; (VV-003) Next/Previous sans Post de
+  succession, Find sans « première occurrence ». P3 acceptés : curseurs sans péremption, Contains via Find, Find sans
+  Index, Count, unité publique nécessaire. Concordant avec ma position. Refus S5a : 1. Correctif après S5d.
+- S5d Haiku `cf180e29` (archivé) : e8d5fe1a (Typed_Rule : Text privé Rule_Text.Texts + Id_Of/Message_Of ; Rule ×2,
+  With_Id, With_Message UTF-8 ; façade ; égalité/défauts/message vide préservés ; 3235 tests ; unités hors SPARK).
+  Ponts AJOUTÉS (UTF-8 → String_Type) : rule_witnesses.adb:124 (Validation_Failure, S5e), root_command (Diag.Error,
+  Index), command-serialization (Emit_Str).
+- MA POSITION S5d (avant revue) : conforme O-U5b-24 ; ponts vers String_Type = sens sûr (total) ; à vérifier : pas
+  d'autre capacité perdue, docgen inchangé, `function "+"` supprimées dans des tests seulement.
