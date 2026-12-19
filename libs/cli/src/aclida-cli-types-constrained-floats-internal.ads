@@ -26,7 +26,6 @@
 
 with Aclida.Conversion;
 with Aclida.UTF_8;
-with String_Types; use String_Types;
 
 generic
 package Aclida.CLI.Types.Constrained.Floats.Internal with SPARK_Mode => On is

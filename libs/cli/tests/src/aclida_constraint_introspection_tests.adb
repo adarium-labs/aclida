@@ -28,6 +28,7 @@ with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Descriptions;
+with Aclida.UTF_8;
 with Aclida.CLI.Validation.Typed_Relationships;
 with Aclida.CLI.Validation.Typed_Rules;
 
@@ -171,14 +172,14 @@ package body Aclida_Constraint_Introspection_Tests is
       Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "(" & Args.Get_Long_Name (Arg) & ")");
    end T_Argument;
 
-   procedure T_Compared (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Value : String_Type; Depth : Natural) is
+   procedure T_Compared
+     (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Value : Aclida.UTF_8.UTF_8_String; Depth : Natural) is
    begin
-      Emit
-        (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "(" & Args.Get_Long_Name (Arg) & "," & To_UTF_8 (Value) & ")");
+      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "(" & Args.Get_Long_Name (Arg) & "," & Value & ")");
    end T_Compared;
 
-   procedure T_Bounded (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Minimum, Maximum : String_Type; Depth : Natural)
-   is
+   procedure T_Bounded
+     (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Minimum, Maximum : Aclida.UTF_8.UTF_8_String; Depth : Natural) is
    begin
       Emit
         (Dsc.Rule_Op'Image (Op)
@@ -187,9 +188,9 @@ package body Aclida_Constraint_Introspection_Tests is
          & "("
          & Args.Get_Long_Name (Arg)
          & ","
-         & To_UTF_8 (Minimum)
+         & Minimum
          & ","
-         & To_UTF_8 (Maximum)
+         & Maximum
          & ")");
    end T_Bounded;
 
@@ -201,7 +202,7 @@ package body Aclida_Constraint_Introspection_Tests is
          if I > 1 then
             Emit ("|");
          end if;
-         Emit (To_UTF_8 (Dsc.Value_Vectors.Element (Values, I)));
+         Emit (Dsc.Value_Vectors.Element (Values, I));
       end loop;
       Emit (")");
    end T_Listed;
@@ -218,9 +219,9 @@ package body Aclida_Constraint_Introspection_Tests is
       Emit (")");
    end T_Handles;
 
-   procedure T_Fail (Message : String_Type; Depth : Natural) is
+   procedure T_Fail (Message : Aclida.UTF_8.UTF_8_String; Depth : Natural) is
    begin
-      Emit ("OP_FAIL@" & Digit (Depth) & "(" & To_UTF_8 (Message) & ")");
+      Emit ("OP_FAIL@" & Digit (Depth) & "(" & Message & ")");
    end T_Fail;
 
    procedure T_Enter (Op : Dsc.Rule_Op; Depth : Natural) is
@@ -659,35 +660,90 @@ package body Aclida_Constraint_Introspection_Tests is
    begin
       Dsc.Handle_Vectors.Append (Pair, A);
       Dsc.Handle_Vectors.Append (Pair, B);
-      Dsc.Value_Vectors.Append (Values, +"x");
-      Dsc.Value_Vectors.Append (Values, +"y");
+      Dsc.Value_Vectors.Append (Values, "x");
+      Dsc.Value_Vectors.Append (Values, "y");
 
       Assert (Traced (Dsc.Unknown) = "OP_UNKNOWN@0", "unknown is one unknown leaf");
       Assert (Traced (Dsc.Always) = "OP_ALWAYS@0", "always");
       Assert (Traced (Dsc.Never) = "OP_NEVER@0", "never");
       Assert (Traced (Dsc.Present (A)) = "OP_PRESENT@0(" & NA & ")", "present");
       Assert (Traced (Dsc.Absent (A)) = "OP_ABSENT@0(" & NA & ")", "absent");
-      Assert (Traced (Dsc.Equal (A, Empty_String)) = "OP_EQ@0(" & NA & ",)", "an empty compared value is kept");
-      Assert (Traced (Dsc.Length_Less (A, +"3")) = "OP_LENGTH_LT@0(" & NA & ",3)", "length less");
-      Assert (Traced (Dsc.In_Range (A, +"1", +"9")) = "OP_IN_RANGE@0(" & NA & ",1,9)", "in range");
-      Assert (Traced (Dsc.Length_In_Range (A, +"2", +"5")) = "OP_LENGTH_IN_RANGE@0(" & NA & ",2,5)", "length in range");
+      Assert (Traced (Dsc.Equal (A, "")) = "OP_EQ@0(" & NA & ",)", "an empty compared value is kept");
+      Assert (Traced (Dsc.Length_Less (A, "3")) = "OP_LENGTH_LT@0(" & NA & ",3)", "length less");
+      Assert (Traced (Dsc.In_Range (A, "1", "9")) = "OP_IN_RANGE@0(" & NA & ",1,9)", "in range");
+      Assert (Traced (Dsc.Length_In_Range (A, "2", "5")) = "OP_LENGTH_IN_RANGE@0(" & NA & ",2,5)", "length in range");
       Assert (Traced (Dsc.One_Of (A, Values)) = "OP_ONE_OF@0(" & NA & ",x|y)", "one of two values");
       Assert (Traced (Dsc.Must_Have (Pair)) = "OP_MUST_HAVE@0(" & NA & "," & NB & ")", "must have two handles");
       Assert (Traced (Dsc.Exactly_One (Pair)) = "OP_EXACTLY_ONE@0(" & NA & "," & NB & ")", "exactly one of two");
-      Assert (Traced (Dsc.Fail (Empty_String)) = "OP_FAIL@0()", "fail without a message");
-      Assert (Traced (Dsc.Fail (+"boom")) = "OP_FAIL@0(boom)", "fail with a message");
-      Assert (Traced (Dsc.Less_Or_Equal (A, +"5")) = "OP_LE@0(" & NA & ",5)", "less or equal");
-      Assert (Traced (Dsc.Greater_Or_Equal (A, +"5")) = "OP_GE@0(" & NA & ",5)", "greater or equal");
-      Assert (Traced (Dsc.Length_Less_Or_Equal (A, +"4")) = "OP_LENGTH_LE@0(" & NA & ",4)", "length less or equal");
-      Assert (Traced (Dsc.Length_Greater (A, +"4")) = "OP_LENGTH_GT@0(" & NA & ",4)", "length greater");
+      Assert (Traced (Dsc.Fail ("")) = "OP_FAIL@0()", "fail without a message");
+      Assert (Traced (Dsc.Fail ("boom")) = "OP_FAIL@0(boom)", "fail with a message");
+      Assert (Traced (Dsc.Less_Or_Equal (A, "5")) = "OP_LE@0(" & NA & ",5)", "less or equal");
+      Assert (Traced (Dsc.Greater_Or_Equal (A, "5")) = "OP_GE@0(" & NA & ",5)", "greater or equal");
+      Assert (Traced (Dsc.Length_Less_Or_Equal (A, "4")) = "OP_LENGTH_LE@0(" & NA & ",4)", "length less or equal");
+      Assert (Traced (Dsc.Length_Greater (A, "4")) = "OP_LENGTH_GT@0(" & NA & ",4)", "length greater");
       Assert
-        (Traced (Dsc.Length_Greater_Or_Equal (A, +"4")) = "OP_LENGTH_GE@0(" & NA & ",4)", "length greater or equal");
-      Assert (Traced (Dsc.Ends_With (A, +"z")) = "OP_ENDS_WITH@0(" & NA & ",z)", "ends with");
+        (Traced (Dsc.Length_Greater_Or_Equal (A, "4")) = "OP_LENGTH_GE@0(" & NA & ",4)", "length greater or equal");
+      Assert (Traced (Dsc.Ends_With (A, "z")) = "OP_ENDS_WITH@0(" & NA & ",z)", "ends with");
       Assert (Traced (Dsc.Not_One_Of (A, Values)) = "OP_NOT_ONE_OF@0(" & NA & ",x|y)", "not one of two values");
       Assert
         (Traced (Dsc.Negate (Dsc.Unknown)) = "OP_NOT@0[(OP_UNKNOWN@1)]",
          "negating unknown: the unknown operand is materialised");
    end Test_Description_Shapes;
+
+   --  Every constructor whose operands became UTF-8 keeps a non-ASCII value
+   --  exactly (O-U5b-25): the traced text is the value's own octets.
+   procedure Test_Description_Non_ASCII_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.36
+      pragma Unreferenced (T);
+      --  U+00E9 (LATIN SMALL LETTER E WITH ACUTE) in UTF-8.
+      Accent : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      A      : constant Args.Argument_Access := Handle (Switch ("alpha"));
+      NA     : constant String := Args.Get_Long_Name (A);
+      Values : Dsc.Value_Vectors.Vector;
+
+      function Compared (Op : Dsc.Rule_Op) return String
+      is (Dsc.Rule_Op'Image (Op) & "@0(" & NA & "," & Accent & ")");
+
+      function Bounded (Op : Dsc.Rule_Op) return String
+      is (Dsc.Rule_Op'Image (Op) & "@0(" & NA & "," & Accent & "," & Accent & ")");
+   begin
+      Dsc.Value_Vectors.Append (Values, Accent);
+      Dsc.Value_Vectors.Append (Values, "x");
+
+      Assert (Traced (Dsc.Equal (A, Accent)) = Compared (Dsc.Op_Eq), "equal keeps the value");
+      Assert (Traced (Dsc.Not_Equal (A, Accent)) = Compared (Dsc.Op_Ne), "not equal keeps the value");
+      Assert (Traced (Dsc.Less (A, Accent)) = Compared (Dsc.Op_Lt), "less keeps the value");
+      Assert (Traced (Dsc.Less_Or_Equal (A, Accent)) = Compared (Dsc.Op_Le), "less or equal keeps the value");
+      Assert (Traced (Dsc.Greater (A, Accent)) = Compared (Dsc.Op_Gt), "greater keeps the value");
+      Assert (Traced (Dsc.Greater_Or_Equal (A, Accent)) = Compared (Dsc.Op_Ge), "greater or equal keeps the value");
+      Assert (Traced (Dsc.Length_Less (A, Accent)) = Compared (Dsc.Op_Length_Lt), "length less keeps the value");
+      Assert
+        (Traced (Dsc.Length_Less_Or_Equal (A, Accent)) = Compared (Dsc.Op_Length_Le),
+         "length less or equal keeps the value");
+      Assert (Traced (Dsc.Length_Greater (A, Accent)) = Compared (Dsc.Op_Length_Gt), "length greater keeps the value");
+      Assert
+        (Traced (Dsc.Length_Greater_Or_Equal (A, Accent)) = Compared (Dsc.Op_Length_Ge),
+         "length greater or equal keeps the value");
+      Assert (Traced (Dsc.Starts_With (A, Accent)) = Compared (Dsc.Op_Starts_With), "starts with keeps the value");
+      Assert (Traced (Dsc.Ends_With (A, Accent)) = Compared (Dsc.Op_Ends_With), "ends with keeps the value");
+      Assert (Traced (Dsc.Contains (A, Accent)) = Compared (Dsc.Op_Contains), "contains keeps the value");
+      Assert
+        (Traced (Dsc.Only_Characters (A, Accent)) = Compared (Dsc.Op_Only_Chars), "only characters keeps the value");
+      Assert
+        (Traced (Dsc.Without_Characters (A, Accent)) = Compared (Dsc.Op_Without_Chars),
+         "without characters keeps the value");
+      Assert (Traced (Dsc.In_Range (A, Accent, Accent)) = Bounded (Dsc.Op_In_Range), "in range keeps both bounds");
+      Assert
+        (Traced (Dsc.Length_In_Range (A, Accent, Accent)) = Bounded (Dsc.Op_Length_In_Range),
+         "length in range keeps both bounds");
+      Assert
+        (Traced (Dsc.One_Of (A, Values)) = "OP_ONE_OF@0(" & NA & "," & Accent & "|x)",
+         "one of keeps the listed values in order");
+      Assert
+        (Traced (Dsc.Not_One_Of (A, Values)) = "OP_NOT_ONE_OF@0(" & NA & "," & Accent & "|x)",
+         "not one of keeps the listed values in order");
+      Assert (Traced (Dsc.Fail (Accent)) = "OP_FAIL@0(" & Accent & ")", "fail keeps the message");
+   end Test_Description_Non_ASCII_Values;
 
    --  Composition is a value: operands are copied, the tree is read back in
    --  left-to-right order, a reused operand appears twice, and an operand
@@ -751,6 +807,8 @@ package body Aclida_Constraint_Introspection_Tests is
       use AUnit.Test_Cases.Registration;
    begin
       Register_Routine (T, Test_Description_Shapes'Access, "Descriptions: one shape per operation");
+      Register_Routine
+        (T, Test_Description_Non_ASCII_Values'Access, "Descriptions: non-ASCII values kept exactly per operation");
       Register_Routine (T, Test_Description_Composition'Access, "Descriptions: composition and default");
       Register_Routine (T, Test_Description_Handles'Access, "Descriptions: handle predicate");
       Register_Routine (T, Test_Exactly_One_None'Access, "Exactly_One: none present");

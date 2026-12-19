@@ -6,17 +6,20 @@
 -------------------------------------------------------------------------------
 
 with Ada.Command_Line;
+with Ada.Strings.Unbounded;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with Aclida.CLI.Ingress;
 with Aclida.CLI.Ingress_Rejection;
 with Aclida.CLI.Terminal_Seam;
 with Aclida.CLI.Text_Seam;
+with Aclida.CLI.Validation.Descriptions;
 with Aclida.Conversion;
 with Aclida.Defaults;
 with Aclida.Errors;
 with Aclida.Style;
 with Aclida.Terminal;
+with Aclida.UTF_8;
 with String_Types;     use String_Types;
 
 with Aclida_Test_Terminal;
@@ -53,6 +56,7 @@ package body Aclida.CLI.Ingress_Tests is
    procedure Test_Message_Text_Three_Cases (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Make_Error_Production_Limit (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Terminal_Seam_To_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ill_Formed_Text_Described (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Ingress_Test_Case) return AUnit.Message_String is
@@ -74,6 +78,8 @@ package body Aclida.CLI.Ingress_Tests is
         (T, Test_Make_Error_Production_Limit'Access, "Test Make_Error at the production limit (exact messages)");
       Register_Routine
         (T, Test_Terminal_Seam_To_Text'Access, "Test Terminal_Seam.To_Text and its test facade (O-U4-7)");
+      Register_Routine
+        (T, Test_Ill_Formed_Text_Described'Access, "Descriptions: an ill-formed text is described with U+FFFD");
    end Register_Tests;
 
    --  The bound of the ingress: a value of Argv_Limit octets is accepted, one octet
@@ -221,5 +227,122 @@ package body Aclida.CLI.Ingress_Tests is
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Ingress_Test_Case));
       return Result;
    end Suite;
+
+   --  An ill-formed application text reaches a description through the seam
+   --  (O-U5b-25): the described text carries U+FFFD in its place.  Descriptions
+   --  never validate, so only the described text changes.
+   Described_Text : Ada.Strings.Unbounded.Unbounded_String;
+
+   procedure Capture_Fail (Message : Aclida.UTF_8.UTF_8_String; Depth : Natural) is
+      pragma Unreferenced (Depth);
+   begin
+      Ada.Strings.Unbounded.Set_Unbounded_String (Described_Text, Message);
+   end Capture_Fail;
+
+   procedure Ignore_Constant (Op : Aclida.CLI.Validation.Descriptions.Rule_Op; Depth : Natural) is
+      pragma Unreferenced (Op, Depth);
+   begin
+      null;
+   end Ignore_Constant;
+
+   procedure Ignore_Argument
+     (Op    : Aclida.CLI.Validation.Descriptions.Rule_Op;
+      Arg   : Aclida.CLI.Validation.Descriptions.Argument_Access;
+      Depth : Natural)
+   is
+      pragma Unreferenced (Op, Arg, Depth);
+   begin
+      null;
+   end Ignore_Argument;
+
+   procedure Ignore_Compared
+     (Op    : Aclida.CLI.Validation.Descriptions.Rule_Op;
+      Arg   : Aclida.CLI.Validation.Descriptions.Argument_Access;
+      Value : Aclida.UTF_8.UTF_8_String;
+      Depth : Natural)
+   is
+      pragma Unreferenced (Op, Arg, Value, Depth);
+   begin
+      null;
+   end Ignore_Compared;
+
+   procedure Ignore_Bounded
+     (Op      : Aclida.CLI.Validation.Descriptions.Rule_Op;
+      Arg     : Aclida.CLI.Validation.Descriptions.Argument_Access;
+      Minimum : Aclida.UTF_8.UTF_8_String;
+      Maximum : Aclida.UTF_8.UTF_8_String;
+      Depth   : Natural)
+   is
+      pragma Unreferenced (Op, Arg, Minimum, Maximum, Depth);
+   begin
+      null;
+   end Ignore_Bounded;
+
+   procedure Ignore_Listed
+     (Op     : Aclida.CLI.Validation.Descriptions.Rule_Op;
+      Arg    : Aclida.CLI.Validation.Descriptions.Argument_Access;
+      Values : Aclida.CLI.Validation.Descriptions.Value_Vectors.Vector;
+      Depth  : Natural)
+   is
+      pragma Unreferenced (Op, Arg, Values, Depth);
+   begin
+      null;
+   end Ignore_Listed;
+
+   procedure Ignore_Handles
+     (Op    : Aclida.CLI.Validation.Descriptions.Rule_Op;
+      Args  : Aclida.CLI.Validation.Descriptions.Handle_Vectors.Vector;
+      Depth : Natural)
+   is
+      pragma Unreferenced (Op, Args, Depth);
+   begin
+      null;
+   end Ignore_Handles;
+
+   procedure Ignore_Enter (Op : Aclida.CLI.Validation.Descriptions.Rule_Op; Depth : Natural) is
+      pragma Unreferenced (Op, Depth);
+   begin
+      null;
+   end Ignore_Enter;
+
+   procedure Ignore_Enter_Child (Depth : Natural) is
+      pragma Unreferenced (Depth);
+   begin
+      null;
+   end Ignore_Enter_Child;
+
+   procedure Ignore_Leave_Child (Depth : Natural) is
+      pragma Unreferenced (Depth);
+   begin
+      null;
+   end Ignore_Leave_Child;
+
+   procedure Walk_Fail is new
+     Aclida.CLI.Validation.Descriptions.Walk
+       (On_Constant     => Ignore_Constant,
+        On_Argument     => Ignore_Argument,
+        On_Compared     => Ignore_Compared,
+        On_Bounded      => Ignore_Bounded,
+        On_Listed       => Ignore_Listed,
+        On_Handles      => Ignore_Handles,
+        On_Fail         => Capture_Fail,
+        Enter_Composite => Ignore_Enter,
+        Enter_Child     => Ignore_Enter_Child,
+        Leave_Child     => Ignore_Leave_Child,
+        Leave_Composite => Ignore_Enter);
+
+   procedure Test_Ill_Formed_Text_Described (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: texte décrit par la frontière (O-U5b-25), aucune LLR dédiée
+      pragma Unreferenced (T);
+      --  0xFF is never well-formed UTF-8; the seam replaces it by one U+FFFD.
+      Bad      : constant String_Type := To_String_Type ("ab" & Character'Val (16#FF#) & "c");
+      Replaced : constant String :=
+        "ab" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "c";
+   begin
+      Walk_Fail (Aclida.CLI.Validation.Descriptions.Fail (Aclida.CLI.Text_Seam.Message_Text_Of (Bad)), 0);
+      Assert
+        (Ada.Strings.Unbounded.To_String (Described_Text) = Replaced,
+         "the described message carries U+FFFD for the ill-formed octet");
+   end Test_Ill_Formed_Text_Described;
 
 end Aclida.CLI.Ingress_Tests;

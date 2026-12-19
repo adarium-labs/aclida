@@ -31,7 +31,6 @@ with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Types.Constrained.Modular;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types; use String_Types;
 
 package Showcase_App_Types is
 

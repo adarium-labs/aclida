@@ -5,7 +5,9 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Validation.Descriptions;
+with Aclida.UTF_8;
 
 package body Aclida.CLI.Validation.Typed_Constraints is
 
@@ -359,7 +361,8 @@ package body Aclida.CLI.Validation.Typed_Constraints is
 
    overriding
    procedure Describe (Self : Typed_Comparison_Condition; Into : in out Cond_If.Description) is
-      Value : constant String_Type := Image (Self.Value);
+      --  BRIDGE (O-U5b-25, retirer en S5b/S5c): Image is String_Type until its family migrates.
+      Value : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Text_Seam.Message_Text_Of (Image (Self.Value));
    begin
       case Self.Comparison is
          when Lt =>
@@ -385,7 +388,12 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    overriding
    procedure Describe (Self : Typed_Range_Condition; Into : in out Cond_If.Description) is
    begin
-      Into := Dsc.In_Range (Self.Option_Ref, Image (Self.Min_Value), Image (Self.Max_Value));
+      --  BRIDGE (O-U5b-25, retirer en S5b/S5c): Image is String_Type until its family migrates.
+      Into :=
+        Dsc.In_Range
+          (Self.Option_Ref,
+           Aclida.CLI.Text_Seam.Message_Text_Of (Image (Self.Min_Value)),
+           Aclida.CLI.Text_Seam.Message_Text_Of (Image (Self.Max_Value)));
    end Describe;
 
 end Aclida.CLI.Validation.Typed_Constraints;

@@ -1721,18 +1721,23 @@ is
             Emit_Close (At_Level (Depth), "}");
          end Rule_Argument;
 
-         procedure Rule_Compared (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Value : String_Type; Depth : Natural) is
+         procedure Rule_Compared
+           (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Value : Aclida.UTF_8.UTF_8_String; Depth : Natural) is
          begin
             Rule_Argument (Op, Arg, Depth);
-            Emit_Str (At_Level (Depth), "value", Value);
+            Emit_Str (At_Level (Depth), "value", To_String_Type (Value));
          end Rule_Compared;
 
          procedure Rule_Bounded
-           (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Minimum, Maximum : String_Type; Depth : Natural) is
+           (Op      : Dsc.Rule_Op;
+            Arg     : Args.Argument_Access;
+            Minimum : Aclida.UTF_8.UTF_8_String;
+            Maximum : Aclida.UTF_8.UTF_8_String;
+            Depth   : Natural) is
          begin
             Rule_Argument (Op, Arg, Depth);
-            Emit_Str (At_Level (Depth), "minimum", Minimum);
-            Emit_Str (At_Level (Depth), "maximum", Maximum);
+            Emit_Str (At_Level (Depth), "minimum", To_String_Type (Minimum));
+            Emit_Str (At_Level (Depth), "maximum", To_String_Type (Maximum));
          end Rule_Bounded;
 
          procedure Rule_Listed
@@ -1740,8 +1745,8 @@ is
          begin
             Rule_Argument (Op, Arg, Depth);
             Emit_Open (At_Level (Depth), "values", "[");
-            for V of Values loop
-               Emit_Element (At_Level (Depth) + 1, V);
+            for I in 1 .. Natural (Dsc.Value_Vectors.Length (Values)) loop
+               Emit_Element (At_Level (Depth) + 1, To_String_Type (Dsc.Value_Vectors.Element (Values, I)));
             end loop;
             Emit_Close (At_Level (Depth), "]");
          end Rule_Listed;
@@ -1752,11 +1757,11 @@ is
             Emit_Reference_Array (At_Level (Depth), "args", Handles);
          end Rule_Handles;
 
-         procedure Rule_Fail (Message : String_Type; Depth : Natural) is
+         procedure Rule_Fail (Message : Aclida.UTF_8.UTF_8_String; Depth : Natural) is
          begin
             Emit_Image (At_Level (Depth), "op", Op_Image (Dsc.Op_Fail));
-            if not String_Types.Is_Empty (Message) then
-               Emit_Str (At_Level (Depth), "message", Message);
+            if Message'Length > 0 then
+               Emit_Str (At_Level (Depth), "message", To_String_Type (Message));
             end if;
          end Rule_Fail;
 

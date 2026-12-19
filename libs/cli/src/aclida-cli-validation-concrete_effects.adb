@@ -700,7 +700,8 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    overriding
    procedure Describe (Self : Fail_Effect; Into : in out Eff_If.Description) is
    begin
-      Into := Dsc.Fail (Self.Custom_Message);
+      --  BRIDGE (O-U5b-25, retirer en S5c): Custom_Message is String_Type until S5c.
+      Into := Dsc.Fail (Aclida.CLI.Text_Seam.Message_Text_Of (Self.Custom_Message));
    end Describe;
 
    overriding

@@ -30,7 +30,6 @@ with Aclida.CLI.Arity;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types; use String_Types;
 
 package Positional_Args_Demo_Types is
 

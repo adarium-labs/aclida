@@ -14,7 +14,6 @@ with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Booleans;
-with String_Types;     use String_Types;
 
 package body Aclida_Types_Constrained_Raw_Tests is
 

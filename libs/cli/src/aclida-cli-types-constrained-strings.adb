@@ -23,6 +23,7 @@
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Descriptions;
 
@@ -2850,9 +2851,11 @@ is
    procedure Describe (Self : String_Equals_Condition; Into : in out Cond_If.Description) is
    begin
       if Self.Negated then
-         Into := Dsc.Not_Equal (Handle (Self.Option_Ref), Self.Expected);
+         --  BRIDGE (O-U5b-25, retirer en S5b/S5c): Expected is String_Type until its family migrates.
+         Into := Dsc.Not_Equal (Handle (Self.Option_Ref), Aclida.CLI.Text_Seam.Message_Text_Of (Self.Expected));
       else
-         Into := Dsc.Equal (Handle (Self.Option_Ref), Self.Expected);
+         --  BRIDGE (O-U5b-25, retirer en S5b/S5c): Expected is String_Type until its family migrates.
+         Into := Dsc.Equal (Handle (Self.Option_Ref), Aclida.CLI.Text_Seam.Message_Text_Of (Self.Expected));
       end if;
    end Describe;
 
@@ -2861,7 +2864,7 @@ is
       Values : Dsc.Value_Vectors.Vector;
    begin
       for I in 1 .. Natural (Value_Vectors.Length (Self.Allowed)) loop
-         Dsc.Value_Vectors.Append (Values, To_String_Type (Value_Vectors.Element (Self.Allowed, I)));
+         Dsc.Value_Vectors.Append (Values, Value_Vectors.Element (Self.Allowed, I));
       end loop;
       if Self.Negated then
          Into := Dsc.Not_One_Of (Handle (Self.Option_Ref), Values);
@@ -2872,8 +2875,11 @@ is
 
    overriding
    procedure Describe (Self : String_Length_Condition; Into : in out Cond_If.Description) is
-      Threshold : constant String_Type := To_String_Type (Count_Image (Self.Threshold));
-      Upper     : constant String_Type := To_String_Type (Count_Image (Self.Max_Threshold));
+      --  BRIDGE (O-U5b-25, retirer en S5b/S5c): counts are String_Type until the family migrates.
+      Threshold : constant Aclida.UTF_8.UTF_8_String :=
+        Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (Self.Threshold)));
+      Upper     : constant Aclida.UTF_8.UTF_8_String :=
+        Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (Self.Max_Threshold)));
    begin
       case Self.Kind is
          when Lt            =>
@@ -2898,13 +2904,14 @@ is
    begin
       case Self.Kind is
          when Starts_With_Kind =>
-            Into := Dsc.Starts_With (Handle (Self.Option_Ref), Self.Pattern);
+            --  BRIDGE (O-U5b-25, retirer en S5b/S5c): Pattern is String_Type until its family migrates.
+            Into := Dsc.Starts_With (Handle (Self.Option_Ref), Aclida.CLI.Text_Seam.Message_Text_Of (Self.Pattern));
 
          when Ends_With_Kind   =>
-            Into := Dsc.Ends_With (Handle (Self.Option_Ref), Self.Pattern);
+            Into := Dsc.Ends_With (Handle (Self.Option_Ref), Aclida.CLI.Text_Seam.Message_Text_Of (Self.Pattern));
 
          when Contains_Kind    =>
-            Into := Dsc.Contains (Handle (Self.Option_Ref), Self.Pattern);
+            Into := Dsc.Contains (Handle (Self.Option_Ref), Aclida.CLI.Text_Seam.Message_Text_Of (Self.Pattern));
       end case;
    end Describe;
 
@@ -2913,10 +2920,13 @@ is
    begin
       case Self.Kind is
          when Only_Chars_Kind    =>
-            Into := Dsc.Only_Characters (Handle (Self.Option_Ref), Self.Char_Set);
+            --  BRIDGE (O-U5b-25, retirer en S5b/S5c): Char_Set is String_Type until its family migrates.
+            Into :=
+              Dsc.Only_Characters (Handle (Self.Option_Ref), Aclida.CLI.Text_Seam.Message_Text_Of (Self.Char_Set));
 
          when Without_Chars_Kind =>
-            Into := Dsc.Without_Characters (Handle (Self.Option_Ref), Self.Char_Set);
+            Into :=
+              Dsc.Without_Characters (Handle (Self.Option_Ref), Aclida.CLI.Text_Seam.Message_Text_Of (Self.Char_Set));
       end case;
    end Describe;
 

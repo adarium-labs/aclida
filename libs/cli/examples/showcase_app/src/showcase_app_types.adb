@@ -5,6 +5,8 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with String_Types; use String_Types;
+
 package body Showcase_App_Types is
 
    ---------------------------------------------------------------------------
