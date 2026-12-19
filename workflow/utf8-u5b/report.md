@@ -39,6 +39,7 @@
 | O-U5b-26 | Forme de A-U5b-35.1 (S5e) : compteurs publics existants `Validator_Count`/`Error_Count` (Post ≤ capacité) ; constructeurs Post compteur = 0 ; `Add_String_Validator` ×3 Pre `< Max_Chain_Validators` ; `Add_Error` ×2 Pre `< Max_Errors` ; `Add_Result` Pre `Is_Success or else < Max_Errors` ; `Is_Truncated` de la chaîne supprimé ; collecte interne de Validate_All garde `Is_Truncated` ; `Add_Arity_Result` propage la Pre | Astra f8af1669 (aveugle) + ma position écrite avant |
 | O-U5b-27 | Traçabilité S6 : `Aclida.CLI.Value_Vectors` → nouvelle clause LLR sous hlr_3_cli_validation.6, bornée aux listes UTF-8 ordonnées des descriptions One_Of/Not_One_Of ; `Prerequisites.Vectors` → implemented_by de llr_2_cmd_prerequisites.8 ; pas d'HLR/CONOPS | exploration 6bae54db + Terra 111fa71e (aveugle) + ma position écrite avant |
 | O-U5b-28 | `Root_Command.Set_Epilogue`/`Set_Metadata` (String_Type) stockent directement (pas de transmission à Command) → hors O-U5b-17, périmètre U5e (backlog) ; llr_7 reformulée sans identité de type ; llr_17:441 (API inexistante avant le lot) → backlog | Terra 111fa71e (aveugle) + ma position écrite avant |
+| O-U5b-29 | Q-U5b-46 (2) : llr_8_parse.70 décrit un comportement observable (octets bruts de la tranche d'origine) vérifié par les 5 tests Test_Text_Bridge_* → ajouter `test` à sa méthode (proof + test) ; commentaires des tests : clause d'origine reçue seulement | Terra f98638e0 (aveugle) + ma position écrite avant |
 | O-U5b-5 | Ordre : S2 → S1b → S1a → S3 → S4 → S5 → S6 → S7 ; rechiffrage après S2 | planification (orchestrateur), Astra : ordre feuilles d'abord, convergent |
 
 ## Changements d'API publique (synthèse)
@@ -109,6 +110,8 @@
 - Décidés, à appliquer : A-U5b-42 (Value_Vectors sous-ensemble prouvable), A-U5b-40 (deux collectes internes).
 - Décidés, à appliquer : A-U5b-44 (Value_Vectors : fonction ghost publique de position), A-U5b-45 (procédure
   publique AJOUTÉE `Validation.Mark_Truncated (A)`).
+- `Aclida.CLI.Value_Vectors` (S5a, bc1ce6ad, 19b9f564) : unité PUBLIQUE nouvelle (A-U5b-42) ; fonction ghost publique
+  `Position_Index` AJOUTÉE (A-U5b-44) ; contrats de navigation, Find (première occurrence), Replace_Element, « & ».
 - (à compléter à chaque sous-lot)
 
 ## Hors périmètre

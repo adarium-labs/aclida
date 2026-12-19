@@ -820,3 +820,24 @@ côté client : boucle/lemme ghost à tenter par un Sonnet (escalade : Haiku blo
   (tests Value_Vectors none:) + 5 E-TRACE-METHOD (Test_Text_Bridge_* → llr_8_parse.70 proof seule) — préexistants au
   diff S6a (par lecture) ; à régler avant S7 (clause Value_Vectors après S5a ; Text_Bridge : avis Codex).
 - A-U5b-44 (ghost de position d'abord), A-U5b-45 (a1 : deux boucles + Mark_Truncated public) inscrites.
+
+## Positions et décisions (suite, recopiées de /tmp/u5b-s6/positions.md)
+d'Ada.Containers.Vectors) rend tout exprimable (Find : aucun élément égal aux index < To_Index (Result) ; Next : index
++ 1) mais sort de la liste de A-U5b-42 → API publique non décidée → question humaine, reco ajouter To_Index ; VV-001
+côté client : boucle/lemme ghost à tenter par un Sonnet (escalade : Haiku bloqué) sans changer l'API.
+
+MA POSITION Q-U5b-46 (2) (avant avis Terra, 2026-12-19) : si llr_8_parse.70 décrit un comportement OBSERVABLE que les
+5 tests Test_Text_Bridge_* vérifient exactement, ajouter `test` à sa méthode de vérification (proof + test), précédent
+de la règle --@covers partiel ; si la clause est une propriété de preuve pure (non observable), re-taguer les tests vers
+la LLR observable qu'ils vérifient (ou none: avec raison). Exigences éditables avant release (A8), avec meta.decision.
+Terra f98638e0 (aveugle, archivé) : llr_8_parse.70 décrit un comportement OBSERVABLE (octets bruts de la tranche
+d'origine ; repli texte) ; les 5 tests le vérifient (clause « origine reçue ») → option (a) : ajouter `test` à la
+méthode de .70 (proof + test), README:132-140 ; commentaires des tests : préciser qu'ils couvrent la clause d'origine
+reçue (pas exhaustifs). Concordant → O-U5b-29 (consensus) ; à appliquer en S6c (avec la clause Value_Vectors).
+- S5a fix r3 Sonnet `d6b32b61` (archivé) : 19b9f564 (voie (b) A-U5b-44 : ghost public `Position_Index` (Ghost =>
+  True ; Static refusé car utilisé en Post) ; First/Last/Next/Previous/Element/Replace_Element (cadre par index)/Find
+  (première occurrence)/« & » contractualisés ; client privé Value_Vectors_Contract_Client prouve les 4 propriétés ;
+  prove-unit 0 ; 3238 tests (avant format ; build+preuve refaits après format)).
+- MA POSITION S5a r3 (avant revue) : 3 P1 corrigés si le client prouvé n'utilise que le contrat public ; Position_Index
+  = ajout d'API ghost décidé (A-U5b-44) ; cadre exprimé par index (pas par curseur) acceptable (Ada : curseurs =
+  positions).
