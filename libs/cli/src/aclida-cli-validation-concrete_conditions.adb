@@ -9,6 +9,7 @@
 --    @relation(FUNC-VAL-012)
 
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Validation.Descriptions;
 
 package body Aclida.CLI.Validation.Concrete_Conditions is
@@ -34,25 +35,24 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    end Evaluate;
 
    overriding
-   function To_String (Self : Present_Condition) return String_Type is
+   function To_String (Self : Present_Condition) return Aclida.UTF_8.UTF_8_String is
+      Name : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Arguments.Get_Display_Name (Self.Target);
    begin
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error", D4 identity): surfaces in
       --  typed-rule " when …" contexts.
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "'{0}' is present",
-           Ctxt    => "error",
-           Params  => [1 => To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Target))],
-           Default =>
-             To_String_Type ("'")
-             & Aclida.CLI.Arguments.Get_Display_Name (Self.Target)
-             & To_String_Type ("' is present"));
+        Aclida.CLI.Text_Seam.Message_Text_Of
+          (I18n_Calls.Tr_Template
+             (Msgid   => "'{0}' is present",
+              Ctxt    => "error",
+              Params  => [1 => To_String_Type (Name)],
+              Default => To_String_Type ("'" & Name & "' is present")));
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Present_Condition) return String_Type is
+   function Get_Primary_Option_Name (Self : Present_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type (Aclida.CLI.Arguments.Get_Long_Name (Self.Target));
+      return Aclida.CLI.Arguments.Get_Long_Name (Self.Target);
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------
@@ -71,24 +71,23 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    end Evaluate;
 
    overriding
-   function To_String (Self : Absent_Condition) return String_Type is
+   function To_String (Self : Absent_Condition) return Aclida.UTF_8.UTF_8_String is
+      Name : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Arguments.Get_Display_Name (Self.Target);
    begin
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error", D4 identity).
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "'{0}' is absent",
-           Ctxt    => "error",
-           Params  => [1 => To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Target))],
-           Default =>
-             To_String_Type ("'")
-             & Aclida.CLI.Arguments.Get_Display_Name (Self.Target)
-             & To_String_Type ("' is absent"));
+        Aclida.CLI.Text_Seam.Message_Text_Of
+          (I18n_Calls.Tr_Template
+             (Msgid   => "'{0}' is absent",
+              Ctxt    => "error",
+              Params  => [1 => To_String_Type (Name)],
+              Default => To_String_Type ("'" & Name & "' is absent")));
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Absent_Condition) return String_Type is
+   function Get_Primary_Option_Name (Self : Absent_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type (Aclida.CLI.Arguments.Get_Long_Name (Self.Target));
+      return Aclida.CLI.Arguments.Get_Long_Name (Self.Target);
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------
@@ -134,18 +133,13 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    end Evaluate_Outcome;
 
    overriding
-   function To_String (Self : And_Condition) return String_Type is
+   function To_String (Self : And_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
-      return
-        To_String_Type ("(")
-        & Self.Left.To_String
-        & To_String_Type (") and (")
-        & Self.Right.To_String
-        & To_String_Type (")");
+      return "(" & Self.Left.To_String & ") and (" & Self.Right.To_String & ")";
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : And_Condition) return String_Type is
+   function Get_Primary_Option_Name (Self : And_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
       --  Return the primary option from the left condition
       return Self.Left.Get_Primary_Option_Name;
@@ -193,18 +187,13 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    end Evaluate_Outcome;
 
    overriding
-   function To_String (Self : Or_Condition) return String_Type is
+   function To_String (Self : Or_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
-      return
-        To_String_Type ("(")
-        & Self.Left.To_String
-        & To_String_Type (") or (")
-        & Self.Right.To_String
-        & To_String_Type (")");
+      return "(" & Self.Left.To_String & ") or (" & Self.Right.To_String & ")";
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Or_Condition) return String_Type is
+   function Get_Primary_Option_Name (Self : Or_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
       return Self.Left.Get_Primary_Option_Name;
    end Get_Primary_Option_Name;
@@ -246,20 +235,22 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    end Evaluate_Outcome;
 
    overriding
-   function To_String (Self : Not_Condition) return String_Type is
+   function To_String (Self : Not_Condition) return Aclida.UTF_8.UTF_8_String is
+      Inner : constant Aclida.UTF_8.UTF_8_String := Self.Inner.To_String;
    begin
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error", D4 identity): the parens
       --  are part of the template (structural condition syntax).
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "not ({0})",
-           Ctxt    => "error",
-           Params  => [1 => Self.Inner.To_String],
-           Default => To_String_Type ("not (") & Self.Inner.To_String & To_String_Type (")"));
+        Aclida.CLI.Text_Seam.Message_Text_Of
+          (I18n_Calls.Tr_Template
+             (Msgid   => "not ({0})",
+              Ctxt    => "error",
+              Params  => [1 => To_String_Type (Inner)],
+              Default => To_String_Type ("not (" & Inner & ")")));
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Not_Condition) return String_Type is
+   function Get_Primary_Option_Name (Self : Not_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
       return Self.Inner.Get_Primary_Option_Name;
    end Get_Primary_Option_Name;
@@ -280,19 +271,19 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    end Evaluate;
 
    overriding
-   function To_String (Self : Always_Condition) return String_Type is
+   function To_String (Self : Always_Condition) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error"): surfaces in
       --  " when always" contexts.
-      return I18n_Calls.Tr (To_String_Type ("always"), "error");
+      return Aclida.CLI.Text_Seam.Message_Text_Of (I18n_Calls.Tr (To_String_Type ("always"), "error"));
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Always_Condition) return String_Type is
+   function Get_Primary_Option_Name (Self : Always_Condition) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return Empty_String;
+      return "";
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------
@@ -311,18 +302,18 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    end Evaluate;
 
    overriding
-   function To_String (Self : Never_Condition) return String_Type is
+   function To_String (Self : Never_Condition) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error").
-      return I18n_Calls.Tr (To_String_Type ("never"), "error");
+      return Aclida.CLI.Text_Seam.Message_Text_Of (I18n_Calls.Tr (To_String_Type ("never"), "error"));
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Never_Condition) return String_Type is
+   function Get_Primary_Option_Name (Self : Never_Condition) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return Empty_String;
+      return "";
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------
@@ -527,14 +518,14 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    --  Rule text for the diagnostics (ADR-0030)  @relation(FUNC-DIAG-007)
    ---------------------------------------------------------------------------
 
-   function Rule_Text (Condition : Cond_If.Condition_Interface'Class) return String_Type is
+   function Rule_Text (Condition : Cond_If.Condition_Interface'Class) return Aclida.UTF_8.UTF_8_String is
 
       function Is_Group (C : Cond_If.Condition_Interface'Class) return Boolean
       is (C in And_Condition'Class or else C in Or_Condition'Class);
 
       --  A nested group between parentheses
-      function Part (C : Cond_If.Condition_Interface'Class) return String_Type
-      is (if Is_Group (C) then To_String_Type ("(") & Rule_Text (C) & To_String_Type (")") else Rule_Text (C));
+      function Part (C : Cond_If.Condition_Interface'Class) return Aclida.UTF_8.UTF_8_String
+      is (if Is_Group (C) then "(" & Rule_Text (C) & ")" else Rule_Text (C));
 
       --  Presence is implied: P tests the presence of the option that V tests
       --  by value.
@@ -544,7 +535,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
           and then not (V in Absent_Condition'Class)
           and then not (V in Not_Condition'Class)
           and then not Is_Group (V)
-          and then Length (P.Get_Primary_Option_Name) > 0
+          and then P.Get_Primary_Option_Name'Length > 0
           and then P.Get_Primary_Option_Name = V.Get_Primary_Option_Name);
    begin
       --  A negated presence is the absence; a double negation reads as its
@@ -574,14 +565,14 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
             elsif Implied (R, L) then
                return Rule_Text (L);
             end if;
-            return Part (L) & To_String_Type (" and ") & Part (R);
+            return Part (L) & " and " & Part (R);
          end;
       elsif Condition in Or_Condition'Class then
          declare
             L : Cond_If.Condition_Interface'Class renames Or_Condition (Condition).Left.all;
             R : Cond_If.Condition_Interface'Class renames Or_Condition (Condition).Right.all;
          begin
-            return Part (L) & To_String_Type (" or ") & Part (R);
+            return Part (L) & " or " & Part (R);
          end;
       end if;
       return Condition.To_String;

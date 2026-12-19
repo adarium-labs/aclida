@@ -295,13 +295,13 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Or_Cond      : constant Cond_If.Condition_Interface_Ref := Cond.Make_Or_Condition (Present_Cond, Absent_Cond);
       Not_Cond     : constant Cond_If.Condition_Interface_Ref := Cond.Make_Not_Condition (Present_Cond);
    begin
-      Assert (Length (Present_Cond.To_String) > 0, "Present condition should have string representation");
-      Assert (Length (Absent_Cond.To_String) > 0, "Absent condition should have string representation");
-      Assert (Length (Always_Cond.To_String) > 0, "Always condition should have string representation");
-      Assert (Length (Never_Cond.To_String) > 0, "Never condition should have string representation");
-      Assert (Length (And_Cond.To_String) > 0, "AND condition should have string representation");
-      Assert (Length (Or_Cond.To_String) > 0, "OR condition should have string representation");
-      Assert (Length (Not_Cond.To_String) > 0, "NOT condition should have string representation");
+      Assert (Present_Cond.To_String'Length > 0, "Present condition should have string representation");
+      Assert (Absent_Cond.To_String'Length > 0, "Absent condition should have string representation");
+      Assert (Always_Cond.To_String'Length > 0, "Always condition should have string representation");
+      Assert (Never_Cond.To_String'Length > 0, "Never condition should have string representation");
+      Assert (And_Cond.To_String'Length > 0, "AND condition should have string representation");
+      Assert (Or_Cond.To_String'Length > 0, "OR condition should have string representation");
+      Assert (Not_Cond.To_String'Length > 0, "NOT condition should have string representation");
    end Test_Condition_To_String;
 
    procedure Test_Condition_Get_Primary_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -316,18 +316,18 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Not_Cond     : constant Cond_If.Condition_Interface_Ref := Cond.Make_Not_Condition (Present_Cond);
    begin
       Assert
-        (To_Latin_1 (Present_Cond.Get_Primary_Option_Name) = "verbose",
+        (Present_Cond.Get_Primary_Option_Name = "verbose",
          "Present condition should return correct option name");
       Assert
-        (To_Latin_1 (Absent_Cond.Get_Primary_Option_Name) = "debug",
+        (Absent_Cond.Get_Primary_Option_Name = "debug",
          "Absent condition should return correct option name");
-      Assert (Length (Always_Cond.Get_Primary_Option_Name) = 0, "Always condition should return empty string");
-      Assert (Length (Never_Cond.Get_Primary_Option_Name) = 0, "Never condition should return empty string");
+      Assert (Always_Cond.Get_Primary_Option_Name'Length = 0, "Always condition should return empty string");
+      Assert (Never_Cond.Get_Primary_Option_Name'Length = 0, "Never condition should return empty string");
       Assert
-        (To_Latin_1 (And_Cond.Get_Primary_Option_Name) = "verbose", "AND condition should return left option name");
-      Assert (To_Latin_1 (Or_Cond.Get_Primary_Option_Name) = "verbose", "OR condition should return left option name");
+        (And_Cond.Get_Primary_Option_Name = "verbose", "AND condition should return left option name");
+      Assert (Or_Cond.Get_Primary_Option_Name = "verbose", "OR condition should return left option name");
       Assert
-        (To_Latin_1 (Not_Cond.Get_Primary_Option_Name) = "verbose", "NOT condition should return inner option name");
+        (Not_Cond.Get_Primary_Option_Name = "verbose", "NOT condition should return inner option name");
    end Test_Condition_Get_Primary_Option;
 
    procedure Test_Condition_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -344,7 +344,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
         (Absent_Cond.Evaluate (Is_Present'Access, Get_Value'Access),
          "Absent condition from Argument_Access should work (nonexistent is absent)");
       Assert
-        (To_Latin_1 (Present_Cond.Get_Primary_Option_Name) = "verbose",
+        (Present_Cond.Get_Primary_Option_Name = "verbose",
          "Condition from Argument_Access should have correct name");
    end Test_Condition_Argument_Access;
 

@@ -24,6 +24,7 @@ with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Text_Seam;
+with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Descriptions;
 
@@ -130,6 +131,9 @@ is
    --  Decimal image of N without the leading blank of 'Image.
    function Count_Image (N : Natural) return String
    is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
+
+   --  The decimal text of a bound, as UTF-8 (no leading blank).
+   package Bound_Text is new Aclida.CLI.Types.Numeric_Conversions (T => Positive, Image_Of => Positive'Wide_Wide_Image);
 
    function To_Character_Set (Characters : String) return Character_Set is
       Result : Character_Set := [others => False];
@@ -1683,8 +1687,8 @@ is
    package Dsc renames Aclida.CLI.Validation.Descriptions;
 
    --  The option as the diagnostics name it, with its dashes (FUNC-DIAG-010)
-   function Quoted_Name (Arg : Argument_Access) return String_Type
-   is (To_String_Type ("'") & Aclida.CLI.Arguments.Get_Display_Name (Arg) & To_String_Type ("'"));
+   function Quoted_Name (Arg : Argument_Access) return Aclida.UTF_8.UTF_8_String
+   is ("'" & Aclida.CLI.Arguments.Get_Display_Name (Arg) & "'");
 
    --  The witness of a string leaf and its outcome (see Explain_Value below)
    function Explain_Value
@@ -1698,7 +1702,7 @@ is
    --  -----------------------------------------------------------------------
    type String_Equals_Condition is new Cond_If.Condition_Interface with record
       Option_Ref : Argument_Access;
-      Expected   : String_Type;
+      Expected   : Aclida.UTF_8_Storage.Stored_String;
       Negated    : Boolean := False;
    end record;
 
@@ -1709,10 +1713,10 @@ is
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
-   function To_String (Self : String_Equals_Condition) return String_Type;
+   function To_String (Self : String_Equals_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : String_Equals_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : String_Equals_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Describe (Self : String_Equals_Condition; Into : in out Cond_If.Description);
@@ -1740,9 +1744,9 @@ is
          return False;
       end if;
       declare
-         Val : constant String_Type :=
-           To_String_Type (Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref));
-         Eq  : constant Boolean := Val = Self.Expected;
+         Val : constant Aclida.UTF_8.UTF_8_String :=
+           Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref);
+         Eq  : constant Boolean := Val = Aclida.UTF_8_Storage.Value (Self.Expected);
       begin
          if Self.Negated then
             return not Eq;
@@ -1753,19 +1757,20 @@ is
    end Evaluate;
 
    overriding
-   function To_String (Self : String_Equals_Condition) return String_Type is
+   function To_String (Self : String_Equals_Condition) return Aclida.UTF_8.UTF_8_String is
+      Expected : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8_Storage.Value (Self.Expected);
    begin
       if Self.Negated then
-         return Quoted_Name (Self.Option_Ref) & To_String_Type (" /= '") & Self.Expected & To_String_Type ("'");
+         return Quoted_Name (Self.Option_Ref) & " /= '" & Expected & "'";
       else
-         return Quoted_Name (Self.Option_Ref) & To_String_Type (" = '") & Self.Expected & To_String_Type ("'");
+         return Quoted_Name (Self.Option_Ref) & " = '" & Expected & "'";
       end if;
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : String_Equals_Condition) return String_Type is
+   function Get_Primary_Option_Name (Self : String_Equals_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type (Aclida.CLI.Arguments.Get_Name (Self.Option_Ref));
+      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
    end Get_Primary_Option_Name;
 
    --  -----------------------------------------------------------------------
@@ -1784,10 +1789,10 @@ is
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
-   function To_String (Self : String_One_Of_Condition) return String_Type;
+   function To_String (Self : String_One_Of_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : String_One_Of_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : String_One_Of_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Describe (Self : String_One_Of_Condition; Into : in out Cond_If.Description);
@@ -1834,37 +1839,34 @@ is
    end Evaluate;
 
    overriding
-   function To_String (Self : String_One_Of_Condition) return String_Type is
+   function To_String (Self : String_One_Of_Condition) return Aclida.UTF_8.UTF_8_String is
+      Name : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref);
    begin
       --  I18N-LOCALIZATION (§4.6.Z, ctxt "error", D4 identity): condition
       --  descriptions surface in typed-rule " when …" messages.
       if Self.Negated then
          return
-           I18n_Calls.Tr_Template
-             (Msgid   => "the value of '{0}' is not one of the allowed values",
-              Ctxt    => "error",
-              Params  => [1 => To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref))],
-              Default =>
-                To_String_Type ("the value of '")
-                & Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)
-                & To_String_Type ("' is not one of the allowed values"));
+           Aclida.CLI.Text_Seam.Message_Text_Of
+             (I18n_Calls.Tr_Template
+                (Msgid   => "the value of '{0}' is not one of the allowed values",
+                 Ctxt    => "error",
+                 Params  => [1 => To_String_Type (Name)],
+                 Default => To_String_Type ("the value of '" & Name & "' is not one of the allowed values")));
       else
          return
-           I18n_Calls.Tr_Template
-             (Msgid   => "the value of '{0}' is one of the allowed values",
-              Ctxt    => "error",
-              Params  => [1 => To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref))],
-              Default =>
-                To_String_Type ("the value of '")
-                & Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)
-                & To_String_Type ("' is one of the allowed values"));
+           Aclida.CLI.Text_Seam.Message_Text_Of
+             (I18n_Calls.Tr_Template
+                (Msgid   => "the value of '{0}' is one of the allowed values",
+                 Ctxt    => "error",
+                 Params  => [1 => To_String_Type (Name)],
+                 Default => To_String_Type ("the value of '" & Name & "' is one of the allowed values")));
       end if;
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : String_One_Of_Condition) return String_Type is
+   function Get_Primary_Option_Name (Self : String_One_Of_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type (Aclida.CLI.Arguments.Get_Name (Self.Option_Ref));
+      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
    end Get_Primary_Option_Name;
 
    --  -----------------------------------------------------------------------
@@ -1886,10 +1888,10 @@ is
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
-   function To_String (Self : String_Length_Condition) return String_Type;
+   function To_String (Self : String_Length_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : String_Length_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : String_Length_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Describe (Self : String_Length_Condition; Into : in out Cond_If.Description);
@@ -1942,62 +1944,66 @@ is
    end Evaluate;
 
    overriding
-   function To_String (Self : String_Length_Condition) return String_Type is
+   function To_String (Self : String_Length_Condition) return Aclida.UTF_8.UTF_8_String is
       --  I18N-LOCALIZATION (§4.6.Z, D4 identity): one msgid per comparison;
       --  the bounds travel AS-IS.
-      Name : constant String_Type := To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref));
-      Low  : constant String_Type := To_String_Type (Ada.Strings.Fixed.Trim (Self.Threshold'Image, Ada.Strings.Left));
-      High : constant String_Type :=
-        To_String_Type (Ada.Strings.Fixed.Trim (Self.Max_Threshold'Image, Ada.Strings.Left));
-      Head : constant String_Type := To_String_Type ("the length of '") & Name & To_String_Type ("' ");
+      Name : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref);
+      Low  : constant Aclida.UTF_8.UTF_8_String := Bound_Text.Image (Self.Threshold);
+      High : constant Aclida.UTF_8.UTF_8_String := Bound_Text.Image (Self.Max_Threshold);
+      Head : constant Aclida.UTF_8.UTF_8_String := "the length of '" & Name & "' ";
    begin
       case Self.Kind is
          when Lt            =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "the length of '{0}' is less than {1}",
-                 Ctxt    => "error",
-                 Params  => [Name, Low],
-                 Default => Head & To_String_Type ("is less than ") & Low);
+              Aclida.CLI.Text_Seam.Message_Text_Of
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the length of '{0}' is less than {1}",
+                    Ctxt    => "error",
+                    Params  => [To_String_Type (Name), To_String_Type (Low)],
+                    Default => To_String_Type (Head & "is less than " & Low)));
 
          when Le            =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "the length of '{0}' is at most {1}",
-                 Ctxt    => "error",
-                 Params  => [Name, Low],
-                 Default => Head & To_String_Type ("is at most ") & Low);
+              Aclida.CLI.Text_Seam.Message_Text_Of
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the length of '{0}' is at most {1}",
+                    Ctxt    => "error",
+                    Params  => [To_String_Type (Name), To_String_Type (Low)],
+                    Default => To_String_Type (Head & "is at most " & Low)));
 
          when Gt            =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "the length of '{0}' is more than {1}",
-                 Ctxt    => "error",
-                 Params  => [Name, Low],
-                 Default => Head & To_String_Type ("is more than ") & Low);
+              Aclida.CLI.Text_Seam.Message_Text_Of
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the length of '{0}' is more than {1}",
+                    Ctxt    => "error",
+                    Params  => [To_String_Type (Name), To_String_Type (Low)],
+                    Default => To_String_Type (Head & "is more than " & Low)));
 
          when Ge            =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "the length of '{0}' is at least {1}",
-                 Ctxt    => "error",
-                 Params  => [Name, Low],
-                 Default => Head & To_String_Type ("is at least ") & Low);
+              Aclida.CLI.Text_Seam.Message_Text_Of
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the length of '{0}' is at least {1}",
+                    Ctxt    => "error",
+                    Params  => [To_String_Type (Name), To_String_Type (Low)],
+                    Default => To_String_Type (Head & "is at least " & Low)));
 
          when In_Range_Kind =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "the length of '{0}' is in the range {1} .. {2}",
-                 Ctxt    => "error",
-                 Params  => [Name, Low, High],
-                 Default => Head & To_String_Type ("is in the range ") & Low & To_String_Type (" .. ") & High);
+              Aclida.CLI.Text_Seam.Message_Text_Of
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the length of '{0}' is in the range {1} .. {2}",
+                    Ctxt    => "error",
+                    Params  => [To_String_Type (Name), To_String_Type (Low), To_String_Type (High)],
+                    Default => To_String_Type (Head & "is in the range " & Low & " .. " & High)));
       end case;
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : String_Length_Condition) return String_Type is
+   function Get_Primary_Option_Name (Self : String_Length_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type (Aclida.CLI.Arguments.Get_Name (Self.Option_Ref));
+      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
    end Get_Primary_Option_Name;
 
    --  -----------------------------------------------------------------------
@@ -2008,7 +2014,7 @@ is
    type String_Pattern_Condition is new Cond_If.Condition_Interface with record
       Option_Ref : Argument_Access;
       Kind       : String_Pattern_Kind;
-      Pattern    : String_Type;
+      Pattern    : Aclida.UTF_8_Storage.Stored_String;
    end record;
 
    overriding
@@ -2018,10 +2024,10 @@ is
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
-   function To_String (Self : String_Pattern_Condition) return String_Type;
+   function To_String (Self : String_Pattern_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : String_Pattern_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : String_Pattern_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Describe (Self : String_Pattern_Condition; Into : in out Cond_If.Description);
@@ -2051,8 +2057,9 @@ is
       declare
          Val     : constant String_Type :=
            To_String_Type (Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref));
+         Pattern : constant String_Type := To_String_Type (Aclida.UTF_8_Storage.Value (Self.Pattern));
          Val_Len : constant Natural := Length (Val);
-         Pat_Len : constant Natural := Length (Self.Pattern);
+         Pat_Len : constant Natural := Length (Pattern);
       begin
          case Self.Kind is
             when Starts_With_Kind =>
@@ -2060,7 +2067,7 @@ is
                   return False;
                end if;
                for I in 1 .. Pat_Len loop
-                  if Element (Val, I) /= Element (Self.Pattern, I) then
+                  if Element (Val, I) /= Element (Pattern, I) then
                      return False;
                   end if;
                end loop;
@@ -2071,69 +2078,62 @@ is
                   return False;
                end if;
                for I in 1 .. Pat_Len loop
-                  if Element (Val, Val_Len - Pat_Len + I) /= Element (Self.Pattern, I) then
+                  if Element (Val, Val_Len - Pat_Len + I) /= Element (Pattern, I) then
                      return False;
                   end if;
                end loop;
                return True;
 
             when Contains_Kind    =>
-               return Has_Substring (Val, Self.Pattern);
+               return Has_Substring (Val, Pattern);
          end case;
       end;
    end Evaluate;
 
    overriding
-   function To_String (Self : String_Pattern_Condition) return String_Type is
+   function To_String (Self : String_Pattern_Condition) return Aclida.UTF_8.UTF_8_String is
+      Name    : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref);
+      Pattern : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8_Storage.Value (Self.Pattern);
    begin
       --  I18N-LOCALIZATION (§4.6.Z, D4 identity): one msgid per pattern
       --  kind; the pattern travels AS-IS as slot 1.
       case Self.Kind is
          when Starts_With_Kind =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "the value of '{0}' starts with '{1}'",
-                 Ctxt    => "error",
-                 Params  => [To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)), Self.Pattern],
-                 Default =>
-                   To_String_Type ("the value of '")
-                   & Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)
-                   & To_String_Type ("' starts with '")
-                   & Self.Pattern
-                   & To_String_Type ("'"));
+              Aclida.CLI.Text_Seam.Message_Text_Of
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the value of '{0}' starts with '{1}'",
+                    Ctxt    => "error",
+                    Params  => [To_String_Type (Name), To_String_Type (Pattern)],
+                    Default =>
+                      To_String_Type ("the value of '" & Name & "' starts with '" & Pattern & "'")));
 
          when Ends_With_Kind   =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "the value of '{0}' ends with '{1}'",
-                 Ctxt    => "error",
-                 Params  => [To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)), Self.Pattern],
-                 Default =>
-                   To_String_Type ("the value of '")
-                   & Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)
-                   & To_String_Type ("' ends with '")
-                   & Self.Pattern
-                   & To_String_Type ("'"));
+              Aclida.CLI.Text_Seam.Message_Text_Of
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the value of '{0}' ends with '{1}'",
+                    Ctxt    => "error",
+                    Params  => [To_String_Type (Name), To_String_Type (Pattern)],
+                    Default =>
+                      To_String_Type ("the value of '" & Name & "' ends with '" & Pattern & "'")));
 
          when Contains_Kind    =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "the value of '{0}' contains '{1}'",
-                 Ctxt    => "error",
-                 Params  => [To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)), Self.Pattern],
-                 Default =>
-                   To_String_Type ("the value of '")
-                   & Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)
-                   & To_String_Type ("' contains '")
-                   & Self.Pattern
-                   & To_String_Type ("'"));
+              Aclida.CLI.Text_Seam.Message_Text_Of
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the value of '{0}' contains '{1}'",
+                    Ctxt    => "error",
+                    Params  => [To_String_Type (Name), To_String_Type (Pattern)],
+                    Default =>
+                      To_String_Type ("the value of '" & Name & "' contains '" & Pattern & "'")));
       end case;
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : String_Pattern_Condition) return String_Type is
+   function Get_Primary_Option_Name (Self : String_Pattern_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type (Aclida.CLI.Arguments.Get_Name (Self.Option_Ref));
+      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
    end Get_Primary_Option_Name;
 
    --  -----------------------------------------------------------------------
@@ -2144,7 +2144,7 @@ is
    type String_Char_Set_Condition is new Cond_If.Condition_Interface with record
       Option_Ref : Argument_Access;
       Kind       : String_Char_Set_Kind;
-      Char_Set   : String_Type;
+      Char_Set   : Aclida.UTF_8_Storage.Stored_String;
    end record;
 
    overriding
@@ -2154,10 +2154,10 @@ is
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
-   function To_String (Self : String_Char_Set_Condition) return String_Type;
+   function To_String (Self : String_Char_Set_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : String_Char_Set_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : String_Char_Set_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Describe (Self : String_Char_Set_Condition; Into : in out Cond_If.Description);
@@ -2189,7 +2189,8 @@ is
          Points : constant Wide_Wide_String :=
            To_Wide_Wide_String
              (To_String_Type (Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref)));
-         Set    : constant Wide_Wide_String := To_Wide_Wide_String (Self.Char_Set);
+         Set    : constant Wide_Wide_String :=
+           To_Wide_Wide_String (To_String_Type (Aclida.UTF_8_Storage.Value (Self.Char_Set)));
       begin
          case Self.Kind is
             when Only_Chars_Kind    =>
@@ -2212,21 +2213,21 @@ is
    end Evaluate;
 
    overriding
-   function To_String (Self : String_Char_Set_Condition) return String_Type is
+   function To_String (Self : String_Char_Set_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
       case Self.Kind is
          when Only_Chars_Kind    =>
-            return Quoted_Name (Self.Option_Ref) & To_String_Type (" uses only allowed characters");
+            return Quoted_Name (Self.Option_Ref) & " uses only allowed characters";
 
          when Without_Chars_Kind =>
-            return Quoted_Name (Self.Option_Ref) & To_String_Type (" has no forbidden characters");
+            return Quoted_Name (Self.Option_Ref) & " has no forbidden characters";
       end case;
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : String_Char_Set_Condition) return String_Type is
+   function Get_Primary_Option_Name (Self : String_Char_Set_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type (Aclida.CLI.Arguments.Get_Name (Self.Option_Ref));
+      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------
@@ -2244,7 +2245,7 @@ is
    begin
       return
         new String_Equals_Condition'
-          (Option_Ref => Self.Option_Ref, Expected => To_String_Type (Value), Negated => False);
+           (Option_Ref => Self.Option_Ref, Expected => Aclida.UTF_8_Storage.To_Stored (Value), Negated => False);
    end Equals;
 
    function Not_Equals
@@ -2253,7 +2254,7 @@ is
    begin
       return
         new String_Equals_Condition'
-          (Option_Ref => Self.Option_Ref, Expected => To_String_Type (Value), Negated => True);
+           (Option_Ref => Self.Option_Ref, Expected => Aclida.UTF_8_Storage.To_Stored (Value), Negated => True);
    end Not_Equals;
 
    function One_Of
@@ -2321,7 +2322,9 @@ is
    begin
       return
         new String_Pattern_Condition'
-          (Option_Ref => Self.Option_Ref, Kind => Starts_With_Kind, Pattern => To_String_Type (Prefix));
+           (Option_Ref => Self.Option_Ref,
+            Kind       => Starts_With_Kind,
+            Pattern    => Aclida.UTF_8_Storage.To_Stored (Prefix));
    end Starts_With;
 
    function Ends_With
@@ -2330,7 +2333,9 @@ is
    begin
       return
         new String_Pattern_Condition'
-          (Option_Ref => Self.Option_Ref, Kind => Ends_With_Kind, Pattern => To_String_Type (Suffix));
+           (Option_Ref => Self.Option_Ref,
+            Kind       => Ends_With_Kind,
+            Pattern    => Aclida.UTF_8_Storage.To_Stored (Suffix));
    end Ends_With;
 
    function Contains
@@ -2339,7 +2344,9 @@ is
    begin
       return
         new String_Pattern_Condition'
-          (Option_Ref => Self.Option_Ref, Kind => Contains_Kind, Pattern => To_String_Type (Substring));
+           (Option_Ref => Self.Option_Ref,
+            Kind       => Contains_Kind,
+            Pattern    => Aclida.UTF_8_Storage.To_Stored (Substring));
    end Contains;
 
    function Only_Characters
@@ -2348,7 +2355,9 @@ is
    begin
       return
         new String_Char_Set_Condition'
-          (Option_Ref => Self.Option_Ref, Kind => Only_Chars_Kind, Char_Set => To_String_Type (Allowed_Characters));
+           (Option_Ref => Self.Option_Ref,
+            Kind       => Only_Chars_Kind,
+            Char_Set   => Aclida.UTF_8_Storage.To_Stored (Allowed_Characters));
    end Only_Characters;
 
    function Without_Characters
@@ -2359,7 +2368,7 @@ is
         new String_Char_Set_Condition'
           (Option_Ref => Self.Option_Ref,
            Kind       => Without_Chars_Kind,
-           Char_Set   => To_String_Type (Forbidden_Characters));
+            Char_Set   => Aclida.UTF_8_Storage.To_Stored (Forbidden_Characters));
    end Without_Characters;
 
    ---------------------------------------------------------------------------
@@ -2851,11 +2860,9 @@ is
    procedure Describe (Self : String_Equals_Condition; Into : in out Cond_If.Description) is
    begin
       if Self.Negated then
-         --  BRIDGE (O-U5b-25, retirer en S5b/S5c): Expected is String_Type until its family migrates.
-         Into := Dsc.Not_Equal (Handle (Self.Option_Ref), Aclida.CLI.Text_Seam.Message_Text_Of (Self.Expected));
+         Into := Dsc.Not_Equal (Handle (Self.Option_Ref), Aclida.UTF_8_Storage.Value (Self.Expected));
       else
-         --  BRIDGE (O-U5b-25, retirer en S5b/S5c): Expected is String_Type until its family migrates.
-         Into := Dsc.Equal (Handle (Self.Option_Ref), Aclida.CLI.Text_Seam.Message_Text_Of (Self.Expected));
+         Into := Dsc.Equal (Handle (Self.Option_Ref), Aclida.UTF_8_Storage.Value (Self.Expected));
       end if;
    end Describe;
 
@@ -2875,11 +2882,8 @@ is
 
    overriding
    procedure Describe (Self : String_Length_Condition; Into : in out Cond_If.Description) is
-      --  BRIDGE (O-U5b-25, retirer en S5b/S5c): counts are String_Type until the family migrates.
-      Threshold : constant Aclida.UTF_8.UTF_8_String :=
-        Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (Self.Threshold)));
-      Upper     : constant Aclida.UTF_8.UTF_8_String :=
-        Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (Self.Max_Threshold)));
+      Threshold : constant Aclida.UTF_8.UTF_8_String := Bound_Text.Image (Self.Threshold);
+      Upper     : constant Aclida.UTF_8.UTF_8_String := Bound_Text.Image (Self.Max_Threshold);
    begin
       case Self.Kind is
          when Lt            =>
@@ -2904,14 +2908,13 @@ is
    begin
       case Self.Kind is
          when Starts_With_Kind =>
-            --  BRIDGE (O-U5b-25, retirer en S5b/S5c): Pattern is String_Type until its family migrates.
-            Into := Dsc.Starts_With (Handle (Self.Option_Ref), Aclida.CLI.Text_Seam.Message_Text_Of (Self.Pattern));
+            Into := Dsc.Starts_With (Handle (Self.Option_Ref), Aclida.UTF_8_Storage.Value (Self.Pattern));
 
          when Ends_With_Kind   =>
-            Into := Dsc.Ends_With (Handle (Self.Option_Ref), Aclida.CLI.Text_Seam.Message_Text_Of (Self.Pattern));
+            Into := Dsc.Ends_With (Handle (Self.Option_Ref), Aclida.UTF_8_Storage.Value (Self.Pattern));
 
          when Contains_Kind    =>
-            Into := Dsc.Contains (Handle (Self.Option_Ref), Aclida.CLI.Text_Seam.Message_Text_Of (Self.Pattern));
+            Into := Dsc.Contains (Handle (Self.Option_Ref), Aclida.UTF_8_Storage.Value (Self.Pattern));
       end case;
    end Describe;
 
@@ -2920,13 +2923,12 @@ is
    begin
       case Self.Kind is
          when Only_Chars_Kind    =>
-            --  BRIDGE (O-U5b-25, retirer en S5b/S5c): Char_Set is String_Type until its family migrates.
             Into :=
-              Dsc.Only_Characters (Handle (Self.Option_Ref), Aclida.CLI.Text_Seam.Message_Text_Of (Self.Char_Set));
+              Dsc.Only_Characters (Handle (Self.Option_Ref), Aclida.UTF_8_Storage.Value (Self.Char_Set));
 
          when Without_Chars_Kind =>
             Into :=
-              Dsc.Without_Characters (Handle (Self.Option_Ref), Aclida.CLI.Text_Seam.Message_Text_Of (Self.Char_Set));
+              Dsc.Without_Characters (Handle (Self.Option_Ref), Aclida.UTF_8_Storage.Value (Self.Char_Set));
       end case;
    end Describe;
 

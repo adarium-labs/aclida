@@ -13,8 +13,6 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Arguments;
 with Aclida.UTF_8;
 with Aclida.CLI.Types.Constrained.Integers;
@@ -76,7 +74,7 @@ package body Aclida_Condition_Explain_Tests is
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
-   function To_String (Self : Base_Counting) return String_Type;
+   function To_String (Self : Base_Counting) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Collect_Involved
@@ -111,10 +109,10 @@ package body Aclida_Condition_Explain_Tests is
    end Evaluate;
 
    overriding
-   function To_String (Self : Base_Counting) return String_Type is
+   function To_String (Self : Base_Counting) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("counting condition");
+      return "counting condition";
    end To_String;
 
    overriding
@@ -198,14 +196,14 @@ package body Aclida_Condition_Explain_Tests is
    function Short_Option return Args.Argument_Access
    is (Age_Args.Create_Option (Short_Name => 'z', Description => "short"));
 
-   function Text (Cond : Cond_If.Condition_Interface_Ref) return String_Type
+   function Text (Cond : Cond_If.Condition_Interface_Ref) return Aclida.UTF_8.UTF_8_String
    is (Cond.To_String);
 
-   function Join (Left, Right : String_Type) return String_Type
-   is (Left & To_String_Type (" and ") & Right);
+   function Join (Left, Right : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (Left & " and " & Right);
 
-   function Group (Inner : String_Type) return String_Type
-   is (To_String_Type ("(") & Inner & To_String_Type (")"));
+   function Group (Inner : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is ("(" & Inner & ")");
 
    ---------------------------------------------------------------------------
    --  Default body of Explain: evaluates once, names witnesses when true
@@ -503,11 +501,11 @@ package body Aclida_Condition_Explain_Tests is
    begin
       Assert
         (Conds.Rule_Text (Pair.all)
-         = Text (Conds.Present (Age)) & To_String_Type (" or ") & Text (Conds.Present (Limit)),
+         = Text (Conds.Present (Age)) & " or " & Text (Conds.Present (Limit)),
          "two presences are joined by or");
       Assert
         (Conds.Rule_Text (Nested.all)
-         = Group (Join (Text (Less18), Text (Less20))) & To_String_Type (" or ") & Text (Conds.Absent (Limit)),
+         = Group (Join (Text (Less18), Text (Less20))) & " or " & Text (Conds.Absent (Limit)),
          "a nested and group is parenthesized before or");
    end Test_Rule_Text_Or_Joins_Parts_And_Parenthesizes_Group;
 
@@ -564,7 +562,7 @@ package body Aclida_Condition_Explain_Tests is
       --  Right operand an or group: parenthesized too (an or is not an and)
       Assert
         (Conds.Rule_Text (Conds."and" (Conds.Present (Age), Conds."or" (Less, Less20)).all)
-         = Join (Text (Conds.Present (Age)), Group (Text (Less) & To_String_Type (" or ") & Text (Less20))),
+         = Join (Text (Conds.Present (Age)), Group (Text (Less) & " or " & Text (Less20))),
          "right or group: nothing is implied");
       --  Right operand on another option: the names differ
       Assert

@@ -17,8 +17,8 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    --  Helper: Get Option Name
    ---------------------------------------------------------------------------
 
-   function Get_Option_Name (Option_Ref : Argument_Access) return String_Type
-   is (To_String_Type (Aclida.CLI.Arguments.Get_Display_Name (Option_Ref)));
+   function Get_Option_Name (Option_Ref : Argument_Access) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Arguments.Get_Display_Name (Option_Ref));
 
    ---------------------------------------------------------------------------
    --  Helper: Get Typed Value from Option
@@ -149,9 +149,8 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    end Evaluate_Outcome;
 
    overriding
-   function To_String (Self : Typed_Comparison_Condition) return String_Type is
-      Option_Name : constant String_Type := Get_Option_Name (Self.Option_Ref);
-      Operator    : constant String :=
+   function To_String (Self : Typed_Comparison_Condition) return Aclida.UTF_8.UTF_8_String is
+      Operator : constant String :=
         (case Self.Comparison is
            when Lt => "<",
            when Le => "<=",
@@ -159,22 +158,14 @@ package body Aclida.CLI.Validation.Typed_Constraints is
            when Ge => ">=",
            when Eq => "=",
            when Ne => "/=");
-      Value_Str   : constant String_Type := To_String_Type (Image (Self.Value));
    begin
-      return
-        To_String_Type ("'")
-        & Option_Name
-        & To_String_Type ("' ")
-        & To_String_Type (Operator)
-        & To_String_Type (" '")
-        & Value_Str
-        & To_String_Type ("'");
+      return "'" & Get_Option_Name (Self.Option_Ref) & "' " & Operator & " '" & Image (Self.Value) & "'";
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Typed_Comparison_Condition) return String_Type is
+   function Get_Primary_Option_Name (Self : Typed_Comparison_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type (Aclida.CLI.Arguments.Get_Name (Self.Option_Ref));
+      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------
@@ -226,25 +217,21 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    end Evaluate_Outcome;
 
    overriding
-   function To_String (Self : Typed_Range_Condition) return String_Type is
-      Option_Name : constant String_Type := Get_Option_Name (Self.Option_Ref);
-      Min_Str     : constant String_Type := To_String_Type (Image (Self.Min_Value));
-      Max_Str     : constant String_Type := To_String_Type (Image (Self.Max_Value));
+   function To_String (Self : Typed_Range_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
       return
-        To_String_Type ("'")
-        & Option_Name
-        & To_String_Type ("'")
-        & To_String_Type (" in the range ")
-        & Min_Str
-        & To_String_Type (" .. ")
-        & Max_Str;
+        "'"
+        & Get_Option_Name (Self.Option_Ref)
+        & "' in the range "
+        & Image (Self.Min_Value)
+        & " .. "
+        & Image (Self.Max_Value);
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Typed_Range_Condition) return String_Type is
+   function Get_Primary_Option_Name (Self : Typed_Range_Condition) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type (Aclida.CLI.Arguments.Get_Name (Self.Option_Ref));
+      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------

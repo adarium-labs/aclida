@@ -1936,10 +1936,10 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
-   function To_String (Self : Applied_Condition) return String_Type;
+   function To_String (Self : Applied_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Applied_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Applied_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Describe (Self : Applied_Condition; Into : in out Cond_If.Description);
@@ -1954,10 +1954,10 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
-   function To_String (Self : Opaque_Inner) return String_Type;
+   function To_String (Self : Opaque_Inner) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Opaque_Inner) return String_Type;
+   function Get_Primary_Option_Name (Self : Opaque_Inner) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Evaluate
@@ -1971,17 +1971,17 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    end Evaluate;
 
    overriding
-   function To_String (Self : Applied_Condition) return String_Type is
+   function To_String (Self : Applied_Condition) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"applied";
+      return "applied";
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Applied_Condition) return String_Type is
+   function Get_Primary_Option_Name (Self : Applied_Condition) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"";
+      return "";
    end Get_Primary_Option_Name;
 
    overriding
@@ -2005,17 +2005,17 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    end Evaluate;
 
    overriding
-   function To_String (Self : Opaque_Inner) return String_Type is
+   function To_String (Self : Opaque_Inner) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"opaque";
+      return "opaque";
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Opaque_Inner) return String_Type is
+   function Get_Primary_Option_Name (Self : Opaque_Inner) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"";
+      return "";
    end Get_Primary_Option_Name;
 
    --  The application description is written as the composition it states:

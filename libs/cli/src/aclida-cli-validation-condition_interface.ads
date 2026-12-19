@@ -178,7 +178,7 @@ package Aclida.CLI.Validation.Condition_Interface is
    --
    --  @param Self The condition instance
    --  @return Human-readable condition description
-   function To_String (Self : Condition_Interface) return String_Type is abstract;
+   function To_String (Self : Condition_Interface) return Aclida.UTF_8.UTF_8_String is abstract;
 
    --  Returns the primary option name this condition checks.
    --
@@ -194,7 +194,7 @@ package Aclida.CLI.Validation.Condition_Interface is
    --
    --  @param Self The condition instance
    --  @return The primary option name, or the condition's To_String
-   function Get_Primary_Option_Name (Self : Condition_Interface) return String_Type;
+   function Get_Primary_Option_Name (Self : Condition_Interface) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Involved Arguments (ADR-0030, FUNC-DIAG-007)

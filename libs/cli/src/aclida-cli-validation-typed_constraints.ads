@@ -47,7 +47,6 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.UTF_8;
-with String_Types; use String_Types;
 
 generic
    type T is private;  --  The constraint value type (Integer, Enum, Float, etc.)
@@ -157,10 +156,10 @@ private
       Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome;
 
    overriding
-   function To_String (Self : Typed_Comparison_Condition) return String_Type;
+   function To_String (Self : Typed_Comparison_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Typed_Comparison_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Typed_Comparison_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Describe (Self : Typed_Comparison_Condition; Into : in out Cond_If.Description);
@@ -198,10 +197,10 @@ private
       Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome;
 
    overriding
-   function To_String (Self : Typed_Range_Condition) return String_Type;
+   function To_String (Self : Typed_Range_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Typed_Range_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Typed_Range_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Describe (Self : Typed_Range_Condition; Into : in out Cond_If.Description);

@@ -23,7 +23,7 @@ package body Aclida.CLI.Validation.Condition_Interface is
    --  string, so a non-overriding application condition still contributes a
    --  usable name to Concrete_Conditions.Rule_Text's presence elision
    --  (RRG-F1).  The concrete conditions override it for source compatibility.
-   function Get_Primary_Option_Name (Self : Condition_Interface) return String_Type is
+   function Get_Primary_Option_Name (Self : Condition_Interface) return Aclida.UTF_8.UTF_8_String is
    begin
       --  The view conversion to the class-wide type makes the call
       --  dispatching: a direct call on the abstract type is static and

@@ -32,6 +32,7 @@
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.UTF_8;
 
 package Aclida.CLI.Validation.Concrete_Conditions is
 
@@ -132,7 +133,7 @@ package Aclida.CLI.Validation.Concrete_Conditions is
    --  "('--age' is present) and ('--age' < '18')"); "and" / "or" join
    --  the parts, with parentheses around a nested group.
    --  @relation(FUNC-DIAG-007)
-   function Rule_Text (Condition : Cond_If.Condition_Interface'Class) return String_Type;
+   function Rule_Text (Condition : Cond_If.Condition_Interface'Class) return Aclida.UTF_8.UTF_8_String;
 
 private
 
@@ -154,10 +155,10 @@ private
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
-   function To_String (Self : Present_Condition) return String_Type;
+   function To_String (Self : Present_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Present_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Present_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Describe (Self : Present_Condition; Into : in out Cond_If.Description);
@@ -184,10 +185,10 @@ private
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
-   function To_String (Self : Absent_Condition) return String_Type;
+   function To_String (Self : Absent_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Absent_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Absent_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Describe (Self : Absent_Condition; Into : in out Cond_If.Description);
@@ -220,10 +221,10 @@ private
       Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome;
 
    overriding
-   function To_String (Self : And_Condition) return String_Type;
+   function To_String (Self : And_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : And_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : And_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Describe (Self : And_Condition; Into : in out Cond_If.Description);
@@ -256,10 +257,10 @@ private
       Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome;
 
    overriding
-   function To_String (Self : Or_Condition) return String_Type;
+   function To_String (Self : Or_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Or_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Or_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Describe (Self : Or_Condition; Into : in out Cond_If.Description);
@@ -299,10 +300,10 @@ private
       Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome;
 
    overriding
-   function To_String (Self : Not_Condition) return String_Type;
+   function To_String (Self : Not_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Not_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Not_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Describe (Self : Not_Condition; Into : in out Cond_If.Description);
@@ -317,10 +318,10 @@ private
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
-   function To_String (Self : Always_Condition) return String_Type;
+   function To_String (Self : Always_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Always_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Always_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Describe (Self : Always_Condition; Into : in out Cond_If.Description);
@@ -335,10 +336,10 @@ private
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
-   function To_String (Self : Never_Condition) return String_Type;
+   function To_String (Self : Never_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Primary_Option_Name (Self : Never_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Never_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    procedure Describe (Self : Never_Condition; Into : in out Cond_If.Description);

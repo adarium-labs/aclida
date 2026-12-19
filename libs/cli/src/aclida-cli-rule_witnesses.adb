@@ -34,7 +34,7 @@ package body Aclida.CLI.Rule_Witnesses is
    --  Eff are both non-null, so the condition and the effect are described
    --  directly, with no null fallback.
    function Generate_Auto_Message (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref) return String_Type is
-      Cond_Desc : constant String_Type := Cond.To_String;
+      Cond_Desc : constant String_Type := To_String_Type (Cond.To_String);
       Eff_Desc  : constant String_Type := Eff.To_String;
    begin
       --  Generate a message based on the condition and effect.
@@ -142,8 +142,10 @@ package body Aclida.CLI.Rule_Witnesses is
                       (I18n_Calls.Tr_Template
                          (Msgid   => "{0} when {1}",
                           Ctxt    => "error",
-                          Params  => [Aclida.CLI.I18n.Call_Sites.Opaque (Effect_Error), R.Condition.To_String],
-                          Default => Effect_Error & To_String_Type (" when ") & R.Condition.To_String));
+                          Params  =>
+                            [Aclida.CLI.I18n.Call_Sites.Opaque (Effect_Error), To_String_Type (R.Condition.To_String)],
+                          Default =>
+                            Effect_Error & To_String_Type (" when ") & To_String_Type (R.Condition.To_String)));
                else
                   --  Generate message from condition and effect
                   return Validation_Failure (Generate_Auto_Message (R.Condition, R.Effect));

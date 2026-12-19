@@ -83,12 +83,12 @@ package body Aclida_Constraint_Introspection_Tests is
    is (True);
 
    overriding
-   function To_String (Self : Opaque_Condition) return String_Type
-   is (+"opaque");
+   function To_String (Self : Opaque_Condition) return Aclida.UTF_8.UTF_8_String
+   is ("opaque");
 
    overriding
-   function Get_Primary_Option_Name (Self : Opaque_Condition) return String_Type
-   is (Empty_String);
+   function Get_Primary_Option_Name (Self : Opaque_Condition) return Aclida.UTF_8.UTF_8_String
+   is ("");
 
    ---------------------------------------------------------------------------
    --  Helpers

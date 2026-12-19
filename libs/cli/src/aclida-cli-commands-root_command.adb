@@ -4861,7 +4861,7 @@ package body Aclida.CLI.Commands.Root_Command is
                     Default => To_String_Type ("'") & Name & To_String_Type ("' is absent"));
             end;
          end if;
-         return Aclida.CLI.Validation.Concrete_Conditions.Rule_Text (Rule.Condition.all);
+         return To_String_Type (Aclida.CLI.Validation.Concrete_Conditions.Rule_Text (Rule.Condition.all));
       end When_Phrase;
 
       procedure Add_Cond (J : Positive) is

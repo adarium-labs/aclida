@@ -14,6 +14,7 @@ with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.UTF_8;
 with Aclida.CLI.Validation.Effect_Interface;
 
 package body Aclida_Validation_Tests is
@@ -691,8 +692,8 @@ package body Aclida_Validation_Tests is
    is (True);
 
    overriding
-   function To_String (Self : Application_Condition) return String_Type
-   is (To_String_Type ("application condition"));
+   function To_String (Self : Application_Condition) return Aclida.UTF_8.UTF_8_String
+   is ("application condition");
 
    --  An application effect that implements only the live contract.
    type Application_Effect is new Eff_If.Effect_Interface with null record;
@@ -755,7 +756,7 @@ package body Aclida_Validation_Tests is
       --  RRG-F1: the default derives from To_String, not the empty string,
       --  so a non-overriding application condition still names itself.
       Assert
-        (To_Latin_1 (Condition.Get_Primary_Option_Name) = "application condition",
+        (Condition.Get_Primary_Option_Name = "application condition",
          "Get_Primary_Option_Name derives from To_String");
    end Test_Application_Condition_Compiles_And_Evaluates;
 

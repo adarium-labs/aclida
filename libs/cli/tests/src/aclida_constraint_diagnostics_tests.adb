@@ -23,6 +23,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
@@ -46,6 +47,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    package Effects renames Aclida.CLI.Validation.Concrete_Effects;
    package Eff_If renames Aclida.CLI.Validation.Effect_Interface;
    package Rel renames Aclida.CLI.Validation.Typed_Relationships;
+   package Str is new Aclida.CLI.Types.Constrained.Strings;
    package Rules renames Aclida.CLI.Validation.Typed_Rules;
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
    package Integ renames Aclida_Integration_Support;
@@ -66,7 +68,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
-   function To_String (Self : Recording_Condition) return String_Type;
+   function To_String (Self : Recording_Condition) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Evaluate
@@ -81,10 +83,10 @@ package body Aclida_Constraint_Diagnostics_Tests is
    end Evaluate;
 
    overriding
-   function To_String (Self : Recording_Condition) return String_Type is
+   function To_String (Self : Recording_Condition) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("recording condition");
+      return "recording condition";
    end To_String;
 
    --  Allocator lifted to a function: a type conversion cannot take an
@@ -1186,10 +1188,35 @@ package body Aclida_Constraint_Diagnostics_Tests is
         Conds."and" (Conds.Present (Age), Conds.Make_Not_Condition (Age_Rules.Make_Less_Than_Condition (Age, 18)));
    begin
       Assert_Text
-        (To_Latin_1 (Conds.Rule_Text (Cond.all)),
+        (Conds.Rule_Text (Cond.all),
          "'--age' is present and not ('--age' < '18')",
          "Rule_Text of a presence and a negated value");
    end Test_Rule_Text_Keeps_Presence_Under_Negated_Value;
+
+   --  S5c (O-U5b-24): the string conditions store their values as UTF-8; their
+   --  renderings and Rule_Text are byte-exact for a non-ASCII value.
+   procedure Test_String_Conditions_Render_UTF_8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: rendu UTF-8 exact des conditions chaine (S5c, O-U5b-24)
+      pragma Unreferenced (T);
+      Accent      : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      City        : constant Args.Argument_Access := Str.Create_Option (Long_Name => "city");
+      Equal_Cond  : constant Cond_If.Condition_Interface_Ref := Str.Constraints (City).Equals ("caf" & Accent);
+      Prefix_Cond : constant Cond_If.Condition_Interface_Ref := Str.Constraints (City).Starts_With (Accent & "x");
+   begin
+      Assert_Text
+        (Equal_Cond.To_String,
+         "'--city' = 'caf" & Accent & "'",
+         "Equals renders its UTF-8 value");
+      Assert_Text
+        (Prefix_Cond.To_String,
+         "the value of '--city' starts with '" & Accent & "x'",
+         "Starts_With renders its UTF-8 pattern");
+      Assert_Text
+        (Conds.Rule_Text (Prefix_Cond.all),
+         "the value of '--city' starts with '" & Accent & "x'",
+         "Rule_Text of a string condition");
+      Assert (Equal_Cond.Get_Primary_Option_Name = "city", "Get_Primary_Option_Name is the option name");
+   end Test_String_Conditions_Render_UTF_8;
 
    --  C.1 cas 1 with a range: Not (age in 18 .. 65) forbids --nightclub, --age absent
    procedure Test_Range_Absent_Option_Is_Named (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -3240,6 +3267,10 @@ package body Aclida_Constraint_Diagnostics_Tests is
         (T,
          Test_Rule_Text_Keeps_Presence_Under_Negated_Value'Access,
          "Rule_Text keeps the presence under a negated value (A.1)");
+      Register_Routine
+        (T,
+         Test_String_Conditions_Render_UTF_8'Access,
+         "String conditions render UTF-8 values exactly (S5c)");
       Register_Routine
         (T, Test_Range_Absent_Option_Is_Named'Access, "Not on an absent range names the absence (C.1 cas 1, range)");
       Register_Routine

@@ -409,7 +409,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    begin
       Assert (Result, "Present condition (Target field) must evaluate correctly");
       Assert
-        (To_Latin_1 (Cond_Ref.Get_Primary_Option_Name) = "present-arg",
+        (Cond_Ref.Get_Primary_Option_Name = "present-arg",
          "Get_Primary_Option_Name derives label from captured Argument_Access handle");
    end Test_Present_Condition_Constructed_With_Target_Field;
 
@@ -422,7 +422,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    begin
       Assert (Result, "Absent condition (Target field) must return True for absent handle");
       Assert
-        (To_Latin_1 (Cond_Ref.Get_Primary_Option_Name) = "absent-arg",
+        (Cond_Ref.Get_Primary_Option_Name = "absent-arg",
          "Get_Primary_Option_Name derives label from captured Argument_Access handle");
    end Test_Absent_Condition_Constructed_With_Target_Field;
 
