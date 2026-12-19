@@ -757,3 +757,12 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   prove-diff-cli = 3 FIXED + 2 NEW A-U5b-22 seulement. S4d CLOS, S5c CLOS (jalons au parent).
 - État : clos S1b-2b, S4a, S4b, S4c, S4d, S5b, S5c. Ouverts : S5a (Value_Vectors A-U5b-42), S5d, S5e (A-U5b-35.1,
   O-U5b-26, A-U5b-40), S6, S7.
+- S5a-2 Haiku `d0784dbc` (archivé) : bc1ce6ad (unité Aclida.CLI.Value_Vectors SPARK On, Formal.Unbounded_Vectors sur
+  Stored_String ; surface A-U5b-42 ; 15 tests ; 3231 tests ; prove-unit 0). Écarts : (1) unité PUBLIQUE nouvelle
+  (nommée par la spec publique de Descriptions) ; (2) curseurs = positions, pas de contrôle de péremption ; (3)
+  Contains sans Post quantifiée ; (4) Find sans paramètre Index ; (5) Count sur Append/Prepend/Insert, Pre d'Insert
+  plus stricte qu'Ada ; (6) Replace_Element (curseur) sans cadre sur les autres éléments.
+- MA POSITION S5a-2 (avant revue) : (1) imposé (un enfant privé ne peut pas apparaître dans une spec publique) →
+  acceptable, nom à signaler au parent ; (3)(6) contrats plus faibles que « preuve complète » : P2 si non bloquant
+  pour un appelant, P1 si un usage réaliste ne se prouve plus (ex. Replace puis Element d'un autre index) ; (2)(4)(5)
+  écarts mineurs à la surface Ada, acceptables (A-U5b-42 liste des opérations, pas leurs variantes).
