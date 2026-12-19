@@ -16,7 +16,8 @@ Mini-lot outillage. Worktree `/home/heziode/.paseo/worktrees/2sulhz1d/proof-arch
    raisonnable inutile.
 2. Cible de suppression, toutes conditions vraies sinon aucune suppression du run (préflight tout-ou-rien,
    message, RC de l'étape inchangé) :
-   - `ARCHIVES` = `$STATE/proof-archive` physique (pas un lien), `STATE` hors worktree (déjà), `STATE` ≠ `/`/`$HOME` ;
+   - `ARCHIVES` = `$STATE/proof-archive` physique (pas un lien), `STATE` hors worktree (déjà),
+     `STATE` ≠ `/`/`$HOME` ;
    - candidat = enfant direct, répertoire non-lien, nom au motif `^[0-9]{8}T[0-9]{6}Z(-[0-9]+)?$`, ≠ archive du run ;
    - chemin physique du candidat == `$ARCHIVES/<nom>` ;
    - marqueur d'appartenance : `moves.txt` fichier régulier présent (sinon candidat ignoré + avertissement).
@@ -47,7 +48,8 @@ Mini-lot outillage. Worktree `/home/heziode/.paseo/worktrees/2sulhz1d/proof-arch
 - O-Ret-2 : appartenance : les pilotes exportent `REMOTE_GATE_SLUG` (interne) ; prove_cold exige slug non vide
   à un composant et basename physique de STATE == slug, sinon refus 2 avant mv ; aucun lien entre STATE et
   proof-archive ; STATE et proof-archive non inscriptibles par groupe/autres (sinon pas de purge).
-- O-Ret-3 : candidat = enfant direct, répertoire physique non-lien, nom `^[0-9]{8}T[0-9]{6}Z(-([2-9]|[1-9][0-9]|100))?$`,
+- O-Ret-3 : candidat = enfant direct, répertoire physique non-lien, nom
+  `^[0-9]{8}T[0-9]{6}Z(-([2-9]|[1-9][0-9]|100))?$`,
   ≠ archive courante ; marqueur de fin `complete` écrit après le dernier mv ; manifeste `moves.txt` régulier
   dont les destinations sont exactement les autres entrées de l'archive. Archive antérieure sans marqueur
   (format actuel) : acceptée si le manifeste est exact (sinon doute → aucune purge).
@@ -72,6 +74,7 @@ Mini-lot outillage. Worktree `/home/heziode/.paseo/worktrees/2sulhz1d/proof-arch
   décalait les champs. rc non entier → `lost` (échec) ; start/end non entiers → durée `-`, rc gardé.
   Refus T2 : 0. Les 13 lignes > 120 de remote_gate.sh existent déjà sur main (hors périmètre).
 - T1 codeur Haiku : 5940c227 → 97059f3d + 468411f6 (prove_cold 169, remote 272, local 220 checks). Échec
-  d'écriture du marqueur `complete` → sortie 1 (preuve non lancée, comme mv). Branches BSD non exécutées. Refus T1 : 0.
+  d'écriture du marqueur `complete` → sortie 1 (preuve non lancée, comme mv).
+  Branches BSD non exécutées. Refus T1 : 0.
 - Terra r1 52e14819 : SHIPS (P2 corrigé 67f55709, P3 backlog). Runner 00ab6422 : VPS run a25f678c ok,
   démo DÉMONTRÉE. Lot prêt à merger (report.md).
