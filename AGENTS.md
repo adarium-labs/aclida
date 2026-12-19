@@ -251,8 +251,10 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
   moves), then runs `prove.sh` with `PROOF_CACHE=off`. No manual `mv` is needed, and a slug does not seed
   `.proof-cache` from the shared clone when `prove` is requested. A `--resume` that reuses a finished
   `prove` result archives nothing. Retention: `prove_cold.sh` keeps the 2 newest archives of `proof-archive/`
-  (`REMOTE_GATE_PROOF_ARCHIVES_KEEP`; 0 or a non-integer is refused) and moves the older ones to `trash`, never
-  rm; without `trash` on the host it warns and deletes nothing.
+  (`REMOTE_GATE_PROOF_ARCHIVES_KEEP`; 0 or a non-integer is refused) and deletes the older ones (rename to
+  `.pruning-<name>`, then `rm -rf`), never `trash`. All or nothing per run: any doubt (a conforming-manifest
+  check fails, a writable or mounted place, an unreadable mount table) deletes nothing and prints a WARNING;
+  the proof still runs and the step RC is unchanged.
 - Slug worktrees never get the shared clone's `alire.lock` files (untracked and stale): each crate resolves its own dependencies at its first `alr build`.
 - Local closing line: `gmake local-gate LOCAL_ARGS="closing"` runs the same steps on this machine in this checkout
   (clean tracked tree required; tested HEAD = checkout HEAD), each step detached in a new POSIX session via
