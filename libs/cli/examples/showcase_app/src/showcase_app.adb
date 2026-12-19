@@ -475,8 +475,8 @@ begin
            (Rules.Rule
               (Cond    => Conds.Present (As_Arg (A.Use_Cache_Flag)),
                Eff     => Effects.Must_Not_Have ([As_Arg (A.Quiet_Flag)]),
-               Message => To_String_Type ("--use-cache is deprecated and is ignored together with --quiet")),
-            To_String_Type ("legacy-cache"))));
+               Message => "--use-cache is deprecated and is ignored together with --quiet"),
+            "legacy-cache")));
 
    --  Note (pivot alignment): the supplementary relational constraints of
    --  the OpenCLI pivot showcase that have no counterpart here are

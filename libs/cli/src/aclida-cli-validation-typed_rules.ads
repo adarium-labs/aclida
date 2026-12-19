@@ -49,6 +49,8 @@ with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Descriptions;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Validation.Concrete_Effects;
+with Aclida.UTF_8;
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Validation.Typed_Rules is
 
@@ -109,11 +111,39 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  Note: This type is publicly visible (not private) to allow:
    --  1. SPARK formal container instantiation (requires visible equality)
    --  2. Future SPARK formal verification (requires visible structure)
+   --  The two texts of a rule, its identifier and its message, are a private
+   --  component (ADR-0045 A9, O-U5b-24, the pattern of Category_Description):
+   --  they are stored as Stored_String and read through Id_Of and Message_Of.
+   package Rule_Text is
+
+      type Texts is private;
+
+      --  Rule identifier (lower bound 1; "" = none)
+      function Id (Item : Texts) return Aclida.UTF_8.UTF_8_String
+      with Post => Id'Result'First = 1;
+
+      --  Error message (lower bound 1; "" = generated from condition and effect)
+      function Message (Item : Texts) return Aclida.UTF_8.UTF_8_String
+      with Post => Message'Result'First = 1;
+
+      function Make (Id_Value, Message_Value : Aclida.UTF_8.UTF_8_String) return Texts;
+
+      --  Equality of both texts (octets)
+      function Same (Left, Right : Texts) return Boolean;
+
+   private
+
+      type Texts is record
+         Id_Text      : Aclida.UTF_8_Storage.Stored_String;
+         Message_Text : Aclida.UTF_8_Storage.Stored_String;
+      end record;
+
+   end Rule_Text;
+
    type Typed_Rule is record
-      Id        : String_Type := Empty_String;
+      Text      : Rule_Text.Texts;
       Condition : Condition_Interface_Ref := null;
       Effect    : Effect_Interface_Ref := null;
-      Message   : String_Type := Empty_String;
       Severity  : Severity_Level := Error;
       Origin    : Rule_Origin := Origin_Custom;
       Members   : Member_List := Aclida.CLI.Validation.Condition_Interface.Handle_Vectors.Empty_Vector;
@@ -144,7 +174,7 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  @param Message Optional custom error message
    --  @return A typed rule
    function Rule
-     (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref; Message : String_Type := Empty_String)
+     (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref; Message : Aclida.UTF_8.UTF_8_String := "")
       return Typed_Rule;
 
    --  Creates a rule with an always-true condition.
@@ -154,7 +184,7 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  @param Eff The effect that must always be satisfied
    --  @param Message Optional custom error message
    --  @return A typed rule
-   function Rule (Eff : Effect_Interface_Ref; Message : String_Type := Empty_String) return Typed_Rule;
+   function Rule (Eff : Effect_Interface_Ref; Message : Aclida.UTF_8.UTF_8_String := "") return Typed_Rule;
 
    ---------------------------------------------------------------------------
    --  Rule Customization (Fluent API)
@@ -167,7 +197,14 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  @param R The rule to customize
    --  @param Id The identifier string
    --  @return Modified rule
-   function With_Id (R : Typed_Rule; Id : String_Type) return Typed_Rule;
+   function With_Id (R : Typed_Rule; Id : Aclida.UTF_8.UTF_8_String) return Typed_Rule;
+
+   --  The rule identifier ("" = none) and the message ("" = generated).
+   function Id_Of (R : Typed_Rule) return Aclida.UTF_8.UTF_8_String
+   with Post => Id_Of'Result'First = 1;
+
+   function Message_Of (R : Typed_Rule) return Aclida.UTF_8.UTF_8_String
+   with Post => Message_Of'Result'First = 1;
 
    --  Sets or updates the error message.
    --
@@ -176,7 +213,7 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  @param R The rule to customize
    --  @param Msg The custom error message
    --  @return Modified rule
-   function With_Message (R : Typed_Rule; Msg : String_Type) return Typed_Rule;
+   function With_Message (R : Typed_Rule; Msg : Aclida.UTF_8.UTF_8_String) return Typed_Rule;
 
    --  Marks the rule as a warning instead of an error.
    --

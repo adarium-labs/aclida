@@ -128,20 +128,26 @@ package Aclida.CLI.Validation.Constraints is
 
    --  Creates a rule: if condition is true, effect must be satisfied
    function Rule
-     (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref; Message : String_Type := Empty_String)
+     (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref; Message : Aclida.UTF_8.UTF_8_String := "")
       return Typed_Rule
    renames Aclida.CLI.Validation.Typed_Rules.Rule;
 
    --  Creates a rule with an always-true condition
-   function Rule (Eff : Effect_Interface_Ref; Message : String_Type := Empty_String) return Typed_Rule
+   function Rule (Eff : Effect_Interface_Ref; Message : Aclida.UTF_8.UTF_8_String := "") return Typed_Rule
    renames Aclida.CLI.Validation.Typed_Rules.Rule;
 
    --  Rule customization
-   function With_Id (R : Typed_Rule; Id : String_Type) return Typed_Rule
+   function With_Id (R : Typed_Rule; Id : Aclida.UTF_8.UTF_8_String) return Typed_Rule
    renames Aclida.CLI.Validation.Typed_Rules.With_Id;
 
-   function With_Message (R : Typed_Rule; Msg : String_Type) return Typed_Rule
+   function With_Message (R : Typed_Rule; Msg : Aclida.UTF_8.UTF_8_String) return Typed_Rule
    renames Aclida.CLI.Validation.Typed_Rules.With_Message;
+
+   --  Rule texts: the identifier and the message ("" = generated)
+   function Id_Of (R : Typed_Rule) return Aclida.UTF_8.UTF_8_String renames Aclida.CLI.Validation.Typed_Rules.Id_Of;
+
+   function Message_Of (R : Typed_Rule) return Aclida.UTF_8.UTF_8_String
+   renames Aclida.CLI.Validation.Typed_Rules.Message_Of;
 
    function As_Warning (R : Typed_Rule) return Typed_Rule renames Aclida.CLI.Validation.Typed_Rules.As_Warning;
 

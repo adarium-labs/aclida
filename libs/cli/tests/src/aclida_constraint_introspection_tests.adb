@@ -44,7 +44,6 @@ package body Aclida_Constraint_Introspection_Tests is
    use type Args.Nullable_Argument_Access;
    use type Rules.Rule_Origin;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
    function "+" (S : String) return String renames Aclida_UTF8_Test_Text.To_String_Type;
 
    ---------------------------------------------------------------------------

@@ -439,11 +439,11 @@ package body Aclida_Root_Command_Branch_Tests is
         (App,
          Rules.As_Warning
            (Rules.With_Message
-              (Rules.Rule (Conds.Present (Args.To_Argument_Access (Vip)), Effects.Fail), +"vip is deprecated")));
+              (Rules.Rule (Conds.Present (Args.To_Argument_Access (Vip)), Effects.Fail), "vip is deprecated")));
       Root.Add_Constraint
         (App,
          Rules.With_Message
-           (Rules.Rule (Conds.Present (Args.To_Argument_Access (Err)), Effects.Fail), +"err is not allowed"));
+           (Rules.Rule (Conds.Present (Args.To_Argument_Access (Err)), Effects.Fail), "err is not allowed"));
       Root.Set_Handler (App, Count_Handler'Access);
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--vip --err");

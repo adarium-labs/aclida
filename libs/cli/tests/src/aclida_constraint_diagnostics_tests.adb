@@ -372,7 +372,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    begin
       Root.Add_Flag (App, Vip_F);
       Root.Add_Option (App, Age);
-      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"VIP members must be adults"));
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), "VIP members must be adults"));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--vip --age 17"),
          "error: VIP members must be adults"
@@ -440,7 +440,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Root.Add_Constraint
         (App,
          Rules.With_Message
-           (Rules.Rule (Age_Rules.Make_Less_Than_Condition (Age, 18), Effects.Fail), +"the age must be an adult"));
+           (Rules.Rule (Age_Rules.Make_Less_Than_Condition (Age, 18), Effects.Fail), "the age must be an adult"));
 
       --  No --age on the command line: the declared default 15 must not
       --  activate the condition (Has_Typed_Value alone is not presence).
@@ -502,7 +502,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Root.Add_Option (App, Age);
          Root.Add_Constraint
            (App,
-            Rules.With_Message (Rules.Rule (Age_Rules.Make_In_Range_Condition (Age, 18, 65), Effects.Fail), +Message));
+            Rules.With_Message (Rules.Rule (Age_Rules.Make_In_Range_Condition (Age, 18, 65), Effects.Fail), Message));
 
          Assert_Rule_Silent (Integ.Run_Captured (App, ""), "default 30 only");
 
@@ -522,7 +522,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Root.Add_Environment_Variable (App, Age);
          Root.Add_Constraint
            (App,
-            Rules.With_Message (Rules.Rule (Age_Rules.Make_In_Range_Condition (Age, 18, 65), Effects.Fail), +Message));
+            Rules.With_Message (Rules.Rule (Age_Rules.Make_In_Range_Condition (Age, 18, 65), Effects.Fail), Message));
 
          Integ.Clear_Env ("ACLIDA_P7D_RANGE_AGE");
          Reset_Spies;
@@ -550,7 +550,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
             Root.Add_Constraint
               (App,
                Rules.With_Message
-                 (Rules.Rule (Age_Rules.Make_In_Range_Condition (Age, 18, 65), Effects.Fail), +Message));
+                 (Rules.Rule (Age_Rules.Make_In_Range_Condition (Age, 18, 65), Effects.Fail), Message));
 
             Reset_Spies;
             if Provider_Sets_Age then
@@ -578,7 +578,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
                  (Conds."or"
                     (Age_Rules.Make_In_Range_Condition (Age, 18, 65), Conds.Present (Args.To_Argument_Access (Vip_F))),
                   Effects.Fail),
-               +Message));
+               Message));
 
          Reset_Spies;
          Assert_Rule_Silent (Integ.Run_Captured (App, ""), "neither side present: default 30 only");
@@ -665,7 +665,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
         (App,
          Rules.As_Warning
            (Rules.With_Message
-              (Rules.Rule (Conds.Present (Args.To_Argument_Access (Vip_F)), Effects.Fail), +"vip is deprecated")));
+              (Rules.Rule (Conds.Present (Args.To_Argument_Access (Vip_F)), Effects.Fail), "vip is deprecated")));
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--vip");
       begin
@@ -686,7 +686,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Root.Add_Constraint
            (Err_App,
             Rules.With_Message
-              (Rules.Rule (Conds.Present (Args.To_Argument_Access (Err_F)), Effects.Fail), +"vip is deprecated"));
+              (Rules.Rule (Conds.Present (Args.To_Argument_Access (Err_F)), Effects.Fail), "vip is deprecated"));
          declare
             Run : constant Integ.Captured_Run := Integ.Run_Captured (Err_App, "--vip");
          begin
@@ -899,7 +899,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
         (App,
          Rules.With_Message
            (Rules.Rule (Age_Rules.Make_Less_Than_Condition (Age, 18), Effects.Must_Have ([Guardian])),
-            +"a minor needs a guardian"));
+            "a minor needs a guardian"));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--age 15"),
          "error: a minor needs a guardian"
@@ -1354,7 +1354,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
            (Rules.Rule
               (Conds.Make_Not_Condition (Age_Rules.Make_Less_Than_Condition (Age, 18)),
                Effects.Must_Not_Have ([Args.To_Argument_Access (Night)])),
-            +"custom"));
+            "custom"));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--nightclub"),
          "error: custom"
@@ -1389,7 +1389,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
            (Rules.Rule
               (Conds.Make_Not_Condition (Age_Rules.Make_Less_Than_Condition (Age, 18)),
                Effects.Must_Not_Have ([Args.To_Argument_Access (Night)])),
-            +"custom with --age"));
+            "custom with --age"));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--nightclub"),
          "error: custom with --age"
@@ -1952,7 +1952,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
         (App,
          Rules.With_Message
            (Rules.Rule (Conds."and" (Age_Rules.Make_Less_Than_Condition (Age, 18), Conds.Always), Effects.Fail),
-            +"root unknown failed"));
+            "root unknown failed"));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--age not-a-number"),
          "error: value 'not-a-number' is not an integer in the range 0 .. 150"
@@ -2136,15 +2136,14 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Root.Add_Flag (App, B_F);
       Root.Add_Constraint
         (App,
-         Rules.With_Message (Rules.Rule (Conds.Present (Args.To_Argument_Access (A_F)), Effects.Fail), +"first error"));
+         Rules.With_Message (Rules.Rule (Conds.Present (Args.To_Argument_Access (A_F)), Effects.Fail), "first error"));
       Root.Add_Constraint
         (App,
          Rules.As_Fatal
            (Rules.With_Message
-              (Rules.Rule (Conds.Present (Args.To_Argument_Access (B_F)), Effects.Fail), +"blocking error")));
+              (Rules.Rule (Conds.Present (Args.To_Argument_Access (B_F)), Effects.Fail), "blocking error")));
       Evaluation_Count := 0;
-      Root.Add_Constraint
-        (App, Rules.With_Message (Rules.Rule (New_Recording_Condition, Effects.Fail), +"third error"));
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (New_Recording_Condition, Effects.Fail), "third error"));
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--alpha --bravo");
       begin
@@ -2174,8 +2173,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
         Conds."or" (Conds.Always, Age_Rules.Make_Less_Than_Condition (Age, 18));
    begin
       Root.Add_Option (App, Age);
-      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"first error"));
-      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), +"second error"));
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), "first error"));
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), "second error"));
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age not-a-number");
       begin
@@ -2204,7 +2203,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Root.Add_Flag (App, Vip_F);
       Root.Add_Option (App, Age);
       Root.Add_Constraint (App, Rel.Requires (Args.To_Argument_Access (Vip_F), Age));
-      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), +"after presence-only"));
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), "after presence-only"));
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--vip --age not-a-number");
       begin
@@ -2230,10 +2229,10 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Root.Add_Constraint
         (App,
          Rules.With_Message
-           (Rules.Rule (Age_Rules.Make_Less_Than_Condition (Age, 18), Effects.Fail), +"value comparison"));
+           (Rules.Rule (Age_Rules.Make_Less_Than_Condition (Age, 18), Effects.Fail), "value comparison"));
       Evaluation_Count := 0;
       Root.Add_Constraint
-        (App, Rules.With_Message (Rules.Rule (New_Recording_Condition, Effects.Fail), +"after value comparison"));
+        (App, Rules.With_Message (Rules.Rule (New_Recording_Condition, Effects.Fail), "after value comparison"));
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age not-a-number");
       begin
@@ -2262,10 +2261,9 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Root.Add_Option (App, Age);
       Root.Add_Constraint
         (App,
-         Rules.With_Message
-           (Rules.Rule (Age_Rules.Make_In_Range_Condition (Age, 18, 65), Effects.Fail), +"range rule"));
+         Rules.With_Message (Rules.Rule (Age_Rules.Make_In_Range_Condition (Age, 18, 65), Effects.Fail), "range rule"));
       Root.Add_Constraint
-        (App, Rules.With_Message (Rules.Rule (New_Recording_Condition, Effects.Fail), +"after range rule"));
+        (App, Rules.With_Message (Rules.Rule (New_Recording_Condition, Effects.Fail), "after range rule"));
 
       Evaluation_Count := 0;
       declare
@@ -2311,8 +2309,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
         Conds."or" (Age_Rules.Make_Less_Than_Condition (Age, 18), Conds.Always);
    begin
       Root.Add_Option (App, Age);
-      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"unknown or true"));
-      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), +"after unknown or true"));
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), "unknown or true"));
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), "after unknown or true"));
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age not-a-number");
       begin
@@ -2335,9 +2333,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
         Conds."and" (Age_Rules.Make_Less_Than_Condition (Age, 18), Conds.Always);
    begin
       Root.Add_Option (App, Age);
-      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"unknown and true"));
-      Root.Add_Constraint
-        (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), +"after unknown and true"));
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), "unknown and true"));
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), "after unknown and true"));
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age not-a-number");
       begin
@@ -2395,7 +2392,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    begin
       Root.Add_Flag (App, Vip_F);
       Root.Add_Option (App, Age);
-      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"VIP members must be adults"));
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), "VIP members must be adults"));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--vip --age 17"),
          "error: VIP members must be adults"

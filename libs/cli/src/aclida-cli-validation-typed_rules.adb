@@ -19,6 +19,38 @@ package body Aclida.CLI.Validation.Typed_Rules is
    use type Aclida.CLI.Validation.Concrete_Effects.Argument_Access_Array;
 
    ---------------------------------------------------------------------------
+   --  Rule texts (private component, ADR-0045 A9)
+   ---------------------------------------------------------------------------
+
+   package body Rule_Text is
+
+      use type Aclida.UTF_8_Storage.Stored_String;
+
+      function Id (Item : Texts) return Aclida.UTF_8.UTF_8_String is
+      begin
+         return Aclida.UTF_8_Storage.Value (Item.Id_Text);
+      end Id;
+
+      function Message (Item : Texts) return Aclida.UTF_8.UTF_8_String is
+      begin
+         return Aclida.UTF_8_Storage.Value (Item.Message_Text);
+      end Message;
+
+      function Make (Id_Value, Message_Value : Aclida.UTF_8.UTF_8_String) return Texts is
+      begin
+         return
+           (Id_Text      => Aclida.UTF_8_Storage.To_Stored (Id_Value),
+            Message_Text => Aclida.UTF_8_Storage.To_Stored (Message_Value));
+      end Make;
+
+      function Same (Left, Right : Texts) return Boolean is
+      begin
+         return Left.Id_Text = Right.Id_Text and then Left.Message_Text = Right.Message_Text;
+      end Same;
+
+   end Rule_Text;
+
+   ---------------------------------------------------------------------------
    --  Primitive Equality
    ---------------------------------------------------------------------------
 
@@ -30,10 +62,9 @@ package body Aclida.CLI.Validation.Typed_Rules is
       --  Compare all components
       --  Note: Access type comparisons check pointer equality
       return
-        Left.Id = Right.Id
+        Rule_Text.Same (Left.Text, Right.Text)
         and then Left.Condition = Right.Condition
         and then Left.Effect = Right.Effect
-        and then Left.Message = Right.Message
         and then Left.Severity = Right.Severity
         and then Left.Origin = Right.Origin
         and then Aclida.CLI.Validation.Condition_Interface.Handle_Vectors."=" (Left.Members, Right.Members);
@@ -44,21 +75,20 @@ package body Aclida.CLI.Validation.Typed_Rules is
    ---------------------------------------------------------------------------
 
    function Rule
-     (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref; Message : String_Type := Empty_String)
+     (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref; Message : Aclida.UTF_8.UTF_8_String := "")
       return Typed_Rule is
    begin
       return
         Typed_Rule'
-          (Id        => Empty_String,
+          (Text      => Rule_Text.Make ("", Message),
            Condition => Cond,
            Effect    => Eff,
-           Message   => (if Length (Message) > 0 then Message else Empty_String),
            Severity  => Error,
            Origin    => Origin_Custom,
            Members   => Aclida.CLI.Validation.Condition_Interface.Handle_Vectors.Empty_Vector);
    end Rule;
 
-   function Rule (Eff : Effect_Interface_Ref; Message : String_Type := Empty_String) return Typed_Rule is
+   function Rule (Eff : Effect_Interface_Ref; Message : Aclida.UTF_8.UTF_8_String := "") return Typed_Rule is
    begin
       --  Always condition
       return Rule (Cond => Aclida.CLI.Validation.Concrete_Conditions.Always, Eff => Eff, Message => Message);
@@ -68,19 +98,29 @@ package body Aclida.CLI.Validation.Typed_Rules is
    --  Rule Customization
    ---------------------------------------------------------------------------
 
-   function With_Id (R : Typed_Rule; Id : String_Type) return Typed_Rule is
+   function With_Id (R : Typed_Rule; Id : Aclida.UTF_8.UTF_8_String) return Typed_Rule is
       Result : Typed_Rule := R;
    begin
-      Result.Id := Id;
+      Result.Text := Rule_Text.Make (Id, Rule_Text.Message (R.Text));
       return Result;
    end With_Id;
 
-   function With_Message (R : Typed_Rule; Msg : String_Type) return Typed_Rule is
+   function With_Message (R : Typed_Rule; Msg : Aclida.UTF_8.UTF_8_String) return Typed_Rule is
       Result : Typed_Rule := R;
    begin
-      Result.Message := Msg;
+      Result.Text := Rule_Text.Make (Rule_Text.Id (R.Text), Msg);
       return Result;
    end With_Message;
+
+   function Id_Of (R : Typed_Rule) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Rule_Text.Id (R.Text);
+   end Id_Of;
+
+   function Message_Of (R : Typed_Rule) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Rule_Text.Message (R.Text);
+   end Message_Of;
 
    function As_Warning (R : Typed_Rule) return Typed_Rule is
       Result : Typed_Rule := R;

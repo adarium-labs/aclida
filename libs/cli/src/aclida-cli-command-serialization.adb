@@ -1814,8 +1814,8 @@ is
          Trees : constant Boolean := R.Origin = Rules.Origin_Custom or else R.Origin = Rules.Origin_Value_Driven;
       begin
          Emit_Image (Level, "kind", Constraint_Kind_Image (R.Origin));
-         if not String_Types.Is_Empty (R.Id) then
-            Emit_Str (Level, "id", R.Id);
+         if Rules.Id_Of (R)'Length > 0 then
+            Emit_Str (Level, "id", To_String_Type (Rules.Id_Of (R)));
          end if;
          Emit_Image
            (Level,
@@ -1824,8 +1824,8 @@ is
                when Rules.Warning => "warning",
                when Rules.Error   => "error",
                when Rules.Fatal   => "fatal"));
-         if not String_Types.Is_Empty (R.Message) then
-            Emit_Str (Level, "message", R.Message);
+         if Rules.Message_Of (R)'Length > 0 then
+            Emit_Str (Level, "message", To_String_Type (Rules.Message_Of (R)));
          end if;
          if R.Origin /= Rules.Origin_Custom then
             Emit_Reference_Array (Level, "members", R.Members);

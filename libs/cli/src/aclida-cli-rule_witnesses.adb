@@ -119,9 +119,9 @@ package body Aclida.CLI.Rule_Witnesses is
          end if;
 
          --  Effect failed - generate appropriate error message
-         if Length (R.Message) > 0 then
-            --  Use custom message if provided
-            return Validation_Failure (R.Message);
+         if Aclida.CLI.Validation.Typed_Rules.Message_Of (R)'Length > 0 then
+            --  Use custom message if provided (Validation_Failure is String_Type until S5e)
+            return Validation_Failure (To_String_Type (Aclida.CLI.Validation.Typed_Rules.Message_Of (R)));
          else
             --  Use effect's own error message, or generate one
             --  Effect_Result is a failure here: the success path returned above,

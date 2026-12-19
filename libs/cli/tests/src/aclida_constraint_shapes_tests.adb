@@ -10,8 +10,6 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Arguments;
 with Aclida.UTF_8;
 with Aclida.CLI.Types.Constrained.Integers;
@@ -36,8 +34,6 @@ package body Aclida_Constraint_Shapes_Tests is
    use type Root.Exit_Code;
 
    LF : constant String := Integ.LF;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    type Age_Range is range 0 .. 150;
 
@@ -318,7 +314,7 @@ package body Aclida_Constraint_Shapes_Tests is
    begin
       Root.Add_Flag (App, Vip_F);
       Root.Add_Option (App, Age);
-      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"VIP members must be adults"));
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), "VIP members must be adults"));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--age 17 --vip"),
          "error: VIP members must be adults"

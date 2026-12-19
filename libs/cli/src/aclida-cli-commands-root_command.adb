@@ -4953,8 +4953,8 @@ package body Aclida.CLI.Commands.Root_Command is
       Has_When := Has_Value_Role or else Has_Absence;
 
       --  The message: the rule's own text, else one built from the roles
-      if Length (Rule.Message) > 0 then
-         D := Diag.Error ("constraint", Rule.Message);
+      if Val.Typed_Rules.Message_Of (Rule)'Length > 0 then
+         D := Diag.Error ("constraint", To_String_Type (Val.Typed_Rules.Message_Of (Rule)));
       --  Invariant: Has_When holds only with a condition, since its witnesses
       --  come from Explain, which Evaluate_With_Witnesses calls only for a
       --  non-null condition (a rule with none succeeds, so is not diagnosed).
@@ -5224,7 +5224,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  With a message of its own, each absence that the message does not
       --  name is noted, so that the cause stays visible (C.1 cas 11).
-      if Length (Rule.Message) > 0 then
+      if Val.Typed_Rules.Message_Of (Rule)'Length > 0 then
          for K in 1 .. Cond_If.Length (Witnesses) loop
             declare
                Item : constant Cond_If.Involvement := Cond_If.Element (Witnesses, K);
@@ -5233,7 +5233,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   declare
                      Name : constant String_Type := To_String_Type (Args.Get_Display_Name (Item.Arg));
                   begin
-                     if Index (Rule.Message, Name) = 0 then
+                     if Index (To_String_Type (Val.Typed_Rules.Message_Of (Rule)), Name) = 0 then
                         Diag.Add_Note
                           (D,
                            I18n_Calls.Tr_Template

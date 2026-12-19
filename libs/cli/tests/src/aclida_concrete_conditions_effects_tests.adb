@@ -15,6 +15,7 @@ with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
+with Aclida.CLI.Validation.Constraints;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Effect_Interface;
@@ -964,6 +965,10 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    procedure Test_Rule_Effect_Error_Message (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Rule_With_Message_Method (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Rule_Equality (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Typed_Rule_Defaults (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Typed_Rule_Equality_Each_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Rule_Empty_Message_Means_Generated (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Rule_Texts_UTF_8_Exact (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Rule_Test) return AUnit.Message_String is
@@ -997,6 +1002,15 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
         (T, (Test_Fail_With_Message_UTF_8'Access, AUnit.Format ("Fail_With_Message keeps its UTF-8 message")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Get_Referenced_UTF_8_Order'Access, AUnit.Format ("Get_Referenced_Arguments keeps UTF-8 order")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Typed_Rule_Defaults'Access, AUnit.Format ("Typed rule texts default to empty")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Typed_Rule_Equality_Each_Value'Access, AUnit.Format ("Typed rule equality compares every value")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Rule_Empty_Message_Means_Generated'Access, AUnit.Format ("Empty rule message means generated message")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Rule_Texts_UTF_8_Exact'Access, AUnit.Format ("Rule texts keep exact UTF-8 bytes")));
    end Register_Tests;
 
    --  S5c (O-U5b-24): the custom message of Fail_With_Message is kept as UTF-8.
@@ -1025,6 +1039,88 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Assert (Fail_Eff.To_String = "caf" & Accent, "the custom message is kept as UTF-8");
       Assert (Eff_If.Text_Vectors.Is_Empty (Fail_Eff.Get_Referenced_Arguments), "Fail references no argument");
    end Test_Fail_With_Message_UTF_8;
+
+   procedure Test_Typed_Rule_Defaults (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: default rule texts are empty (S5d, O-U5b-24)
+      pragma Unreferenced (T);
+      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
+      Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
+      Unset     : Rules.Typed_Rule;
+   begin
+      Assert (Rules.Id_Of (Unset) = "", "default Id is empty");
+      Assert (Rules.Message_Of (Unset) = "", "default message is empty");
+      Assert (Rules.Id_Of (Rules.Rule (Condition, Effect)) = "", "a rule without Id has an empty Id");
+      Assert (Rules.Message_Of (Rules.Rule (Condition, Effect)) = "", "a rule without message has an empty message");
+   end Test_Typed_Rule_Defaults;
+
+   procedure Test_Typed_Rule_Equality_Each_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: typed rule equality compares the seven values (S5d, O-U5b-24)
+      pragma Unreferenced (T);
+      Condition  : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
+      Other_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Present (Debug_Arg);
+      Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
+      Other_Eff  : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
+      Base       : constant Rules.Typed_Rule := Rules.With_Id (Rules.Rule (Condition, Effect, "message"), "id");
+   begin
+      Assert (Base = Rules.With_Id (Rules.Rule (Condition, Effect, "message"), "id"), "same values are equal");
+      Assert
+        (Rules.Rule (Condition, Effect) = Rules.Rule (Condition, Effect, ""),
+         "an empty message equals the default message");
+      Assert (Base /= Rules.With_Id (Rules.Rule (Condition, Effect, "message"), "other"), "Id differs");
+      Assert (Base /= Rules.With_Id (Rules.Rule (Condition, Effect, "other"), "id"), "message differs");
+      Assert (Base /= Rules.As_Warning (Base), "severity differs");
+      Assert (Base /= Rules.With_Id (Rules.Rule (Other_Cond, Effect, "message"), "id"), "condition differs");
+      Assert (Base /= Rules.With_Id (Rules.Rule (Condition, Other_Eff, "message"), "id"), "effect differs");
+      Assert
+        (Base /= Rules.With_Origin (Base, Rules.Origin_Requires, Eff.Argument_Access_Array'[1 => Debug_Arg]),
+         "origin differs");
+      Assert
+        (Rules.With_Origin (Base, Rules.Origin_Custom, Eff.Argument_Access_Array'[1 => Debug_Arg])
+         /= Rules.With_Origin (Base, Rules.Origin_Custom, Eff.Argument_Access_Array'[1 => Verbose_Arg]),
+         "members differ");
+   end Test_Typed_Rule_Equality_Each_Value;
+
+   procedure Test_Rule_Empty_Message_Means_Generated (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: an empty message keeps the generated-message meaning (S5d, O-U5b-24)
+      pragma Unreferenced (T);
+      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
+      Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
+      Custom    : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, "custom");
+   begin
+      Assert (Rules.Message_Of (Rules.Rule (Condition, Effect, "")) = "", "an empty message stays empty");
+      Assert (Rules.Message_Of (Custom) = "custom", "a custom message is kept");
+      Assert
+        (Rules.Message_Of (Rules.With_Message (Custom, "")) = "",
+         "With_Message with an empty text restores the generated message");
+   end Test_Rule_Empty_Message_Means_Generated;
+
+   procedure Test_Rule_Texts_UTF_8_Exact (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: every rule profile keeps the exact UTF-8 bytes (S5d, O-U5b-24)
+      pragma Unreferenced (T);
+      Accent    : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Grave_E   : constant String := Character'Val (16#C3#) & Character'Val (16#A8#);
+      A_Circ    : constant String := Character'Val (16#C3#) & Character'Val (16#82#);
+      Year      : constant String := Character'Val (16#E5#) & Character'Val (16#B9#) & Character'Val (16#B4#);
+      Id_Text   : constant String := "r" & Grave_E & "gle-" & Accent;
+      Msg_Text  : constant String := A_Circ & "ge " & Year & "!";
+      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
+      Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
+      Cond_Rule : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, Msg_Text);
+      Eff_Rule  : constant Rules.Typed_Rule := Rules.Rule (Effect, Msg_Text);
+      Id_Rule   : constant Rules.Typed_Rule := Rules.With_Id (Cond_Rule, Id_Text);
+      Msg_Rule  : constant Rules.Typed_Rule := Rules.With_Message (Id_Rule, Msg_Text & "?");
+      Facade    : constant Rules.Typed_Rule := Aclida.CLI.Validation.Constraints.With_Id (Eff_Rule, Id_Text);
+   begin
+      Assert (Rules.Message_Of (Cond_Rule) = Msg_Text, "Rule (Cond, Effect, Message) keeps the message bytes");
+      Assert (Rules.Id_Of (Cond_Rule) = "", "Rule (Cond, Effect, Message) has no Id");
+      Assert (Rules.Message_Of (Eff_Rule) = Msg_Text, "Rule (Effect, Message) keeps the message bytes");
+      Assert (Rules.Id_Of (Id_Rule) = Id_Text, "With_Id keeps the Id bytes");
+      Assert (Rules.Message_Of (Id_Rule) = Msg_Text, "With_Id keeps the message");
+      Assert (Rules.Message_Of (Msg_Rule) = Msg_Text & "?", "With_Message keeps the new message bytes");
+      Assert (Rules.Id_Of (Msg_Rule) = Id_Text, "With_Message keeps the Id");
+      Assert (Aclida.CLI.Validation.Constraints.Id_Of (Facade) = Id_Text, "facade With_Id and Id_Of");
+      Assert (Aclida.CLI.Validation.Constraints.Message_Of (Eff_Rule) = Msg_Text, "facade Rule and Message_Of");
+   end Test_Rule_Texts_UTF_8_Exact;
 
    procedure Test_Rule_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.16
@@ -1065,7 +1161,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
-      R         : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, To_String_Type ("Custom error message"));
+      R         : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, "Custom error message");
       Result    : constant Val.Validation_Result := Rules.Evaluate (R, Is_Present'Access, Get_Value'Access);
    begin
       Assert (Val.Single_Results.Is_Failure (Result), "Rule with custom message should fail");
@@ -1076,10 +1172,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
-      R         : constant Rules.Typed_Rule :=
-        Rules.With_Id (Rules.Rule (Condition, Effect), To_String_Type ("rule-001"));
+      R         : constant Rules.Typed_Rule := Rules.With_Id (Rules.Rule (Condition, Effect), "rule-001");
    begin
-      Assert (To_Latin_1 (R.Id) = "rule-001", "Rule should have ID 'rule-001'");
+      Assert (Rules.Id_Of (R) = "rule-001", "Rule should have ID 'rule-001'");
    end Test_Rule_With_Id;
 
    procedure Test_Rule_As_Warning (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1160,10 +1255,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
-      R         : constant Rules.Typed_Rule :=
-        Rules.With_Message (Rules.Rule (Condition, Effect), To_String_Type ("Updated message"));
+      R         : constant Rules.Typed_Rule := Rules.With_Message (Rules.Rule (Condition, Effect), "Updated message");
    begin
-      Assert (To_Latin_1 (R.Message) = "Updated message", "With_Message should update message");
+      Assert (Rules.Message_Of (R) = "Updated message", "With_Message should update message");
    end Test_Rule_With_Message_Method;
 
    procedure Test_Rule_Equality (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1171,9 +1265,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
-      R1        : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, To_String_Type ("Test"));
-      R2        : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, To_String_Type ("Test"));
-      R3        : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, To_String_Type ("Different"));
+      R1        : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, "Test");
+      R2        : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, "Test");
+      R3        : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, "Different");
    begin
       Assert (R1 = R2, "Equal rules should be equal");
       Assert (not (R1 = R3), "Different rules should not be equal");
