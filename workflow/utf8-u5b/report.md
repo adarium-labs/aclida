@@ -36,6 +36,7 @@
 | O-U5b-22 | Q-U5b-32 : Post de présence de `Set_Metadata` par voie interne à libs/cli : comparateur privé `Left = Right or else Simple_Lower (Left) = Simple_Lower (Right)`, clé repliée non stockée, recherche = premier indice ; libs/common intact | Astra 265feb34 (aveugle) + ma position écrite avant ; parent : accepté (revue r3 : relation identique sur « Été »/« été », coût raisonnable) |
 | O-U5b-23 | Q-U5b-34 (S4d-2, 51 step limits) : `Failure_Text`/`Reported_Key` RESTENT sous-types publics de `UTF_8_String` (prédicat de longueur) ; seul le PORTEUR du champ est privé, dans une petite unité privée (Stored_String, défaut vide, lecture 'First = 1 et longueur exacte, écriture/ajout à contrats de contenu) ; Post publique de `Bounded_Failure_Text` = A-U5b-2 complète (cas tronqué compris), exprimée sans nommer Failure_Cut ; `Cut` gagne `'First = 1` ; débordements Find / Append_Reported_Key réordonnés ; options tampon 64 Kio et baseline rejetées ; repli : compteur d'octets + invariant | Astra 2f925524 (aveugle) + ma position écrite avant (notes.md 7ede6c7a) |
 | O-U5b-24 | Forme de S5 (s5-design.md) : profils UTF-8, textes stockés privés ; `Typed_Rule` : textes Id/Message dans un composant privé + `Id_Of`/`Message_Of` (patron Category_Description, A9) ; `Value_Vectors` vecteur UTF-8 privé ; découpage par familles S5a..S5e. Arbitrages capacités (Is_Truncated) et suppression de `Get_Referenced_Arguments` → Q-U5b-35 (humain) | Astra a657bc63 (aveugle) + ma position écrite avant (de43c096) |
+| O-U5b-26 | Forme de A-U5b-35.1 (S5e) : compteurs publics existants `Validator_Count`/`Error_Count` (Post ≤ capacité) ; constructeurs Post compteur = 0 ; `Add_String_Validator` ×3 Pre `< Max_Chain_Validators` ; `Add_Error` ×2 Pre `< Max_Errors` ; `Add_Result` Pre `Is_Success or else < Max_Errors` ; `Is_Truncated` de la chaîne supprimé ; collecte interne de Validate_All garde `Is_Truncated` ; `Add_Arity_Result` propage la Pre | Astra f8af1669 (aveugle) + ma position écrite avant |
 | O-U5b-5 | Ordre : S2 → S1b → S1a → S3 → S4 → S5 → S6 → S7 ; rechiffrage après S2 | planification (orchestrateur), Astra : ordre feuilles d'abord, convergent |
 
 ## Changements d'API publique (synthèse)
@@ -78,6 +79,16 @@
   `Metadata_Count` est AJOUTÉE (A-U5b-30.B : plus de perte silencieuse au-delà de la capacité).
 - `Aclida.CLI.Context` (S4c, f09f5990) : `Prerequisite_State.Failure_Message` → type privé `Prerequisite_Failure_Text` ;
   `Get_/Set_Prerequisite_Failure_Message` AJOUTÉS (UTF-8, sans borne) ; `Mode`, `Last_Index`, `Failed` inchangés.
+- `Aclida.CLI.Context` (S4d, 053a1bf7, 72f5b85f, b178d279) : `Failure_Text`/`Reported_Key` sous-types publics de
+  `UTF_8_String` (≤ 65 536 / 262 144 octets) ; `TRUNCATION_MARKER` UTF-8 ; `Bounded_Failure_Text (UTF_8_String)` Pre
+  'First = 1, Post 'First = 1, ≤ MAX, `Is_Prescribed_Cut` (ghost public à Post complète A-U5b-2) ; AJOUTÉS
+  `Is_Prescribed_Cut`, `Failure_Text_Of`, `Reported_Key_Of`, `Empty_Failure_Text`, `Empty_Reported_Key`, types privés
+  `Stored_*` ; `Execution_State.Error_Msg`, `Last_Error_Msg`, `Later_Error_Msg`, `Reported_Texts` → `Stored_*` privés ;
+  `Get_Error_Message`/`Get_Last_Error_Message` → UTF-8. (Q-U5b-41 peut regrouper 4 champs.)
+- `Aclida.CLI.Validation.Descriptions` (S5a, 2b41ecf1) : constructeurs et callbacks de `Walk` en UTF-8 ; `Value_Vectors`
+  privé (Empty_Vector, Length, Is_Empty, Element, Append ; Q-U5b-39 sur les opérations retirées).
+- Décidés, à appliquer : A-U5b-33 (Normalized_Key, Q-U5b-37 ouverte), A-U5b-35.1 (Pre de capacité de Validation,
+  O-U5b-26), A-U5b-35.2 (Get_Referenced_Arguments gardé, vecteur UTF-8 ordonné).
 - (à compléter à chaque sous-lot)
 
 ## Hors périmètre

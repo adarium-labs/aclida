@@ -1346,3 +1346,50 @@ normalisée de deux LITTÉRAUX (« ka »/« KA ») n'est pas prouvable statiquem
 Options : (a) modifier libs/common + forme Astra (~2–3 j) ; (b) Normalized_Key en octets (String) dans cli (~1 j,
 écart à A-U5b-33) ; (c) [reco] revenir à 7a38c757 documenté, renforcement de Simple_Lower au backlog. Envoyée au
 parent le 2026-12-19. S4b bloqué, rien codé.
+
+## Q-U5b-38 — 2026-12-19 — codeur S4d-fix (revue Terra r1 de S4d, b993e4ae) — contrat public de la troncature et borne de la clé
+
+Faits (commit de départ 90dde345, aucun commit créé ; WIP : /tmp/u5b-s4d-fix1/wip-libs.patch) :
+- P3-S4D-03 : fait. Le test `Test_Full_Dedupe_Key_Does_Not_Raise` est renommé `Test_Long_Append_Sequence_Does_Not_Raise` et son commentaire dit ce qu'il prouve (la série remplit le message, pas la clé).
+- P1-S4D-01 (contrat public) : fait côté lib. `Is_Prescribed_Cut` reste ghost public, avec une `Post` complète (préfixe, marqueur, frontière, maximalité). Un lemme privé `Failure_Cut.Lemma_Cut_Prescribed` la prouve à partir du `Post` de `Cut`. Un client SPARK public-contrat prouve le cas tronqué (`Aclida.CLI.Context_Contract_Client`, 0 finding).
+- P1-S4D-02 (garde `Append_Key`) : NON résolu. La borne de la clé (K ≤ E1 + L + 4 tant que non tronqué) est un invariant d'état. Le compilateur refuse `Type_Invariant` sur `Execution_State` (type public). Il faudrait mettre `Error_Msg`, `Later_Error_Msg`, `Later_Truncated`, `Reported_Texts` dans un type privé à invariant. `State` est un composant public de `Execution_Context` (lu par `aclida-cli-context-observation`, par les tests).
+- Blocage nouveau sur P1-S4D-01 : la `Post` publique de `Bounded_Failure_Text` (qui appelle `Is_Prescribed_Cut`) fait passer `aclida-cli-execution.adb:347` (précondition de `&`) en « provers reached step limit » (NEW, baseline 0). Diagnostic : sans l'atome dans cette `Post`, execution.adb passe à 0 finding. Vérifié après `tools/prove.sh cli -- --clean`.
+- Tests : 3210 réussis, 0 échec, RC 0 (sur le WIP). Durée isolée du test à taille réelle non mesurée (le binaire n'accepte pas de filtre ; suite complète 3 min 15 s).
+- Gate VPS non lancé : disque `/` à 0 Go libres (`df -h /` lu le 2026-12-19). Pas de commit, donc pas de gate.
+- Workflow : `workflow/utf8-u5b/notes.md` est modifié dans le worktree par un autre agent (non commité par moi).
+
+Options :
+1. P1-S4D-01 / execution : (a) garder l'atome dans la `Post` de `Bounded_Failure_Text` et réécrire `Join_Failure_Message` (execution.adb:336-350) pour alléger sa VC (non testé) ; (b) sortir la forme de la `Post` publique et l'exposer par une fonction publique non ghost (ajout d'API).
+2. P1-S4D-02 : (a) type privé à invariant pour les quatre champs de dédoublonnage, avec accesseurs ; le champ public `State.Error_Msg` etc. disparaît (changement de forme publique de `Execution_State`) ; (b) garder la garde de capacité comme code défensif, exception humaine explicite (contraire à la règle AoRTE « pas de garde défensive »).
+
+Reco : 2(a) et, pour 1, tester d'abord 1(a) (petit, sans API) avant de choisir 1(b). Décision humaine requise pour 2 (forme publique de `Execution_State`). Rien n'est commité tant que execution.adb reste en NEW.
+
+A-U5b-35 (humain via parent, 2026-12-19) : 35.1 = (b) aligner les capacités de Validation sur A-U5b-30 : Pre prouvable
+sur les ajouts directs à la chaîne de validateurs et à l'agrégat d'erreurs (+ compteur public), `Is_Truncated`
+conservé SEULEMENT pour la collecte interne de Validate_All, tests 154/305 adaptés ; avis Astra avant code (→ O-U5b-26).
+35.2 = (a) `Get_Referenced_Arguments` et `String_Type_Array` GARDÉS et migrés (vecteur UTF-8 ordonné).
+O-U5b-23, -24, -25 : pas de veto du parent.
+
+## Q-U5b-39 — 2026-12-19 — orchestrateur n°2 (P2 bloquant de Terra r1 S5a 6680eaa0) — `Value_Vectors` réduit
+S5a (2b41ecf1) : `Value_Vectors` privé n'offre que Empty_Vector, Length, Is_Empty, Element, Append (avant : instance
+publique d'Ada.Containers.Vectors : curseurs, `for V of`, `&`, Clear, Replace_Element…) ; aucun usage des opérations
+retirées ; s5-design.md disait de les conserver. Options : (a) [reco] accepter et corriger s5-design.md ; (b) restaurer
+itération et `&` (~0,5 j) ; (c) surface complète (~1 j). Envoyée au parent.
+
+## Q-U5b-40 — 2026-12-19 — orchestrateur n°2 (avis Astra aveugle f8af1669) — S5e : Bind_Shortcuts, 2e collecte interne
+`Root_Command.Bind_Shortcuts` (root_command.ads:549, :577, :2381 ; .adb:655, :689, :7560) ajoute l'échec de chaque
+fournisseur de raccourcis (nombre non borné) à un agrégat `in out` qui peut arriver plein, et doit continuer après un
+échec ; la Pre de A-U5b-35.1 sur Add_Error casserait ce parcours. Options : (a) [reco] collecte interne privée comme
+Validate_All (ajout si possible, sinon Is_Truncated) ; (b) Pre de dimensionnement sur Bind_Shortcuts ; (c) arrêt au
+premier échec à plein. Envoyée au parent.
+
+## Q-U5b-41 — 2026-12-19 — orchestrateur n°2 (FAIT DÉMENTI, avis Astra aveugle 8bb24480, suite de Q-U5b-38) — S4d
+La garde « clé de déduplication ≤ 262 144 » d'Append_Failure_Text (72f5b85f context.adb:607-612), classée
+inatteignable par Terra r1 S4d (P1-S4D-02), est ATTEIGNABLE par l'API publique (réaffecter `State.Error_Msg :=
+Empty_Failure_Text` entre quatre appels de 65 536 octets → 262 152) ; au-delà la clé n'est pas allongée (perte de
+déduplication silencieuse). Champs : Error_Msg, Later_Error_Msg, Later_Truncated, Reported_Texts (lus par Observation
+et des tests ; initialisés par 2 agrégats de middleware_chain.ads:90-113). Options : (a) [reco Astra + moi] regrouper
+les 4 champs dans un composant privé à invariant (lecteurs publics, opérations cohérentes ; perte : réaffectation
+isolée), garde supprimée, borne prouvée, ~1 j ; (b) Pre publique sur Append_Failure_Text/Set_Error/Record_Failure
+(~1–2 j, cascade) ; (c) garder la garde documentée (perte silencieuse). Envoyée au parent. (Q-U5b-38 du codeur
+b9166ba0, ci-dessus, est la question d'origine ; son point 2 est réglé : helper Join_Bounded.)

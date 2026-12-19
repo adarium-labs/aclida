@@ -673,3 +673,33 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   Clear/remplacement perdus ; si des usages publics réels existaient, ou si la perte n'est pas couverte par
   O-U5b-24 (« lecture et ajout typés ») → question humaine (API publique) ; sinon OK. Clauses with retirées hors
   périmètre = mécaniques (-gnatwu).
+- Terra r1 S5a `6680eaa0` (archivé) : SHIPS + P2 bloquant (doc contredit code) : Value_Vectors perd itération/&/Clear…
+  (aucun usage) → Q-U5b-39 au parent (reco : accepter).
+- Réponses humaines 2026-12-19 : A-U5b-35.1 = (b) Pre prouvable sur ajouts directs (chaîne de validateurs, agrégat
+  d'erreurs) + compteur public, Is_Truncated seulement pour la collecte interne de Validate_All, tests adaptés ; avis
+  Astra avant code. A-U5b-35.2 = (a) Get_Referenced_Arguments/String_Type_Array gardés et migrés (vecteur UTF-8
+  ordonné). O-U5b-23/24/25 : pas de veto. A-U5b-33 rappelée (Q-U5b-37 en attente).
+- MA POSITION A-U5b-35.1 (avant avis Astra) : même forme que A-U5b-30.B : `function Validator_Count (Chain) return
+  Natural` et `Error_Count (Aggregate)` publics, Post ≤ capacité ; Pre des ajouts directs `Count < Capacity` (pas de
+  clé : pas d'équivalence) ; Post des ajouts : compteur + 1 et élément ajouté lisible (Element (Count) = Item) ;
+  constructeurs Post Count = 0 ; collecte interne de Validate_All : ajout interne privé sans Pre, `Is_Truncated` levé
+  au dépassement (diagnostic observable) ; tests 154/305 réécrits : violation de contrat sous -gnata pour les ajouts
+  directs, Is_Truncated pour Validate_All ; question si la capacité est un discriminant/générique non visible.
+- Astra `f8af1669` (archivé) : forme A-U5b-35.1 → O-U5b-26 (consensus) ; Bind_Shortcuts = 2e collecte interne →
+  Q-U5b-40 au parent (reco : Is_Truncated comme Validate_All).
+- Correctif S4d r1 Haiku `b9166ba0` (en vol, rien commité, WIP /tmp/u5b-s4d-fix1/) : P3 fait ; P1-S4D-01 fait
+  (Is_Prescribed_Cut avec Post publique complète ; lemmes Static Lemma_Cut_Prescribed, Lemma_Room_Continuations ;
+  client privé Context_Contract_Client.Deduce_Truncated_Shape prouvé) ; execution.adb:347 1 NEW step limit
+  (allègement de Join_Failure_Message demandé) ; P1-S4D-02 → Q-U5b-38 (type privé à invariant pour les 4 champs de
+  déduplication d'Execution_State, public → forme publique de State change).
+- MA POSITION Q-U5b-38 point 1 (avant avis Codex) : même patron qu'O-U5b-20 (Execution_State reste public, textes
+  déjà dans des types privés Stored_*) : regrouper les champs de déduplication (Reported_Texts, Later_Error_Msg,
+  Later_Truncated…) dans UN composant de type privé à Type_Invariant (borne K ≤ E1 + L + 4 tant que non tronqué)
+  avec accesseurs en lecture pour Observation ; couvert par A9/O-U5b-20 SI aucune capacité publique n'est perdue
+  (lecture conservée par accesseurs ; écriture directe des champs : à vérifier qui l'utilise) ; sinon question
+  humaine. Garde défensive acceptée comme exception : NON (règle AoRTE).
+- Astra `8bb24480` (archivé) : garde de clé ATTEIGNABLE (fait démenti) → Q-U5b-41 au parent (reco a : composant privé).
+- Correctif S4d r1 Haiku `b9166ba0` (archivé) : b178d279 (P1-S4D-01 Post publique + client de preuve ; P3 ; helper
+  Join_Bounded pour execution.adb:347 ; garde conservée) ; local dev/release/3210 tests/prove-unit 0 ; PAS de VPS
+  (disque plein). S4d : revue r2 après Q-U5b-41.
+- État : S4a, S4c, S1b-2b clos. S4b (Q-U5b-37), S4d (Q-U5b-41), S5a (Q-U5b-39 + VPS) ouverts. Suite : S5b.
