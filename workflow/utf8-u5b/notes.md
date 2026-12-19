@@ -703,3 +703,11 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   Join_Bounded pour execution.adb:347 ; garde conservée) ; local dev/release/3210 tests/prove-unit 0 ; PAS de VPS
   (disque plein). S4d : revue r2 après Q-U5b-41.
 - État : S4a, S4c, S1b-2b clos. S4b (Q-U5b-37), S4d (Q-U5b-41), S5a (Q-U5b-39 + VPS) ouverts. Suite : S5b.
+- S5b Haiku `081150c9` (archivé) : d01f8b39 (19 fichiers ; Argument_Value_Function et formel Image en UTF-8, instances
+  integers/modular/enumerations/floats/fixed_point ; Image_Text/Display_Image supprimés (privés ?) ; Modulus_Image
+  réécrit ; 3212 tests ; prove-unit 10 unités 0). Ponts retirés : typed_constraints.adb 365, 395, 396. Restants →
+  S5c (planification, accepté) : concrete_effects.adb:704 ; types-constrained-strings.adb 2855, 2858, 2880, 2882,
+  2908, 2911, 2914, 2925, 2929. PAS de VPS (disque plein, 0 libre ; .owner du run S5a f363663b).
+- MA POSITION S5b (avant revue) : conforme à O-U5b-24 ; points à vérifier : Image_Text/Display_Image supprimés —
+  publics ? (capacité perdue → question) ; Modulus_Image réécrit : octets identiques pour toute base/valeur ?
+  `To_String` en To_String_Type « mécanique » dans typed_constraints : conversion totale ?
