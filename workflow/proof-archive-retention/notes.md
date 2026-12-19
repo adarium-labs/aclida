@@ -67,4 +67,9 @@ Mini-lot outillage. Worktree `/home/heziode/.paseo/worktrees/2sulhz1d/proof-arch
 
 ## Agents
 - Astra avis garde-fous : 8061ec1a-3f8b-4390-a456-d9cbc0decbf9 (lecture seule).
-- T2 codeur Haiku (remote_gate .meta vide) : 04953fc9-536d-4d9f-84d2-6e9e1a4e421b. Refus T2 : 0.
+- T2 codeur Haiku (remote_gate .meta vide) : 04953fc9-536d-4d9f-84d2-6e9e1a4e421b → 8bcadeb5 (272 checks).
+  Constat : un .meta vide donnait `0s` faux ; le plantage vient d'un champ non numérique ou d'un .rc vide qui
+  décalait les champs. rc non entier → `lost` (échec) ; start/end non entiers → durée `-`, rc gardé.
+  Refus T2 : 0. Les 13 lignes > 120 de remote_gate.sh existent déjà sur main (hors périmètre).
+- T1 codeur Haiku : 5940c227 → 97059f3d + 468411f6 (prove_cold 169, remote 272, local 220 checks). Échec
+  d'écriture du marqueur `complete` → sortie 1 (preuve non lancée, comme mv). Branches BSD non exécutées. Refus T1 : 0.
