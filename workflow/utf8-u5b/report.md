@@ -37,6 +37,8 @@
 | O-U5b-23 | Q-U5b-34 (S4d-2, 51 step limits) : `Failure_Text`/`Reported_Key` RESTENT sous-types publics de `UTF_8_String` (prédicat de longueur) ; seul le PORTEUR du champ est privé, dans une petite unité privée (Stored_String, défaut vide, lecture 'First = 1 et longueur exacte, écriture/ajout à contrats de contenu) ; Post publique de `Bounded_Failure_Text` = A-U5b-2 complète (cas tronqué compris), exprimée sans nommer Failure_Cut ; `Cut` gagne `'First = 1` ; débordements Find / Append_Reported_Key réordonnés ; options tampon 64 Kio et baseline rejetées ; repli : compteur d'octets + invariant | Astra 2f925524 (aveugle) + ma position écrite avant (notes.md 7ede6c7a) |
 | O-U5b-24 | Forme de S5 (s5-design.md) : profils UTF-8, textes stockés privés ; `Typed_Rule` : textes Id/Message dans un composant privé + `Id_Of`/`Message_Of` (patron Category_Description, A9) ; `Value_Vectors` vecteur UTF-8 privé ; découpage par familles S5a..S5e. Arbitrages capacités (Is_Truncated) et suppression de `Get_Referenced_Arguments` → Q-U5b-35 (humain) | Astra a657bc63 (aveugle) + ma position écrite avant (de43c096) |
 | O-U5b-26 | Forme de A-U5b-35.1 (S5e) : compteurs publics existants `Validator_Count`/`Error_Count` (Post ≤ capacité) ; constructeurs Post compteur = 0 ; `Add_String_Validator` ×3 Pre `< Max_Chain_Validators` ; `Add_Error` ×2 Pre `< Max_Errors` ; `Add_Result` Pre `Is_Success or else < Max_Errors` ; `Is_Truncated` de la chaîne supprimé ; collecte interne de Validate_All garde `Is_Truncated` ; `Add_Arity_Result` propage la Pre | Astra f8af1669 (aveugle) + ma position écrite avant |
+| O-U5b-27 | Traçabilité S6 : `Aclida.CLI.Value_Vectors` → nouvelle clause LLR sous hlr_3_cli_validation.6, bornée aux listes UTF-8 ordonnées des descriptions One_Of/Not_One_Of ; `Prerequisites.Vectors` → implemented_by de llr_2_cmd_prerequisites.8 ; pas d'HLR/CONOPS | exploration 6bae54db + Terra 111fa71e (aveugle) + ma position écrite avant |
+| O-U5b-28 | `Root_Command.Set_Epilogue`/`Set_Metadata` (String_Type) stockent directement (pas de transmission à Command) → hors O-U5b-17, périmètre U5e (backlog) ; llr_7 reformulée sans identité de type ; llr_17:441 (API inexistante avant le lot) → backlog | Terra 111fa71e (aveugle) + ma position écrite avant |
 | O-U5b-5 | Ordre : S2 → S1b → S1a → S3 → S4 → S5 → S6 → S7 ; rechiffrage après S2 | planification (orchestrateur), Astra : ordre feuilles d'abord, convergent |
 
 ## Changements d'API publique (synthèse)
@@ -166,6 +168,9 @@ Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par l
   d'idempotence ; les ajouter (preuve du corps) permettrait une clé normalisée publique (A-U5b-33 abandonnée).
 - Vers un lot ultérieur (S5c) : rendus internes `Render_Text` des effets encore en `String_Type` (profils publics
   UTF-8 ; `Message_Text_Of` à la sortie).
+
+- Vers U5e (O-U5b-28) : `Root_Command.Set_Epilogue` et `Set_Metadata` (magasin `Root.Metadata_Map`) encore en String_Type.
+- Hors lot (O-U5b-28) : requirements/llr/llr_17_env.yaml:441 cite `Set_Option_Category_Description`, inexistant avant U5b.
 
 ## Nouveaux msgid .pot (verbatim)
 (à remplir)

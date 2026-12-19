@@ -1452,3 +1452,12 @@ Réponse orchestrateur à Q-U5b-43 (codeur 781f573a) : pas de question humaine ;
 public identique autorisée ; résolu par le codeur Sonnet eb87613b en sortant le magasin de métadonnées dans l'unité
 privée `Aclida.CLI.Metadata_Table` (14769f76, contrats publics inchangés, 0 finding). Les 8 NEW locaux de
 command_lookup/environment : écart d'environnement local (Q-U5b-28), verdict au gate VPS.
+
+## Q-U5b-44 — 2026-12-19 — orchestrateur n°2 (codeur 672b6b6f + Terra aveugle 2ea89c28) — Value_Vectors : Find « première occurrence » inexprimable
+Revue Terra r2 S5a : P1 VV-001 (cadre de Replace_Element par curseur), VV-002 (& : longueur seule), VV-003 (Next sans
+succession ; Find sans première occurrence). WIP : VV-002 corrigé ; VV-003 : avec la liste fermée A-U5b-42, « première
+occurrence » et « Next = position suivante » sont INEXPRIMABLES (curseur privé, aucune fonction curseur → index ;
+seulement Previous (Next (P)) = P). Options : (a) [reco Terra + moi] ajouter `To_Index (Position : Cursor) return
+Natural` (standard Ada.Containers.Vectors) ; (b) fonction ghost publique de position ; (c) retirer la promesse du
+commentaire de Find. VV-001 : codeur Sonnet, cadre sur les curseurs de Container'Old, sans changement d'API. Envoyée au
+parent ; S5a ouvert.

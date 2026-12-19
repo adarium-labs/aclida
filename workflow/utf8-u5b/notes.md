@@ -776,3 +776,32 @@ un codeur ; tests lancés depuis libs/cli/tests ; release = `alr build --release
   Index), command-serialization (Emit_Str).
 - MA POSITION S5d (avant revue) : conforme O-U5b-24 ; ponts vers String_Type = sens sûr (total) ; à vérifier : pas
   d'autre capacité perdue, docgen inchangé, `function "+"` supprimées dans des tests seulement.
+
+## Positions et décisions S5a/S6 (2026-12-19, recopiées de /tmp/u5b-s6/positions.md, écrites avant les avis Codex)
+MA POSITION (2026-12-19, avant avis Terra ; à verser dans notes.md) :
+(a) Value_Vectors / Prerequisites.Vectors : exigences éditables avant la release (mémoire « requirements editable
+prerelease », trace meta.decision) → ajouter une clause LLR sous l'HLR existante qui couvre Validation.Descriptions
+(Value_Vectors, A-U5b-42) et ajouter Prerequisites.Vectors à implemented_by de llr_2 ; pas d'HLR/CONOPS nouvelle →
+consensus, pas d'humain.
+(b) Root_Command.Set_Epilogue : si c'est un wrapper qui TRANSMET le texte à Command (Command.Set_Epilogue déjà UTF-8),
+O-U5b-17 (wrappers de transmission suivent le type de l'appelé) impose UTF-8 → oubli de S3, à corriger dans U5b ;
+Root_Command.Set_Metadata a son propre magasin (Root.Metadata_Map), pas une transmission → périmètre U5e (root_command),
+backlog.
+Terra 111fa71e (aveugle, archivé) : concordant.
+O-U5b-27 (consensus) : Value_Vectors = lacune LLR → nouvelle clause LLR synthétisée sous hlr_3_cli_validation.6, BORNÉE
+aux listes UTF-8 ordonnées des descriptions One_Of/Not_One_Of et à leur lecture via Walk (implemented_by :
+Aclida.CLI.Value_Vectors, Validation.Descriptions) ; Prerequisites.Vectors → ajout à implemented_by de
+llr_2_cmd_prerequisites.8 ; pas d'HLR/CONOPS.
+O-U5b-28 (consensus) : Root_Command.Set_Epilogue (Root.Epilogue, root_command.adb:2567) et Set_Metadata
+(Root.Metadata_Map, :2540) stockent directement, pas de transmission à Command → hors O-U5b-17, périmètre U5e (backlog) ;
+llr_7 ne doit pas affirmer l'identité de type avec ces deux opérations. llr_17:441 (API inexistante, hors lot) → backlog.
+
+S5a fix r2 Haiku 672b6b6f (archivé, rien commité ; WIP /tmp/u5b-s5a-fix2/ + worktree) : VV-002 corrigé et prouvé ;
+VV-001 contrat prouvé dans l'unité, client ghost non prouvé (instanciation, step limit) ; VV-003 : First/Last/Next/
+Previous corrigés (Previous (Next (P)) = P ; cycle d'itération interdit), Find « première occurrence » NON exprimable
+(curseur privé, pas d'index).
+MA POSITION (avant avis Codex) : ajouter `To_Index (Position : Cursor) return Natural` (opération standard
+d'Ada.Containers.Vectors) rend tout exprimable (Find : aucun élément égal aux index < To_Index (Result) ; Next : index
++ 1) mais sort de la liste de A-U5b-42 → API publique non décidée → question humaine, reco ajouter To_Index ; VV-001
+côté client : boucle/lemme ghost à tenter par un Sonnet (escalade : Haiku bloqué) sans changer l'API.
+- Terra 2ea89c28 (archivé) : concordant (Find première occurrence inexprimable ; reco To_Index) → Q-U5b-44 au parent. Worktree S5a remis à HEAD ; WIP : /tmp/u5b-s5a-fix2/ (wip-s5a-fix2.patch complet, wip-value_vectors-ads-current.patch, client .ads/.adb).
