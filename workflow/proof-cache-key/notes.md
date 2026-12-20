@@ -101,3 +101,10 @@ faux prouveur seulement pour Z (manque W, C1, C3) ; P2 doc dit p3, code p4.
 ## Revue Terra r5 (bc3de21f) DO NOT SHIP — refus 1 au niveau Opus (dernière tentative épuisée) → Q3 au parent :
 P1 nom de transit `.refresh-$(date +%s)-$$` non réservé (`prove.sh:377-378`) : s'il existe déjà comme répertoire,
 `mv` y place la génération et `rm -rf` supprime aussi son contenu préexistant.
+
+## A-Cache-Q3 appliqué : Terra borné (6f39ab53) CONFIRMED mktemp -d ; T3h (Opus b6bc5935) d0a42654, ac9dbfcd
+(refresh + prove_cold.sh `.pruning.XXXXXX/victim`, intent au nouveau format). Effet hôtes : une intention à l'ancien
+format (crash de l'ancien prove_cold pendant un élagage) est refusée → la rétention ne supprime plus rien tant qu'un
+humain ne l'a pas retirée.
+## Revue Terra r6 (a55301fe) : SHIPS, aucun finding (270 / 212 / 272 vérifications).
+→ T6 validation : ligne rapide VPS (pre-review BASE=main, dco, ci-local-fast) + démo rejouée sur le commit final.
