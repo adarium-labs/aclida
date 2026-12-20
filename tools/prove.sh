@@ -37,7 +37,10 @@
 #
 # The VC cache is gnatprove's file-backed memcached replacement
 # (--memcached-server=file:DIR, gnatprove 15.1 and 16.1.0) rooted OUTSIDE obj/, so it
-# survives --clean and can be restored in CI: .proof-cache/<crate>/vc/. Each
+# survives --clean and can be restored in CI: .proof-cache/<crate>/vc/<generation>/.
+# The generation (prove_generation, prove_lib.sh) names the prover toolchain and the
+# --memlimit of the run: a VC is replayed only to the toolchain and limit that proved it.
+# Each
 # run's raw output is captured next to it for tools/prove_diff.sh:
 #   <crate>/last-run.txt          the capture of the last FULL run; a full run
 #                                 replaces it and clears the partial captures;
@@ -68,6 +71,12 @@
 #   PROOF_CACHE_DIR   VC cache and capture root (default .proof-cache at the
 #                     repository root; git-ignored). PROOF_CACHE=off disables
 #                     the cache.
+#   PROOF_CACHE       on (default), off, or refresh: on, after emptying the
+#                     current generation (vc/<generation>/) of each crate named
+#                     on the command line (a bare run: every crate). Dependencies,
+#                     other generations and other checkouts are kept. refresh
+#                     refuses (exit 2) a PROOF_CACHE_DIR outside the repository.
+#                     Any other value exits 2. `-- --clean` keeps the cache.
 #   PROOF_JOBS        gnatprove -j level (default 0 = every core). A -j in
 #                     `-- ARGS` wins.
 #
@@ -234,6 +243,85 @@ done
 #  Where a crate's VC cache and capture live, under the shared root.
 cache_dir_of() {
    prove_cache_dir "$REPO_ROOT" "$1"
+}
+
+#  PROOF_CACHE: on (default), off, or refresh (on, after emptying the current generation of the
+#  crates this run proves directly). Anything else is an invalid invocation.
+case "${PROOF_CACHE:-on}" in
+   on | off) PROOF_CACHE_MODE="${PROOF_CACHE:-on}" ;;
+   refresh) PROOF_CACHE_MODE=refresh ;;
+   *) die_usage "PROOF_CACHE must be on, off or refresh (got '$PROOF_CACHE')" ;;
+esac
+#  refresh deletes: it never does so in a root that another checkout may share.
+if [ "$PROOF_CACHE_MODE" = refresh ] && [ -n "${PROOF_CACHE_DIR-}" ]; then
+   case "$PROOF_CACHE_DIR" in
+      "$REPO_ROOT"/*) ;;
+      *) die_usage "PROOF_CACHE=refresh refuses PROOF_CACHE_DIR outside the repository ($PROOF_CACHE_DIR)" ;;
+   esac
+fi
+
+#  The --memlimit value of this run (`default` when the arguments set none): part of the
+#  generation, because a VC proved under one memory limit is not the VC of another.
+memlimit_of_args() {
+   local value=default take=0 arg
+   for arg in ${PROVE_ARGS[@]+"${PROVE_ARGS[@]}"}; do
+      if [ "$take" -eq 1 ]; then
+         value="$arg"
+         take=0
+         continue
+      fi
+      case "$arg" in
+         --memlimit=*) value="${arg#--memlimit=}" ;;
+         --memlimit) take=1 ;;
+      esac
+   done
+   printf '%s\n' "$value"
+}
+
+#  The VC generation of this invocation, computed once (prove_generation): the first caller
+#  stores it in SCRATCH, and a failed fingerprint is reported once, then the run is uncached.
+#  Prints the generation, or nothing (status 1) when the run is uncached.
+cache_generation() {
+   local memo="$SCRATCH/generation" what
+   if [ ! -f "$memo" ] && [ ! -f "$memo.fail" ]; then
+      if prove_generation "$REPO_ROOT" "$(memlimit_of_args)" >"$memo.tmp" 2>"$SCRATCH/fingerprint.what"; then
+         mv "$memo.tmp" "$memo"
+      else
+         rm -f "$memo.tmp"
+         : >"$memo.fail"
+         what="$(cat "$SCRATCH/fingerprint.what")"
+         printf 'prove.sh: cannot fingerprint the prover toolchain (%s); running without the VC cache\n' \
+            "${what:-unknown}" >&2
+      fi
+   fi
+   [ -f "$memo" ] && cat "$memo"
+}
+
+#  Directory of a crate's VC cache for the current generation: <crate cache>/vc/<generation>.
+#  Prints nothing (status 1) when the run is uncached.
+vc_dir_of() {
+   local gen
+   gen="$(cache_generation)" && [ -n "$gen" ] || return 1
+   printf '%s/vc/%s\n' "$(cache_dir_of "$1")" "$gen"
+}
+
+#  PROOF_CACHE=refresh: empty the current generation of each crate the run proves directly, not
+#  its dependencies nor other generations, before anything is proved. The directory is renamed
+#  first and removed after, so the name is free at once and only the renamed path is deleted.
+refresh_cache() {
+   local crate vc parent trash
+   for crate in "${CRATES[@]}"; do
+      vc="$(vc_dir_of "$crate")" || continue
+      [ -e "$vc" ] || continue
+      parent="$(dirname "$vc")"
+      trash="$parent/.refresh-$(date +%s)-$$"
+      if mv "$vc" "$trash" && rm -rf "$trash"; then
+         echo "refresh: $crate: emptied $vc"
+      else
+         echo "prove.sh: cannot refresh $vc (nothing is proved)" >&2
+         exit 1
+      fi
+   done
 }
 SCOPE=full
 
@@ -530,13 +618,14 @@ crate_switches() {
       printf '%s\n' "--output=oneline"
    fi
 
-   if [ "${PROOF_CACHE:-on}" != "off" ] && ! has_arg --memcached-server; then
-      vc="$(cache_dir_of "$crate")/vc"
-      if mkdir -p "$vc" 2>/dev/null; then
-         printf '%s\n' "--memcached-server=file:$vc"
-      else
-         printf 'prove.sh: cannot create %s; continuing without the VC cache\n' \
-            "$vc" >&2
+   if [ "$PROOF_CACHE_MODE" != off ] && ! has_arg --memcached-server; then
+      if vc="$(vc_dir_of "$crate")"; then
+         if mkdir -p "$vc" 2>/dev/null; then
+            printf '%s\n' "--memcached-server=file:$vc"
+         else
+            printf 'prove.sh: cannot create %s; continuing without the VC cache\n' \
+               "$vc" >&2
+         fi
       fi
    fi
    case "$MODE" in
@@ -737,6 +826,9 @@ ANALYSED_CRATES=()
 RUN_COUNT=0
 ANALYSIS_LINES=()
 FINDINGS_TOTAL=0
+if [ "$PROOF_CACHE_MODE" = refresh ]; then
+   refresh_cache
+fi
 for crate in "${CRATES[@]}"; do
    #  A partial mode proves the selected units of a crate, never the crate:
    #  when the selection holds nothing the crate itself owns (only its tests
@@ -767,8 +859,8 @@ for crate in "${CRATES[@]}"; do
          ( cd "$REPO_ROOT/libs/$dep" && alr build --stop-after=generation >/dev/null )
       fi
       dep_args=(-j"${PROOF_JOBS:-0}" --output=oneline)
-      dep_vc="$(cache_dir_of "$dep")/vc"
-      if [ "${PROOF_CACHE:-on}" != "off" ] && mkdir -p "$dep_vc" 2>/dev/null; then
+      if [ "$PROOF_CACHE_MODE" != off ] && dep_vc="$(vc_dir_of "$dep")" &&
+         mkdir -p "$dep_vc" 2>/dev/null; then
          dep_args+=("--memcached-server=file:$dep_vc")
       fi
       #  A dependency run is a full run of the dependency: it publishes its

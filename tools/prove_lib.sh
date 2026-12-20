@@ -46,12 +46,88 @@ prove_cache_root() {
    printf '%s\n' "${PROOF_CACHE_DIR:-$repo/.proof-cache}"
 }
 
-#  Directory holding one crate's VC cache (`vc/`) and its capture
-#  (`last-run.txt`): <root>/<prover token>/<crate>.
+#  Directory holding one crate's VC cache (`vc/<generation>/`, see prove_generation) and its
+#  capture (`last-run.txt`): <root>/<prover token>/<crate>.
 prove_cache_dir() {
    local repo="$1" crate="$2"
    printf '%s/%s/%s\n' \
       "$(prove_cache_root "$repo")" "$(prove_version_token "$repo")" "$crate"
+}
+
+#  Revision of the rule that decides what a VC generation may hold (admission, the key inputs
+#  below). Bump it when that rule changes: every existing generation then stops being used.
+PROOF_CACHE_POLICY=2
+
+#  SHA-256 of one file, hex on stdout; sha256sum (Linux) or shasum (macOS).
+prove_sha256() {
+   if command -v sha256sum >/dev/null 2>&1; then
+      sha256sum "$1" | awk '{print $1}'
+   elif command -v shasum >/dev/null 2>&1; then
+      shasum -a 256 "$1" | awk '{print $1}'
+   else
+      return 1
+   fi
+}
+
+#  SHA-256 of standard input, hex on stdout.
+prove_sha256_stdin() {
+   if command -v sha256sum >/dev/null 2>&1; then
+      sha256sum | awk '{print $1}'
+   elif command -v shasum >/dev/null 2>&1; then
+      shasum -a 256 | awk '{print $1}'
+   else
+      return 1
+   fi
+}
+
+#  Generation of the VC cache: `p<policy>-<first 16 hex of sha256>`, over the policy revision,
+#  the effective --memlimit (MEMLIMIT, `default` when none), the OS and architecture, and the
+#  content hash of each binary the run uses (gnatprove, gnatwhy3, the memcached wrapper and the
+#  provers) plus the sorted content of the Why3 drivers. A VC is only replayed to the toolchain
+#  that proved it. Prints the generation on stdout. When a piece cannot be resolved, prints its
+#  name on stderr and returns 1: the caller then runs without the cache.
+#  Args: REPO MEMLIMIT.
+prove_generation() {
+   local repo="$1" memlimit="$2" name tool gnatprove prefix libexec drivers listing text
+   text="policy=$PROOF_CACHE_POLICY
+memlimit=$memlimit
+uname=$(uname -sm 2>/dev/null)"
+   for name in gnatprove alt-ergo cvc5 z3; do
+      tool="$(cd "$repo/libs/cli" 2>/dev/null && alr exec -- which "$name" 2>/dev/null)" || tool=""
+      if [ -z "$tool" ] || [ ! -f "$tool" ]; then
+         printf '%s\n' "$name not found" >&2
+         return 1
+      fi
+      if [ "$name" = gnatprove ]; then
+         gnatprove="$tool"
+      fi
+      text="$text
+$name=$(prove_sha256 "$tool")" || { printf '%s\n' "$name not hashable" >&2; return 1; }
+   done
+   prefix="$(cd -P "$(dirname "$gnatprove")/.." 2>/dev/null && pwd)" || prefix=""
+   libexec="$prefix/libexec/spark"
+   for name in gnatwhy3 spark_memcached_wrapper; do
+      tool="$libexec/bin/$name"
+      if [ ! -f "$tool" ]; then
+         printf '%s\n' "$name ($tool)" >&2
+         return 1
+      fi
+      text="$text
+$name=$(prove_sha256 "$tool")" || { printf '%s\n' "$name not hashable" >&2; return 1; }
+   done
+   drivers="$libexec/share/why3"
+   listing="$(cd "$drivers" 2>/dev/null && find . -type f | LC_ALL=C sort |
+      while IFS= read -r file; do
+         printf '%s  %s\n' "$(prove_sha256 "$file")" "$file"
+      done)" || listing=""
+   if [ -z "$listing" ]; then
+      printf '%s\n' "Why3 drivers ($drivers)" >&2
+      return 1
+   fi
+   text="$text
+drivers=$(printf '%s\n' "$listing" | prove_sha256_stdin)"
+   printf 'p%s-%s\n' "$PROOF_CACHE_POLICY" \
+      "$(printf '%s\n' "$text" | prove_sha256_stdin | cut -c1-16)"
 }
 
 #  The capture tools/prove.sh writes for a crate, under the CURRENT namespace

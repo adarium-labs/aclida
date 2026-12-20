@@ -112,8 +112,10 @@ esac
 exit 0
 STUB
 chmod +x "$FX/bin/alr"
+#  PROOF_CACHE=off: this case is about the freshness of the report, not the VC cache (its
+#  toolchain is not faked here, see the generation cases at the end).
 run_full() { # STUB_WRITE
-   PATH="$FX/bin:$PATH" PROOF_CACHE_DIR="$WORK/fx-cache" STUB_WRITE="$1" \
+   PATH="$FX/bin:$PATH" PROOF_CACHE=off PROOF_CACHE_DIR="$WORK/fx-cache" STUB_WRITE="$1" \
       bash "$FX/tools/prove.sh" common
 }
 OBJ="$FX/libs/common/obj"
@@ -785,6 +787,96 @@ PX_EXTRA_SOURCES="$C3/libs/cli/src/c.adb" STUB_FAIL_CRATE=cli px_expect \
    "C3: --changed with one crate in tool error exits 1" "$C3" 1 "FAIL  cli" --changed "$C3_BASE"
 ensure "C3: the other crate is analysed first (ok common)" grep -q '^ok    common ' <<<"$PX_OUT"
 ensure "C3: the summary names the failed crate only" grep -qx 'failed: cli' <<<"$PX_OUT"
+
+# ---------------------------------------------------------------------------
+#  VC generation (prove_generation in prove_lib.sh, cache_generation in prove.sh): the VC cache
+#  lives under vc/<generation>/, the generation follows the toolchain and the --memlimit, and an
+#  unresolvable toolchain runs uncached with one message. The fixture's alr resolves `which`
+#  under $FAKE_TOOLS/bin; the install layout (bin/, libexec/spark/...) is the real one.
+# ---------------------------------------------------------------------------
+GT="$WORK/gt"
+mkdir -p "$GT/tools" "$GT/libs/common/config" "$GT/libs/cli" "$GT/bin"
+cp "$REPO_ROOT"/tools/prove.sh "$REPO_ROOT"/tools/prove_lib.sh "$REPO_ROOT"/tools/prove_findings.sh \
+   "$REPO_ROOT"/tools/stack_limit.sh "$GT/tools/"
+: >"$GT/libs/common/config/aclida_common_config.gpr"
+cat >"$GT/bin/alr" <<'STUB'
+#!/usr/bin/env bash
+# alr stub: `exec -- which NAME` prints $FAKE_TOOLS/bin/NAME when it exists; `exec -- <prover>
+# -P ...` plays an analysis that writes $STUB_WRITE/gnatprove/gnatprove.out.
+case "$*" in
+   *"which "*)
+      name="${!#}"
+      if [ -n "${FAKE_TOOLS:-}" ] && [ -f "$FAKE_TOOLS/bin/$name" ]; then
+         echo "$FAKE_TOOLS/bin/$name"
+         exit 0
+      fi
+      exit 1
+      ;;
+   *--version*) exit 0 ;;
+   exec*" -P "*)
+      echo "Phase 3 of 3: flow analysis and proof ..."
+      if [ -n "${STUB_WRITE:-}" ]; then
+         mkdir -p "$STUB_WRITE/gnatprove"
+         echo "summary" >"$STUB_WRITE/gnatprove/gnatprove.out"
+      fi
+      exit 0
+      ;;
+esac
+exit 0
+STUB
+chmod +x "$GT/bin/alr"
+#  A toolchain laid out like a gnatprove install: bin/ for the solvers, libexec/spark/ for the
+#  wrapper, gnatwhy3 and the Why3 drivers. TAG makes its binaries differ from another one's.
+make_toolchain() { # DIR TAG
+   local d="$1" f
+   mkdir -p "$d/bin" "$d/libexec/spark/bin" "$d/libexec/spark/share/why3/drivers"
+   for f in "$d/bin/gnatprove" "$d/bin/alt-ergo" "$d/bin/cvc5" "$d/bin/z3" \
+      "$d/libexec/spark/bin/gnatwhy3" "$d/libexec/spark/bin/spark_memcached_wrapper"; do
+      echo "$2 $f" >"$f"
+   done
+   echo "driver $2" >"$d/libexec/spark/share/why3/drivers/z3.drv"
+}
+make_toolchain "$GT/fake" one
+make_toolchain "$GT/fake-other" two
+mkdir -p "$GT/obj"
+#  One FULL run of common under the fixture toolchain (GT_FAKE), cache root GT_CACHE, cache mode
+#  GT_PC (default on). Its stdout is the ok/FAIL line; its stderr is the caller's to judge.
+# shellcheck disable=SC2329  # invoked through expect
+gen_run() { # [-- GNATPROVE_ARGS...]
+   PATH="$GT/bin:$PATH" PROOF_CACHE="${GT_PC:-on}" PROOF_CACHE_DIR="${GT_CACHE:-$GT/cache}" \
+      FAKE_TOOLS="${GT_FAKE-$GT/fake}" STUB_WRITE="$GT/libs/common/obj" \
+      bash "$GT/tools/prove.sh" common "$@"
+}
+# shellcheck disable=SC2329  # invoked through expect
+gen_out() { gen_run "$@" | grep -E '^(ok|FAIL) ' | sed 's/ (.*//'; return "${PIPESTATUS[0]}"; }
+#  The generation the lib computes for the default memlimit under a given toolchain.
+gen_of() { # FAKE_TOOLS_DIR [MEMLIMIT]
+   PATH="$GT/bin:$PATH" FAKE_TOOLS="$1" prove_generation "$GT" "${2:-default}"
+}
+GEN="$(gen_of "$GT/fake")"
+WANT_ERR="" expect "generation: a run under the toolchain writes vc/<generation>/" 0 "ok    common" -- gen_out
+ensure "generation: the directory is p2-<16 hex>" grep -qxE 'p2-[0-9a-f]{16}' <<<"$GEN"
+expect "generation: vc/<generation> exists under the crate cache" 0 \
+   "$GT/cache/unknown/common/vc/$GEN" -- ls -d "$GT/cache/unknown/common/vc/$GEN"
+ensure "generation: another toolchain gets another generation" \
+   test "$(gen_of "$GT/fake-other")" != "$GEN"
+ensure "generation: another --memlimit gets another generation" \
+   test "$(gen_of "$GT/fake" 30)" != "$GEN"
+#  A run with --memlimit=30 writes into the generation of that limit, not the default one.
+GEN30="$(gen_of "$GT/fake" 30)"
+expect "generation: --memlimit=30 run writes vc/<generation of 30>" 0 "ok    common" -- \
+   gen_out -- --memlimit=30
+ensure "generation: the --memlimit=30 generation directory exists" \
+   test -d "$GT/cache/unknown/common/vc/$GEN30"
+#  Unresolvable toolchain: the run proceeds uncached, names the missing piece once, creates no vc/.
+WANT_ERR="cannot fingerprint the prover toolchain (gnatprove not found); running without the VC cache" \
+   GT_FAKE="$GT/none" GT_CACHE="$GT/cache-none" expect \
+   "generation: no toolchain runs uncached with one message" 0 "ok    common" -- gen_out
+ensure "generation: the uncached run creates no vc/ directory" \
+   test ! -d "$GT/cache-none/unknown/common/vc"
+#  PROOF_CACHE=off never fingerprints: no message.
+GT_PC=off GT_FAKE="$GT/none" GT_CACHE="$GT/cache-off" expect \
+   "generation: PROOF_CACHE=off is silent about the toolchain" 0 "ok    common" -- gen_out
 
 if [ "$failures" -eq 0 ]; then
    echo "test-prove-tools: $case_no case(s) passed"
