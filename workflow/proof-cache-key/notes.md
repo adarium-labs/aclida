@@ -64,3 +64,11 @@ Correctif visé (à confirmer après T1) :
 - DIVERGENCE (Q1 au parent) : mécanisme d'application de la règle. Orchestrateur : scrub du `vc/` avant et après
   chaque invocation gnatprove. Astra : adaptateur loopback au protocole memcached qui ne persiste que les
   valeurs admises (scrub ne couvre pas le rejeu intra-invocation de deux VC à clé identique).
+
+## T3a (Haiku a82092e2) — 599499b4..3581b341, test_prove_tools 0 (116), test_prove_cold 0 (169)
+- Génération `vc/p2-<16 hex>` (réelle : p2-681d723b9f18a70b, change avec --memlimit) ; refresh ; admission +
+  scrub non câblés. Solveurs hachés via PATH et `libexec/spark/bin` (alr exec which échoue pour alt-ergo/cvc5).
+- Recensement archive U5b : 850/3584 admis avec la règle stricte. Rejetés : 763 `unsat` + ligne `(error …)`
+  cvc5 (get-info/get-model après unsat), 882 alt-ergo `; File … Valid … (steps)` + `unsat`. Classification
+  de ces formes demandée à Terra (d1ecec42) avant de les admettre.
+- Ancien `<crate>/vc/` (avant génération) non migré : poids mort, à documenter.
