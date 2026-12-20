@@ -80,3 +80,8 @@ avant B=64 findings ≠ C=8 (ROUGE), après B=8=C (VERT). Détails demo.md.
 ## Revue Terra r1 (6c534d5c) DO NOT SHIP — refus 1/2 pour T3 :
 P1 refresh suit les liens symboliques hors dépôt ; P1 refresh sans vc/.lock ; P1 échec `flock -x 9` ignoré ;
 P2 `--memcached-server` utilisateur non respecté pour les dépendances. → T3d correctifs (Haiku neuf).
+
+## T3d (Haiku c7530a04) abb9d0a2..442e6c12 — F1..F4 r1 corrigés (158 cas). 266d3ab5 largeur demo.md.
+## Revue Terra r2 (8f811371) DO NOT SHIP — refus 2/2 pour T3 → ESCALADE Sonnet 5.5 neuf (T3e) :
+P1 échec de hachage d'un driver Why3 avalé dans la boucle (`prove_lib.sh:134`) → génération réutilisée ;
+P1 TOCTOU de refresh : validation lexicale avant verrou puis mv/rm par chemins absolus (`prove.sh:338`, `:379`).
