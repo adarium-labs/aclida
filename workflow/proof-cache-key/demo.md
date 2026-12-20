@@ -45,3 +45,22 @@ Relation:
   `/.demo-main/` was added to the git common `info/exclude` (shared by the worktrees of this repository) for the
   duration of the run and removed afterwards.
 - tools/ and libs/ were not modified. `--clean` reset `libs/common/obj/` of this worktree only.
+
+## Re-run on the final commit (a74903b7, rebased on main 2eb44d85, after review r6 SHIPS)
+
+Runner 3911bafe, crate `common`, logs `/tmp/pck-demo-final/{before,after}-logs/`. The `*-clean` rows echo the
+previous capture; the verdict compares B (default limits, warm cache) with C (`PROOF_CACHE=off`).
+
+| Step | Mode | Exit | Findings | Duration | Cache entries |
+|------|------|------|------|------|------|
+| A (`--memlimit=30`) | before | 0 | 5213 | 1742 s | 7793 |
+| B (default, warm) | before | 0 | **64** | 2067 s | 19395 |
+| C (cold, off) | before | 0 | 8 | 701 s | n/a |
+| A (`--memlimit=30`) | after | 0 | 5213 | 1790 s | 879 kept (admitted forms only) |
+| B (default, warm) | after | 0 | **8** | 783 s | 19456 |
+| C (cold, off) | after | 0 | 8 | 700 s | n/a |
+
+- `DEMO before: RED reproduced (B findings differ from C)`, exit 0.
+- `DEMO after: GREEN (B findings = C findings)`, exit 0.
+- A warm `-- --clean` re-run after B (step C-clean, after mode) took 118 s against 700 s cold: the admitted
+  entries keep the cache useful.
