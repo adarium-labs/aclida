@@ -48,3 +48,19 @@ Correctif visé (à confirmer après T1) :
 3. `--clean` garde le cache (mesure (d)) ; option documentée `PROOF_CACHE=refresh` qui vide le `vc/` de la
    crate demandée avant l'exécution. Interface gmake inchangée (variable d'environnement).
 4. Démo rouge/vert : `repro.sh memlimit` adapté à `tools/prove.sh` (rouge sur main, vert après).
+
+## Avis Astra (7f146ff9) et consensus
+- O-Cache-1 (consensus) : `-- --clean` garde le cache ; purge documentée `PROOF_CACHE=refresh`, limitée à la
+  crate demandée et à ce worktree, sous verrou ; captures conservées.
+- O-Cache-2 (consensus, position orchestrateur affinée par Astra) : l'espace de noms (répertoire) ajoute ce que
+  la clé d'entrée ignore : révision de politique de cache, `--memlimit` effectif, empreinte des binaires réels
+  (gnatprove, wrapper, gnatwhy3, prouveurs, drivers/config Why3), OS/arch. Identité non résolue → pas de
+  réutilisation. Timeout/steps/level/provers/Proof_Switches déjà dans la clé d'entrée.
+- O-Cache-3 (consensus, orchestrateur rallié à Astra) : règle d'admission. JSON gnatwhy3 jamais rejoué ; sortie
+  brute admise seulement si réponse complète unique `unsat` dans un format de driver vérifié ; tout le reste = miss.
+- O-Cache-4 (consensus) : tests par faux prouveur + compteur d'invocations via le point d'entrée normal
+  (rejeté → 2 exécutions, admis → 1), entrées héritées, memlimit changé, dépendances, clean vs refresh avec
+  sentinelle de crate voisine ; démo réelle optionnelle A (memlimit bas) / B tiède / C froid, B = C.
+- DIVERGENCE (Q1 au parent) : mécanisme d'application de la règle. Orchestrateur : scrub du `vc/` avant et après
+  chaque invocation gnatprove. Astra : adaptateur loopback au protocole memcached qui ne persiste que les
+  valeurs admises (scrub ne couvre pas le rejeu intra-invocation de deux VC à clé identique).
