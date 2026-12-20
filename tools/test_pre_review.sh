@@ -943,6 +943,55 @@ run_gate
 expect "MASKING body Off, pragma only in a nested subprogram of the BASE body: note" 0 \
    "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.adb:2 body Off under a spec Off in BASE"
 
+# M6 r2: a BASE body whose header states SPARK_Mode as an aspect (any value, none, among other aspects, on one
+# line or several, types changed or not) is not admissible for rule B: FAIL.
+for form in 'with SPARK_Mode => On' 'with SPARK_Mode => Off' 'with SPARK_Mode' 'with Pre => True, SPARK_Mode => On' \
+   'multi'; do
+   for types in String_Type UTF_8_String; do
+      # An identical Off header adds no line: nothing to classify.
+      if [[ "$form" == 'with SPARK_Mode => Off' && "$types" == UTF_8_String ]]; then continue; fi
+      new_repo
+      base_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : String_Type)' \
+         '     with SPARK_Mode => Off;' 'end Demo;'
+      if [[ "$form" == multi ]]; then
+         base_file libs/demo/src/demo.adb 'package body Demo is' "   procedure Check (Count : $types)" \
+            '     with Pre => True,' '          SPARK_Mode => On is' '   begin' '      null;' '   end Check;' \
+            'end Demo;'
+      else
+         base_file libs/demo/src/demo.adb 'package body Demo is' "   procedure Check (Count : $types) $form is" \
+            '   begin' '      null;' '   end Check;' 'end Demo;'
+      fi
+      head_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : UTF_8_String)' \
+         '     with SPARK_Mode => Off;' 'end Demo;'
+      head_file libs/demo/src/demo.adb 'package body Demo is' \
+         '   procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is' '   begin' '      null;' \
+         '   end Check;' 'end Demo;'
+      commit_tested
+      run_gate
+      expect "MASKING FAIL: BASE body aspect '$form', BASE type $types" 1 \
+         "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: "\
+"procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is"
+   done
+done
+
+# M6 r2: the only BASE match is a declaration (no body frame opens) that carries the aspect: the header text
+# states a SPARK_Mode, so the match is not a body without one: FAIL.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : String_Type)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+base_file libs/demo/src/demo.adb 'package body Demo is' \
+   '   procedure Check (Count : String_Type) with SPARK_Mode => On;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : UTF_8_String)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' \
+   '   procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is' '   begin' '      null;' '   end Check;' \
+   'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: BASE declaration with SPARK_Mode aspect, no body" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: "\
+"procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is"
+
 # --- MASKING: SPARK_Mode of an added unit (project convention, decision O-Tool-8) ----------
 # An added unit under libs/*/src/ states its SPARK_Mode explicitly; Off is the masking regex's business.
 # commit_tested adds a tagged companion test, so TESTS passes and each RC below is the gate's own.

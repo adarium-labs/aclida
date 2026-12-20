@@ -583,6 +583,9 @@ END {
       parse_hdr(hdr)
       HK[i] = ph_kind; HN[i] = ph_name; HSH[i] = ph_shape; HTY[i] = ph_types; HRS[i] = ph_res
       HKEY[i] = sc[i] "|" ph_kind "|" norm_key(substr(TO, HS[i], HE[i] - HS[i] + 1))
+      # SPARK_Mode of the header: the text of the header (an aspect, also on a declaration, which opens no frame)
+      # or HDSM (the token seen in the frame of the body, which also holds the pragmas of its declarative part).
+      # For a body, the second already covers the aspect: the frame opens at the name, before the aspects.
       HSM[i] = (index(hdr, "spark_mode") > 0 || HDSM[i] == 1) ? 1 : 0
       HOFF[i] = (match(hdr, ore) > 0) ? 1 : 0
       HMK[i] = 0; t = substr(low, HS[i], HE[i] - HS[i] + 1)
