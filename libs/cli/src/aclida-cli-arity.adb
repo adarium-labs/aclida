@@ -12,6 +12,7 @@
 
 with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Text_Seam;
 
 package body Aclida.CLI.Arity
   with SPARK_Mode
@@ -346,7 +347,7 @@ is
       if Result.Is_Valid then
          return Validation_Success;
       else
-         return Validation_Failure (Result.Error_Message);
+         return Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Result.Error_Message));
       end if;
    end To_Validation_Result;
 
@@ -354,7 +355,7 @@ is
       use Aclida.CLI.Validation;
    begin
       if not Result.Is_Valid then
-         Add_Error (Aggregate, Result.Error_Message);
+         Add_Error (Aggregate, Aclida.CLI.Text_Seam.Message_Text_Of (Result.Error_Message));
       end if;
    end Add_Arity_Result;
 
@@ -447,16 +448,13 @@ is
       return Result;
    end Split_Code_Points;
 
-   function Split_By_Char (Input : String_Type; Delimiter : Character_Type) return Value_List
-   with SPARK_Mode => Off
-   is
+   function Split_By_Char (Input : String_Type; Delimiter : Character_Type) return Value_List with SPARK_Mode => Off is
    begin
       --  The one conversion of the value (KI-046 L5): the code points of Input.
       --  Everything after it is Split_Code_Points, which is SPARK On.
       return
         Split_Code_Points
-          (Aclida.CLI.Conversion_Boundary.To_Wide (Input),
-           Wide_Wide_Character'Val (Character_Type'Pos (Delimiter)));
+          (Aclida.CLI.Conversion_Boundary.To_Wide (Input), Wide_Wide_Character'Val (Character_Type'Pos (Delimiter)));
    end Split_By_Char;
 
    function Split_By_Delimiter (Input : String_Type; Spec : Delimiter_Spec) return Value_List is
@@ -536,8 +534,7 @@ is
                   then Raw
                   else From_Wide_Wide_String (Wide (Wide'First + First - 1 .. Wide'First + Last - 1)));
             begin
-               Delimited_Field_Vectors.Append
-                 (Result.Fields, (Value => Value, Span => (First => First, Last => Last)));
+               Delimited_Field_Vectors.Append (Result.Fields, (Value => Value, Span => (First => First, Last => Last)));
             end;
          else
             Result.Truncated := True;

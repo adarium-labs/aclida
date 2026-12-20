@@ -16,6 +16,9 @@
 --  - **String Validators**: Pattern-based validation for strings
 --  - **Error Composition**: Combine multiple error messages
 --
+--  Text is UTF-8 (ADR-0045): every value and message crosses the interface
+--  as Aclida.UTF_8.UTF_8_String. A pattern is stored as a Stored_String.
+--
 --  The validation system integrates with:
 --  - Type-based validation (via Constrained types in Aclida.CLI.Types)
 --  - Custom user validators (added via Add_Validator)
@@ -44,7 +47,8 @@
 
 with Aclida.Errors;
 with Aclida.Results;
-with String_Types; use String_Types;
+with Aclida.UTF_8;
+private with Aclida.UTF_8_Storage;
 with Aclida_Cli_Config;
 
 package Aclida.CLI.Validation
@@ -72,7 +76,7 @@ is
 
    --  Convenience constructors
    function Validation_Success return Validation_Result;
-   function Validation_Failure (Message : String_Type) return Validation_Result;
+   function Validation_Failure (Message : Aclida.UTF_8.UTF_8_String) return Validation_Result;
 
    ---------------------------------------------------------------------------
    --  Aggregate Validation Result
@@ -88,17 +92,35 @@ is
 
    type Aggregate_Result (Max_Errors : Error_Capacity) is private;
 
+   --  Returns the number of errors in the aggregate
+   function Error_Count (Result : Aggregate_Result) return Natural
+   with Post => Error_Count'Result <= Result.Max_Errors;
+
    --  Creates an empty aggregate result (no errors)
-   function Create_Aggregate (Max_Errors : Error_Capacity := Max_Collected_Errors) return Aggregate_Result;
+   function Create_Aggregate (Max_Errors : Error_Capacity := Max_Collected_Errors) return Aggregate_Result
+   with Post => Error_Count (Create_Aggregate'Result) = 0 and then Create_Aggregate'Result.Max_Errors = Max_Errors;
 
-   --  Adds an error to the aggregate result
-   procedure Add_Error (Result : in out Aggregate_Result; Error : Aclida.Errors.String_Error);
+   --  Returns a specific error by index (1-based)
+   function Get_Error (Result : Aggregate_Result; Index : Positive) return Aclida.Errors.String_Error
+   with Pre => Index <= Error_Count (Result);
 
-   --  Adds an error message to the aggregate result
-   procedure Add_Error (Result : in out Aggregate_Result; Message : String_Type);
+   --  Adds an error to the aggregate result.  The caller checks that a place
+   --  is left: a refused error is not dropped silently (see Mark_Truncated).
+   procedure Add_Error (Result : in out Aggregate_Result; Error : Aclida.Errors.String_Error)
+   with
+     Pre  => Error_Count (Result) < Result.Max_Errors,
+     Post =>
+       Error_Count (Result) = Error_Count (Result'Old) + 1
+       and then Aclida.Errors.Message (Get_Error (Result, Error_Count (Result))) = Aclida.Errors.Message (Error);
 
-   --  Adds a single validation result to the aggregate
-   procedure Add_Result (Aggregate : in out Aggregate_Result; Single : Validation_Result);
+   --  Adds an error message to the aggregate result (same contract as above)
+   procedure Add_Error (Result : in out Aggregate_Result; Message : Aclida.UTF_8.UTF_8_String)
+   with Pre => Error_Count (Result) < Result.Max_Errors, Post => Error_Count (Result) = Error_Count (Result'Old) + 1;
+
+   --  Adds a single validation result to the aggregate.  A failure needs a
+   --  free place; a success never needs one.
+   procedure Add_Result (Aggregate : in out Aggregate_Result; Single : Validation_Result)
+   with Pre => Single_Results.Is_Success (Single) or else Error_Count (Aggregate) < Aggregate.Max_Errors;
 
    --  Returns True if the aggregate has no errors
    function Is_Valid (Result : Aggregate_Result) return Boolean;
@@ -106,23 +128,26 @@ is
    --  Returns True if the aggregate has at least one error
    function Has_Errors (Result : Aggregate_Result) return Boolean;
 
-   --  Returns the number of errors in the aggregate
-   function Error_Count (Result : Aggregate_Result) return Natural;
-
-   --  Returns a specific error by index (1-based)
-   function Get_Error (Result : Aggregate_Result; Index : Positive) return Aclida.Errors.String_Error
-   with Pre => Index <= Error_Count (Result);
-
-   --  Returns all errors as a single combined message
-   function Get_All_Errors (Result : Aggregate_Result) return String_Type;
+   --  Returns all errors as a single combined message (LF-separated, UTF-8)
+   function Get_All_Errors (Result : Aggregate_Result) return Aclida.UTF_8.UTF_8_String;
 
    --  Converts aggregate to single result (first error if any)
    function To_Single_Result (Result : Aggregate_Result) return Validation_Result;
 
-   --  True when an Add_Error call was refused because the aggregate was at
-   --  capacity: the dropped error is observable to the caller
-   --  (llr_9_val.7).
+   --  True when an error or a validator was dropped at capacity: the caller
+   --  sees the cut (llr_9_val.7).  Set by Mark_Truncated.
    function Is_Truncated (Result : Aggregate_Result) return Boolean;
+
+   --  Records that an error was dropped at capacity.  The errors and the
+   --  count are unchanged.  A collector that meets a full aggregate calls
+   --  this instead of Add_Error, then goes on with the next source.
+   procedure Mark_Truncated (Result : in out Aggregate_Result)
+   with
+     Post =>
+       Is_Truncated (Result)
+       and then Error_Count (Result) = Error_Count (Result'Old)
+       and then (for all I in 1 .. Error_Count (Result) =>
+                   Aclida.Errors.Message (Get_Error (Result, I)) = Aclida.Errors.Message (Get_Error (Result'Old, I)));
 
    ---------------------------------------------------------------------------
    --  String Validator Type
@@ -134,7 +159,7 @@ is
    --  returning a failure result, never by raising.  An exception that escapes a
    --  validator is a defect of the user program: it propagates (internal-error,
    --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
-   type String_Validator_Function is access function (Value : String_Type) return Validation_Result;
+   type String_Validator_Function is access function (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result;
 
    --  A parameterized validator returned by a factory: it carries its own
    --  parameter, so any number of validators stay independent
@@ -159,35 +184,37 @@ is
    --  either call Validate_All yourself or add its validators individually.
    type Validator_Chain is private;
 
-   --  Creates an empty validator chain
-   function Create_Chain return Validator_Chain;
+   --  Returns the number of validators in the chain
+   function Validator_Count (Chain : Validator_Chain) return Natural
+   with Post => Validator_Count'Result <= Max_Chain_Validators;
 
-   --  Adds a string validator to the chain
+   --  Creates an empty validator chain
+   function Create_Chain return Validator_Chain
+   with Post => Validator_Count (Create_Chain'Result) = 0;
+
+   --  Adds a string validator to the chain.  The caller checks that a place
+   --  is left (llr_9_val.2).
    --
    --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
    --  returning a failure result, never by raising.  An exception that escapes a
    --  validator is a defect of the user program: it propagates (internal-error,
    --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
-   procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : not null String_Validator_Function);
-
-   --  Returns the number of validators in the chain
-   function Validator_Count (Chain : Validator_Chain) return Natural;
-
-   --  True when an Add_String_Validator call was refused because the chain
-   --  was at capacity (llr_9_val.2).
-   function Is_Truncated (Chain : Validator_Chain) return Boolean;
+   procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : not null String_Validator_Function)
+   with
+     Pre  => Validator_Count (Chain) < Max_Chain_Validators,
+     Post => Validator_Count (Chain) = Validator_Count (Chain'Old) + 1;
 
    --  Validates a string value against all validators in the chain
    --  Collects all errors (does not stop at first failure)
    --
    --  SPARK_Mode => Off (T3-11, B-VAL-2): the validators translate their
    --  messages through the seam, which may set the translator guard.
-   function Validate_All (Chain : Validator_Chain; Value : String_Type) return Aggregate_Result
+   function Validate_All (Chain : Validator_Chain; Value : Aclida.UTF_8.UTF_8_String) return Aggregate_Result
    with SPARK_Mode => Off;
 
    --  Validates a string value, stopping at first failure
    --  SPARK_Mode => Off (T3-11, B-VAL-2): see Validate_All.
-   function Validate_First_Failure (Chain : Validator_Chain; Value : String_Type) return Validation_Result
+   function Validate_First_Failure (Chain : Validator_Chain; Value : Aclida.UTF_8.UTF_8_String) return Validation_Result
    with SPARK_Mode => Off;
 
    ---------------------------------------------------------------------------
@@ -199,31 +226,31 @@ is
    ---------------------------------------------------------------------------
 
    --  Validates that a string is not empty
-   function Not_Empty (Value : String_Type) return Validation_Result
+   function Not_Empty (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result
    with SPARK_Mode => Off;
 
    --  Validates that a string is not blank (not empty and not all whitespace)
-   function Not_Blank (Value : String_Type) return Validation_Result
+   function Not_Blank (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result
    with SPARK_Mode => Off;
 
    --  Validates maximum string length
-   function Max_Length (Value : String_Type; Max : Positive) return Validation_Result
+   function Max_Length (Value : Aclida.UTF_8.UTF_8_String; Max : Positive) return Validation_Result
    with SPARK_Mode => Off;
 
    --  Validates minimum string length
-   function Min_Length (Value : String_Type; Min : Positive) return Validation_Result
+   function Min_Length (Value : Aclida.UTF_8.UTF_8_String; Min : Positive) return Validation_Result
    with SPARK_Mode => Off;
 
    --  Validates that string contains only alphanumeric characters
-   function Alphanumeric_Only (Value : String_Type) return Validation_Result
+   function Alphanumeric_Only (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result
    with SPARK_Mode => Off;
 
    --  Validates that string contains only ASCII letters
-   function Letters_Only (Value : String_Type) return Validation_Result
+   function Letters_Only (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result
    with SPARK_Mode => Off;
 
    --  Validates that string contains only digits
-   function Digits_Only (Value : String_Type) return Validation_Result
+   function Digits_Only (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result
    with SPARK_Mode => Off;
 
    --  Validates that string matches a simple pattern:
@@ -231,7 +258,8 @@ is
    --  - '?' matches exactly one Unicode code point (not one storage unit):
    --    "é" and U+1F600 each match "?" on every string back end
    --  - Other characters match literally (case-insensitive)
-   function Matches_Pattern (Value : String_Type; Pattern : String_Type) return Validation_Result
+   function Matches_Pattern
+     (Value : Aclida.UTF_8.UTF_8_String; Pattern : Aclida.UTF_8.UTF_8_String) return Validation_Result
    with SPARK_Mode => Off;
 
    ---------------------------------------------------------------------------
@@ -248,16 +276,20 @@ is
    --  @return The single validation result
    --  SPARK_Mode => Off (T3-11, B-VAL-2): the built-in messages are translated
    --  through the seam (see Matches_Pattern and the other built-in validators).
-   function Apply (Validator : Parameterized_Validator; Value : String_Type) return Validation_Result
+   function Apply (Validator : Parameterized_Validator; Value : Aclida.UTF_8.UTF_8_String) return Validation_Result
    with SPARK_Mode => Off;
 
-   --  Adds a parameterized validator to the chain
+   --  Adds a parameterized validator to the chain.  The caller checks that a
+   --  place is left.
    --
    --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
    --  returning a failure result, never by raising.  An exception that escapes a
    --  validator is a defect of the user program: it propagates (internal-error,
    --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
-   procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : Parameterized_Validator);
+   procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : Parameterized_Validator)
+   with
+     Pre  => Validator_Count (Chain) < Max_Chain_Validators,
+     Post => Validator_Count (Chain) = Validator_Count (Chain'Old) + 1;
 
    --  Creates a Max_Length validator with specified maximum.
    --
@@ -274,8 +306,9 @@ is
    function Make_Min_Length_Validator (Min : Positive) return Parameterized_Validator;
 
    --  Creates a pattern validator with specified pattern (same migration as
-   --  Make_Max_Length_Validator: use Apply or Add_String_Validator).
-   function Make_Pattern_Validator (Pattern : String_Type) return Parameterized_Validator;
+   --  Make_Max_Length_Validator: use Apply or Add_String_Validator).  The
+   --  pattern is stored as a Stored_String, so the validator owns its text.
+   function Make_Pattern_Validator (Pattern : Aclida.UTF_8.UTF_8_String) return Parameterized_Validator;
 
 private
 
@@ -289,7 +322,7 @@ private
       Function_Value : String_Validator_Function := null;
       Max            : Positive := 1;
       Min            : Positive := 1;
-      Pattern        : String_Type := Empty_String;
+      Pattern        : Aclida.UTF_8_Storage.Stored_String;
    end record;
 
    type Validator_Array is array (1 .. Max_Chain_Validators) of Parameterized_Validator;
@@ -297,15 +330,16 @@ private
    type Validator_Chain is record
       Validators : Validator_Array;
       Count      : Natural := 0;
-      Truncated  : Boolean := False;
-   end record;
+   end record
+   with Type_Invariant => Count <= Max_Chain_Validators;
 
    type Error_Storage is array (1 .. Max_Collected_Errors) of Aclida.Errors.String_Error;
 
    type Aggregate_Result (Max_Errors : Error_Capacity) is record
-      Errors      : Error_Storage;
-      Error_Count : Natural := 0;
-      Truncated   : Boolean := False;
-   end record;
+      Errors    : Error_Storage;
+      Count     : Natural := 0;
+      Truncated : Boolean := False;
+   end record
+   with Type_Invariant => Count <= Max_Errors;
 
 end Aclida.CLI.Validation;

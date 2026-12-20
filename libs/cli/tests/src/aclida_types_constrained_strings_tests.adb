@@ -1213,10 +1213,10 @@ package body Aclida_Types_Constrained_Strings_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Max_Length (Ete, 3)),
+        (Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Max_Length (To_UTF_8 (Ete), 3)),
          "KI-046 H: 'été' (3 code points) must pass Max_Length(3) on every back end");
       Assert
-        (not Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Max_Length (Ete, 2)),
+        (not Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Max_Length (To_UTF_8 (Ete), 2)),
          "KI-046 H: 'été' (3 code points) must fail Max_Length(2)");
    end Test_Max_Length_Validator_Counts_Code_Points;
 
@@ -1225,10 +1225,10 @@ package body Aclida_Types_Constrained_Strings_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Min_Length (Ete, 3)),
+        (Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Min_Length (To_UTF_8 (Ete), 3)),
          "KI-046 H: 'été' (3 code points) must pass Min_Length(3) on every back end");
       Assert
-        (not Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Min_Length (Ete, 4)),
+        (not Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Min_Length (To_UTF_8 (Ete), 4)),
          "KI-046 H: 'été' (3 code points) must fail Min_Length(4)");
    end Test_Min_Length_Validator_Counts_Code_Points;
 

@@ -11,6 +11,7 @@
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Validation.Descriptions;
+with String_Types; use String_Types;
 
 package body Aclida.CLI.Validation.Concrete_Conditions is
 

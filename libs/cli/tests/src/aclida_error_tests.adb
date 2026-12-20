@@ -486,7 +486,7 @@ package body Aclida_Error_Tests is
    procedure Test_From_Validation_Result_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: From_Validation_Result maps a Validation_Failure; no test-verified LLR states this conversion
       pragma Unreferenced (T);
-      Val_Result : constant Val.Validation_Result := Val.Validation_Failure (To_String_Type ("Value must be positive"));
+      Val_Result : constant Val.Validation_Result := Val.Validation_Failure ("Value must be positive");
       Err        : constant CLI_Error :=
         From_Validation_Result (Val_Result, To_String_Type ("count"), To_String_Type ("-5"));
    begin
@@ -510,8 +510,8 @@ package body Aclida_Error_Tests is
       pragma Unreferenced (T);
       Agg : Val.Aggregate_Result := Val.Create_Aggregate;
    begin
-      Val.Add_Error (Agg, To_String_Type ("Value too small"));
-      Val.Add_Error (Agg, To_String_Type ("Value must be even"));
+      Val.Add_Error (Agg, "Value too small");
+      Val.Add_Error (Agg, "Value must be even");
 
       declare
          Errors : constant CLI_Error_Array :=

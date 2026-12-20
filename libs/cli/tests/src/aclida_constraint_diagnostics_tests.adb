@@ -166,7 +166,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
      (Self       : Silent_Effect;
       Is_Present : not null Eff_If.Argument_Present_Function;
       Get_Value  : Eff_If.Argument_Value_Function := null) return Aclida.CLI.Validation.Validation_Result
-   is (Aclida.CLI.Validation.Validation_Failure (+""));
+   is (Aclida.CLI.Validation.Validation_Failure (""));
 
    overriding
    function To_String (Self : Silent_Effect) return Aclida.UTF_8.UTF_8_String

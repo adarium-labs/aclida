@@ -265,8 +265,10 @@ is
    --  Converts Arity_Result to Validation_Result for framework integration
    function To_Validation_Result (Result : Arity_Result) return Aclida.CLI.Validation.Validation_Result;
 
-   --  Adds an arity validation result to an aggregate result
-   procedure Add_Arity_Result (Aggregate : in out Aclida.CLI.Validation.Aggregate_Result; Result : Arity_Result);
+   --  Adds an arity validation result to an aggregate result.  A failed
+   --  result needs a free place (O-U5b-26: the precondition of Add_Error).
+   procedure Add_Arity_Result (Aggregate : in out Aclida.CLI.Validation.Aggregate_Result; Result : Arity_Result)
+   with Pre => Result.Is_Valid or else Aclida.CLI.Validation.Error_Count (Aggregate) < Aggregate.Max_Errors;
 
    ---------------------------------------------------------------------------
    --  Delimiter Specification

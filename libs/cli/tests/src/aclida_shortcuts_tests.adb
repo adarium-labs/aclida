@@ -786,6 +786,73 @@ package body Aclida_Shortcuts_Tests is
       end;
    end Test_Bind_Shortcuts_Failed_Provider_Continues;
 
+   --  Beyond the aggregate capacity a failing provider is cut (Mark_Truncated)
+   --  and the collection goes on: the winning provider is still retained
+   --  (A-U5b-40, A-U5b-45).
+   procedure Test_Bind_Shortcuts_Truncated_Failure_Keeps_Winner (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.23
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Reg_Result : SC.Result_Type := SC.Make_Success;
+      Toks_OK    : SC.Token_Vector := SC.Empty_Tokens;
+      Argv       : Vec.Vector := Vec.Empty_Vector (2);
+      Errs_Agg   : Val.Aggregate_Result := Val.Create_Aggregate (Max_Errors => 1);
+      Expanded   : Boolean := False;
+      Orig       : String_Type := Empty_String;
+      Prov       : String_Type := Empty_String;
+   begin
+      Fp_Failed_Provider_Consults := 0;
+      Fp_Success_Provider_Consults := 0;
+
+      Root.Enable_Shortcuts (R);
+      SC.Append (Toks_OK, +"good");
+
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"ci")));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"trailing")));
+
+      declare
+         P_Fail_1 : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider
+            with
+              Provider_Name   => +"failing-1",
+              Match_Token     => +"ci",
+              Canned_Tokens   => SC.Empty_Tokens,
+              Outcome_On_Hit  => SC.Failed,
+              Consult_Counter => Fp_Failed_Provider_Consults'Access);
+         P_Fail_2 : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider
+            with
+              Provider_Name   => +"failing-2",
+              Match_Token     => +"ci",
+              Canned_Tokens   => SC.Empty_Tokens,
+              Outcome_On_Hit  => SC.Failed,
+              Consult_Counter => Fp_Failed_Provider_Consults'Access);
+         P_OK     : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider
+            with
+              Provider_Name   => +"ok",
+              Match_Token     => +"ci",
+              Canned_Tokens   => Toks_OK,
+              Outcome_On_Hit  => SC.Found,
+              Consult_Counter => Fp_Success_Provider_Consults'Access);
+      begin
+         Register_Shortcut (R, P_Fail_1'Unchecked_Access, Reg_Result);
+         Register_Shortcut (R, P_Fail_2'Unchecked_Access, Reg_Result);
+         Register_Shortcut (R, P_OK'Unchecked_Access, Reg_Result);
+
+         declare
+            Result : constant Vec.Vector := Bind_Expansion (R, Argv, Errs_Agg, Expanded, Orig, Prov);
+         begin
+            Assert (Expanded, "expansion applied via the winning provider");
+            Assert (Prov = +"ok", "the winning provider is retained after the cut");
+            Assert (Vec.Element (Result, 1) = "good", "expansion must come from the winning provider");
+            Assert (Fp_Success_Provider_Consults = 1, "the winner is consulted after the failures");
+            Assert (Val.Error_Count (Errs_Agg) = 1, "the first failure fills the single place");
+            Assert (Val.Is_Truncated (Errs_Agg), "the second failure is cut and observable");
+         end;
+      end;
+   end Test_Bind_Shortcuts_Truncated_Failure_Keeps_Winner;
+
    --  Collision walk (FUNC-SHELL-011-C polish)
 
    procedure Test_Register_Collides_With_Subcommand_Name (T : in out Shortcuts_Test) is
@@ -1206,6 +1273,10 @@ package body Aclida_Shortcuts_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Bind_Shortcuts_Failed_Provider_Continues", Test_Bind_Shortcuts_Failed_Provider_Continues'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Bind_Shortcuts_Truncated_Failure_Keeps_Winner",
+            Test_Bind_Shortcuts_Truncated_Failure_Keeps_Winner'Access));
 
       --  Collision walk (FUNC-SHELL-011-C polish)
       S.Add_Test

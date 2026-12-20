@@ -1525,37 +1525,35 @@ package body Aclida_I18n_Tests is
    begin
       I18n.Deactivate;
       Assert
-        (Validation_Result_Message (Val.Not_Empty (Empty_String)) = "the value is empty",
+        (Validation_Result_Message (Val.Not_Empty ("")) = "the value is empty",
          String'("Validation identity golden for empty mismatch, got '")
-         & Validation_Result_Message (Val.Not_Empty (Empty_String))
+         & Validation_Result_Message (Val.Not_Empty (""))
          & String'("'"));
       Assert
-        (Validation_Result_Message (Val.Not_Blank (Empty_String)) = "the value is empty",
+        (Validation_Result_Message (Val.Not_Blank ("")) = "the value is empty",
          String'("Validation identity golden for blank mismatch, got '")
-         & Validation_Result_Message (Val.Not_Blank (Empty_String))
+         & Validation_Result_Message (Val.Not_Blank (""))
          & String'("'"));
       Assert
-        (Validation_Result_Message (Val.Not_Blank (To_String_Type ("   "))) = "the value contains only whitespace",
+        (Validation_Result_Message (Val.Not_Blank ("   ")) = "the value contains only whitespace",
          String'("Validation identity golden for all-whitespace mismatch, got '")
-         & Validation_Result_Message (Val.Not_Blank (To_String_Type ("   ")))
+         & Validation_Result_Message (Val.Not_Blank ("   "))
          & String'("'"));
       Assert
-        (Validation_Result_Message (Val.Max_Length (To_String_Type ("hello!"), 5))
-         = "the value is longer than 5 characters",
+        (Validation_Result_Message (Val.Max_Length ("hello!", 5)) = "the value is longer than 5 characters",
          String'("Validation identity golden for max-length mismatch, got '")
-         & Validation_Result_Message (Val.Max_Length (To_String_Type ("hello!"), 5))
+         & Validation_Result_Message (Val.Max_Length ("hello!", 5))
          & String'("'"));
       Assert
-        (Validation_Result_Message (Val.Min_Length (To_String_Type ("ab"), 3))
-         = "the value is shorter than 3 characters",
+        (Validation_Result_Message (Val.Min_Length ("ab", 3)) = "the value is shorter than 3 characters",
          String'("Validation identity golden for min-length mismatch, got '")
-         & Validation_Result_Message (Val.Min_Length (To_String_Type ("ab"), 3))
+         & Validation_Result_Message (Val.Min_Length ("ab", 3))
          & String'("'"));
       Assert
-        (Validation_Result_Message (Val.Alphanumeric_Only (To_String_Type ("hello!")))
+        (Validation_Result_Message (Val.Alphanumeric_Only ("hello!"))
          = "the value contains characters that are not letters or digits",
          String'("Validation identity golden for alphanumeric mismatch, got '")
-         & Validation_Result_Message (Val.Alphanumeric_Only (To_String_Type ("hello!")))
+         & Validation_Result_Message (Val.Alphanumeric_Only ("hello!"))
          & String'("'"));
    end Test_Validation_Value_Check_Messages_Identity_Exact;
 
@@ -1571,7 +1569,7 @@ package body Aclida_I18n_Tests is
       I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
       Reset_Recording;
 
-      Result := Val.Matches_Pattern (To_String_Type ("HELLO"), To_String_Type ("^[a-z]+$"));
+      Result := Val.Matches_Pattern ("HELLO", "^[a-z]+$");
 
       Assert
         (Validation_Result_Message (Result) = "the value does not match the pattern '^[a-z]+$'",

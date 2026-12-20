@@ -918,8 +918,7 @@ package body Aclida_Integration_Tests is
       --@covers none: converts a hand-built Validation_Result into a legacy Aclida.CLI.Errors value; no built-in
       --  validator of llr_9_val.7 runs (error messages are review-verified, llr_9_val.6)
       pragma Unreferenced (T);
-      Val_Result : constant Val.Validation_Result :=
-        Val.Validation_Failure (To_String_Type ("Port must be between 1 and 65_535"));
+      Val_Result : constant Val.Validation_Result := Val.Validation_Failure ("Port must be between 1 and 65_535");
       Error      : constant Err.CLI_Error :=
         Err.From_Validation_Result (Val_Result, To_String_Type ("--port"), To_String_Type ("70000"));
       Formatted  : constant String := As_UTF_8 (Err.Format_Error (Error));
@@ -1005,14 +1004,14 @@ package body Aclida_Integration_Tests is
 
       --  Test valid input
       declare
-         Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, To_String_Type ("valid123"));
+         Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, "valid123");
       begin
          Assert (Val.Is_Valid (Result), "Valid input should pass");
       end;
 
       --  Test invalid input (empty)
       declare
-         Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, Empty_String);
+         Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, "");
       begin
          Assert (Val.Has_Errors (Result), "Empty input should fail");
       end;
@@ -1028,7 +1027,7 @@ package body Aclida_Integration_Tests is
 
       --  Test input that fails multiple validators
       declare
-         Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, To_String_Type ("abc"));
+         Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, "abc");
       begin
          Assert (Val.Has_Errors (Result), "Should have errors");
          Assert (Val.Error_Count (Result) >= 1, "Should collect at least one error");
@@ -1041,16 +1040,14 @@ package body Aclida_Integration_Tests is
    begin
       --  Test pattern with wildcard
       declare
-         Result : constant Val.Validation_Result :=
-           Val.Matches_Pattern (To_String_Type ("hello.txt"), To_String_Type ("*.txt"));
+         Result : constant Val.Validation_Result := Val.Matches_Pattern ("hello.txt", "*.txt");
       begin
          Assert (Val.Single_Results.Is_Success (Result), "Pattern *.txt should match hello.txt");
       end;
 
       --  Test pattern mismatch
       declare
-         Result : constant Val.Validation_Result :=
-           Val.Matches_Pattern (To_String_Type ("hello.doc"), To_String_Type ("*.txt"));
+         Result : constant Val.Validation_Result := Val.Matches_Pattern ("hello.doc", "*.txt");
       begin
          Assert (not Val.Single_Results.Is_Success (Result), "Pattern *.txt should not match hello.doc");
       end;
@@ -1062,21 +1059,21 @@ package body Aclida_Integration_Tests is
    begin
       --  Test max length
       declare
-         Result : constant Val.Validation_Result := Val.Max_Length (To_String_Type ("abc"), 5);
+         Result : constant Val.Validation_Result := Val.Max_Length ("abc", 5);
       begin
          Assert (Val.Single_Results.Is_Success (Result), "3 chars should pass max 5");
       end;
 
       --  Test max length exceeded
       declare
-         Result : constant Val.Validation_Result := Val.Max_Length (To_String_Type ("abcdef"), 5);
+         Result : constant Val.Validation_Result := Val.Max_Length ("abcdef", 5);
       begin
          Assert (not Val.Single_Results.Is_Success (Result), "6 chars should fail max 5");
       end;
 
       --  Test min length
       declare
-         Result : constant Val.Validation_Result := Val.Min_Length (To_String_Type ("abc"), 3);
+         Result : constant Val.Validation_Result := Val.Min_Length ("abc", 3);
       begin
          Assert (Val.Single_Results.Is_Success (Result), "3 chars should pass min 3");
       end;

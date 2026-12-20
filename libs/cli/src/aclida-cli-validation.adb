@@ -14,6 +14,7 @@ with Aclida.CLI.Text_Seam;
 with Ada.Strings.Fixed;
 
 with Aclida.CLI.I18n.Call_Sites;
+with String_Types; use String_Types;
 
 package body Aclida.CLI.Validation is
 
@@ -22,6 +23,11 @@ package body Aclida.CLI.Validation is
    --  Decimal image of N without the leading blank of 'Image.
    function Count_Image (N : Positive) return String
    is (Ada.Strings.Fixed.Trim (Positive'Image (N), Ada.Strings.Left));
+
+   --  A translated message, as UTF-8 (A-U5b-23: the only production path from
+   --  the translation output to the UTF-8 interface).
+   function Translated (Text : String_Type) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Text_Seam.Message_Text_Of (Text));
 
    ---------------------------------------------------------------------------
    --  Convenience Constructors
@@ -32,37 +38,42 @@ package body Aclida.CLI.Validation is
       return Single_Results.Success (True);
    end Validation_Success;
 
-   function Validation_Failure (Message : String_Type) return Validation_Result is
+   function Validation_Failure (Message : Aclida.UTF_8.UTF_8_String) return Validation_Result is
    begin
-      return Single_Results.Failure (Aclida.CLI.Text_Seam.Make_Error (Message));
+      return Single_Results.Failure (Aclida.Errors.Make_Error (Message));
    end Validation_Failure;
 
    ---------------------------------------------------------------------------
    --  Aggregate Validation Result Implementation
    ---------------------------------------------------------------------------
 
+   function Error_Count (Result : Aggregate_Result) return Natural is
+   begin
+      return Result.Count;
+   end Error_Count;
+
    function Create_Aggregate (Max_Errors : Error_Capacity := Max_Collected_Errors) return Aggregate_Result is
       Result : Aggregate_Result (Max_Errors);
    begin
-      Result.Error_Count := 0;
+      Result.Count := 0;
       Result.Truncated := False;
       return Result;
    end Create_Aggregate;
 
+   function Get_Error (Result : Aggregate_Result; Index : Positive) return Aclida.Errors.String_Error is
+   begin
+      return Result.Errors (Index);
+   end Get_Error;
+
    procedure Add_Error (Result : in out Aggregate_Result; Error : Aclida.Errors.String_Error) is
    begin
-      if Result.Error_Count < Result.Max_Errors then
-         Result.Error_Count := Result.Error_Count + 1;
-         Result.Errors (Result.Error_Count) := Error;
-      else
-         --  The dropped error is visible to the caller (llr_9_val.7).
-         Result.Truncated := True;
-      end if;
+      Result.Count := Result.Count + 1;
+      Result.Errors (Result.Count) := Error;
    end Add_Error;
 
-   procedure Add_Error (Result : in out Aggregate_Result; Message : String_Type) is
+   procedure Add_Error (Result : in out Aggregate_Result; Message : Aclida.UTF_8.UTF_8_String) is
    begin
-      Add_Error (Result, Aclida.CLI.Text_Seam.Make_Error (Message));
+      Add_Error (Result, Aclida.Errors.Make_Error (Message));
    end Add_Error;
 
    procedure Add_Result (Aggregate : in out Aggregate_Result; Single : Validation_Result) is
@@ -74,52 +85,49 @@ package body Aclida.CLI.Validation is
 
    function Is_Valid (Result : Aggregate_Result) return Boolean is
    begin
-      return Result.Error_Count = 0;
+      return Result.Count = 0;
    end Is_Valid;
 
    function Has_Errors (Result : Aggregate_Result) return Boolean is
    begin
-      return Result.Error_Count > 0;
+      return Result.Count > 0;
    end Has_Errors;
-
-   function Error_Count (Result : Aggregate_Result) return Natural is
-   begin
-      return Result.Error_Count;
-   end Error_Count;
 
    function Is_Truncated (Result : Aggregate_Result) return Boolean is
    begin
       return Result.Truncated;
    end Is_Truncated;
 
-   function Get_Error (Result : Aggregate_Result; Index : Positive) return Aclida.Errors.String_Error is
+   procedure Mark_Truncated (Result : in out Aggregate_Result) is
    begin
-      return Result.Errors (Index);
-   end Get_Error;
+      Result.Truncated := True;
+   end Mark_Truncated;
 
-   function Get_All_Errors (Result : Aggregate_Result) return String_Type is
+   function Get_All_Errors (Result : Aggregate_Result) return Aclida.UTF_8.UTF_8_String is
    begin
-      if Result.Error_Count = 0 then
-         return Empty_String;
+      if Result.Count = 0 then
+         return "";
       end if;
 
       declare
-         LF_S     : constant String_Type := From_Character (Character_Type'Val (Character'Pos (ASCII.LF)));
-         Combined : String_Type := Empty_String;
+         --  A stored text grows by Append: a UTF_8_String variable cannot,
+         --  since its bounds are fixed by its initial value.
+         Combined : Aclida.UTF_8_Storage.Stored_String;
+         LF_Text  : constant Aclida.UTF_8.UTF_8_String := [1 => ASCII.LF];
       begin
-         for I in 1 .. Result.Error_Count loop
+         for I in 1 .. Result.Count loop
             if I > 1 then
-               Combined := Combined & LF_S;
+               Aclida.UTF_8_Storage.Append (Combined, LF_Text);
             end if;
-            Combined := Combined & Aclida.CLI.Text_Seam.Error_Text (Result.Errors (I));
+            Aclida.UTF_8_Storage.Append (Combined, Aclida.Errors.Message (Result.Errors (I)));
          end loop;
-         return Combined;
+         return Aclida.UTF_8_Storage.Value (Combined);
       end;
    end Get_All_Errors;
 
    function To_Single_Result (Result : Aggregate_Result) return Validation_Result is
    begin
-      if Result.Error_Count = 0 then
+      if Result.Count = 0 then
          return Validation_Success;
       else
          return Single_Results.Failure (Result.Errors (1));
@@ -130,48 +138,33 @@ package body Aclida.CLI.Validation is
    --  Validator Chain Implementation
    ---------------------------------------------------------------------------
 
-   function Create_Chain return Validator_Chain is
-      Chain : Validator_Chain;
-   begin
-      Chain.Count := 0;
-      Chain.Truncated := False;
-      return Chain;
-   end Create_Chain;
-
-   procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : not null String_Validator_Function) is
-   begin
-      if Chain.Count < Max_Chain_Validators then
-         Chain.Count := Chain.Count + 1;
-         Chain.Validators (Chain.Count) := (Kind => Function_Kind, Function_Value => Validator, others => <>);
-      else
-         --  The dropped validator is visible to the caller (llr_9_val.2).
-         Chain.Truncated := True;
-      end if;
-   end Add_String_Validator;
-
-   procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : Parameterized_Validator) is
-   begin
-      if Chain.Count < Max_Chain_Validators then
-         Chain.Count := Chain.Count + 1;
-         Chain.Validators (Chain.Count) := Validator;
-      else
-         Chain.Truncated := True;
-      end if;
-   end Add_String_Validator;
-
    function Validator_Count (Chain : Validator_Chain) return Natural is
    begin
       return Chain.Count;
    end Validator_Count;
 
-   function Is_Truncated (Chain : Validator_Chain) return Boolean is
+   function Create_Chain return Validator_Chain is
+      Chain : Validator_Chain;
    begin
-      return Chain.Truncated;
-   end Is_Truncated;
+      Chain.Count := 0;
+      return Chain;
+   end Create_Chain;
+
+   procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : not null String_Validator_Function) is
+   begin
+      Chain.Count := Chain.Count + 1;
+      Chain.Validators (Chain.Count) := (Kind => Function_Kind, Function_Value => Validator, others => <>);
+   end Add_String_Validator;
+
+   procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : Parameterized_Validator) is
+   begin
+      Chain.Count := Chain.Count + 1;
+      Chain.Validators (Chain.Count) := Validator;
+   end Add_String_Validator;
 
    --  Dispatch a chain entry on its kind.  A parameterized entry reads the
    --  bound it carries, never a package-level slot (llr_9_val.2).
-   function Apply (Validator : Parameterized_Validator; Value : String_Type) return Validation_Result is
+   function Apply (Validator : Parameterized_Validator; Value : Aclida.UTF_8.UTF_8_String) return Validation_Result is
    begin
       case Validator.Kind is
          when Function_Kind   =>
@@ -187,20 +180,35 @@ package body Aclida.CLI.Validation is
             return Min_Length (Value, Validator.Min);
 
          when Pattern_Kind    =>
-            return Matches_Pattern (Value, Validator.Pattern);
+            return Matches_Pattern (Value, Aclida.UTF_8_Storage.Value (Validator.Pattern));
       end case;
    end Apply;
 
-   function Validate_All (Chain : Validator_Chain; Value : String_Type) return Aggregate_Result is
+   function Validate_All (Chain : Validator_Chain; Value : Aclida.UTF_8.UTF_8_String) return Aggregate_Result is
       Result : Aggregate_Result := Create_Aggregate;
    begin
       for I in 1 .. Chain.Count loop
-         Add_Result (Result, Apply (Chain.Validators (I), Value));
+         declare
+            Single : constant Validation_Result := Apply (Chain.Validators (I), Value);
+         begin
+            --  Collection rule shared by Validate_All and
+            --  Root_Command.Bind_Shortcuts (A-U5b-45): add the error while a
+            --  place is left, otherwise mark the cut and go on with the next
+            --  source.
+            if Single_Results.Is_Failure (Single) then
+               if Error_Count (Result) < Result.Max_Errors then
+                  Add_Error (Result, Single_Results.Get_Error (Single));
+               else
+                  Mark_Truncated (Result);
+               end if;
+            end if;
+         end;
       end loop;
       return Result;
    end Validate_All;
 
-   function Validate_First_Failure (Chain : Validator_Chain; Value : String_Type) return Validation_Result is
+   function Validate_First_Failure (Chain : Validator_Chain; Value : Aclida.UTF_8.UTF_8_String) return Validation_Result
+   is
       Single_Result : Validation_Result;
    begin
       for I in 1 .. Chain.Count loop
@@ -214,27 +222,32 @@ package body Aclida.CLI.Validation is
 
    ---------------------------------------------------------------------------
    --  Built-in String Validators
+   --
+   --  Each built-in reads Value through its String_Type view Text, whose
+   --  octets are those of Value: the anystrings operations take String_Type.
    ---------------------------------------------------------------------------
 
-   function Not_Empty (Value : String_Type) return Validation_Result is
+   function Not_Empty (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result is
+      Text : constant String_Type := To_String_Type (Value);
    begin
-      if Length (Value) = 0 then
+      if Length (Text) = 0 then
          --  I18N-LOCALIZATION (§4.6.P, ctxt "error", D4 identity).
-         return Validation_Failure (I18n_Calls.Tr (To_String_Type ("the value is empty"), "error"));
+         return Validation_Failure (Translated (I18n_Calls.Tr (To_String_Type ("the value is empty"), "error")));
       end if;
       return Validation_Success;
    end Not_Empty;
 
-   function Not_Blank (Value : String_Type) return Validation_Result is
+   function Not_Blank (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result is
+      Text               : constant String_Type := To_String_Type (Value);
       Has_Non_Whitespace : Boolean := False;
    begin
-      if Length (Value) = 0 then
-         return Validation_Failure (I18n_Calls.Tr (To_String_Type ("the value is empty"), "error"));
+      if Length (Text) = 0 then
+         return Validation_Failure (Translated (I18n_Calls.Tr (To_String_Type ("the value is empty"), "error")));
       end if;
 
-      for I in 1 .. Length (Value) loop
+      for I in 1 .. Length (Text) loop
          declare
-            C : constant Character_Type := Element (Value, I);
+            C : constant Character_Type := Element (Text, I);
          begin
             --  Whitespace recognised here: SP / HT / LF / CR. Construct the
             --  control characters from their Universal_Integer code points so
@@ -252,49 +265,56 @@ package body Aclida.CLI.Validation is
       end loop;
 
       if not Has_Non_Whitespace then
-         return Validation_Failure (I18n_Calls.Tr (To_String_Type ("the value contains only whitespace"), "error"));
+         return
+           Validation_Failure
+             (Translated (I18n_Calls.Tr (To_String_Type ("the value contains only whitespace"), "error")));
       end if;
 
       return Validation_Success;
    end Not_Blank;
 
-   function Max_Length (Value : String_Type; Max : Positive) return Validation_Result is
+   function Max_Length (Value : Aclida.UTF_8.UTF_8_String; Max : Positive) return Validation_Result is
+      Text : constant String_Type := To_String_Type (Value);
    begin
       --  Code points: the message says "characters" (KI-046 H, 2026-11-18).
-      if Code_Point_Length (Value) > Max then
+      if Code_Point_Length (Text) > Max then
          --  I18N-LOCALIZATION (§4.6.P, D4 identity): the parameter travels
          --  AS-IS as the decimal count (no leading blank).
          return
            Validation_Failure
-             (I18n_Calls.Tr_Template
-                (Msgid   => "the value is longer than {0} characters",
-                 Ctxt    => "error",
-                 Params  => [1 => To_String_Type (Count_Image (Max))],
-                 Default => To_String_Type ("the value is longer than " & Count_Image (Max) & " characters")));
+             (Translated
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the value is longer than {0} characters",
+                    Ctxt    => "error",
+                    Params  => [1 => To_String_Type (Count_Image (Max))],
+                    Default => To_String_Type ("the value is longer than " & Count_Image (Max) & " characters"))));
       end if;
       return Validation_Success;
    end Max_Length;
 
-   function Min_Length (Value : String_Type; Min : Positive) return Validation_Result is
+   function Min_Length (Value : Aclida.UTF_8.UTF_8_String; Min : Positive) return Validation_Result is
+      Text : constant String_Type := To_String_Type (Value);
    begin
-      if Code_Point_Length (Value) < Min then
+      if Code_Point_Length (Text) < Min then
          --  Same AS-IS 'Image parameter rule as Max_Length above.
          return
            Validation_Failure
-             (I18n_Calls.Tr_Template
-                (Msgid   => "the value is shorter than {0} characters",
-                 Ctxt    => "error",
-                 Params  => [1 => To_String_Type (Count_Image (Min))],
-                 Default => To_String_Type ("the value is shorter than " & Count_Image (Min) & " characters")));
+             (Translated
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the value is shorter than {0} characters",
+                    Ctxt    => "error",
+                    Params  => [1 => To_String_Type (Count_Image (Min))],
+                    Default => To_String_Type ("the value is shorter than " & Count_Image (Min) & " characters"))));
       end if;
       return Validation_Success;
    end Min_Length;
 
-   function Alphanumeric_Only (Value : String_Type) return Validation_Result is
+   function Alphanumeric_Only (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result is
+      Text : constant String_Type := To_String_Type (Value);
    begin
-      for I in 1 .. Length (Value) loop
+      for I in 1 .. Length (Text) loop
          declare
-            C : constant Character_Type := Element (Value, I);
+            C : constant Character_Type := Element (Text, I);
          begin
             if not ((C >= 'A' and then C <= 'Z')
                     or else (C >= 'a' and then C <= 'z')
@@ -302,40 +322,45 @@ package body Aclida.CLI.Validation is
             then
                return
                  Validation_Failure
-                   (I18n_Calls.Tr
-                      (To_String_Type ("the value contains characters that are not letters or digits"), "error"));
+                   (Translated
+                      (I18n_Calls.Tr
+                         (To_String_Type ("the value contains characters that are not letters or digits"), "error")));
             end if;
          end;
       end loop;
       return Validation_Success;
    end Alphanumeric_Only;
 
-   function Letters_Only (Value : String_Type) return Validation_Result is
+   function Letters_Only (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result is
+      Text : constant String_Type := To_String_Type (Value);
    begin
-      for I in 1 .. Length (Value) loop
+      for I in 1 .. Length (Text) loop
          declare
-            C : constant Character_Type := Element (Value, I);
+            C : constant Character_Type := Element (Text, I);
          begin
             if not ((C >= 'A' and then C <= 'Z') or else (C >= 'a' and then C <= 'z')) then
                return
                  Validation_Failure
-                   (I18n_Calls.Tr (To_String_Type ("the value contains characters that are not letters"), "error"));
+                   (Translated
+                      (I18n_Calls.Tr (To_String_Type ("the value contains characters that are not letters"), "error")));
             end if;
          end;
       end loop;
       return Validation_Success;
    end Letters_Only;
 
-   function Digits_Only (Value : String_Type) return Validation_Result is
+   function Digits_Only (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result is
+      Text : constant String_Type := To_String_Type (Value);
    begin
-      for I in 1 .. Length (Value) loop
+      for I in 1 .. Length (Text) loop
          declare
-            C : constant Character_Type := Element (Value, I);
+            C : constant Character_Type := Element (Text, I);
          begin
             if not (C >= '0' and then C <= '9') then
                return
                  Validation_Failure
-                   (I18n_Calls.Tr (To_String_Type ("the value contains characters that are not digits"), "error"));
+                   (Translated
+                      (I18n_Calls.Tr (To_String_Type ("the value contains characters that are not digits"), "error")));
             end if;
          end;
       end loop;
@@ -346,13 +371,15 @@ package body Aclida.CLI.Validation is
    --  Pattern Matching Implementation
    ---------------------------------------------------------------------------
 
-   function Matches_Pattern (Value : String_Type; Pattern : String_Type) return Validation_Result is
+   function Matches_Pattern
+     (Value : Aclida.UTF_8.UTF_8_String; Pattern : Aclida.UTF_8.UTF_8_String) return Validation_Result
+   is
       --  Simple pattern matching with '*' (any sequence of code points) and
       --  '?' (exactly one code point).  Both operands are decoded once, so
       --  every backend walks code points (KI-046 H, 2026-11-18); literal
       --  characters compare case-insensitively on ASCII letters only.
-      Subject : constant Wide_Wide_String := To_Wide_Wide_String (Value);
-      Glob    : constant Wide_Wide_String := To_Wide_Wide_String (Pattern);
+      Subject : constant Wide_Wide_String := To_Wide_Wide_String (To_String_Type (Value));
+      Glob    : constant Wide_Wide_String := To_Wide_Wide_String (To_String_Type (Pattern));
       V_Len   : constant Natural := Subject'Length;
       P_Len   : constant Natural := Glob'Length;
 
@@ -408,12 +435,15 @@ package body Aclida.CLI.Validation is
          --  single parameter (AS-IS, unformatted).
          return
            Validation_Failure
-             (I18n_Calls.Tr_Template
-                (Msgid   => "the value does not match the pattern '{0}'",
-                 Ctxt    => "error",
-                 Params  => [1 => Pattern],
-                 Default =>
-                   To_String_Type ("the value does not match the pattern '") & Pattern & To_String_Type ("'")));
+             (Translated
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the value does not match the pattern '{0}'",
+                    Ctxt    => "error",
+                    Params  => [1 => To_String_Type (Pattern)],
+                    Default =>
+                      To_String_Type ("the value does not match the pattern '")
+                      & To_String_Type (Pattern)
+                      & To_String_Type ("'"))));
       end if;
    end Matches_Pattern;
 
@@ -435,9 +465,9 @@ package body Aclida.CLI.Validation is
       return (Kind => Min_Length_Kind, Min => Min, others => <>);
    end Make_Min_Length_Validator;
 
-   function Make_Pattern_Validator (Pattern : String_Type) return Parameterized_Validator is
+   function Make_Pattern_Validator (Pattern : Aclida.UTF_8.UTF_8_String) return Parameterized_Validator is
    begin
-      return (Kind => Pattern_Kind, Pattern => Pattern, others => <>);
+      return (Kind => Pattern_Kind, Pattern => Aclida.UTF_8_Storage.To_Stored (Pattern), others => <>);
    end Make_Pattern_Validator;
 
 end Aclida.CLI.Validation;

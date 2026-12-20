@@ -11,10 +11,17 @@
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Validation.Descriptions;
+with String_Types; use String_Types;
 
 package body Aclida.CLI.Validation.Concrete_Effects is
 
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+
+   --  A failure whose text is a translated or rendered String_Type value: the
+   --  text crosses the seam to UTF-8 here (A-U5b-23).
+   function Failure_Of_Text (Text : String_Type) return Aclida.CLI.Validation.Validation_Result
+   is (Aclida.CLI.Validation.Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Text)));
+
    package Dsc renames Aclida.CLI.Validation.Descriptions;
 
    ---------------------------------------------------------------------------
@@ -75,7 +82,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
               To_String_Type ("the option" & Plural & " ") & Missing & To_String_Type (" " & Verb & " required");
          begin
             return
-              Aclida.CLI.Validation.Validation_Failure
+              Failure_Of_Text
                 (I18n_Calls.Tr_Plural
                    (Msgid        => "the option {0} is required",
                     Msgid_Plural => "the options {0} are required",
@@ -159,7 +166,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       --  is its own msgid (the lowercase To_String description below is a
       --  distinct one — both pinned by the i18n sweep goldens).
       return
-        Aclida.CLI.Validation.Validation_Failure
+        Failure_Of_Text
           (I18n_Calls.Tr_Template
              (Msgid   => "at least one of the options {0} is required",
               Ctxt    => "error",
@@ -240,7 +247,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
               & To_String_Type (" " & Verb & " not allowed");
          begin
             return
-              Aclida.CLI.Validation.Validation_Failure
+              Failure_Of_Text
                 (I18n_Calls.Tr_Plural
                    (Msgid        => "the option {0} is not allowed",
                     Msgid_Plural => "the options {0} are not allowed",
@@ -307,14 +314,12 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       pragma Unreferenced (Is_Present, Get_Value);
    begin
       if Aclida.UTF_8_Storage.Length (Self.Custom_Message) > 0 then
-         return
-           Aclida.CLI.Validation.Validation_Failure (To_String_Type (Aclida.UTF_8_Storage.Value (Self.Custom_Message)));
+         return Aclida.CLI.Validation.Validation_Failure (Aclida.UTF_8_Storage.Value (Self.Custom_Message));
       else
          --  I18N-LOCALIZATION (§4.6.R, ctxt "error").  (The To_String
          --  "unconditional failure" below is NOT routed: internal sentinel.)
          return
-           Aclida.CLI.Validation.Validation_Failure
-             (I18n_Calls.Tr (To_String_Type ("the command line does not satisfy a constraint"), "error"));
+           Failure_Of_Text (I18n_Calls.Tr (To_String_Type ("the command line does not satisfy a constraint"), "error"));
       end if;
    end Evaluate;
 
@@ -373,7 +378,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
             Right_Err : constant Aclida.Errors.String_Error := Get_Error (Right_Result);
          begin
             return
-              Aclida.CLI.Validation.Validation_Failure
+              Failure_Of_Text
                 (Aclida.CLI.Text_Seam.Error_Text (Left_Err)
                  & To_String_Type ("; ")
                  & Aclida.CLI.Text_Seam.Error_Text (Right_Err));
@@ -472,7 +477,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          --  two already-translated branch messages (identity composition
          --  below is byte-identical).
          return
-           Aclida.CLI.Validation.Validation_Failure
+           Failure_Of_Text
              (I18n_Calls.Tr_Template
                 (Msgid   => "at least one of these conditions must be true: ({0}) or ({1})",
                  Ctxt    => "error",
@@ -634,7 +639,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       if Present_Count = 0 then
          --  The Must_Have_One message (same msgid, same text).
          return
-           Aclida.CLI.Validation.Validation_Failure
+           Failure_Of_Text
              (I18n_Calls.Tr_Template
                 (Msgid   => "at least one of the options {0} is required",
                  Ctxt    => "error",
@@ -647,7 +652,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          --  I18N-LOCALIZATION (ctxt "error"): the joined candidate list
          --  travels as one parameter (§4.6.G limitation).
          return
-           Aclida.CLI.Validation.Validation_Failure
+           Failure_Of_Text
              (I18n_Calls.Tr_Template
                 (Msgid   => "options {0} cannot be used together",
                  Ctxt    => "error",

@@ -179,7 +179,7 @@ begin
 
          if Val.Error_Count (Errs) > 0 then
             Put_Line (Standard_Error, "Provider errors during walk:");
-            Put_Line (Standard_Error, To_Latin_1 (Val.Get_All_Errors (Errs)));
+            Put_Line (Standard_Error, To_Latin_1 (To_String_Type (Val.Get_All_Errors (Errs))));
          end if;
       end;
    end;

@@ -120,8 +120,8 @@ package body Aclida.CLI.Rule_Witnesses is
 
          --  Effect failed - generate appropriate error message
          if Aclida.CLI.Validation.Typed_Rules.Message_Of (R)'Length > 0 then
-            --  Use custom message if provided (Validation_Failure is String_Type until S5e)
-            return Validation_Failure (To_String_Type (Aclida.CLI.Validation.Typed_Rules.Message_Of (R)));
+            --  Use custom message if provided
+            return Validation_Failure (Aclida.CLI.Validation.Typed_Rules.Message_Of (R));
          else
             --  Use effect's own error message, or generate one
             --  Effect_Result is a failure here: the success path returned above,
@@ -139,16 +139,20 @@ package body Aclida.CLI.Rule_Witnesses is
                   --  description.
                   return
                     Validation_Failure
-                      (I18n_Calls.Tr_Template
-                         (Msgid   => "{0} when {1}",
-                          Ctxt    => "error",
-                          Params  =>
-                            [Aclida.CLI.I18n.Call_Sites.Opaque (Effect_Error), To_String_Type (R.Condition.To_String)],
-                          Default =>
-                            Effect_Error & To_String_Type (" when ") & To_String_Type (R.Condition.To_String)));
+                      (Aclida.CLI.Text_Seam.Message_Text_Of
+                         (I18n_Calls.Tr_Template
+                            (Msgid   => "{0} when {1}",
+                             Ctxt    => "error",
+                             Params  =>
+                               [Aclida.CLI.I18n.Call_Sites.Opaque (Effect_Error),
+                                To_String_Type (R.Condition.To_String)],
+                             Default =>
+                               Effect_Error & To_String_Type (" when ") & To_String_Type (R.Condition.To_String))));
                else
                   --  Generate message from condition and effect
-                  return Validation_Failure (Generate_Auto_Message (R.Condition, R.Effect));
+                  return
+                    Validation_Failure
+                      (Aclida.CLI.Text_Seam.Message_Text_Of (Generate_Auto_Message (R.Condition, R.Effect)));
                end if;
             end;
          end if;

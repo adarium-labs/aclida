@@ -686,14 +686,23 @@ package body Aclida.CLI.Commands.Root_Command is
                         if not CO.Is_Ok (Outcome) then
                            return Clone_Argv;
                         end if;
-                        Val.Add_Error
-                          (Validation_Errors,
-                           To_String_Type ("shortcut expansion of '")
-                           & First_Token
-                           & To_String_Type ("' failed at provider ")
-                           & Failing_Name
-                           & To_String_Type (": ")
-                           & Aclida.CLI.Text_Seam.Error_Text (Shr.Error (Lookup)));
+                        --  Collection rule shared by Validate_All and
+                        --  Root_Command.Bind_Shortcuts (A-U5b-45): add the error while a
+                        --  place is left, otherwise mark the cut and go on with the next
+                        --  source.
+                        if Val.Error_Count (Validation_Errors) < Validation_Errors.Max_Errors then
+                           Val.Add_Error
+                             (Validation_Errors,
+                              Aclida.CLI.Text_Seam.Message_Text_Of
+                                (To_String_Type ("shortcut expansion of '")
+                                 & First_Token
+                                 & To_String_Type ("' failed at provider ")
+                                 & Failing_Name
+                                 & To_String_Type (": ")
+                                 & Aclida.CLI.Text_Seam.Error_Text (Shr.Error (Lookup))));
+                        else
+                           Val.Mark_Truncated (Validation_Errors);
+                        end if;
 
                      when Shr.Absent =>
                         null;
