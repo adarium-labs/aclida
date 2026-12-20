@@ -1353,6 +1353,17 @@ WANT_ERR="cannot refresh" expect "G2: a component swapped for an inside link is 
 ensure "G2: the inside generation survives" test -f "$GT/g2-inner/$GEN/sentinel"
 ensure "G2: no .refresh-* directory is left in the targets" \
    test -z "$(find "$WORK/g2-ext" "$GT/g2-inner" -name '.refresh-*' 2>/dev/null)"
+#  The same swap BEFORE the lock is taken: the lock file is opened from the pinned physical vc/,
+#  so refresh refuses (exit 1) and creates no lock file behind the link.
+G2_LOCK_CACHE="$GT/g2-lock-cache"
+mkdir -p "$G2_LOCK_CACHE/unknown/common/vc/$GEN" "$WORK/g2-lock-ext"
+echo s >"$G2_LOCK_CACHE/unknown/common/vc/$GEN/sentinel"
+WANT_ERR="cannot lock the VC cache of common; refresh refused" PROVE_REFRESH_LOCK_HOOK="$WORK/g2-hook" \
+   G2_VC="$G2_LOCK_CACHE/unknown/common/vc" G2_TARGET="$WORK/g2-lock-ext" GT_PC=refresh \
+   GT_CACHE="$G2_LOCK_CACHE" expect "G2: a vc/ swapped for a link before the lock is refused (exit 1)" 1 "" -- gen_out
+ensure "G2: no lock file is created behind that link" test -z "$(find "$WORK/g2-lock-ext" -mindepth 1)"
+ensure "G2: the generation behind the swap survives" \
+   test -f "$G2_LOCK_CACHE/unknown/common/vc.real/$GEN/sentinel"
 #  J1: the refresh root is checked PHYSICALLY, whether it exists or not. A lexical prefix of the
 #  repository is not enough: `..` that leaves it, a symlink inside it, an absent parent, are all
 #  refused before anything is created or deleted. A legitimate absent root under it is accepted.

@@ -393,7 +393,10 @@ refresh_cache() {
       #  The lock of the VC directory is the one a proof run holds, so a generation a live run uses
       #  is never deleted under it. Nothing to empty when the directory does not exist.
       [ -d "$parent" ] || continue
-      if ! vc_lock_take "$parent/.lock"; then
+      #  Test seam: PROVE_REFRESH_LOCK_HOOK, an executable run before the lock; unset, nothing.
+      [ -z "${PROVE_REFRESH_LOCK_HOOK:-}" ] || "$PROVE_REFRESH_LOCK_HOOK" || exit 1
+      #  The lock is opened from the pinned physical vc/ (refresh_target_ok made it physical).
+      if ! vc_lock_take "$parent/.lock" "$parent"; then
          echo "prove.sh: cannot lock the VC cache of $crate; refresh refused (nothing is proved)" >&2
          exit 1
       fi
@@ -422,12 +425,22 @@ refresh_cache() {
 #  vc_lock_take LOCKFILE: exclusive lock on fd 9, blocking. Status 1 when no lock is held (no
 #  flock, an unwritable lock file, or flock refusing): fd 9 is then closed, so the caller never
 #  runs as if it held the lock.
+#  vc_lock_take LOCKFILE PIN: same, but the lock file is created and opened from inside PIN, a
+#  physical directory, by its relative name, after `pwd -P` is checked to be exactly PIN: a PIN
+#  swapped for a symlink makes no file anywhere (status 1). The working directory is restored.
 vc_lock_take() {
-   local lock="$1"
-   if ! command -v flock >/dev/null 2>&1 || ! ( : >>"$lock" ) 2>/dev/null; then
-      return 1
+   local lock="$1" pin="${2:-}" here="$PWD" opened=1
+   command -v flock >/dev/null 2>&1 || return 1
+   if [ -z "$pin" ]; then
+      ( : >>"$lock" ) 2>/dev/null && exec 9>>"$lock" && opened=0
+   elif cd -P -- "$pin" 2>/dev/null; then
+      [ "$(pwd -P)" = "$pin" ] && ( : >>"${lock##*/}" ) 2>/dev/null && exec 9>>"${lock##*/}" && opened=0
+      if ! cd -- "$here"; then
+         [ "$opened" -eq 0 ] && exec 9>&-
+         return 1
+      fi
    fi
-   exec 9>>"$lock" || return 1
+   [ "$opened" -eq 0 ] || return 1
    if ! flock -x 9; then
       exec 9>&-
       return 1
