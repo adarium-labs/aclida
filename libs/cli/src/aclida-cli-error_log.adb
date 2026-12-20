@@ -22,8 +22,6 @@ is
       Aclida.CLI.Failure_Cut.Lemma_Cut_Prescribed (Text, TRUNCATION_MARKER, Result, MAX_MESSAGE_OCTETS);
    end Lemma_Cut_Statement;
 
-   procedure Lemma_Same_Prefix (New_Log : Log; Old_Log : Log; Index : Positive) is null;
-
    procedure Add_Cut (Item : in out Log; Text : Aclida.UTF_8.UTF_8_String) is
       Kept : constant Aclida.UTF_8.UTF_8_String :=
         Aclida.CLI.Failure_Cut.Cut (Text, TRUNCATION_MARKER, MAX_MESSAGE_OCTETS);

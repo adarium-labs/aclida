@@ -93,19 +93,6 @@ is
                                .. MAX_MESSAGE_OCTETS - TRUNCATION_MARKER'Length =>
                                Q < Text'Length and then Aclida.UTF_8.Octet_At (Text, Q) in 16#80# .. 16#BF#));
 
-   --  Every message of Old_Log is, at the same index, a message of New_Log (New_Log has at least as many).
-   --  Opaque to the clients, like Is_Cut; Lemma_Same_Prefix gives one message at a time.
-   function Same_Prefix (New_Log : Log; Old_Log : Log) return Boolean
-   with Ghost, Global => null;
-
-   --  The message of Old_Log at Index is the message of New_Log at Index.
-   procedure Lemma_Same_Prefix (New_Log : Log; Old_Log : Log; Index : Positive)
-   with
-     Ghost  => Static,
-     Global => null,
-     Pre    => Same_Prefix (New_Log, Old_Log) and then Index <= Count (Old_Log),
-     Post   => Count (Old_Log) <= Count (New_Log) and then Message (New_Log, Index) = Message (Old_Log, Index);
-
    --  Appends the cut of Text as the last message; the messages before it are unchanged. The log must have a place
    --  left. No precondition on the length of Text: a long text is cut (A-U5b-48).
    procedure Add_Cut (Item : in out Log; Text : Aclida.UTF_8.UTF_8_String)
@@ -115,7 +102,7 @@ is
      Post   =>
        Count (Item) = Count (Item'Old) + 1
        and then Is_Cut (Text, Message (Item, Count (Item)))
-       and then Same_Prefix (Item, Item'Old)
+       and then (for all Index in 1 .. Count (Item'Old) => Message (Item, Index) = Message (Item'Old, Index))
        and then Has_Drop_Mark (Item) = Has_Drop_Mark (Item'Old);
 
    --  The messages in order, separated by LF (no separator after the last one), with lower bound 1.
@@ -129,7 +116,7 @@ is
      Post   =>
        Has_Drop_Mark (Item)
        and then Count (Item) = Count (Item'Old)
-       and then Same_Prefix (Item, Item'Old)
+       and then (for all Index in 1 .. Count (Item'Old) => Message (Item, Index) = Message (Item'Old, Index))
        and then Joined (Item) = Joined (Item'Old);
 
 private
@@ -157,12 +144,6 @@ private
 
    function Joined (Item : Log) return Aclida.UTF_8.UTF_8_String
    is (Join (Item.Entries, Item.Used));
-
-   function Same_Prefix (New_Log : Log; Old_Log : Log) return Boolean
-   is (Old_Log.Used <= New_Log.Used
-       and then (for all I in 1 .. Old_Log.Used =>
-                   Aclida.CLI.Bounded_Stored_Text.Failure_Value (New_Log.Entries (I))
-                   = Aclida.CLI.Bounded_Stored_Text.Failure_Value (Old_Log.Entries (I))));
 
    function Is_Cut (Text : Aclida.UTF_8.UTF_8_String; Result : Aclida.UTF_8.UTF_8_String) return Boolean
    is (Text'First = 1

@@ -68,18 +68,12 @@ package body Aclida.CLI.Validation is
       Aclida.CLI.Error_Log.Lemma_Cut_Statement (Text, Result);
    end Lemma_Cut_Message;
 
-   procedure Lemma_Errors_Preserved (Result : Aggregate_Result; Old_Result : Aggregate_Result; Index : Positive)
-   with SPARK_Mode => On
-   is
-   begin
-      Aclida.CLI.Error_Log.Lemma_Same_Prefix (Result.Entries, Old_Result.Entries, Index);
-   end Lemma_Errors_Preserved;
-
    procedure Add_Error (Result : in out Aggregate_Result; Error : Aclida.Errors.String_Error) with SPARK_Mode => On is
    begin
       --  The capacity Max_Errors of the aggregate is at most the capacity of the log.
       pragma Assert (Result.Max_Errors <= Aclida.CLI.Error_Log.MAX_ENTRIES);
       Aclida.CLI.Error_Log.Add_Cut (Result.Entries, Aclida.Errors.Message (Error));
+      pragma Assert (Aclida.CLI.Error_Log.Count (Result.Entries) <= Result.Max_Errors);
    end Add_Error;
 
    procedure Add_Error (Result : in out Aggregate_Result; Message : Aclida.UTF_8.UTF_8_String) with SPARK_Mode => On is
@@ -107,6 +101,7 @@ package body Aclida.CLI.Validation is
    procedure Mark_Truncated (Result : in out Aggregate_Result) with SPARK_Mode => On is
    begin
       Aclida.CLI.Error_Log.Mark_Dropped (Result.Entries);
+      pragma Assert (Aclida.CLI.Error_Log.Count (Result.Entries) <= Result.Max_Errors);
    end Mark_Truncated;
 
    function To_Single_Result (Result : Aggregate_Result) return Validation_Result with SPARK_Mode => On is

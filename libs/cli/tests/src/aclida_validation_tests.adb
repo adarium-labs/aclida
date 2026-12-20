@@ -46,6 +46,7 @@ package body Aclida_Validation_Tests is
    procedure Test_Message_At_Bound (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Get_All_Errors_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Mark_Truncated_Keeps_Errors (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Get_Error_Messages_Preserved (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  The octets of one character, as a String.
    function Octets (First : Natural; Second : Natural; Third : Natural := 0) return String
@@ -104,6 +105,10 @@ package body Aclida_Validation_Tests is
         (T, (Test_Get_All_Errors_Non_ASCII'Access, AUnit.Format ("Get_All_Errors joins UTF-8 messages with LF")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Mark_Truncated_Keeps_Errors'Access, AUnit.Format ("Mark_Truncated keeps the errors")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Get_Error_Messages_Preserved'Access,
+          AUnit.Format ("Get_Error returns the stored messages, kept by Add_Error and Mark_Truncated (A-U5b-50)")));
    end Register_Tests;
 
    procedure Test_Validation_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -298,6 +303,25 @@ package body Aclida_Validation_Tests is
         (Get_All_Errors (Agg) = First_Message & ASCII.LF & Second_Message,
          "two messages: joined by one LF, with no trailing LF");
    end Test_Get_All_Errors_Non_ASCII;
+
+   --  A-U5b-50: Get_Error returns the stored message; Add_Error and Mark_Truncated leave the messages already
+   --  added unchanged, as Get_Error reads them.
+   procedure Test_Get_Error_Messages_Preserved (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the messages read through Get_Error are decision A-U5b-50; no test-verified LLR governs them
+      pragma Unreferenced (T);
+      First_Message : constant String := "first " & E_ACUTE;
+      Agg           : Aggregate_Result := Create_Aggregate (Max_Errors => 3);
+   begin
+      Add_Error (Agg, First_Message);
+      Assert (Aclida.Errors.Message (Get_Error (Agg, 1)) = First_Message, "a short message is stored exactly");
+      Add_Error (Agg, Aclida.Errors.Make_Error (Long_Message));
+      Assert (Aclida.Errors.Message (Get_Error (Agg, 1)) = First_Message, "the first message is unchanged");
+      Assert (Aclida.Errors.Message (Get_Error (Agg, 2)) = Long_Message_Cut, "a long message is stored cut");
+      Mark_Truncated (Agg);
+      Assert (Error_Count (Agg) = 2, "Mark_Truncated keeps the count");
+      Assert (Aclida.Errors.Message (Get_Error (Agg, 1)) = First_Message, "Mark_Truncated keeps the first message");
+      Assert (Aclida.Errors.Message (Get_Error (Agg, 2)) = Long_Message_Cut, "Mark_Truncated keeps the second message");
+   end Test_Get_Error_Messages_Preserved;
 
    --  A-U5b-45: Mark_Truncated sets the mark and keeps the count, each error
    --  and the joined text.
