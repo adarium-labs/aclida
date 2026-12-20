@@ -890,3 +890,8 @@ Affaiblir la Post `Error_Count <= Max_Errors` (préexistante) = humain, non auto
   corps : si le corps du paquet est désormais SPARK On, un sous-programme dont la SPEC est Off exige un corps Off
   (RM SPARK) → masquage ÉQUIVALENT à main (pas de nouvelle exclusion) ; sinon superflus → à retirer ; Translated
   (fonction nouvelle) Off = nouveau masquage → à justifier.
+- Terra r2 S5e `c437a065` (archivé) : DO NOT SHIP ; P1-01 CORRIGÉ ; P1-02 : Post publiques affaiblies (Add_Error (Error),
+  Mark_Truncated : plus d'égalité Message (Get_Error) car Make_Error (libs/common) sans Post) → Q-U5b-50 au parent (reco :
+  Post de Make_Error dans libs/common). Off : 11 corps = (a) exigés par SPARK, équivalents à main ; Count_Image (l.26) et
+  Translated (l.32) = (c) nouvelles exclusions → Q-U5b-49 reformulée ; tentative de les rendre On confiée à Sonnet.
+  Refus S5e : 2.
