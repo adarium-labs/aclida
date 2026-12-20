@@ -335,15 +335,24 @@ refresh_cache() {
    local crate vc parent trash
    for crate in "${CRATES[@]}"; do
       vc="$(vc_dir_of "$crate")" || continue
-      [ -e "$vc" ] || continue
       parent="$(dirname "$vc")"
-      trash="$parent/.refresh-$(date +%s)-$$"
-      if mv "$vc" "$trash" && rm -rf "$trash"; then
-         echo "refresh: $crate: emptied $vc"
-      else
-         echo "prove.sh: cannot refresh $vc (nothing is proved)" >&2
+      #  The lock of the VC directory is the one a proof run holds, so a generation a live run uses
+      #  is never deleted under it. Nothing to empty when the directory does not exist.
+      [ -d "$parent" ] || continue
+      if ! vc_lock_take "$parent/.lock"; then
+         echo "prove.sh: cannot lock the VC cache of $crate; refresh refused (nothing is proved)" >&2
          exit 1
       fi
+      if [ -e "$vc" ]; then
+         trash="$parent/.refresh-$(date +%s)-$$"
+         if mv "$vc" "$trash" && rm -rf "$trash"; then
+            echo "refresh: $crate: emptied $vc"
+         else
+            echo "prove.sh: cannot refresh $vc (nothing is proved)" >&2
+            exit 1
+         fi
+      fi
+      exec 9>&-
    done
 }
 

@@ -1157,6 +1157,30 @@ ensure "F3: the run says it goes on without the VC cache" \
    grep -qF 'prove.sh: cannot lock the VC cache of common; running without the VC cache' "$WORK/f3.out"
 ensure "F3: gnatprove ran, with no --memcached-server" \
    test -s "$WORK/args.log" -a -z "$(grep -F -- '--memcached-server' "$WORK/args.log")"
+#  F2: refresh takes the VC lock of the crate, as a proof run does: while another holder keeps
+#  <crate>/vc/.lock, the current generation is not emptied; it is emptied once the lock is released.
+F2_CACHE="$GT/f2-cache"
+F2_VC="$F2_CACHE/unknown/common/vc"
+GT_PC=on GT_CACHE="$F2_CACHE" gen_out >/dev/null
+F2_CUR="$F2_VC/$GEN"
+echo s >"$F2_CUR/sentinel"
+F2_HELD="$WORK/f2-held"
+rm -f "$F2_HELD"
+flock -x "$F2_VC/.lock" -c "touch '$F2_HELD'; sleep 1" &
+F2_HOLDER=$!
+for _ in $(seq 1 40); do
+   [ -e "$F2_HELD" ] && break
+   sleep 0.05
+done
+GT_PC=refresh GT_CACHE="$F2_CACHE" gen_out >"$WORK/f2.out" 2>&1 &
+F2_REFRESH=$!
+sleep 0.3
+ensure "F2: while the lock is held, refresh does not empty the generation" test -f "$F2_CUR/sentinel"
+wait "$F2_HOLDER"
+wait "$F2_REFRESH"
+F2_RC=$?
+ensure "F2: once released, refresh empties the generation and succeeds" \
+   test ! -e "$F2_CUR/sentinel" -a "$F2_RC" -eq 0
 
 if [ "$failures" -eq 0 ]; then
    echo "test-prove-tools: $case_no case(s) passed"
