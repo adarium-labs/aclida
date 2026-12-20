@@ -855,3 +855,9 @@ reçue (pas exhaustifs). Concordant → O-U5b-29 (consensus) ; à appliquer en S
   dans toutes les configurations autorisées → code inatteignable = humain ; (2) OK si l'ancienne API n'avait que 2 ;
   (3) P2 acceptable (Post compteur suffit à la Pre suivante) ; (4) à vérifier : si la Pre d'Append est déchargée par un
   invariant réel, OK ; sinon AoRTE → P1.
+- S6c Haiku `303b52e9` (archivé) : 877e4e8d (llr_9_val.38 Value_Vectors ; llr_8_parse.70 test+proof) + 27a23243
+  (18 tags Value_Vectors → llr_9_val.38) ; validate-reqs 0 ; trace-check 0 (était 20).
+- Terra r1 S5e `d4a4de52` (archivé) : DO NOT SHIP, P1 Get_All_Errors non borné (preuve vide, corps Off) →
+  Q-U5b-47 → A-U5b-47 = (a). Refus S5e : 1.
+- S6b Haiku `a8623b30` (archivé) : 713a281e (README, ~10 docs/guide, 2 docs/architecture ; API U5c/U5e laissées ;
+  inventaire périmé sur shortcuts/shell-completions (restés String_Type)). Pas de contrôle de docs dans le Makefile.

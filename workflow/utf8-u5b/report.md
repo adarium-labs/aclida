@@ -112,6 +112,10 @@
   publique AJOUTÉE `Validation.Mark_Truncated (A)`).
 - `Aclida.CLI.Value_Vectors` (S5a, bc1ce6ad, 19b9f564) : unité PUBLIQUE nouvelle (A-U5b-42) ; fonction ghost publique
   `Position_Index` AJOUTÉE (A-U5b-44) ; contrats de navigation, Find (première occurrence), Replace_Element, « & ».
+- `Aclida.CLI.Validation` (S5e, 284d4b76 + correctif) : tout en UTF-8 ; Pre de capacité (O-U5b-26) ; `Is_Truncated`
+  de la chaîne SUPPRIMÉ ; `Mark_Truncated` AJOUTÉE (A-U5b-45) ; Pre d'`Add_Error` `Message'Length <= MAX_ERROR_MESSAGE`
+  (65 536, A-U5b-47).
+- Docs (S6b, 713a281e) : README, docs/guide, docs/architecture alignés ; docs/tech-specs inchangés.
 - (à compléter à chaque sous-lot)
 
 ## Hors périmètre

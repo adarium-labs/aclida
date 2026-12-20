@@ -1517,3 +1517,14 @@ erreurs inchangés) ; ajout d'API publique listé au report. Types.Validation_Fa
 Réponse orchestrateur à Q-U5b-46 (codeur S6a) : (1) la clause LLR de Value_Vectors (O-U5b-27, décidée) sera écrite
 APRÈS le correctif S5a (contrats figés) ; (2) Test_Text_Bridge_* / llr_8_parse.70 (proof seule) : décision de
 classification avec avis Codex avant la clôture.
+
+## Q-U5b-47 — 2026-12-20 — orchestrateur n°2 (revue Terra r1 S5e d4a4de52, P1) — Get_All_Errors non borné
+Rien ne borne la longueur d'un message d'erreur de validation ni la somme ; la concaténation de Get_All_Errors
+(validation.adb:106-122) peut dépasser Natural'Last ; preuve « 0 » vide (corps SPARK_Mode Off). Risque préexistant.
+Options : (a) [reco] Pre d'Add_Error `Message'Length <= MAX_ERROR_MESSAGE` (65 536) ; (b) Pre de Get_All_Errors via
+une fonction publique de longueur ; (c) troncature du texte joint ; (d) backlog. Envoyée au parent.
+A-U5b-47 (humain via parent, 2026-12-20) = (a) : Pre d'Add_Error `Message'Length <= MAX_ERROR_MESSAGE` (65 536 octets,
+même borne que Failure_Text) ; total prouvé < Natural'Last avec Max_Errors <= 128 ; corps de Get_All_Errors en SPARK
+On et prouvé (preuve non vide, vérifiée par prove-diff crate entière) ; appelants internes (Validate_All,
+Bind_Shortcuts, rendus) établissent la Pre sans garde défensive ; si l'un ne le peut pas (message externe sans
+borne) → question. Changement de contrat public listé au report.
