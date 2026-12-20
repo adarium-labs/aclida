@@ -204,3 +204,57 @@ prove_require_proof_dir() {
    fi
    printf '%s\n' "$dir"
 }
+
+#  VC cache admission. A cache entry is one complete proved answer, or it is not kept:
+#  prove_cache_admitted FILE exits 0 when FILE holds exactly one answer of a pinned prover, and
+#  1 otherwise. Admitted: an SMT solver (z3, cvc5) answering `unsat` once, with no other answer
+#  and no error; or alt-ergo answering `Valid` once in the line format of its Why3 driver.
+#  Refused: gnatwhy3 JSON, empty or unreadable output, sat, unknown, timeout, any error or crash
+#  text (lines containing error, Error, Segmentation, Killed, out of memory, interrupted), and
+#  any output holding two answers. A refusal is never an error: the entry is simply not replayed.
+prove_cache_admitted() {
+   local file="$1" first unsat alt_valid alt_answers
+   [ -f "$file" ] && [ -r "$file" ] && [ -s "$file" ] || return 1
+   #  gnatwhy3 JSON: the first non-blank character is `{`.
+   first="$(LC_ALL=C tr -d ' \t\r\n' <"$file" | head -c 1)"
+   [ -n "$first" ] && [ "$first" != '{' ] || return 1
+   #  Any line that makes the output a non-answer, or another prover's answer.
+   local refused='error|Error|Segmentation|Killed|out of memory|interrupted|Invalid|Timeout'
+   refused="$refused|I don.t know|Steps limit|^(sat|unknown|timeout)$"
+   if grep -qE "$refused" "$file"; then
+      return 1
+   fi
+   unsat="$(grep -cxE 'unsat' "$file")" || unsat=0
+   alt_valid="$(grep -cE '^File "[^"]*", line [0-9]+, characters [0-9]+-[0-9]+: ?Valid' "$file")" || alt_valid=0
+   alt_answers="$(grep -cE ': ?Valid( \(|$)' "$file")" || alt_answers=0
+   #  An SMT answer: one unsat, and no other answer line.
+   if [ "$unsat" -eq 1 ] && [ "$alt_answers" -eq 0 ]; then
+      return 0
+   fi
+   #  An alt-ergo answer: one Valid in its driver's format, and no other answer line.
+   if [ "$alt_valid" -eq 1 ] && [ "$alt_answers" -eq 1 ] && [ "$unsat" -eq 0 ]; then
+      return 0
+   fi
+   return 1
+}
+
+#  prove_cache_scrub DIR: delete every entry of DIR that prove_cache_admitted refuses. An entry is
+#  a regular file named by 40 or 64 lowercase hex digits; any other file is left alone. Prints
+#  `scrubbed N of M` (N deleted, M entries seen). Exits 1 when an entry cannot be deleted.
+prove_cache_scrub() {
+   local dir="$1" entry name seen=0 removed=0
+   for entry in "$dir"/*; do
+      [ -f "$entry" ] && [ ! -L "$entry" ] || continue
+      name="${entry##*/}"
+      printf '%s\n' "$name" | grep -qE '^([0-9a-f]{40}|[0-9a-f]{64})$' || continue
+      seen=$((seen + 1))
+      if ! prove_cache_admitted "$entry"; then
+         rm -f "$entry" || {
+            printf 'prove_cache: cannot delete %s\n' "$entry" >&2
+            return 1
+         }
+         removed=$((removed + 1))
+      fi
+   done
+   printf 'scrubbed %d of %d\n' "$removed" "$seen"
+}

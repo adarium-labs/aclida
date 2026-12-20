@@ -42,7 +42,8 @@ expect() {
    if [ "$rc" -eq "$want_rc" ] && [ "$out" = "$want_out" ] && [ "$err_ok" -eq 1 ]; then
       echo "ok   $case_no $name"
    else
-      echo "FAIL $case_no $name: rc=$rc (want $want_rc) out='$out' (want '$want_out') err='$(cat "$WORK/err")' (want '${want_err:-<empty>}')"
+      echo "FAIL $case_no $name: rc=$rc (want $want_rc) out='$out' (want '$want_out') " \
+         "err='$(cat "$WORK/err")' (want '${want_err:-<empty>}')"
       failures=$((failures + 1))
    fi
 }
@@ -236,7 +237,8 @@ libs/common/src/aclida-x.adb:3:9: error: "Foo" is undefined
 gnatprove: unrecoverable error
 EOF
 cp "$B3/tools/proof_baseline/common.txt" "$WORK/diff-b3.before"
-diff_expect "aborted capture (no summary) fails, naming the crate" 1 "common: capture has no analysis report" "$B3" common
+diff_expect "aborted capture (no summary) fails, naming the crate" 1 \
+   "common: capture has no analysis report" "$B3" common
 diff_expect "--update-baseline on an aborted capture fails" 1 "common: capture has no analysis report" "$B3" \
    --update-baseline common
 ensure "--update-baseline on an aborted capture leaves the baseline untouched" \
@@ -284,13 +286,16 @@ diff_expect "status 'gave up' vs 'reached step limit' is the same check: no NEW"
 #  The counter-example hint comes and goes with the status.
 C2="$WORK/diff-c2"
 diff_repo "$C2"
-write_baseline "$C2" common <<'EOF'
-common|aclida-x.adb|check|medium|overflow check might fail, cannot prove upper bound for Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [provers reached step limit before completing the proof]
-EOF
-write_capture "$C2" common <<'EOF'
-libs/common/src/aclida-x.adb:12:3: medium: overflow check might fail, cannot prove upper bound for Index + 1 (e.g. when Index = Token_Index'Last) [reason for check: result of addition must fit in a 32-bits machine integer] [provers gave up before completing the proof]
-Summary logged in /tmp/gnatprove.out
-EOF
+write_baseline "$C2" common < <(printf '%s %s %s\n' \
+   'common|aclida-x.adb|check|medium|overflow check might fail, cannot prove upper bound for Index + 1' \
+   '[reason for check: result of addition must fit in a 32-bits machine integer]' \
+   '[provers reached step limit before completing the proof]')
+write_capture "$C2" common < <(printf '%s %s %s %s\n' \
+   "libs/common/src/aclida-x.adb:12:3: medium: overflow check might fail," \
+   "cannot prove upper bound for Index + 1 (e.g. when Index = Token_Index'Last)" \
+   "[reason for check: result of addition must fit in a 32-bits machine integer]" \
+   "[provers gave up before completing the proof]"
+echo "Summary logged in /tmp/gnatprove.out")
 diff_expect "counter-example hint '(e.g. when ...)' is not part of the identity: no NEW" 0 \
    "no new finding in common" "$C2" common
 
@@ -311,9 +316,9 @@ diff_expect "parenthesised status variants are the same checks: no NEW" 0 "no ne
 #  The bracketed status with "step and memory", and the same bracket on a check with a counter-example.
 C7="$WORK/diff-c7"
 diff_repo "$C7"
-write_baseline "$C7" common <<'EOF'
-common|aclida-x.adb|check|medium|assertion might fail [provers reached step and memory limit before completing the proof]
-EOF
+write_baseline "$C7" common < <(printf '%s %s\n' \
+   'common|aclida-x.adb|check|medium|assertion might fail' \
+   '[provers reached step and memory limit before completing the proof]')
 write_capture "$C7" common <<'EOF'
 libs/common/src/aclida-x.adb:12:3: medium: assertion might fail [provers reached step limit before completing the proof]
 Summary logged in /tmp/gnatprove.out
@@ -324,13 +329,16 @@ diff_expect "bracketed 'step and memory limit' status is the same check: no NEW"
 #  Not merged: a different operand is a different check, whatever the status.
 C4="$WORK/diff-c4"
 diff_repo "$C4"
-write_baseline "$C4" common <<'EOF'
-common|aclida-x.adb|check|medium|overflow check might fail, cannot prove upper bound for Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [provers reached step limit before completing the proof]
-EOF
-write_capture "$C4" common <<'EOF'
-libs/common/src/aclida-x.adb:12:3: medium: overflow check might fail, cannot prove upper bound for Index + 2 [reason for check: result of addition must fit in a 32-bits machine integer] [provers gave up before completing the proof]
-Summary logged in /tmp/gnatprove.out
-EOF
+write_baseline "$C4" common < <(printf '%s %s %s\n' \
+   'common|aclida-x.adb|check|medium|overflow check might fail, cannot prove upper bound for Index + 1' \
+   '[reason for check: result of addition must fit in a 32-bits machine integer]' \
+   '[provers reached step limit before completing the proof]')
+write_capture "$C4" common < <(printf '%s %s %s %s\n' \
+   'libs/common/src/aclida-x.adb:12:3: medium: overflow check might fail,' \
+   'cannot prove upper bound for Index + 2' \
+   '[reason for check: result of addition must fit in a 32-bits machine integer]' \
+   '[provers gave up before completing the proof]'
+echo "Summary logged in /tmp/gnatprove.out")
 diff_expect "a different operand stays NEW whatever its status" 1 "cannot prove upper bound for Index + 2 [reason" \
    "$C4" common
 
@@ -340,10 +348,10 @@ diff_repo "$C5"
 write_baseline "$C5" common <<'EOF'
 common|aclida-x.adb|check|medium|overflow check might fail, cannot prove upper bound for Index + 1
 EOF
-write_capture "$C5" common <<'EOF'
-libs/common/src/aclida-x.adb:12:3: medium: overflow check might fail, cannot prove upper bound for Index + 1 (e.g. when Natural (Index) = 3) [provers gave up before completing the proof]
-Summary logged in /tmp/gnatprove.out
-EOF
+write_capture "$C5" common < <(printf '%s %s\n' \
+   'libs/common/src/aclida-x.adb:12:3: medium: overflow check might fail, cannot prove upper bound for Index + 1' \
+   '(e.g. when Natural (Index) = 3) [provers gave up before completing the proof]'
+echo "Summary logged in /tmp/gnatprove.out")
 diff_expect "a counter-example with parentheses is kept, so it is not merged" 1 "1 NEW finding" "$C5" common
 
 #  Multiplicity survives the normalisation: one baseline finding, two captured occurrences.
@@ -904,6 +912,57 @@ GT_PC=refresh GT_CACHE="$WORK/shared-cache" WANT_ERR="refuses PROOF_CACHE_DIR ou
 expect "refresh: the refused root is not created" 0 "" -- test ! -e "$WORK/shared-cache"
 GT_PC=bogus WANT_ERR="PROOF_CACHE must be on, off or refresh (got 'bogus')" \
    expect "PROOF_CACHE: an unknown value is an invalid invocation (exit 2)" 2 "" -- gen_out
+
+# ---------------------------------------------------------------------------
+#  VC admission (prove_cache_admitted, prove_cache_scrub in prove_lib.sh). One complete proved
+#  answer is kept; JSON, empty output, a non-answer, an error or two answers are refused. The
+#  fixtures are reduced copies of the shapes of real entries.
+# ---------------------------------------------------------------------------
+AD="$WORK/adm"
+mkdir -p "$AD"
+printf 'unsat\n(:max-memory   17.27\n :memory       17.27\n :rlimit-count 6879\n :total-time   0.01)\n' >"$AD/z3-unsat"
+printf 'unsat\nglobal::totalTime = 101ms\nsmt::SolverEngine::simplifiedToFalse = 1\n' >"$AD/cvc5-unsat"
+printf 'File "/tmp/why_1.psmt2", line 3, characters 1-12: Valid (0.02) (20 steps) (goal g_1)\n' \
+   >"$AD/alt-valid"
+printf '{"results":[],"timings":{"gnatwhy3.regis":0.1}}\n' >"$AD/json"
+: >"$AD/empty"
+printf 'z3: error while loading shared libraries: libstdc++.so.6: failed to map segment\n' >"$AD/crash"
+printf 'unknown\n(:added-eqs 46333)\n' >"$AD/unknown"
+printf 'sat\n(\n; cardinality of us_private is 1\n)\n' >"$AD/sat"
+printf 'unsat\n(error "cannot get model")\n' >"$AD/unsat-then-error"
+printf 'unsat\nunsat\n' >"$AD/two-answers"
+printf 'unsat\nsat\n' >"$AD/unsat-then-sat"
+printf 'timeout\n' >"$AD/timeout"
+printf 'interrupted by timeout\n' >"$AD/interrupted"
+printf 'Killed\n' >"$AD/killed"
+printf '; File "/tmp/why_1.psmt2", line 1, characters 1-12: Valid (0.02) (20 steps)\n\nunsat' \
+   >"$AD/valid-then-unsat"
+for kept in z3-unsat cvc5-unsat alt-valid; do
+   expect "admission: $kept is admitted" 0 "" -- prove_cache_admitted "$AD/$kept"
+done
+for refused in json empty crash unknown sat unsat-then-error two-answers unsat-then-sat timeout \
+   interrupted killed valid-then-unsat; do
+   expect "admission: $refused is refused" 1 "" -- prove_cache_admitted "$AD/$refused"
+done
+expect "admission: a missing file is refused" 1 "" -- prove_cache_admitted "$AD/absent"
+
+#  Scrub: the refused hex-named entries go; the admitted one stays; a non-hex file is left alone.
+SD="$WORK/scrub"
+mkdir -p "$SD"
+H_KEEP="$(printf '%040d' 1)"
+H_JSON="$(printf '%064d' 2)"
+H_EMPTY="$(printf '%040d' 3)"
+H_ERROR="$(printf '%040d' 4)"
+cp "$AD/z3-unsat" "$SD/$H_KEEP"
+cp "$AD/json" "$SD/$H_JSON"
+cp "$AD/empty" "$SD/$H_EMPTY"
+cp "$AD/unsat-then-error" "$SD/$H_ERROR"
+cp "$AD/json" "$SD/README"
+expect "scrub: scrubbed 3 of 4 hex-named entries" 0 "scrubbed 3 of 4" -- prove_cache_scrub "$SD"
+expect "scrub: the admitted entry is kept" 0 "" -- test -f "$SD/$H_KEEP"
+expect "scrub: the refused entries are deleted" 0 "" -- \
+   test ! -e "$SD/$H_JSON" -a ! -e "$SD/$H_EMPTY" -a ! -e "$SD/$H_ERROR"
+expect "scrub: a non-hex file is left alone" 0 "" -- test -f "$SD/README"
 
 if [ "$failures" -eq 0 ]; then
    echo "test-prove-tools: $case_no case(s) passed"

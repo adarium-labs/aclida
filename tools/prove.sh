@@ -256,7 +256,8 @@ esac
 if [ "$PROOF_CACHE_MODE" = refresh ] && [ -n "${PROOF_CACHE_DIR-}" ]; then
    case "$PROOF_CACHE_DIR" in
       "$REPO_ROOT"/*) ;;
-      *) die_usage "PROOF_CACHE=refresh refuses PROOF_CACHE_DIR outside the repository ($PROOF_CACHE_DIR)" ;;
+      *) die_usage "PROOF_CACHE=refresh refuses PROOF_CACHE_DIR outside the repository" \
+         "($PROOF_CACHE_DIR)" ;;
    esac
 fi
 
