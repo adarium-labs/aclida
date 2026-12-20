@@ -12,6 +12,7 @@
 # Usage: tools/test_pre_review.sh
 # Exit:  0 when every case passes; 1 otherwise.
 
+# shellcheck disable=SC2140 # long expected lines are wrapped: adjacent double-quoted pieces form one word
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -168,7 +169,8 @@ git -C "$REPO" commit -q --allow-empty -m "feat(demo): change"
 short7="$(git -C "$REPO" log -1 --format=%h HEAD)"
 run_gate
 expect "COMMITS FAIL: no Signed-off-by" 1 \
-   "PRE-REVIEW COMMITS FAIL — no matching Signed-off-by (author name and address): $short7 feat(demo): change Pre Review Test <pre-review-test@example.invalid>"
+   "PRE-REVIEW COMMITS FAIL — no matching Signed-off-by (author name and address): $short7 feat(demo): change Pre "\
+"Review Test <pre-review-test@example.invalid>"
 
 new_repo
 commit_with_message "feat(demo): change
@@ -177,7 +179,8 @@ Signed-off-by: Someone Else <other@example.org>"
 short7="$(git -C "$REPO" log -1 --format=%h HEAD)"
 run_gate
 expect "COMMITS FAIL: Signed-off-by names another signer" 1 \
-   "PRE-REVIEW COMMITS FAIL — no matching Signed-off-by (author name and address): $short7 feat(demo): change Pre Review Test <pre-review-test@example.invalid>"
+   "PRE-REVIEW COMMITS FAIL — no matching Signed-off-by (author name and address): $short7 feat(demo): change Pre "\
+"Review Test <pre-review-test@example.invalid>"
 
 new_repo
 commit "feat(demo)!: drop the old api"
@@ -189,7 +192,8 @@ expect "COMMITS FAIL: breaking marker in subject" 1 \
 # commit_with_trailer <co-author line>: a signed commit whose body carries the trailer.
 commit_with_trailer() {
    local msg="$WORK/commit-message-$case_no"
-   printf 'feat(demo): add the demo body\n\nSigned-off-by: Pre Review Test <pre-review-test@example.invalid>\n%s\n' "$1" > "$msg"
+   printf 'feat(demo): add the demo body\n\nSigned-off-by: Pre Review Test '\
+'<pre-review-test@example.invalid>\n%s\n' "$1" > "$msg"
    git -C "$REPO" commit -q --allow-empty -F "$msg"
 }
 
@@ -228,7 +232,8 @@ commit_tested
 ALLOW="MASKING"
 run_gate
 expect "MASKING PASS: waived by PRE_REVIEW_ALLOW, location still listed" 0 \
-   "PRE-REVIEW MASKING PASS — waived by PRE_REVIEW_ALLOW (MASKING): 1 location(s): libs/demo/src/demo.adb:4: pragma Assume (Count > 0);"
+   "PRE-REVIEW MASKING PASS — waived by PRE_REVIEW_ALLOW (MASKING): 1 location(s): libs/demo/src/demo.adb:4: "\
+"pragma Assume (Count > 0);"
 
 new_repo
 printf '{"x": 1}\n' > "$REPO/tools/coverage_baseline.json"
@@ -252,7 +257,8 @@ printf '%s\n' 'package body Demo is' '   procedure Check is' '   begin' \
 commit_tested
 run_gate
 expect "MASKING FAIL: GNATprove annotation split over two lines" 1 \
-   'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:4: pragma Annotate (GNATprove, False_Positive, "reason");'
+   'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:4: pragma Annotate (GNATprove, '\
+'False_Positive, "reason");'
 
 new_repo
 printf '%s\n' 'package body Demo is' '   procedure Check (Count : Integer)' '     with SPARK_Mode =>' \
@@ -287,12 +293,14 @@ expect "MASKING FAIL: package body X with SPARK_Mode => Off is" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:1: package body Demo with SPARK_Mode => Off is"
 
 new_repo
-printf '%s\n' 'package body Demo is' '   function F return Integer with SPARK_Mode => Off is' '   begin' '      return 1;' \
+printf '%s\n' 'package body Demo is' '   function F return Integer with SPARK_Mode => Off is' '   begin' '      '\
+'return 1;' \
    '   end F;' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
 commit_tested
 run_gate
 expect "MASKING FAIL: function F return T with SPARK_Mode => Off is" 1 \
-   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: function F return Integer with SPARK_Mode => Off is"
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: function F return Integer with SPARK_Mode "\
+"=> Off is"
 
 new_repo
 printf '%s\n' 'package Demo is' '   procedure P' '     with' '       SPARK_Mode =>' '         Off,' \
@@ -303,15 +311,18 @@ expect "MASKING FAIL: aspect split over several lines on a header" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:4: SPARK_Mode => Off, Pre => True;"
 
 new_repo
-printf '%s\n' 'package Demo is' '   procedure P' '     with Annotate => (GNATprove, Intentional, "reason");' 'end Demo;' \
+printf '%s\n' 'package Demo is' '   procedure P' '     with Annotate => (GNATprove, Intentional, "reason");' 'end '\
+'Demo;' \
    > "$REPO/libs/demo/src/demo.ads"
 commit_tested
 run_gate
 expect "MASKING FAIL: Annotate aspect on a header" 1 \
-   'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:3: with Annotate => (GNATprove, Intentional, "reason");'
+   'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:3: with Annotate => (GNATprove, Intentional, '\
+'"reason");'
 
 new_repo
-printf '%s\n' 'package body Demo is' '   -- pragma Assume (Count > 0);' '   -- procedure P with SPARK_Mode => Off;' 'end Demo;' \
+printf '%s\n' 'package body Demo is' '   -- pragma Assume (Count > 0);' '   -- procedure P with SPARK_Mode => '\
+'Off;' 'end Demo;' \
    > "$REPO/libs/demo/src/demo.adb"
 commit_tested
 run_gate
@@ -335,46 +346,56 @@ expect "MASKING PASS: pre-existing masking, only another subprogram changed" 0 \
 
 # String and character literals: a '--' or a pragma name inside one is not code.
 new_repo
-printf '%s\n' 'package body Demo is' '   S : constant String := "--"; pragma Assume (True);' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+printf '%s\n' 'package body Demo is' '   S : constant String := "--"; pragma Assume (True);' 'end '\
+'Demo;' > "$REPO/libs/demo/src/demo.adb"
 commit_tested
 run_gate
 expect "MASKING FAIL: pragma Assume after a string holding --" 1 \
-   'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: S : constant String := "--"; pragma Assume (True);'
+   'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: S : constant String := "--"; pragma Assume '\
+'(True);'
 
 new_repo
-printf '%s\n' 'package body Demo is' '   S : constant String := "pragma Assume (True);";' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+printf '%s\n' 'package body Demo is' '   S : constant String := "pragma Assume (True);";' 'end '\
+'Demo;' > "$REPO/libs/demo/src/demo.adb"
 commit_tested
 run_gate
 expect "MASKING PASS: masking text inside a string literal" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
 new_repo
-printf '%s\n' 'package body Demo is' '   S : constant String := "say ""pragma Assume (True);"" -- x";' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+printf '%s\n' 'package body Demo is' '   S : constant String := "say ""pragma Assume (True);"" -- x";' 'end '\
+'Demo;' > "$REPO/libs/demo/src/demo.adb"
 commit_tested
 run_gate
 expect "MASKING PASS: string with escaped quotes around masking text" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
 new_repo
-printf '%s\n' 'package body Demo is' '   S : constant String := "a""b"; pragma Assume (True);' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+printf '%s\n' 'package body Demo is' '   S : constant String := "a""b"; pragma Assume (True);' 'end '\
+'Demo;' > "$REPO/libs/demo/src/demo.adb"
 commit_tested
 run_gate
 expect "MASKING FAIL: pragma Assume after a string with an escaped quote" 1 \
-   'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: S : constant String := "a""b"; pragma Assume (True);'
+   'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: S : constant String := "a""b"; pragma '\
+'Assume (True);'
 
 new_repo
-printf '%s\n' 'package body Demo is' "   C : constant Character := '\"'; pragma Assume (True);" 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+printf '%s\n' 'package body Demo is' "   C : constant Character := '\"'; pragma Assume (True);" 'end '\
+'Demo;' > "$REPO/libs/demo/src/demo.adb"
 commit_tested
 run_gate
 expect "MASKING FAIL: pragma Assume after the character literal '\"'" 1 \
-   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: C : constant Character := '\"'; pragma Assume (True);"
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: C : constant Character := '\"'; pragma "\
+"Assume (True);"
 
 new_repo
-printf '%s\n' 'package body Demo is' "   C : constant Character := '-'; pragma Assume (True);" 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+printf '%s\n' 'package body Demo is' "   C : constant Character := '-'; pragma Assume (True);" 'end '\
+'Demo;' > "$REPO/libs/demo/src/demo.adb"
 commit_tested
 run_gate
 expect "MASKING FAIL: pragma Assume after the character literal '-'" 1 \
-   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: C : constant Character := '-'; pragma Assume (True);"
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: C : constant Character := '-'; pragma "\
+"Assume (True);"
 
 new_repo
 printf '%s\n' 'package body Demo is' "   pragma Assume (X'First > 0);" 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
@@ -400,11 +421,13 @@ expect "MASKING FAIL: qualified character literal T'('a')" 1 \
 # Pre-existing masking in a statement that gains an unrelated line: a note, not a failure.
 new_repo
 git -C "$REPO" checkout -q main
-printf '%s\n' 'package Demo is' '   procedure P (A : Integer)' '     with SPARK_Mode => Off;' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
+printf '%s\n' 'package Demo is' '   procedure P (A : Integer)' '     with SPARK_Mode => Off;' 'end '\
+'Demo;' > "$REPO/libs/demo/src/demo.ads"
 git -C "$REPO" commit -q -a -s -m "chore: pre-existing masking"
 git -C "$REPO" checkout -q feature
 git -C "$REPO" rebase -q main
-printf '%s\n' 'package Demo is' '   procedure P (A : Integer;' '                B : Integer)' '     with SPARK_Mode => Off;' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
+printf '%s\n' 'package Demo is' '   procedure P (A : Integer;' '                B : Integer)' '     with SPARK_Mode '\
+'=> Off;' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
 commit_tested
 run_gate
 expect "MASKING NEEDS-EVIDENCE: pre-existing masking, parameter added" 0 \
@@ -414,11 +437,13 @@ expect "MASKING PASS summary beside the note" 0 \
 
 new_repo
 git -C "$REPO" checkout -q main
-printf '%s\n' 'package Demo is' '   procedure P (A : Integer)' '     with SPARK_Mode => Off;' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
+printf '%s\n' 'package Demo is' '   procedure P (A : Integer)' '     with SPARK_Mode => Off;' 'end '\
+'Demo;' > "$REPO/libs/demo/src/demo.ads"
 git -C "$REPO" commit -q -a -s -m "chore: pre-existing masking"
 git -C "$REPO" checkout -q feature
 git -C "$REPO" rebase -q main
-printf '%s\n' 'package Demo is' '   procedure P (A : Integer;' '                B : Integer)' '     with SPARK_Mode => Off;' \
+printf '%s\n' 'package Demo is' '   procedure P (A : Integer;' '                B : Integer)' '     with SPARK_Mode '\
+'=> Off;' \
    '   procedure Q with SPARK_Mode => Off;' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
 commit_tested
 run_gate
@@ -426,6 +451,393 @@ expect "MASKING FAIL wins when an added construct and a note coexist" 1 \
    "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:5: procedure Q with SPARK_Mode => Off;"
 expect "MASKING note still listed beside the FAIL" 1 \
    "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.ads:4 pre-existing masking in a modified statement"
+
+# --- MASKING: reformatting of a pre-existing Off, and Off added to a body (O-Mask-1..3) -----------
+# base_file <path> <line>...: commit the file on main, then move the feature branch onto main.
+base_file() {
+   local path="$1"
+   shift
+   git -C "$REPO" checkout -q main
+   mkdir -p "$REPO/$(dirname "$path")"
+   printf '%s\n' "$@" > "$REPO/$path"
+   git -C "$REPO" add -A
+   git -C "$REPO" commit -q -s --allow-empty -m "chore: base $path"
+   git -C "$REPO" checkout -q feature
+   git -C "$REPO" rebase -q main
+}
+# head_file <path> <line>...: write the file on the feature branch (committed by commit_tested).
+head_file() {
+   local path="$1"
+   shift
+   mkdir -p "$REPO/$(dirname "$path")"
+   printf '%s\n' "$@" > "$REPO/$path"
+}
+
+# Rule A (reformatting): the same header, reflowed over fewer lines, is a note; a new one is a FAIL.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure P' '     (A : Integer)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure P (A : Integer) with SPARK_Mode => Off;' 'end Demo;'
+commit_tested
+run_gate
+expect "MASKING reformatted spec header (3 lines to 1): note" 0 \
+   "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.ads:2 reformatted pre-existing masking"
+
+new_repo
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure P' '     (A : Integer)' \
+   '     with SPARK_Mode => Off is' '   begin' '      null;' '   end P;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' '   procedure P (A : Integer) with SPARK_Mode => Off is' \
+   '   begin' '      null;' '   end P;' 'end Demo;'
+commit_tested
+run_gate
+expect "MASKING reformatted body header (3 lines to 1): note" 0 \
+   "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.adb:2 reformatted pre-existing masking"
+
+# T2: a new declaration with Off.
+new_repo
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure P with SPARK_Mode => Off;' 'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: new declaration with Off" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:2: procedure P with SPARK_Mode => Off;"
+
+# T3: Off added to an existing declaration without Off.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure P (A : Integer);' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure P (A : Integer) with SPARK_Mode => Off;' 'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: Off added to an existing declaration" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:2: procedure P (A : Integer) with SPARK_Mode "\
+"=> Off;"
+
+# T4: On changed to Off.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure P with SPARK_Mode => On;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure P with SPARK_Mode => Off;' 'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: On changed to Off" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:2: procedure P with SPARK_Mode => Off;"
+
+# T5: renamed subprogram, reflowed over one line, with Off.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure P (A : Integer)' '     with SPARK_Mode => '\
+'Off;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure Q (A : Integer) with SPARK_Mode => Off;' 'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: renamed and reflowed header with Off" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:2: procedure Q (A : Integer) with SPARK_Mode "\
+"=> Off;"
+
+# T6: a pragma SPARK_Mode (Off) added in a body.
+new_repo
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure P (A : Integer) is' '   begin' '      null;' \
+   '   end P;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' '   procedure P (A : Integer) is' '      pragma SPARK_Mode '\
+'(Off);' \
+   '   begin' '      null;' '   end P;' 'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: pragma SPARK_Mode (Off) added" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:3: pragma SPARK_Mode (Off);"
+
+# T7: an identical copy of an Off header added (HEAD count above BASE count).
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure P with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure P with SPARK_Mode => Off;' \
+   '   procedure P with SPARK_Mode => Off;' 'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: identical copy of an Off header" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:3: procedure P with SPARK_Mode => Off;"
+
+# T8: the Off header moved into a nested package (the scope changes).
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   package Inner is' '   end Inner;' \
+   '   procedure P with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   package Inner is' '      procedure P with SPARK_Mode => Off;' \
+   '   end Inner;' 'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: Off header moved into a nested package" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:3: procedure P with SPARK_Mode => Off;"
+
+# T9: the file holding the Off header is renamed (an added file for --no-renames).
+new_repo
+base_file libs/demo/src/old.ads 'package Demo with SPARK_Mode => On is' '   procedure P with SPARK_Mode => '\
+'Off;' 'end Demo;'
+git -C "$REPO" mv libs/demo/src/old.ads libs/demo/src/new.ads
+commit_tested
+run_gate
+expect "MASKING FAIL: renamed file with the Off header" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/new.ads:2: procedure P with SPARK_Mode => Off;"
+
+# T10: a string literal of the header changed (literals are exact).
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure P (S : String := "a") with SPARK_Mode => Off;' \
+   'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure P (S : String := "b") with SPARK_Mode => Off;' \
+   'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: string literal of the header changed" 1 \
+   'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:2: procedure P (S : String := "b") with '\
+'SPARK_Mode => Off;'
+
+# T11: a second masking construct added to the same header.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure P with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure P' '     with SPARK_Mode => Off,' \
+   '          Annotate => (GNATprove, False_Positive, "reason");' 'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: Off and an Annotate in one header" 1 \
+   'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:3: with SPARK_Mode => Off, Annotate => '\
+'(GNATprove, False_Positive, "reason");'
+
+# T12: a profile with ';' between parameters: reflowed is a note, renamed is a FAIL.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure P (A : Integer;' '                B : Integer)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure P (A : Integer; B : Integer) with SPARK_Mode => Off;' \
+   'end Demo;'
+commit_tested
+run_gate
+expect "MASKING reflowed profile with ';' between parameters: note" 0 \
+   "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.ads:2 reformatted pre-existing masking"
+
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure P (A : Integer;' '                B : Integer)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure Q (A : Integer; B : Integer) with SPARK_Mode => Off;' \
+   'end Demo;'
+commit_tested
+run_gate
+expect "MASKING renamed profile with ';' between parameters: FAIL" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:2: procedure Q (A : Integer; B : Integer) "\
+"with SPARK_Mode => Off;"
+
+# --- Rule B: Off added to a body whose subprogram had Off in its spec (O-Mask-2) -----------------
+# B1: the body gains Off, the spec keeps Off (types changed on both sides).
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : String_Type)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Check (Count : String_Type) is' '   begin' \
+   '      null;' '   end Check;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : UTF_8_String)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' \
+   '   procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is' '   begin' '      null;' '   end Check;' \
+   'end Demo;'
+commit_tested
+run_gate
+expect "MASKING body Off under a spec Off in BASE: note" 0 \
+   "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.adb:2 body Off under a spec Off in BASE"
+
+# B2: the BASE spec has no Off.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : String_Type);' 'end Demo;'
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Check (Count : String_Type) is' '   begin' \
+   '      null;' '   end Check;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : UTF_8_String) with SPARK_Mode => Off;' \
+   'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' \
+   '   procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is' '   begin' '      null;' '   end Check;' \
+   'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: body Off, BASE spec without Off" 1 \
+   "PRE-REVIEW MASKING FAIL — 2 location(s): libs/demo/src/demo.adb:2: procedure Check (Count : UTF_8_String) "\
+"with SPARK_Mode => Off is; libs/demo/src/demo.ads:2: procedure Check (Count : UTF_8_String) with SPARK_Mode => Off;"
+
+# B3: the spec exists in HEAD only.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' 'end Demo;'
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Check (Count : String_Type) is' '   begin' \
+   '      null;' '   end Check;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' \
+   '   procedure Check (Count : UTF_8_String) with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' \
+   '   procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is' '   begin' '      null;' '   end Check;' \
+   'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: body Off, spec added in HEAD only" 1 \
+   "PRE-REVIEW MASKING FAIL — 2 location(s): libs/demo/src/demo.adb:2: procedure Check (Count : UTF_8_String) "\
+"with SPARK_Mode => Off is; libs/demo/src/demo.ads:2: procedure Check (Count : UTF_8_String) with SPARK_Mode => Off;"
+
+# B4: an overload with changed types: the same name is not unique, so no reclassification.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : String_Type)' \
+   '     with SPARK_Mode => Off;' '   procedure Check (Count : Integer; Extra : Integer);' 'end Demo;'
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Check (Count : String_Type) is' '   begin' \
+   '      null;' '   end Check;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : UTF_8_String)' \
+   '     with SPARK_Mode => Off;' '   procedure Check (Count : Integer; Extra : Integer);' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' \
+   '   procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is' '   begin' '      null;' '   end Check;' \
+   'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: overloaded name with changed types" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: procedure Check (Count : UTF_8_String) "\
+"with SPARK_Mode => Off is"
+
+# B5: a parameter name changed, then a parameter mode changed.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : String_Type)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Check (Count : String_Type) is' '   begin' \
+   '      null;' '   end Check;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Value : UTF_8_String)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' \
+   '   procedure Check (Value : UTF_8_String) with SPARK_Mode => Off is' '   begin' '      null;' '   end Check;' \
+   'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: parameter name changed" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: procedure Check (Value : UTF_8_String) "\
+"with SPARK_Mode => Off is"
+
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : String_Type)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Check (Count : String_Type) is' '   begin' \
+   '      null;' '   end Check;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : in out UTF_8_String)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' \
+   '   procedure Check (Count : in out UTF_8_String) with SPARK_Mode => Off is' '   begin' '      null;' '   end '\
+'Check;' \
+   'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: parameter mode changed" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: procedure Check (Count : in out "\
+"UTF_8_String) with SPARK_Mode => Off is"
+
+# B6: the result type changed.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   function Check (Count : String_Type) return Boolean' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+base_file libs/demo/src/demo.adb 'package body Demo is' '   function Check (Count : String_Type) return Boolean is' \
+   '   begin' '      return True;' '   end Check;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   function Check (Count : UTF_8_String) return Integer' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' \
+   '   function Check (Count : UTF_8_String) return Integer with SPARK_Mode => Off is' '   begin' '      return 1;' \
+   '   end Check;' 'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: result type changed" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: function Check (Count : UTF_8_String) "\
+"return Integer with SPARK_Mode => Off is"
+
+# B7: the BASE body had On.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : String_Type)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+base_file libs/demo/src/demo.adb 'package body Demo is' \
+   '   procedure Check (Count : String_Type) with SPARK_Mode => On is' '   begin' '      null;' '   end '\
+'Check;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : UTF_8_String)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' \
+   '   procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is' '   begin' '      null;' '   end Check;' \
+   'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: BASE body had On" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: procedure Check (Count : UTF_8_String) "\
+"with SPARK_Mode => Off is"
+
+# B8: no separate spec in BASE or HEAD.
+new_repo
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Check (Count : String_Type) is' '   begin' \
+   '      null;' '   end Check;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' \
+   '   procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is' '   begin' '      null;' '   end Check;' \
+   'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: body without a separate spec" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: procedure Check (Count : UTF_8_String) "\
+"with SPARK_Mode => Off is"
+
+# B9: the HEAD spec is no longer Off.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : String_Type)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Check (Count : String_Type) is' '   begin' \
+   '      null;' '   end Check;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : UTF_8_String);' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' \
+   '   procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is' '   begin' '      null;' '   end Check;' \
+   'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: HEAD spec no longer Off" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: procedure Check (Count : UTF_8_String) "\
+"with SPARK_Mode => Off is"
+
+# B10: the body moves within the file (an apply-style reordering): still a note.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : String_Type)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Check (Count : String_Type) is' '   begin' \
+   '      null;' '   end Check;' '   procedure Other is' '   begin' '      null;' '   end Other;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : UTF_8_String)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Other is' '   begin' '      null;' '   end '\
+'Other;' \
+   '   procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is' '   begin' '      null;' '   end Check;' \
+   'end Demo;'
+commit_tested
+run_gate
+expect "MASKING body moved within the file: note" 0 \
+   "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.adb:6 body Off under a spec Off in BASE"
+
+# B11: the subprogram is renamed in the spec and the body: the name is part of the match.
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : String_Type)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Check (Count : String_Type) is' '   begin' \
+   '      null;' '   end Check;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure Verify (Count : UTF_8_String)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' \
+   '   procedure Verify (Count : UTF_8_String) with SPARK_Mode => Off is' '   begin' '      null;' '   end Verify;' \
+   'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: body and spec renamed" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: procedure Verify (Count : UTF_8_String) "\
+"with SPARK_Mode => Off is"
+
+# The masking reader failing is a FAIL of its file, never a pass: a shim that fails on that program only.
+REAL_AWK="$(command -v awk)"
+SHIM_MASK="$WORK/awk-shim-mask"
+mkdir -p "$SHIM_MASK"
+{
+   cat <<'SHIM_BODY'
+#!/usr/bin/env bash
+case "$*" in
+   *stmt_end*) exit 2 ;;
+esac
+SHIM_BODY
+   printf 'exec %q "$@"\n' "$REAL_AWK"
+} > "$SHIM_MASK/awk"
+chmod +x "$SHIM_MASK/awk"
+new_repo
+printf '%s\n' 'package Extra with SPARK_Mode => On is' 'end Extra;' > "$REPO/libs/demo/src/extra.ads"
+commit_tested
+PATH="$SHIM_MASK:$PATH" run_gate
+expect "MASKING reader failure: the file FAILs" 1 \
+   "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads: masking analysis failed "\
+"(a reader or the classifier exited non-zero)"
 
 # --- MASKING: SPARK_Mode of an added unit (project convention, decision O-Tool-8) ----------
 # An added unit under libs/*/src/ states its SPARK_Mode explicitly; Off is the masking regex's business.
@@ -1006,7 +1418,8 @@ printf '%s\n' "$TEST_UNTAGGED" > "$REPO/libs/demo/tests/src/demo_tests.adb"
 commit
 run_gate
 expect "TESTS FAIL: added test procedure without --@covers" 1 \
-   "PRE-REVIEW TESTS FAIL — 1 added test procedure(s) without --@covers: libs/demo/tests/src/demo_tests.adb:2 Test_Demo"
+   "PRE-REVIEW TESTS FAIL — 1 added test procedure(s) without --@covers: libs/demo/tests/src/demo_tests.adb:2 "\
+"Test_Demo"
 
 # --- TREE --------------------------------------------------------------------
 
@@ -1027,7 +1440,8 @@ export GNATFORMAT="$GNATFORMAT_STUB"
 run_gate
 export GNATFORMAT=true
 expect "FORMAT FAIL: gnatformat --check reports a changed Ada file" 1 \
-   "PRE-REVIEW FORMAT FAIL — not gnatformat-clean: libs/demo/src/demo.adb is not correctly formatted; libs/demo/tests/src/demo_tests.adb is not correctly formatted (run gmake format)"
+   "PRE-REVIEW FORMAT FAIL — not gnatformat-clean: libs/demo/src/demo.adb is not correctly formatted; "\
+"libs/demo/tests/src/demo_tests.adb is not correctly formatted (run gmake format)"
 
 # --- TRACE -------------------------------------------------------------------
 
@@ -1054,7 +1468,8 @@ commit
 set +e
 # MAKELEVEL and MAKEFLAGS are unset: this run is a top-level one, not a sub-make of the test
 # target (a sub-make prints "Entering directory").
-make_out="$(cd "$REPO" && env -u MAKELEVEL -u MAKEFLAGS -u MFLAGS make -f "$REPO_ROOT/Makefile" pre-review BASE=main 2>&1)"
+make_out="$(cd "$REPO" && env -u MAKELEVEL -u MAKEFLAGS -u MFLAGS \
+   make -f "$REPO_ROOT/Makefile" pre-review BASE=main 2>&1)"
 make_rc=$?
 set -e
 if [[ "$make_rc" -eq 0 ]] \
