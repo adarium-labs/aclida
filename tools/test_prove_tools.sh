@@ -1158,6 +1158,24 @@ for refused in crash unknown json cvc5-error truncated; do
       mc_counts "$WORK/mc-$refused" "$PL/$refused"
 done
 ensure "vc: the post-scrub names what it removed" grep -qF 'common: post-scrub removed 1 of 1' "$WORK/mc.out"
+#  J2: every accepted form goes through the same two-run path as Z: stored by the first run, kept
+#  by both scrubs, replayed by the second (one prover run). For each form, an altered copy and a
+#  non-answer after lines the form accepts are refused: proved again (two prover runs).
+printf 'unsat\n(:a 1)\nunknown\n' >"$PL/z-then-unknown"
+printf 'unsat\n%s\nglobal::totalTime = 1ms\nunknown\n' "$CVC_ERR" >"$PL/c1-then-unknown"
+for spec in z3_unsat_stats:z3-blank-tail z3_warn_unsat_stats:w-one-warning cvc5_unsat_stats:c1-ok \
+   alt_ergo_valid:c3-ok alt_ergo_valid:c3-blank-between; do
+   expect "vc J2: the fixture ${spec#*:} is the form ${spec%%:*}" 0 "${spec%%:*}" -- \
+      prove_cache_form "$AD/${spec#*:}"
+   expect "vc J2: an admitted ${spec%%:*} answer (${spec#*:}) is replayed: one prover run in two" 0 "1 1" -- \
+      mc_counts "$WORK/mc-j2-${spec#*:}" "$AD/${spec#*:}"
+done
+for refused in "$AD/z3-tail-text" "$PL/z-then-unknown" "$AD/w-other-text" "$AD/w-bad-pos" \
+   "$AD/w-then-unknown" "$AD/c1-other-error" "$AD/c1-stray-line" "$PL/c1-then-unknown" \
+   "$AD/c3-no-goal" "$AD/c3-invalid" "$AD/c3-then-unknown"; do
+   expect "vc J2: a refused answer (${refused##*/}) is proved again: two prover runs" 0 "1 2" -- \
+      mc_counts "$WORK/mc-j2-${refused##*/}" "$refused"
+done
 #  A legacy refused entry planted before the first run is removed by the pre-scrub: the run proves
 #  (one prover run), and the admitted answer it then stores is replayed.
 LEG="$WORK/mc-legacy"
