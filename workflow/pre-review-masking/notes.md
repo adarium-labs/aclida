@@ -79,3 +79,5 @@ place). Les 4 lieux du parent sont un sous-ensemble.
 - 2026-12-20 : C1 codeur 0ff6b0c1 → 7bc551b9 (137 tests, démo U5b 0 FAIL MASKING). R1 Terra 44607bfa : DO NOT SHIP
   (refus 1/2 Haiku) : F1 portée = paquets seulement (déplacement entre sous-programmes déclassé),
   F2 pragma SPARK_Mode du corps BASE ignoré par règle B. Renvoyé au codeur 0ff6b0c1.
+- 2026-12-20 : r2 DO NOT SHIP → Sonnet e02e90d8 (b80bcc7c), r3 SHIPS ; M6 survivant → 8bded8d2,
+  r4 SHIPS ; VPS b260986d ok sur 8bded8d2. Prêt à merger (report.md).

@@ -7,10 +7,10 @@ Périmètre : `tools/pre_review.sh`, `tools/test_pre_review.sh`, doc associée (
 | # | Tâche | Agent | Statut |
 |---|-------|-------|--------|
 | D1 | Conception : position (notes.md) + avis Astra aveugle → O-Mask-1..3 | Astra 61d3a6b0 | oracle-passed |
-| C1 | Code + tests règles A et B (O-Mask-1..3) + mutants | Haiku neuf | in-progress |
-| R1 | Revue aveugle | Terra neuf / round | todo |
-| V1 | Démo U5b lecture seule + ligne rapide VPS (pre-review BASE=main, dco, ci-local-fast) | runner Haiku | todo |
-| M | Rapport « prêt à merger » au parent | orchestrateur | todo |
+| C1 | Code + tests règles A et B (O-Mask-1..3) + mutants | Haiku 0ff6b0c1, Sonnet e02e90d8 | oracle-passed |
+| R1 | Revue aveugle | Terra r1-r4 | oracle-passed (SHIPS r3, r4) |
+| V1 | Démo U5b + ligne rapide VPS (pre-review, dco, ci-local-fast) | runner f7ab53b5 | oracle-passed (b260986d) |
+| M | Rapport « prêt à merger » au parent | orchestrateur | oracle-passed |
 
 Oracles C1 : `gmake test-pre-review` RC 0, `shellcheck tools/pre_review.sh tools/test_pre_review.sh` RC 0,
 `awk 'length > 120'` vide sur les fichiers touchés, mutants tués.
