@@ -841,3 +841,17 @@ reçue (pas exhaustifs). Concordant → O-U5b-29 (consensus) ; à appliquer en S
 - MA POSITION S5a r3 (avant revue) : 3 P1 corrigés si le client prouvé n'utilise que le contrat public ; Position_Index
   = ajout d'API ghost décidé (A-U5b-44) ; cadre exprimé par index (pas par curseur) acceptable (Ada : curseurs =
   positions).
+- Terra r3 S5a `4055e3a8` (archivé) : SHIPS, P1-VV-001/002/003 corrigés. Refus S5a : 1 (r2). Gate commun à venir.
+- S5e Haiku `5d6cda9d` (archivé) : 284d4b76 (16 fichiers ; Validation tout UTF-8 ; contrats O-U5b-26 ; Is_Truncated
+  (Chain) supprimé ; Mark_Truncated public AJOUTÉ ; deux boucles commentées (validation.adb, root_command.adb) ; ponts
+  retirés rule_witnesses/concrete_effects (Custom_Message) ; restants : Failure_Of_Text, Tr_Template/Generate_Auto_
+  Message, Arity_Result.Error_Message, exemple command-shortcuts ; 3239 tests ; prove-unit 6 unités 0 NEW).
+  Écarts : (1) chemin de troncature de Validate_All non testé (inaccessible avec les capacités par défaut 16/32 ;
+  Validate_All sans paramètre de capacité) ; (2) 2 surcharges d'Add_String_Validator (pas 3) ; (3) Add_Error
+  (UTF_8_String) Post sans « erreur lisible » (Make_Error sans contrat, libs/common) ; (4) borne de Get_All_Errors :
+  preuve 0 mais décharge de la Pre d'Append non établie.
+- MA POSITION S5e (avant revue) : (1) atteignable par configuration (chaîne jusqu'à 64 > erreurs 32) → test sous
+  capacités configurées impossible sans .gpr/alire → P2 couverture, à signaler ; si la troncature est INATTEIGNABLE
+  dans toutes les configurations autorisées → code inatteignable = humain ; (2) OK si l'ancienne API n'avait que 2 ;
+  (3) P2 acceptable (Post compteur suffit à la Pre suivante) ; (4) à vérifier : si la Pre d'Append est déchargée par un
+  invariant réel, OK ; sinon AoRTE → P1.
