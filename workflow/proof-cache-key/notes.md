@@ -90,3 +90,9 @@ P1 TOCTOU de refresh : validation lexicale avant verrou puis mv/rm par chemins a
 ## Revue Terra r3 (ddb55826) DO NOT SHIP — refus 1/2 au niveau Sonnet :
 P1 TOCTOU du scrub : test « pas un lien » puis `cd -P` plus tard (`prove_lib.sh:310`, `:315`).
 → T3f (Sonnet neuf) : correctif r3 + liste blanche A-Cache-Q2 (commit séparé).
+
+## T3f (Sonnet 55e5a1d4) 0bb1321d..a06cfd90 — H1 r3 corrigé ; liste blanche A-Cache-Q2 (politique p4) ; 213 cas ;
+recensement Z 569 / W 281 / C1 753 / C3 882 / rejet 1101. Risque signalé : stat cvc5 tronquée après unsat admise.
+## Revue Terra r4 (98e08609) DO NOT SHIP — refus 2/2 au niveau Sonnet → ESCALADE Opus 5.5 neuf (dernière tentative
+avant le parent) : P1 refresh, contrôle « dans le dépôt » lexical (`$REPO/../external` passe) ; P1 test compteur
+faux prouveur seulement pour Z (manque W, C1, C3) ; P2 doc dit p3, code p4.
