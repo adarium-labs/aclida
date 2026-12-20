@@ -878,6 +878,33 @@ ensure "generation: the uncached run creates no vc/ directory" \
 GT_PC=off GT_FAKE="$GT/none" GT_CACHE="$GT/cache-off" expect \
    "generation: PROOF_CACHE=off is silent about the toolchain" 0 "ok    common" -- gen_out
 
+# ---------------------------------------------------------------------------
+#  PROOF_CACHE=refresh and the value of PROOF_CACHE: refresh empties only the current generation
+#  of the crate the run names; another generation, another crate and a shared root are safe.
+# ---------------------------------------------------------------------------
+GT_CACHE="$GT/cache"
+GT_PC=on expect "refresh: setup run proves common under the current generation" 0 "ok    common" -- gen_out
+CUR="$GT/cache/unknown/common/vc/$GEN"
+OTHER_GEN="$GT/cache/unknown/common/vc/p2-0000000000000000"
+CLI_VC="$GT/cache/unknown/cli/vc/$GEN"
+mkdir -p "$OTHER_GEN" "$CLI_VC"
+echo s >"$CUR/sentinel"
+echo s >"$OTHER_GEN/sentinel"
+echo s >"$CLI_VC/sentinel"
+GT_PC=refresh expect "refresh: the run that names common says so and proves it" 0 "ok    common" -- \
+   gen_out
+expect "refresh: common's current generation was emptied" 0 "" -- test ! -e "$CUR/sentinel"
+expect "refresh: another generation of common is kept" 0 "" -- test -f "$OTHER_GEN/sentinel"
+expect "refresh: another crate's cache is kept" 0 "" -- test -f "$CLI_VC/sentinel"
+ensure "refresh: no .refresh-* directory is left behind" \
+   test -z "$(find "$GT/cache/unknown/common/vc" -maxdepth 1 -name '.refresh-*' 2>/dev/null)"
+#  A refusal: refresh deletes, so it never runs against a root outside this repository.
+GT_PC=refresh GT_CACHE="$WORK/shared-cache" WANT_ERR="refuses PROOF_CACHE_DIR outside the repository" \
+   expect "refresh: an out-of-repository PROOF_CACHE_DIR is refused (exit 2)" 2 "" -- gen_out
+expect "refresh: the refused root is not created" 0 "" -- test ! -e "$WORK/shared-cache"
+GT_PC=bogus WANT_ERR="PROOF_CACHE must be on, off or refresh (got 'bogus')" \
+   expect "PROOF_CACHE: an unknown value is an invalid invocation (exit 2)" 2 "" -- gen_out
+
 if [ "$failures" -eq 0 ]; then
    echo "test-prove-tools: $case_no case(s) passed"
    exit 0
