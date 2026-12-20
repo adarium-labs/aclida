@@ -40,6 +40,27 @@
 # survives --clean and can be restored in CI: .proof-cache/<crate>/vc/<generation>/.
 # The generation (prove_generation, prove_lib.sh) names the prover toolchain and the
 # --memlimit of the run: a VC is replayed only to the toolchain and limit that proved it.
+#
+# Admission (prove_lib.sh, PROVE_CACHE_FORMS). An entry is kept only when its whole content is
+# one accepted form: today, `unsat` then one complete z3 statistics block, then empty lines.
+# JSON, alt-ergo answers, cvc5 answers, z3 warnings or error lines, sat, unknown, timeout and
+# truncated output are refused. A form is one awk predicate; adding a form is one change.
+#
+# Scrub. Every gnatprove invocation that gets --memcached-server=file:DIR (the crate, and each
+# dependency it proves first) runs between two prove_cache_scrub DIR calls: the entries of
+# DIR the admission rule refuses are deleted before the run (pre-scrub) and after it
+# (post-scrub). The counts go to the run output, one line per scrub. The lock
+# <crate cache>/vc/.lock (flock, fd 9; never a hex name) is held from the pre-scrub to the
+# post-scrub, so two runs on one worktree cannot interleave on a generation. A failed
+# pre-scrub runs that invocation without --memcached-server and prints `VC cache scrub failed
+# for <crate>; running without the VC cache`; a failed post-scrub is a warning. A
+# --memcached-server given by the user (after `--`) is the user's: it is not scrubbed.
+#
+# Residual risk, accepted (A-Cache-Q1): inside ONE gnatprove invocation, two obligations with
+# byte-identical input share a key. A refused answer written for the first can then be
+# replayed to the second before the post-scrub. That is a transient false RED confined to that
+# run, never a false green; the next run's pre-scrub removes the entry.
+#
 # Each
 # run's raw output is captured next to it for tools/prove_diff.sh:
 #   <crate>/last-run.txt          the capture of the last FULL run; a full run
