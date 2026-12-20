@@ -118,6 +118,8 @@
   Pre de longueur ; AJOUTÉS : constantes `MAX_ERROR_MESSAGE`, `TRUNCATION_MARKER`, ghost `Stored_Message`,
   `Is_Cut_Message`, `Errors_Preserved` (+ lemmes Static) ; `Get_All_Errors` Post 'First = 1 (prouvé, SPARK On).
 - Docs (S6b, 713a281e) : README, docs/guide, docs/architecture alignés ; docs/tech-specs inchangés.
+- `Aclida.Errors.Make_Error` (libs/common, A-U5b-50) : Post AJOUTÉE `Message (Make_Error'Result) = <argument>`
+  (renforcement, hors périmètre initial du lot, décision humaine).
 - (à compléter à chaque sous-lot)
 
 ## Hors périmètre

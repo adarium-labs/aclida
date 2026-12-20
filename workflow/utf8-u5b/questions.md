@@ -1583,3 +1583,10 @@ gnatformat (une ligne) ; U5b se rebasera sur ce mini-lot avant S7 ; si le mini-l
 prévenir le parent (repli waiver = nouvelle question).
 Q-U5b-50 : Post `Message (Make_Error (M)) = M` dans libs/common pour rétablir les Post publiques d'Add_Error /
 Mark_Truncated (P1-02 de Terra r2 S5e) — en attente.
+A-U5b-50 (humain via parent, 2026-12-20) = (a) : ajouter dans libs/common `Make_Error … with Post => Message
+(Make_Error'Result) = <argument>` (renforcement sans casse), prouvé ; puis rétablir les Post publiques de libs/cli
+(Add_Error : message relu = message coupé ; Mark_Truncated : messages inchangés) via Message (Get_Error (…)) ;
+prove-diff common, style ET cli au VPS ; build libs/style dev + release après le changement de common.
+Précisions parent (2026-12-20) : A-U5b-49 reste (b) ; le mini-lot outillage MASKING (orchestrateur 0ef390e8) couvre
+aussi les Off sur des corps dont la spec était Off à la base (validation.adb:175, 207, 350, 428) ; rebase avant S7.
+Cache VC : mini-lot outillage humain ; d'ici là TOUT verdict de preuve local avec PROOF_CACHE=off, ou au VPS.
