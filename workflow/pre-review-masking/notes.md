@@ -76,3 +76,6 @@ place). Les 4 lieux du parent sont un sous-ensemble.
 
 ## Journal
 - 2026-12-20 : lecture brief, constat ci-dessus. Astra 61d3a6b0 lancé (conception). Extension parent reçue.
+- 2026-12-20 : C1 codeur 0ff6b0c1 → 7bc551b9 (137 tests, démo U5b 0 FAIL MASKING). R1 Terra 44607bfa : DO NOT SHIP
+  (refus 1/2 Haiku) : F1 portée = paquets seulement (déplacement entre sous-programmes déclassé),
+  F2 pragma SPARK_Mode du corps BASE ignoré par règle B. Renvoyé au codeur 0ff6b0c1.
