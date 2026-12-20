@@ -72,3 +72,11 @@ Correctif visé (à confirmer après T1) :
   cvc5 (get-info/get-model après unsat), 882 alt-ergo `; File … Valid … (steps)` + `unsat`. Classification
   de ces formes demandée à Terra (d1ecec42) avant de les admettre.
 - Ancien `<crate>/vc/` (avant génération) non migré : poids mort, à documenter.
+
+## T3b (Haiku 40480955) 517932ab..b14df27b — règle stricte (Terra d1ecec42 : seul z3 unsat+stats), scrub câblé,
+146 cas. Politique p3. Q2 (liste blanche cvc5/alt-ergo) posée au parent, sans réponse : règle stricte en place.
+## T4 (Haiku 688e7f32) 4790b88b — docs. T3c (Haiku ebae059d) 53c18d44 — démo réelle crate common :
+avant B=64 findings ≠ C=8 (ROUGE), après B=8=C (VERT). Détails demo.md.
+## Revue Terra r1 (6c534d5c) DO NOT SHIP — refus 1/2 pour T3 :
+P1 refresh suit les liens symboliques hors dépôt ; P1 refresh sans vc/.lock ; P1 échec `flock -x 9` ignoré ;
+P2 `--memcached-server` utilisateur non respecté pour les dépendances. → T3d correctifs (Haiku neuf).
