@@ -1140,6 +1140,23 @@ ensure "F4: the dependency run of common is logged" test -n "$F4_DEP"
 ensure "F4: the dependency run has exactly one --memcached-server, the user's" \
    test "$(printf '%s\n' "$F4_DEP" | grep -o -- '--memcached-server[^ ]*')" = "--memcached-server=file:$F4_OWN"
 ensure "F4: the dependency run is not scrubbed" test -z "$(grep -F 'common: pre-scrub' "$WORK/f4.out")"
+#  F3: a VC lock that cannot be taken (flock -x fails) is not ignored: the run goes on without the VC
+#  cache, says so, and gnatprove gets no --memcached-server.
+mkdir -p "$WORK/flock-fail"
+printf '#!/usr/bin/env bash\nexit 1\n' >"$WORK/flock-fail/flock"
+chmod +x "$WORK/flock-fail/flock"
+rm -f "$WORK/args.log"
+(
+   export STUB_ARGS_LOG="$WORK/args.log" STUB_WRITE="$GT/libs/common/obj"
+   PATH="$WORK/flock-fail:$GT/bin:$PATH" PROOF_CACHE=on PROOF_CACHE_DIR="$WORK/mc-f3" \
+      FAKE_TOOLS="$GT/fake" bash "$GT/tools/prove.sh" common
+) >"$WORK/f3.out" 2>&1
+F3_RC=$?
+ensure "F3: the run with an unlockable VC cache still proves (status 0)" test "$F3_RC" -eq 0
+ensure "F3: the run says it goes on without the VC cache" \
+   grep -qF 'prove.sh: cannot lock the VC cache of common; running without the VC cache' "$WORK/f3.out"
+ensure "F3: gnatprove ran, with no --memcached-server" \
+   test -s "$WORK/args.log" -a -z "$(grep -F -- '--memcached-server' "$WORK/args.log")"
 
 if [ "$failures" -eq 0 ]; then
    echo "test-prove-tools: $case_no case(s) passed"

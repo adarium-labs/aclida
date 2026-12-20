@@ -355,15 +355,27 @@ refresh_cache() {
 #  vc_guard_enter CRATE VCDIR: lock, then scrub VCDIR before the invocation. Status 0: the
 #  invocation may use --memcached-server=file:VCDIR. Status 1: nothing is held, and the
 #  invocation must run WITHOUT the VC cache (the message is printed here).
-vc_guard_enter() {
-   local crate="$1" vc="$2" lock counts
-   lock="$(dirname "$vc")/.lock"
+#  vc_lock_take LOCKFILE: exclusive lock on fd 9, blocking. Status 1 when no lock is held (no
+#  flock, an unwritable lock file, or flock refusing): fd 9 is then closed, so the caller never
+#  runs as if it held the lock.
+vc_lock_take() {
+   local lock="$1"
    if ! command -v flock >/dev/null 2>&1 || ! ( : >>"$lock" ) 2>/dev/null; then
+      return 1
+   fi
+   exec 9>>"$lock" || return 1
+   if ! flock -x 9; then
+      exec 9>&-
+      return 1
+   fi
+}
+
+vc_guard_enter() {
+   local crate="$1" vc="$2" counts
+   if ! vc_lock_take "$(dirname "$vc")/.lock"; then
       echo "prove.sh: cannot lock the VC cache of $crate; running without the VC cache" >&2
       return 1
    fi
-   exec 9>>"$lock"
-   flock -x 9
    if counts="$(prove_cache_scrub "$vc")"; then
       echo "prove.sh: $crate: pre-scrub removed ${counts#scrubbed }"
       return 0
