@@ -251,10 +251,11 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
   moves), then runs `prove.sh` with `PROOF_CACHE=off`. No manual `mv` is needed, and a slug does not seed
   `.proof-cache` from the shared clone when `prove` is requested. A `--resume` that reuses a finished
   `prove` result archives nothing. Retention: `prove_cold.sh` keeps the 2 newest archives of `proof-archive/`
-  (`REMOTE_GATE_PROOF_ARCHIVES_KEEP`; 0 or a non-integer is refused) and deletes the older ones (rename to
-  `.pruning-<name>`, then `rm -rf`), never `trash`. All or nothing per run: any doubt (a conforming-manifest
-  check fails, a writable or mounted place, an unreadable mount table) deletes nothing and prints a WARNING;
-  the proof still runs and the step RC is unchanged.
+  (`REMOTE_GATE_PROOF_ARCHIVES_KEEP`; 0 or a non-integer is refused) and deletes the older ones (rename into
+  a fresh private `.pruning.XXXXXX/victim` staging directory, then remove that directory), never `trash`.
+  All or nothing per run: any doubt (a conforming-manifest check fails, a writable or mounted place, an
+  unreadable mount table, a failed `mktemp`) deletes nothing and prints a WARNING; the proof still runs and
+  the step RC is unchanged.
 - Proof verdicts: a warm tree replays only the VCs `tools/prove_lib.sh` admits
   (four exact forms: z3 `unsat` with statistics, the same after z3 pattern warnings,
   cvc5 `unsat` with statistics, alt-ergo `Valid` then `unsat`);

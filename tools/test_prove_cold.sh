@@ -324,6 +324,7 @@ check "R1: deletion is reported with the space freed" \
 check "R1: trash is never called" [ ! -e "$TRASH_LOG" ]
 check "R1: no intent or renamed leftover remains" \
    [ -z "$(ls -A "$STATE_T/proof-archive/.pruning")" ]
+check "R1: no staging directory remains" [ -z "$(find "$STATE_T/proof-archive" -maxdepth 1 -name '.pruning.*')" ]
 check "R1: the pruning directory is mode 700" [ "$(stat -c %a "$STATE_T/proof-archive/.pruning")" = 700 ]
 check "R1: another slug's archive untouched" [ -f "$OTHER_T/proof-archive/20260101T000000Z/keep" ]
 check "R1: outside tree untouched" [ -f "$T/outside/keep" ]
@@ -475,67 +476,109 @@ PROVE_COLD_MOUNTINFO=$T/mountinfo cold -- -k
 check "R9: unrelated mount point: the two oldest deleted" [ "$(archives)" -eq 2 ]
 
 # ---------------------------------------------------------------------------
-# R10: an interrupted deletion is finished by the next run, from its intent (device and inode match)
+# R10: an interrupted deletion is finished by the next run, from its intent: the RECORDED destination
+# (a victim in its private .pruning.XXXXXX staging directory) has the recorded device and inode; the
+# whole staging directory is removed.
 # ---------------------------------------------------------------------------
+PA=$STATE_T/proof-archive
+PRUNING=$PA/.pruning
+# stages_left: the count of .pruning.* staging directories directly under proof-archive.
+stages_left() { find "$PA" -mindepth 1 -maxdepth 1 -name '.pruning.*' | wc -l | tr -d ' '; }
+# intent_for NAME DEST [DEV INO]: writes NAME's intent with that destination (device and inode of DEST
+# when it exists, else 1 1).
+intent_for() {
+   local dv=${3:-1}' '${4:-1}
+   if [ $# -lt 3 ] && [ -e "$2" ]; then dv=$(devino "$2"); fi
+   mkdir -p "$PRUNING"
+   chmod 700 "$PRUNING"
+   printf 'name=%s\ndev=%s\ninode=%s\ndest=%s\n' "$1" "${dv% *}" "${dv#* }" "$2" >"$PRUNING/$1.intent"
+}
 new_worktree
 seed 20260101T000000Z
 seed 20260102T000000Z
 seed 20260103T000000Z
-PRUNING=$STATE_T/proof-archive/.pruning
-mkdir -p "$PRUNING"
-chmod 700 "$PRUNING"
-mv "$STATE_T/proof-archive/20260101T000000Z" "$STATE_T/proof-archive/.pruning-20260101T000000Z"
-read -r dev ino <<<"$(devino "$STATE_T/proof-archive/.pruning-20260101T000000Z")"
-printf 'name=20260101T000000Z\ndev=%s\ninode=%s\ndest=%s\n' "$dev" "$ino" \
-   "$STATE_T/proof-archive/.pruning-20260101T000000Z" >"$PRUNING/20260101T000000Z.intent"
+mkdir -m 700 "$PA/.pruning.AbC123"
+mv "$PA/20260101T000000Z" "$PA/.pruning.AbC123/victim"
+intent_for 20260101T000000Z "$PA/.pruning.AbC123/victim"
 cold -- -k
 check "R10: interrupted deletion: exit 0" [ "$RC" -eq 0 ]
-check "R10: interrupted deletion: renamed leftover finished" [ ! -e "$STATE_T/proof-archive/.pruning-20260101T000000Z" ]
+check "R10: interrupted deletion: the recorded staging directory removed" gone "$PA/.pruning.AbC123"
 check "R10: interrupted deletion: its intent removed" [ ! -e "$PRUNING/20260101T000000Z.intent" ]
 check "R10: interrupted deletion: the next candidate deleted too (two left)" [ "$(archives)" -eq 2 ]
+check "R10: no staging directory left" [ "$(stages_left)" -eq 0 ]
 
-# R10b: an intent whose destination is gone: the intent is removed, the purge goes on
+# R10b: an intent whose destination is gone: the intent is removed, its EMPTY staging directory too
+# (rmdir), and the purge goes on
 new_worktree
 seed 20260102T000000Z
 seed 20260103T000000Z
 seed 20260104T000000Z
-mkdir -p "$STATE_T/proof-archive/.pruning"
-chmod 700 "$STATE_T/proof-archive/.pruning"
-printf 'name=20260101T000000Z\ndev=1\ninode=1\ndest=%s\n' "$STATE_T/proof-archive/.pruning-20260101T000000Z" \
-   >"$STATE_T/proof-archive/.pruning/20260101T000000Z.intent"
+mkdir -m 700 "$PA/.pruning.AbC123"
+intent_for 20260101T000000Z "$PA/.pruning.AbC123/victim"
 cold -- -k
-check "R10b: absent destination: intent dropped" [ ! -e "$STATE_T/proof-archive/.pruning/20260101T000000Z.intent" ]
+check "R10b: absent destination: intent dropped" [ ! -e "$PRUNING/20260101T000000Z.intent" ]
+check "R10b: absent destination: its empty staging directory removed" gone "$PA/.pruning.AbC123"
 check "R10b: absent destination: purge went on (two oldest deleted)" \
-   gone "$STATE_T/proof-archive/20260102T000000Z" "$STATE_T/proof-archive/20260103T000000Z"
+   gone "$PA/20260102T000000Z" "$PA/20260103T000000Z"
 
 # R10c: an intent whose device and inode differ from its destination: nothing deleted
 new_worktree
 seed 20260102T000000Z
 seed 20260103T000000Z
 seed 20260104T000000Z
-mkdir -p "$STATE_T/proof-archive/.pruning" "$STATE_T/proof-archive/.pruning-20260101T000000Z"
-echo keep >"$STATE_T/proof-archive/.pruning-20260101T000000Z/sentinel"
-chmod 700 "$STATE_T/proof-archive/.pruning"
-printf 'name=20260101T000000Z\ndev=1\ninode=1\ndest=%s\n' "$STATE_T/proof-archive/.pruning-20260101T000000Z" \
-   >"$STATE_T/proof-archive/.pruning/20260101T000000Z.intent"
+mkdir -p "$PA/.pruning.AbC123/victim"
+echo keep >"$PA/.pruning.AbC123/victim/sentinel"
+intent_for 20260101T000000Z "$PA/.pruning.AbC123/victim" 1 1
 cold -- -k
 check "R10c: discordant intent: nothing deleted" [ "$(archives)" -eq 4 ]
-check "R10c: discordant intent: destination kept" [ -f "$STATE_T/proof-archive/.pruning-20260101T000000Z/sentinel" ]
+check "R10c: discordant intent: destination kept" [ -f "$PA/.pruning.AbC123/victim/sentinel" ]
 check "R10c: discordant intent: WARNING" grep -q "device and inode differ" <<<"$ERR"
+
+# R10e: a staging directory that holds more than its victim: nothing deleted, both kept
+new_worktree
+seed 20260102T000000Z
+seed 20260103T000000Z
+seed 20260104T000000Z
+mkdir -p "$PA/.pruning.AbC123/victim" "$PA/.pruning.AbC123/other"
+echo keep >"$PA/.pruning.AbC123/other/sentinel"
+intent_for 20260101T000000Z "$PA/.pruning.AbC123/victim"
+cold -- -k
+check "R10e: extra entry in the staging directory: nothing deleted" [ "$(archives)" -eq 4 ]
+check "R10e: extra entry in the staging directory: kept" [ -f "$PA/.pruning.AbC123/other/sentinel" ]
+check "R10e: extra entry in the staging directory: WARNING" grep -q "not exactly its victim" <<<"$ERR"
 
 # R10d: an unreadable intent: nothing deleted
 new_worktree
 seed 20260102T000000Z
 seed 20260103T000000Z
 seed 20260104T000000Z
-mkdir -p "$STATE_T/proof-archive/.pruning"
-chmod 700 "$STATE_T/proof-archive/.pruning"
-echo garbage >"$STATE_T/proof-archive/.pruning/20260101T000000Z.intent"
+mkdir -p "$PRUNING"
+chmod 700 "$PRUNING"
+echo garbage >"$PRUNING/20260101T000000Z.intent"
 cold -- -k
 check "R10d: unreadable intent: nothing deleted" [ "$(archives)" -eq 4 ]
 check "R10d: unreadable intent: WARNING" grep -q "unreadable or foreign intent" <<<"$ERR"
 
-# R11: a failing rm: the step RC is the prover's, a WARNING names the archive, the rename is kept
+# R10f: an intent whose destination is not of the staging shape is refused (WARNING, nothing deleted),
+# even when the device and inode match: the earlier .pruning-<name>, a child other than victim, a
+# staging directory below another directory, a suffix that mktemp does not make.
+for bad in ".pruning-20260101T000000Z" ".pruning.AbC123/other" "sub/.pruning.AbC123/victim" \
+   ".pruning.AbC12/victim" ".pruning.AbC-23/victim"; do
+   new_worktree
+   seed 20260102T000000Z
+   seed 20260103T000000Z
+   seed 20260104T000000Z
+   mkdir -p "$PA/$bad"
+   echo keep >"$PA/$bad/sentinel"
+   intent_for 20260101T000000Z "$PA/$bad"
+   cold -- -k
+   check "R10f: intent destination $bad: refused, nothing deleted" [ "$(archives)" -eq 4 ]
+   check "R10f: intent destination $bad: kept" [ -f "$PA/$bad/sentinel" ]
+   check "R10f: intent destination $bad: WARNING" grep -q "unreadable or foreign intent" <<<"$ERR"
+   check "R10f: intent destination $bad: the prover still ran (exit 0)" [ "$RC" -eq 0 ]
+done
+
+# R11: a failing rm: the step RC is the prover's, a WARNING names the archive, the staged victim is kept
 # with its intent; the next run (rm working again) finishes the deletion.
 new_worktree
 seed 20260101T000000Z
@@ -545,15 +588,63 @@ seed 20260103T000000Z
 FAKE_EXIT=3 cold -- -k
 check "R11: failing rm: step RC is the prover's (3)" [ "$RC" -eq 3 ]
 check "R11: failing rm: WARNING names the archive" grep -q "prove_cold: WARNING: .*20260101T000000Z" <<<"$ERR"
-check "R11: failing rm: the renamed archive is kept for the next run" \
-   [ -d "$STATE_T/proof-archive/.pruning-20260101T000000Z" ]
-check "R11: failing rm: its intent is kept for the next run" \
-   [ -f "$STATE_T/proof-archive/.pruning/20260101T000000Z.intent" ]
+R11_DEST=$(sed -n 's/^dest=//p' "$PRUNING/20260101T000000Z.intent" 2>/dev/null || true)
+check "R11: failing rm: the staged archive is kept for the next run" [ -f "$R11_DEST/01-old/sentinel" ]
+check "R11: failing rm: its intent is kept for the next run" [ -f "$PRUNING/20260101T000000Z.intent" ]
+check "R11: failing rm: the unused staging directory was released" [ "$(stages_left)" -eq 1 ]
 rm -f "$T/rm.fail"
 cold -- -k
 check "R11: next run: exit 0" [ "$RC" -eq 0 ]
 check "R11: next run: the interrupted deletion finished" \
-   gone "$STATE_T/proof-archive/.pruning-20260101T000000Z" "$STATE_T/proof-archive/.pruning/20260101T000000Z.intent"
+   gone "${R11_DEST%/victim}" "$PRUNING/20260101T000000Z.intent"
+check "R11: next run: no staging directory left" [ "$(stages_left)" -eq 0 ]
+
+# R14: the staging name is never computed. A directory with content at the earlier predictable name
+# .pruning-<name>, and a random-looking .pruning.XXXXXX that no intent records, are never touched
+# (the script's rule: no name pattern is ever swept), and the purge still deletes the two oldest.
+new_worktree
+seed 20260101T000000Z
+seed 20260102T000000Z
+seed 20260103T000000Z
+mkdir -p "$PA/.pruning-20260101T000000Z" "$PA/.pruning.ZzZz99"
+echo keep >"$PA/.pruning-20260101T000000Z/sentinel"
+echo keep >"$PA/.pruning.ZzZz99/sentinel"
+cold -- -k
+check "R14: squatted old staging name: the two oldest deleted" gone "$PA/20260101T000000Z" "$PA/20260102T000000Z"
+check "R14: squatted old staging name: its content kept" [ -f "$PA/.pruning-20260101T000000Z/sentinel" ]
+check "R14: unrecorded .pruning.XXXXXX: its content kept" [ -f "$PA/.pruning.ZzZz99/sentinel" ]
+check "R14: only the unrecorded staging directory is left" [ "$(stages_left)" -eq 1 ]
+check "R14: no WARNING" [ -z "$ERR" ]
+
+# R15: mktemp fails: the WARNING path, nothing deleted, the prover runs, its RC is the step's. A failure
+# on the second staging directory deletes nothing either (all are made before the first deletion), and
+# the first one, empty, is released.
+mkdir -p "$T/mktempbin"
+REAL_MKTEMP=$(command -v mktemp)
+cat >"$T/mktempbin/mktemp" <<EOF
+#!/usr/bin/env bash
+case "\$*" in
+   *.pruning.*)
+      n=\$(( \$(cat "$T/mktemp.count" 2>/dev/null || echo 0) + 1 ))
+      echo "\$n" >"$T/mktemp.count"
+      [ "\$n" -gt "\${MKTEMP_OK:-0}" ] && exit 1 ;;
+esac
+exec "$REAL_MKTEMP" "\$@"
+EOF
+chmod +x "$T/mktempbin/mktemp"
+for ok in 0 1; do
+   new_worktree
+   rm -f "$T/mktemp.count"
+   seed 20260101T000000Z
+   seed 20260102T000000Z
+   seed 20260103T000000Z
+   MKTEMP_OK=$ok FAKE_EXIT=3 cold_with "$T/shim:$T/mktempbin:$PATH" -- -k
+   check "R15: mktemp fails after $ok: step RC is the prover's (3)" [ "$RC" -eq 3 ]
+   check "R15: mktemp fails after $ok: nothing deleted" [ "$(archives)" -eq 4 ]
+   check "R15: mktemp fails after $ok: WARNING" grep -q "cannot create a staging directory" <<<"$ERR"
+   check "R15: mktemp fails after $ok: no staging directory left" [ "$(stages_left)" -eq 0 ]
+   check "R15: mktemp fails after $ok: the prover was launched once" [ "$(launches)" -eq 1 ]
+done
 
 # ---------------------------------------------------------------------------
 # R12: an archive without complete but with an exact manifest is deleted (earlier layout); and a

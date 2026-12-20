@@ -23,8 +23,10 @@
 #
 # Retention, after the end marker and before step 2: only the REMOTE_GATE_PROOF_ARCHIVES_KEEP newest
 # archives of $REMOTE_GATE_STATE/proof-archive/ stay (default 2, this run's archive included). The
-# older ones are DELETED: renamed to proof-archive/.pruning-<name>, then rm -rf. Newest is by name:
-# the UTC timestamp, then the -N suffix as a number, never by mtime. Nothing else is ever deleted.
+# older ones are DELETED: renamed into a fresh private staging directory proof-archive/.pruning.XXXXXX/victim
+# (mktemp -d, mode 0700; never a computed name that may already exist), then that staging directory is
+# removed. Newest is by name: the UTC timestamp, then the -N suffix as a number, never by mtime.
+# Nothing else is ever deleted.
 # The purge is all or nothing for the run: every check below passes first, or nothing is deleted.
 #   - Candidates: direct sub-directories, not links, named like an archive (suffix -2 to -100). The
 #     other entries of proof-archive/ (names not of that form, files, links) are never touched.
@@ -34,9 +36,17 @@
 #     mount point at or below proof-archive; a mount table that cannot be read (Linux
 #     /proc/self/mountinfo, else the `mount` output; PROVE_COLD_MOUNTINFO replaces the table, for the
 #     self-test only); a candidate that does not conform; an intent that is unreadable or discordant.
-#   - Deletion: an intent proof-archive/.pruning/<name>.intent (name, device, inode, destination) is
-#     written first. A run killed in the middle is finished by the next run, from that intent only
-#     (the destination must still have the recorded device and inode); no name pattern is ever swept.
+#   - Deletion: one staging directory per victim is created before the first deletion (a failed
+#     mktemp: nothing deleted). An intent proof-archive/.pruning/<name>.intent (name, device, inode,
+#     destination) is written before the rename; its destination must be exactly
+#     proof-archive/.pruning.<6 mktemp characters>/victim, else the intent is refused. A run killed in
+#     the middle is finished by the next run, from that intent only: the recorded destination must
+#     still have the recorded device and inode, and be the only entry of its staging directory; then
+#     that staging directory is removed. No name pattern is ever swept: a .pruning.XXXXXX or an old
+#     .pruning-<name> that no intent records is never touched (an empty staging directory whose intent
+#     is dropped is removed by rmdir, which cannot remove content).
+#   - Trust model: a same-UID process that tampers with a staging directory between the operations is
+#     out of scope (the staging directory is 0700; the gate's state dir is not shared).
 #   - A WARNING on stderr names the path and the reason. Retention never fails the step and never
 #     changes its RC. `trash` is not used.
 #
@@ -76,6 +86,8 @@ warn_purge() { echo "prove_cold: WARNING: $1: $2; the purge stops, the step resu
 
 # An archive name: a UTC timestamp, then an optional -N suffix, N from 2 to 100 (see the archive loop).
 ARCHIVE_RE='^[0-9]{8}T[0-9]{6}Z(-([2-9]|[1-9][0-9]|100))?$'
+# A staging directory name: what `mktemp -d .../.pruning.XXXXXX` creates (GNU and BSD: 6 alphanumerics).
+STAGE_RE='^\.pruning\.[A-Za-z0-9]{6}$'
 
 [ -n "${REMOTE_GATE_STATE:-}" ] \
    || die_refused "REMOTE_GATE_STATE is not set: run the step through tools/remote_gate.sh or tools/local_gate.sh"
@@ -225,11 +237,12 @@ archive_ok() {
    return 0
 }
 
-# Reads the intent file $1 into I_NAME, I_DEV, I_INO and I_DEST. Fails when it is unreadable,
-# malformed, or not the intent of this layout.
+# Reads the intent file $1 into I_NAME, I_DEV, I_INO, I_DEST and I_STAGE (the parent of I_DEST).
+# Fails when it is unreadable, malformed, or not the intent of this layout (a destination that is not
+# proof-archive/.pruning.XXXXXX/victim, such as the earlier .pruning-<name>, is refused).
 parse_intent() {
-   local file=$1 key val count=0
-   I_NAME='' I_DEV='' I_INO='' I_DEST=''
+   local file=$1 key val count=0 rel stage
+   I_NAME='' I_DEV='' I_INO='' I_DEST='' I_STAGE=''
    [ -f "$file" ] && [ ! -L "$file" ] || return 1
    while IFS='=' read -r key val || [ -n "$key" ]; do
       case "$key" in
@@ -244,8 +257,24 @@ parse_intent() {
    [ "$count" -eq 4 ] || return 1
    [[ $I_NAME =~ $ARCHIVE_RE ]] || return 1
    [ "${file##*/}" = "$I_NAME.intent" ] || return 1
-   [ "$I_DEST" = "$ARCHIVES/.pruning-$I_NAME" ] || return 1
+   # The destination: exactly victim in a direct .pruning.XXXXXX child of proof-archive/.
+   rel=${I_DEST#"$ARCHIVES/"}
+   [ "$rel" != "$I_DEST" ] || return 1
+   stage=${rel%/victim}
+   [ "$stage/victim" = "$rel" ] || return 1
+   [[ $stage =~ $STAGE_RE ]] || return 1
+   I_STAGE=$ARCHIVES/$stage
    [[ $I_DEV =~ ^[0-9]+$ && $I_INO =~ ^[0-9]+$ ]]
+}
+
+# 0 when the staging directory $1 holds exactly one entry, victim.
+stage_holds_victim_only() {
+   local entry
+   { [ -e "$1/victim" ] || [ -L "$1/victim" ]; } || return 1
+   for entry in "$1"/* "$1"/.[!.]* "$1"/..?*; do
+      { [ -e "$entry" ] || [ -L "$entry" ]; } || continue
+      [ "${entry##*/}" = victim ] || return 1
+   done
 }
 
 # rm of one path, never following a link: GNU rm, else the BSD flags.
@@ -256,20 +285,33 @@ remove_tree() { # $1: absolute path
    esac
 }
 
-# Finishes an interrupted deletion: $1 is an archive whose intent purge_archives has checked.
-finish_pruned() {
-   local name=$1 dest=$ARCHIVES/.pruning-$1 kib
-   kib=$(du -sk -- "$dest" | awk '{print $1}') || { warn_purge "$dest" "cannot measure it"; return 1; }
-   remove_tree "$dest" || { warn_purge "$dest" "rm failed (the next run finishes it)"; return 1; }
-   rm -f -- "$PRUNING/$name.intent" || { warn_purge "$PRUNING/$name.intent" "cannot remove the intent"; return 1; }
-   echo "prove_cold: deleted old proof archive $name ($kib KiB freed)"
+# Best effort rmdir of staging directories: removes only empty ones, never content; never fails.
+release_stages() {
+   [ "$#" -eq 0 ] || rmdir -- "$@" 2>/dev/null || true
 }
 
-# Deletes the archive $1 (a conforming direct child of proof-archive/): intent, rename, rm.
+# Finishes an interrupted deletion from its intent file $1, by the destination the intent RECORDS
+# (never a name rebuilt from the archive name). Just before the deletion, the destination must still
+# have the recorded device and inode, sit physically in its staging directory (a real directory, not
+# a link) and be that directory's only entry; then the whole staging directory is removed.
+finish_pruned() {
+   local intent=$1 kib
+   parse_intent "$intent" || { warn_purge "$intent" "unreadable or foreign intent"; return 1; }
+   if [ -L "$I_STAGE" ] || [ ! -d "$I_STAGE" ] || [ "$(physical_path "$I_DEST")" != "$I_DEST" ] \
+      || [ "$(devino "$I_DEST")" != "$I_DEV $I_INO" ] || ! stage_holds_victim_only "$I_STAGE"; then
+      warn_purge "$I_DEST" "the recorded destination or its staging directory changed"; return 1
+   fi
+   kib=$(du -sk -- "$I_DEST" | awk '{print $1}') || { warn_purge "$I_DEST" "cannot measure it"; return 1; }
+   remove_tree "$I_STAGE" || { warn_purge "$I_STAGE" "rm of $I_NAME failed (the next run finishes it)"; return 1; }
+   rm -f -- "$intent" || { warn_purge "$intent" "cannot remove the intent"; return 1; }
+   echo "prove_cold: deleted old proof archive $I_NAME ($kib KiB freed)"
+}
+
+# Deletes the archive $1 (a conforming direct child of proof-archive/) through the staging directory
+# $2 that purge_archives created for it: intent, rename to $2/victim, checks, rm of $2.
 prune_one() {
-   local name=$1 dir=$ARCHIVES/$1 dest=$ARCHIVES/.pruning-$1 intent kib dv
+   local name=$1 dir=$ARCHIVES/$1 stage=$2 dest=$2/victim intent kib dv
    intent=$PRUNING/$name.intent
-   if [ -e "$dest" ] || [ -L "$dest" ]; then warn_purge "$dest" "already exists before the deletion"; return 1; fi
    kib=$(du -sk -- "$dir" | awk '{print $1}') || { warn_purge "$dir" "cannot measure it"; return 1; }
    dv=$(devino "$dir") || { warn_purge "$dir" "cannot stat it"; return 1; }
    if ! { printf 'name=%s\ndev=%s\ninode=%s\ndest=%s\n' "$name" "${dv% *}" "${dv#* }" "$dest" >"$intent.tmp" \
@@ -278,10 +320,10 @@ prune_one() {
    fi
    if ! mv -- "$dir" "$dest"; then warn_purge "$dir" "rename to $dest failed"; return 1; fi
    if [ "$(devino "$dest")" != "$dv" ] || [ -e "$dir" ] || [ -L "$dir" ] \
-      || [ "$(physical_path "$dest")" != "$dest" ]; then
+      || [ "$(physical_path "$dest")" != "$dest" ] || ! stage_holds_victim_only "$stage"; then
       warn_purge "$dest" "device, inode or parent changed after the rename"; return 1
    fi
-   remove_tree "$dest" || { warn_purge "$dest" "rm failed (the next run finishes it)"; return 1; }
+   remove_tree "$stage" || { warn_purge "$stage" "rm of $name failed (the next run finishes it)"; return 1; }
    rm -f -- "$intent" || { warn_purge "$intent" "cannot remove the intent"; return 1; }
    echo "prove_cold: deleted old proof archive $name ($kib KiB freed)"
 }
@@ -289,8 +331,8 @@ prune_one() {
 # Retention: keeps the KEEP newest archives of proof-archive/ (this run's included) and deletes the
 # others, or nothing when a doubt holds. Always returns 0.
 purge_archives() {
-   local CURRENT=${ARCHIVE##*/} dir name n total keep_n excess table point intent key smaller
-   local -a keys=() sorted=() victims=() drop=() resume=()
+   local CURRENT=${ARCHIVE##*/} dir name n total keep_n excess table point intent key smaller stage i
+   local -a keys=() sorted=() victims=() drop=() drop_stages=() resume=() stages=()
    for dir in "$ARCHIVES"/*; do
       name=${dir##*/}
       [[ $name =~ $ARCHIVE_RE ]] || continue
@@ -332,8 +374,9 @@ purge_archives() {
       if [ -L "$PRUNING" ] || [ ! -d "$PRUNING" ]; then skip_purge "$PRUNING" "not a real directory"; return 0; fi
    fi
 
-   # Interrupted deletions: an intent is finished only when its destination has the recorded device and
-   # inode; a destination that is gone only loses its intent.
+   # Interrupted deletions: an intent is finished only when its recorded destination has the recorded
+   # device and inode and is the only entry of its staging directory; a destination that is gone only
+   # loses its intent (and its staging directory, by rmdir, when that is empty).
    for intent in "$PRUNING"/*.intent; do
       { [ -e "$intent" ] || [ -L "$intent" ]; } || continue
       if ! parse_intent "$intent"; then skip_purge "$intent" "unreadable or foreign intent"; return 0; fi
@@ -341,9 +384,13 @@ purge_archives() {
          if [ "$(devino "$I_DEST")" != "$I_DEV $I_INO" ]; then
             skip_purge "$I_DEST" "device and inode differ from its intent"; return 0
          fi
-         resume+=("$I_NAME")
+         if [ -L "$I_STAGE" ] || [ ! -d "$I_STAGE" ] || ! stage_holds_victim_only "$I_STAGE"; then
+            skip_purge "$I_STAGE" "the staging directory of an intent is not exactly its victim"; return 0
+         fi
+         resume+=("$intent")
       else
-         drop+=("$I_NAME")
+         drop+=("$intent")
+         drop_stages+=("$I_STAGE")
       fi
    done
 
@@ -355,18 +402,30 @@ purge_archives() {
    if ! { mkdir -p "$PRUNING" && chmod 700 "$PRUNING"; }; then
       warn_purge "$PRUNING" "cannot create the pruning directory"; return 0
    fi
+   # One fresh private staging directory per victim, all created before the first deletion: a failed
+   # mktemp (or a name not of the recorded shape) deletes nothing; the empty ones made are rmdir'ed.
+   for name in "${victims[@]}"; do
+      if ! stage=$(mktemp -d "$ARCHIVES/.pruning.XXXXXX") \
+         || [ "${stage%/*}" != "$ARCHIVES" ] || ! [[ ${stage##*/} =~ $STAGE_RE ]]; then
+         [ -z "${stage:-}" ] || stages+=("$stage")
+         release_stages ${stages[@]+"${stages[@]}"}
+         skip_purge "$ARCHIVES" "cannot create a staging directory"; return 0
+      fi
+      stages+=("$stage")
+   done
    if [ "${#drop[@]}" -gt 0 ]; then
-      for name in "${drop[@]}"; do
-         rm -f -- "$PRUNING/$name.intent" || { warn_purge "$PRUNING/$name.intent" "cannot remove"; return 0; }
+      for ((i = 0; i < ${#drop[@]}; i++)); do
+         rm -f -- "${drop[i]}" || { warn_purge "${drop[i]}" "cannot remove"; release_stages "${stages[@]}"; return 0; }
+         release_stages "${drop_stages[i]}"
       done
    fi
    if [ "${#resume[@]}" -gt 0 ]; then
-      for name in "${resume[@]}"; do
-         finish_pruned "$name" || return 0
+      for intent in "${resume[@]}"; do
+         finish_pruned "$intent" || { release_stages "${stages[@]}"; return 0; }
       done
    fi
-   for name in "${victims[@]}"; do
-      prune_one "$name" || return 0
+   for ((i = 0; i < ${#victims[@]}; i++)); do
+      prune_one "${victims[i]}" "${stages[i]}" || { release_stages "${stages[@]:i}"; return 0; }
    done
    return 0
 }
