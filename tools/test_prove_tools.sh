@@ -864,7 +864,7 @@ gen_of() { # FAKE_TOOLS_DIR [MEMLIMIT]
 }
 GEN="$(gen_of "$GT/fake")"
 WANT_ERR="" expect "generation: a run under the toolchain writes vc/<generation>/" 0 "ok    common" -- gen_out
-ensure "generation: the directory is p2-<16 hex>" grep -qxE 'p2-[0-9a-f]{16}' <<<"$GEN"
+ensure "generation: the directory is p3-<16 hex>" grep -qxE 'p3-[0-9a-f]{16}' <<<"$GEN"
 expect "generation: vc/<generation> exists under the crate cache" 0 \
    "$GT/cache/unknown/common/vc/$GEN" -- ls -d "$GT/cache/unknown/common/vc/$GEN"
 ensure "generation: another toolchain gets another generation" \
@@ -951,11 +951,28 @@ printf 'interrupted by timeout\n' >"$AD/interrupted"
 printf 'Killed\n' >"$AD/killed"
 printf '; File "/tmp/why_1.psmt2", line 1, characters 1-12: Valid (0.02) (20 steps)\n\nunsat' \
    >"$AD/valid-then-unsat"
-for kept in z3-unsat cvc5-unsat alt-valid; do
+#  Accepted forms: the whole content is `unsat`, one complete z3 statistics block, then empty lines.
+printf 'unsat\n(:total-time 0.01)\n' >"$AD/z3-one-line"
+printf 'unsat\n(:a 1\n :b 2)\n\n\n' >"$AD/z3-blank-tail"
+#  Refused, though each looks like part of a z3 answer: a shape the single form does not hold.
+printf 'unsat\n' >"$AD/z3-no-block"
+printf 'WARNING: (1,2): pattern does not contain all quantified variables.\nunsat\n(:a 1)\n' \
+   >"$AD/z3-warning-first"
+printf 'unsat\nWARNING: (1,2): pattern does not contain all quantified variables.\n(:a 1)\n' \
+   >"$AD/z3-warning-after"
+printf 'unsat\n(:a 1\n :b 2\n' >"$AD/z3-truncated"
+printf 'unsat\n(:a 1)\n(:b 2)\n' >"$AD/z3-two-blocks"
+printf 'unsat\n(:a 1)\nnext line\n' >"$AD/z3-tail-text"
+printf 'unsat\n(:a 1\nfoo\n :b 2)\n' >"$AD/z3-bad-line"
+printf 'unsat\n(:a 1\n(error "x")\n :b 2)\n' >"$AD/z3-error-in-block"
+for kept in z3-unsat z3-one-line z3-blank-tail; do
    expect "admission: $kept is admitted" 0 "" -- prove_cache_admitted "$AD/$kept"
 done
-for refused in json empty crash unknown sat unsat-then-error two-answers unsat-then-sat timeout \
-   interrupted killed valid-then-unsat; do
+expect "admission: the debug helper names the accepted form" 0 "z3_unsat_stats" -- \
+   prove_cache_form "$AD/z3-unsat"
+for refused in cvc5-unsat alt-valid z3-no-block z3-warning-first z3-warning-after z3-truncated \
+   z3-two-blocks z3-tail-text z3-bad-line z3-error-in-block json empty crash unknown sat \
+   unsat-then-error two-answers unsat-then-sat timeout interrupted killed valid-then-unsat; do
    expect "admission: $refused is refused" 1 "" -- prove_cache_admitted "$AD/$refused"
 done
 expect "admission: a missing file is refused" 1 "" -- prove_cache_admitted "$AD/absent"

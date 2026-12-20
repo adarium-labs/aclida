@@ -56,7 +56,7 @@ prove_cache_dir() {
 
 #  Revision of the rule that decides what a VC generation may hold (admission, the key inputs
 #  below). Bump it when that rule changes: every existing generation then stops being used.
-PROOF_CACHE_POLICY=2
+PROOF_CACHE_POLICY=3
 
 #  SHA-256 of one file, hex on stdout; sha256sum (Linux) or shasum (macOS).
 prove_sha256() {
@@ -220,44 +220,77 @@ prove_require_proof_dir() {
    printf '%s\n' "$dir"
 }
 
-#  VC cache admission. A cache entry is one complete proved answer, or it is not kept:
-#  prove_cache_admitted FILE exits 0 when FILE holds exactly one answer of a pinned prover, and
-#  1 otherwise. Admitted: an SMT solver (z3, cvc5) answering `unsat` once, with no other answer
-#  and no error; or alt-ergo answering `Valid` once in the line format of its Why3 driver.
-#  Refused: gnatwhy3 JSON, empty or unreadable output, sat, unknown, timeout, any error or crash
-#  text (lines containing error, Error, Segmentation, Killed, out of memory, interrupted), and
-#  any output holding two answers. A refusal is never an error: the entry is simply not replayed.
-prove_cache_admitted() {
-   local file="$1" first unsat alt_valid alt_answers
-   [ -f "$file" ] && [ -r "$file" ] && [ -s "$file" ] || return 1
-   #  gnatwhy3 JSON: the first non-blank character is `{`.
-   first="$(LC_ALL=C tr -d ' \t\r\n' <"$file" | head -c 1)"
-   [ -n "$first" ] && [ "$first" != '{' ] || return 1
-   #  Any line that makes the output a non-answer, or another prover's answer.
-   local refused='error|Error|Segmentation|Killed|out of memory|interrupted|Invalid|Timeout'
-   refused="$refused|I don.t know|Steps limit|^(sat|unknown|timeout)$"
-   if grep -qE "$refused" "$file"; then
-      return 1
+#  VC cache admission. A cache entry is kept only when its WHOLE content is one complete proved
+#  answer of an accepted form; anything else is refused and never replayed. A refusal is not an
+#  error: prove_cache_scrub deletes the entry, and the VC is simply proved again.
+#
+#  The accepted forms are listed in PROVE_CACHE_FORMS, tried in that order. Each form is one
+#  predicate, prove_cache_form_<name> FILE (awk, exit 0 when FILE is exactly that form). A new form
+#  is a new predicate and one more name in the list: one commit, revertable alone.
+#
+#  Accepted forms:
+#    z3_unsat_stats  line 1 is exactly `unsat`; then ONE syntactically complete z3 statistics
+#                    block (a line `(:key value`, then lines ` :key value`; the block closes on
+#                    a line ending with `)`, which may be the first line itself); then nothing
+#                    but empty lines to the end of file.
+PROVE_CACHE_FORMS=(z3_unsat_stats)
+
+#  Form z3_unsat_stats (see above). Any other line, a second block, a missing closing `)`, an
+#  error line or a warning in the block, is a refusal.
+prove_cache_form_z3_unsat_stats() {
+   awk '
+      NR == 1 { if ($0 != "unsat") { bad = 1; exit } ; next }
+      state == 0 {
+         if ($0 ~ /^\(:[^ ]+ +[^ ]+\)$/) state = 2
+         else if ($0 ~ /^\(:[^ ]+ +[^ ]+$/) state = 1
+         else { bad = 1; exit }
+         next
+      }
+      state == 1 {
+         if ($0 ~ /^ :[^ ]+ +[^ ]+\)$/) state = 2
+         else if ($0 !~ /^ :[^ ]+ +[^ ]+$/) { bad = 1; exit }
+         next
+      }
+      state == 2 { if ($0 != "") { bad = 1; exit } ; next }
+      END { exit (bad || state != 2 || NR < 2) ? 1 : 0 }
+   ' "$1"
+}
+
+#  The name of the first accepted form FILE is, on stdout (status 0); `refused` otherwise
+#  (status 1). Also the debug helper: `prove_cache_form FILE` says why an entry is kept or not.
+prove_cache_form() {
+   local file="$1" form
+   if [ -f "$file" ] && [ -r "$file" ]; then
+      for form in "${PROVE_CACHE_FORMS[@]}"; do
+         if "prove_cache_form_$form" "$file"; then
+            printf '%s\n' "$form"
+            return 0
+         fi
+      done
    fi
-   unsat="$(grep -cxE 'unsat' "$file")" || unsat=0
-   alt_valid="$(grep -cE '^File "[^"]*", line [0-9]+, characters [0-9]+-[0-9]+: ?Valid' "$file")" || alt_valid=0
-   alt_answers="$(grep -cE ': ?Valid( \(|$)' "$file")" || alt_answers=0
-   #  An SMT answer: one unsat, and no other answer line.
-   if [ "$unsat" -eq 1 ] && [ "$alt_answers" -eq 0 ]; then
-      return 0
-   fi
-   #  An alt-ergo answer: one Valid in its driver's format, and no other answer line.
-   if [ "$alt_valid" -eq 1 ] && [ "$alt_answers" -eq 1 ] && [ "$unsat" -eq 0 ]; then
-      return 0
-   fi
+   printf 'refused\n'
    return 1
+}
+
+#  prove_cache_admitted FILE: status 0 when FILE is an accepted form, 1 otherwise.
+prove_cache_admitted() {
+   prove_cache_form "$1" >/dev/null
 }
 
 #  prove_cache_scrub DIR: delete every entry of DIR that prove_cache_admitted refuses. An entry is
 #  a regular file named by 40 or 64 lowercase hex digits; any other file is left alone. Prints
-#  `scrubbed N of M` (N deleted, M entries seen). Exits 1 when an entry cannot be deleted.
+#  `scrubbed N of M` (N deleted, M entries seen). Exits 1 when DIR cannot be read or an entry
+#  cannot be deleted. A missing DIR holds nothing: `scrubbed 0 of 0`.
 prove_cache_scrub() {
    local dir="$1" entry name seen=0 removed=0
+   if [ ! -d "$dir" ]; then
+      printf 'scrubbed 0 of 0\n'
+      return 0
+   fi
+   if [ ! -r "$dir" ] || [ ! -x "$dir" ]; then
+      printf 'prove_cache: cannot read %s\n' "$dir" >&2
+      return 1
+   fi
    for entry in "$dir"/*; do
       [ -f "$entry" ] && [ ! -L "$entry" ] || continue
       name="${entry##*/}"
