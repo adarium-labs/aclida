@@ -300,27 +300,33 @@ prove_cache_admitted() {
 #  `scrubbed N of M` (N deleted, M entries seen). Exits 1 when DIR cannot be read or an entry
 #  cannot be deleted. A missing DIR holds nothing: `scrubbed 0 of 0`.
 prove_cache_scrub() {
-   local dir="$1" entry name seen=0 removed=0
+   local dir="$1"
    if [ ! -d "$dir" ]; then
       printf 'scrubbed 0 of 0\n'
       return 0
    fi
-   if [ ! -r "$dir" ] || [ ! -x "$dir" ]; then
+   #  A DIR that is itself a symlink is refused, and entries are named relative to the physical
+   #  directory entered, so a path swapped after the caller's checks cannot redirect a deletion.
+   if [ -L "$dir" ] || [ ! -r "$dir" ] || [ ! -x "$dir" ]; then
       printf 'prove_cache: cannot read %s\n' "$dir" >&2
       return 1
    fi
-   for entry in "$dir"/*; do
-      [ -f "$entry" ] && [ ! -L "$entry" ] || continue
-      name="${entry##*/}"
-      printf '%s\n' "$name" | grep -qE '^([0-9a-f]{40}|[0-9a-f]{64})$' || continue
-      seen=$((seen + 1))
-      if ! prove_cache_admitted "$entry"; then
-         rm -f "$entry" || {
-            printf 'prove_cache: cannot delete %s\n' "$entry" >&2
-            return 1
-         }
-         removed=$((removed + 1))
-      fi
-   done
-   printf 'scrubbed %d of %d\n' "$removed" "$seen"
+   (
+      cd -P -- "$dir" 2>/dev/null || { printf 'prove_cache: cannot read %s\n' "$dir" >&2; exit 1; }
+      seen=0 removed=0
+      for entry in ./*; do
+         [ -f "$entry" ] && [ ! -L "$entry" ] || continue
+         name="${entry#./}"
+         printf '%s\n' "$name" | grep -qE '^([0-9a-f]{40}|[0-9a-f]{64})$' || continue
+         seen=$((seen + 1))
+         if ! prove_cache_admitted "$entry"; then
+            rm -f -- "$entry" || {
+               printf 'prove_cache: cannot delete %s/%s\n' "$dir" "$name" >&2
+               exit 1
+            }
+            removed=$((removed + 1))
+         fi
+      done
+      printf 'scrubbed %d of %d\n' "$removed" "$seen"
+   )
 }

@@ -307,8 +307,9 @@ memlimit_of_args() {
 cache_generation() {
    local memo="$SCRATCH/generation" what
    if [ ! -f "$memo" ] && [ ! -f "$memo.fail" ]; then
-      if prove_generation "$REPO_ROOT" "$(memlimit_of_args)" >"$memo.tmp" 2>"$SCRATCH/fingerprint.what"; then
-         mv "$memo.tmp" "$memo"
+      if prove_generation "$REPO_ROOT" "$(memlimit_of_args)" >"$memo.tmp" 2>"$SCRATCH/fingerprint.what" &&
+         mv "$memo.tmp" "$memo"; then
+         :
       else
          rm -f "$memo.tmp"
          : >"$memo.fail"
@@ -356,8 +357,33 @@ refresh_target_ok() {
    fi
 }
 
+#  The deletion itself, run with the crate's VC lock held. The path checked by refresh_target_ok may
+#  have changed since, so everything is checked again from a pinned directory: cd -P into the
+#  parent of the generation, require that its physical path is exactly the physical repository root
+#  plus the path of the parent below REPO_ROOT (so a component swapped for a symlink, outside or
+#  inside the repository, is refused), then name the generation and the renamed copy by RELATIVE
+#  names only. Status 0: emptied. 4: nothing to empty. Anything else: refused or failed.
+#  Test seam: PROVE_REFRESH_RACE_HOOK, an executable run before the pin; unset, it does nothing.
+#  Arguments: VC.
+refresh_pinned() {
+   local vc="$1" gen="${1##*/}" parent="${1%/*}" rel phys_repo
+   [ -z "${PROVE_REFRESH_RACE_HOOK:-}" ] || "$PROVE_REFRESH_RACE_HOOK" || return 1
+   rel="${parent#"$REPO_ROOT"/}"
+   phys_repo="$(cd -P -- "$REPO_ROOT" 2>/dev/null && pwd -P)" || return 1
+   (
+      cd -P -- "$parent" 2>/dev/null || exit 1
+      [ "$(pwd -P)" = "$phys_repo/$rel" ] || exit 1
+      [[ "$gen" =~ ^p[0-9]+-[0-9a-f]{16}$ ]] || exit 1
+      [ ! -L "$gen" ] || exit 1
+      [ -e "$gen" ] || exit 4
+      [ -d "$gen" ] || exit 1
+      trash=".refresh-$(date +%s)-$$"
+      mv -- "$gen" "$trash" && rm -rf -- "$trash"
+   )
+}
+
 refresh_cache() {
-   local crate vc parent trash
+   local crate vc parent status
    #  Every target is checked before anything is deleted: one refused path refuses the whole run.
    for crate in "${CRATES[@]}"; do
       vc="$(vc_dir_of "$crate")" || continue
@@ -374,16 +400,17 @@ refresh_cache() {
          echo "prove.sh: cannot lock the VC cache of $crate; refresh refused (nothing is proved)" >&2
          exit 1
       fi
-      if [ -e "$vc" ]; then
-         trash="$parent/.refresh-$(date +%s)-$$"
-         if mv "$vc" "$trash" && rm -rf "$trash"; then
-            echo "refresh: $crate: emptied $vc"
-         else
-            echo "prove.sh: cannot refresh $vc (nothing is proved)" >&2
-            exit 1
-         fi
-      fi
+      refresh_pinned "$vc"
+      status=$?
       exec 9>&-
+      case "$status" in
+         0) echo "refresh: $crate: emptied $vc" ;;
+         4) ;;
+         *)
+            echo "prove.sh: cannot refresh $vc: the path changed or the removal failed (nothing is proved)" >&2
+            exit 1
+            ;;
+      esac
    done
 }
 

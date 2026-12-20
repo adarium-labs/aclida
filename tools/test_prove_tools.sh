@@ -920,8 +920,11 @@ WANT_ERR="cannot fingerprint the prover toolchain (z3); running without the VC c
 #  G1: a hash that fails for ONE element (here a Why3 driver) fails the whole fingerprint: the run is
 #  uncached and the message names the piece. A stub sha256sum fails on any file named bad.drv.
 mkdir -p "$WORK/sha-fail"
-printf '#!/usr/bin/env bash\ncase "${1:-}" in *bad.drv) exit 1 ;; esac\nexec %s "$@"\n' \
-   "$(command -v sha256sum || echo /bin/false)" >"$WORK/sha-fail/sha256sum"
+cat >"$WORK/sha-fail/sha256sum" <<STUB
+#!/usr/bin/env bash
+case "\${1:-}" in *bad.drv) exit 1 ;; esac
+exec $(command -v sha256sum || echo /bin/false) "\$@"
+STUB
 chmod +x "$WORK/sha-fail/sha256sum"
 make_toolchain "$GT/fake-hash" one
 echo "driver that cannot be hashed" >"$GT/fake-hash/libexec/spark/share/why3/drivers/bad.drv"
@@ -1027,6 +1030,13 @@ expect "scrub: the admitted entry is kept" 0 "" -- test -f "$SD/$H_KEEP"
 expect "scrub: the refused entries are deleted" 0 "" -- \
    test ! -e "$SD/$H_JSON" -a ! -e "$SD/$H_EMPTY" -a ! -e "$SD/$H_ERROR"
 expect "scrub: a non-hex file is left alone" 0 "" -- test -f "$SD/README"
+#  A DIR that is a symlink is refused: nothing behind it is deleted.
+SL="$WORK/scrub-link"
+mkdir -p "$WORK/scrub-ext"
+cp "$AD/json" "$WORK/scrub-ext/$H_JSON"
+ln -s "$WORK/scrub-ext" "$SL"
+WANT_ERR="cannot read" expect "scrub: a symlinked directory is refused" 1 "" -- prove_cache_scrub "$SL"
+expect "scrub: the entry behind the symlink survives" 0 "" -- test -f "$WORK/scrub-ext/$H_JSON"
 
 # ---------------------------------------------------------------------------
 #  VC cache scrub around gnatprove (prove.sh vc_guard_enter / vc_guard_leave). The fake prover of
@@ -1218,6 +1228,33 @@ WANT_ERR="refuses a symlink in the cache path" GT_PC=refresh GT_CACHE="$F1_ROOT"
    expect "F1: a generation that is a symlink is refused (exit 2)" 2 "" -- gen_out
 ensure "F1: the generation behind the symlink survives" \
    test -f "$F1_EXT/unknown/common/vc/$GEN/sentinel"
+#  G2: the path is checked before the lock and used after it. A component swapped for a symlink in
+#  that window (the race hook, run right after the lock is taken) must not redirect the removal: the
+#  deletion pins the physical directory, so refresh refuses (exit 1) and deletes nothing, whether
+#  the link leaves the repository or only points to another place inside it.
+cat >"$WORK/g2-hook" <<'HOOK'
+#!/usr/bin/env bash
+mv "$G2_VC" "$G2_VC.real" && ln -s "$G2_TARGET" "$G2_VC"
+HOOK
+chmod +x "$WORK/g2-hook"
+# shellcheck disable=SC2329  # invoked through expect
+g2_refresh() { # TARGET: swap vc/ for a link to TARGET (which holds a generation) during the refresh
+   local cache="$GT/g2-cache"
+   rm -rf "$cache" "$1"
+   mkdir -p "$cache/unknown/common/vc/$GEN" "$1/$GEN"
+   echo s >"$cache/unknown/common/vc/$GEN/sentinel"
+   echo s >"$1/$GEN/sentinel"
+   PROVE_REFRESH_RACE_HOOK="$WORK/g2-hook" G2_VC="$cache/unknown/common/vc" G2_TARGET="$1" \
+      GT_PC=refresh GT_CACHE="$cache" gen_out
+}
+WANT_ERR="cannot refresh" expect "G2: a component swapped for an outside link is refused (exit 1)" 1 "" -- \
+   g2_refresh "$WORK/g2-ext"
+ensure "G2: the outside generation survives" test -f "$WORK/g2-ext/$GEN/sentinel"
+WANT_ERR="cannot refresh" expect "G2: a component swapped for an inside link is refused (exit 1)" 1 "" -- \
+   g2_refresh "$GT/g2-inner"
+ensure "G2: the inside generation survives" test -f "$GT/g2-inner/$GEN/sentinel"
+ensure "G2: no .refresh-* directory is left in the targets" \
+   test -z "$(find "$WORK/g2-ext" "$GT/g2-inner" -name '.refresh-*' 2>/dev/null)"
 
 if [ "$failures" -eq 0 ]; then
    echo "test-prove-tools: $case_no case(s) passed"
