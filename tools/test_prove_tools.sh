@@ -1291,8 +1291,8 @@ F1_EXT="$WORK/f1-external"
 mkdir -p "$F1_EXT/unknown/common/vc/$GEN"
 echo s >"$F1_EXT/unknown/common/vc/$GEN/sentinel"
 ln -s "$F1_EXT" "$GT/f1-link"
-WANT_ERR="refuses a symlink in the cache path" GT_PC=refresh GT_CACHE="$GT/f1-link" \
-   expect "F1: a cache root linking outside the repository is refused (exit 2)" 2 "" -- gen_out
+WANT_ERR="refuses PROOF_CACHE_DIR outside the repository or through a symlink" GT_PC=refresh \
+   GT_CACHE="$GT/f1-link" expect "F1: a cache root linking outside the repository is refused (exit 2)" 2 "" -- gen_out
 ensure "F1: the external generation survives the refused root" \
    test -f "$F1_EXT/unknown/common/vc/$GEN/sentinel"
 F1_ROOT="$GT/f1-gen-root"
@@ -1329,6 +1329,57 @@ WANT_ERR="cannot refresh" expect "G2: a component swapped for an inside link is 
 ensure "G2: the inside generation survives" test -f "$GT/g2-inner/$GEN/sentinel"
 ensure "G2: no .refresh-* directory is left in the targets" \
    test -z "$(find "$WORK/g2-ext" "$GT/g2-inner" -name '.refresh-*' 2>/dev/null)"
+#  J1: the refresh root is checked PHYSICALLY, whether it exists or not. A lexical prefix of the
+#  repository is not enough: `..` that leaves it, a symlink inside it, an absent parent, are all
+#  refused before anything is created or deleted. A legitimate absent root under it is accepted.
+J1_ERR="refuses PROOF_CACHE_DIR outside the repository or through a symlink"
+WANT_ERR="$J1_ERR" GT_PC=refresh GT_CACHE="$GT/../j1-absent" \
+   expect "J1: refresh with \$REPO/../external, absent, is refused (exit 2)" 2 "" -- gen_out
+ensure "J1: that external root is not created" test ! -e "$WORK/j1-absent"
+mkdir -p "$WORK/j1-present"
+WANT_ERR="$J1_ERR" GT_PC=refresh GT_CACHE="$GT/../j1-present" \
+   expect "J1: refresh with \$REPO/../external, present, is refused (exit 2)" 2 "" -- gen_out
+ensure "J1: nothing is created in that external root" test -z "$(ls -A "$WORK/j1-present")"
+WANT_ERR="$J1_ERR" GT_PC=refresh GT_CACHE="$GT/j1-a/../../j1-dotdot" \
+   expect "J1: refresh with \$REPO/a/../../external, a absent, is refused (exit 2)" 2 "" -- gen_out
+mkdir -p "$GT/j1-b"
+WANT_ERR="$J1_ERR" GT_PC=refresh GT_CACHE="$GT/j1-b/../../j1-dotdot" \
+   expect "J1: refresh with \$REPO/b/../../external, b present, is refused (exit 2)" 2 "" -- gen_out
+ensure "J1: neither external root is created" test ! -e "$WORK/j1-dotdot" -a ! -e "$GT/j1-a"
+mkdir -p "$WORK/j1-link-target"
+ln -s "$WORK/j1-link-target" "$GT/j1-link"
+WANT_ERR="$J1_ERR" GT_PC=refresh GT_CACHE="$GT/j1-link/cache" \
+   expect "J1: refresh through a symlink inside the repository that leads out is refused (exit 2)" 2 "" -- gen_out
+ln -s "$GT/j1-b" "$GT/j1-inner-link"
+WANT_ERR="$J1_ERR" GT_PC=refresh GT_CACHE="$GT/j1-inner-link/cache" \
+   expect "J1: refresh through a symlink inside the repository that stays in is refused (exit 2)" 2 "" -- gen_out
+ensure "J1: nothing is created behind either link" \
+   test -z "$(find "$WORK/j1-link-target" "$GT/j1-b" -mindepth 1)"
+GT_PC=refresh GT_CACHE="$GT/j1-new/cache" \
+   expect "J1: refresh with an absent root under the repository is accepted" 0 "ok    common" -- gen_out
+ensure "J1: that run writes its generation under the accepted root" \
+   test -d "$GT/j1-new/cache/unknown/common/vc/$GEN"
+#  The check itself (prove_physical_under ROOT PATH).
+expect "J1: physical_under: an absent path below the root is its physical form" 0 "$GT/j1-x/y" -- \
+   prove_physical_under "$GT" "$GT/j1-x/y/"
+expect "J1: physical_under: \`.\` and \`..\` inside the existing part are resolved" 0 "$GT/j1-x" -- \
+   prove_physical_under "$GT" "$GT/./j1-b/../j1-x"
+ln -s "$GT" "$WORK/j1-above"
+expect "J1: physical_under: a symlink above the root is resolved" 0 "$GT/j1-x" -- \
+   prove_physical_under "$GT" "$WORK/j1-above/j1-x"
+expect "J1: physical_under: a relative path is refused" 1 "" -- prove_physical_under "$GT" "gt/j1-x"
+expect "J1: physical_under: the root itself is refused" 1 "" -- prove_physical_under "$GT" "$GT/j1-b/.."
+expect "J1: physical_under: \`.\` in the absent part is refused" 1 "" -- \
+   prove_physical_under "$GT" "$GT/j1-x/./y"
+expect "J1: physical_under: \`..\` in the absent part is refused" 1 "" -- \
+   prove_physical_under "$GT" "$GT/j1-x/../j1-b"
+expect "J1: physical_under: an empty component in the absent part is refused" 1 "" -- \
+   prove_physical_under "$GT" "$GT/j1-x//y"
+ln -s "$WORK/j1-nowhere" "$GT/j1-dangling"
+expect "J1: physical_under: a dangling symlink inside the root is refused" 1 "" -- \
+   prove_physical_under "$GT" "$GT/j1-dangling/x"
+expect "J1: physical_under: a path holding a newline is refused" 1 "" -- \
+   prove_physical_under "$GT" "$GT/j1-x"$'\n'"y"
 
 if [ "$failures" -eq 0 ]; then
    echo "test-prove-tools: $case_no case(s) passed"

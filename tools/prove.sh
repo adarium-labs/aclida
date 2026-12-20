@@ -276,13 +276,17 @@ case "${PROOF_CACHE:-on}" in
    refresh) PROOF_CACHE_MODE=refresh ;;
    *) die_usage "PROOF_CACHE must be on, off or refresh (got '$PROOF_CACHE')" ;;
 esac
-#  refresh deletes: it never does so in a root that another checkout may share.
-if [ "$PROOF_CACHE_MODE" = refresh ] && [ -n "${PROOF_CACHE_DIR-}" ]; then
-   case "$PROOF_CACHE_DIR" in
-      "$REPO_ROOT"/*) ;;
-      *) die_usage "PROOF_CACHE=refresh refuses PROOF_CACHE_DIR outside the repository" \
-         "($PROOF_CACHE_DIR)" ;;
-   esac
+#  refresh deletes: it never does so in a root that another checkout may share. The cache root
+#  (PROOF_CACHE_DIR, or the default .proof-cache) is checked PHYSICALLY before any refresh work,
+#  existing or not (prove_physical_under): strictly below the physical repository root, with no
+#  `.`/`..`/empty component after its existing part and no symlink met inside the repository.
+#  The run then uses that physical form, so every later path is built from the validated one.
+if [ "$PROOF_CACHE_MODE" = refresh ]; then
+   refresh_root="$(prove_cache_root "$REPO_ROOT")"
+   PROOF_CACHE_DIR="$(prove_physical_under "$REPO_ROOT" "$refresh_root")" ||
+      die_usage "PROOF_CACHE=refresh refuses PROOF_CACHE_DIR outside the repository or through a symlink" \
+         "($refresh_root)"
+   export PROOF_CACHE_DIR
 fi
 
 #  The --memlimit value of this run (`default` when the arguments set none): part of the
@@ -335,46 +339,33 @@ vc_dir_of() {
 #  its dependencies nor other generations, before anything is proved. The directory is renamed
 #  first and removed after, so the name is free at once and only the renamed path is deleted.
 #  PROOF_CACHE=refresh may delete a crate's generation only when the path names exactly that
-#  directory: <crate cache>/vc/<p<policy>-<16 hex>> under this repository, with no symlink on the
-#  path below the repository, and a physical parent under the physical repository root. Status 1
-#  otherwise. Arguments: CRATE VC.
+#  directory: <crate cache>/vc/<p<policy>-<16 hex>>, and its physical form (prove_physical_under:
+#  under the physical repository root, no symlink inside the repository, no `.`/`..` component in
+#  its absent part) is the path itself. The cache root was made physical at start-up, so any
+#  difference means a component changed or is not a plain name. Status 1 otherwise.
+#  Arguments: CRATE VC.
 refresh_target_ok() {
-   local crate="$1" vc="$2" rel cur part name phys_repo phys_parent
-   local -a parts
-   case "$vc" in "$REPO_ROOT"/*) ;; *) return 1 ;; esac
-   rel="${vc#"$REPO_ROOT"/}"
-   IFS=/ read -r -a parts <<<"$rel"
-   cur="$REPO_ROOT"
-   for part in "${parts[@]}"; do
-      cur="$cur/$part"
-      [ -L "$cur" ] && return 1
-   done
+   local crate="$1" vc="$2" name phys
    name="${vc##*/}"
    [[ "$name" =~ ^p[0-9]+-[0-9a-f]{16}$ ]] || return 1
    [ "$vc" = "$(cache_dir_of "$crate")/vc/$name" ] || return 1
-   if [ -d "${vc%/*}" ]; then
-      phys_repo="$(cd -P "$REPO_ROOT" && pwd -P)" || return 1
-      phys_parent="$(cd -P "${vc%/*}" && pwd -P)" || return 1
-      case "$phys_parent" in "$phys_repo"/*) ;; *) return 1 ;; esac
-   fi
+   phys="$(prove_physical_under "$REPO_ROOT" "$vc")" && [ "$phys" = "$vc" ]
 }
 
 #  The deletion itself, run with the crate's VC lock held. The path checked by refresh_target_ok may
 #  have changed since, so everything is checked again from a pinned directory: cd -P into the
-#  parent of the generation, require that its physical path is exactly the physical repository root
-#  plus the path of the parent below REPO_ROOT (so a component swapped for a symlink, outside or
-#  inside the repository, is refused), then name the generation and the renamed copy by RELATIVE
-#  names only. Status 0: emptied. 4: nothing to empty. Anything else: refused or failed.
+#  parent of the generation, require that its physical path is exactly that parent (a physical
+#  path, refresh_target_ok; so a component swapped for a symlink, outside or inside the
+#  repository, is refused), then name the generation and the renamed copy by RELATIVE names only.
+#  Status 0: emptied. 4: nothing to empty. Anything else: refused or failed.
 #  Test seam: PROVE_REFRESH_RACE_HOOK, an executable run before the pin; unset, it does nothing.
 #  Arguments: VC.
 refresh_pinned() {
-   local vc="$1" gen="${1##*/}" parent="${1%/*}" rel phys_repo
+   local vc="$1" gen="${1##*/}" parent="${1%/*}"
    [ -z "${PROVE_REFRESH_RACE_HOOK:-}" ] || "$PROVE_REFRESH_RACE_HOOK" || return 1
-   rel="${parent#"$REPO_ROOT"/}"
-   phys_repo="$(cd -P -- "$REPO_ROOT" 2>/dev/null && pwd -P)" || return 1
    (
       cd -P -- "$parent" 2>/dev/null || exit 1
-      [ "$(pwd -P)" = "$phys_repo/$rel" ] || exit 1
+      [ "$(pwd -P)" = "$parent" ] || exit 1
       [[ "$gen" =~ ^p[0-9]+-[0-9a-f]{16}$ ]] || exit 1
       [ ! -L "$gen" ] || exit 1
       [ -e "$gen" ] || exit 4

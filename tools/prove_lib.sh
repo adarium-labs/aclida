@@ -46,6 +46,41 @@ prove_cache_root() {
    printf '%s\n' "${PROOF_CACHE_DIR:-$repo/.proof-cache}"
 }
 
+#  prove_physical_under ROOT PATH: the physical form of PATH on stdout when it names a place
+#  strictly below the physical ROOT; status 1, nothing printed, otherwise. PATH must be absolute
+#  and need not exist: its longest existing prefix is resolved with `cd -P`, and every component
+#  after that prefix must be a plain name (not empty, `.` or `..`). A symlink met in a directory
+#  at or below the physical ROOT is refused, wherever it points; a symlink above ROOT (such as
+#  /tmp on macOS) is resolved. Nothing is created. A path holding a newline is refused.
+prove_physical_under() {
+   local root="$1" path="$2" phys_root cur="" part base phys i=0
+   local -a parts
+   case "$path" in /*) ;; *) return 1 ;; esac
+   case "$path" in *$'\n'*) return 1 ;; esac
+   phys_root="$(cd -P -- "$root" 2>/dev/null && pwd -P)" && [ -n "$phys_root" ] || return 1
+   while [ "$path" != / ] && [ "${path%/}" != "$path" ]; do path="${path%/}"; done
+   IFS=/ read -r -a parts <<<"${path#/}" || return 1
+   while [ "$i" -lt "${#parts[@]}" ]; do
+      part="${parts[$i]}"
+      if [ -L "$cur/$part" ]; then
+         base="$(cd -P -- "${cur:-/}" 2>/dev/null && pwd -P)" || return 1
+         case "$base/" in "$phys_root"/*) return 1 ;; esac
+      elif [ ! -e "$cur/$part" ]; then
+         break
+      fi
+      cur="$cur/$part"
+      i=$((i + 1))
+   done
+   phys="$(cd -P -- "${cur:-/}" 2>/dev/null && pwd -P)" && [ -n "$phys" ] || return 1
+   while [ "$i" -lt "${#parts[@]}" ]; do
+      part="${parts[$i]}"
+      case "$part" in "" | . | ..) return 1 ;; esac
+      phys="${phys%/}/$part"
+      i=$((i + 1))
+   done
+   case "$phys" in "$phys_root"/?*) printf '%s\n' "$phys" ;; *) return 1 ;; esac
+}
+
 #  Directory holding one crate's VC cache (`vc/<generation>/`, see prove_generation) and its
 #  capture (`last-run.txt`): <root>/<prover token>/<crate>.
 prove_cache_dir() {
