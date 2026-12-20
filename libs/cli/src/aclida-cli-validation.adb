@@ -22,14 +22,7 @@ package body Aclida.CLI.Validation is
 
    --  Decimal image of N without the leading blank of 'Image.
    function Count_Image (N : Positive) return String
-   is (Ada.Strings.Fixed.Trim (Positive'Image (N), Ada.Strings.Left))
-   with SPARK_Mode => Off;
-
-   --  A translated message, as UTF-8 (A-U5b-23: the only production path from
-   --  the translation output to the UTF-8 interface).
-   function Translated (Text : String_Type) return Aclida.UTF_8.UTF_8_String
-   is (Aclida.CLI.Text_Seam.Message_Text_Of (Text))
-   with SPARK_Mode => Off;
+   is (Ada.Strings.Fixed.Trim (Positive'Image (N), Ada.Strings.Left));
 
    ---------------------------------------------------------------------------
    --  Convenience Constructors
@@ -204,7 +197,9 @@ package body Aclida.CLI.Validation is
    begin
       if Length (Text) = 0 then
          --  I18N-LOCALIZATION (§4.6.P, ctxt "error", D4 identity).
-         return Validation_Failure (Translated (I18n_Calls.Tr (To_String_Type ("the value is empty"), "error")));
+         return
+           Validation_Failure
+             (Aclida.CLI.Text_Seam.Message_Text_Of (I18n_Calls.Tr (To_String_Type ("the value is empty"), "error")));
       end if;
       return Validation_Success;
    end Not_Empty;
@@ -214,7 +209,9 @@ package body Aclida.CLI.Validation is
       Has_Non_Whitespace : Boolean := False;
    begin
       if Length (Text) = 0 then
-         return Validation_Failure (Translated (I18n_Calls.Tr (To_String_Type ("the value is empty"), "error")));
+         return
+           Validation_Failure
+             (Aclida.CLI.Text_Seam.Message_Text_Of (I18n_Calls.Tr (To_String_Type ("the value is empty"), "error")));
       end if;
 
       for I in 1 .. Length (Text) loop
@@ -239,7 +236,8 @@ package body Aclida.CLI.Validation is
       if not Has_Non_Whitespace then
          return
            Validation_Failure
-             (Translated (I18n_Calls.Tr (To_String_Type ("the value contains only whitespace"), "error")));
+             (Aclida.CLI.Text_Seam.Message_Text_Of
+                (I18n_Calls.Tr (To_String_Type ("the value contains only whitespace"), "error")));
       end if;
 
       return Validation_Success;
@@ -256,7 +254,7 @@ package body Aclida.CLI.Validation is
          --  AS-IS as the decimal count (no leading blank).
          return
            Validation_Failure
-             (Translated
+             (Aclida.CLI.Text_Seam.Message_Text_Of
                 (I18n_Calls.Tr_Template
                    (Msgid   => "the value is longer than {0} characters",
                     Ctxt    => "error",
@@ -275,7 +273,7 @@ package body Aclida.CLI.Validation is
          --  Same AS-IS 'Image parameter rule as Max_Length above.
          return
            Validation_Failure
-             (Translated
+             (Aclida.CLI.Text_Seam.Message_Text_Of
                 (I18n_Calls.Tr_Template
                    (Msgid   => "the value is shorter than {0} characters",
                     Ctxt    => "error",
@@ -298,7 +296,7 @@ package body Aclida.CLI.Validation is
             then
                return
                  Validation_Failure
-                   (Translated
+                   (Aclida.CLI.Text_Seam.Message_Text_Of
                       (I18n_Calls.Tr
                          (To_String_Type ("the value contains characters that are not letters or digits"), "error")));
             end if;
@@ -317,7 +315,7 @@ package body Aclida.CLI.Validation is
             if not ((C >= 'A' and then C <= 'Z') or else (C >= 'a' and then C <= 'z')) then
                return
                  Validation_Failure
-                   (Translated
+                   (Aclida.CLI.Text_Seam.Message_Text_Of
                       (I18n_Calls.Tr (To_String_Type ("the value contains characters that are not letters"), "error")));
             end if;
          end;
@@ -335,7 +333,7 @@ package body Aclida.CLI.Validation is
             if not (C >= '0' and then C <= '9') then
                return
                  Validation_Failure
-                   (Translated
+                   (Aclida.CLI.Text_Seam.Message_Text_Of
                       (I18n_Calls.Tr (To_String_Type ("the value contains characters that are not digits"), "error")));
             end if;
          end;
@@ -412,7 +410,7 @@ package body Aclida.CLI.Validation is
          --  single parameter (AS-IS, unformatted).
          return
            Validation_Failure
-             (Translated
+             (Aclida.CLI.Text_Seam.Message_Text_Of
                 (I18n_Calls.Tr_Template
                    (Msgid   => "the value does not match the pattern '{0}'",
                     Ctxt    => "error",
