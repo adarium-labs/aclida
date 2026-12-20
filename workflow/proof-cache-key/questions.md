@@ -14,3 +14,5 @@ A-Cache-Q2 (humain via parent, 2026-12-20) : option B — liste blanche exacte e
 unknown!")`, puis statistiques) + C3 (alt-ergo : ligne `Valid` selon `alt_ergo_gnatprove_smt2.drv:11`, puis
 `unsat`) ; C2 (réponses multiples, get-model) rejeté ; tout texte inattendu → rejet. Tests : un cas par forme
 admise ; négatifs : forme proche altérée, non-réponse précédée d'une ligne blanchie, réponse tronquée avant unsat.
+
+## Q3 (2026-12-20) — échelle d'escalade épuisée (revue r5, P1 nom de transit de refresh) — relayée au parent

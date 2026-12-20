@@ -96,3 +96,8 @@ recensement Z 569 / W 281 / C1 753 / C3 882 / rejet 1101. Risque signalé : stat
 ## Revue Terra r4 (98e08609) DO NOT SHIP — refus 2/2 au niveau Sonnet → ESCALADE Opus 5.5 neuf (dernière tentative
 avant le parent) : P1 refresh, contrôle « dans le dépôt » lexical (`$REPO/../external` passe) ; P1 test compteur
 faux prouveur seulement pour Z (manque W, C1, C3) ; P2 doc dit p3, code p4.
+
+## T3g (Opus 95096ae3) 38533167..f7244375 — J1..J3 r4 corrigés + verrou ouvert par nom relatif + tests macOS ; 261 cas.
+## Revue Terra r5 (bc3de21f) DO NOT SHIP — refus 1 au niveau Opus (dernière tentative épuisée) → Q3 au parent :
+P1 nom de transit `.refresh-$(date +%s)-$$` non réservé (`prove.sh:377-378`) : s'il existe déjà comme répertoire,
+`mv` y place la génération et `rm -rf` supprime aussi son contenu préexistant.
