@@ -56,7 +56,7 @@ prove_cache_dir() {
 
 #  Revision of the rule that decides what a VC generation may hold (admission, the key inputs
 #  below). Bump it when that rule changes: every existing generation then stops being used.
-PROOF_CACHE_POLICY=3
+PROOF_CACHE_POLICY=4
 
 #  SHA-256 of one file, hex on stdout; sha256sum (Linux) or shasum (macOS). Status 1, nothing on
 #  stdout, when the tool is missing, fails, or prints no digest: a failed hash is never a blank one.
@@ -244,20 +244,38 @@ prove_require_proof_dir() {
 #
 #  The accepted forms are listed in PROVE_CACHE_FORMS, tried in that order. Each form is one
 #  predicate, prove_cache_form_<name> FILE (awk, exit 0 when FILE is exactly that form). A new form
-#  is a new predicate and one more name in the list: one commit, revertable alone.
+#  is a new predicate and one more name in the list: one commit, revertable alone. Every form is
+#  EXACT and ORDERED over the whole file; only empty lines are allowed at its end (and, for
+#  alt_ergo_valid, before and between its two lines). Human decision A-Cache-Q2: nothing else.
 #
 #  Accepted forms:
 #    z3_unsat_stats  line 1 is exactly `unsat`; then ONE syntactically complete z3 statistics
 #                    block (a line `(:key value`, then lines ` :key value`; the block closes on
-#                    a line ending with `)`, which may be the first line itself); then nothing
-#                    but empty lines to the end of file.
-PROVE_CACHE_FORMS=(z3_unsat_stats)
+#                    a line ending with `)`, which may be the first line itself).
+#    z3_warn_unsat_stats  one or more z3 warnings
+#                    `WARNING: (L,C): pattern does not contain all quantified variables.`, then
+#                    the z3_unsat_stats form.
+#    cvc5_unsat_stats  line 1 `unsat`; line 2 exactly `(error "Can't get-info :reason-unknown when
+#                    the last result wasn't unknown!")` (cvc5 asked for a reason after an answer);
+#                    then one or more statistics lines `name = value` (`name::sub = value`).
+#    alt_ergo_valid  empty lines, exactly one line of the shape the pinned driver's `valid` rule
+#                    matches (alt_ergo_gnatprove_smt2.drv, line 11): `; File "F", line N,
+#                    characters A-B: Valid (T) (S steps) (goal G)`; empty lines; exactly one `unsat`.
+#  Refused whatever it looks like: a second answer (`unsat` twice, a model error such as
+#  `(error "cannot get model ...")`), an unknown/sat/timeout/crash line, any other text.
+PROVE_CACHE_FORMS=(z3_unsat_stats z3_warn_unsat_stats cvc5_unsat_stats alt_ergo_valid)
 
-#  Form z3_unsat_stats (see above). Any other line, a second block, a missing closing `)`, an
-#  error line or a warning in the block, is a refusal.
-prove_cache_form_z3_unsat_stats() {
-   awk '
-      NR == 1 { if ($0 != "unsat") { bad = 1; exit } ; next }
+#  Shared by the two z3 forms: prove_cache_awk_z3 FILE WARN (WARN 1: one or more warnings first).
+prove_cache_awk_z3() {
+   awk -v warn="$2" '
+      seen == 0 {
+         if (warn && $0 ~ /^WARNING: \([0-9]+,[0-9]+\): pattern does not contain all quantified variables\.$/) {
+            nwarn++
+            next
+         }
+         if ($0 == "unsat" && (!warn || nwarn > 0)) { seen = 1; next }
+         bad = 1; exit
+      }
       state == 0 {
          if ($0 ~ /^\(:[^ ]+ +[^ ]+\)$/) state = 2
          else if ($0 ~ /^\(:[^ ]+ +[^ ]+$/) state = 1
@@ -270,7 +288,53 @@ prove_cache_form_z3_unsat_stats() {
          next
       }
       state == 2 { if ($0 != "") { bad = 1; exit } ; next }
-      END { exit (bad || state != 2 || NR < 2) ? 1 : 0 }
+      END { exit (bad || !seen || state != 2) ? 1 : 0 }
+   ' "$1"
+}
+
+#  Form z3_unsat_stats (see above). Any other line, a second block, a missing closing `)`, an
+#  error line or a warning in the block, is a refusal.
+prove_cache_form_z3_unsat_stats() {
+   prove_cache_awk_z3 "$1" 0
+}
+
+#  Form z3_warn_unsat_stats (see above): the warning text is matched exactly.
+prove_cache_form_z3_warn_unsat_stats() {
+   prove_cache_awk_z3 "$1" 1
+}
+
+#  Form cvc5_unsat_stats (see above). The statistics grammar is the one of the real entries:
+#  a name of letters, digits, `_`, `:`, `.`, `-` and inner spaces, then ` = `, then a value.
+prove_cache_form_cvc5_unsat_stats() {
+   awk -v msg='(error "Can'"'"'t get-info :reason-unknown when the last result wasn'"'"'t unknown!")' '
+      NR == 1 { if ($0 != "unsat") { bad = 1; exit } ; next }
+      NR == 2 { if ($0 != msg) { bad = 1; exit } ; next }
+      $0 == "" { tail = 1; next }
+      tail == 0 && $0 ~ /^[A-Za-z_][A-Za-z0-9_:. -]* = .+$/ { nstat++; next }
+      { bad = 1; exit }
+      END { exit (bad || NR < 3 || nstat == 0) ? 1 : 0 }
+   ' "$1"
+}
+
+#  Form alt_ergo_valid (see above): the valid line is the one of the pinned driver's `valid` rule,
+#  restricted to the shape the prover produces.
+prove_cache_form_alt_ergo_valid() {
+   awk '
+      BEGIN {
+         valid = "^; File \"[^\"]*\", line [0-9]+, characters [0-9]+-[0-9]+: Valid "
+         valid = valid "\\([0-9.]+\\) \\([0-9]+ steps\\) \\(goal [^)]+\\)$"
+      }
+      state == 0 {
+         if ($0 == "") next
+         if ($0 ~ valid) {
+            state = 1
+            next
+         }
+         bad = 1; exit
+      }
+      state == 1 { if ($0 == "") next; if ($0 == "unsat") { state = 2; next } ; bad = 1; exit }
+      state == 2 { if ($0 != "") { bad = 1; exit } ; next }
+      END { exit (bad || state != 2) ? 1 : 0 }
    ' "$1"
 }
 

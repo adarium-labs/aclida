@@ -342,7 +342,8 @@ prove: ## SPARK proofs, each crate on its own sources (tools/prove.sh; PROVE_ARG
 # Incremental proof. The VC cache under .proof-cache/ (PROOF_CACHE_DIR
 # overrides it) and each crate's obj/gnatprove make a re-run cheap:
 # only the units that changed are re-analysed, and unchanged VCs replay from
-# the cache when the admission rule accepts them (z3 unsat only). `gmake clean`
+# the cache when the admission rule accepts them (four exact forms: z3, z3 with
+# warnings, cvc5 and alt-ergo, each a complete `unsat` answer). `gmake clean`
 # does not clear the VC cache. PROOF_CACHE=refresh empties the current
 # generation of the crates named; see docs/guide/how-to/prove-incrementally.md.
 # `prove` still proves every crate, unchanged.

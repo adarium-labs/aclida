@@ -43,9 +43,11 @@
 # --memlimit of the run: a VC is replayed only to the toolchain and limit that proved it.
 #
 # Admission (prove_lib.sh, PROVE_CACHE_FORMS). An entry is kept only when its whole content is
-# one accepted form: today, `unsat` then one complete z3 statistics block, then empty lines.
-# JSON, alt-ergo answers, cvc5 answers, z3 warnings or error lines, sat, unknown, timeout and
-# truncated output are refused. A form is one awk predicate; adding a form is one change.
+# one of four exact, ordered forms (nothing else, but trailing empty lines): z3 `unsat` then one
+# complete statistics block; z3 pattern warnings then that form; cvc5 `unsat`, its get-info error
+# line, then statistics lines; alt-ergo `Valid` line then `unsat`. JSON, a second answer (a model
+# error), sat, unknown, timeout, crash text and truncated output are refused. A form is one awk
+# predicate; adding a form is one change.
 #
 # Scrub. Every gnatprove invocation that gets --memcached-server=file:DIR (the crate, and each
 # dependency it proves first) runs between two prove_cache_scrub DIR calls: the entries of

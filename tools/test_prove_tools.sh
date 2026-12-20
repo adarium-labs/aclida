@@ -882,7 +882,7 @@ gen_of() { # FAKE_TOOLS_DIR [MEMLIMIT]
 }
 GEN="$(gen_of "$GT/fake")"
 WANT_ERR="" expect "generation: a run under the toolchain writes vc/<generation>/" 0 "ok    common" -- gen_out
-ensure "generation: the directory is p3-<16 hex>" grep -qxE 'p3-[0-9a-f]{16}' <<<"$GEN"
+ensure "generation: the directory is p4-<16 hex>" grep -qxE 'p4-[0-9a-f]{16}' <<<"$GEN"
 expect "generation: vc/<generation> exists under the crate cache" 0 \
    "$GT/cache/unknown/common/vc/$GEN" -- ls -d "$GT/cache/unknown/common/vc/$GEN"
 ensure "generation: another toolchain gets another generation" \
@@ -987,28 +987,79 @@ printf 'interrupted by timeout\n' >"$AD/interrupted"
 printf 'Killed\n' >"$AD/killed"
 printf '; File "/tmp/why_1.psmt2", line 1, characters 1-12: Valid (0.02) (20 steps)\n\nunsat' \
    >"$AD/valid-then-unsat"
-#  Accepted forms: the whole content is `unsat`, one complete z3 statistics block, then empty lines.
+#  Accepted forms (A-Cache-Q2): Z = unsat + one z3 statistics block; W = z3 warnings, then Z;
+#  C1 = unsat, the cvc5 get-info error, cvc5 statistics; C3 = alt-ergo valid line, then unsat.
+WARN='WARNING: (1,2): pattern does not contain all quantified variables.'
+CVC_ERR='(error "Can'"'"'t get-info :reason-unknown when the last result wasn'"'"'t unknown!")'
+VALID='; File "/tmp/why_1.psmt2", line 3, characters 1-12: Valid (0.02) (20 steps) (goal g_1)'
 printf 'unsat\n(:total-time 0.01)\n' >"$AD/z3-one-line"
 printf 'unsat\n(:a 1\n :b 2)\n\n\n' >"$AD/z3-blank-tail"
-#  Refused, though each looks like part of a z3 answer: a shape the single form does not hold.
+printf '%s\n%s\nunsat\n(:a 1\n :b 2)\n' "$WARN" "$WARN" >"$AD/w-two-warnings"
+printf '%s\nunsat\n(:a 1)\n\n' "$WARN" >"$AD/w-one-warning"
+printf 'unsat\n%s\nglobal::totalTime = 101ms\ntheory::arrays::number of splits = 2\n\n' "$CVC_ERR" \
+   >"$AD/c1-ok"
+printf '\n\n%s\n\nunsat' "$VALID" >"$AD/c3-ok"
+printf '%s\n\n\nunsat\n\n' "$VALID" >"$AD/c3-blank-between"
+#  Refused, though each looks like part of an accepted answer: a shape the forms do not hold.
 printf 'unsat\n' >"$AD/z3-no-block"
-printf 'WARNING: (1,2): pattern does not contain all quantified variables.\nunsat\n(:a 1)\n' \
-   >"$AD/z3-warning-first"
-printf 'unsat\nWARNING: (1,2): pattern does not contain all quantified variables.\n(:a 1)\n' \
-   >"$AD/z3-warning-after"
+printf 'unsat\n%s\n(:a 1)\n' "$WARN" >"$AD/z3-warning-after"
 printf 'unsat\n(:a 1\n :b 2\n' >"$AD/z3-truncated"
 printf 'unsat\n(:a 1)\n(:b 2)\n' >"$AD/z3-two-blocks"
 printf 'unsat\n(:a 1)\nnext line\n' >"$AD/z3-tail-text"
 printf 'unsat\n(:a 1\nfoo\n :b 2)\n' >"$AD/z3-bad-line"
 printf 'unsat\n(:a 1\n(error "x")\n :b 2)\n' >"$AD/z3-error-in-block"
-for kept in z3-unsat z3-one-line z3-blank-tail; do
+printf 'WARNING: (1,2): pattern does not contain all quantified variables\nunsat\n(:a 1)\n' >"$AD/w-other-text"
+printf 'WARNING: (1,x): pattern does not contain all quantified variables.\nunsat\n(:a 1)\n' >"$AD/w-bad-pos"
+printf 'warning: (1,2): pattern does not contain all quantified variables.\nunsat\n(:a 1)\n' >"$AD/w-case"
+printf '%s\nunsat\n(:a 1\n :b 2\n' "$WARN" >"$AD/w-truncated"
+printf '%s\n' "$WARN" >"$AD/w-only"
+printf '%s\nunknown\n(:a 1)\n' "$WARN" >"$AD/w-then-unknown"
+printf '%s\nsat\n(:a 1)\n' "$WARN" >"$AD/w-then-sat"
+printf '%s\ntimeout\n' "$WARN" >"$AD/w-then-timeout"
+printf '%s\nz3: error while loading shared libraries\n' "$WARN" >"$AD/w-then-crash"
+printf 'unsat\n(error "Cannot get-info :reason-unknown")\nglobal::totalTime = 1ms\n' >"$AD/c1-other-error"
+printf 'unsat\n%s\n' "$CVC_ERR" >"$AD/c1-no-stats"
+printf '%s\nglobal::totalTime = 1ms\n' "$CVC_ERR" >"$AD/c1-no-unsat"
+printf 'unsat\n%s\nglobal::totalTime = 1ms\nstray text\n' "$CVC_ERR" >"$AD/c1-stray-line"
+printf 'unsat\n%s\nglobal::totalTime = 1ms\n\nsmt::x = 1\n' "$CVC_ERR" >"$AD/c1-stats-after-blank"
+printf 'unsat\n%s\nglobal::totalTime = 1ms\nunsat\n' "$CVC_ERR" >"$AD/c1-second-unsat"
+printf 'unsat\n%s\n(error "cannot get model unless after a SAT or UNKNOWN response.")\nglobal::t = 1\n' \
+   "$CVC_ERR" >"$AD/c2-error-after"
+printf 'unsat\n(error "cannot get model unless after a SAT or UNKNOWN response.")\nglobal::t = 1\n' \
+   >"$AD/c2-model-error"
+printf 'unsat\n%s\nglobal::t = 1\n(define-fun value__size () Int 0)\n' "$CVC_ERR" >"$AD/c1-model"
+printf '%s\n%s\nglobal::totalTime = 1ms\n' 'unknown' "$CVC_ERR" >"$AD/c1-unknown"
+printf 'sat\n%s\nglobal::totalTime = 1ms\n' "$CVC_ERR" >"$AD/c1-sat"
+printf '%s\nunsat\n' "$(printf '%s' "$VALID" | sed 's/Valid/Invalid/')" >"$AD/c3-invalid"
+printf '%s\nunsat\n' "$(printf '%s' "$VALID" | sed "s/Valid (0.02) (20 steps)/I don't know (0.02) (20 steps)/")" \
+   >"$AD/c3-dont-know"
+printf '%s\n' "$VALID" >"$AD/c3-no-unsat"
+printf '%s\n\nunsat\nunsat\n' "$VALID" >"$AD/c3-two-unsat"
+printf '%s\n%s\nunsat\n' "$VALID" "$VALID" >"$AD/c3-two-valid"
+printf 'unsat\n%s\n' "$VALID" >"$AD/c3-unsat-first"
+printf '%s\nunsat\ntrailing\n' "$VALID" >"$AD/c3-tail-text"
+printf '%s\nunsat\n' "$(printf '%s' "$VALID" | sed 's/ (goal g_1)//')" >"$AD/c3-no-goal"
+printf '%s\nunsat\n' "$(printf '%s' "$VALID" | sed 's/^; //')" >"$AD/c3-no-semicolon"
+printf '%s\nunknown\n' "$VALID" >"$AD/c3-then-unknown"
+printf '%s\nsat\n' "$VALID" >"$AD/c3-then-sat"
+printf '%s\ntimeout\n' "$VALID" >"$AD/c3-then-timeout"
+printf '%s\nKilled\n' "$VALID" >"$AD/c3-then-crash"
+printf '%s\n' "$(printf '%s' "$VALID" | sed 's/Valid/Invalid/')" >"$AD/c3-invalid-only"
+for kept in z3-unsat z3-one-line z3-blank-tail w-two-warnings w-one-warning c1-ok c3-ok c3-blank-between; do
    expect "admission: $kept is admitted" 0 "" -- prove_cache_admitted "$AD/$kept"
 done
-expect "admission: the debug helper names the accepted form" 0 "z3_unsat_stats" -- \
-   prove_cache_form "$AD/z3-unsat"
-for refused in cvc5-unsat alt-valid z3-no-block z3-warning-first z3-warning-after z3-truncated \
+expect "admission: the debug helper names form Z" 0 "z3_unsat_stats" -- prove_cache_form "$AD/z3-unsat"
+expect "admission: the debug helper names form W" 0 "z3_warn_unsat_stats" -- prove_cache_form "$AD/w-one-warning"
+expect "admission: the debug helper names form C1" 0 "cvc5_unsat_stats" -- prove_cache_form "$AD/c1-ok"
+expect "admission: the debug helper names form C3" 0 "alt_ergo_valid" -- prove_cache_form "$AD/c3-ok"
+for refused in cvc5-unsat alt-valid z3-no-block z3-warning-after z3-truncated \
    z3-two-blocks z3-tail-text z3-bad-line z3-error-in-block json empty crash unknown sat \
-   unsat-then-error two-answers unsat-then-sat timeout interrupted killed valid-then-unsat; do
+   unsat-then-error two-answers unsat-then-sat timeout interrupted killed valid-then-unsat \
+   w-other-text w-bad-pos w-case w-truncated w-only w-then-unknown w-then-sat w-then-timeout w-then-crash \
+   c1-other-error c1-no-stats c1-no-unsat c1-stray-line c1-stats-after-blank c1-second-unsat \
+   c2-error-after c2-model-error c1-model c1-unknown c1-sat \
+   c3-invalid c3-dont-know c3-no-unsat c3-two-unsat c3-two-valid c3-unsat-first c3-tail-text c3-no-goal \
+   c3-no-semicolon c3-then-unknown c3-then-sat c3-then-timeout c3-then-crash c3-invalid-only; do
    expect "admission: $refused is refused" 1 "" -- prove_cache_admitted "$AD/$refused"
 done
 expect "admission: a missing file is refused" 1 "" -- prove_cache_admitted "$AD/absent"

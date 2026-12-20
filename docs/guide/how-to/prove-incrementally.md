@@ -47,9 +47,12 @@ release, so `tools/prove.sh` guards the store itself:
   the gnatprove, gnatwhy3, wrapper and solver binaries and of the Why3 drivers.
   A VC is replayed only to the toolchain and limit that proved it. If one of
   these pieces cannot be resolved, the run is uncached and a message names it.
-- **Admission.** Only a complete z3 `unsat` answer with its statistics block is
-  replayed. Everything else (gnatwhy3 JSON, cvc5 or alt-ergo answers, `unknown`,
-  `sat`, crashes, warnings) is recomputed.
+- **Admission.** Only four exact forms are replayed, each a complete `unsat`
+  answer and nothing else: z3 `unsat` with its statistics block; z3 pattern
+  warnings followed by that form; cvc5 `unsat`, its get-info error line and its
+  statistics; alt-ergo `Valid` line followed by `unsat`. Everything else
+  (gnatwhy3 JSON, a second answer such as a model error, `unknown`, `sat`,
+  crashes, other text, truncated output) is recomputed.
 - **Scrub.** Before and after every gnatprove invocation on the crate and on its
   dependencies, refused entries are deleted, under `flock` on `vc/.lock`. Without
   `flock` the run is uncached.
@@ -219,9 +222,10 @@ Measured on the 18-core machine, `-j0`, before the admission rule:
 | `--unit` on the largest `common` unit, warm | 4 s (to be re-measured) |
 | the same after `--clean` of `obj/`, cache kept | to be re-measured |
 
-These warm figures are not current. Admission replays only z3 `unsat` answers,
-so a warm run now recomputes every VC that cvc5 or alt-ergo proved; the warm
-rows will be slower on crates that use them. The cold row is unaffected. The
+These warm figures are not current. Admission replays the four forms above, so a
+warm run recomputes the VCs whose answer is none of them (about 31 % of a real
+archive of 3586 entries); the warm rows are still to be re-measured. The cold row
+is unaffected. The
 cache held 21.7 MiB for the whole workspace before the generation layout; its
 size is to be re-measured too.
 
