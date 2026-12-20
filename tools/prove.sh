@@ -324,6 +324,44 @@ refresh_cache() {
       fi
    done
 }
+
+#  VC cache guard around ONE gnatprove invocation (see the header, "VC cache admission"). The
+#  lock of the crate's VC directory (<crate cache>/vc/.lock, never a hex name) is held on fd 9
+#  from vc_guard_enter to vc_guard_leave, so two runs on one worktree cannot interleave on the
+#  same generation. Scrub = prove_cache_scrub (prove_lib.sh): entries the admission rule refuses
+#  are deleted, so gnatprove never replays them.
+#  vc_guard_enter CRATE VCDIR: lock, then scrub VCDIR before the invocation. Status 0: the
+#  invocation may use --memcached-server=file:VCDIR. Status 1: nothing is held, and the
+#  invocation must run WITHOUT the VC cache (the message is printed here).
+vc_guard_enter() {
+   local crate="$1" vc="$2" lock counts
+   lock="$(dirname "$vc")/.lock"
+   if ! command -v flock >/dev/null 2>&1 || ! ( : >>"$lock" ) 2>/dev/null; then
+      echo "prove.sh: cannot lock the VC cache of $crate; running without the VC cache" >&2
+      return 1
+   fi
+   exec 9>>"$lock"
+   flock -x 9
+   if counts="$(prove_cache_scrub "$vc")"; then
+      echo "prove.sh: $crate: pre-scrub removed ${counts#scrubbed }"
+      return 0
+   fi
+   exec 9>&-
+   echo "prove.sh: VC cache scrub failed for $crate; running without the VC cache" >&2
+   return 1
+}
+
+#  The post-scrub of vc_guard_enter's invocation, then the lock is released. A failure is a
+#  warning only: the exit status of the run does not change.
+vc_guard_leave() {
+   local crate="$1" vc="$2" counts
+   if counts="$(prove_cache_scrub "$vc")"; then
+      echo "prove.sh: $crate: post-scrub removed ${counts#scrubbed }"
+   else
+      echo "prove.sh: $crate: post-scrub failed; a refused answer may stay until the next run" >&2
+   fi
+   exec 9>&-
+}
 SCOPE=full
 
 #  Identity of a partial selection of a crate: its mode, the --subp target and the units it
@@ -860,9 +898,12 @@ for crate in "${CRATES[@]}"; do
          ( cd "$REPO_ROOT/libs/$dep" && alr build --stop-after=generation >/dev/null )
       fi
       dep_args=(-j"${PROOF_JOBS:-0}" --output=oneline)
+      dep_vc=""
       if [ "$PROOF_CACHE_MODE" != off ] && dep_vc="$(vc_dir_of "$dep")" &&
-         mkdir -p "$dep_vc" 2>/dev/null; then
+         mkdir -p "$dep_vc" 2>/dev/null && vc_guard_enter "$dep" "$dep_vc"; then
          dep_args+=("--memcached-server=file:$dep_vc")
+      else
+         dep_vc=""
       fi
       #  A dependency run is a full run of the dependency: it publishes its
       #  capture like a direct run, and it removes the previous one first.
@@ -878,6 +919,9 @@ for crate in "${CRATES[@]}"; do
             "${dep_args[@]}" ${PROVE_ARGS[@]+"${PROVE_ARGS[@]}"} ) \
          >"$dep_log" 2>&1
       status=$?
+      if [ -n "$dep_vc" ]; then
+         vc_guard_leave "$dep" "$dep_vc"
+      fi
       elapsed=$(($(date +%s) - started))
       if [ "$status" -eq 0 ]; then
          echo "ok    $dep (${elapsed}s)"
@@ -946,11 +990,33 @@ EOF
       printf 'args=%s\n' "${PROVE_ARGS[*]-}"
       crate_units "$crate" | sed 's/^/unit=/'
    } >"$run_meta"
+   #  The VC cache of this run, if any: scrubbed before and after gnatprove, under the crate's lock
+   #  (vc_guard_enter). A failed pre-scrub drops --memcached-server: this run is uncached.
+   vc_arg=""
+   for sw in ${switches[@]+"${switches[@]}"}; do
+      case "$sw" in
+         --memcached-server=file:*) vc_arg="${sw#--memcached-server=file:}" ;;
+      esac
+   done
+   if [ -n "$vc_arg" ] && ! vc_guard_enter "$crate" "$vc_arg"; then
+      vc_arg=""
+      kept=()
+      for sw in ${switches[@]+"${switches[@]}"}; do
+         case "$sw" in
+            --memcached-server=file:*) ;;
+            *) kept+=("$sw") ;;
+         esac
+      done
+      switches=(${kept[@]+"${kept[@]}"})
+   fi
    ( cd "$REPO_ROOT/libs/$crate" &&
       alr exec -- gnatprove -P "$(project_of "$crate")" --no-subprojects \
          ${switches[@]+"${switches[@]}"} \
          ${PROVE_ARGS[@]+"${PROVE_ARGS[@]}"} ) 2>&1 | tee "$run_log"
    status=${PIPESTATUS[0]}
+   if [ -n "$vc_arg" ]; then
+      vc_guard_leave "$crate" "$vc_arg"
+   fi
    #  "no checks generated" is gnatprove's word for "I analysed nothing": a
    #  clean exit there proves no property, so it is a failure, never a green.
    analysed=0

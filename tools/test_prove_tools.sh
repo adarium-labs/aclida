@@ -810,7 +810,9 @@ cp "$REPO_ROOT"/tools/prove.sh "$REPO_ROOT"/tools/prove_lib.sh "$REPO_ROOT"/tool
 cat >"$GT/bin/alr" <<'STUB'
 #!/usr/bin/env bash
 # alr stub: `exec -- which NAME` prints $FAKE_TOOLS/bin/NAME when it exists; `exec -- <prover>
-# -P ...` plays an analysis that writes $STUB_WRITE/gnatprove/gnatprove.out.
+# -P ...` plays an analysis that writes $STUB_WRITE/gnatprove/gnatprove.out (default: ./obj) and
+# one unit.ali, so that a dependent crate sees its dependency as proved.
+MC_KEY=$(printf 'proof-cache-key fixture' | sha1sum | awk '{print $1}')
 case "$*" in
    *"which "*)
       name="${!#}"
@@ -823,10 +825,25 @@ case "$*" in
    *--version*) exit 0 ;;
    exec*" -P "*)
       echo "Phase 3 of 3: flow analysis and proof ..."
-      if [ -n "${STUB_WRITE:-}" ]; then
-         mkdir -p "$STUB_WRITE/gnatprove"
-         echo "summary" >"$STUB_WRITE/gnatprove/gnatprove.out"
+      #  Fake VC cache (--memcached-server=file:DIR): the key MC_KEY is replayed when DIR holds it;
+      #  otherwise one prover run is counted in $STUB_COUNTER and $STUB_PAYLOAD is stored under it.
+      mc=""
+      for arg in "$@"; do
+         case "$arg" in
+            --memcached-server=file:*) mc="${arg#--memcached-server=file:}" ;;
+         esac
+      done
+      if [ -n "$mc" ] && [ ! -f "$mc/$MC_KEY" ]; then
+         if [ -n "${STUB_COUNTER:-}" ]; then
+            n="$(cat "$STUB_COUNTER" 2>/dev/null || echo 0)"
+            echo $((n + 1)) >"$STUB_COUNTER"
+         fi
+         if [ -n "${STUB_PAYLOAD:-}" ]; then cp "$STUB_PAYLOAD" "$mc/$MC_KEY"; fi
       fi
+      out="${STUB_WRITE:-$PWD/obj}"
+      mkdir -p "$out/gnatprove"
+      echo "summary" >"$out/gnatprove/gnatprove.out"
+      : >"$out/gnatprove/unit.ali"
       exit 0
       ;;
 esac
@@ -994,6 +1011,118 @@ expect "scrub: the admitted entry is kept" 0 "" -- test -f "$SD/$H_KEEP"
 expect "scrub: the refused entries are deleted" 0 "" -- \
    test ! -e "$SD/$H_JSON" -a ! -e "$SD/$H_EMPTY" -a ! -e "$SD/$H_ERROR"
 expect "scrub: a non-hex file is left alone" 0 "" -- test -f "$SD/README"
+
+# ---------------------------------------------------------------------------
+#  VC cache scrub around gnatprove (prove.sh vc_guard_enter / vc_guard_leave). The fake prover of
+#  the GT toolchain counts its runs: an admitted answer is replayed (one prover run in two runs),
+#  a refused one is scrubbed before and after, so each run proves again (two runs). The generation
+#  is the one of the fixture toolchain; the key is the stub's MC_KEY.
+# ---------------------------------------------------------------------------
+PL="$WORK/pl"
+mkdir -p "$PL"
+printf 'unsat\n(:max-memory   17.27\n :total-time   0.01)\n' >"$PL/admitted"
+printf 'z3: error while loading shared libraries: libstdc++.so.6: failed to map segment\n' >"$PL/crash"
+printf 'unknown\n(:added-eqs 46333\n :total-time 0.01)\n' >"$PL/unknown"
+printf '{"results":[],"timings":{}}\n' >"$PL/json"
+printf 'unsat\n(error "cannot get model")\nDefaultModel::ee::termsCount = 2\n' >"$PL/cvc5-error"
+printf 'unsat\n(:added-eqs 46333\n :arith-conflicts 65\n' >"$PL/truncated"
+MC_KEY="$(printf 'proof-cache-key fixture' | sha1sum | awk '{print $1}')"
+MC_GEN="$(gen_of "$GT/fake")"
+#  One prove.sh run of common on the fake prover: cache root ROOT, the fake answer PAYLOAD, then
+#  prove.sh's arguments. Its output is kept in $WORK/mc.out; the status is the run's.
+# shellcheck disable=SC2030,SC2031  # the variables are exported for this run only
+mc_run() { # ROOT PAYLOAD [PROVE_ARGS...]
+   local root="$1" payload="$2"
+   shift 2
+   (
+      export GT_CACHE="$root" STUB_COUNTER="$WORK/counter" STUB_PAYLOAD="$payload"
+      gen_run "$@"
+   ) >"$WORK/mc.out" 2>&1
+}
+#  Two runs of common under ROOT with PAYLOAD: prints the prover-run count after each run.
+# shellcheck disable=SC2329  # invoked through expect
+mc_counts() { # ROOT PAYLOAD [PROVE_ARGS...]
+   local root="$1" payload="$2" first second
+   shift 2
+   rm -f "$WORK/counter"
+   mc_run "$root" "$payload" "$@" || return 1
+   first="$(cat "$WORK/counter" 2>/dev/null || echo 0)"
+   mc_run "$root" "$payload" "$@" || return 1
+   second="$(cat "$WORK/counter" 2>/dev/null || echo 0)"
+   echo "$first $second"
+}
+expect "vc: an admitted answer is replayed: one prover run in two" 0 "1 1" -- \
+   mc_counts "$WORK/mc-admitted" "$PL/admitted"
+for refused in crash unknown json cvc5-error truncated; do
+   expect "vc: a refused answer ($refused) is proved again: two prover runs" 0 "1 2" -- \
+      mc_counts "$WORK/mc-$refused" "$PL/$refused"
+done
+ensure "vc: the post-scrub names what it removed" grep -qF 'common: post-scrub removed 1 of 1' "$WORK/mc.out"
+#  A legacy refused entry planted before the first run is removed by the pre-scrub: the run proves
+#  (one prover run), and the admitted answer it then stores is replayed.
+LEG="$WORK/mc-legacy"
+mkdir -p "$LEG/unknown/common/vc/$MC_GEN"
+cp "$PL/crash" "$LEG/unknown/common/vc/$MC_GEN/$MC_KEY"
+expect "vc: a legacy refused entry is removed before the first run" 0 "1 1" -- \
+   mc_counts "$LEG" "$PL/admitted"
+#  The VC lock sits next to the generation directory, never inside it under a hex name.
+ensure "vc: the lock file sits next to the generation directory" \
+   test -f "$LEG/unknown/common/vc/.lock"
+#  Dependencies: cli depends on common. Both invocations are scrubbed: the dependency's legacy
+#  refused entry goes before its run, and no refused answer of either remains after the run.
+mkdir -p "$GT/libs/cli/config"
+: >"$GT/libs/cli/config/aclida_cli_config.gpr"
+printf 'with "aclida_common.gpr";\n' >"$GT/libs/cli/aclida_cli.gpr"
+rm -rf "$GT/libs/common/obj"
+DEP="$WORK/mc-dep"
+mkdir -p "$DEP/unknown/common/vc/$MC_GEN"
+cp "$PL/crash" "$DEP/unknown/common/vc/$MC_GEN/$MC_KEY"
+rm -f "$WORK/counter"
+# shellcheck disable=SC2030,SC2031  # the variables are exported for this run only
+(
+   export GT_CACHE="$DEP" STUB_COUNTER="$WORK/counter" STUB_PAYLOAD="$PL/crash"
+   PATH="$GT/bin:$PATH" PROOF_CACHE=on PROOF_CACHE_DIR="$DEP" FAKE_TOOLS="$GT/fake" \
+      bash "$GT/tools/prove.sh" cli
+) >"$WORK/mc.out" 2>&1
+DEP_RC=$?
+ensure "vc deps: the crate and its dependency both prove (status 0)" test "$DEP_RC" -eq 0
+ensure "vc deps: two prover runs (dependency, then crate), none replayed" \
+   test "$(cat "$WORK/counter" 2>/dev/null)" = 2
+ensure "vc deps: the dependency's legacy entry is removed by its pre-scrub" \
+   grep -qF 'common: pre-scrub removed 1 of 1' "$WORK/mc.out"
+ensure "vc deps: no refused answer remains in either cache" \
+   test ! -e "$DEP/unknown/common/vc/$MC_GEN/$MC_KEY" -a ! -e "$DEP/unknown/cli/vc/$MC_GEN/$MC_KEY"
+#  Another --memlimit is another generation: its own run, its own admitted entry, the default kept.
+MLROOT="$WORK/mc-mem"
+expect "vc: the default limit proves once in two runs" 0 "1 1" -- mc_counts "$MLROOT" "$PL/admitted"
+expect "vc: --memlimit=30 is another generation: it proves once in two runs" 0 "1 1" -- \
+   mc_counts "$MLROOT" "$PL/admitted" -- --memlimit=30
+ensure "vc: each generation keeps its admitted entry" \
+   test -f "$MLROOT/unknown/common/vc/$MC_GEN/$MC_KEY" \
+   -a -f "$MLROOT/unknown/common/vc/$(gen_of "$GT/fake" 30)/$MC_KEY"
+#  -- --clean keeps an admitted entry: no prover run, the entry is still there.
+rm -f "$WORK/counter"
+mc_run "$MLROOT" "$PL/crash" -- --clean
+ensure "vc: -- --clean keeps an admitted entry and runs no prover" \
+   test ! -e "$WORK/counter" -a -f "$MLROOT/unknown/common/vc/$MC_GEN/$MC_KEY"
+#  A pre-scrub that cannot read the generation directory: the run goes on without the cache, and
+#  says so. The directory is restored at once so that the temporary tree can be removed.
+FAILROOT="$WORK/mc-fail"
+FAILGEN="$FAILROOT/unknown/common/vc/$MC_GEN"
+mkdir -p "$FAILGEN"
+cp "$PL/admitted" "$FAILGEN/$MC_KEY"
+chmod 000 "$FAILGEN"
+WANT_ERR="VC cache scrub failed for common; running without the VC cache" GT_CACHE="$FAILROOT" \
+   expect "vc: an unreadable generation makes the pre-scrub fail: the run is uncached" 0 \
+   "ok    common" -- gen_out
+chmod 755 "$FAILGEN"
+#  A user-supplied --memcached-server is the user's: no scrub is run and nothing of it is removed.
+OWN="$WORK/mc-own"
+mkdir -p "$OWN/unknown/common/vc/$MC_GEN" "$WORK/own-cache"
+cp "$PL/crash" "$OWN/unknown/common/vc/$MC_GEN/$MC_KEY"
+mc_run "$OWN" "$PL/admitted" -- "--memcached-server=file:$WORK/own-cache"
+ensure "vc: a user-supplied --memcached-server is not scrubbed" \
+   test -f "$OWN/unknown/common/vc/$MC_GEN/$MC_KEY" -a -z "$(grep -F 'scrub' "$WORK/mc.out")"
 
 if [ "$failures" -eq 0 ]; then
    echo "test-prove-tools: $case_no case(s) passed"
