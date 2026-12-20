@@ -80,6 +80,14 @@ prove_sha256_stdin() {
    fi
 }
 
+#  `LABEL=SHA256` of FILE on stdout. Status 1 when FILE is not a regular file or cannot be hashed.
+prove_hash_line() {
+   local hash
+   [ -f "$2" ] || return 1
+   hash="$(prove_sha256 "$2")" && [ -n "$hash" ] || return 1
+   printf '%s=%s\n' "$1" "$hash"
+}
+
 #  Generation of the VC cache: `p<policy>-<first 16 hex of sha256>`, over the policy revision,
 #  the effective --memlimit (MEMLIMIT, `default` when none), the OS and architecture, and the
 #  content hash of each binary the run uses (gnatprove, gnatwhy3, the memcached wrapper and the
@@ -88,32 +96,39 @@ prove_sha256_stdin() {
 #  name on stderr and returns 1: the caller then runs without the cache.
 #  Args: REPO MEMLIMIT.
 prove_generation() {
-   local repo="$1" memlimit="$2" name tool gnatprove prefix libexec drivers listing text
+   local repo="$1" memlimit="$2" name tool line prefix libexec drivers listing text
+   tool="$(cd "$repo/libs/cli" 2>/dev/null && alr exec -- which gnatprove 2>/dev/null)" || tool=""
+   if [ -z "$tool" ] || [ ! -f "$tool" ]; then
+      printf '%s\n' "gnatprove" >&2
+      return 1
+   fi
+   prefix="$(cd -P "$(dirname "$tool")/.." 2>/dev/null && pwd)" || prefix=""
+   libexec="$prefix/libexec/spark"
    text="policy=$PROOF_CACHE_POLICY
 memlimit=$memlimit
 uname=$(uname -sm 2>/dev/null)"
-   for name in gnatprove alt-ergo cvc5 z3; do
+   line="$(prove_hash_line gnatprove "$tool")" || { printf '%s\n' "gnatprove" >&2; return 1; }
+   text="$text
+$line"
+   #  The solvers: the one on PATH (alr) and the one gnatprove ships under libexec, when each
+   #  exists. Both are keyed, so either one changing changes the generation.
+   for name in alt-ergo cvc5 z3; do
       tool="$(cd "$repo/libs/cli" 2>/dev/null && alr exec -- which "$name" 2>/dev/null)" || tool=""
-      if [ -z "$tool" ] || [ ! -f "$tool" ]; then
-         printf '%s\n' "$name not found" >&2
+      line="$(prove_hash_line "$name@path" "$tool")" || line=""
+      [ -n "$line" ] && text="$text
+$line"
+      line="$(prove_hash_line "$name@libexec" "$libexec/bin/$name")" || line=""
+      [ -n "$line" ] && text="$text
+$line"
+      if ! printf '%s\n' "$text" | grep -qE "^$name(@path|@libexec)="; then
+         printf '%s\n' "$name" >&2
          return 1
       fi
-      if [ "$name" = gnatprove ]; then
-         gnatprove="$tool"
-      fi
-      text="$text
-$name=$(prove_sha256 "$tool")" || { printf '%s\n' "$name not hashable" >&2; return 1; }
    done
-   prefix="$(cd -P "$(dirname "$gnatprove")/.." 2>/dev/null && pwd)" || prefix=""
-   libexec="$prefix/libexec/spark"
    for name in gnatwhy3 spark_memcached_wrapper; do
-      tool="$libexec/bin/$name"
-      if [ ! -f "$tool" ]; then
-         printf '%s\n' "$name ($tool)" >&2
-         return 1
-      fi
+      line="$(prove_hash_line "$name" "$libexec/bin/$name")" || { printf '%s\n' "$name" >&2; return 1; }
       text="$text
-$name=$(prove_sha256 "$tool")" || { printf '%s\n' "$name not hashable" >&2; return 1; }
+$line"
    done
    drivers="$libexec/share/why3"
    listing="$(cd "$drivers" 2>/dev/null && find . -type f | LC_ALL=C sort |

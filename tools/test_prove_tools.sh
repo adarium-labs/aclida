@@ -839,7 +839,8 @@ make_toolchain() { # DIR TAG
    local d="$1" f
    mkdir -p "$d/bin" "$d/libexec/spark/bin" "$d/libexec/spark/share/why3/drivers"
    for f in "$d/bin/gnatprove" "$d/bin/alt-ergo" "$d/bin/cvc5" "$d/bin/z3" \
-      "$d/libexec/spark/bin/gnatwhy3" "$d/libexec/spark/bin/spark_memcached_wrapper"; do
+      "$d/libexec/spark/bin/gnatwhy3" "$d/libexec/spark/bin/spark_memcached_wrapper" \
+      "$d/libexec/spark/bin/alt-ergo" "$d/libexec/spark/bin/cvc5" "$d/libexec/spark/bin/z3"; do
       echo "$2 $f" >"$f"
    done
    echo "driver $2" >"$d/libexec/spark/share/why3/drivers/z3.drv"
@@ -877,7 +878,7 @@ expect "generation: --memlimit=30 run writes vc/<generation of 30>" 0 "ok    com
 ensure "generation: the --memlimit=30 generation directory exists" \
    test -d "$GT/cache/unknown/common/vc/$GEN30"
 #  Unresolvable toolchain: the run proceeds uncached, names the missing piece once, creates no vc/.
-WANT_ERR="cannot fingerprint the prover toolchain (gnatprove not found); running without the VC cache" \
+WANT_ERR="cannot fingerprint the prover toolchain (gnatprove); running without the VC cache" \
    GT_FAKE="$GT/none" GT_CACHE="$GT/cache-none" expect \
    "generation: no toolchain runs uncached with one message" 0 "ok    common" -- gen_out
 ensure "generation: the uncached run creates no vc/ directory" \
@@ -885,6 +886,19 @@ ensure "generation: the uncached run creates no vc/ directory" \
 #  PROOF_CACHE=off never fingerprints: no message.
 GT_PC=off GT_FAKE="$GT/none" GT_CACHE="$GT/cache-off" expect \
    "generation: PROOF_CACHE=off is silent about the toolchain" 0 "ok    common" -- gen_out
+#  A solver that is only under libexec (not on PATH) still keys the run: its copy is hashed.
+make_toolchain "$GT/fake-lo" libexec-only
+rm -f "$GT/fake-lo/bin/alt-ergo" "$GT/fake-lo/bin/cvc5"
+GT_FAKE="$GT/fake-lo" GT_CACHE="$GT/cache-lo" expect \
+   "generation: a solver only under libexec still keys the run" 0 "ok    common" -- gen_out
+ensure "generation: that run's directory is keyed by the libexec solver" \
+   test -d "$GT/cache-lo/unknown/common/vc/$(gen_of "$GT/fake-lo")"
+#  A solver found in neither place: the run is uncached, and the message names it.
+make_toolchain "$GT/fake-none" none
+rm -f "$GT/fake-none/bin/z3" "$GT/fake-none/libexec/spark/bin/z3"
+WANT_ERR="cannot fingerprint the prover toolchain (z3); running without the VC cache" \
+   GT_FAKE="$GT/fake-none" GT_CACHE="$GT/cache-z3" expect \
+   "generation: a missing solver is named and the run is uncached" 0 "ok    common" -- gen_out
 
 # ---------------------------------------------------------------------------
 #  PROOF_CACHE=refresh and the value of PROOF_CACHE: refresh empties only the current generation
