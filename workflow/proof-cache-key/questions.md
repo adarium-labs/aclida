@@ -16,3 +16,6 @@ unknown!")`, puis statistiques) + C3 (alt-ergo : ligne `Valid` selon `alt_ergo_g
 admise ; négatifs : forme proche altérée, non-réponse précédée d'une ligne blanchie, réponse tronquée avant unsat.
 
 ## Q3 (2026-12-20) — échelle d'escalade épuisée (revue r5, P1 nom de transit de refresh) — relayée au parent
+A-Cache-Q3 (parent, règle humaine permanente 2026-12-14, 2026-12-20) : option A — Terra borné confirme à l'aveugle
+le correctif `mktemp -d` ; s'il confirme, Opus neuf l'applique (test de collision) à refresh ET au schéma
+`.pruning-<name>` de tools/prove_cold.sh ; round r6 Terra neuf ; refus r6 → retour au parent.
