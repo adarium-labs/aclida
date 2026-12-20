@@ -1564,3 +1564,12 @@ Options :
 Question : validez-vous (A), en précisant l'origine de la borne du catalogue traduit (Pre sur `Tr`, ou borne au
 chargement) et la forme de la Pre de `Make_Pattern_Validator` ? Une fois la décision donnée, l'exécution de A-U5b-47
 (Add_Error, Add_Result, invariant de l'agrégat, Get_All_Errors en SPARK On, preuve) peut reprendre.
+Q-U5b-48 envoyée au parent (2026-12-20) : options (A) [reco Terra 04defa53] contrats en cascade (Validation_Failure,
+motif, obligation de sortie du callback I18n hôte) ; (B) [reco orchestrateur] coupe par message à l'insertion via
+Failure_Cut ; (C) coupe du texte joint (insuffisant) ; (D) Try_Add_Error. DIVERGENCE Terra / orchestrateur.
+A-U5b-48 (humain via parent, 2026-12-20) = (B) : à l'insertion dans l'agrégat, chaque message est coupé au plus long
+préfixe UTF-8 complet + marqueur via l'unité prouvée Failure_Cut (même règle que A-U5b-2), borne 65 536 octets ;
+aucun contrat durci chez les appelants, l'I18n, Validation_Failure ni les motifs ; total borné et Get_All_Errors
+prouvé (SPARK On, preuve non vide). RÉVISE A-U5b-47 : la Pre « message ≤ 65 536 » d'Add_Error est remplacée par cette
+coupe (signaler au parent si une Pre publique reste nécessaire). Test : message de 100 000 octets (validateur
+applicatif) → coupé avec marqueur, préfixe UTF-8 complet.
