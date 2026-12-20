@@ -39,9 +39,13 @@
 #             is, once comments and blanks are dropped and case is folded outside literals, the same text
 #             as a header of the same file in the merge-base blob, with the same enclosing package names,
 #             and the HEAD file has no more copies of it than the base. Literals must match exactly.
+#             A header inside a subprogram, task, protected or entry body, or inside a declare block, is
+#             never reclassified under (A): the nesting is tracked, and a file whose nesting cannot be
+#             followed (an unclosed construct) is not reclassified at all.
 #             (B) "body Off under a spec Off in BASE": an added Off on the header of a procedure or
 #             function body in an .adb whose subprogram had an explicit Off in its .ads at the merge-base,
-#             with no SPARK_Mode on the body there, and whose spec still has Off at HEAD. The subprogram is
+#             with no SPARK_Mode in the body header nor in its declarative part (a pragma SPARK_Mode of any
+#             form counts), and whose spec still has Off at HEAD. The body must not be nested. The subprogram is
 #             matched by kind, enclosing package names, name, parameter names and modes, and result; the
 #             parameter types may differ when the name is unique in both revisions (no overload).
 #             Every other added Off stays a FAIL: a new declaration, an Off added to an existing one, On
@@ -354,11 +358,17 @@ function any_added(from, to,   i) {
    return 0
 }
 function lastc(x,   a, m) { m = split(x, a, "."); return a[m] }
-function push_scope(nm) { nst++; stk[nst] = nm }
+# Frames of the open named constructs: packages ("pkg") and bodies of subprograms, tasks, protected
+# units and entries ("sub"). frst is "decl" until the begin of the body. Only packages name the scope.
+function push_frame(kind, nm, hi) { nfr++; frk[nfr] = kind; frn[nfr] = nm; frh[nfr] = hi; frst[nfr] = "decl" }
 function scope_name(   i, r) {
    r = ""
-   for (i = 1; i <= nst; i++) r = r (i > 1 ? "." : "") stk[i]
+   for (i = 1; i <= nfr; i++) if (frk[i] == "pkg") r = r (r == "" ? "" : ".") frn[i]
    return r
+}
+function in_sub(   i) {
+   for (i = 1; i <= nfr; i++) if (frk[i] == "sub") return 1
+   return 0
 }
 # stmt_start: the first character of the statement holding offset s (depth-aware: a semicolon
 # between parentheses does not end a statement).
@@ -478,7 +488,7 @@ function parse_hdr(h,   rest, c, dep, i, ch, grp, np) {
    }
 }
 # gen: one token outside the scope and name states; opens a header when the token starts one.
-function gen(tok, tp,   hs, bt, te) {
+function gen(tok, tp,   hs, bt, te, nx) {
    if (tok == "end") { st = "end"; endn = ""; return }
    if (tok == "package") { st = "pkg"; pname = "" }
    if (!(tok in hdr_kw)) return
@@ -486,7 +496,11 @@ function gen(tok, tp,   hs, bt, te) {
    if (p1 == "overriding") { hs = q1; bt = p2; if (p2 == "not") { hs = q2; bt = p3 } }
    if (!(bt == "" || bt == ";" || bt == "is" || bt == "begin" || bt == "generic" || bt == "private")) return
    te = stmt_end(tp + length(tok) - 1)
-   nh++; HS[nh] = hs; HE[nh] = te; HSC[nh] = scope_name()
+   nh++; HS[nh] = hs; HE[nh] = te; HSC[nh] = scope_name(); HSUB[nh] = in_sub(); HDSM[nh] = 0
+   # A body (the is of a space-is-space terminator, not is new, is null, is separate, is abstract, nor the
+   # is of an expression function) opens a sub frame, named by the next word.
+   nx = substr(low, te + 2, 9)
+   if (tok != "package" && substr(low, te, 1) == "s" && nx !~ /^(new|null|separate|abstract|\()/) pend_h = nh
 }
 BEGIN {
    split("when return then else elsif if in of and or not xor is mod rem abs case while until", kwl, " ")
@@ -508,15 +522,35 @@ BEGIN {
 END {
    low = tolower(T) " "
    n = length(low)
-   nst = 0; st = ""; nh = 0; p1 = ""; p2 = ""; p3 = ""; q1 = 0; q2 = 0; q3 = 0
+   nfr = 0; nunk = 0; pend_h = 0; st = ""; nh = 0; p1 = ""; p2 = ""; p3 = ""; q1 = 0; q2 = 0; q3 = 0
    pos = 1
    while (pos <= n) {
       if (substr(low, pos, 1) == " ") { pos++; continue }
       if (match(substr(low, pos, 200), /^[a-z_][a-z0-9_]*/)) tok = substr(low, pos, RLENGTH)
       else tok = substr(low, pos, 1)
       tp = pos; pos += length(tok)
+      # The name of a body opened by the previous header; a declare or an unnamed end is not followed.
+      if (pend_h > 0 && tok != "body" && tok != "type") {
+         if (tok ~ /^[a-z_]/) push_frame("sub", tok, pend_h)
+         pend_h = 0
+      }
+      # A declare block is an unnamed sub frame; the begin of a body, or of a block nested in a body
+      # (a bare block), starts the statements. An unnamed end closes the innermost unnamed frame.
+      if (tok == "declare") push_frame("sub", "", 0)
+      if (tok == "begin" && nfr > 0 && frk[nfr] == "sub") {
+         if (frst[nfr] == "decl") frst[nfr] = "body"
+         else { push_frame("sub", "", 0); frst[nfr] = "body" }
+      }
+      if (tok == "spark_mode") for (f = 1; f <= nfr; f++) if (frk[f] == "sub" && frst[f] == "decl") HDSM[frh[f]] = 1
       if (st == "end") {
-         if (tok == ";") { if (nst > 0 && (endn == stk[nst] || lastc(endn) == lastc(stk[nst]))) nst--; st = "" }
+         if (tok == ";") {
+            if (endn == "") { if (nfr > 0 && frk[nfr] == "sub") nfr--; else nunk = 1 }
+            else if (endn !~ /^(if|loop|case|select|record|return)$/) {
+               if (nfr > 0 && lastc(endn) == lastc(frn[nfr])) nfr--
+               else nunk = 1
+            }
+            st = ""
+         }
          else if (tok == "." || tok ~ /^[a-z_]/) endn = endn tok
          else st = ""
       } else if (st == "pkg") {
@@ -533,26 +567,31 @@ END {
          else st = ""
       } else if (st == "pkgis") {
          st = ""
-         if (tok != "new" && tok != "renames") push_scope(pname)
+         if (tok != "new" && tok != "renames") push_frame("pkg", pname, 0)
          gen(tok, tp)
       } else gen(tok, tp)
       p3 = p2; q3 = q2; p2 = p1; q2 = q1; p1 = tok; q1 = tp
    }
+   # A file whose nesting cannot be followed (frames left open, unnamed end, declare) marks every header;
+   # a header inside a subprogram, task, protected or entry body is marked too. The marked scope
+   # ("sub:" prefix) keeps those headers out of rule A (the key) and rule B (the scope must match).
+   if (nfr > 0) nunk = 1
    for (i = 1; i <= nh; i++) {
+      sc[i] = (nunk || HSUB[i]) ? "sub:" HSC[i] : HSC[i]
       hl = (substr(low, HE[i], 1) == ";") ? HE[i] - HS[i] : HE[i] - HS[i] - 2
       hdr = substr(low, HS[i], hl)
       parse_hdr(hdr)
       HK[i] = ph_kind; HN[i] = ph_name; HSH[i] = ph_shape; HTY[i] = ph_types; HRS[i] = ph_res
-      HKEY[i] = HSC[i] "|" ph_kind "|" norm_key(substr(TO, HS[i], HE[i] - HS[i] + 1))
-      HSM[i] = (index(hdr, "spark_mode") > 0) ? 1 : 0
+      HKEY[i] = sc[i] "|" ph_kind "|" norm_key(substr(TO, HS[i], HE[i] - HS[i] + 1))
+      HSM[i] = (index(hdr, "spark_mode") > 0 || HDSM[i] == 1) ? 1 : 0
       HOFF[i] = (match(hdr, ore) > 0) ? 1 : 0
       HMK[i] = 0; t = substr(low, HS[i], HE[i] - HS[i] + 1)
       while (match(t, mre)) { HMK[i]++; t = substr(t, RSTART + RLENGTH) }
-      cnt[HSC[i] SUBSEP HN[i]]++
+      cnt[sc[i] SUBSEP HN[i]]++
    }
    for (i = 1; i <= nh; i++)
       printf "H\t%d\t%d\t%d\t%s\t%s\t%s\t%d\t%s\t%s\t%s\t%s\t%d\t%d\t%d\n", i, lno[line_of(HS[i])], \
-         lno[line_of(HE[i])], HK[i], HSC[i], HN[i], cnt[HSC[i] SUBSEP HN[i]], HSH[i], HTY[i], HRS[i], \
+         lno[line_of(HE[i])], HK[i], sc[i], HN[i], cnt[sc[i] SUBSEP HN[i]], HSH[i], HTY[i], HRS[i], \
          HKEY[i], HSM[i], HOFF[i], HMK[i]
    pos = 1
    while (pos <= n && match(substr(low, pos), mre)) {
@@ -589,7 +628,9 @@ function same_sub(a, b,   fa, fb) {
    if (fa[11] == fb[11]) return 1
    return (fa[9] + 0 == 1 && fb[9] + 0 == 1)
 }
-function body_ok(hrec,   i, cnt, pick, t, hsr, bsr) {
+function body_ok(hrec,   i, cnt, pick, t, hsr, bsr, hq) {
+   split(hrec, hq, "\t")
+   if (hq[7] ~ /^sub:/) return 0
    cnt = 0
    for (i = 1; i <= nhsp; i++) if (same_sub(hrec, hsp[i])) { cnt++; pick = i }
    if (cnt != 1) return 0
@@ -621,7 +662,7 @@ END {
       if (h == 0 || !(h in hdidx)) { print "F\t" loc "\t" f[6]; continue }
       hrec = hd[hdidx[h]]
       split(hrec, hf, "\t")
-      if (kb[hf[13]] > 0 && kh[hf[13]] <= kb[hf[13]]) { print "R\t" loc; continue }
+      if (hf[7] !~ /^sub:/ && kb[hf[13]] > 0 && kh[hf[13]] <= kb[hf[13]]) { print "R\t" loc; continue }
       if (isbody == 1 && (hf[6] == "procedure" || hf[6] == "function") && hf[16] + 0 == 1 && hf[15] + 0 == 1 \
           && body_ok(hrec)) { print "B\t" loc; continue }
       print "F\t" loc "\t" f[6]

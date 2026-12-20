@@ -839,6 +839,54 @@ expect "MASKING reader failure: the file FAILs" 1 \
    "PRE-REVIEW MASKING FAIL — libs/demo/src/extra.ads: masking analysis failed "\
 "(a reader or the classifier exited non-zero)"
 
+# F1: a header moved from one subprogram body to another of the same package is not a reformatting (the
+# enclosing subprogram is part of the match): FAIL. A reflow inside a subprogram body is FAIL too.
+new_repo
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Q is' \
+   '      procedure P with SPARK_Mode => Off is' '      begin' '         null;' '      end P;' \
+   '   begin' '      null;' \
+   '   end Q;' '   procedure R is' '   begin' \
+   '      null;' '   end R;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Q is' '   begin' '      null;' '   end Q;' \
+   '   procedure R is' '      procedure P with SPARK_Mode => Off is' '      begin' '         null;' '      end P;' \
+   '   begin' '      null;' '   end R;' 'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: header moved to another subprogram body" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:7: procedure P with SPARK_Mode => Off is"
+
+new_repo
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Q is' \
+   '      procedure P with SPARK_Mode => Off is' '      begin' '         null;' '      end P;' \
+   '   begin' '      null;' \
+   '   end Q;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Q is' '      procedure P' \
+   '        with SPARK_Mode => Off is' '      begin' '         null;' '      end P;' '   begin' '      null;' \
+   '   end Q;' 'end Demo;'
+commit_tested
+run_gate
+expect "MASKING FAIL: reflow of a header inside a subprogram body" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:4: with SPARK_Mode => Off is"
+
+# F2: a BASE body whose declarative part holds a SPARK_Mode pragma is not admissible for rule B: FAIL.
+for form in '(On)' '' '(Off)'; do
+   new_repo
+   base_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : String_Type)' \
+      '     with SPARK_Mode => Off;' 'end Demo;'
+   base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Check (Count : String_Type) is' \
+      "      pragma SPARK_Mode $form;" '   begin' '      null;' '   end Check;' 'end Demo;'
+   head_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : UTF_8_String)' \
+      '     with SPARK_Mode => Off;' 'end Demo;'
+   head_file libs/demo/src/demo.adb 'package body Demo is' \
+      '   procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is' '   begin' '      null;' '   end Check;' \
+      'end Demo;'
+   commit_tested
+   run_gate
+   expect "MASKING FAIL: BASE body declares pragma SPARK_Mode $form" 1 \
+      "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: "\
+"procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is"
+done
+
 # --- MASKING: SPARK_Mode of an added unit (project convention, decision O-Tool-8) ----------
 # An added unit under libs/*/src/ states its SPARK_Mode explicitly; Off is the masking regex's business.
 # commit_tested adds a tagged companion test, so TESTS passes and each RC below is the gate's own.
