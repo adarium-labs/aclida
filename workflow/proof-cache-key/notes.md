@@ -85,3 +85,8 @@ P2 `--memcached-server` utilisateur non respecté pour les dépendances. → T3d
 ## Revue Terra r2 (8f811371) DO NOT SHIP — refus 2/2 pour T3 → ESCALADE Sonnet 5.5 neuf (T3e) :
 P1 échec de hachage d'un driver Why3 avalé dans la boucle (`prove_lib.sh:134`) → génération réutilisée ;
 P1 TOCTOU de refresh : validation lexicale avant verrou puis mv/rm par chemins absolus (`prove.sh:338`, `:379`).
+
+## T3e (Sonnet 8b79fd88) 73f11233..9cdcd2bc — G1/G2 r2 corrigés + scrub par noms relatifs, mémo (168 cas).
+## Revue Terra r3 (ddb55826) DO NOT SHIP — refus 1/2 au niveau Sonnet :
+P1 TOCTOU du scrub : test « pas un lien » puis `cd -P` plus tard (`prove_lib.sh:310`, `:315`).
+→ T3f (Sonnet neuf) : correctif r3 + liste blanche A-Cache-Q2 (commit séparé).
