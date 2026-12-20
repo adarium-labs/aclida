@@ -917,6 +917,21 @@ rm -f "$GT/fake-none/bin/z3" "$GT/fake-none/libexec/spark/bin/z3"
 WANT_ERR="cannot fingerprint the prover toolchain (z3); running without the VC cache" \
    GT_FAKE="$GT/fake-none" GT_CACHE="$GT/cache-z3" expect \
    "generation: a missing solver is named and the run is uncached" 0 "ok    common" -- gen_out
+#  G1: a hash that fails for ONE element (here a Why3 driver) fails the whole fingerprint: the run is
+#  uncached and the message names the piece. A stub sha256sum fails on any file named bad.drv.
+mkdir -p "$WORK/sha-fail"
+printf '#!/usr/bin/env bash\ncase "${1:-}" in *bad.drv) exit 1 ;; esac\nexec %s "$@"\n' \
+   "$(command -v sha256sum || echo /bin/false)" >"$WORK/sha-fail/sha256sum"
+chmod +x "$WORK/sha-fail/sha256sum"
+make_toolchain "$GT/fake-hash" one
+echo "driver that cannot be hashed" >"$GT/fake-hash/libexec/spark/share/why3/drivers/bad.drv"
+# shellcheck disable=SC2329  # invoked through expect
+gen_status() { PATH="$WORK/sha-fail:$PATH" gen_of "$GT/fake-hash" >/dev/null; }
+WANT_ERR="Why3 drivers" expect "G1: a driver that cannot be hashed fails the generation" 1 "" -- gen_status
+WANT_ERR="cannot fingerprint the prover toolchain (Why3 drivers" PATH="$WORK/sha-fail:$PATH" \
+   GT_FAKE="$GT/fake-hash" GT_CACHE="$GT/cache-hash" expect \
+   "G1: a driver that cannot be hashed runs uncached with one message" 0 "ok    common" -- gen_out
+ensure "G1: that run creates no vc/ directory" test ! -d "$GT/cache-hash/unknown/common/vc"
 
 # ---------------------------------------------------------------------------
 #  PROOF_CACHE=refresh and the value of PROOF_CACHE: refresh empties only the current generation

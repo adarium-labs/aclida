@@ -58,26 +58,35 @@ prove_cache_dir() {
 #  below). Bump it when that rule changes: every existing generation then stops being used.
 PROOF_CACHE_POLICY=3
 
-#  SHA-256 of one file, hex on stdout; sha256sum (Linux) or shasum (macOS).
+#  SHA-256 of one file, hex on stdout; sha256sum (Linux) or shasum (macOS). Status 1, nothing on
+#  stdout, when the tool is missing, fails, or prints no digest: a failed hash is never a blank one.
 prove_sha256() {
+   local out
    if command -v sha256sum >/dev/null 2>&1; then
-      sha256sum "$1" | awk '{print $1}'
+      out="$(sha256sum "$1")" || return 1
    elif command -v shasum >/dev/null 2>&1; then
-      shasum -a 256 "$1" | awk '{print $1}'
+      out="$(shasum -a 256 "$1")" || return 1
    else
       return 1
    fi
+   out="${out%% *}"
+   [ -n "$out" ] || return 1
+   printf '%s\n' "$out"
 }
 
-#  SHA-256 of standard input, hex on stdout.
+#  SHA-256 of standard input, hex on stdout. Same status contract as prove_sha256.
 prove_sha256_stdin() {
+   local out
    if command -v sha256sum >/dev/null 2>&1; then
-      sha256sum | awk '{print $1}'
+      out="$(sha256sum)" || return 1
    elif command -v shasum >/dev/null 2>&1; then
-      shasum -a 256 | awk '{print $1}'
+      out="$(shasum -a 256)" || return 1
    else
       return 1
    fi
+   out="${out%% *}"
+   [ -n "$out" ] || return 1
+   printf '%s\n' "$out"
 }
 
 #  `LABEL=SHA256` of FILE on stdout. Status 1 when FILE is not a regular file or cannot be hashed.
@@ -96,7 +105,7 @@ prove_hash_line() {
 #  name on stderr and returns 1: the caller then runs without the cache.
 #  Args: REPO MEMLIMIT.
 prove_generation() {
-   local repo="$1" memlimit="$2" name tool line prefix libexec drivers listing text
+   local repo="$1" memlimit="$2" name tool line prefix libexec drivers listing text hash file os
    tool="$(cd "$repo/libs/cli" 2>/dev/null && alr exec -- which gnatprove 2>/dev/null)" || tool=""
    if [ -z "$tool" ] || [ ! -f "$tool" ]; then
       printf '%s\n' "gnatprove" >&2
@@ -104,9 +113,10 @@ prove_generation() {
    fi
    prefix="$(cd -P "$(dirname "$tool")/.." 2>/dev/null && pwd)" || prefix=""
    libexec="$prefix/libexec/spark"
+   os="$(uname -sm 2>/dev/null)" && [ -n "$os" ] || { printf '%s\n' "uname" >&2; return 1; }
    text="policy=$PROOF_CACHE_POLICY
 memlimit=$memlimit
-uname=$(uname -sm 2>/dev/null)"
+uname=$os"
    line="$(prove_hash_line gnatprove "$tool")" || { printf '%s\n' "gnatprove" >&2; return 1; }
    text="$text
 $line"
@@ -131,18 +141,26 @@ $line"
 $line"
    done
    drivers="$libexec/share/why3"
-   listing="$(cd "$drivers" 2>/dev/null && find . -type f | LC_ALL=C sort |
+   #  Any failure inside the pipeline (cd, find, sort, one hash) fails the listing, so no driver is
+   #  ever recorded with a blank digest.
+   listing="$(set -o pipefail; cd "$drivers" 2>/dev/null && find . -type f | LC_ALL=C sort |
       while IFS= read -r file; do
-         printf '%s  %s\n' "$(prove_sha256 "$file")" "$file"
+         hash="$(prove_sha256 "$file")" || exit 1
+         printf '%s  %s\n' "$hash" "$file"
       done)" || listing=""
    if [ -z "$listing" ]; then
       printf '%s\n' "Why3 drivers ($drivers)" >&2
       return 1
    fi
+   hash="$(printf '%s\n' "$listing" | prove_sha256_stdin)" || { printf '%s\n' "sha256" >&2; return 1; }
    text="$text
-drivers=$(printf '%s\n' "$listing" | prove_sha256_stdin)"
-   printf 'p%s-%s\n' "$PROOF_CACHE_POLICY" \
-      "$(printf '%s\n' "$text" | prove_sha256_stdin | cut -c1-16)"
+drivers=$hash"
+   hash="$(printf '%s\n' "$text" | prove_sha256_stdin | cut -c1-16)"
+   if [ -z "$hash" ] || ! [[ "$hash" =~ ^[0-9a-f]{16}$ ]]; then
+      printf '%s\n' "sha256" >&2
+      return 1
+   fi
+   printf 'p%s-%s\n' "$PROOF_CACHE_POLICY" "$hash"
 }
 
 #  The capture tools/prove.sh writes for a crate, under the CURRENT namespace
