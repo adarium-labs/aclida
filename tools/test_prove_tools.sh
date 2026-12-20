@@ -803,6 +803,20 @@ ensure "C3: the summary names the failed crate only" grep -qx 'failed: cli' <<<"
 #  under $FAKE_TOOLS/bin; the install layout (bin/, libexec/spark/...) is the real one.
 # ---------------------------------------------------------------------------
 GT="$WORK/gt"
+#  A host without flock (stock macOS): prove.sh then runs uncached, so the cache cases could not
+#  run at all. A no-op flock stands in (every run here is sequential), and the two cases that need
+#  a real lock holder (F2) are skipped. TEST_PRETEND_NO_FLOCK=1 forces this mode on any host.
+HAVE_FLOCK=1
+if [ -n "${TEST_PRETEND_NO_FLOCK:-}" ] || ! command -v flock >/dev/null 2>&1; then
+   HAVE_FLOCK=0
+   mkdir -p "$WORK/flock-noop"
+   printf '#!/bin/sh\nexit 0\n' >"$WORK/flock-noop/flock"
+   chmod +x "$WORK/flock-noop/flock"
+   PATH="$WORK/flock-noop:$PATH"
+   echo "note: no flock on this host: a no-op flock stands in; the F2 lock-holder cases are skipped"
+fi
+#  A fixed VC key for the fake cache (40 hex, the shape of the wrapper's SHA-1 names); no sha1sum.
+MC_KEY=0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c
 mkdir -p "$GT/tools" "$GT/libs/common/config" "$GT/libs/cli" "$GT/bin"
 cp "$REPO_ROOT"/tools/prove.sh "$REPO_ROOT"/tools/prove_lib.sh "$REPO_ROOT"/tools/prove_findings.sh \
    "$REPO_ROOT"/tools/stack_limit.sh "$GT/tools/"
@@ -812,7 +826,7 @@ cat >"$GT/bin/alr" <<'STUB'
 # alr stub: `exec -- which NAME` prints $FAKE_TOOLS/bin/NAME when it exists; `exec -- <prover>
 # -P ...` plays an analysis that writes $STUB_WRITE/gnatprove/gnatprove.out (default: ./obj) and
 # one unit.ali, so that a dependent crate sees its dependency as proved.
-MC_KEY=$(printf 'proof-cache-key fixture' | sha1sum | awk '{print $1}')
+MC_KEY=0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c
 case "$*" in
    *"which "*)
       name="${!#}"
@@ -919,12 +933,14 @@ WANT_ERR="cannot fingerprint the prover toolchain (z3); running without the VC c
    GT_FAKE="$GT/fake-none" GT_CACHE="$GT/cache-z3" expect \
    "generation: a missing solver is named and the run is uncached" 0 "ok    common" -- gen_out
 #  G1: a hash that fails for ONE element (here a Why3 driver) fails the whole fingerprint: the run is
-#  uncached and the message names the piece. A stub sha256sum fails on any file named bad.drv.
+#  uncached and the message names the piece. A stub sha256sum fails on any file named bad.drv and
+#  hashes the others with the host's tool (sha256sum, else shasum -a 256 as on macOS).
 mkdir -p "$WORK/sha-fail"
+if command -v sha256sum >/dev/null 2>&1; then SHA_REAL="$(command -v sha256sum)"; else SHA_REAL="shasum -a 256"; fi
 cat >"$WORK/sha-fail/sha256sum" <<STUB
 #!/usr/bin/env bash
 case "\${1:-}" in *bad.drv) exit 1 ;; esac
-exec $(command -v sha256sum || echo /bin/false) "\$@"
+exec $SHA_REAL "\$@"
 STUB
 chmod +x "$WORK/sha-fail/sha256sum"
 make_toolchain "$GT/fake-hash" one
@@ -1127,7 +1143,6 @@ printf 'unknown\n(:added-eqs 46333\n :total-time 0.01)\n' >"$PL/unknown"
 printf '{"results":[],"timings":{}}\n' >"$PL/json"
 printf 'unsat\n(error "cannot get model")\nDefaultModel::ee::termsCount = 2\n' >"$PL/cvc5-error"
 printf 'unsat\n(:added-eqs 46333\n :arith-conflicts 65\n' >"$PL/truncated"
-MC_KEY="$(printf 'proof-cache-key fixture' | sha1sum | awk '{print $1}')"
 MC_GEN="$(gen_of "$GT/fake")"
 #  One prove.sh run of common on the fake prover: cache root ROOT, the fake answer PAYLOAD, then
 #  prove.sh's arguments. Its output is kept in $WORK/mc.out; the status is the run's.
@@ -1285,24 +1300,26 @@ F2_VC="$F2_CACHE/unknown/common/vc"
 GT_PC=on GT_CACHE="$F2_CACHE" gen_out >/dev/null
 F2_CUR="$F2_VC/$GEN"
 echo s >"$F2_CUR/sentinel"
-F2_HELD="$WORK/f2-held"
-rm -f "$F2_HELD"
-flock -x "$F2_VC/.lock" -c "touch '$F2_HELD'; sleep 1" &
-F2_HOLDER=$!
-for _ in $(seq 1 40); do
-   [ -e "$F2_HELD" ] && break
-   sleep 0.05
-done
-# shellcheck disable=SC2119  # gen_out is called without arguments here, as in the cases above
-GT_PC=refresh GT_CACHE="$F2_CACHE" gen_out >"$WORK/f2.out" 2>&1 &
-F2_REFRESH=$!
-sleep 0.3
-ensure "F2: while the lock is held, refresh does not empty the generation" test -f "$F2_CUR/sentinel"
-wait "$F2_HOLDER"
-wait "$F2_REFRESH"
-F2_RC=$?
-ensure "F2: once released, refresh empties the generation and succeeds" \
-   test ! -e "$F2_CUR/sentinel" -a "$F2_RC" -eq 0
+if [ "$HAVE_FLOCK" -eq 1 ]; then
+   F2_HELD="$WORK/f2-held"
+   rm -f "$F2_HELD"
+   flock -x "$F2_VC/.lock" -c "touch '$F2_HELD'; sleep 1" &
+   F2_HOLDER=$!
+   for _ in $(seq 1 40); do
+      [ -e "$F2_HELD" ] && break
+      sleep 0.05
+   done
+   # shellcheck disable=SC2119  # gen_out is called without arguments here, as in the cases above
+   GT_PC=refresh GT_CACHE="$F2_CACHE" gen_out >"$WORK/f2.out" 2>&1 &
+   F2_REFRESH=$!
+   sleep 0.3
+   ensure "F2: while the lock is held, refresh does not empty the generation" test -f "$F2_CUR/sentinel"
+   wait "$F2_HOLDER"
+   wait "$F2_REFRESH"
+   F2_RC=$?
+   ensure "F2: once released, refresh empties the generation and succeeds" \
+      test ! -e "$F2_CUR/sentinel" -a "$F2_RC" -eq 0
+fi
 #  Without a working flock, refresh does not delete unlocked: it refuses (exit 1), proves nothing.
 echo s >"$F2_CUR/sentinel"
 WANT_ERR="cannot lock the VC cache of common; refresh refused" PATH="$WORK/flock-fail:$PATH" GT_PC=refresh \
