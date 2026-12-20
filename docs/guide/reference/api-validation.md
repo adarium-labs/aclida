@@ -171,12 +171,8 @@ are listed under KI-041 in [Known Issues](../../known-issues.md).
 
 Matching a sensitive value in a translator parameter or a failure message is
 case-insensitive and works on whole words, with simple case folding (one code
-point becomes one code point, so the length of the text is kept). On the
-`standard` back end, which counts UTF-8 bytes, the 25 code points whose simple
-lower-case form has another UTF-8 length are compared as they are: for example
-U+0130 (`İ`) does not fold to `i` there, so a secret `İstanbul` is not matched
-by `istanbul` on `standard`, while the other back ends match it. The list is in
-the anystrings `src/strings/AGENTS.md`, under `Simple_To_Lower`.
+point becomes one code point, so the length of the text is kept). Text is
+UTF-8 throughout, so the match is the same for every input.
 
 ## Declaration Checks
 
