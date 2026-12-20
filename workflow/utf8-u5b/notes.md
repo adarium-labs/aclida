@@ -895,3 +895,6 @@ Affaiblir la Post `Error_Count <= Max_Errors` (préexistante) = humain, non auto
   Post de Make_Error dans libs/common). Off : 11 corps = (a) exigés par SPARK, équivalents à main ; Count_Image (l.26) et
   Translated (l.32) = (c) nouvelles exclusions → Q-U5b-49 reformulée ; tentative de les rendre On confiée à Sonnet.
   Refus S5e : 2.
+- Sonnet `dbdf8b38` (archivé) : 5197a92b (Count_Image sans aspect comme à main ; Translated supprimée → appels directs à
+  Text_Seam.Message_Text_Of, frontière existante ; PROOF_CACHE=off prove-unit validation 0 ; 3243 tests). pre-review
+  MASKING FAIL réduit à 5 : arity.adb:451 + validation.adb:175, 207, 350, 428 (corps de specs Off).
