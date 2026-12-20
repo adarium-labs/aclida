@@ -882,7 +882,8 @@ gen_of() { # FAKE_TOOLS_DIR [MEMLIMIT]
 }
 GEN="$(gen_of "$GT/fake")"
 WANT_ERR="" expect "generation: a run under the toolchain writes vc/<generation>/" 0 "ok    common" -- gen_out
-ensure "generation: the directory is p4-<16 hex>" grep -qxE 'p4-[0-9a-f]{16}' <<<"$GEN"
+ensure "generation: the directory is p<policy>-<16 hex>" \
+   grep -qxE "p${PROOF_CACHE_POLICY}-[0-9a-f]{16}" <<<"$GEN"
 expect "generation: vc/<generation> exists under the crate cache" 0 \
    "$GT/cache/unknown/common/vc/$GEN" -- ls -d "$GT/cache/unknown/common/vc/$GEN"
 ensure "generation: another toolchain gets another generation" \
@@ -1302,6 +1303,11 @@ wait "$F2_REFRESH"
 F2_RC=$?
 ensure "F2: once released, refresh empties the generation and succeeds" \
    test ! -e "$F2_CUR/sentinel" -a "$F2_RC" -eq 0
+#  Without a working flock, refresh does not delete unlocked: it refuses (exit 1), proves nothing.
+echo s >"$F2_CUR/sentinel"
+WANT_ERR="cannot lock the VC cache of common; refresh refused" PATH="$WORK/flock-fail:$PATH" GT_PC=refresh \
+   GT_CACHE="$F2_CACHE" expect "F2: refresh with no usable flock is refused (exit 1)" 1 "" -- gen_out
+ensure "F2: that refused refresh keeps the generation" test -f "$F2_CUR/sentinel"
 #  F1: refresh deletes nothing reached through a symlink. A cache root inside the repository that
 #  links outside it is refused (exit 2), and so is a generation that is itself a symlink; the
 #  external generation survives both.
