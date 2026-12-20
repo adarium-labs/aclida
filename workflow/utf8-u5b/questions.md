@@ -1573,3 +1573,13 @@ aucun contrat durci chez les appelants, l'I18n, Validation_Failure ni les motifs
 prouvé (SPARK On, preuve non vide). RÉVISE A-U5b-47 : la Pre « message ≤ 65 536 » d'Add_Error est remplacée par cette
 coupe (signaler au parent si une Pre publique reste nécessaire). Test : message de 100 000 octets (validateur
 applicatif) → coupé avec marqueur, préfixe UTF-8 complet.
+
+## Q-U5b-49 / Q-U5b-50 — 2026-12-20 — orchestrateur n°2 (pre-review MASKING ; Post de Make_Error) : voir messages au parent
+Q-U5b-49 : conflit gnatformat / pre-review MASKING sur des `SPARK_Mode => Off` préexistants reformatés ; après 5197a92b,
+5 emplacements restent (arity.adb:451 ; validation.adb:175, 207, 350, 428), tous équivalents à main.
+A-U5b-49 (humain via parent, 2026-12-20) = (b) : corriger l'outil d'abord, PAS de waiver ; mini-lot outillage parallèle
+(branche chore/pre-review-masking-reformat) : MASKING reconnaîtra un Off préexistant reformaté ; garder la mise en page
+gnatformat (une ligne) ; U5b se rebasera sur ce mini-lot avant S7 ; si le mini-lot n'est pas prêt à la clôture,
+prévenir le parent (repli waiver = nouvelle question).
+Q-U5b-50 : Post `Message (Make_Error (M)) = M` dans libs/common pour rétablir les Post publiques d'Add_Error /
+Mark_Truncated (P1-02 de Terra r2 S5e) — en attente.
