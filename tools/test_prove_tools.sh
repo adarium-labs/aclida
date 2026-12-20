@@ -874,7 +874,7 @@ gen_run() { # [-- GNATPROVE_ARGS...]
       FAKE_TOOLS="${GT_FAKE-$GT/fake}" STUB_WRITE="$GT/libs/common/obj" \
       bash "$GT/tools/prove.sh" common "$@"
 }
-# shellcheck disable=SC2329  # invoked through expect
+# shellcheck disable=SC2120,SC2329  # invoked through expect, and directly without arguments
 gen_out() { gen_run "$@" | grep -E '^(ok|FAIL) ' | sed 's/ (.*//'; return "${PIPESTATUS[0]}"; }
 #  The generation the lib computes for the default memlimit under a given toolchain.
 gen_of() { # FAKE_TOOLS_DIR [MEMLIMIT]
@@ -1130,6 +1130,7 @@ F4_OWN="$WORK/f4-own-cache"
 mkdir -p "$F4_OWN" "$WORK/mc-f4"
 rm -rf "$GT/libs/common/obj"
 rm -f "$WORK/args.log"
+# shellcheck disable=SC2030,SC2031  # the variables are exported for this run only
 (
    export STUB_ARGS_LOG="$WORK/args.log" STUB_WRITE="$GT/libs/common/obj"
    PATH="$GT/bin:$PATH" PROOF_CACHE=on PROOF_CACHE_DIR="$WORK/mc-f4" FAKE_TOOLS="$GT/fake" \
@@ -1146,6 +1147,7 @@ mkdir -p "$WORK/flock-fail"
 printf '#!/usr/bin/env bash\nexit 1\n' >"$WORK/flock-fail/flock"
 chmod +x "$WORK/flock-fail/flock"
 rm -f "$WORK/args.log"
+# shellcheck disable=SC2030,SC2031  # the variables are exported for this run only
 (
    export STUB_ARGS_LOG="$WORK/args.log" STUB_WRITE="$GT/libs/common/obj"
    PATH="$WORK/flock-fail:$GT/bin:$PATH" PROOF_CACHE=on PROOF_CACHE_DIR="$WORK/mc-f3" \
@@ -1161,6 +1163,7 @@ ensure "F3: gnatprove ran, with no --memcached-server" \
 #  <crate>/vc/.lock, the current generation is not emptied; it is emptied once the lock is released.
 F2_CACHE="$GT/f2-cache"
 F2_VC="$F2_CACHE/unknown/common/vc"
+# shellcheck disable=SC2119  # gen_out is called without arguments here, as in the cases above
 GT_PC=on GT_CACHE="$F2_CACHE" gen_out >/dev/null
 F2_CUR="$F2_VC/$GEN"
 echo s >"$F2_CUR/sentinel"
@@ -1172,6 +1175,7 @@ for _ in $(seq 1 40); do
    [ -e "$F2_HELD" ] && break
    sleep 0.05
 done
+# shellcheck disable=SC2119  # gen_out is called without arguments here, as in the cases above
 GT_PC=refresh GT_CACHE="$F2_CACHE" gen_out >"$WORK/f2.out" 2>&1 &
 F2_REFRESH=$!
 sleep 0.3
