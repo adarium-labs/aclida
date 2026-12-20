@@ -37,5 +37,42 @@ un waiver, soit une règle supplémentaire « corps Off dont la spec du même so
 (corrélation .ads↔.adb, identité par nom+profil) : hors brief, décision parent/humain. Ma préférence : ne pas
 l'ajouter dans ce mini-lot (risque de faux négatif, coût), waiver humain ciblé pour U5b sur ces 10 corps.
 
+## Extension de périmètre (parent, 2026-12-20, classification Terra aveugle c437a065)
+
+Off AJOUTÉ sur un corps (.adb) sans aspect dans BASE, dont la spec du même sous-programme était Off dans BASE →
+équivalent (non-FAIL, NEEDS-EVIDENCE). Corps Off dont la spec n'était pas Off dans BASE → FAIL. Le parent cite 4
+lieux (~175, 207, 350, 428) ; mon run en liste 11 dans validation.adb : à départager par Astra / la démo (les
+autres ont peut-être une spec Off aussi). Ma préférence « waiver » est caduque. Transmis à Astra (steer).
+Position : appariement par nom de sous-programme (insensible à la casse) dans le .ads de même base de nom
+(`x.adb` ↔ `x.ads`) ; spec BASE Off requise ; surcharges : toutes les specs BASE de ce nom avec le même nombre de
+paramètres doivent être Off (sinon FAIL, conservateur) ; spec absente de BASE, corps sans spec → FAIL.
+
+## Avis Astra 61d3a6b0 et consensus (2026-12-20)
+
+Astra confirme : arity.adb:451 = seul reformatage ; les 11 corps de validation.adb (150…428) relèvent tous de
+l'extension (corps sans mode dans main, spec Off explicite dans main ; U5b change les types, Apply change de
+place). Les 4 lieux du parent sont un sous-ensemble.
+
+- O-Mask-1 (consensus) : règle A « reformatage ». Pour un hit F d'un aspect Off dans un en-tête de déclaration
+  (procedure/function/package/task/protected/entry), extraire l'en-tête entier à profondeur de parenthèses 0
+  (début après le `;`/`is`/`begin` de niveau 0 précédent, fin au `;` ou `is` de niveau 0 suivant, sans borne de
+  400 car.). Clé = chemin + portée qualifiée (paquets englobants) + en-tête normalisé (commentaires ôtés, blancs
+  ôtés hors littéraux, minuscules hors littéraux, littéraux exacts). Appariement univoque HEAD↔BASE (blob de
+  l'ancêtre commun BASE...HEAD), multiensemble : compte HEAD ≤ compte BASE → N, sinon F. Fichier ajouté ou
+  renommé → F. Pragma masquant sur ligne ajoutée → F (pas d'identité).
+- O-Mask-2 (consensus, extension parent) : règle B « corps sous spec Off ». Aspect Off ajouté sur un corps
+  `x.adb` → N seulement si : BASE a, dans `x.ads` même chemin, la spec du sous-programme avec aspect Off explicite
+  ET, dans `x.adb`, son corps sans aspect SPARK_Mode ; HEAD a la spec toujours Off. Appariement spec↔corps et
+  BASE↔HEAD : profil exact, ou, si seuls les types de paramètres diffèrent, nom unique (aucune surcharge de ce nom
+  dans la portée, dans les deux révisions), même nature, mêmes noms/modes de paramètres dans l'ordre, même type
+  résultat. Ambiguïté, spec absente/ajoutée, corps sans spec, ancien On → F. Astra plus strict que ma position
+  (nombre de paramètres + toutes surcharges Off) : retenu Astra.
+- O-Mask-3 (consensus) : classement par occurrence avant agrégation, priorité F (existant l. 381). La règle N
+  existante (ligne masquante en contexte, autre ligne ajoutée) est inchangée ; un renommage sur en-tête
+  multi-ligne qui garde la ligne Off en contexte reste NEEDS-EVIDENCE (= examen humain), limite documentée.
+- Faux négatif admis : remplacement homonyme qui imite exactement une migration de types (indiscernable entre
+  deux instantanés) → reste NEEDS-EVIDENCE, donc vu en revue.
+- Détail des N : « reformatted pre-existing masking » (règle A), « body Off under a spec Off in BASE » (règle B).
+
 ## Journal
-- 2026-12-20 : lecture brief, constat ci-dessus.
+- 2026-12-20 : lecture brief, constat ci-dessus. Astra 61d3a6b0 lancé (conception). Extension parent reçue.

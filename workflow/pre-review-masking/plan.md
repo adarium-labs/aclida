@@ -6,8 +6,8 @@ Périmètre : `tools/pre_review.sh`, `tools/test_pre_review.sh`, doc associée (
 
 | # | Tâche | Agent | Statut |
 |---|-------|-------|--------|
-| D1 | Conception : position (notes.md) + avis Astra aveugle → O-Mask-n | Astra | in-progress |
-| C1 | Code + tests (reformaté → N ; vrai ajout, On→Off, renommage+Off → F ; mutants) | Haiku neuf | todo |
+| D1 | Conception : position (notes.md) + avis Astra aveugle → O-Mask-1..3 | Astra 61d3a6b0 | oracle-passed |
+| C1 | Code + tests règles A et B (O-Mask-1..3) + mutants | Haiku neuf | in-progress |
 | R1 | Revue aveugle | Terra neuf / round | todo |
 | V1 | Démo U5b lecture seule + ligne rapide VPS (pre-review BASE=main, dco, ci-local-fast) | runner Haiku | todo |
 | M | Rapport « prêt à merger » au parent | orchestrateur | todo |
