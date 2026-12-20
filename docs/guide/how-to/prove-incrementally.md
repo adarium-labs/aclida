@@ -18,28 +18,63 @@ changed anything against a committed baseline.
 
 ## How the cache works
 
-`tools/prove.sh` runs gnatprove with two persistent artifacts:
+`tools/prove.sh` runs gnatprove with persistent artifacts. `<versions>` is the
+gnatprove/prover version token of the run.
 
-| Artifact | Where | Survives |
-|---|---|---|
-| Verified VCs (file-backed proof cache) | `.proof-cache/<gnatprove version>/<crate>/vc/` | `gmake clean`, `--clean`, a fresh checkout, CI restore |
-| Per-crate proof directory | `libs/<crate>/obj/gnatprove/` | ordinary re-runs (until `--clean`) |
-| Capture of the last full run | `.proof-cache/<gnatprove version>/<crate>/last-run.txt` | ordinary re-runs, and `--clean` (a failed run removes it) |
-| Captures of partial runs | `.proof-cache/<gnatprove version>/<crate>/partial/<mode>-<sum>.txt`, one per selection | until the next full run of the crate, which clears them |
-| Failed-run mark | `.proof-cache/<gnatprove version>/<crate>/failed` | cleared only by a full run that analyses |
+- **Verified VCs**, `.proof-cache/<versions>/<crate>/vc/<generation>/`. Cleared by
+  `PROOF_CACHE=refresh` (the current generation of each crate named), by deleting the
+  directory, or by a fresh checkout. Not by `--clean`, not by `gmake clean`.
+- **Per-crate proof directory**, `libs/<crate>/obj/gnatprove/`. Cleared by `-- --clean` of that crate.
+- **Last full run's capture**, `.proof-cache/<versions>/<crate>/last-run.txt`. Replaced by the next
+  full run; a failed run removes it. `--clean` and `refresh` keep it.
+- **Partial-run captures**, `.proof-cache/<versions>/<crate>/partial/`. Cleared by the next full run.
+- **Failed-run mark**, `.proof-cache/<versions>/<crate>/failed`. Cleared by a full run that analyses.
 
 `--memcached-server=file:<dir>` is gnatprove's own file-backed replacement for
 a memcached instance: a VC answered from the cache costs a hash lookup instead
-of a solver run. Because the directory lives *outside* `obj/`, the results
-survive `--clean` and can be saved and restored in CI.
+of a solver run. The directory lives *outside* `obj/`, so `--clean` does not
+reset it, and it can be saved and restored in CI.
 
-The cache is namespaced by crate, by the gnatprove/prover versions the cache
-was produced with: a VC proved by another solver
-build is a different VC and must not be reused.
+The cache is guarded because gnatprove 16.1.0's cache wrapper stores whatever
+the prover printed, including the output of killed or degraded runs (a crash
+text, a signalled prover, a low-step "step limit"), and its key does not
+include `--memlimit`. Such an entry is replayed forever: on 2026-12-20 one of
+them produced 34 spurious findings. The upstream fix is not in the pinned
+release, so `tools/prove.sh` guards the store itself:
+
+- **Generation.** The VCs live in `vc/p3-<16 hex>/`, a hash of the policy
+  revision, the effective `--memlimit`, OS and architecture, and the content of
+  the gnatprove, gnatwhy3, wrapper and solver binaries and of the Why3 drivers.
+  A VC is replayed only to the toolchain and limit that proved it. If one of
+  these pieces cannot be resolved, the run is uncached and a message names it.
+- **Admission.** Only a complete z3 `unsat` answer with its statistics block is
+  replayed. Everything else (gnatwhy3 JSON, cvc5 or alt-ergo answers, `unknown`,
+  `sat`, crashes, warnings) is recomputed.
+- **Scrub.** Before and after every gnatprove invocation on the crate and on its
+  dependencies, refused entries are deleted, under `flock` on `vc/.lock`. Without
+  `flock` the run is uncached.
+
 `PROOF_CACHE_DIR` moves the root (everything stays under it, which is what CI
-saves), `PROOF_CACHE=off` disables it. Within a namespace gnatprove keys the
-entries on the formula itself, so a crate whose dependency contracts changed
-does not silently reuse a stale answer.
+saves). `PROOF_CACHE` takes `on` (default), `off` or `refresh`; any other value
+exits 2. Within a generation gnatprove keys the entries on the formula itself,
+so a crate whose dependency contracts changed does not silently reuse a stale
+answer.
+
+## Get a fresh verdict
+
+A warm tree answers from the cache, so a verdict is only as fresh as the
+entries it replays. For a diagnostic run that must reuse nothing:
+
+```bash
+tools/prove.sh common -- --clean                # reset obj/ of common (exits before analysing)
+PROOF_CACHE=refresh tools/prove.sh common       # empty common's current VC generation, then prove
+PROOF_CACHE=off tools/prove.sh common           # or: no cache at all for this run
+```
+
+`refresh` empties only the generation of the crates named on the command line:
+dependencies and other generations stay. It refuses (exit 2) a `PROOF_CACHE_DIR`
+outside the repository, because it deletes. Refresh a dependency the same way
+when its VCs are the suspect.
 
 ## Prove one unit
 
@@ -175,18 +210,20 @@ run legitimately has no unproved checks).
 
 ## Cost model
 
-Measured on the 18-core machine, `-j0`:
+Measured on the 18-core machine, `-j0`, before the admission rule:
 
 | Run | Wall time |
 |---|---|
 | cold: cache empty, `obj/` removed | 191 s (22 min for a `common` whose dependencies were never proved) |
-| warm: nothing changed | 39 s |
-| `--unit` on the largest `common` unit, warm | 4 s |
-| the same after `--clean` of `obj/`, cache kept | 4-5 s |
+| warm: nothing changed | 39 s (to be re-measured) |
+| `--unit` on the largest `common` unit, warm | 4 s (to be re-measured) |
+| the same after `--clean` of `obj/`, cache kept | to be re-measured |
 
-A re-run with nothing changed is bounded by the *flow* analysis, not by proof:
-the solver answers are cached, gnat2why's unit translation is not. The cache
-held 21.7 MiB for the whole workspace.
+These warm figures are not current. Admission replays only z3 `unsat` answers,
+so a warm run now recomputes every VC that cvc5 or alt-ergo proved; the warm
+rows will be slower on crates that use them. The cold row is unaffected. The
+cache held 21.7 MiB for the whole workspace before the generation layout; its
+size is to be re-measured too.
 
 ## Caveats
 
@@ -199,11 +236,20 @@ held 21.7 MiB for the whole workspace.
   per-unit `.spark` files: `gnatprove.out` is cumulative). Dependency order is
   `common style reflow layout aclida_terminal cli docgen` (`docgen` imports
   `aclida_cli.gpr`).
-- `--clean` resets one crate's proof directory and exits before analysing. Clean
+- `--clean` resets one crate's proof directory and exits before analysing. It
+  keeps the VC cache: an entry the admission rule accepts still answers. Clean
   a single crate at a time: cleaning a crate another one depends on leaves the
   dependent reading an incomplete closure until that crate is re-proved.
-- The cache directory is git-ignored but *not* authoritative: deleting it only
-  costs time.
+- The cache directory is git-ignored but *not* authoritative: deleting it, or
+  running `PROOF_CACHE=refresh`, only costs time.
+- Entries from before the generation layout (`<crate>/vc/` with no generation
+  directory) and entries of other generations are never read. They are dead
+  weight: delete them by hand (`trash`), or start from a fresh checkout.
+- **Residual risk, accepted.** Inside one gnatprove invocation, two obligations
+  with byte-identical input share a key. A refused answer written for the first
+  can be replayed to the second before the post-scrub. The effect is a transient
+  false red confined to that run, never a false green; the next run's pre-scrub
+  removes the entry.
 - `prove-diff` reads the capture of the **current** namespace only. After a
   gnatprove upgrade, the old captures are
   listed as incomparable and the command exits non-zero rather than comparing

@@ -30,14 +30,15 @@
 #
 # Incremental by default. Nothing here passes --clean: the per-crate proof
 # directory under obj/ and the VC cache under .proof-cache/ are kept between
-# runs, so a re-run with nothing changed replays the previous results. Pass
+# runs, so a re-run with nothing changed replays the previous admitted results. Pass
 # `-- --clean` explicitly to reset one crate's obj/ (it exits before
-# analysing); the VC cache then still answers for the unchanged units. A
-# crate's dependencies keep their own obj trees, so clean ONE crate at a time.
+# analysing); the VC cache is kept, and its admitted entries still answer the
+# unchanged units. A crate's dependencies keep their own obj trees, so clean
+# ONE crate at a time.
 #
 # The VC cache is gnatprove's file-backed memcached replacement
 # (--memcached-server=file:DIR, gnatprove 15.1 and 16.1.0) rooted OUTSIDE obj/, so it
-# survives --clean and can be restored in CI: .proof-cache/<crate>/vc/<generation>/.
+# survives --clean and can be restored in CI: .proof-cache/<versions>/<crate>/vc/<generation>/.
 # The generation (prove_generation, prove_lib.sh) names the prover toolchain and the
 # --memlimit of the run: a VC is replayed only to the toolchain and limit that proved it.
 #

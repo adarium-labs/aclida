@@ -87,7 +87,9 @@ Object-tree layout this mirrors (from the `.gpr` files):
 - examples and `aclida-doc`: `obj`; `bin/` is shared;
 - `sparklib`: `obj/sparklib` in each crate that pins it;
 - gnatprove: `obj/gnatprove` per crate, plus the VC/capture tree under
-  `.proof-cache/<gnatprove-version-token>/<crate>/` (`tools/prove_lib.sh`, `prove_cache_dir`).
+  `.proof-cache/<gnatprove-version-token>/<crate>/` (`tools/prove_lib.sh`, `prove_cache_dir`), the VCs
+  under `vc/<generation>/` (`prove_generation`; a generation is a toolchain fingerprint, so a CI restore
+  of an older one is never read).
 
 ## Key scheme
 
