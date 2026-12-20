@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 942 (hlr 130, llr 812)
-status: approved=89, draft=5, implemented=846, retired=2
+statements: 943 (hlr 130, llr 813)
+status: approved=89, draft=5, implemented=847, retired=2
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 335, Approved -> retired: 1, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -1043,7 +1043,7 @@ violations: 0
 | `llr_8_parse.67` | implemented | utf8-u3 localisation -= (commit 465ffb2a, 2026-12-06, review Terra b3ee4a92 SHIPS r1): defect of Assign_Locations, a value token shorter than its element took the whole element; corrected by the suffix slice. Lexer link between the token text and the slice of its element: TESTED, not proved (utf8-u3 A12 2026-12-06, option (b)); the link is the precondition of Raw_Slice used by Native_Value (llr_8_parse.70) |
 | `llr_8_parse.68` | implemented | utf8-u3 A10 (2026-12-05, option 1) and A12 (2026-12-06, option (b): Raw_Slice in the private package, no public API), Q-U3-A10-1; Pre: Raw'Length <= MAX_INPUT_LENGTH and Before <= Through <= Scalar_Count (Raw); proved with two cursors and constant memory (A14 (d), 2026-12-06), no table per octet and no ghost code executed at run time (A15: Ghost => Ignore local to the unit) |
 | `llr_8_parse.69` | implemented | utf8-u3 A10 (2026-12-05, option 1: lemmas in the private decoding package, boundaries of slices) and A12 (2026-12-06, step 1, option (b)); one decoder (O-U3-16: To_Well_Formed delegates to it); lemmas in Aclida.UTF_8_Lemmas (O-U3-17) |
-| `llr_8_parse.70` | implemented | utf8-u3 A10 (option 1) and A12 (2026-12-06, option (b): Native_Value in SPARK_Mode On and proved, the fallback root_command.adb:169-176 removed); the value's length is bounded by the ingress limit of llr_8_parse.61 (hlr_2_cli_parsing.12); the link between the token text and its element slice is llr_8_parse.67 (tested, not proved) |
+| `llr_8_parse.70` | implemented | U5b O-U5b-29 (adds test: the five Test_Text_Bridge_* routines observe the octets of the origin slice). utf8-u3 A10 (option 1) and A12 (2026-12-06, option (b): Native_Value in SPARK_Mode On and proved, the fallback root_command.adb:169-176 removed); the value's length is bounded by the ingress limit of llr_8_parse.61 (hlr_2_cli_parsing.12); the link between the token text and its element slice is llr_8_parse.67 (tested, not proved) |
 | `llr_8_parse.71` | implemented | utf8-u3w W1 promotion (2026-12-12, from statement 3 of llr_8_parse_backlog before its renumbering of commit 7161d301): utf8-u3w A-U3w-5 2026-12-12: contract of To_UTF_16 as in plan.md (first index 1, length at most Raw'Length, no terminator; Q-U3w-7 non-blocking). Previous text: the identity with the ingress encoder only. synthesized (human decision 2026-12-01, utf8-string-type D3): text value with one U+FFFD per maximal ill-formed subpart, plus the exact native octets through Get_Raw_Value; ADR-0045 § 4; utf8-string-type A3 2026-12-01: lossless Windows ingress from 1.0 (GetCommandLineW, wide environment), raw octets in WTF-8, UTF-16 return path for wide Windows calls |
 | `llr_8_parse.72` | implemented | utf8-u3w W1 promotion (2026-12-12, from statement 16 of llr_8_parse_backlog before its renumbering of commit 7161d301): utf8-u3w W0 review r1 (F1): the exception of llr_8_parse.73 is stated here, so that the predicate and the pair rule agree. utf8-u3w A-U3w-5 2026-12-12: public predicate of Aclida.UTF_8.WTF_8 with the signature of plan.md (expression function, Pure, SPARK, every platform). |
 | `llr_8_parse.73` | implemented | utf8-u3w W1 promotion (2026-12-12, from statement 17 of llr_8_parse_backlog before its renumbering of commit 7161d301): utf8-u3w A-U3w-5 2026-12-12 (accepted residue, A-U3w-5 option B): a pair encoded as two triplets is not WTF-8, so Is_WTF_8 is False for it. |
@@ -1073,6 +1073,7 @@ violations: 0
 | `llr_9_val.35` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): llr_9_val.16 says a warning rule is non-blocking, not what a run with a warning and an error ends with; the error decides the exit code (root_command.adb 6853-6863). |
 | `llr_9_val.36` | implemented | human decision 2026-11-24 P7e-1b (closed Description, r12 arity per operation, r13 closed list): the constructors take the operands of their operator only; Negate, Conjoin and Disjoin take descriptions built earlier, so a composite cannot reference a child that does not exist; the default value is unknown |
 | `llr_9_val.37` | implemented | D-i/D-m, human 2026-11-26, amended 2026-11-27 (option b; workflow/lot1b-polarity/study.md): new requirement, the contract of the primitive Explain (one evaluation, witnesses of the outcome, default body) |
+| `llr_9_val.38` | implemented | U5b O-U5b-27 / A-U5b-42 / A-U5b-44 |
 | `hlr_13_nfr_backlog.1` | approved | umbrella: groups NFR-PERF-001, NFR-PERF-002, NFR-PERF-003 |
 | `hlr_13_nfr_backlog.2` | approved | umbrella: groups NFR-COMPAT-003 (NFR-COMPAT-004 retired in pass-3: no measurable embedded target, see legacy_dispositions.yaml) |
 | `hlr_13_nfr_backlog.3` | approved | umbrella: groups NFR-QUAL-001, NFR-QUAL-002, NFR-QUAL-004 (NFR-QUAL-003 retired in pass-3: zero CVEs is not a software property, see legacy_dispositions.yaml) |

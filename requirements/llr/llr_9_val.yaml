@@ -881,3 +881,17 @@ description:
       status: implemented
       origin: synthesized
       decision: "D-i/D-m, human 2026-11-26, amended 2026-11-27 (option b; workflow/lot1b-polarity/study.md): new requirement, the contract of the primitive Explain (one evaluation, witnesses of the outcome, default body)"
+  38:
+    text: |-
+      The framework shall hold the ordered UTF-8 texts of a One_Of or Not_One_Of description in a vector that is empty until built, with the operations Append, Prepend, Insert, Delete, Clear, Replace_Element, the concatenation operator, element access by index and by cursor, forward and reverse iteration, the first and last element, Find (first occurrence) and Contains.
+    parent_req:
+      - hlr_3_cli_validation.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Value_Vectors
+      - Aclida.CLI.Validation.Descriptions
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5b O-U5b-27 / A-U5b-42 / A-U5b-44"

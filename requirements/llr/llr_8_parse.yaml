@@ -1368,6 +1368,7 @@ description:
     parent_req:
       - hlr_2_cli_parsing.11
     verification:
+      - method: test
       - method: proof
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
@@ -1375,7 +1376,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "utf8-u3 A10 (option 1) and A12 (2026-12-06, option (b): Native_Value in SPARK_Mode On and proved, the fallback root_command.adb:169-176 removed); the value's length is bounded by the ingress limit of llr_8_parse.61 (hlr_2_cli_parsing.12); the link between the token text and its element slice is llr_8_parse.67 (tested, not proved)"
+      decision: "U5b O-U5b-29 (adds test: the five Test_Text_Bridge_* routines observe the octets of the origin slice). utf8-u3 A10 (option 1) and A12 (2026-12-06, option (b): Native_Value in SPARK_Mode On and proved, the fallback root_command.adb:169-176 removed); the value's length is bounded by the ingress limit of llr_8_parse.61 (hlr_2_cli_parsing.12); the link between the token text and its element slice is llr_8_parse.67 (tested, not proved)"
   71:
     text: |-
       The framework shall provide `Aclida.UTF_8.WTF_8.To_UTF_16 (Raw)`, with precondition `Is_WTF_8 (Raw)`, returning
