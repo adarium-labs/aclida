@@ -39,4 +39,5 @@ fix, rule of 2026-12-14): see notes.md and questions.md.
 - Reviews: Terra r1–r5 DO NOT SHIP (fixed; escalation Haiku → Sonnet → Opus), r6 SHIPS without findings.
 - Tests: tools/test_prove_tools.sh 270 cases, tools/test_prove_cold.sh 212, gmake test-remote-gate 272.
 - Real-prover demo (demo.md, final commit): main's tools B=64 ≠ C=8 (RED); branch B=8=C (GREEN).
-- VPS fast line: see below.
+- VPS fast line run 0bc3f0ee81ab464480a3db4a13214ef3 on b6dbe42a (heziode@paseo-agents), state=ok gate_rc=0:
+  pre-review BASE=main 0 (5 s), dco 0 (1 s), ci-local-fast 0 (2071 s). Later commits touch workflow/ only.

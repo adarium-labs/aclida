@@ -15,4 +15,4 @@ Base : main = origin/main = 1c93b4c4. Branche : chore/proof-cache-key.
 | T3b..T3h câblage, liste blanche, correctifs r1–r5 (Haiku→Sonnet→Opus) | voir notes | oracle-passed (r6 SHIPS) |
 | T4 doc (prove-incrementally.md, AGENTS.md) | Haiku 688e7f32 | oracle-passed |
 | T5 revue Terra aveugle (neuf par round) | Terra r1..r6 | oracle-passed (r6 SHIPS) |
-| T6 ligne rapide VPS (pre-review BASE=main, dco, ci-local-fast) + démo rouge/vert | runner Haiku | in-progress |
+| T6 ligne rapide VPS (pre-review BASE=main, dco, ci-local-fast) + démo rouge/vert | runner Haiku 3911bafe, 15d8466c | oracle-passed |
