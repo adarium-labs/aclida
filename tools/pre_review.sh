@@ -535,16 +535,16 @@ END {
          pend_h = 0
       }
       # A declare block is an unnamed sub frame; the begin of a body, or of a block nested in a body
-      # (a bare block), starts the statements. An unnamed end closes the innermost unnamed frame.
+      # (a bare block), starts the statements. An unnamed end closes the innermost frame, of any kind.
       if (tok == "declare") push_frame("sub", "", 0)
       if (tok == "begin" && nfr > 0 && frk[nfr] == "sub") {
          if (frst[nfr] == "decl") frst[nfr] = "body"
          else { push_frame("sub", "", 0); frst[nfr] = "body" }
       }
-      if (tok == "spark_mode") for (f = 1; f <= nfr; f++) if (frk[f] == "sub" && frst[f] == "decl") HDSM[frh[f]] = 1
+      if (tok == "spark_mode" && nfr > 0 && frk[nfr] == "sub" && frst[nfr] == "decl") HDSM[frh[nfr]] = 1
       if (st == "end") {
          if (tok == ";") {
-            if (endn == "") { if (nfr > 0 && frk[nfr] == "sub") nfr--; else nunk = 1 }
+            if (endn == "") { if (nfr > 0) nfr--; else nunk = 1 }
             else if (endn !~ /^(if|loop|case|select|record|return)$/) {
                if (nfr > 0 && lastc(endn) == lastc(frn[nfr])) nfr--
                else nunk = 1
@@ -572,7 +572,7 @@ END {
       } else gen(tok, tp)
       p3 = p2; q3 = q2; p2 = p1; q2 = q1; p1 = tok; q1 = tp
    }
-   # A file whose nesting cannot be followed (frames left open, unnamed end, declare) marks every header;
+   # A file whose nesting cannot be followed (frames left open, an unnamed end with no frame open) marks every header;
    # a header inside a subprogram, task, protected or entry body is marked too. The marked scope
    # ("sub:" prefix) keeps those headers out of rule A (the key) and rule B (the scope must match).
    if (nfr > 0) nunk = 1

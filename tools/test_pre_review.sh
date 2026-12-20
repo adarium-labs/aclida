@@ -887,6 +887,62 @@ for form in '(On)' '' '(Off)'; do
 "procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is"
 done
 
+# F1 r2: an unnamed "end;" closes the innermost frame of any kind (package, subprogram body, block), so the
+# scope of a later header stays qualified and rule A still sees a reformatting. A closing "end Name;" too.
+for closer in 'end;' 'end Demo;'; do
+   new_repo
+   base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure P (A : Integer;' \
+      '                B : Integer)' '     with SPARK_Mode => Off;' "$closer"
+   head_file libs/demo/src/demo.adb 'package body Demo is' \
+      '   procedure P (A : Integer; B : Integer) with SPARK_Mode => Off;' "$closer"
+   commit_tested
+   run_gate
+   expect "MASKING package body closed by '$closer': reformatted header is a note" 0 \
+      "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.adb:2 reformatted pre-existing masking"
+done
+for closer in 'end;' 'end Q;'; do
+   new_repo
+   base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Q is' '   begin' '      null;' \
+      "   $closer" '   procedure P (A : Integer;' '                B : Integer)' '     with SPARK_Mode => Off;' \
+      'end Demo;'
+   head_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Q is' '   begin' '      null;' \
+      "   $closer" '   procedure P (A : Integer; B : Integer) with SPARK_Mode => Off;' 'end Demo;'
+   commit_tested
+   run_gate
+   expect "MASKING subprogram closed by '$closer': reformatted header after it is a note" 0 \
+      "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.adb:6 reformatted pre-existing masking"
+done
+new_repo
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Q is' '   begin' '      declare' '      begin' \
+   '         null;' '      end;' '   end Q;' '   procedure P (A : Integer;' '                B : Integer)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Q is' '   begin' '      declare' '      begin' \
+   '         null;' '      end;' '   end Q;' \
+   '   procedure P (A : Integer; B : Integer) with SPARK_Mode => Off;' 'end Demo;'
+commit_tested
+run_gate
+expect "MASKING block closed by 'end;': reformatted header after it is a note" 0 \
+   "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.adb:9 reformatted pre-existing masking"
+
+# F2 r2: a pragma SPARK_Mode in a nested subprogram Q of the BASE body marks Q, not the enclosing body P:
+# rule B stays admissible for P. A pragma directly in P keeps the FAIL (F2 above).
+new_repo
+base_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : String_Type)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+base_file libs/demo/src/demo.adb 'package body Demo is' '   procedure Check (Count : String_Type) is' \
+   '      procedure Q is' '         pragma SPARK_Mode (On);' '      begin' '         null;' '      end Q;' \
+   '   begin' '      Q;' '   end Check;' 'end Demo;'
+head_file libs/demo/src/demo.ads 'package Demo is' '   procedure Check (Count : UTF_8_String)' \
+   '     with SPARK_Mode => Off;' 'end Demo;'
+head_file libs/demo/src/demo.adb 'package body Demo is' \
+   '   procedure Check (Count : UTF_8_String) with SPARK_Mode => Off is' \
+   '      procedure Q is' '         pragma SPARK_Mode (On);' '      begin' '         null;' '      end Q;' \
+   '   begin' '      Q;' '   end Check;' 'end Demo;'
+commit_tested
+run_gate
+expect "MASKING body Off, pragma only in a nested subprogram of the BASE body: note" 0 \
+   "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.adb:2 body Off under a spec Off in BASE"
+
 # --- MASKING: SPARK_Mode of an added unit (project convention, decision O-Tool-8) ----------
 # An added unit under libs/*/src/ states its SPARK_Mode explicitly; Off is the masking regex's business.
 # commit_tested adds a tagged companion test, so TESTS passes and each RC below is the gate's own.
