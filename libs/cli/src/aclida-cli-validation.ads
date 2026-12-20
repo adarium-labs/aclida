@@ -48,6 +48,7 @@
 with Aclida.Errors;
 with Aclida.Results;
 with Aclida.UTF_8;
+private with Aclida.CLI.Error_Log;
 private with Aclida.UTF_8_Storage;
 with Aclida_Cli_Config;
 
@@ -64,6 +65,14 @@ is
 
    --  Maximum number of errors to collect
    Max_Collected_Errors : constant := Aclida_Cli_Config.Max_Collected_Errors;
+
+   --  Maximum octets of one stored error message (A-U5b-48).  A longer message
+   --  is cut when it is added: the longest complete UTF-8 prefix that leaves
+   --  room for the truncation marker, then the marker.
+   MAX_ERROR_MESSAGE : constant := 65_536;
+
+   --  The marker that ends a cut message (the marker of Aclida.CLI.Context, A-U5b-2).
+   TRUNCATION_MARKER : constant String := " [truncated]";
 
    ---------------------------------------------------------------------------
    --  Basic Validation Result (re-exported from Types)
@@ -104,18 +113,89 @@ is
    function Get_Error (Result : Aggregate_Result; Index : Positive) return Aclida.Errors.String_Error
    with Pre => Index <= Error_Count (Result);
 
+   --  The message stored at Index, as text (ghost: the contracts below state the stored messages with it, because
+   --  Aclida.Errors gives no relation between Make_Error and Message).  Get_Error (Result, Index) holds this text.
+   function Stored_Message (Result : Aggregate_Result; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   with Ghost, Global => null, Pre => Index <= Error_Count (Result);
+
+   --  Result is the cut of Text that A-U5b-48 prescribes: Text itself when it fits in MAX_ERROR_MESSAGE octets,
+   --  otherwise its longest complete UTF-8 prefix that leaves room for TRUNCATION_MARKER, then the marker (the rule
+   --  of Aclida.CLI.Context, A-U5b-2).  Ghost and opaque: Lemma_Cut_Message gives the statement.
+   function Is_Cut_Message (Text : Aclida.UTF_8.UTF_8_String; Result : Aclida.UTF_8.UTF_8_String) return Boolean
+   with Ghost, Global => null;
+
+   --  The statement of Is_Cut_Message, as the statement of Aclida.CLI.Context.Is_Prescribed_Cut: Result is Text when
+   --  Text fits; otherwise Result is Text (1 .. P) & TRUNCATION_MARKER, where P is the length of Result less the
+   --  marker, P ends a character, and every octet from P + 1 to the room left for the marker is a continuation
+   --  octet, so no character boundary of Text lies in that room.  A ghost procedure: its postcondition is used
+   --  where a client calls it.
+   procedure Lemma_Cut_Message (Text : Aclida.UTF_8.UTF_8_String; Result : Aclida.UTF_8.UTF_8_String)
+   with
+     Ghost  => Static,
+     Global => null,
+     Pre    => Is_Cut_Message (Text, Result),
+     Post   =>
+       Text'First = 1
+       and then Result'First = 1
+       and then (if Text'Length <= MAX_ERROR_MESSAGE
+                 then Result = Text
+                 else
+                   Result'Length >= TRUNCATION_MARKER'Length
+                   and then Result'Length <= MAX_ERROR_MESSAGE
+                   and then Result'Length - TRUNCATION_MARKER'Length < Text'Length
+                   and then Aclida.UTF_8.Octet_At (Text, Result'Length - TRUNCATION_MARKER'Length)
+                            not in 16#80# .. 16#BF#
+                   and then Result (Result'Length - TRUNCATION_MARKER'Length + 1 .. Result'Length) = TRUNCATION_MARKER
+                   and then Result (1 .. Result'Length - TRUNCATION_MARKER'Length)
+                            = Text (1 .. Result'Length - TRUNCATION_MARKER'Length)
+                   and then (for all Q in
+                               Result'Length
+                               - TRUNCATION_MARKER'Length
+                               + 1
+                               .. MAX_ERROR_MESSAGE - TRUNCATION_MARKER'Length =>
+                               Q < Text'Length and then Aclida.UTF_8.Octet_At (Text, Q) in 16#80# .. 16#BF#));
+
+   --  Every error of Old_Result is, at the same index, an error of Result.  Ghost and opaque (like Is_Cut_Message):
+   --  Lemma_Errors_Preserved gives one error at a time.
+   function Errors_Preserved (Result : Aggregate_Result; Old_Result : Aggregate_Result) return Boolean
+   with Ghost, Global => null;
+
+   --  The error of Old_Result at Index is the error of Result at Index.
+   procedure Lemma_Errors_Preserved (Result : Aggregate_Result; Old_Result : Aggregate_Result; Index : Positive)
+   with
+     Ghost  => Static,
+     Global => null,
+     Pre    => Errors_Preserved (Result, Old_Result) and then Index <= Error_Count (Old_Result),
+     Post   =>
+       Error_Count (Old_Result) <= Error_Count (Result)
+       and then Stored_Message (Result, Index) = Stored_Message (Old_Result, Index);
+
    --  Adds an error to the aggregate result.  The caller checks that a place
    --  is left: a refused error is not dropped silently (see Mark_Truncated).
+   --  A message longer than MAX_ERROR_MESSAGE octets is cut here, at the
+   --  longest complete UTF-8 prefix plus the truncation marker (A-U5b-48,
+   --  the rule of Aclida.CLI.Context.Failure_Text, A-U5b-2).  No precondition
+   --  on the length: the stored message is the cut of the given one, and the
+   --  errors before it are unchanged.
    procedure Add_Error (Result : in out Aggregate_Result; Error : Aclida.Errors.String_Error)
    with
      Pre  => Error_Count (Result) < Result.Max_Errors,
      Post =>
        Error_Count (Result) = Error_Count (Result'Old) + 1
-       and then Aclida.Errors.Message (Get_Error (Result, Error_Count (Result))) = Aclida.Errors.Message (Error);
+       and then Is_Cut_Message (Aclida.Errors.Message (Error), Stored_Message (Result, Error_Count (Result)))
+       and then Errors_Preserved (Result, Result'Old);
 
-   --  Adds an error message to the aggregate result (same contract as above)
+   --  Adds an error message to the aggregate result: the same as Add_Error
+   --  (Result, Aclida.Errors.Make_Error (Message)), with the same contract.
    procedure Add_Error (Result : in out Aggregate_Result; Message : Aclida.UTF_8.UTF_8_String)
-   with Pre => Error_Count (Result) < Result.Max_Errors, Post => Error_Count (Result) = Error_Count (Result'Old) + 1;
+   with
+     Pre  => Error_Count (Result) < Result.Max_Errors,
+     Post =>
+       Error_Count (Result) = Error_Count (Result'Old) + 1
+       and then Is_Cut_Message
+                  (Aclida.Errors.Message (Aclida.Errors.Make_Error (Message)),
+                   Stored_Message (Result, Error_Count (Result)))
+       and then Errors_Preserved (Result, Result'Old);
 
    --  Adds a single validation result to the aggregate.  A failure needs a
    --  free place; a success never needs one.
@@ -128,8 +208,11 @@ is
    --  Returns True if the aggregate has at least one error
    function Has_Errors (Result : Aggregate_Result) return Boolean;
 
-   --  Returns all errors as a single combined message (LF-separated, UTF-8)
-   function Get_All_Errors (Result : Aggregate_Result) return Aclida.UTF_8.UTF_8_String;
+   --  Returns all errors as a single combined message (LF-separated, UTF-8).
+   --  Proved: no run-time error, the total is at most the message bound
+   --  times the capacity (A-U5b-48; the proof is in Aclida.CLI.Error_Log).
+   function Get_All_Errors (Result : Aggregate_Result) return Aclida.UTF_8.UTF_8_String
+   with Global => null, Post => Get_All_Errors'Result'First = 1;
 
    --  Converts aggregate to single result (first error if any)
    function To_Single_Result (Result : Aggregate_Result) return Validation_Result;
@@ -146,8 +229,8 @@ is
      Post =>
        Is_Truncated (Result)
        and then Error_Count (Result) = Error_Count (Result'Old)
-       and then (for all I in 1 .. Error_Count (Result) =>
-                   Aclida.Errors.Message (Get_Error (Result, I)) = Aclida.Errors.Message (Get_Error (Result'Old, I)));
+       and then Errors_Preserved (Result, Result'Old)
+       and then Get_All_Errors (Result) = Get_All_Errors (Result'Old);
 
    ---------------------------------------------------------------------------
    --  String Validator Type
@@ -333,13 +416,32 @@ private
    end record
    with Type_Invariant => Count <= Max_Chain_Validators;
 
-   type Error_Storage is array (1 .. Max_Collected_Errors) of Aclida.Errors.String_Error;
-
+   --  The errors are kept in a log of bounded messages (A-U5b-48), whose bounds and join are proved in
+   --  Aclida.CLI.Error_Log. The log holds up to Max_Collected_Errors messages; the invariant keeps it within the
+   --  capacity Max_Errors of the aggregate.
    type Aggregate_Result (Max_Errors : Error_Capacity) is record
-      Errors    : Error_Storage;
-      Count     : Natural := 0;
-      Truncated : Boolean := False;
+      Entries : Aclida.CLI.Error_Log.Log;
    end record
-   with Type_Invariant => Count <= Max_Errors;
+   with Type_Invariant => Aclida.CLI.Error_Log.Count (Entries) <= Max_Errors;
+
+   --  Expression functions: their definitions are visible to the proofs of the callers inside this package, which
+   --  is how Mark_Truncated proves that the errors are unchanged.
+   function Error_Count (Result : Aggregate_Result) return Natural
+   is (Aclida.CLI.Error_Log.Count (Result.Entries));
+
+   function Is_Truncated (Result : Aggregate_Result) return Boolean
+   is (Aclida.CLI.Error_Log.Has_Drop_Mark (Result.Entries));
+
+   function Get_All_Errors (Result : Aggregate_Result) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Error_Log.Joined (Result.Entries));
+
+   function Stored_Message (Result : Aggregate_Result; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Error_Log.Message (Result.Entries, Index));
+
+   function Is_Cut_Message (Text : Aclida.UTF_8.UTF_8_String; Result : Aclida.UTF_8.UTF_8_String) return Boolean
+   is (Aclida.CLI.Error_Log.Is_Cut (Text, Result));
+
+   function Errors_Preserved (Result : Aggregate_Result; Old_Result : Aggregate_Result) return Boolean
+   is (Aclida.CLI.Error_Log.Same_Prefix (Result.Entries, Old_Result.Entries));
 
 end Aclida.CLI.Validation;

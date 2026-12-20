@@ -60,6 +60,12 @@ and goes through the translation seam.
 and unit tests. A chain is not attached to an argument: arguments take
 validators through `Add_Validator`.
 
+`Validate_All` collects the failures in an `Aggregate_Result`, read with
+`Get_Error` or `Get_All_Errors` (the messages joined by LF). A message longer
+than 64 KiB (`MAX_ERROR_MESSAGE`, 65 536 octets) is cut when it is added
+(`Add_Error`, `Add_Result`, `Validate_All`): it keeps its longest complete UTF-8
+prefix, then the marker `" [truncated]"`, within the 65 536 octets.
+
 Lengths count Unicode code points. In
 `Matches_Pattern`, `*` matches any sequence of code points and `?` matches
 exactly one code point, so `é` and `😀` each match `?`. Literal letters match

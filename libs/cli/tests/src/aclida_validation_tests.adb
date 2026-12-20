@@ -15,6 +15,7 @@ with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.Errors;
 with Aclida.UTF_8;
 with Aclida.CLI.Validation.Effect_Interface;
 
@@ -41,6 +42,41 @@ package body Aclida_Validation_Tests is
    procedure Test_Aggregate_To_Single (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Get_All_Errors (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Aggregate_Capacity_Overflow (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Long_Message_Cut (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Message_At_Bound (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Get_All_Errors_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Mark_Truncated_Keeps_Errors (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  The octets of one character, as a String.
+   function Octets (First : Natural; Second : Natural; Third : Natural := 0) return String
+   is (if Third = 0
+       then [Character'Val (First), Character'Val (Second)]
+       else [Character'Val (First), Character'Val (Second), Character'Val (Third)]);
+
+   --  "€" (U+20AC) is E2 82 AC; "é" (U+00E9) is C3 A9; "日" (U+65E5) is E6 97 A5.
+   EURO_SIGN    : constant String := Octets (16#E2#, 16#82#, 16#AC#);
+   E_ACUTE      : constant String := Octets (16#C3#, 16#A9#);
+   SUN_IDEOGRAM : constant String := Octets (16#E6#, 16#97#, 16#A5#);
+
+   --  The room left for the text of a cut message, before the marker.
+   CUT_ROOM : constant := MAX_ERROR_MESSAGE - TRUNCATION_MARKER'Length;
+
+   --  A message of 100 000 octets whose cut room ends inside "€": 'a' up to two
+   --  octets before the end of the room, then "€" across the end of the room, then 'b'.
+   function Long_Message return String
+   is ([1 .. CUT_ROOM - 2 => 'a'] & EURO_SIGN & [1 .. 100_000 - (CUT_ROOM + 1) => 'b']);
+
+   --  The cut that A-U5b-48 prescribes for Long_Message: "€" does not fit
+   --  whole in the room, so the kept prefix stops before it.
+   function Long_Message_Cut return String
+   is ([1 .. CUT_ROOM - 2 => 'a'] & TRUNCATION_MARKER);
+
+   --  An application validator that rejects every value with Long_Message.
+   function Long_Message_Validator (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result is
+      pragma Unreferenced (Value);
+   begin
+      return Validation_Failure (Long_Message);
+   end Long_Message_Validator;
 
    overriding
    function Name (T : Result_Test_Case) return AUnit.Message_String is
@@ -60,6 +96,14 @@ package body Aclida_Validation_Tests is
       AUnit.Test_Cases.Add_Routine (T, (Test_Get_All_Errors'Access, AUnit.Format ("Get all errors as string")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Aggregate_Capacity_Overflow'Access, AUnit.Format ("Aggregate beyond capacity (C7)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Long_Message_Cut'Access, AUnit.Format ("A message over 64 KiB is cut when added (A-U5b-48)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Message_At_Bound'Access, AUnit.Format ("A message of 64 KiB is kept whole (A-U5b-48)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Get_All_Errors_Non_ASCII'Access, AUnit.Format ("Get_All_Errors joins UTF-8 messages with LF")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Mark_Truncated_Keeps_Errors'Access, AUnit.Format ("Mark_Truncated keeps the errors")));
    end Register_Tests;
 
    procedure Test_Validation_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -168,6 +212,115 @@ package body Aclida_Validation_Tests is
       Assert (Error_Count (Agg) = 2, "the cut keeps the two errors");
       Assert (Has_Errors (Agg), "the two kept errors remain");
    end Test_Aggregate_Capacity_Overflow;
+
+   --  A-U5b-48: a message of 100 000 octets from an application validator is
+   --  stored cut, whatever the path that adds it (Validate_All, Add_Result,
+   --  both Add_Error), at the longest complete UTF-8 prefix plus the marker.
+   procedure Test_Long_Message_Cut (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the cut of an aggregate message is decision A-U5b-48; no test-verified LLR governs the aggregate
+      pragma Unreferenced (T);
+      Chain    : Validator_Chain := Create_Chain;
+      Expected : constant String := Long_Message_Cut;
+
+      procedure Check (Agg : Aggregate_Result; Path : String) is
+         Stored : constant String := Aclida.Errors.Message (Get_Error (Agg, 1));
+      begin
+         Assert (Error_Count (Agg) = 1, Path & ": one error");
+         Assert (Stored'Length <= MAX_ERROR_MESSAGE, Path & ": the stored message fits the bound");
+         Assert (Stored = Expected, Path & ": the longest complete UTF-8 prefix, then the marker");
+         Assert
+           (Stored (Stored'Last - TRUNCATION_MARKER'Length + 1 .. Stored'Last) = TRUNCATION_MARKER,
+            Path & ": the stored message ends with the marker");
+         Assert (Get_All_Errors (Agg) = Expected, Path & ": Get_All_Errors returns the cut message");
+      end Check;
+   begin
+      Assert (Long_Message'Length = 100_000, "the message has 100 000 octets");
+      --  The room ends on the second octet of "€" (a continuation octet): the
+      --  cut is in the middle of a multi-byte character.
+      Assert (Long_Message (CUT_ROOM - 1 .. CUT_ROOM + 1) = EURO_SIGN, "the room ends inside the euro sign");
+
+      Add_String_Validator (Chain, Long_Message_Validator'Access);
+      Check (Validate_All (Chain, "value"), "Validate_All");
+
+      declare
+         Agg : Aggregate_Result := Create_Aggregate;
+      begin
+         Add_Result (Agg, Long_Message_Validator ("value"));
+         Check (Agg, "Add_Result");
+      end;
+
+      declare
+         Agg : Aggregate_Result := Create_Aggregate;
+      begin
+         Add_Error (Agg, Aclida.Errors.Make_Error (Long_Message));
+         Check (Agg, "Add_Error (Error)");
+      end;
+
+      declare
+         Agg : Aggregate_Result := Create_Aggregate;
+      begin
+         Add_Error (Agg, Long_Message);
+         Check (Agg, "Add_Error (Message)");
+      end;
+   end Test_Long_Message_Cut;
+
+   --  A-U5b-48: a message of exactly MAX_ERROR_MESSAGE octets is stored whole;
+   --  one octet more is cut.
+   procedure Test_Message_At_Bound (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the cut of an aggregate message is decision A-U5b-48; no test-verified LLR governs the aggregate
+      pragma Unreferenced (T);
+      At_Bound   : constant String := [1 .. MAX_ERROR_MESSAGE - 2 => 'z'] & E_ACUTE;
+      Over_Bound : constant String := At_Bound & "z";
+      Agg        : Aggregate_Result := Create_Aggregate;
+   begin
+      Assert (At_Bound'Length = MAX_ERROR_MESSAGE, "the message has MAX_ERROR_MESSAGE octets");
+      Add_Error (Agg, At_Bound);
+      Add_Error (Agg, Over_Bound);
+      Assert (Aclida.Errors.Message (Get_Error (Agg, 1)) = At_Bound, "a message at the bound is kept whole");
+      Assert
+        (Aclida.Errors.Message (Get_Error (Agg, 2)) = [1 .. CUT_ROOM => 'z'] & TRUNCATION_MARKER,
+         "one octet over the bound is cut");
+   end Test_Message_At_Bound;
+
+   --  Get_All_Errors is exact: the messages in order, separated by LF, octet
+   --  for octet, on non-ASCII UTF-8.
+   procedure Test_Get_All_Errors_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: Aggregate_Result bookkeeping (count, merge, capacity) is not governed by a test-verified LLR
+      pragma Unreferenced (T);
+      First_Message  : constant String := "caf" & E_ACUTE;
+      Second_Message : constant String := SUN_IDEOGRAM & EURO_SIGN;
+      Agg            : Aggregate_Result := Create_Aggregate;
+   begin
+      Add_Error (Agg, First_Message);
+      Assert (Get_All_Errors (Agg) = First_Message, "one message: no separator");
+      Add_Error (Agg, Second_Message);
+      Assert
+        (Get_All_Errors (Agg) = First_Message & ASCII.LF & Second_Message,
+         "two messages: joined by one LF, with no trailing LF");
+   end Test_Get_All_Errors_Non_ASCII;
+
+   --  A-U5b-45: Mark_Truncated sets the mark and keeps the count, each error
+   --  and the joined text.
+   procedure Test_Mark_Truncated_Keeps_Errors (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: Aggregate_Result bookkeeping (count, merge, capacity) is not governed by a test-verified LLR
+      pragma Unreferenced (T);
+      Agg : Aggregate_Result := Create_Aggregate (Max_Errors => 2);
+   begin
+      Add_Error (Agg, "first " & E_ACUTE);
+      Add_Error (Agg, "second");
+      declare
+         Before : constant String := Get_All_Errors (Agg);
+      begin
+         Mark_Truncated (Agg);
+         Assert (Is_Truncated (Agg), "the mark is set");
+         Assert (Error_Count (Agg) = 2, "the count is kept");
+         Assert (Get_All_Errors (Agg) = Before, "the joined text is kept");
+         Assert (Aclida.Errors.Message (Get_Error (Agg, 1)) = "first " & E_ACUTE, "the first error is kept");
+         Assert (Aclida.Errors.Message (Get_Error (Agg, 2)) = "second", "the second error is kept");
+      end;
+      Mark_Truncated (Agg);
+      Assert (Is_Truncated (Agg) and then Error_Count (Agg) = 2, "a second mark changes nothing");
+   end Test_Mark_Truncated_Keeps_Errors;
 
    ---------------------------------------------------------------------------
    --  Test Case: Validator Chain
