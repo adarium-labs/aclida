@@ -63,6 +63,8 @@
 # byte-identical input share a key. A refused answer written for the first can then be
 # replayed to the second before the post-scrub. That is a transient false RED confined to that
 # run, never a false green; the next run's pre-scrub removes the entry.
+# Residual risk of the cvc5 form (A-Cache-Q2): nothing marks the end of its statistics, so an
+# output cut after its complete `unsat` answer is admitted; the replayed verdict is that `unsat`.
 #
 # Each
 # run's raw output is captured next to it for tools/prove_diff.sh:
@@ -99,8 +101,10 @@
 #                     current generation (vc/<generation>/) of each crate named
 #                     on the command line (a bare run: every crate). Dependencies,
 #                     other generations and other checkouts are kept. refresh
-#                     refuses (exit 2) a PROOF_CACHE_DIR outside the repository.
-#                     Any other value exits 2. `-- --clean` keeps the cache.
+#                     refuses (exit 2) a cache root not PHYSICALLY inside the
+#                     repository (existing or not; `..`, symlinks), and refuses
+#                     (exit 1) when the crate's vc/ exists but its flock cannot be
+#                     taken. Any other value exits 2. `-- --clean` keeps the cache.
 #   PROOF_JOBS        gnatprove -j level (default 0 = every core). A -j in
 #                     `-- ARGS` wins.
 #

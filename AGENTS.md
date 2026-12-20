@@ -261,6 +261,8 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
   the VC store is scrubbed around every gnatprove run, under `flock`. `-- --clean` keeps the VC cache.
   For a fresh local verdict: `PROOF_CACHE=refresh tools/prove.sh <crate>` after `-- --clean`, or `PROOF_CACHE=off`.
   Residual risk, accepted by the human: a transient false red inside one run, never a false green.
+  A cvc5 answer cut inside its statistics, after its complete `unsat`, is still admitted (A-Cache-Q2).
+  `PROOF_CACHE=refresh` needs `flock` and a cache root physically inside the repository.
   Details: `docs/guide/how-to/prove-incrementally.md`.
 - Slug worktrees never get the shared clone's `alire.lock` files (untracked and stale): each crate resolves its own dependencies at its first `alr build`.
 - Local closing line: `gmake local-gate LOCAL_ARGS="closing"` runs the same steps on this machine in this checkout

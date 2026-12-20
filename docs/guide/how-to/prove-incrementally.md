@@ -42,8 +42,10 @@ include `--memlimit`. Such an entry is replayed forever: on 2026-12-20 one of
 them produced 34 spurious findings. The upstream fix is not in the pinned
 release, so `tools/prove.sh` guards the store itself:
 
-- **Generation.** The VCs live in `vc/p3-<16 hex>/`, a hash of the policy
-  revision, the effective `--memlimit`, OS and architecture, and the content of
+- **Generation.** The VCs live in `vc/p<policy>-<16 hex>/`. `<policy>` is the
+  admission policy revision, `PROOF_CACHE_POLICY` in `tools/prove_lib.sh`; the
+  16 hex digits are a hash of that revision, the effective `--memlimit`, OS and
+  architecture, and the content of
   the gnatprove, gnatwhy3, wrapper and solver binaries and of the Why3 drivers.
   A VC is replayed only to the toolchain and limit that proved it. If one of
   these pieces cannot be resolved, the run is uncached and a message names it.
@@ -52,7 +54,8 @@ release, so `tools/prove.sh` guards the store itself:
   warnings followed by that form; cvc5 `unsat`, its get-info error line and its
   statistics; alt-ergo `Valid` line followed by `unsat`. Everything else
   (gnatwhy3 JSON, a second answer such as a model error, `unknown`, `sat`,
-  crashes, other text, truncated output) is recomputed.
+  crashes, other text, truncated output) is recomputed; the residual risks at
+  the end of this page are the two exceptions.
 - **Scrub.** Before and after every gnatprove invocation on the crate and on its
   dependencies, refused entries are deleted, under `flock` on `vc/.lock`. Without
   `flock` the run is uncached.
@@ -75,9 +78,13 @@ PROOF_CACHE=off tools/prove.sh common           # or: no cache at all for this r
 ```
 
 `refresh` empties only the generation of the crates named on the command line:
-dependencies and other generations stay. It refuses (exit 2) a `PROOF_CACHE_DIR`
-outside the repository, because it deletes. Refresh a dependency the same way
-when its VCs are the suspect.
+dependencies and other generations stay. Because it deletes, it refuses (exit 2)
+a cache root that is not physically inside the repository, whether the root
+exists yet or not: a `..` that leaves the repository, a symlink inside it (even
+one that points back in), or `.`/`..` in the part that does not exist yet. It
+deletes under the same `flock` as a proof run: when the crate's `vc/` exists and
+its lock cannot be taken (no `flock`), it refuses (exit 1) and proves nothing.
+Refresh a dependency the same way when its VCs are the suspect.
 
 ## Prove one unit
 
@@ -254,6 +261,12 @@ size is to be re-measured too.
   can be replayed to the second before the post-scrub. The effect is a transient
   false red confined to that run, never a false green; the next run's pre-scrub
   removes the entry.
+- **Residual risk of the cvc5 form (A-Cache-Q2).** That form ends with statistics lines, and
+  nothing marks their end: output cut after the complete `unsat` answer, at a
+  line boundary or inside a value, is still admitted. The replayed verdict is
+  that complete `unsat`, so this is never a false green; only the statistics of
+  that entry are short. (A z3 block cut before its `)` and an alt-ergo answer
+  cut before `unsat` are refused.)
 - `prove-diff` reads the capture of the **current** namespace only. After a
   gnatprove upgrade, the old captures are
   listed as incomparable and the command exits non-zero rather than comparing
