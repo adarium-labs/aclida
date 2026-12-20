@@ -9,8 +9,8 @@ Base : main = origin/main = 1c93b4c4. Branche : chore/proof-cache-key.
 
 | Tâche | Agent | Statut |
 |---|---|---|
-| T1 diagnostic + test de reproduction (lecture seule, /tmp) | Sonnet 5.5 | in-progress |
-| T2 conception (position orchestrateur → avis Astra aveugle) | Astra | todo |
+| T1 diagnostic + test de reproduction (lecture seule, /tmp) | Sonnet 5.5 34e6281e | oracle-passed |
+| T2 conception (position orchestrateur → avis Astra aveugle) | Astra 7f146ff9 | in-progress |
 | T3 correctif clé + `--clean` vide le cache + test | Haiku 5.5 | todo |
 | T4 doc (prove-incrementally.md, AGENTS.md) | Haiku 5.5 | todo |
 | T5 revue Terra aveugle (neuf par round) | Terra | todo |
