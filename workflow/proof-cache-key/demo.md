@@ -11,14 +11,17 @@ Script: `workflow/proof-cache-key/demo.sh before|after`. Crate `common`, real gn
 
 ## Results
 
-| Step | Mode | Command | Exit | Findings (total / errors / checks) | Duration | Cache entries (`vc/`) | Scrub lines |
-|------|------|---------|------|------|------|------|------|
-| A | before | `prove.sh common -- --clean`, then `-- --memlimit=30` | 0 | 5213 / 0 / 5213 | 1986 s | 0 → 7792 | none (no scrub in main) |
-| B | before | `prove.sh common -- --clean`, then default limits | 0 | **64** / 0 / 64 | 2102 s | 7792 → 19447 | none |
-| C | before | `PROOF_CACHE=off prove.sh common -- --clean`, then `PROOF_CACHE=off prove.sh common` | 0 | 8 / 0 / 8 | 700 s | n/a (off) | none |
-| A | after | same as before | 0 | 5213 / 0 / 5213 | 1797 s | 0 → 0 | pre 0 of 0; post 7791 of 7791 removed |
-| B | after | same as before | 0 | **8** / 0 / 8 | 772 s | 0 → 9310 | pre 0 of 0; post 9920 of 19230 removed |
-| C | after | same as before | 0 | 8 / 0 / 8 | 701 s | n/a (off) | none |
+Commands: A = `prove.sh common -- --clean`, then `-- --memlimit=30`; B = `-- --clean`, then default
+limits; C = `PROOF_CACHE=off`, `-- --clean` then a default run. Main's scripts have no scrub.
+
+| Step | Mode | Exit | Findings (total / errors / checks) | Duration | Cache entries (`vc/`) | Scrub lines |
+|------|------|------|------|------|------|------|
+| A | before | 0 | 5213 / 0 / 5213 | 1986 s | 0 → 7792 | none |
+| B | before | 0 | **64** / 0 / 64 | 2102 s | 7792 → 19447 | none |
+| C | before | 0 | 8 / 0 / 8 | 700 s | n/a (off) | none |
+| A | after | 0 | 5213 / 0 / 5213 | 1797 s | 0 → 0 | pre 0 of 0; post 7791 of 7791 removed |
+| B | after | 0 | **8** / 0 / 8 | 772 s | 0 → 9310 | pre 0 of 0; post 9920 of 19230 removed |
+| C | after | 0 | 8 / 0 / 8 | 701 s | n/a (off) | none |
 
 Captures and logs: `/tmp/pck-demo-logs/<mode>-<step>.{log,capture.txt,findings}`, summary `<mode>.summary`.
 
