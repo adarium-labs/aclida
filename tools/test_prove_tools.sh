@@ -825,6 +825,7 @@ case "$*" in
    *--version*) exit 0 ;;
    exec*" -P "*)
       echo "Phase 3 of 3: flow analysis and proof ..."
+      [ -n "${STUB_ARGS_LOG:-}" ] && printf '%s\n' "$*" >>"$STUB_ARGS_LOG"
       #  Fake VC cache (--memcached-server=file:DIR): the key MC_KEY is replayed when DIR holds it;
       #  otherwise one prover run is counted in $STUB_COUNTER and $STUB_PAYLOAD is stored under it.
       mc=""
@@ -1123,6 +1124,22 @@ cp "$PL/crash" "$OWN/unknown/common/vc/$MC_GEN/$MC_KEY"
 mc_run "$OWN" "$PL/admitted" -- "--memcached-server=file:$WORK/own-cache"
 ensure "vc: a user-supplied --memcached-server is not scrubbed" \
    test -f "$OWN/unknown/common/vc/$MC_GEN/$MC_KEY" -a -z "$(grep -F 'scrub' "$WORK/mc.out")"
+#  F4: a user-supplied --memcached-server (after `--`) also governs the dependency run of cli: the
+#  dependency gets no managed server and no scrub, and its one --memcached-server is the user's.
+F4_OWN="$WORK/f4-own-cache"
+mkdir -p "$F4_OWN" "$WORK/mc-f4"
+rm -rf "$GT/libs/common/obj"
+rm -f "$WORK/args.log"
+(
+   export STUB_ARGS_LOG="$WORK/args.log" STUB_WRITE="$GT/libs/common/obj"
+   PATH="$GT/bin:$PATH" PROOF_CACHE=on PROOF_CACHE_DIR="$WORK/mc-f4" FAKE_TOOLS="$GT/fake" \
+      bash "$GT/tools/prove.sh" cli -- "--memcached-server=file:$F4_OWN"
+) >"$WORK/f4.out" 2>&1
+F4_DEP="$(grep -F -- '-P aclida_common.gpr' "$WORK/args.log")"
+ensure "F4: the dependency run of common is logged" test -n "$F4_DEP"
+ensure "F4: the dependency run has exactly one --memcached-server, the user's" \
+   test "$(printf '%s\n' "$F4_DEP" | grep -o -- '--memcached-server[^ ]*')" = "--memcached-server=file:$F4_OWN"
+ensure "F4: the dependency run is not scrubbed" test -z "$(grep -F 'common: pre-scrub' "$WORK/f4.out")"
 
 if [ "$failures" -eq 0 ]; then
    echo "test-prove-tools: $case_no case(s) passed"

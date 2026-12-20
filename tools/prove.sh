@@ -921,7 +921,10 @@ for crate in "${CRATES[@]}"; do
       fi
       dep_args=(-j"${PROOF_JOBS:-0}" --output=oneline)
       dep_vc=""
-      if [ "$PROOF_CACHE_MODE" != off ] && dep_vc="$(vc_dir_of "$dep")" &&
+      #  A --memcached-server given by the user (after `--`) is the user's for every run: the
+      #  dependency run adds no managed server and no scrub, as the crate run does (crate_switches).
+      if [ "$PROOF_CACHE_MODE" != off ] && ! has_arg --memcached-server &&
+         dep_vc="$(vc_dir_of "$dep")" &&
          mkdir -p "$dep_vc" 2>/dev/null && vc_guard_enter "$dep" "$dep_vc"; then
          dep_args+=("--memcached-server=file:$dep_vc")
       else
