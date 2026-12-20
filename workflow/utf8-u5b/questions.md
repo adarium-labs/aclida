@@ -1528,3 +1528,39 @@ même borne que Failure_Text) ; total prouvé < Natural'Last avec Max_Errors <= 
 On et prouvé (preuve non vide, vérifiée par prove-diff crate entière) ; appelants internes (Validate_All,
 Bind_Shortcuts, rendus) établissent la Pre sans garde défensive ; si l'un ne le peut pas (message externe sans
 borne) → question. Changement de contrat public listé au report.
+
+## Q-U5b-48 — 2026-12-20 — codeur S5e (exécution A-U5b-47) — appelants internes sans borne établissable : ESCALADE, aucun code modifié
+A-U5b-47 pose `Pre => Message'Length <= 65 536` sur les deux `Add_Error`. Je n'ai pas pu établir cette Pre dans
+`Validate_All` (et donc pas écrire le correctif) : trois sources de messages ne sont pas bornées, et aucune borne
+n'est disponible sans garde ni troncature (interdits).
+1. Validateurs intégrés (`Not_Empty`, `Max_Length`, `Min_Length`, `Matches_Pattern`, … dans `aclida-cli-validation.adb`) :
+   le texte passe par `Translated`, donc `Aclida.CLI.Text_Seam.Message_Text_Of`. Cette fonction ne borne qu'à
+   `Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH` = `Natural'Last / 3` (`aclida-cli-text_seam.adb:47-53`), pas à 65 536.
+   Le texte vient du catalogue I18n (`Tr` / `Tr_Template`), dont la longueur n'a pas de borne de type.
+2. `Matches_Pattern` : le message contient le motif entier (`'{0}'`). `Make_Pattern_Validator` accepte un motif de
+   longueur quelconque, donc le message n'est pas borné.
+3. `Validation_Failure (Message)` (fonction publique, appelée par les validateurs utilisateur via
+   `String_Validator_Function`) : le texte est arbitraire, écrit par le programme utilisateur. `Bind_Shortcuts`
+   (fournisseurs de raccourcis) relève du même cas.
+Le seul module qui borne déjà un texte d'erreur à 65 536 octets, `Aclida.CLI.Context` (`Failure_Text`), tronque
+(`Bounded_Failure_Text`), ce que A-U5b-47 interdit.
+
+Aucune preuve n'a été lancée : pas de compilation, pas de `prove-unit`, rien de commité (`git status` : seul
+`workflow/utf8-u5b/questions.md` est modifié). Aucun patch n'a été écrit au-delà d'une note de conception dans
+`/tmp/u5b-s5e-fix1/NOTE.md`, car la Pre n'est pas satisfiable par les appelants tels qu'ils sont.
+
+Options :
+(A) [recommandation du codeur] `Pre => Message'Length <= MAX_ERROR_MESSAGE` sur `Validation_Failure` aussi. Les
+   validateurs intégrés doivent alors établir la borne : `Matches_Pattern` et `Make_Pattern_Validator` reçoivent une
+   Pre sur la longueur du motif (établissable par l'appelant, avec la place du gabarit du message), et la borne du texte
+   traduit devient un contrat du catalogue (à décider : Pre sur `Tr`/`Tr_Template`, ou borne de chargement du
+   catalogue). Un message utilisateur trop long lève `Assertion_Error` dans `Validate_All` (défaut du programme
+   utilisateur, `internal-error`, comme ADR-0041 le prévoit pour un validateur qui lève).
+(B) Garder la Pre seulement sur `Add_Error` et tronquer le texte traduit ou utilisateur avant l'ajout : refusé par
+   A-U5b-47 (« ni troncature »). Ne pas retenir sans nouvelle décision humaine.
+(C) Borner la somme au lieu de chaque message (Get_All_Errors seul) : ne résout pas l'appelant ; `Add_Error` reste
+   sans borne par message.
+
+Question : validez-vous (A), en précisant l'origine de la borne du catalogue traduit (Pre sur `Tr`, ou borne au
+chargement) et la forme de la Pre de `Make_Pattern_Validator` ? Une fois la décision donnée, l'exécution de A-U5b-47
+(Add_Error, Add_Result, invariant de l'agrégat, Get_All_Errors en SPARK On, preuve) peut reprendre.

@@ -861,3 +861,12 @@ reçue (pas exhaustifs). Concordant → O-U5b-29 (consensus) ; à appliquer en S
   Q-U5b-47 → A-U5b-47 = (a). Refus S5e : 1.
 - S6b Haiku `a8623b30` (archivé) : 713a281e (README, ~10 docs/guide, 2 docs/architecture ; API U5c/U5e laissées ;
   inventaire périmé sur shortcuts/shell-completions (restés String_Type)). Pas de contrôle de docs dans le Makefile.
+- S5e fix r1 Haiku `8d659116` (archivé) : RIEN codé ; Q-U5b-48 (questions.md) : Validate_All ne peut pas établir la Pre
+  A-U5b-47 : textes traduits des validateurs intégrés (Message_Text_Of borné à Natural'Last/3), motif de
+  Matches_Pattern (longueur libre), Validation_Failure (callbacks utilisateur) ; Bind_Shortcuts idem. Note :
+  /tmp/u5b-s5e-fix1/NOTE.md.
+- MA POSITION Q-U5b-48 (avant avis Codex) : (A) du codeur (Pre sur Validation_Failure + motif + borne du catalogue
+  I18n) cascade jusqu'à l'I18n (contrat de traduction ou rejet au chargement) → coûteux ; préférer une COUPE PAR MESSAGE
+  À L'INSERTION avec marqueur, en réutilisant l'unité prouvée Failure_Cut (précédent A-U5b-2), ce qui borne le total sans
+  obligation pour les appelants — mais A-U5b-47 a interdit la troncature : c'est donc une révision de décision humaine
+  → question au parent avec les deux voies.
