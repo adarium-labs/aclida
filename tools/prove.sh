@@ -360,7 +360,12 @@ refresh_target_ok() {
 #  have changed since, so everything is checked again from a pinned directory: cd -P into the
 #  parent of the generation, require that its physical path is exactly that parent (a physical
 #  path, refresh_target_ok; so a component swapped for a symlink, outside or inside the
-#  repository, is refused), then name the generation and the renamed copy by RELATIVE names only.
+#  repository, is refused), then name the generation and the staged copy by RELATIVE names only.
+#  The generation is renamed to victim inside a fresh private staging directory that mktemp -d
+#  creates there (.refresh.XXXXXX, mode 0700; never a computed name that may already exist), then
+#  that directory is removed. A failed mktemp exits before any mv: nothing is deleted.
+#  Trust model: a same-UID process that tampers with the stage between the mv and the rm is out of
+#  scope (the stage is 0700 and the VC lock is held).
 #  Status 0: emptied. 4: nothing to empty. Anything else: refused or failed.
 #  Test seam: PROVE_REFRESH_RACE_HOOK, an executable run before the pin; unset, it does nothing.
 #  Arguments: VC.
@@ -374,8 +379,9 @@ refresh_pinned() {
       [ ! -L "$gen" ] || exit 1
       [ -e "$gen" ] || exit 4
       [ -d "$gen" ] || exit 1
-      trash=".refresh-$(date +%s)-$$"
-      mv -- "$gen" "$trash" && rm -rf -- "$trash"
+      stage="$(mktemp -d ".refresh.XXXXXX")" || exit 1
+      mv -- "$gen" "$stage/victim" || { rmdir -- "$stage"; exit 1; }
+      rm -rf -- "$stage"
    )
 }
 

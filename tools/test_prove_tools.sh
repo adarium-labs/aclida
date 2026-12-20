@@ -971,8 +971,8 @@ GT_PC=refresh expect "refresh: the run that names common says so and proves it" 
 expect "refresh: common's current generation was emptied" 0 "" -- test ! -e "$CUR/sentinel"
 expect "refresh: another generation of common is kept" 0 "" -- test -f "$OTHER_GEN/sentinel"
 expect "refresh: another crate's cache is kept" 0 "" -- test -f "$CLI_VC/sentinel"
-ensure "refresh: no .refresh-* directory is left behind" \
-   test -z "$(find "$GT/cache/unknown/common/vc" -maxdepth 1 -name '.refresh-*' 2>/dev/null)"
+ensure "refresh: no .refresh* directory is left behind" \
+   test -z "$(find "$GT/cache/unknown/common/vc" -maxdepth 1 -name '.refresh*' 2>/dev/null)"
 #  A refusal: refresh deletes, so it never runs against a root outside this repository.
 GT_PC=refresh GT_CACHE="$WORK/shared-cache" WANT_ERR="refuses PROOF_CACHE_DIR outside the repository" \
    expect "refresh: an out-of-repository PROOF_CACHE_DIR is refused (exit 2)" 2 "" -- gen_out
@@ -1368,8 +1368,8 @@ ensure "G2: the outside generation survives" test -f "$WORK/g2-ext/$GEN/sentinel
 WANT_ERR="cannot refresh" expect "G2: a component swapped for an inside link is refused (exit 1)" 1 "" -- \
    g2_refresh "$GT/g2-inner"
 ensure "G2: the inside generation survives" test -f "$GT/g2-inner/$GEN/sentinel"
-ensure "G2: no .refresh-* directory is left in the targets" \
-   test -z "$(find "$WORK/g2-ext" "$GT/g2-inner" -name '.refresh-*' 2>/dev/null)"
+ensure "G2: no .refresh* directory is left in the targets" \
+   test -z "$(find "$WORK/g2-ext" "$GT/g2-inner" -name '.refresh*' 2>/dev/null)"
 #  The same swap BEFORE the lock is taken: the lock file is opened from the pinned physical vc/,
 #  so refresh refuses (exit 1) and creates no lock file behind the link.
 G2_LOCK_CACHE="$GT/g2-lock-cache"
@@ -1381,6 +1381,59 @@ WANT_ERR="cannot lock the VC cache of common; refresh refused" PROVE_REFRESH_LOC
 ensure "G2: no lock file is created behind that link" test -z "$(find "$WORK/g2-lock-ext" -mindepth 1)"
 ensure "G2: the generation behind the swap survives" \
    test -f "$G2_LOCK_CACHE/unknown/common/vc.real/$GEN/sentinel"
+#  H3: refresh deletes only a staging directory it created. A computed staging name
+#  (.refresh-<epoch>-<pid>) may already exist: mv then puts the generation inside it and rm -rf
+#  deletes what it held. A stub mv squats every destination of that form (a directory with content,
+#  as a leftover or another tool would leave) before the real mv runs; each squat is logged. The
+#  generation goes; the squats, an old-form neighbour and a random-looking .refresh.XXXXXX stay.
+H3_STUB="$WORK/h3-stub"
+H3_FAIL="$WORK/h3-mktemp-fail"
+H3_LOG="$WORK/h3-squats"
+mkdir -p "$H3_STUB" "$H3_FAIL"
+H3_MV="$(command -v mv)"
+H3_MKTEMP="$(command -v mktemp)"
+cat >"$H3_STUB/mv" <<STUB
+#!/usr/bin/env bash
+dest="\${*: -1}"
+if [[ "\${dest##*/}" =~ ^\\.refresh-[0-9]+-[0-9]+\$ ]]; then
+   mkdir -p "\$dest" && echo keep >"\$dest/sentinel" && (cd "\$dest" && pwd -P) >>"$H3_LOG"
+fi
+exec $H3_MV "\$@"
+STUB
+cat >"$H3_FAIL/mktemp" <<STUB
+#!/usr/bin/env bash
+case "\$*" in *.refresh.*) exit 1 ;; esac
+exec $H3_MKTEMP "\$@"
+STUB
+chmod +x "$H3_STUB/mv" "$H3_FAIL/mktemp"
+H3_VC="$GT/h3-cache/unknown/common/vc"
+# shellcheck disable=SC2329  # invoked through expect
+h3_refresh() { # STUBDIR: a fresh generation with neighbours, then refresh with STUBDIR first on PATH
+   rm -rf "$GT/h3-cache" "$H3_LOG"
+   : >"$H3_LOG"
+   mkdir -p "$H3_VC/$GEN" "$H3_VC/.refresh-1700000000-4242" "$H3_VC/.refresh.AbC123"
+   echo s >"$H3_VC/$GEN/sentinel"
+   echo keep >"$H3_VC/.refresh-1700000000-4242/sentinel"
+   echo keep >"$H3_VC/.refresh.AbC123/sentinel"
+   PATH="$1:$PATH" GT_PC=refresh GT_CACHE="$GT/h3-cache" gen_out
+}
+# shellcheck disable=SC2329  # invoked through ensure
+h3_squats_kept() {
+   local dir
+   while IFS= read -r dir; do test -f "$dir/sentinel" || return 1; done <"$H3_LOG"
+}
+expect "H3: refresh with a squatted old-form staging name succeeds" 0 "ok    common" -- h3_refresh "$H3_STUB"
+ensure "H3: the generation is emptied" test ! -e "$H3_VC/$GEN/sentinel"
+ensure "H3: a directory at the old computed staging name keeps its content" h3_squats_kept
+ensure "H3: an old-form .refresh-<epoch>-<pid> neighbour keeps its content" \
+   test -f "$H3_VC/.refresh-1700000000-4242/sentinel"
+ensure "H3: a random-looking .refresh.XXXXXX neighbour keeps its content" test -f "$H3_VC/.refresh.AbC123/sentinel"
+ensure "H3: no staging directory is left behind" \
+   test "$(find "$H3_VC" -maxdepth 1 -name '.refresh.*' | wc -l | tr -d ' ')" = 1
+WANT_ERR="cannot refresh" expect "H3: a failed mktemp refuses the refresh (exit 1)" 1 "" -- h3_refresh "$H3_FAIL"
+ensure "H3: after a failed mktemp the generation is intact" test -f "$H3_VC/$GEN/sentinel"
+ensure "H3: after a failed mktemp the neighbours are intact" \
+   test -f "$H3_VC/.refresh-1700000000-4242/sentinel" -a -f "$H3_VC/.refresh.AbC123/sentinel"
 #  J1: the refresh root is checked PHYSICALLY, whether it exists or not. A lexical prefix of the
 #  repository is not enough: `..` that leaves it, a symlink inside it, an absent parent, are all
 #  refused before anything is created or deleted. A legitimate absent root under it is accepted.
