@@ -870,3 +870,23 @@ reçue (pas exhaustifs). Concordant → O-U5b-29 (consensus) ; à appliquer en S
   À L'INSERTION avec marqueur, en réutilisant l'unité prouvée Failure_Cut (précédent A-U5b-2), ce qui borne le total sans
   obligation pour les appelants — mais A-U5b-47 a interdit la troncature : c'est donc une révision de décision humaine
   → question au parent avec les deux voies.
+
+## Suite (recopiée de /tmp/u5b-s6/positions.md)
+reçue (pas exhaustifs). Concordant → O-U5b-29 (consensus) ; à appliquer en S6c (avec la clause Value_Vectors).
+
+S5e fix r3 Sonnet 9dd87ace (archivé) : A-U5b-48 non terminé ; meilleur état v11 = 3 findings (discriminant
+Max_Errors non borné pour le prouveur, lien Capacity ↔ Max_Errors) ; v12 7, v13 GNAT BUG (dérivation de Log), v14 8 ;
+worktree en v14 ; tout dans /tmp/u5b-s5e-fix3/. Escalade → Opus (profil Architecte), dernière tentative, puis parent.
+Affaiblir la Post `Error_Count <= Max_Errors` (préexistante) = humain, non autorisé.
+- Gate VPS runner `fb742028` (archivé) @e47f8c1c : 8/9 attendus (reqs VERT), pre-review RC 2 MASKING (arity.adb:451
+  Off préexistant reformaté) → Q-U5b-49 (waiver) au parent. Jalon S5a + S5d clos (fond) envoyé.
+- S5e : Haiku fed4e8dc (13 findings) → Sonnet 9dd87ace (meilleur 3 ; v13 GNAT BUG) → Opus `78d8b5f1` (archivé) :
+  424019a5 (A-U5b-48 : coupe à l'insertion, Get_All_Errors PROUVÉ, Error_Log sans discriminant, Post Add_Error exacte
+  Is_Cut_Message ; ghost publics Stored_Message/Is_Cut_Message/Errors_Preserved ; 3243 tests). CAUSE des échecs : CACHE
+  VC périmé (.proof-cache/.../vc non vidé par --clean) → alerte outillage au parent. pre-review local : MASKING FAIL
+  14 (1 reformatage arity ; 13 Off AJOUTÉS sur des corps de validation.adb).
+- MA POSITION S5e r2 (avant revue) : P1-01 corrigé si Get_All_Errors prouvé non vide ; Post de Mark_Truncated via
+  Errors_Preserved = non affaiblie si Errors_Preserved implique message par message (à vérifier) ; Off ajoutés sur les
+  corps : si le corps du paquet est désormais SPARK On, un sous-programme dont la SPEC est Off exige un corps Off
+  (RM SPARK) → masquage ÉQUIVALENT à main (pas de nouvelle exclusion) ; sinon superflus → à retirer ; Translated
+  (fonction nouvelle) Off = nouveau masquage → à justifier.
