@@ -1181,6 +1181,24 @@ wait "$F2_REFRESH"
 F2_RC=$?
 ensure "F2: once released, refresh empties the generation and succeeds" \
    test ! -e "$F2_CUR/sentinel" -a "$F2_RC" -eq 0
+#  F1: refresh deletes nothing reached through a symlink. A cache root inside the repository that
+#  links outside it is refused (exit 2), and so is a generation that is itself a symlink; the
+#  external generation survives both.
+F1_EXT="$WORK/f1-external"
+mkdir -p "$F1_EXT/unknown/common/vc/$GEN"
+echo s >"$F1_EXT/unknown/common/vc/$GEN/sentinel"
+ln -s "$F1_EXT" "$GT/f1-link"
+WANT_ERR="refuses a symlink in the cache path" GT_PC=refresh GT_CACHE="$GT/f1-link" \
+   expect "F1: a cache root linking outside the repository is refused (exit 2)" 2 "" -- gen_out
+ensure "F1: the external generation survives the refused root" \
+   test -f "$F1_EXT/unknown/common/vc/$GEN/sentinel"
+F1_ROOT="$GT/f1-gen-root"
+mkdir -p "$F1_ROOT/unknown/common/vc"
+ln -s "$F1_EXT/unknown/common/vc/$GEN" "$F1_ROOT/unknown/common/vc/$GEN"
+WANT_ERR="refuses a symlink in the cache path" GT_PC=refresh GT_CACHE="$F1_ROOT" \
+   expect "F1: a generation that is a symlink is refused (exit 2)" 2 "" -- gen_out
+ensure "F1: the generation behind the symlink survives" \
+   test -f "$F1_EXT/unknown/common/vc/$GEN/sentinel"
 
 if [ "$failures" -eq 0 ]; then
    echo "test-prove-tools: $case_no case(s) passed"

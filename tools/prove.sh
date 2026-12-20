@@ -331,8 +331,39 @@ vc_dir_of() {
 #  PROOF_CACHE=refresh: empty the current generation of each crate the run proves directly, not
 #  its dependencies nor other generations, before anything is proved. The directory is renamed
 #  first and removed after, so the name is free at once and only the renamed path is deleted.
+#  PROOF_CACHE=refresh may delete a crate's generation only when the path names exactly that
+#  directory: <crate cache>/vc/<p<policy>-<16 hex>> under this repository, with no symlink on the
+#  path below the repository, and a physical parent under the physical repository root. Status 1
+#  otherwise. Arguments: CRATE VC.
+refresh_target_ok() {
+   local crate="$1" vc="$2" rel cur part name phys_repo phys_parent
+   local -a parts
+   case "$vc" in "$REPO_ROOT"/*) ;; *) return 1 ;; esac
+   rel="${vc#"$REPO_ROOT"/}"
+   IFS=/ read -r -a parts <<<"$rel"
+   cur="$REPO_ROOT"
+   for part in "${parts[@]}"; do
+      cur="$cur/$part"
+      [ -L "$cur" ] && return 1
+   done
+   name="${vc##*/}"
+   [[ "$name" =~ ^p[0-9]+-[0-9a-f]{16}$ ]] || return 1
+   [ "$vc" = "$(cache_dir_of "$crate")/vc/$name" ] || return 1
+   if [ -d "${vc%/*}" ]; then
+      phys_repo="$(cd -P "$REPO_ROOT" && pwd -P)" || return 1
+      phys_parent="$(cd -P "${vc%/*}" && pwd -P)" || return 1
+      case "$phys_parent" in "$phys_repo"/*) ;; *) return 1 ;; esac
+   fi
+}
+
 refresh_cache() {
    local crate vc parent trash
+   #  Every target is checked before anything is deleted: one refused path refuses the whole run.
+   for crate in "${CRATES[@]}"; do
+      vc="$(vc_dir_of "$crate")" || continue
+      refresh_target_ok "$crate" "$vc" ||
+         die_usage "PROOF_CACHE=refresh refuses a symlink in the cache path or a path outside the repository ($vc)"
+   done
    for crate in "${CRATES[@]}"; do
       vc="$(vc_dir_of "$crate")" || continue
       parent="$(dirname "$vc")"
