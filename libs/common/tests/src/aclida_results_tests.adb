@@ -34,6 +34,7 @@ package body Aclida_Results_Tests is
    procedure Test_Success_Constructor (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Failure_Constructor (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Ok_Err_Aliases (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Make_Error_Message (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Constructor_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -46,7 +47,18 @@ package body Aclida_Results_Tests is
       Register_Routine (T, Test_Success_Constructor'Access, "Test Success Constructor");
       Register_Routine (T, Test_Failure_Constructor'Access, "Test Failure Constructor");
       Register_Routine (T, Test_Ok_Err_Aliases'Access, "Test Ok/Err Aliases");
+      Register_Routine (T, Test_Make_Error_Message'Access, "Test Make_Error Message");
    end Register_Tests;
+
+   --  A-U5b-50: Message (Make_Error (Text)) is Text, octet for octet.
+   procedure Test_Make_Error_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts the Post of Make_Error (A-U5b-50); no LLR states the error constructor
+      pragma Unreferenced (T);
+      Text : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+   begin
+      Assert (Aclida.Errors.Message (Aclida.Errors.Make_Error (Text)) = Text, "Message returns the text of Make_Error");
+      Assert (Aclida.Errors.Message (Aclida.Errors.Make_Error ("")) = "", "an empty text is kept");
+   end Test_Make_Error_Message;
 
    procedure Test_Success_Constructor (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: asserts Success builds a success result with its value; no LLR states the constructors

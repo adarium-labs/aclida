@@ -34,13 +34,13 @@ is
    --  Use this for basic error reporting where a message is sufficient.
    type String_Error is private;
 
-   --  Creates a String_Error from a UTF-8 message.
-   function Make_Error (Message : Aclida.UTF_8.UTF_8_String) return String_Error
-   with Global => null;
-
    --  Returns the error message, with lower bound 1.
    function Message (Error : String_Error) return Aclida.UTF_8.UTF_8_String
    with Global => null, Post => Message'Result'First = 1;
+
+   --  Creates a String_Error from a UTF-8 message: Message returns that text (A-U5b-50).
+   function Make_Error (Message : Aclida.UTF_8.UTF_8_String) return String_Error
+   with Global => null, Post => Aclida.Errors.Message (Make_Error'Result) = Message;
 
    --  Returns the error message (the same text as Message).
    function Get_Message (Error : String_Error) return Aclida.UTF_8.UTF_8_String
@@ -56,5 +56,9 @@ private
    type String_Error is record
       Text : Aclida.UTF_8_Storage.Stored_String;
    end record;
+
+   --  An expression function of the private part: the proof of Make_Error sees the definition of Message.
+   function Message (Error : String_Error) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Error.Text));
 
 end Aclida.Errors;
