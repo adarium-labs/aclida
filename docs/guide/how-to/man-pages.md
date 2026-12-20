@@ -25,10 +25,10 @@ you declare. The usual sources:
 
 ```ada
 Root.Set_Version (App, To_String_Type ("1.2.0"));      --  .TH source field
-Root.Set_Authors (App, [To_String_Type ("Your Name")]); --  AUTHORS section
+Root.Set_Authors (App, Authors);                        --  AUTHORS section (String_Vectors.Vector)
 Root.Set_Long_Description (App, ...);                   --  DESCRIPTION body
 Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));    --  ENVIRONMENT names
-Root.Add_Exit_Code (App, 69, To_String_Type ("Service unavailable (EX_UNAVAILABLE)")); --  EXIT STATUS
+Root.Add_Exit_Code (App, 69, "Service unavailable (EX_UNAVAILABLE)"); --  EXIT STATUS
 ```
 
 **Exit codes.** Declare application codes outside the reserved set (2, 3, 4,

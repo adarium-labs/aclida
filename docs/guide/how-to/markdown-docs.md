@@ -41,10 +41,10 @@ you declare. The usual sources:
 
 ```ada
 Root.Set_Version (App, To_String_Type ("1.2.0"));        --  "Version 1.2.0" header line
-Root.Set_Authors (App, [To_String_Type ("Your Name")]);  --  "Authors: ..." header line
+Root.Set_Authors (App, Authors);                         --  "Authors: ..." header line (String_Vectors.Vector)
 Root.Set_Long_Description (App, ...);                    --  Description body
 Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));     --  Environment table names
-Root.Add_Exit_Code (App, 69, To_String_Type ("Service unavailable")); --  Exit status table
+Root.Add_Exit_Code (App, 69, "Service unavailable");    --  Exit status table
 ```
 
 The codes the framework emits itself (`2`, `3`, `4`, `64`, `78`) are reserved:

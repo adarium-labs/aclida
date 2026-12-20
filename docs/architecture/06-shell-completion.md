@@ -192,7 +192,7 @@ function Generate_Completions
   (Registry    : Aclida.CLI.Command.Command_Registry;
    Engine      : Aclida.CLI.Execution.Execution_Engine;
    Root_Id     : Aclida.CLI.Command.Command_Id;
-   Words       : Aclida.CLI.Arguments.String_Type_Array;
+   Words       : Aclida.Containers.String_Vectors.Vector;
    Cursor      : Positive) return Completion_Result;
 ```
 
@@ -220,7 +220,7 @@ function Generate_Completions
 function Resolve_Partial_Command
   (Registry : Aclida.CLI.Command.Command_Registry;
    Root_Id  : Aclida.CLI.Command.Command_Id;
-   Words    : Aclida.CLI.Arguments.String_Type_Array;
+   Words    : Aclida.Containers.String_Vectors.Vector;
    Consumed : out Natural) return Aclida.CLI.Command.Command_Id;
 
 --  Get all option/flag names for a command (long and short forms).

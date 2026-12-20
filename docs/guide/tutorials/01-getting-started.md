@@ -94,7 +94,6 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Context;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types; use String_Types;
 
 package Hello_CLI_Handles is
 
@@ -124,9 +123,9 @@ package Hello_CLI_Handles is
    --  Boolean flag: --shout / -s (also accepts --no-shout).
    Shout_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("shout"),
+       (Long_Name   => "shout",
         Short_Name  => 's',
-        Description => To_String_Type ("Greet in upper case"));
+        Description => "Greet in upper case");
 
    --  The handler of the root command.
    procedure Greet (Context : in out Aclida.CLI.Context.Execution_Context);
@@ -134,10 +133,11 @@ package Hello_CLI_Handles is
 end Hello_CLI_Handles;
 ```
 
-- The text of the typed generics (`Aclida.CLI.Types.Constrained.*`) is
+- The text of the typed generics (`Aclida.CLI.Types.Constrained.*`), of the
+  argument and flag factories, of `New_Root_Command` and of `Add_Exit_Code` is
   `Aclida.UTF_8.UTF_8_String` (ADR-0045): a string literal is passed as is.
-  The other APIs still take `String_Type` of the `anystrings` crate (ADR-0006),
-  and `To_String_Type` converts a literal for them.
+  The root metadata setters such as `Set_Version` still take `String_Type` of
+  the `anystrings` crate (ADR-0006), and `To_String_Type` converts a literal for them.
 - `Aclida.CLI.Types.Constrained.Strings` and `...Integers` are generics.
   Their factories (`Create_Argument`, `Create_Option`) return an
   `Argument_Access`, and their accessors (`Has_Value`, `Get_Value`) return
@@ -203,8 +203,8 @@ procedure Hello_CLI is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("hello_cli"),
-        Description => To_String_Type ("A friendly greeting application"),
+       (Name        => "hello_cli",
+         Description => "A friendly greeting application",
         Handler     => Handles.Greet'Access);
 
    Status : Root.Exit_Code;

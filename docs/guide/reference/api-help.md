@@ -95,15 +95,24 @@ the translation seam.
 A category is a long-lived aliased `Category_Description` constant, referenced
 by a `Category_Access`; the access value (or the same `Name`) groups the
 entries. Pass it as `Category =>` to an argument factory, or to
-`Set_Category` for a command.
+`Set_Category` for a command. Build the constant with `Make_Category`: the
+texts are UTF-8 and held in private storage (ADR-0045), so read them with the
+accessors.
 
 ```ada
 --  Aclida.CLI.Arguments
 type Category_Description is record
-   Name        : String_Type;
-   Description : String_Type := Empty_String;
+   Texts : Category_Text.Texts;   --  private: the header and the description, UTF-8
 end record;
+function Make_Category
+  (Name : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Category_Description;
+function Name_Of (Category : Category_Description) return Aclida.UTF_8.UTF_8_String;
+function Description_Of (Category : Category_Description) return Aclida.UTF_8.UTF_8_String;
 type Category_Access is access constant Category_Description;
+
+Network_Cat_Storage : aliased constant Args.Category_Description :=
+  Args.Make_Category (Name => "Network Options:", Description => "Where the server listens.");
+Network_Cat         : constant Args.Category_Access := Network_Cat_Storage'Access;
 ```
 
 Display order of the category groups (lower first; the uncategorised group

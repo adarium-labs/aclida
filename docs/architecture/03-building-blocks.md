@@ -224,15 +224,15 @@ package Aclida.CLI.Commands.Root_Command is
    type Root_Command_Access is access all Root_Command;
 
    function New_Root_Command
-     (Name        : String_Type;
-      Description : String_Type := Empty_String;
+     (Name        : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String := "";
       Handler     : Aclida.CLI.Execution.Command_Handler := null) return Root_Command_Access;
 
    --  Metadata
    procedure Set_Version (Root : Root_Command_Access; Version : String_Type);
    procedure Add_Author (Root : Root_Command_Access; Author : String_Type);
    procedure Set_Epilogue (Root : Root_Command_Access; Text : String_Type);
-   procedure Set_Long_Description (Root : Root_Command_Access; Text : String_Type);
+   procedure Set_Long_Description (Root : Root_Command_Access; Text : Aclida.UTF_8.UTF_8_String);
 
    --  Command registration
    procedure Add_Subcommand
@@ -311,8 +311,11 @@ package Aclida.CLI.Context is
    procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type);
 
    --  Metadata shared with hooks
-   function Get_Metadata (Ctx : Execution_Context; Key : String_Type) return String_Type;
-   procedure Set_Metadata (Ctx : in out Execution_Context; Key : String_Type; Value : String_Type);
+   function Metadata_Count (Ctx : Execution_Context) return Natural;
+   function Has_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Boolean;
+   function Get_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Metadata
+     (Ctx : in out Execution_Context; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String);
 end Aclida.CLI.Context;
 ```
 
@@ -438,8 +441,8 @@ The reference program is `libs/cli/examples/hello_world/`:
 ```ada
 App : constant Root.Root_Command_Access :=
   Root.New_Root_Command
-    (Name        => To_String_Type ("hello_world"),
-     Description => To_String_Type ("Captured-handle pattern reference - greet a name"),
+    (Name        => "hello_world",
+     Description => "Captured-handle pattern reference — greet a name",
      Handler     => Handler.Handle_Greet'Access);
 ```
 

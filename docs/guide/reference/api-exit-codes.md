@@ -28,11 +28,12 @@ function Is_Reserved_Exit_Code (Code : Exit_Code) return Boolean;   --  2, 3, 4,
 --  Aclida.CLI.Command
 type Exit_Code_Style is (Style_None, Style_Plain, Style_Sysexits);
 type Exit_Code_Declaration_Status is (Declared, Rejected_Reserved, Rejected_Capacity);
-type Exit_Code_Entry is record
-   Code        : Exit_Code;
-   Description : String_Type;
-   From_Style  : Boolean := False;   --  installed by Set_Exit_Code_Style
-end record;
+type Exit_Code_Entry is private;   --  the text is UTF-8, held in private storage (ADR-0045)
+function Make_Exit_Code_Entry
+  (Code : Exit_Code; Description : Aclida.UTF_8.UTF_8_String; From_Style : Boolean := False) return Exit_Code_Entry;
+function Entry_Code (Item : Exit_Code_Entry) return Exit_Code;
+function Entry_Description (Item : Exit_Code_Entry) return Aclida.UTF_8.UTF_8_String;
+function Entry_From_Style (Item : Exit_Code_Entry) return Boolean;   --  installed by Set_Exit_Code_Style
 type Exit_Code_Entry_Array is array (Natural range <>) of Exit_Code_Entry;
 ```
 
@@ -91,24 +92,25 @@ style: `2`, `3`, `4`, `64` and `78`. An application cannot declare them.
 ## Declaring Codes
 
 ```ada
-procedure Add_Exit_Code (Root : Root_Command_Access; Code : Exit_Code; Description : String_Type)
+procedure Add_Exit_Code (Root : Root_Command_Access; Code : Exit_Code; Description : Aclida.UTF_8.UTF_8_String)
 with Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);
 
 procedure Add_Exit_Code
   (Root        : Root_Command_Access;
    Code        : Exit_Code;
-   Description : String_Type;
+   Description : Aclida.UTF_8.UTF_8_String;
    Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status);
 
 procedure Add_Exit_Code
-  (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Code : Exit_Code; Description : String_Type)
+  (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Code : Exit_Code;
+   Description : Aclida.UTF_8.UTF_8_String)
 with Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);
 
 procedure Add_Exit_Code
   (Root        : Root_Command_Access;
    Id          : Aclida.CLI.Command.Command_Id;
    Code        : Exit_Code;
-   Description : String_Type;
+   Description : Aclida.UTF_8.UTF_8_String;
    Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status);
 ```
 

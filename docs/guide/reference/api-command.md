@@ -16,8 +16,11 @@ caller, and are otherwise omitted. When this page and a `.ads` disagree, the
 Related pages: [Help API](api-help.md), [Exit codes](api-exit-codes.md),
 [Internationalization](api-i18n.md).
 
-Every string parameter is a `String_Type` from the `anystrings` crate
-(`with String_Types; use String_Types;`, ADR-0006).
+Text parameters of the command, argument and context APIs are
+`Aclida.UTF_8.UTF_8_String` (`with Aclida.UTF_8;`, ADR-0045). The root-command
+metadata setters not yet migrated (`Set_Version`, `Add_Author`, `Set_Epilogue`,
+`Set_Metadata`, `Set_Env_Prefix`, `Set_Locale`) still take `String_Type` from the
+`anystrings` crate (ADR-0006) until their migration (ADR-0045).
 
 ## Root Command
 
@@ -26,8 +29,8 @@ type Root_Command is tagged private;
 type Root_Command_Access is access all Root_Command'Class;
 
 function New_Root_Command
-  (Name        : String_Type;
-   Description : String_Type := Empty_String;
+  (Name        : Aclida.UTF_8.UTF_8_String;
+   Description : Aclida.UTF_8.UTF_8_String := "";
    Handler     : Aclida.CLI.Execution.Command_Handler := null) return Root_Command_Access;
 ```
 
@@ -174,13 +177,16 @@ constructor, then registered. Its fields are private: read them with the accesso
 (`Set_Hidden`, `Set_Category`, `Set_Unknown_Mode`, ...).
 
 ```ada
-function Make_Command (Name : String_Type; Description : String_Type := Empty_String) return Command;
-function Make_Direct_Command (Name : String_Type; Description : String_Type := Empty_String) return Command;
-function Make_Hybrid_Command (Name : String_Type; Description : String_Type := Empty_String) return Command;
+function Make_Command (Name : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Command;
+function Make_Direct_Command
+  (Name : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Command;
+function Make_Hybrid_Command
+  (Name : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Command;
 --  A help-only topic: never has a handler; dispatch prints Long_Description.
 function Make_Topic
-  (Name : String_Type; Description : String_Type := Empty_String; Long_Description : String_Type := Empty_String)
-   return Command;
+  (Name             : Aclida.UTF_8.UTF_8_String;
+   Description      : Aclida.UTF_8.UTF_8_String := "";
+   Long_Description : Aclida.UTF_8.UTF_8_String := "") return Command;
 ```
 
 ```ada
@@ -213,7 +219,7 @@ sub-commands on that command. Fragment from
 `libs/cli/examples/subcommands_app/src/subcommands_app.adb`:
 
 ```ada
-Get_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("get"), To_String_Type ("Get a configuration value"));
+Get_Cmd : Cmd.Command := Cmd.Make_Command ("get", "Get a configuration value");
 Get_Id  : Cmd.Command_Id;
 ...
 Root.Add_Subcommand (App, Get_Cmd, Get_Id, Handlers.Handle_Get'Access);
@@ -229,9 +235,10 @@ procedure Set_Handler
    Handler : Aclida.CLI.Execution.Handler_Procedure)
 with Pre => not Is_Topic_Command (Root, Command_Id);
 
-function Find_Subcommand (Root : Root_Command_Access; Name : String_Type) return Aclida.CLI.Command.Command_Id_Extended;
 function Find_Subcommand
-  (Root : Root_Command_Access; Parent_Id : Aclida.CLI.Command.Command_Id; Name : String_Type)
+  (Root : Root_Command_Access; Name : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Command.Command_Id_Extended;
+function Find_Subcommand
+  (Root : Root_Command_Access; Parent_Id : Aclida.CLI.Command.Command_Id; Name : Aclida.UTF_8.UTF_8_String)
    return Aclida.CLI.Command.Command_Id_Extended;
 function Subcommand_Count (Root : Root_Command_Access) return Natural;
 function Subcommand_Count (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Natural;
@@ -291,9 +298,9 @@ with `Occurrences => Root_Default` follows it.
 
 ```ada
 procedure Set_Version (Root : Root_Command_Access; Version : String_Type);
-procedure Set_Authors (Root : Root_Command_Access; Authors : Aclida.CLI.Arguments.String_Type_Array);
+procedure Set_Authors (Root : Root_Command_Access; Authors : Aclida.Containers.String_Vectors.Vector);
 procedure Add_Author (Root : Root_Command_Access; Author : String_Type);
-procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : String_Type);
+procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : Aclida.UTF_8.UTF_8_String);
 procedure Set_Epilogue (Root : Root_Command_Access; Epilogue : String_Type);
 procedure Set_Metadata (Root : Root_Command_Access; Key : String_Type; Value : String_Type);
 procedure Set_Env_Prefix (Root : Root_Command_Access; Prefix : String_Type);
@@ -370,7 +377,7 @@ Command identity:
 
 ```ada
 function Get_Command_Id (Ctx : Execution_Context) return Cmd.Command_Id_Extended;
-function Get_Command_Name (Ctx : Execution_Context) return String_Type;
+function Get_Command_Name (Ctx : Execution_Context) return Aclida.UTF_8.UTF_8_String;
 function Get_Command_Path (Ctx : Execution_Context) return Cmd.Command_Path;
 function Get_Path_Depth (Ctx : Execution_Context) return Natural;
 ```
@@ -399,8 +406,12 @@ Unknown parameters (collector mode) and metadata:
 ```ada
 function Unknown_Parameter_Count (Ctx : Execution_Context) return Natural;
 function Get_Unknown_Parameter (Ctx : Execution_Context; Index : Positive) return AST.Unknown_Parameter;
-function Get_Metadata (Ctx : Execution_Context; Key : String_Type) return String_Type;
-procedure Set_Metadata (Ctx : in out Execution_Context; Key : String_Type; Value : String_Type);
+function Metadata_Count (Ctx : Execution_Context) return Natural;  --  at most Max_Metadata
+function Has_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Boolean;
+function Get_Metadata (Ctx : Execution_Context; Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
+procedure Set_Metadata
+  (Ctx : in out Execution_Context; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String)
+with Pre => Has_Metadata (Ctx, Key) or else Metadata_Count (Ctx) < Max_Metadata;
 ```
 
 Level-aware option lookup: `Get_Option (Ctx, Name, Strategy)`,
@@ -418,7 +429,7 @@ function On_Command_Line (Result : Option_Result) return Boolean;  --  the comma
 function Has_Bound_Value (Result : Option_Result) return Boolean;   --  a value is bound (a bare occurrence with no implicit value has none)
 function State (Result : Option_Result) return Aclida.CLI.Value_State.Value_State;
 function Source (Result : Option_Result) return Aclida.CLI.Value_Source.Value_Source;  --  CLI for every result
-function Get_Value (Result : Option_Result) return String_Type;  --  requires Has_Bound_Value
+function Get_Value (Result : Option_Result) return Aclida.UTF_8.UTF_8_String;  --  requires Has_Bound_Value
 ```
 
 `Found` and `Has_Value` on the result are removed: use `On_Command_Line` to

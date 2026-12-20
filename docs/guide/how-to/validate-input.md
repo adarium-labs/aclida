@@ -49,7 +49,7 @@ validators, rules and evaluation rules is in the
       Rules.As_Fatal
         (Rules.With_Message
            (Rel.Conflicts (Prod, Json),
-            To_String_Type ("a production deployment cannot use '--json'"))));
+            "a production deployment cannot use '--json'")));
    ```
 
 5. **Declare secrets sensitive** (`Sensitive => True` on the factory), so
@@ -70,7 +70,6 @@ with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.UTF_8;
-with String_Types; use String_Types;
 
 package Validate_Input_Args is
 
@@ -97,16 +96,16 @@ package Validate_Input_Args is
 
    Json_Flag    : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name => To_String_Type ("json"), No_Negation => True);
+       (Long_Name => "json", No_Negation => True);
    Yaml_Flag    : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name => To_String_Type ("yaml"), No_Negation => True);
+       (Long_Name => "yaml", No_Negation => True);
    Prod_Flag    : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name => To_String_Type ("prod"), No_Negation => True);
+       (Long_Name => "prod", No_Negation => True);
    Staging_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name => To_String_Type ("staging"), No_Negation => True);
+       (Long_Name => "staging", No_Negation => True);
 
    --  Value validators, attached with Add_Validator.
    function Unprivileged
@@ -123,6 +122,7 @@ end Validate_Input_Args;
 
 ```ada
 with Ada.Text_IO;
+with String_Types; use String_Types;  --  Validation_Failure still takes String_Type
 
 package body Validate_Input_Args is
 
@@ -141,7 +141,7 @@ package body Validate_Input_Args is
    function Long_Enough
      (Value : Aclida.UTF_8.UTF_8_String) return Types.Validation_Result is
    begin
-      if Code_Point_Length (To_String_Type (Value)) < 8 then  --  code points, not octets
+      if Code_Point_Length (Value) < 8 then  --  code points, not octets
          return Types.Validation_Failure
            (To_String_Type ("the token is too short"));
       end if;
@@ -168,7 +168,6 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Validation.Typed_Relationships;
 with Aclida.CLI.Validation.Typed_Rules;
 with Validate_Input_Args;
-with String_Types; use String_Types;
 
 procedure Validate_Input is
 
@@ -180,8 +179,8 @@ procedure Validate_Input is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("deploy"),
-        Description => To_String_Type ("Validation demo"),
+       (Name        => "deploy",
+         Description => "Validation demo",
         Handler     => A.Deploy'Access);
 
    Json : constant Args.Argument_Access :=
@@ -213,7 +212,7 @@ begin
       Rules.As_Fatal
         (Rules.With_Message
            (Rel.Conflicts (Prod, Json),
-            To_String_Type ("a production deployment cannot use '--json'"))));
+            "a production deployment cannot use '--json'")));
    Root.Add_Constraint (App, Rel.Mutually_Exclusive ([Json, Yaml]));
    Root.Add_Constraint (App, Rel.Exactly_One ([Prod, Staging]));
 

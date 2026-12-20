@@ -38,7 +38,6 @@ This complete program shows the three states. `src/help_categories_args.ads`:
 ```ada
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types; use String_Types;
 
 package Help_Categories_Args is
 
@@ -47,8 +46,7 @@ package Help_Categories_Args is
 
    --  A category is a long-lived aliased constant, referenced by access.
    Network_Cat_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Network"),
-      Description => To_String_Type ("Where the server listens."));
+     Args.Make_Category (Name => "Network", Description => "Where the server listens.");
    Network_Cat : constant Args.Category_Access :=
      Network_Cat_Storage'Access;
 
@@ -87,8 +85,8 @@ procedure Help_Categories is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("demo"),
-        Description => To_String_Type ("Help categories demo"));
+       (Name        => "demo",
+        Description => "Help categories demo");
 
    procedure Show (Title : String) is
    begin

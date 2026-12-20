@@ -120,7 +120,6 @@ captured handles). The three files are the `readme_quickstart` example
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Context;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types; use String_Types;
 
 package Hello_CLI_Handles is
 
@@ -129,10 +128,7 @@ package Hello_CLI_Handles is
 
    --  Captured handle: the parser fills the object it points to.
    Name_Arg : constant Args.Argument_Access :=
-     Strings.Create_Argument
-       (Name        => To_String_Type ("name"),
-        Description => To_String_Type ("Name to greet"),
-        Arity_In    => Args.Optional_Single_Arity);
+     Strings.Create_Argument (Name => "name", Description => "Name to greet", Arity_In => Args.Optional_Single_Arity);
 
    procedure Greet (Context : in out Aclida.CLI.Context.Execution_Context);
 
@@ -159,7 +155,6 @@ with Ada.Command_Line;
 
 with Aclida.CLI.Commands.Root_Command;
 with Hello_CLI_Handles;
-with String_Types; use String_Types;
 
 procedure Hello_CLI is
 
@@ -167,8 +162,8 @@ procedure Hello_CLI is
 
    App    : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("hello_cli"),
-        Description => To_String_Type ("A friendly greeting application"),
+       (Name        => "hello_cli",
+        Description => "A friendly greeting application",
         Handler     => Hello_CLI_Handles.Greet'Access);
    Status : Root.Exit_Code;
 begin

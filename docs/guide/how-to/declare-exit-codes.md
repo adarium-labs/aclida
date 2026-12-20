@@ -35,7 +35,6 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Hooks;
-with String_Types; use String_Types;
 
 package Exit_Codes_Handles is
 
@@ -43,14 +42,14 @@ package Exit_Codes_Handles is
 
    Fail_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("fail"),
-        Description => To_String_Type ("Fail with status 69"),
+       (Long_Name   => "fail",
+        Description => "Fail with status 69",
         No_Negation => True);
 
    Reject_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("reject"),
-        Description => To_String_Type ("Make the policy hook reject the run"),
+       (Long_Name   => "reject",
+        Description => "Make the policy hook reject the run",
         No_Negation => True);
 
    --  What the never-failing Add_Exit_Code reported for code 2.
@@ -114,7 +113,6 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Hooks;
 with Exit_Codes_Handles;
-with String_Types; use String_Types;
 
 procedure Exit_Codes is
 
@@ -123,8 +121,8 @@ procedure Exit_Codes is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("svc"),
-        Description => To_String_Type ("Exit code demo"),
+       (Name        => "svc",
+        Description => "Exit code demo",
         Handler     => Handles.Handle'Access);
 
    Status : Root.Exit_Code;
@@ -137,11 +135,11 @@ begin
    Root.Set_Exit_Code_Style (App, Aclida.CLI.Command.Style_Plain);
 
    --  An application code (the precondition rejects a reserved one).
-   Root.Add_Exit_Code (App, 69, To_String_Type ("Service unavailable"));
+   Root.Add_Exit_Code (App, 69, "Service unavailable");
 
    --  The never-failing form reports instead of failing.
    Root.Add_Exit_Code
-     (App, 2, To_String_Type ("My usage error"), Handles.Reserved_Status);
+     (App, 2, "My usage error", Handles.Reserved_Status);
 
    Root.Register_Global_Hook
      (App, Aclida.CLI.Hooks.On_Validation_Success, Handles.Policy_Hook'Access);

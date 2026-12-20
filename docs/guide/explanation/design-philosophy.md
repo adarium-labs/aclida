@@ -41,7 +41,7 @@ Simple things should be simple. Complex things should be possible.
 --  Simple: a root command, one captured handle, one handler
 --  (fragment; the complete program is in the Getting Started tutorial)
 App : constant Root.Root_Command_Access :=
-  Root.New_Root_Command (Name => To_String_Type ("hello"), Handler => Greet'Access);
+  Root.New_Root_Command (Name => "hello", Handler => Greet'Access);
 ...
 Root.Set_Direct_Mode (App);
 Root.Add_Argument (App, Name_Arg);   --  Name_Arg : Argument_Access, read directly in Greet
