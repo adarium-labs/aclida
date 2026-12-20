@@ -898,3 +898,12 @@ Affaiblir la Post `Error_Count <= Max_Errors` (préexistante) = humain, non auto
 - Sonnet `dbdf8b38` (archivé) : 5197a92b (Count_Image sans aspect comme à main ; Translated supprimée → appels directs à
   Text_Seam.Message_Text_Of, frontière existante ; PROOF_CACHE=off prove-unit validation 0 ; 3243 tests). pre-review
   MASKING FAIL réduit à 5 : arity.adb:451 + validation.adb:175, 207, 350, 428 (corps de specs Off).
+- A-U5b-49 : mini-lot MASKING mergé (main = origin/main = 2eb44d85) ; plus de waiver ; rebase avant le prochain gate.
+  TOUR injoignable en SSH (parent 2026-12-20) → à signaler avant S7.
+- S5e fix r5 Sonnet `af06a230` (archivé) : d93bab1d (common : Post de Make_Error ; Message en fonction-expression
+  privée ; With_Context réordonné pour la preuve) + dbf1522e (cli : Get_Error Post = Stored_Message ; Add_Error ×2 et
+  Mark_Truncated rétablis via Message (Get_Error)). common 179 tests, cli 3244. VÉRIFIÉ hôte run c1588483 @dbf1522e :
+  10 étapes RC 0 sauf prove-diff-cli = 2 NEW A-U5b-22 ; prove-diff-common/style 0 NEW.
+- MA POSITION S5e r3 (avant revue) : P1-02 corrigé si les Post publiques sont au moins aussi fortes qu'avant le lot
+  (modulo la coupe décidée A-U5b-48) ; libs/common : Make_Error renforcé sans casse, Message fonction-expression privée
+  (même sémantique), With_Context inchangé fonctionnellement → à confirmer.
