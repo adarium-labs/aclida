@@ -14,7 +14,7 @@
 --    deletion, appending and prepending, with exact and non-ASCII values.
 --
 --  Requirements Verification:
---    @covers none: support of the UTF-8 description vector (A-U5b-42)
+--    @covers llr_9_val.38
 
 with AUnit.Test_Suites;
 

@@ -826,6 +826,7 @@ package body Aclida_Argv_Ingress_Tests is
    end Test_Implicit_Bridge_Enumeration_Non_Ascii;
 
    --  Test_Text_Bridge_Long_Accent: "--name=E_ACUTE", the value follows the '=' at the end of its element.
+   --  Covers only the clause of llr_8_parse.70 "received origin -> raw octets of the slice", not the whole LLR.
    procedure Test_Text_Bridge_Long_Accent (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.70
       pragma Unreferenced (T);
@@ -834,6 +835,7 @@ package body Aclida_Argv_Ingress_Tests is
    end Test_Text_Bridge_Long_Accent;
 
    --  Test_Text_Bridge_Short_Empty_Attached: "-o=", the empty tranche at the end of its element.
+   --  Covers only the clause of llr_8_parse.70 "received origin -> raw octets of the slice", not the whole LLR.
    procedure Test_Text_Bridge_Short_Empty_Attached (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.70
       pragma Unreferenced (T);
@@ -842,6 +844,7 @@ package body Aclida_Argv_Ingress_Tests is
    end Test_Text_Bridge_Short_Empty_Attached;
 
    --  Test_Text_Bridge_Short_Separate_Accent: "-o" then "E_ACUTE" as its own element.
+   --  Covers only the clause of llr_8_parse.70 "received origin -> raw octets of the slice", not the whole LLR.
    procedure Test_Text_Bridge_Short_Separate_Accent (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.70
       pragma Unreferenced (T);
@@ -850,6 +853,7 @@ package body Aclida_Argv_Ingress_Tests is
    end Test_Text_Bridge_Short_Separate_Accent;
 
    --  Test_Text_Bridge_Short_Attached_Accent: "-ovE_ACUTE", the attached value after a one-octet option.
+   --  Covers only the clause of llr_8_parse.70 "received origin -> raw octets of the slice", not the whole LLR.
    procedure Test_Text_Bridge_Short_Attached_Accent (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.70
       pragma Unreferenced (T);
@@ -858,6 +862,7 @@ package body Aclida_Argv_Ingress_Tests is
    end Test_Text_Bridge_Short_Attached_Accent;
 
    --  Test_Text_Bridge_Invalid_Octets: "-o" then C3 28: the text is U+FFFD and "(", the raw octets are kept.
+   --  Covers only the clause of llr_8_parse.70 "received origin -> raw octets of the slice", not the whole LLR.
    procedure Test_Text_Bridge_Invalid_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.70
       pragma Unreferenced (T);

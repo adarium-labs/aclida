@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 --  Requirements Verification:
---    @covers none: support of the UTF-8 description vector (A-U5b-42)
+--    @covers llr_9_val.38
 
 with Ada.Containers;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -109,8 +109,8 @@ package body Aclida_Value_Vectors_Tests is
    --  Tests
    ---------------------------------------------------------------------------
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-42)
    procedure Test_Empty_Baseline (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Container : constant VV.Vector := VV.Empty_Vector;
    begin
@@ -123,8 +123,8 @@ package body Aclida_Value_Vectors_Tests is
       Assert (Joined_Reversed (Container) = "", "reverse iteration of an empty vector yields nothing");
    end Test_Empty_Baseline;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-42)
    procedure Test_Iterate_Forward (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
    begin
       Assert
@@ -132,8 +132,8 @@ package body Aclida_Value_Vectors_Tests is
          "for V of yields the texts in order, non-ASCII included");
    end Test_Iterate_Forward;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-42)
    procedure Test_Iterate_Reverse (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
    begin
       Assert
@@ -141,8 +141,8 @@ package body Aclida_Value_Vectors_Tests is
          "for V of reverse yields the texts from the last one, non-ASCII included");
    end Test_Iterate_Reverse;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-42)
    procedure Test_Cursor_Bounds_One_Element (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Container : VV.Vector := VV.Empty_Vector;
       Only      : VV.Cursor;
@@ -157,8 +157,8 @@ package body Aclida_Value_Vectors_Tests is
       Assert (VV.Next (Container, VV.No_Element) = VV.No_Element, "Next of No_Element is No_Element");
    end Test_Cursor_Bounds_One_Element;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-42)
    procedure Test_Cursor_Navigation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Container : constant VV.Vector := Sample;
       Position  : VV.Cursor := VV.First (Container);
@@ -176,8 +176,8 @@ package body Aclida_Value_Vectors_Tests is
       Assert (VV.Previous (Container, Position) /= VV.No_Element, "Previous of the last position exists");
    end Test_Cursor_Navigation;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-42)
    procedure Test_Element_By_Index (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Container : constant VV.Vector := Sample;
    begin
@@ -186,8 +186,8 @@ package body Aclida_Value_Vectors_Tests is
       Assert (VV.Element (Container, 3) = Nichi_Hon, "Element by index 3, CJK");
    end Test_Element_By_Index;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-42)
    procedure Test_Replace_By_Index (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Container : VV.Vector := Sample;
    begin
@@ -201,8 +201,8 @@ package body Aclida_Value_Vectors_Tests is
          "a cursor taken after Replace_Element reads the new text");
    end Test_Replace_By_Index;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-42)
    procedure Test_Replace_By_Cursor (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Container : VV.Vector := Sample;
    begin
@@ -213,8 +213,8 @@ package body Aclida_Value_Vectors_Tests is
       Assert (VV.Element (Container, VV.Last (Container)) = "fin", "the replaced text is read back by cursor");
    end Test_Replace_By_Cursor;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-42)
    procedure Test_Concatenation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Two_Texts  : constant VV.Vector := VV."&" (String'("un"), String'("deux"));
       Tail       : constant VV.Vector := VV."&" (Sample, String'("fin"));
@@ -231,8 +231,8 @@ package body Aclida_Value_Vectors_Tests is
       Assert (VV.Length (Joined_All) = 5, "vector & vector length is the sum of the lengths");
    end Test_Concatenation;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-42)
    procedure Test_Clear (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Container : VV.Vector := Sample;
    begin
@@ -242,8 +242,8 @@ package body Aclida_Value_Vectors_Tests is
       Assert (Joined (Container) = "", "a cleared vector iterates to nothing");
    end Test_Clear;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-42)
    procedure Test_First_Last_Element (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Container : constant VV.Vector := Sample;
       Single    : VV.Vector := VV.Empty_Vector;
@@ -255,8 +255,8 @@ package body Aclida_Value_Vectors_Tests is
       Assert (VV.Last_Element (Single) = "seul", "Last_Element of a one-text vector");
    end Test_First_Last_Element;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-42)
    procedure Test_Find_And_Contains (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Container : constant VV.Vector := Sample;
       Found     : constant VV.Cursor := VV.Find (Container, Ete);
@@ -270,8 +270,8 @@ package body Aclida_Value_Vectors_Tests is
       Assert (not VV.Contains (VV.Empty_Vector, "alpha"), "Contains is false in an empty vector");
    end Test_Find_And_Contains;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-42)
    procedure Test_Insert (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Start  : VV.Vector := Sample;
       Middle : VV.Vector := Sample;
@@ -290,8 +290,8 @@ package body Aclida_Value_Vectors_Tests is
          "Insert with Count inserts Count copies");
    end Test_Insert;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-42)
    procedure Test_Delete (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Middle  : VV.Vector := Sample;
       Several : VV.Vector := Sample;
@@ -305,8 +305,8 @@ package body Aclida_Value_Vectors_Tests is
       Assert (Joined (Clipped) = "alpha|", "Delete with a Count past the end removes up to the last text");
    end Test_Delete;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-42)
    procedure Test_Append_Prepend (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Container : VV.Vector := VV.Empty_Vector;
    begin
@@ -320,8 +320,8 @@ package body Aclida_Value_Vectors_Tests is
       Assert (VV.Length (Container) = 6, "the length follows every append and prepend");
    end Test_Append_Prepend;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-44)
    procedure Test_Find_First_Occurrence (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Container : VV.Vector := VV.Empty_Vector;
    begin
@@ -335,8 +335,8 @@ package body Aclida_Value_Vectors_Tests is
          "the position after the unique text is the last one");
    end Test_Find_First_Occurrence;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-44)
    procedure Test_Next_Previous_At_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Container : constant VV.Vector := Pair;
       Second    : constant VV.Cursor := VV.Next (Container, VV.First (Container));
@@ -350,8 +350,8 @@ package body Aclida_Value_Vectors_Tests is
       Assert (VV.Last (VV.Empty_Vector) = VV.No_Element, "Last of an empty vector is No_Element");
    end Test_Next_Previous_At_Bounds;
 
-   --  @covers none: support of the UTF-8 description vector (A-U5b-44)
    procedure Test_Replace_By_Cursor_Frame (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.38
       pragma Unreferenced (T);
       Container : VV.Vector := Sample;
    begin
