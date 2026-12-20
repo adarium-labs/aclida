@@ -1014,7 +1014,7 @@ done
 expect "admission: a missing file is refused" 1 "" -- prove_cache_admitted "$AD/absent"
 
 #  Scrub: the refused hex-named entries go; the admitted one stays; a non-hex file is left alone.
-SD="$WORK/scrub"
+SD="$WORK/scrub/p3-0123456789abcdef"
 mkdir -p "$SD"
 H_KEEP="$(printf '%040d' 1)"
 H_JSON="$(printf '%064d' 2)"
@@ -1031,12 +1031,35 @@ expect "scrub: the refused entries are deleted" 0 "" -- \
    test ! -e "$SD/$H_JSON" -a ! -e "$SD/$H_EMPTY" -a ! -e "$SD/$H_ERROR"
 expect "scrub: a non-hex file is left alone" 0 "" -- test -f "$SD/README"
 #  A DIR that is a symlink is refused: nothing behind it is deleted.
-SL="$WORK/scrub-link"
+SL="$WORK/scrub/p3-fedcba9876543210"
 mkdir -p "$WORK/scrub-ext"
 cp "$AD/json" "$WORK/scrub-ext/$H_JSON"
 ln -s "$WORK/scrub-ext" "$SL"
 WANT_ERR="cannot read" expect "scrub: a symlinked directory is refused" 1 "" -- prove_cache_scrub "$SL"
 expect "scrub: the entry behind the symlink survives" 0 "" -- test -f "$WORK/scrub-ext/$H_JSON"
+#  A DIR that is not named like a generation is refused: nothing is listed or deleted.
+mkdir -p "$WORK/scrub/other"
+cp "$AD/json" "$WORK/scrub/other/$H_JSON"
+WANT_ERR="cannot read" expect "scrub: a directory not named like a generation is refused" 1 "" -- \
+   prove_cache_scrub "$WORK/scrub/other"
+expect "scrub: its entry survives" 0 "" -- test -f "$WORK/scrub/other/$H_JSON"
+#  H1: the generation is a real directory when checked and a symlink to an external directory when
+#  entered (the race hook swaps it in between). The scrub must refuse before listing: the refused
+#  hex-named entry of the external directory survives, and the scrub fails.
+cat >"$WORK/h1-hook" <<'HOOK'
+#!/usr/bin/env bash
+mv "$H1_GEN" "$H1_GEN.real" && ln -s "$H1_EXT" "$H1_GEN"
+HOOK
+chmod +x "$WORK/h1-hook"
+H1_GEN="$WORK/h1/p3-0123456789abcdef"
+H1_EXT="$WORK/h1-ext"
+mkdir -p "$H1_GEN" "$H1_EXT"
+cp "$AD/json" "$H1_EXT/$H_JSON"
+cp "$AD/json" "$H1_GEN/$H_JSON"
+export H1_GEN H1_EXT
+PROVE_SCRUB_RACE_HOOK="$WORK/h1-hook" WANT_ERR="cannot read" \
+   expect "H1: a generation swapped for an outside link is refused" 1 "" -- prove_cache_scrub "$H1_GEN"
+expect "H1: the entry of the outside directory survives" 0 "" -- test -f "$H1_EXT/$H_JSON"
 
 # ---------------------------------------------------------------------------
 #  VC cache scrub around gnatprove (prove.sh vc_guard_enter / vc_guard_leave). The fake prover of

@@ -297,22 +297,28 @@ prove_cache_admitted() {
 
 #  prove_cache_scrub DIR: delete every entry of DIR that prove_cache_admitted refuses. An entry is
 #  a regular file named by 40 or 64 lowercase hex digits; any other file is left alone. Prints
-#  `scrubbed N of M` (N deleted, M entries seen). Exits 1 when DIR cannot be read or an entry
-#  cannot be deleted. A missing DIR holds nothing: `scrubbed 0 of 0`.
+#  `scrubbed N of M` (N deleted, M entries seen). Exits 1 when DIR cannot be read, is not a
+#  generation directory or an entry cannot be deleted. A missing DIR holds nothing: `scrubbed 0 of 0`.
+#  DIR must be named like a generation (p<policy>-<16 hex>). Its physical parent is resolved first;
+#  the scrub then enters <physical parent>/<generation> and requires `pwd -P` to be exactly that, so
+#  a generation swapped for a symlink after the check is refused before any entry is listed. Entries
+#  are named by relative names only.
+#  Test seam: PROVE_SCRUB_RACE_HOOK, an executable run between the checks and the pin; unset, nothing.
 prove_cache_scrub() {
-   local dir="$1"
+   local dir="$1" gen="${1##*/}" phys_parent
    if [ ! -d "$dir" ]; then
       printf 'scrubbed 0 of 0\n'
       return 0
    fi
-   #  A DIR that is itself a symlink is refused, and entries are named relative to the physical
-   #  directory entered, so a path swapped after the caller's checks cannot redirect a deletion.
-   if [ -L "$dir" ] || [ ! -r "$dir" ] || [ ! -x "$dir" ]; then
+   if [ -L "$dir" ] || [ ! -r "$dir" ] || [ ! -x "$dir" ] || ! [[ "$gen" =~ ^p[0-9]+-[0-9a-f]{16}$ ]] ||
+      ! phys_parent="$(cd -P -- "${dir%/*}" 2>/dev/null && pwd -P)"; then
       printf 'prove_cache: cannot read %s\n' "$dir" >&2
       return 1
    fi
+   [ -z "${PROVE_SCRUB_RACE_HOOK:-}" ] || "$PROVE_SCRUB_RACE_HOOK" || return 1
    (
-      cd -P -- "$dir" 2>/dev/null || { printf 'prove_cache: cannot read %s\n' "$dir" >&2; exit 1; }
+      cd -P -- "$phys_parent/$gen" 2>/dev/null && [ "$(pwd -P)" = "$phys_parent/$gen" ] ||
+         { printf 'prove_cache: cannot read %s\n' "$dir" >&2; exit 1; }
       seen=0 removed=0
       for entry in ./*; do
          [ -f "$entry" ] && [ ! -L "$entry" ] || continue
