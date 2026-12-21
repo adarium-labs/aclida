@@ -66,14 +66,14 @@ package body Aclida_Failure_Cut_Tests is
    end Register_Tests;
 
    procedure Test_Cut_Within_Bound (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1.51
+      --@covers llr_1_cmd.51
       pragma Unreferenced (T);
    begin
       Assert (Cut_Seam.Cut ("abc", Marker, 5) = "abc", "a text of 3 octets within a bound of 5 is kept whole");
    end Test_Cut_Within_Bound;
 
    procedure Test_Cut_Ascii_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1.51
+      --@covers llr_1_cmd.51
       pragma Unreferenced (T);
    begin
       Assert
@@ -82,7 +82,7 @@ package body Aclida_Failure_Cut_Tests is
    end Test_Cut_Ascii_Prefix;
 
    procedure Test_Cut_Stops_Before_Two_Octet_Character (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1.51
+      --@covers llr_1_cmd.51
       pragma Unreferenced (T);
    begin
       --  "a" then U+00E9 (two octets) then U+00E9: the room left for the text is 2 octets, and
@@ -93,7 +93,7 @@ package body Aclida_Failure_Cut_Tests is
    end Test_Cut_Stops_Before_Two_Octet_Character;
 
    procedure Test_Cut_Stops_Before_Four_Octet_Character (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1.51
+      --@covers llr_1_cmd.51
       pragma Unreferenced (T);
    begin
       --  U+1F600 (four octets) then "x": a bound of 4 leaves room for 3 octets of text, which
@@ -104,14 +104,14 @@ package body Aclida_Failure_Cut_Tests is
    end Test_Cut_Stops_Before_Four_Octet_Character;
 
    procedure Test_Kept_Octets_Whole_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: helper of the cut (llr_1.51 clause, a prefix ending on a character boundary); no LLR names it
+      --@covers none: helper of the cut (llr_1_cmd.51 clause, a prefix ending on a character boundary); no LLR names it
       pragma Unreferenced (T);
    begin
       Assert (Cut_Seam.Kept_Octets ("ab", 5) = 2, "a limit past the end keeps the whole two-octet text");
    end Test_Kept_Octets_Whole_Text;
 
    procedure Test_Kept_Octets_Character_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: helper of the cut (llr_1.51 clause, a prefix ending on a character boundary); no LLR names it
+      --@covers none: helper of the cut (llr_1_cmd.51 clause, a prefix ending on a character boundary); no LLR names it
       pragma Unreferenced (T);
    begin
       Assert (Cut_Seam.Kept_Octets ("ab", 1) = 1, "the octet 1 of ASCII text is a boundary");
@@ -122,7 +122,7 @@ package body Aclida_Failure_Cut_Tests is
    end Test_Kept_Octets_Character_Boundaries;
 
    procedure Test_Is_Continuation_Offsets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: helper of the cut (llr_1.51 clause, a prefix ending on a character boundary); no LLR names it
+      --@covers none: helper of the cut (llr_1_cmd.51 clause, a prefix ending on a character boundary); no LLR names it
       pragma Unreferenced (T);
    begin
       Assert (Cut_Seam.Is_Continuation ("a" & E_Acute, 2), "the octet after the first 2 is a continuation octet");

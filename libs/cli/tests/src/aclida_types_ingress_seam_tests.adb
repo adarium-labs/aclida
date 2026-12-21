@@ -120,7 +120,7 @@ package body Aclida_Types_Ingress_Seam_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Integer_Argument_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8.61
+      --@covers llr_8_parse.61
       pragma Unreferenced (T);
       Arg     : constant Port_Args.Argument_Access := Port_Args.Create_Argument (Name => "port");
       Outcome : Validation_Result;
@@ -138,7 +138,7 @@ package body Aclida_Types_Ingress_Seam_Tests is
    end Test_Integer_Argument_Limit;
 
    procedure Test_Integer_Option_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8.61
+      --@covers llr_8_parse.61
       pragma Unreferenced (T);
       Opt     : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => "port");
       Outcome : Validation_Result;
@@ -156,7 +156,7 @@ package body Aclida_Types_Ingress_Seam_Tests is
    end Test_Integer_Option_Limit;
 
    procedure Test_Integer_Environment_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8.61
+      --@covers llr_17_env.36
       pragma Unreferenced (T);
       Env     : constant Port_Args.Argument_Access := Port_Args.Create_Environment_Variable (Name => "PORT");
       Outcome : Validation_Result;
@@ -178,7 +178,7 @@ package body Aclida_Types_Ingress_Seam_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Fixed_Argument_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8.61
+      --@covers llr_8_parse.61
       pragma Unreferenced (T);
       Arg     : constant Ratio_Args.Argument_Access := Ratio_Args.Create_Argument (Name => "ratio");
       Outcome : Validation_Result;
@@ -196,7 +196,7 @@ package body Aclida_Types_Ingress_Seam_Tests is
    end Test_Fixed_Argument_Limit;
 
    procedure Test_Fixed_Option_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8.61
+      --@covers llr_8_parse.61
       pragma Unreferenced (T);
       Opt     : constant Ratio_Args.Argument_Access := Ratio_Args.Create_Option (Long_Name => "ratio");
       Outcome : Validation_Result;
@@ -214,7 +214,7 @@ package body Aclida_Types_Ingress_Seam_Tests is
    end Test_Fixed_Option_Limit;
 
    procedure Test_Fixed_Environment_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8.61
+      --@covers llr_17_env.36
       pragma Unreferenced (T);
       Env     : constant Ratio_Args.Argument_Access := Ratio_Args.Create_Environment_Variable (Name => "RATIO");
       Outcome : Validation_Result;
@@ -236,7 +236,7 @@ package body Aclida_Types_Ingress_Seam_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Float_Argument_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8.61
+      --@covers llr_8_parse.61
       pragma Unreferenced (T);
       Arg     : constant Gain_Args.Argument_Access := Gain_Args.Create_Argument (Name => "gain");
       Outcome : Validation_Result;
@@ -254,7 +254,7 @@ package body Aclida_Types_Ingress_Seam_Tests is
    end Test_Float_Argument_Limit;
 
    procedure Test_Float_Option_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8.61
+      --@covers llr_8_parse.61
       pragma Unreferenced (T);
       Opt     : constant Gain_Args.Argument_Access := Gain_Args.Create_Option (Long_Name => "gain");
       Outcome : Validation_Result;
@@ -272,7 +272,7 @@ package body Aclida_Types_Ingress_Seam_Tests is
    end Test_Float_Option_Limit;
 
    procedure Test_Float_Environment_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8.61
+      --@covers llr_17_env.36
       pragma Unreferenced (T);
       Env     : constant Gain_Args.Argument_Access := Gain_Args.Create_Environment_Variable (Name => "GAIN");
       Outcome : Validation_Result;
@@ -294,7 +294,7 @@ package body Aclida_Types_Ingress_Seam_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Modular_Argument_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8.61
+      --@covers llr_8_parse.61
       pragma Unreferenced (T);
       Arg     : constant Byte_Args.Argument_Access := Byte_Args.Create_Argument (Name => "byte");
       Outcome : Validation_Result;
@@ -312,7 +312,7 @@ package body Aclida_Types_Ingress_Seam_Tests is
    end Test_Modular_Argument_Limit;
 
    procedure Test_Modular_Option_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8.61
+      --@covers llr_8_parse.61
       pragma Unreferenced (T);
       Opt     : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => "byte");
       Outcome : Validation_Result;
@@ -330,7 +330,7 @@ package body Aclida_Types_Ingress_Seam_Tests is
    end Test_Modular_Option_Limit;
 
    procedure Test_Modular_Environment_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8.61
+      --@covers llr_17_env.36
       pragma Unreferenced (T);
       Env     : constant Byte_Args.Argument_Access := Byte_Args.Create_Environment_Variable (Name => "BYTE");
       Outcome : Validation_Result;

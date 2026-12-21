@@ -41,7 +41,7 @@ package body Aclida_Negated_Flag_Tests is
    end Register_Tests;
 
    procedure Test_Negated_Long_And_Alias_Forms (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8.12
+      --@covers llr_8_parse.12
       pragma Unreferenced (T);
       Opt : Opts.Extended_Option := Opts.Make_Negatable_Flag (Short => 'v', Long => "verbose");
    begin
@@ -55,7 +55,7 @@ package body Aclida_Negated_Flag_Tests is
    end Test_Negated_Long_And_Alias_Forms;
 
    procedure Test_Negated_Form_Needs_A_Long_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8.12
+      --@covers llr_8_parse.12
       pragma Unreferenced (T);
       Opt : constant Opts.Extended_Option := Opts.Make_Negatable_Flag (Short => 'v');
    begin
