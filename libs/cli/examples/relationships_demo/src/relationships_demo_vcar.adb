@@ -13,14 +13,16 @@
 --    CE.Must_Not_Have ([H])    -- same: handle-based forbidden list
 --    TR.Rule (Cond => ..., Eff => ...)
 --
---  The callbacks (Argument_Present_Function, Argument_Value_Function) defined
---  in Condition_Interface and Effect_Interface each take:
+--  The presence callback (Argument_Present_Function) defined in
+--  Condition_Interface takes:
 --
---     (Argument_Ref : not null Argument_Access) return Boolean  -- or UTF_8_String
+--     (Argument_Ref : not null Argument_Access) return Boolean
 --
---  The library's own internal implementations (Rel_Is_Argument_Present and
---  Rel_Get_Argument_Value) satisfy this contract by calling Args.Is_Set and
---  Args.Get_Value on the captured handle — no by-name context lookup.
+--  The library's own implementation (Rel_Is_Argument_Present) satisfies this
+--  contract by calling Args.Is_Set on the captured handle — no by-name context
+--  lookup. The library supplies no value callback (Argument_Value_Function)
+--  when it evaluates the rules: the typed conditions read the typed value
+--  through their own handle.
 --  Application code registering constraints never needs to supply custom
 --  callbacks; it supplies captured handles at construction time.
 
