@@ -179,15 +179,13 @@ package Aclida.CLI.Arguments is
 
    private
 
-      --  Equality of the stored texts (octets), for the formal vector.
-      function Same_Text (Left, Right : Aclida.UTF_8_Storage.Stored_String) return Boolean
-      is (Aclida.UTF_8_Storage.Value (Left) = Aclida.UTF_8_Storage.Value (Right));
-
+      --  The formal vector compares its elements with the equality of the stored texts (the octets), which
+      --  Aclida.UTF_8_Storage provides for the formal containers.
       package Stored is new
         SPARK.Containers.Formal.Unbounded_Vectors
           (Index_Type   => Positive,
            Element_Type => Aclida.UTF_8_Storage.Stored_String,
-           "="          => Same_Text);
+           "="          => Aclida.UTF_8_Storage."=");
 
       type List is record
          Items : Stored.Vector;
