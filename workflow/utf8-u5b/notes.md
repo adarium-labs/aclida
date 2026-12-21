@@ -952,3 +952,9 @@ refus S6 : 1.
   fa7e1007 et a7b57984). check-coverage : restent arguments.ads, command-options.ads, completion-engine.adb,
   validation.adb → Q-U5b-53-PUB + Q-U5b-53-11 au parent (en attente). Revue Terra r1 f95736d9 DO NOT SHIP P2-01 seul ;
   r2 bd412406 SHIPS. Refus P1 : 0.
+- A-U5b-53-PUB appliquée (Sonnet 8a2d2f5e, 99a5e3e0..dd3eb82b) : Q-3 retrait (partie PRIVÉE, pas d'API publique), Q-2
+  "=" de stockage, Q-7 test, Q-4 1af50b23 ; Q-1 abstraite mesurée puis annulée (pire couverture, casse l'API) →
+  Q-U5b-53-14 au parent ; Q-5 sans objet. check-coverage local RC 0, prove-diff 0 NEW. Revue Terra r3 9e42f9de :
+  DO NOT SHIP, P1-01 CONFIRMED (1af50b23 : Assertion_Error si Max_Collected_Errors < Max_Chain_Validators, config
+  alire.toml non par défaut) → Q-U5b-53-15 au parent (reco : revert + baseline +1 ou crate de test config) ; P2-01
+  4bc82839, P2-02 a760ab48 corrigés. Refus P1 coverage : 1. En attente de A-U5b-53-15 ; puis Terra r4 neuf (delta).
