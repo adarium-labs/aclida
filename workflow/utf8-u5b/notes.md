@@ -958,3 +958,7 @@ refus S6 : 1.
   DO NOT SHIP, P1-01 CONFIRMED (1af50b23 : Assertion_Error si Max_Collected_Errors < Max_Chain_Validators, config
   alire.toml non par défaut) → Q-U5b-53-15 au parent (reco : revert + baseline +1 ou crate de test config) ; P2-01
   4bc82839, P2-02 a760ab48 corrigés. Refus P1 coverage : 1. En attente de A-U5b-53-15 ; puis Terra r4 neuf (delta).
+- A-U5b-53-11 (B) 76958240 ((<>), branche null d'Apply retirée) ; A-U5b-53-14 état gardé ; A-U5b-53-15 (A2) revert
+  85980416 + crate libs/cli/tests/validation_truncation b9c002f5. Local : gmake test 0, check-coverage sans restriction
+  RC 0 (validation.adb 11 = baseline), prove-diff 111=111. Terra r4 407d6543 (delta) : SHIPS. Refus P1 coverage : 1.
+  Suite : closing tour complet (waiver MASKING cli.txt) au HEAD, puis ci-local-fast VPS, report.
