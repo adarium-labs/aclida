@@ -170,9 +170,12 @@ prints a generic message instead (see the `--token` run in [Validate User Input]
 are listed under KI-041 in [Known Issues](../../known-issues.md).
 
 Matching a sensitive value in a translator parameter or a failure message is
-case-insensitive and works on whole words, with simple case folding (one code
-point becomes one code point, so the length of the text is kept). Text is
-UTF-8 throughout, so the match is the same for every input.
+case-insensitive. It uses a length-preserving simple lower-case mapping: a
+code point is lowered only when its UTF-8 byte length is unchanged, otherwise
+it is compared as itself. For example, U+0130 (`İ`) stays `İ`, so `İstanbul`
+does not match `istanbul`. In a translator parameter the value must be a
+whole word, delimited by anything other than an ASCII letter or digit; in a
+failure message every occurrence is masked, with no word boundary.
 
 ## Declaration Checks
 
