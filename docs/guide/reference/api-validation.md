@@ -174,8 +174,12 @@ case-insensitive. It uses a length-preserving simple lower-case mapping: a
 code point is lowered only when its UTF-8 byte length is unchanged, otherwise
 it is compared as itself. For example, U+0130 (`İ`) stays `İ`, so `İstanbul`
 does not match `istanbul`. In a translator parameter the value must be a
-whole word, delimited by anything other than an ASCII letter or digit; in a
-failure message every occurrence is masked, with no word boundary.
+whole word: the character next to it must not be an ASCII letter or digit
+(the start or end of the text counts as a delimiter). This is checked on a
+side only when the value's own edge character on that side is an ASCII letter
+or digit, so `-x-` is masked in `-x-d`, and a value with no ASCII letter
+or digit at either edge is masked wherever it occurs. In a failure message every
+occurrence is masked, with no word boundary.
 
 ## Declaration Checks
 
