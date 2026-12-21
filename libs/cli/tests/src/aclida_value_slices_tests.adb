@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Assertions;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
@@ -65,6 +66,28 @@ package body Aclida_Value_Slices_Tests is
       Assert (Slices.Cut (Text, 11, 11) = "", "empty cut at the end");
       Assert (Slices.Cut (Text, 0, 11) = Text, "whole multibyte text");
    end Test_Cut_Multibyte;
+
+   --  A cut whose High falls inside a character breaks the precondition of the cut (boundaries): the
+   --  precondition is checked, so the call is rejected with Assertion_Error (U5b coverage).
+   procedure Test_Cut_Inside_Character_Rejected (T : in out Slice_Test) is
+      --@covers none: precondition of the private cut (boundaries), stated by the value-slices design (S2b-1)
+      pragma Unreferenced (T);
+      Text     : constant String := "a" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Rejected : Boolean := False;
+   begin
+      begin
+         declare
+            Cut_Text : constant String := Slices.Cut (Text, 0, 2);
+         begin
+            Assert (Cut_Text'Length = 2, "unreachable: the call must be rejected before it returns");
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Rejected := True;
+      end;
+      Assert (Rejected, "a cut ending inside U+00E9 is rejected by its precondition");
+      Assert (Slices.Cut (Text, 0, 1) = "a", "a cut ending at the boundary after 'a' keeps that octet");
+   end Test_Cut_Inside_Character_Rejected;
 
    --  Test_Cut_After_Equal_Sign: a key and a value, cut after the sign.
    procedure Test_Cut_After_Equal_Sign (T : in out Slice_Test) is
@@ -179,6 +202,10 @@ package body Aclida_Value_Slices_Tests is
       Result.Add_Test (Caller.Create ("UTF-8 slices: cut of ASCII", Test_Cut_Ascii'Access));
       Result.Add_Test (Caller.Create ("UTF-8 slices: cut of the empty text", Test_Cut_Empty_Text'Access));
       Result.Add_Test (Caller.Create ("UTF-8 slices: cut of multibyte text", Test_Cut_Multibyte'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("UTF-8 slices: a cut inside a character is rejected by its precondition",
+            Test_Cut_Inside_Character_Rejected'Access));
       Result.Add_Test (Caller.Create ("UTF-8 slices: cut after an equal sign", Test_Cut_After_Equal_Sign'Access));
       Result.Add_Test
         (Caller.Create ("UTF-8 slices: cut of a replacement character", Test_Cut_Replacement_Character'Access));
