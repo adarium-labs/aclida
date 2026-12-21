@@ -21,11 +21,6 @@ is
       return (Text => Stored);
    end To_Failure_Store;
 
-   procedure Append_Failure (Target : in out Failure_Store; Item : Aclida.UTF_8.UTF_8_String) is
-   begin
-      Aclida.UTF_8_Storage.Append (Target.Text, Item);
-   end Append_Failure;
-
    function Key_Value (Item : Key_Store) return Aclida.UTF_8.UTF_8_String
    is (Aclida.UTF_8_Storage.Value (Item.Text));
 

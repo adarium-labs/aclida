@@ -53,10 +53,6 @@ is
    is (Length (Container) = 0)
    with Global => null;
 
-   --  Stored text at Index as String_Type.
-   function Element (Container : Vector; Index : Positive) return String_Type
-   with Global => null, Pre => Index <= Natural (Length (Container));
-
    --  Stored text at Index as UTF-8 text (lower bound 1).
    function Text_At (Container : Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
    with Global => null, Pre => Index <= Natural (Length (Container)), Post => Text_At'Result'First = 1;

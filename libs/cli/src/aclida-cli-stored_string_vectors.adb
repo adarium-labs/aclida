@@ -5,22 +5,9 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Anystrings_UTF_8_Replace;
-
 package body Aclida.CLI.Stored_String_Vectors
   with SPARK_Mode
 is
-
-   --  Decodes stored octets into the backend text. The stored text is well-formed by the
-   --  Stored_String invariant, so Decode_Replacing replaces nothing: it is the exact decode,
-   --  and it is total (no failure branch to assume away).
-   function Decode_Stored (Text : Aclida.UTF_8.UTF_8_String) return String_Type
-   is (From_Wide_Wide_String (Anystrings_UTF_8_Replace.Decode_Replacing (Text)));
-
-   function Element (Container : Vector; Index : Positive) return String_Type is
-   begin
-      return Decode_Stored (Text_At (Container, Index));
-   end Element;
 
    function First_Text (Container : Vector) return Aclida.UTF_8.UTF_8_String is
    begin

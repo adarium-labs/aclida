@@ -53,13 +53,6 @@ is
      Pre    => Item'Length <= MAX_STORED_FAILURE_OCTETS,
      Post   => Failure_Value (To_Failure_Store'Result) = Item;
 
-   --  Appends Item to the stored text. Item must fit in what is left of the bound.
-   procedure Append_Failure (Target : in out Failure_Store; Item : Aclida.UTF_8.UTF_8_String)
-   with
-     Global => null,
-     Pre    => Item'Length <= MAX_STORED_FAILURE_OCTETS - Failure_Length (Target),
-     Post   => Failure_Value (Target) = Failure_Value (Target)'Old & Item;
-
    ---------------------------------------------------------------------------
    --  Key_Store: at most MAX_STORED_KEY_OCTETS octets.
    ---------------------------------------------------------------------------
