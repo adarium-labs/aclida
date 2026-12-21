@@ -7,14 +7,13 @@
 
 --  @summary
 --  Vectors of stored argument values (D-T2, A-T2-1): Stored_String elements,
---  with String_Type and UTF-8 reading operations, and the raw copies of the
+--  with UTF-8 reading operations, and the raw copies of the
 --  values the ingress replaced something in (ADR-0045 section 4).
 --
 --  @description
 --  Constrained-string arguments keep their typed values here. Elements are
 --  Aclida.UTF_8_Storage.Stored_String, so the octets are well-formed UTF-8 by
---  the type invariant. The String_Type operations serve the existing readers;
---  Text_At and First_Text return the text as Aclida.UTF_8.UTF_8_String with a
+--  the type invariant. Text_At and First_Text return the text as Aclida.UTF_8.UTF_8_String with a
 --  proof of well-formedness (ADR-0045 section 4).
 --
 --  The ingress seams append with Append_Ingress: the text, already replaced
@@ -26,7 +25,6 @@
 --  empty received value is kept as is.
 
 with Ada.Containers;
-with String_Types; use String_Types;
 with Aclida.UTF_8;
 with Aclida.UTF_8_Storage;
 
