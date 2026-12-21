@@ -937,3 +937,8 @@ refus S6 : 1.
 - Diff de baseline (Haiku `7d109230`, archivé) : /tmp/u5b-baseline/cli-baseline.diff ; 5 lignes A-U5b-22 exactes +
   160 lignes de format → Q-U5b-51 au parent. Tour joignable de nouveau (parent 2026-12-21, MTU Tailscale contourné).
 - report.md « prêt à merger » rédigé (Haiku `ab3b342d`, archivé, bdc1888f) ; « à vérifier » complétés par moi.
+- (2026-12-21, n°3 13804930) n°2 archivé. Baseline a7d7e16b (codeur c4cb1942, prove-diff 111=111). Closing tour run
+  8d701215 @a7d7e16b : 19/21 RC 0 (vérifié .rc/.meta) ; coverage RC 2 (régression env_read_failure:289) ; pre-review
+  RC 2 MASKING (baseline). Q/A-U5b-52 : correctif dbbefce7 (codeur 2be47119) ; waiver en attente de l'humain.
+  Prochaine action : sur réponse waiver, closing complet tour au HEAD (avec pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING
+  si accordé), puis ci-local-fast VPS, report § b, rapport PRÊT À MERGER.

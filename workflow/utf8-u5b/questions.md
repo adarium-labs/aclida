@@ -1601,3 +1601,11 @@ A-U5b-51 (humain via parent, 2026-12-21) = (a) : commit dédié MINIMAL de tools
 5 lignes (−3 FIXED, +2 command_lookup), reste octet pour octet inchangé ; vérification `gmake prove-diff CRATE=cli` →
 0 NEW, 0 FIXED après commit ; dérive de format de la capture (suffixes [provers …] / [gave up], 2 textes parser) →
 backlog outillage du report. Puis S7 : closing tour (DETACH=1 + wait), ci-local-fast VPS, report « prêt à merger ».
+Q-U5b-52 (orchestrateur n°3, 2026-12-21) : closing tour run 8d701215 @a7d7e16b = 19/21 RC 0 ; coverage RC 2 (régression du
+lot : env_read_failure_tests.adb:289 `New_Flag (Long_Name => +"verbose")` après passage de Long_Name en UTF_8_String ;
+crate env_read_failure non compilée par test-cli) ; pre-review RC 2 MASKING FAIL (baseline cli.txt changée par a7d7e16b,
+A-U5b-51). Proposé : (a) correctif de test ; (b) waiver PRE_REVIEW_ALLOW=MASKING pour ce seul changement de baseline ;
+(c) closing complet relancé avec le waiver, puis ci-local-fast VPS.
+A-U5b-52 (parent, 2026-12-21) : (a) autorisé (régression du lot, pas une décision humaine) → dbbefce7 (crate compile,
+13/13 tests, libs/cli/tests compile) ; backlog outillage : test-cli du closing doit compiler et lancer env_read_failure ;
+(b) waiver : question posée à l'humain, réponse à suivre ; pas de closing avant.

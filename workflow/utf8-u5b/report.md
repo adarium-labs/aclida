@@ -300,6 +300,8 @@ Consolidé par destinataire. Chaque entrée renvoie à sa décision.
   Les ajouter permettrait une clé normalisée publique ; A-U5b-33 est abandonnée.
 
 ### Outillage
+- Étape `test-cli` du closing (A-U5b-52) : ne compile ni ne lance la crate `libs/cli/tests/env_read_failure` (seul
+  `coverage` la compile) ; la régression corrigée en dbbefce7 a ainsi échappé à tous les gates du lot. À ajouter.
 - Dérive de format de la capture de preuve (A-U5b-51) : la capture `-k` n'émet plus les suffixes
   `[provers reached step limit …]` / `[gave up]` (83 lignes de cli.txt) et 2 textes de aclida-cli-parsing-parser.ad?
   perdent « (e.g. when Index = Token_Index'Last) » ; baseline mise à jour au minimum (5 lignes) ; normalisation à faire.
