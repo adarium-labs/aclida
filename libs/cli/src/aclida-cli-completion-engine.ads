@@ -164,7 +164,6 @@ package Aclida.CLI.Completion.Engine is
 
 private
 
-
    ---------------------------------------------------------------------------
    --  Candidate Generators
    ---------------------------------------------------------------------------
@@ -245,7 +244,6 @@ private
      (Registry          : Aclida.CLI.Command.Command_Registry;
       Target_Command_Id : Aclida.CLI.Command.Command_Id;
       Prefix            : String_Type) return Completion_Result;
-
 
    --  Filter completion candidates by prefix match.
    --  Removes items from Result whose Value does not start with Prefix.
