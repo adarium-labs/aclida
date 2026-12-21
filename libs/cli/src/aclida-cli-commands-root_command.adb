@@ -237,7 +237,7 @@ package body Aclida.CLI.Commands.Root_Command is
      Post => Lexed_Text'Result'First = 1
    is
    begin
-      if Origin.Arg not in 1 .. Natural (Str_Vec.Length (Lexed_Argv)) or else Length (Text) = 0 then
+      if Length (Text) = 0 then
          return "";
       end if;
       declare
@@ -1584,18 +1584,6 @@ package body Aclida.CLI.Commands.Root_Command is
                   or else Source = Aclida.CLI.Value_Source.Environment
                   or else Source = Aclida.CLI.Value_Source.Configuration_Provider);
    end Rel_Is_Argument_Present;
-
-   --  Callback: retrieve the parsed value of a registered argument.
-   --  Returns the empty text when the argument was not provided.
-   --  @relation(FUNC-VCAR-001)
-   function Rel_Get_Argument_Value (Argument_Ref : Args.Argument_Access) return Aclida.UTF_8.UTF_8_String is
-   begin
-      if Args.Is_Set (Argument_Ref) then
-         return Args.Get_Value (Argument_Ref);
-      else
-         return "";
-      end if;
-   end Rel_Get_Argument_Value;
 
    ---------------------------------------------------------------------------
    --  Conflict Detection Helpers
@@ -4541,21 +4529,17 @@ package body Aclida.CLI.Commands.Root_Command is
    --  The text of each element of an environment value, typed (decision A-U5b-5): the well-formed text
    --  Value_Item gave (Text), cut at the ':' fields of a multi-value binding by Value_Slices.Cut. ':' is
    --  one octet, so a cut next to it is at a character boundary: each field is a well-formed exact substring.
-   function Env_Element_Texts (Text : Aclida.UTF_8.UTF_8_String; Multi : Boolean) return Text_Element_Vectors.Vector is
+   function Env_Element_Texts (Text : Aclida.UTF_8.UTF_8_String) return Text_Element_Vectors.Vector is
       Result : Text_Element_Vectors.Vector;
       Start  : Natural := 0;
    begin
-      if Multi then
-         for I in Text'Range loop
-            if Text (I) = Aclida.CLI.Env_Fields.Separator then
-               Result.Append (Aclida.CLI.Value_Slices.Cut (Text, Start, I - 1));
-               Start := I;
-            end if;
-         end loop;
-         Result.Append (Aclida.CLI.Value_Slices.Cut (Text, Start, Text'Length));
-      else
-         Result.Append (Text);
-      end if;
+      for I in Text'Range loop
+         if Text (I) = Aclida.CLI.Env_Fields.Separator then
+            Result.Append (Aclida.CLI.Value_Slices.Cut (Text, Start, I - 1));
+            Start := I;
+         end if;
+      end loop;
+      Result.Append (Aclida.CLI.Value_Slices.Cut (Text, Start, Text'Length));
       return Result;
    end Env_Element_Texts;
 
@@ -6221,7 +6205,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Args.Is_Variadic (Entity) then
                         declare
                            Values : constant Text_Element_Vectors.Vector :=
-                             Env_Element_Texts (Lookup.Text, Multi => True);
+                             Env_Element_Texts (Lookup.Text);
                            Stored : Boolean := False;
                         begin
                            for J in 1 .. Natural (Text_Element_Vectors.Length (Values)) loop
@@ -6586,7 +6570,8 @@ package body Aclida.CLI.Commands.Root_Command is
                   Resolved  : Boolean := False;
                begin
                   for P in 1 .. Provider_Count loop
-                     exit when Resolved or else Raised or else Rejected;
+                     --  A raise leaves the loop where it is read, and a rejected value is a resolved one.
+                     exit when Resolved;
                      declare
                         Handle        : constant Value_Provider_Handle :=
                           Value_Provider_Vectors.Element (Root_Cmd.Value_Providers, P);
@@ -6831,7 +6816,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               Bind_Source_Elements
                                 (Root_Cmd,
                                  Entity,
-                                 Env_Element_Texts (Lookup.Text, Multi => True),
+                                 Env_Element_Texts (Lookup.Text),
                                  Aclida.CLI.Value_Source.Environment,
                                  Env_Note (Effective),
                                  Env_Var      => Effective,
@@ -9119,7 +9104,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                   (Reg.Rule,
                                    Rel_Is_Argument_Present'Access,
                                    Blocking,
-                                   Rel_Get_Argument_Value'Access,
+                                   null,
                                    Rel_Conversion_Failed'Access,
                                    Witnesses);
                            begin
