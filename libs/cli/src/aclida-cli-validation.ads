@@ -240,7 +240,7 @@ is
    --  A parameterized validator returned by a factory: it carries its own
    --  parameter, so any number of validators stay independent
    --  (llr_9_val.2).
-   type Parameterized_Validator is private;
+   type Parameterized_Validator (<>) is private;
 
    ---------------------------------------------------------------------------
    --  Validator Chain
@@ -393,6 +393,10 @@ private
    --  itself.
    type Validator_Kind is (Function_Kind, Max_Length_Kind, Min_Length_Kind, Pattern_Kind);
 
+   --  A client cannot declare a Parameterized_Validator without a value: it comes from a factory. The default
+   --  Function_Kind element with a null function exists only as an unused element of a chain, beyond its Count:
+   --  the elements beyond Count are never applied, and Add_String_Validator requires a non-null function, so
+   --  Apply never reads a null Function_Value.
    type Parameterized_Validator is record
       Kind           : Validator_Kind := Function_Kind;
       Function_Value : String_Validator_Function := null;

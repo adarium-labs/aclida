@@ -425,9 +425,6 @@ package body Aclida.CLI.Validation is
    begin
       case Validator.Kind is
          when Function_Kind   =>
-            if Validator.Function_Value = null then
-               return Validation_Success;
-            end if;
             return Validator.Function_Value.all (Value);
 
          when Max_Length_Kind =>
