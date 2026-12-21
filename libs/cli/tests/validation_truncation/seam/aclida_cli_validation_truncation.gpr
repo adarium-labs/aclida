@@ -1,0 +1,29 @@
+--  The test build of aclida_cli (A-U5b-53-15): the library with the crate configuration package of
+--  src/aclida_cli_config.ads, a copy of the generated config/aclida_cli_config.ads in which only
+--  Max_Collected_Errors differs (1, the lowest value Alire accepts). Same file name: the source hides the
+--  generated one of aclida_cli. Every other source, and the Compiler, Binder and Naming packages, come from
+--  aclida_cli. Own object and library directories: the delivered library tree (libs/cli/obj, libs/cli/lib) is never
+--  written by this build.
+project Aclida_Cli_Validation_Truncation extends "../../../aclida_cli.gpr" is
+
+   for Source_Dirs use ("src");
+   for Library_Name use "aclida_cli_validation_truncation";
+   for Library_Dir use "lib";
+
+   type Coverage_Mode_Type is ("disabled", "enabled");
+   Coverage_Mode : Coverage_Mode_Type := external ("ACLIDA_COVERAGE", "disabled");
+
+   case Coverage_Mode is
+      when "disabled" =>
+         for Object_Dir use "obj";
+      when "enabled" =>
+         for Object_Dir use "obj/coverage";
+   end case;
+
+   --  The crate-wide switches of aclida_cli only: its file-specific ones, inherited as well, make gnatprove
+   --  insert each file twice and stop (Configuration.File_Specific_Maps.Insert).
+   package Prove is
+      for Proof_Switches ("Ada") use Aclida_CLI.Prove'Proof_Switches ("Ada");
+   end Prove;
+
+end Aclida_Cli_Validation_Truncation;

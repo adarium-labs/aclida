@@ -93,8 +93,9 @@ CODE_CRATES := \
 # package), so it is listed like every other library: no crate stays out of the
 # gate. Every test routine of a listed crate must carry a `--@covers` tag.
 # libs/cli/tests/env_read_failure runs on the test build of aclida_cli (ENV_READ_FAILURE_CRATE).
-TEST_CRATES := libs/cli/tests libs/cli/tests/env_read_failure libs/docgen/tests libs/style/tests \
-               libs/reflow/tests libs/aclida_terminal/tests libs/common/tests
+# libs/cli/tests/validation_truncation runs on a test build of aclida_cli with Max_Collected_Errors = 1 (A-U5b-53-15).
+TEST_CRATES := libs/cli/tests libs/cli/tests/env_read_failure libs/cli/tests/validation_truncation \
+               libs/docgen/tests libs/style/tests libs/reflow/tests libs/aclida_terminal/tests libs/common/tests
 # Test crates `test` builds and runs.
 ALL_TEST_CRATES := $(TEST_CRATES)
 
@@ -557,7 +558,8 @@ prove-report: ## Clean, forced gnatprove run of PROOF_CRATE feeding `report` (as
 COVERAGE_CRATES ?= libs/common/tests:aclida_common libs/style/tests:aclida_style \
                    libs/reflow/tests:aclida_reflow libs/docgen/tests:aclida_docgen \
                    libs/aclida_terminal/tests:aclida_terminal libs/cli/tests:aclida_cli \
-                   libs/cli/tests/env_read_failure:aclida_cli_env_read_failure
+                   libs/cli/tests/env_read_failure:aclida_cli_env_read_failure \
+                   libs/cli/tests/validation_truncation:aclida_cli_validation_truncation
 # The tests crate of the OS failure of an environment read (O-U3w-12). Its library project
 # (seam/aclida_cli_env_read_failure.gpr) extends aclida_cli and substitutes the body of
 # Aclida.CLI.Env_Read_Seam: gnatcov counts the inherited aclida_cli units as units of the extending
@@ -567,6 +569,12 @@ COVERAGE_CRATES ?= libs/common/tests:aclida_common libs/style/tests:aclida_style
 ENV_READ_FAILURE_CRATE := libs/cli/tests/env_read_failure
 ENV_READ_FAILURE_SIDS := $(ENV_READ_FAILURE_CRATE)/seam/obj
 ENV_READ_FAILURE_TEST_SOURCES := aclida-cli-env_read_seam.adb aclida-cli-env_read_failures.ads
+# The tests crate of the Validate_All truncation (A-U5b-53-15): a second test build of aclida_cli, with its own crate
+# configuration (Max_Collected_Errors = 1, seam/src/aclida_cli_config.ads). Same scheme as the crate above; the copy of
+# the configuration package is test code, never instrumented (its units would not consolidate with the delivered one).
+VALIDATION_TRUNCATION_CRATE := libs/cli/tests/validation_truncation
+VALIDATION_TRUNCATION_SIDS := $(VALIDATION_TRUNCATION_CRATE)/seam/obj
+VALIDATION_TRUNCATION_TEST_SOURCES := aclida_cli_config.ads
 COVERAGE_LEVEL  ?= stmt+mcdc
 # Vendored third-party SPARKlib UTF-8 units (ADR-0045 section 8, option L3): deactivated
 # code whose only caller is a Ghost lemma. Named files only, no glob. Excluded from the
@@ -595,7 +603,7 @@ COVERAGE_XML       := $(REPORTS)/coverage/xml
 COVERAGE_ENV_CRATE := $(firstword $(subst :, ,$(firstword $(COVERAGE_CRATES))))
 # The library source roots an unrestricted run must have measured: derived from
 # the tests crate of each covered library (`libs/<lib>/tests` -> `libs/<lib>/src`).
-COVERAGE_LIB_ROOTS := $(foreach spec,$(filter-out $(ENV_READ_FAILURE_CRATE):%,$(COVERAGE_CRATES)),\
+COVERAGE_LIB_ROOTS := $(foreach spec,$(filter-out $(ENV_READ_FAILURE_CRATE):% $(VALIDATION_TRUNCATION_CRATE):%,$(COVERAGE_CRATES)),\
                         $(dir $(firstword $(subst :, ,$(spec))))src)
 
 coverage-rts: $(GNATCOV_RTS) ## Provision the local gnatcov runtime (once, obj/gnatcov-rts)
@@ -625,6 +633,10 @@ coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the s
 	  if [ "$$crate" = "$(ENV_READ_FAILURE_CRATE)" ]; then
 	    sids="$(ENV_READ_FAILURE_SIDS)"
 	    test_build="$(foreach src,$(ENV_READ_FAILURE_TEST_SOURCES),--excluded-source-files=$(src))"
+	  fi
+	  if [ "$$crate" = "$(VALIDATION_TRUNCATION_CRATE)" ]; then
+	    sids="$(VALIDATION_TRUNCATION_SIDS)"
+	    test_build="$(foreach src,$(VALIDATION_TRUNCATION_TEST_SOURCES),--excluded-source-files=$(src))"
 	  fi
 	  find "$$sids" -name '*.sid' -delete 2>/dev/null || true
 	  (cd "$$crate" \
