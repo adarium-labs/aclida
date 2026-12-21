@@ -1176,6 +1176,8 @@ package body Aclida_Completion_Tests is
 
    procedure Test_Complete_Not_Hijacked_By_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Complete_Not_Hijacked_By_Version (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Dump_Registry_Not_Hijacked_By_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_No_Argument_No_Early_Exit (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Normal_Help_Still_Works (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Normal_Version_Still_Works (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -1193,6 +1195,12 @@ package body Aclida_Completion_Tests is
         (T, (Test_Complete_Not_Hijacked_By_Help'Access, AUnit.Format ("__complete bypasses --help early exit")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Complete_Not_Hijacked_By_Version'Access, AUnit.Format ("__complete bypasses --version early exit")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Dump_Registry_Not_Hijacked_By_Help'Access,
+          AUnit.Format ("__dump-registry bypasses --help early exit")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_No_Argument_No_Early_Exit'Access, AUnit.Format ("No argument requests no early exit")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Normal_Help_Still_Works'Access, AUnit.Format ("Normal --help still triggers Show_Help")));
       AUnit.Test_Cases.Add_Routine
@@ -1218,6 +1226,24 @@ package body Aclida_Completion_Tests is
    begin
       Assert (Result = Root_Cmd.Continue, "__complete should bypass --version early exit");
    end Test_Complete_Not_Hijacked_By_Version;
+
+   procedure Test_Dump_Registry_Not_Hijacked_By_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.11
+      pragma Unreferenced (T);
+      Arguments : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("__dump-registry", "--help");
+      Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
+   begin
+      Assert (Result = Root_Cmd.Continue, "__dump-registry should bypass the --help early exit");
+   end Test_Dump_Registry_Not_Hijacked_By_Help;
+
+   procedure Test_No_Argument_No_Early_Exit (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.11
+      pragma Unreferenced (T);
+      Arguments : constant Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (1);
+      Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
+   begin
+      Assert (Result = Root_Cmd.Continue, "an empty command line requests neither help nor version");
+   end Test_No_Argument_No_Early_Exit;
 
    procedure Test_Normal_Help_Still_Works (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.11

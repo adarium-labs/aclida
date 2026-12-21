@@ -1494,6 +1494,81 @@ package body Aclida_Value_Providers_Tests is
       end;
    end Test_Raising_Name_On_Found_Path_Exits_3;
 
+   --  A found provider whose Name raises from its Raise_From-th call on (the binding calls Name four times).
+   Later_Name_Calls : Natural := 0;
+
+   type Later_Name_Raising_Provider is new VP.Value_Provider with record
+      Raise_From : Positive := 1;
+   end record;
+
+   overriding
+   function Name (Self : Later_Name_Raising_Provider) return String_Type;
+
+   overriding
+   function Lookup
+     (Self : Later_Name_Raising_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+
+   overriding
+   function Name (Self : Later_Name_Raising_Provider) return String_Type is
+   begin
+      Later_Name_Calls := Later_Name_Calls + 1;
+      if Later_Name_Calls >= Self.Raise_From then
+         return (raise Provider_Failure with "name boom");
+      end if;
+      return To_String_Type ("later-raising");
+   end Name;
+
+   overriding
+   function Lookup
+     (Self : Later_Name_Raising_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+   is
+      pragma Unreferenced (Self, Path);
+   begin
+      if Long_Name = To_String_Type ("token") then
+         declare
+            Values : VP.Value_Vector := VP.Empty_Values;
+         begin
+            VP.Append (Values, To_String_Type ("later-name-value"));
+            return VP.Make_Found (Values, False);
+         end;
+      end if;
+
+      return VP.Make_Absent;
+   end Lookup;
+
+   --  A Name that raises on its second, third or fourth call on the Found path (the note, the source label, the
+   --  run provider name) exits with 3 as the first call does, and the binding reads no further name
+   --  (llr_20_shell.54).
+   procedure Test_Raising_Later_Name_Exits_3 (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.54
+      pragma Unreferenced (T);
+   begin
+      for Call in 2 .. 4 loop
+         declare
+            R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+            Opt : constant Args.Argument_Access :=
+              String_Args.Create_Option (Long_Name => "token", Description => "Auth token");
+            P   : aliased Later_Name_Raising_Provider := (VP.Value_Provider with Raise_From => Call);
+         begin
+            Root.Add_Option (R, Opt);
+            Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+            Later_Name_Calls := 0;
+            declare
+               Run : constant Aclida_Integration_Support.Captured_Run :=
+                 Aclida_Integration_Support.Run_Captured (R, "");
+            begin
+               Assert
+                 (Run.Code = Root.Exit_Internal,
+                  "a Name raising from call" & Call'Image & " exits with 3, got" & Run.Code'Image);
+               Assert (Mentions (Run.Stderr, "name boom"), "stderr carries the Name exception message: " & Run.Stderr);
+               Assert
+                 (Later_Name_Calls = Call,
+                  "no name is read after the raise: calls" & Later_Name_Calls'Image & " for call" & Call'Image);
+            end;
+         end;
+      end loop;
+   end Test_Raising_Later_Name_Exits_3;
+
    --  A shortcut provider whose Lookup raises exits with 3 (llr_20_shell.55).
    procedure Test_Raising_Shortcut_Provider_Exits_3 (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.55 llr_20_shell.57
@@ -2515,6 +2590,7 @@ package body Aclida_Value_Providers_Tests is
       S.Add_Test (Caller.Create ("Test_Raising_Lookup_Exits_3", Test_Raising_Lookup_Exits_3'Access));
       S.Add_Test
         (Caller.Create ("Test_Raising_Name_On_Found_Path_Exits_3", Test_Raising_Name_On_Found_Path_Exits_3'Access));
+      S.Add_Test (Caller.Create ("Test_Raising_Later_Name_Exits_3", Test_Raising_Later_Name_Exits_3'Access));
       S.Add_Test
         (Caller.Create ("Test_Raising_Shortcut_Provider_Exits_3", Test_Raising_Shortcut_Provider_Exits_3'Access));
       S.Add_Test
