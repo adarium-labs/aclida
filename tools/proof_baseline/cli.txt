@@ -14,15 +14,14 @@ cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: l
 cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant] [provers reached step limit before completing the proof]
 cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant] [provers reached step limit before completing the proof]
 cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant] [provers reached step limit before completing the proof]
-cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant] [provers reached step limit before completing the proof]
-cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Sub_Id in a loop invariant] [provers reached step limit before completing the proof]
 cli|aclida-cli-command.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
 cli|aclida-cli-command.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
 cli|aclida-cli-command.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
 cli|aclida-cli-command.adb|check|medium|precondition might fail [provers reached step limit before completing the proof]
 cli|aclida-cli-command.adb|check|medium|range check might fail, cannot prove lower bound for Current_Id [reason for check: value must be convertible to the target type of the conversion] [possible fix: loop at line N should mention Current_Id in a loop invariant] [provers reached step limit before completing the proof]
 cli|aclida-cli-command.adb|check|medium|range check might fail, cannot prove lower bound for Current_Id [reason for check: value must be convertible to the target type of the conversion] [possible fix: loop at line N should mention Current_Id in a loop invariant] [provers reached step limit before completing the proof]
-cli|aclida-cli-command.ads|check|medium|postcondition might fail, cannot prove Get_Description (Make_Topic'Result) = Description [provers reached step limit before completing the proof]
+cli|aclida-cli-command_lookup.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-command_lookup.ads:N should mention Parent_Id and Registry in a precondition]
+cli|aclida-cli-command_lookup.adb|check|medium|precondition might fail [possible fix: subprogram at line N should mention Registry and Sub_Id in a precondition]
 cli|aclida-cli-parsing-lexer.adb|check|high|"Result.Error.Kind" is not initialized
 cli|aclida-cli-parsing-lexer.adb|check|high|"Result.Error.Kind" is not initialized
 cli|aclida-cli-parsing-lexer.adb|check|medium|implicit aspect Always_Terminates on "Decimal_Image" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
