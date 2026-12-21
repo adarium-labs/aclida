@@ -1609,3 +1609,7 @@ A-U5b-51). Proposé : (a) correctif de test ; (b) waiver PRE_REVIEW_ALLOW=MASKIN
 A-U5b-52 (parent, 2026-12-21) : (a) autorisé (régression du lot, pas une décision humaine) → dbbefce7 (crate compile,
 13/13 tests, libs/cli/tests compile) ; backlog outillage : test-cli du closing doit compiler et lancer env_read_failure ;
 (b) waiver : question posée à l'humain, réponse à suivre ; pas de closing avant.
+A-U5b-52 (b) (humain via parent, 2026-12-21) : waiver `PRE_REVIEW_ALLOW=MASKING` ACCORDÉ, limité au changement de
+baseline a7d7e16b (tools/proof_baseline/cli.txt). Closing complet tour au HEAD avec
+`pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING` ; le seul finding MASKING couvert doit être « baseline file(s) changed:
+tools/proof_baseline/cli.txt » (tout autre FAIL MASKING → question). Puis ci-local-fast VPS, report prêt à merger.
