@@ -286,7 +286,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       --@covers llr_17_env.47 llr_17_env.48
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Occ.New_App;
-      Flag : constant Aclida.CLI.Arguments.Flag_Access := Aclida.CLI.Arguments.New_Flag (Long_Name => +"verbose");
+      Flag : constant Aclida.CLI.Arguments.Flag_Access := Aclida.CLI.Arguments.New_Flag (Long_Name => "verbose");
       Err  : String_Types.String_Type;
       Code : Root.Exit_Code;
    begin
