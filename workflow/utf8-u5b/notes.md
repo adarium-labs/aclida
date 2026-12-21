@@ -907,3 +907,24 @@ Affaiblir la Post `Error_Count <= Max_Errors` (préexistante) = humain, non auto
 - MA POSITION S5e r3 (avant revue) : P1-02 corrigé si les Post publiques sont au moins aussi fortes qu'avant le lot
   (modulo la coupe décidée A-U5b-48) ; libs/common : Make_Error renforcé sans casse, Message fonction-expression privée
   (même sémantique), With_Context inchangé fonctionnellement → à confirmer.
+
+## Suite (recopiée de /tmp/u5b-s6/positions.md, positions écrites avant les avis)
+worktree en v14 ; tout dans /tmp/u5b-s5e-fix3/. Escalade → Opus (profil Architecte), dernière tentative, puis parent.
+Affaiblir la Post `Error_Count <= Max_Errors` (préexistante) = humain, non autorisé.
+
+(2026-12-20) Terra r3 S5e 9d1a9599 (archivé) : SHIPS, P1-02 corrigé → S5e CLOS (jalon). Rebase sur 2eb44d85 : a7b12bda
+(codeur d4445d7b en vol : .pot, build, tests, pre-review).
+MA POSITION S6 (avant revue Terra) : llr_6/7/21, llr_2.8, llr_9_val.38, llr_8_parse.70 conformes aux décisions
+(O-U5b-27/28/29) si chaque texte est vrai au HEAD ; re-tags --@covers conformes à la règle partial clause ; docs : snippets
+vrais au HEAD, API U5c/U5e non présentées comme UTF-8 ; points à vérifier : llr_9_val.38 ne promet pas un conteneur
+généraliste ; docs non mises à jour après S5e (coupe 64 Kio, Mark_Truncated, Is_Truncated de la chaîne supprimé).
+Terra r1 S6 30bf2cff (archivé) : DO NOT SHIP, P2-S6-01 : docs/guide/reference/api-validation.md:172-179 parle encore
+de back ends anystrings multiples (standard / other back ends) — contredit ADR-0045. Correctif doc après d4445d7b ;
+refus S6 : 1.
+- Codeur Haiku `0ec1d3d0` (archivé) : .pot f8337bb9 (références `#:` seules, 0 msgid changé) ; rebase sur main 52ab9876
+  (216 commits, Signed-off-by OK) ; e57ab641 (P2-S6-01 : api-validation.md, paragraphe « Sensitive Values » sans back
+  ends ; doute du codeur : détail U+0130 / repli simple retiré sans vérification) ; pre-review local PASS (MASKING
+  PASS, 24 NEEDS-EVIDENCE). VÉRIFIÉ hôte run 6272ca8f @e57ab641 : 15 étapes RC 0 sauf prove-diff-cli = 2 NEW A-U5b-22
+  (common/style 0 NEW) ; test-cli 3244/3244 (le 3182 local = binaire de tests périmé). TOUR hors ligne : S7 attend.
+- MA POSITION S6 r2 (avant revue) : P2 corrigé si le paragraphe décrit le comportement réel (comparaison, longueurs en
+  points de code, repli de casse) ; si le détail U+0130 retiré était vrai et utile, le rétablir sans la matrice.
