@@ -1618,3 +1618,8 @@ seul cli.txt ; coverage RC 2 : violations non exemptées en hausse dans 20 fichi
 79→86, root_command.adb 207→212, failure_cut.adb 0→3), jamais vérifié par un gate du lot. Proposé : (a) tâche coverage
 (tests --@covers jusqu'au niveau de la baseline ; inatteignables listés ici pour décision humaine, ni exemption ni
 masquage) ; (b) closing complet + ci-local-fast. Alternative déconseillée : mise à jour de coverage_baseline.json.
+A-U5b-53 (parent, 2026-12-21) : (a) autorisé (ni baseline ni exemption) : tâche coverage, codeur Haiku neuf (escalade
+Sonnet si bloqué), tests AUnit à valeurs exactes tracés --@covers (règle du tag partiel), retour au niveau de la baseline
+sur les 20 fichiers, oracle `gmake check-coverage`. Inatteignable/défensif : ni exemption ni masquage ; préférer retirer
+la branche par contrat (Pre, sous-type) ; sinon fichier:ligne + preuve → question. Revue Terra à l'aveugle des tests.
+Puis (b) closing complet tour (même waiver MASKING limité à cli.txt), ci-local-fast VPS, report.
