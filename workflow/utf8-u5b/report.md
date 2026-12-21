@@ -1,7 +1,7 @@
 # utf8-u5b — rapport de lot (prêt à merger)
 
 **Statut : prêt à merger sous réserve du closing S7.** Le S7 (rebase sur main, gate `closing` sur la tour,
-`ci-local-fast`) n'est pas exécuté : la tour pc-amd-wsl ne répond pas en SSH (parent, 2026-12-20).
+`ci-local-fast`) n'est pas exécuté : la tour pc-amd-wsl était injoignable le 2026-12-20 ; joignable de nouveau le 2026-12-21 (parent) ; S7 attend la validation du diff de baseline.
 
 **But du lot.** Migrer en `UTF_8_String` l'API publique de `arguments`, `command`, `options`, `context`,
 `prerequisites` et `validation` de libs/cli, avec tests, exigences et documentation (ADR-0045 : une seule
@@ -25,22 +25,22 @@ ne sont pas listés un par un : journal, questions, revues et handoffs.
 | S2b-3 implicites | f188c356, c111612a, 07554489, 052f0643 | SHIPS, Terra 85416085 (r4) | 1 (125e5d92) | 9/9 RC 0 @82d144a9 ; build, test, pre-review 0 @b4619805 |
 | S1a-1 fournisseurs | 3eeac199, 55617a5b | SHIPS, Terra f028cc16 (r1) | 0 | 8/9 @79ab4e4b ; build-dev, test-cli, pre-review 0 @d2e95c70 |
 | S1a-2 primitives | 7a2a8391 | SHIPS, Terra f960c0d1 (r1) | 0 | 9/9 RC 0 @2fcf1a12 ; prove-diff cli 112 = 112 |
-| S1a-3 borne AoRTE | ca3f2347 | SHIPS, Terra 4384737d (r1) | 0 | 1 échec (disque VPS) ; reprise à vérifier |
+| S1a-3 borne AoRTE | ca3f2347 | SHIPS, Terra 4384737d (r1) | 0 | 1 échec (disque VPS) ; repris : 9/9 RC 0 @f82cfa1e (run 6fc68e4b) |
 | S2c Extended_Option, noms, AST | 272203c0, 3bc582e7, 7ed38fa6, 182658b6, 654d8c3e, 12e316f7, 07804bf4 | SHIPS, Terra e5cf78b4 (r4) | 3 (7e2d671d, 20c3cd69, d41aa30d) | 9/9 RC 0 @f82cfa1e (run 6fc68e4b) |
 | S3 Command | 37849dbb, 711a1d5b | SHIPS, Terra 26dadf07 (r2) | 1 (f51a469a) | 8/9 @ff6d0041 (run cb532856) ; 2 déplacements (A-U5b-22) |
 | S1b-2a textes déclaratifs | f553fc66 | SHIPS, Terra 6564debc (r1) | 0 | 8/9 @ff6d0041 (run cb532856) |
 | S1b-2b collections | e02af50f, 70ec4cce | SHIPS, Terra 555e4304 (r2) | 1 (d1546250) | build, test, pre-review 0 @346805fa |
 | S4a nom de contexte | 6a5c61dc | SHIPS, Terra febaa4ce (r1) | 0 | 7/8 RC 0 @f1146a85 (run 436f6ede) ; 3 FIXED, 2 NEW |
-| S4b métadonnées | 9e9020e6, 8c372ee4, 9929c50a | DO NOT SHIP r2 e68f81e5 et r3 add9194e ; final à vérifier | 2 | 7/8 RC 0 (run 52136f6b, avant correctifs) |
+| S4b métadonnées | 9e9020e6, 8c372ee4, 9929c50a | SHIPS, Terra 482823a2 (r4, clôture ; r2 e68f81e5 et r3 add9194e DO NOT SHIP) | 2 | 7/8 RC 0 (run 52136f6b, avant correctifs) |
 | S4c prérequis, message | 49f84f01 | SHIPS, Terra 4e741547 (r1) | 0 | 7/8 RC 0 (run 13662989) |
 | S4d texte d'échec borné | 164d6321, 7466c306, 3ddbc845, 00b583e8 | SHIPS, Terra e5244de0 (r2) | 1 (b993e4ae) | 7/8 RC 0 @2c2c389a (run 457aacb7) ; 3 FIXED, 2 NEW |
 | S5a descriptions, Value_Vectors | 0b1b5038, 5c1507b1, 4a3e6216 | SHIPS, Terra 4055e3a8 (r3) | 1 (54a6ab92, 3 P1) | run fb742028 @e47f8c1c : 8/9 (MASKING) |
 | S5b callbacks, Image | c2b590c2 | SHIPS, Terra 4902b50f (r1) | 0 | 7/8 RC 0 (run 20407626 @358cda3f) ; A-U5b-22 seul |
-| S5c rendus, conditions et effets | e52098f5, c915717e, 3cb757f5 | final à vérifier | à vérifier | aucun gate dédié relevé |
-| S5d règles typées | 980e5511 | final à vérifier | à vérifier | voir run fb742028 (S5a) |
+| S5c rendus, conditions et effets | e52098f5, c915717e, 3cb757f5 | SHIPS, Terra 482823a2 (r1 ; P3 format corrigé e9014f91) | 0 | couvert : run 457aacb7 @2c2c389a et 6272ca8f @e57ab641 |
+| S5d règles typées | 980e5511 | SHIPS, Terra fe86c6d2 (r1) | 0 | couvert : run 0d289f58 @e47f8c1c et 6272ca8f @e57ab641 |
 | S5e validation, capacités | 4ec76e4b, 9952a092, a8e5cacf, a13bafa6 ; common 81fade1b | SHIPS, Terra 9d1a9599 (r3) | 2 (d4a4de52, c437a065) | 10 étapes RC 0 sauf prove-diff-cli (2 NEW) @dbf1522e (run c1588483) |
 | S6 exigences, docs, pot | 64404bb7, 2287df75, f8337bb9 ; docs e57ab641, 926b6b19, 789f8f7a, dd92f600, 3faa5d47, bee334ee, 7b5c0a24 | SHIPS, Terra 450e7d52 (après r3 fb88d081) | 0 P1 (P2 doc seuls : 30bf2cff, 7cf45433, fb88d081) | 15 étapes RC 0 sauf prove-diff-cli (2 NEW) @e57ab641 (run 6272ca8f) ; test-cli 3244/3244 |
-| S7 clôture | aucun | — | — | non exécuté (tour injoignable) |
+| S7 clôture | aucun | — | — | non exécuté (attend la validation du diff de baseline, Q-U5b-51) |
 
 - S2p (conception du pont de tranches, avis Astra 417faa72) : aucun commit de code.
 - Gate VPS final vérifié : run `6272ca8f`, head `e57ab641`. Les commits `926b6b19` et `789f8f7a` (docs seules,
@@ -131,7 +131,7 @@ identifiant. Les réponses de l'orchestrateur suivent dans la seconde table.
 | A-U5b-40 | (a) agrégat borné, deux collectes internes |
 | A-U5b-41 | (a) quatre champs de déduplication dans un composant privé à invariant (unité `Failure_Messages`) |
 | A-U5b-42 | (a) `Value_Vectors` = sous-ensemble prouvable (remplace A-U5b-39) |
-| A-U5b-44 | (b) fonction ghost publique `Position_Index` ; repli (a) : à vérifier |
+| A-U5b-44 | (b) fonction ghost publique `Position_Index` ; repli (a) `To_Index` NON utilisé (19b9f564) |
 | A-U5b-45 | (a1) même algorithme « ajouter ou lever la troncature » dans `Validate_All` et `Bind_Shortcuts` |
 | A-U5b-47 | (a) Pre d'`Add_Error` : message ≤ `MAX_ERROR_MESSAGE` (65 536) ; révisée par A-U5b-48 |
 | A-U5b-48 | (B) coupe à l'insertion au plus long préfixe UTF-8 complet + marqueur (`Failure_Cut`) ; révise A-U5b-47 |
@@ -301,7 +301,7 @@ Consolidé par destinataire. Chaque entrée renvoie à sa décision.
 
 ### Outillage
 - Cache des VC : résultats périmés (cause des échecs S5e, `.proof-cache` non vidé par `--clean`). Correction
-  attribuée au mini-lot proof-cache-key (52ab9876) : à vérifier.
+  attribuée au mini-lot proof-cache-key (52ab9876) : mergé (main 52ab9876), branche rebasée dessus.
 - Dérive de format de la baseline (suffixes `[provers …]`) : signalée par l'orchestrateur, source non relue (à
   vérifier).
 - `tools/remote_gate.sh:690` plante sur un `.meta` vide au lieu de marquer l'étape en échec. La rétention des

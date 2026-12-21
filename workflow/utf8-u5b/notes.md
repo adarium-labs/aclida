@@ -934,3 +934,6 @@ refus S6 : 1.
   Vérification bornée Terra 450e7d52 : SHIPS. S6 CLOS. Refus S6 (P1) : 0.
 - État : TOUS les sous-lots de code/exigences/docs clos (S1a-S6). Reste S7 (tour hors ligne). Préparation : diff de
   baseline A-U5b-22 à montrer au parent avant commit.
+- Diff de baseline (Haiku `7d109230`, archivé) : /tmp/u5b-baseline/cli-baseline.diff ; 5 lignes A-U5b-22 exactes +
+  160 lignes de format → Q-U5b-51 au parent. Tour joignable de nouveau (parent 2026-12-21, MTU Tailscale contourné).
+- report.md « prêt à merger » rédigé (Haiku `ab3b342d`, archivé, bdc1888f) ; « à vérifier » complétés par moi.

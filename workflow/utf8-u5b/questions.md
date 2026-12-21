@@ -1590,3 +1590,10 @@ prove-diff common, style ET cli au VPS ; build libs/style dev + release après l
 Précisions parent (2026-12-20) : A-U5b-49 reste (b) ; le mini-lot outillage MASKING (orchestrateur 0ef390e8) couvre
 aussi les Off sur des corps dont la spec était Off à la base (validation.adb:175, 207, 350, 428) ; rebase avant S7.
 Cache VC : mini-lot outillage humain ; d'ici là TOUT verdict de preuve local avec PROOF_CACHE=off, ou au VPS.
+
+## Q-U5b-51 — 2026-12-21 — orchestrateur n°2 — forme du commit de baseline cli.txt (A-U5b-22)
+Preuve locale complète `tools/prove.sh cli -- -k` : 111 findings, baseline 112 ; prove-diff = exactement les 3 FIXED et
+2 NEW de A-U5b-22 (idem VPS). Le fichier régénéré par l'outil diffère en plus sur 160 lignes de FORMAT (83 suffixes
+`[provers …]` disparus ; 2 textes de aclida-cli-parsing-parser.ad? sans « (e.g. when Index = Token_Index'Last) »).
+Diff complet : /tmp/u5b-baseline/cli-baseline.diff. Options : (a) [reco] commit minimal des 5 lignes, dérive de format
+au backlog outillage ; (b) fichier régénéré tel quel. Envoyée au parent le 2026-12-21.
