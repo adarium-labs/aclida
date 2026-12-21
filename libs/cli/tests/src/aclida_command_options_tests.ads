@@ -172,6 +172,7 @@ package Aclida_Command_Options_Tests is
 
    --  Test deprecated options
    procedure Test_Deprecated_Option (T : in out Options_Test);
+   procedure Test_Deprecated_Option_Message (T : in out Options_Test);
 
    ---------------------------------------------------------------------------
    --  Test Cases - Option Collection

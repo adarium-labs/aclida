@@ -769,6 +769,22 @@ package body Aclida_Command_Options_Tests is
       Assert (Opt.Is_Deprecated (O), "Should be deprecated after Set_Deprecated");
    end Test_Deprecated_Option;
 
+   --  The deprecation message of an option is the optional migration guidance set with Set_Deprecated; an option
+   --  that was never deprecated has none.
+   procedure Test_Deprecated_Option_Message (T : in out Options_Test) is
+      --@covers llr_12_help.7
+      pragma Unreferenced (T);
+      O : Opt.Extended_Option := Opt.Make_Flag ('o', "old", "Old option");
+   begin
+      Assert (Opt.Option_Text.Deprecated_Message (O.Texts) = "", "an option that is not deprecated has no message");
+
+      Opt.Set_Deprecated (O, "Use --new instead");
+
+      Assert
+        (Opt.Option_Text.Deprecated_Message (O.Texts) = "Use --new instead",
+         "the deprecation message is the one given to Set_Deprecated");
+   end Test_Deprecated_Option_Message;
+
    ---------------------------------------------------------------------------
    --  Test Cases - Option Collection
    ---------------------------------------------------------------------------
@@ -1163,6 +1179,7 @@ package body Aclida_Command_Options_Tests is
       S.Add_Test (Caller.Create ("Test_Option_Visibility", Test_Option_Visibility'Access));
       S.Add_Test (Caller.Create ("Test_Option_Scope", Test_Option_Scope'Access));
       S.Add_Test (Caller.Create ("Test_Deprecated_Option", Test_Deprecated_Option'Access));
+      S.Add_Test (Caller.Create ("Test_Deprecated_Option_Message", Test_Deprecated_Option_Message'Access));
 
       --  Collection tests
       S.Add_Test (Caller.Create ("Test_Find_By_Short", Test_Find_By_Short'Access));
