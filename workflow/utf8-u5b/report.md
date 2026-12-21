@@ -1,12 +1,78 @@
-# utf8-u5b — rapport (en cours)
+# utf8-u5b — rapport de lot (prêt à merger)
+
+**Statut : prêt à merger sous réserve du closing S7.** Le S7 (rebase sur main, gate `closing` sur la tour,
+`ci-local-fast`) n'est pas exécuté : la tour pc-amd-wsl ne répond pas en SSH (parent, 2026-12-20).
+
+**But du lot.** Migrer en `UTF_8_String` l'API publique de `arguments`, `command`, `options`, `context`,
+`prerequisites` et `validation` de libs/cli, avec tests, exigences et documentation (ADR-0045 : une seule
+représentation de chaîne, UTF-8).
+
+**Base et tête.** Branche `feat/utf8-u5b-arguments-command`, base `main` = 52ab9876 (rebasée). Tête au moment de la
+rédaction : 9e3787c4, plus le présent commit. `origin/main..HEAD` compte 220 commits : 59 de code, 154
+`docs(workflow)` et 7 autres documentations.
 
 ## a. Commits
-(à remplir)
+
+Lecture : sous-lot, commits de code (hashes courants de `git log origin/main..HEAD`), verdict final de la revue
+Terra (id du commit relu, round), refus de revue P0/P1 (rounds rejetés), puis gate VPS. Les `docs(workflow)` (154)
+ne sont pas listés un par un : journal, questions, revues et handoffs.
+
+| Sous-lot | Commits de code | Revue : verdict final | Refus P0/P1 | Gate VPS |
+|---|---|---|---|---|
+| S2d prérequis | c523a7e7, 0f37baec, 6d7515f4, f066559a, b3e49a30 | SHIPS, Terra 16c09134 (r1) | 0 (2 échecs gate) | 9/9 RC 0 @d15886f6 |
+| S2b-1 Value_Slices | 4e6ae97b, 65c1fce9, 65d6b0b1, da5e0800, 6f3c5fcd, f4c8e944 | SHIPS, Terra e9124aa5 (r2) | 1 (ea8dddb6) | 4187f2bf, puis format 340c2de4 ; prove-diff cli 112 = 112 |
+| S2b valeurs parsées | 77ce588c, 0643fe53, ff2137b3 | SHIPS, Terra eaaf04f7 (r2) | 1 (92beafb7) | 1 échec (format) |
+| S2b-3 implicites | f188c356, c111612a, 07554489, 052f0643 | SHIPS, Terra 85416085 (r4) | 1 (125e5d92) | 9/9 RC 0 @82d144a9 ; build, test, pre-review 0 @b4619805 |
+| S1a-1 fournisseurs | 3eeac199, 55617a5b | SHIPS, Terra f028cc16 (r1) | 0 | 8/9 @79ab4e4b ; build-dev, test-cli, pre-review 0 @d2e95c70 |
+| S1a-2 primitives | 7a2a8391 | SHIPS, Terra f960c0d1 (r1) | 0 | 9/9 RC 0 @2fcf1a12 ; prove-diff cli 112 = 112 |
+| S1a-3 borne AoRTE | ca3f2347 | SHIPS, Terra 4384737d (r1) | 0 | 1 échec (disque VPS) ; reprise à vérifier |
+| S2c Extended_Option, noms, AST | 272203c0, 3bc582e7, 7ed38fa6, 182658b6, 654d8c3e, 12e316f7, 07804bf4 | SHIPS, Terra e5cf78b4 (r4) | 3 (7e2d671d, 20c3cd69, d41aa30d) | 9/9 RC 0 @f82cfa1e (run 6fc68e4b) |
+| S3 Command | 37849dbb, 711a1d5b | SHIPS, Terra 26dadf07 (r2) | 1 (f51a469a) | 8/9 @ff6d0041 (run cb532856) ; 2 déplacements (A-U5b-22) |
+| S1b-2a textes déclaratifs | f553fc66 | SHIPS, Terra 6564debc (r1) | 0 | 8/9 @ff6d0041 (run cb532856) |
+| S1b-2b collections | e02af50f, 70ec4cce | SHIPS, Terra 555e4304 (r2) | 1 (d1546250) | build, test, pre-review 0 @346805fa |
+| S4a nom de contexte | 6a5c61dc | SHIPS, Terra febaa4ce (r1) | 0 | 7/8 RC 0 @f1146a85 (run 436f6ede) ; 3 FIXED, 2 NEW |
+| S4b métadonnées | 9e9020e6, 8c372ee4, 9929c50a | DO NOT SHIP r2 e68f81e5 et r3 add9194e ; final à vérifier | 2 | 7/8 RC 0 (run 52136f6b, avant correctifs) |
+| S4c prérequis, message | 49f84f01 | SHIPS, Terra 4e741547 (r1) | 0 | 7/8 RC 0 (run 13662989) |
+| S4d texte d'échec borné | 164d6321, 7466c306, 3ddbc845, 00b583e8 | SHIPS, Terra e5244de0 (r2) | 1 (b993e4ae) | 7/8 RC 0 @2c2c389a (run 457aacb7) ; 3 FIXED, 2 NEW |
+| S5a descriptions, Value_Vectors | 0b1b5038, 5c1507b1, 4a3e6216 | SHIPS, Terra 4055e3a8 (r3) | 1 (54a6ab92, 3 P1) | run fb742028 @e47f8c1c : 8/9 (MASKING) |
+| S5b callbacks, Image | c2b590c2 | SHIPS, Terra 4902b50f (r1) | 0 | 7/8 RC 0 (run 20407626 @358cda3f) ; A-U5b-22 seul |
+| S5c rendus, conditions et effets | e52098f5, c915717e, 3cb757f5 | final à vérifier | à vérifier | aucun gate dédié relevé |
+| S5d règles typées | 980e5511 | final à vérifier | à vérifier | voir run fb742028 (S5a) |
+| S5e validation, capacités | 4ec76e4b, 9952a092, a8e5cacf, a13bafa6 ; common 81fade1b | SHIPS, Terra 9d1a9599 (r3) | 2 (d4a4de52, c437a065) | 10 étapes RC 0 sauf prove-diff-cli (2 NEW) @dbf1522e (run c1588483) |
+| S6 exigences, docs, pot | 64404bb7, 2287df75, f8337bb9 ; docs e57ab641, 926b6b19, 789f8f7a, dd92f600, 3faa5d47, bee334ee, 7b5c0a24 | SHIPS, Terra 450e7d52 (après r3 fb88d081) | 0 P1 (P2 doc seuls : 30bf2cff, 7cf45433, fb88d081) | 15 étapes RC 0 sauf prove-diff-cli (2 NEW) @e57ab641 (run 6272ca8f) ; test-cli 3244/3244 |
+| S7 clôture | aucun | — | — | non exécuté (tour injoignable) |
+
+- S2p (conception du pont de tranches, avis Astra 417faa72) : aucun commit de code.
+- Gate VPS final vérifié : run `6272ca8f`, head `e57ab641`. Les commits `926b6b19` et `789f8f7a` (docs seules,
+  `docs/guide/reference/api-validation.md`) lui sont postérieurs : gate non rejoué (à vérifier).
+- Les hashes de gate antérieurs au rebase sur 52ab9876 sont ceux du journal (notes.md), non recalculés.
+- Les verdicts « à vérifier » ne figurent pas dans les sources relues (notes.md, questions.md) : à compléter avant
+  merge.
 
 ## b. Gate de clôture (étape → RC → SHA testé)
-(à remplir)
+(à remplir après le closing S7)
 
 ## c. Décisions prises sans l'humain
+
+### Décisions prises SANS avis Codex préalable (à relire par le parent)
+
+La règle 18 (2026-12-18) impose un avis Codex aveugle avant toute décision non planifiée. Les décisions ci-dessous
+ont été prises avant cette règle, ou par précédent. Chacune garde sa validation a posteriori.
+
+| Id | Décision | Validation a posteriori |
+|---|---|---|
+| A-U5b-11 | Forme `Option_Text` (paquet imbriqué visible, type privé) ; baseline refusée, correction de preuve exigée | Terra 7e2d671d r1 S2c (point 4 : conséquence d'A9) |
+| A-U5b-12 | `Matches_Negated` : débordement `Name'First + 2` corrigé par court-circuit sur la longueur | Terra r1/r2 S2c (sémantique équivalente) |
+| A-U5b-13 | Noms d'Arguments en UTF-8 dès S1b-1 ; ponts U5a retirés | Terra 20c3cd69 r2 (F2 corrigé) |
+| A-U5b-16 | `Unknown_Command_Name` (type privé visible sans opération) ; `Exit_Code_Vectors` supprimé | Terra f51a469a r1 S3 (point 1) |
+| A-U5b-17 | Alias courts d'option = vecteur privé de `Character_Type`, profils inchangés | Terra f51a469a r1 et 26dadf07 r2 S3 |
+| A-U5b-19 / O-U5b-17 | `Add_Exit_Code` et wrappers suivent le type de l'appelé | Règle Terra d5c12308 appliquée, sans nouvel avis : **à relire** |
+| A-U5b-20 | Correction de preuve S3 exigée (baseline et retour du lookup refusés) | Classement Terra 3a6675ef (déplacement d'obligations, Q-U5b-22) |
+| A-U5b-23/24/25 | Conversions totales `Text_Seam.Message_Text` ; `Type_Info` et records privés ; contraintes en `Stored_String` | Terra 6564debc r1 S1b-2a (points 1, 2, 4) |
+| O-U5b-20 | Forme de S4 : **position formée APRÈS lecture de l'avis Astra 70af048e** (comparaison non aveugle) | Accepté sur le fond par le parent (plan S4 + A9) |
+
+### Table des décisions
+
 | Id | Décision | Revue Codex |
 |----|----------|-------------|
 | O-U5b-1 | Adaptations MÉCANIQUES dans help/completion/serialization, root_command, exemples, docgen, tests, imposées par les profils changés (redéfinitions completion-shells-registry.adb:44 incluses) ; Short_Name et lignes U5c exclus | Astra ffb0372b (consensus) + autorisation parent 2026-12-15 |
@@ -42,6 +108,57 @@
 | O-U5b-29 | Q-U5b-46 (2) : llr_8_parse.70 décrit un comportement observable (octets bruts de la tranche d'origine) vérifié par les 5 tests Test_Text_Bridge_* → ajouter `test` à sa méthode (proof + test) ; commentaires des tests : clause d'origine reçue seulement | Terra f98638e0 (aveugle) + ma position écrite avant |
 | O-U5b-5 | Ordre : S2 → S1b → S1a → S3 → S4 → S5 → S6 → S7 ; rechiffrage après S2 | planification (orchestrateur), Astra : ordre feuilles d'abord, convergent |
 
+## Décisions humaines
+
+Réponses données par l'humain (directement ou via le parent), datées dans `questions.md`. Une ligne par
+identifiant. Les réponses de l'orchestrateur suivent dans la seconde table.
+
+| Id | Sens |
+|---|---|
+| A-U5b-1 | `Pre'Class` des primitives d'ingress : `Length (Value) <= Conversion.MAX_INPUT_LENGTH` (3 × Argv_Limit) |
+| A-U5b-2 | Post de `Bounded_Failure_Text` : longueur ≤ MAX, marqueur présent, plus long préfixe UTF-8 complet |
+| A-U5b-5 | Pont privé de tranches dans `root_command`, en U5b |
+| A-U5b-6.1 | Lien tranche typée ↔ valeur de l'AST : précondition testée (précédent A12) ; preuve en U5c |
+| A-U5b-6.2 | Fournisseurs de valeurs traités comme entrée externe au point de liaison |
+| A-U5b-10 | Assertions locales `Ignore` (Ghost, Post, Loop_Invariant) acceptées pour `Value_Slices` seule |
+| A-U5b-15 | `Error_Name` garde ses octets exacts en privé ; typage et accesseur UTF-8 reportés à U5c |
+| A-U5b-22 | Baseline cli : 3 lignes FIXED retirées, 2 lignes NEW `command_lookup` ajoutées (112 → 111), ce seul déplacement |
+| A-U5b-30 | (A) `Metadata_Entry`, `Metadata_Vector`, `Metadata_Vectors` supprimés ; (B) précondition de capacité sur `Set_Metadata` |
+| A-U5b-33 | (c) `Normalized_Key` publique ; abandonnée (voir A-U5b-37) |
+| A-U5b-35 | 35.1 (b) : capacités de Validation prouvables (Pre, compteurs publics) ; `Is_Truncated` gardé pour la collecte interne |
+| A-U5b-37 | (c) `Set_Metadata` revient à la clé exacte (Post Has/Get) ; autre casse : l'appelant teste `Has_Metadata` |
+| A-U5b-39 | (c) surface complète d'`Ada.Containers.Vectors` ; remplacée par A-U5b-42 |
+| A-U5b-40 | (a) agrégat borné, deux collectes internes |
+| A-U5b-41 | (a) quatre champs de déduplication dans un composant privé à invariant (unité `Failure_Messages`) |
+| A-U5b-42 | (a) `Value_Vectors` = sous-ensemble prouvable (remplace A-U5b-39) |
+| A-U5b-44 | (b) fonction ghost publique `Position_Index` ; repli (a) : à vérifier |
+| A-U5b-45 | (a1) même algorithme « ajouter ou lever la troncature » dans `Validate_All` et `Bind_Shortcuts` |
+| A-U5b-47 | (a) Pre d'`Add_Error` : message ≤ `MAX_ERROR_MESSAGE` (65 536) ; révisée par A-U5b-48 |
+| A-U5b-48 | (B) coupe à l'insertion au plus long préfixe UTF-8 complet + marqueur (`Failure_Cut`) ; révise A-U5b-47 |
+| A-U5b-49 | (b) corriger l'outil MASKING d'abord, aucun waiver (outil corrigé, 2eb44d85) |
+| A-U5b-50 | (a) Post de `Make_Error` dans libs/common, puis Post publiques de libs/cli rétablies |
+
+Réponses de l'orchestrateur (pas d'humain) :
+
+| Id | Sens |
+|---|---|
+| A-U5b-3 | Planification : S2 découpé en sous-lots compilables (S2a à S2e, puis redéfini) |
+| A-U5b-4 | S2a supprimé : stockage et signatures qui l'alimentent migrent ensemble |
+| A-U5b-7 | Pas d'helper public `Custom_Predicates_Equal` ; aucune API non décidée ajoutée |
+| A-U5b-8 | Seuls P0/P1 bloquent une revue ; F3 (P3) non bloquant |
+| A-U5b-9 | F1 (implicites) devient le sous-lot S2b-3 |
+| A-U5b-11 à A-U5b-13 | Voir « Décisions prises SANS avis Codex préalable » |
+| A-U5b-16, A-U5b-17 | Idem (`Unknown_Command_Name` ; alias courts) |
+| A-U5b-18 | Wrappers publics de `Root_Command` en UTF-8 par propagation mécanique (`New_Root_Command`, `Find_Subcommand`) |
+| A-U5b-19 | `Add_Exit_Code` ×4 suit le type de `Command` (extension d'O-U5b-15) |
+| A-U5b-20, A-U5b-23 à A-U5b-25 | Voir « Décisions prises SANS avis Codex préalable » |
+| A-U5b-26 | Forme de la capacité de Validation (Pre, compteurs publics), voir O-U5b-26 |
+| A-U5b-27 | `Aclida.CLI.Environment` hors lot U5b (unité U5e) |
+| A-U5b-28 | Verdict de preuve de `Environment` requis avant tout choix (règle 5) |
+
+Les numéros A-U5b-21, 29, 31, 32, 34, 36, 38, 43 et 46 n'ont pas de ligne « A-U5b » dans `questions.md` (à vérifier) ;
+leurs décisions figurent en § c sous les identifiants O-U5b-21, 22, 23 et suivants.
+
 ## Changements d'API publique (synthèse)
 - `Aclida.CLI.Command.Options` : `Option_Alias_Vector` et `Option_Alias_Vectors` SUPPRIMÉS (publics). Justification
   ADR-0045 A9 : les alias longs d'`Extended_Option` étaient des composants publics `String_Type` ; ils passent dans
@@ -56,13 +173,15 @@
 - `Aclida.CLI.Command` (S3) : getters, `Make_*`, `Add_Alias`, `Set_Long_Description`, `Set_Deprecated`,
   `Matches_Name`, `Find_Subcommand`, `Resolution_Error_Result`, `Resolve_Arguments` en UTF-8 ; `command.ads:55`
   `private with String_Types` (dépendance publique retirée, Terra r2 : admissible) ;
-  `Root_Command` : `New_Root_Command`, `Find_Subcommand` ×2, `Add_Exit_Code` ×4 en UTF-8 (O-U5b-15/17) ; `Exit_Code_Entry` rendu privé (accesseurs `Entry_Code`, `Entry_Description`,
+  `Root_Command` : `New_Root_Command`, `Find_Subcommand` ×2, `Add_Exit_Code` ×4 en UTF-8 (O-U5b-15/17) ;
+  `Exit_Code_Entry` rendu privé (accesseurs `Entry_Code`, `Entry_Description`,
   `Entry_From_Style`, `Make_Exit_Code_Entry`) ; instance publique `Exit_Code_Vectors` SUPPRIMÉE (conséquence A9, aucun
   usage hors command.ads, A-U5b-16) ; `Alias_Vector` → `Aclida.Containers.String_Vectors.Vector` (O-U5b-3) ;
   `Unknown_Command_Name` (type privé visible, sans opération, composant `Error_Name`, O-U5b-14 / A-U5b-16) :
   ACCÈS DIRECT à `Resolution_Result.Error_Name` RETIRÉ jusqu'à U5c (décision humaine A-U5b-15).
 - `Aclida.CLI.Arguments` (S1b-2a, 2e748731) : `Category_Description` perd ses champs `Name`/`Description` au
-  profit de `Texts : Category_Text.Texts` (privé) + `Make_Category`, `Name_Of`, `Description_Of` ; `Allowed_Value_Detail`
+  profit de `Texts : Category_Text.Texts` (privé) + `Make_Category`, `Name_Of`, `Description_Of` ;
+  `Allowed_Value_Detail`
   et `Enumeration_Value_Info` privés dans `Value_Texts` (`Make_*`, `*_Of`, égalités) ; `Type_Info` : 9 champs texte →
   `Texts : Type_Info_Text.Texts` ; getters/setters Description, Group_ID, Deprecation_Message, Default_Hint, Env_Name,
   Delimiters, `Hint`/`Delimiter_String`, `Split_Option_Value`, `New_Flag`, `Create_Selector.Description` en UTF-8.
@@ -120,7 +239,16 @@
 - Docs (S6b, 713a281e) : README, docs/guide, docs/architecture alignés ; docs/tech-specs inchangés.
 - `Aclida.Errors.Make_Error` (libs/common, A-U5b-50) : Post AJOUTÉE `Message (Make_Error'Result) = <argument>`
   (renforcement, hors périmètre initial du lot, décision humaine).
-- (à compléter à chaque sous-lot)
+- `Aclida.CLI.Option_Values` et `Context.Record_Occurrence` (S2b, S2b-3) : `Make`, `Text`, `Add_Value`,
+  `Make_Occurrence`, `Record_Occurrence` en UTF-8 ; `Raw` conservé à l'octet ; implicites (`Get_Implicit_Value`,
+  `Set_Optional_Value`) en UTF-8 (O-U5b-2, O-U5b-3, A-U5b-4).
+- `Aclida.CLI.Arguments` (S1a, A-U5b-1) : `Add_Value_From_String`, `Add_Value_From_Ingress`, `Rejection_Message`,
+  `Get_Default_Value` en UTF-8 ; `Pre'Class => Length (Value) <= Conversion.MAX_INPUT_LENGTH` ; surcharges
+  `*_Within_Limit` retirées. `Bind_Config_Providers` (S1a-1) : borne et `Oversized_Message` (visibilité à vérifier).
+- Couverture vérifiée : S4a à S4d, S5a à S5e, `libs/common` (`Make_Error`), `Value_Vectors` (`Position_Index`),
+  `Validation` (`MAX_ERROR_MESSAGE`, `TRUNCATION_MARKER`, `Mark_Truncated`, suppression de `Is_Truncated` de la chaîne,
+  `Stored_Message`, `Is_Cut_Message`, `Errors_Preserved`). Aucun autre changement d'API publique n'est recensé dans les
+  sources (à vérifier avant merge).
 
 ## Hors périmètre
 Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par le parent, 2026-12-15) :
@@ -135,57 +263,67 @@ Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par l
 | libs/cli/examples/{prerequisites,doc_producer_demo,showcase_app} | S2d : constructeurs à la place des agrégats |
 
 ## d. Exemptions et baselines
-- Aucune exemption.
-- Baseline (décision humaine A-U5b-22, 2026-12-18), pour le SEUL déplacement d'obligations vers
+- Aucune exemption. Aucun waiver `pre-review` : A-U5b-49 a corrigé l'outil (mini-lot MASKING, commit 2eb44d85,
+  ancêtre de la tête).
+- Baseline cli (`tools/proof_baseline/cli.txt`) : décision humaine A-U5b-22 (2026-12-18), pour le SEUL déplacement
+  d'obligations vers
   `Aclida.CLI.Command_Lookup` : à la clôture, commit dédié `gmake prove-baseline-update`, diff montré au parent
   avant commit. Retirer les 3 lignes FIXED (`aclida-cli-command.adb` ×2 « loop invariant » Current_Id/Sub_Id,
   `aclida-cli-command.ads` « Make_Topic ») et ajouter les 2 lignes `aclida-cli-command_lookup.adb` « precondition might
-  fail ». cli.txt passe de 112 à 111 lignes.
+  fail ». cli.txt passe de 112 à 111 lignes. Le commit dédié n'est pas encore fait : le diff est à montrer au parent
+  avant commit (notes.md, dernière entrée). L'identifiant Q-U5b-51 cité dans la consigne n'existe ni dans
+  `questions.md` ni dans `notes.md` (à vérifier).
 - Décision humaine A-U5b-10 (2026-12-17) : politique d'assertions locale de `Aclida.CLI.Value_Slices`
   (`Ghost`/`Post`/`Loop_Invariant => Ignore`, value_slices.ads:41, value_slices.adb:13, lemmes) ; contrats prouvés,
   non vérifiés à l'exécution ; le reste de libs/cli garde `-gnata`.
 
 ## e. Backlog et reports
-- Vers U5c (A-U5b-6.1) : prouver le lien entre la tranche typée du pont `Value_Slices` et la valeur de l'AST
-  (contrats de position du lexer et du parser, `Assign_Locations`) ; retirer la précondition testée et le pont.
 
-- Terra r4 S2b-3 (P2, non bloquant) : les 4 tests `Test_Implicit_Bridge_*` n'assertent pas le brut exact de
-  l'implicite.
+Consolidé par destinataire. Chaque entrée renvoie à sa décision.
 
-- Vers U7 (A-U5b-10) : règle proposée pour l'ADR-0046 (ou amendement) sur les pragmas `Assertion_Policy … Ignore`
-  locaux d'unités SPARK prouvées, avec régularisation de libs/common/src/aclida-os_ingress_decoding.ads:44.
+### U5c
+- `Short_Name : Character_Type` (`Extended_Option`, `Get_Short`) : gelé jusqu'à U5c (O-U5b-10). Les sites hors
+  périmètre (help-builder, completion-engine, command-serialization, tests completion) restent à migrer là.
+- `Resolution_Result.Error_Name` : typage UTF-8 et accesseur public (A-U5b-15). Octets exacts en privé d'ici là.
+- `Aclida.CLI.Types.Validation_Failure` (types.ads:76) encore en `String_Type` (A-U5b-45).
+- Preuve du lien entre la tranche typée du pont `Value_Slices` et la valeur de l'AST (contrats de position du
+  lexer et du parser, `Assign_Locations`) ; retirer alors la précondition testée et le pont (A-U5b-6.1).
 
-- Vers U5c/U5e : root_command.adb ~712, `Winner_Tokens` des raccourcis (antérieur au lot, ec1ac17a) convertit par
-  `Text_Seam.To_UTF_8_Text` sans borne établie (AoRTE).
-- Backlog outillage/preuve : `Run_With_Limit` / `Internal.Run_With_Limit` n'expriment pas `Limit <=
-  Substitution.MAX_INPUT_LENGTH` en précondition (appels actuels conformes).
+### U5e
+- `Root_Command.Set_Epilogue` et `Set_Metadata` (magasin `Root.Metadata_Map`) encore en `String_Type` (O-U5b-28).
+- `root_command.adb` ~712, `Winner_Tokens` des raccourcis : `Text_Seam.To_UTF_8_Text` sans borne établie
+  (AoRTE ; antérieur au lot, ec1ac17a).
+- `Aclida.CLI.Environment` : unité U5e, hors lot (A-U5b-27).
 
-- Backlog outillage (parent, 2026-12-17) : (1) tools/remote_gate.sh:690 plante sur un `.meta` vide au lieu de
-  marquer l'étape en échec ; (2) la rétention des archives de preuve met à la corbeille sans jamais la vider, donc
-  l'espace n'est pas libéré (cause du disque plein du VPS le 2026-12-17).
+### libs/common
+- `Aclida.UTF_8.Case_Mapping.Simple_Lower` : Post de bien-formation UTF-8 et idempotence (A-U5b-37).
+  Les ajouter permettrait une clé normalisée publique ; A-U5b-33 est abandonnée.
 
-- Vers U5c (A-U5b-15, humain) : typer en UTF-8 le nom de commande inconnu issu de l'AST
-  (`Resolution_Result.Error_Name`, type `Unknown_Command_Name`, octets exacts aujourd'hui) et ajouter son accesseur
-  UTF-8 public.
+### Outillage
+- Cache des VC : résultats périmés (cause des échecs S5e, `.proof-cache` non vidé par `--clean`). Correction
+  attribuée au mini-lot proof-cache-key (52ab9876) : à vérifier.
+- Dérive de format de la baseline (suffixes `[provers …]`) : signalée par l'orchestrateur, source non relue (à
+  vérifier).
+- `tools/remote_gate.sh:690` plante sur un `.meta` vide au lieu de marquer l'étape en échec. La rétention des
+  archives de preuve met à la corbeille sans jamais la vider (disque VPS plein le 2026-12-17).
+- `Run_With_Limit` et `Internal.Run_With_Limit` n'expriment pas `Limit <= Substitution.MAX_INPUT_LENGTH` en
+  précondition (appels actuels conformes).
+- Tests completion préexistants : `aclida_completion_tests.adb:4123,4133` convertissent par `To_UTF_8` direct un texte
+  mal formé (O-U5b-19). À traiter par le lot propriétaire, non corrigé dans U5b.
 
-- Vers Track 3 (preuve), A-U5b-22 : risque non prouvé PRÉEXISTANT, les identifiants listés dans `Subcommands` ne
-  sont pas prouvés valides (`Is_Tree` ne borne que les liens vers les parents). 2 obligations dans
-  `aclida-cli-command_lookup.adb` (l.24 `Named_Like`, l.42 `Find_Subcommand_Text`). Pistes : invariant de type
-  sur `Command_Registry`, ou `Is_Tree` étendu aux enfants.
+### Track 3 (preuve)
+- `command_lookup` (A-U5b-22) : risque préexistant. Les identifiants de `Subcommands` ne sont pas prouvés valides
+  (`Is_Tree` ne borne que les liens vers les parents). Obligations à `aclida-cli-command_lookup.adb` l.24
+  (`Named_Like`) et l.42 (`Find_Subcommand_Text`). Pistes : invariant de type sur `Command_Registry`, ou `Is_Tree`
+  étendu aux enfants.
 
-- Vers le lot propriétaire des tests de chemins d'installation / environnement brut (O-U5b-19, P1 historique de
-  test) : `aclida_completion_tests.adb:4123,4133` convertissent un `String_Type` chargé d'octets mal formés par
-  `To_UTF_8` direct (non total) ; passer par un chemin total ou des littéraux UTF-8.
+### Autres
+- Rendus internes `Render_Text` des effets encore en `String_Type` ; `Message_Text_Of` à la sortie (S5c).
+- Chemin de troncature de `Validate_All` non testé avec les capacités par défaut (à vérifier).
+- Quatre tests `Test_Implicit_Bridge_*` n'assertent pas le brut exact de l'implicite (Terra r4 S2b-3, P2).
+- Pragmas `Assertion_Policy … Ignore` : règle à proposer pour ADR-0046 ou amendement (U7), avec régularisation de
+  `libs/common/src/aclida-os_ingress_decoding.ads:44` (A-U5b-10).
+- `requirements/llr/llr_17_env.yaml:441` cite `Set_Option_Category_Description`, inexistant avant U5b (O-U5b-28).
 
-- Vers libs/common (A-U5b-37) : `Aclida.UTF_8.Case_Mapping.Simple_Lower` sans Post de bien-formation UTF-8 ni
-  d'idempotence ; les ajouter (preuve du corps) permettrait une clé normalisée publique (A-U5b-33 abandonnée).
-- Vers un lot ultérieur (S5c) : rendus internes `Render_Text` des effets encore en `String_Type` (profils publics
-  UTF-8 ; `Message_Text_Of` à la sortie).
-
-- Vers U5e (O-U5b-28) : `Root_Command.Set_Epilogue` et `Set_Metadata` (magasin `Root.Metadata_Map`) encore en String_Type.
-- Hors lot (O-U5b-28) : requirements/llr/llr_17_env.yaml:441 cite `Set_Option_Category_Description`, inexistant avant U5b.
-
-- Vers U5c (A-U5b-45) : `Aclida.CLI.Types.Validation_Failure` (types.ads:76) encore en String_Type.
-
-## Nouveaux msgid .pot (verbatim)
-(à remplir)
+## Nouveaux msgid .pot
+Aucun nouveau msgid. Les références `#:` sont régénérées (commit `f8337bb9`, `chore(i18n)`).
