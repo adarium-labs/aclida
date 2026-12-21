@@ -55,10 +55,6 @@ package body Aclida.CLI.Completion.Engine is
    is (Lookup.Find_Subcommand_Text (Registry, Parent_Id, Name));
 
    ---------------------------------------------------------------------------
-   --  Resolve_Partial_Command
-   ---------------------------------------------------------------------------
-
-   ---------------------------------------------------------------------------
    --  Option lookup along the command chain (FUNC-SHELL-019)
    ---------------------------------------------------------------------------
 
@@ -193,19 +189,6 @@ package body Aclida.CLI.Completion.Engine is
       return Current_Id;
    end Resolve_Partial_Words;
 
-   function Resolve_Partial_Command
-     (Registry : Cmd.Command_Registry;
-      Root_Id  : Cmd.Command_Id;
-      Words    : Aclida.Containers.String_Vectors.Vector;
-      Consumed : out Natural) return Cmd.Command_Id is
-   begin
-      return Resolve_Partial_Words (Registry, Root_Id, To_Words (Words), Consumed);
-   end Resolve_Partial_Command;
-
-   ---------------------------------------------------------------------------
-   --  Analyze_Context
-   ---------------------------------------------------------------------------
-
    function Analyze_Words
      (Registry        : Cmd.Command_Registry;
       Resolved_Id     : Cmd.Command_Id;
@@ -271,17 +254,6 @@ package body Aclida.CLI.Completion.Engine is
             Position_Index => Position_Count);
       end if;
    end Analyze_Words;
-
-   function Analyze_Context
-     (Registry        : Cmd.Command_Registry;
-      Resolved_Id     : Cmd.Command_Id;
-      Words           : Aclida.Containers.String_Vectors.Vector;
-      Consumed        : Natural;
-      Cursor          : Positive;
-      Argument_Lookup : Argument_Lookup_Access := null) return Completion_Context is
-   begin
-      return Analyze_Words (Registry, Resolved_Id, To_Words (Words), Consumed, Cursor, Argument_Lookup);
-   end Analyze_Context;
 
    ---------------------------------------------------------------------------
    --  Get_Option_Completions

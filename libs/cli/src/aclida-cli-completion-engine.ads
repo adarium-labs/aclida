@@ -17,8 +17,6 @@
 --  **Key operations:**
 --    - Generate_Completions: Main entry point — takes partial words and
 --      cursor position, returns candidates with directives
---    - Resolve_Partial_Command: Walk words to find the deepest matching
---      command in the registry
 --    - Get_Option_Completions: List available options for a command
 --    - Get_Subcommand_Completions: List available subcommands
 --
@@ -166,24 +164,6 @@ package Aclida.CLI.Completion.Engine is
 
 private
 
-   ---------------------------------------------------------------------------
-   --  Command Resolution
-   ---------------------------------------------------------------------------
-
-   --  Resolve a partial command line to the deepest matching command.
-   --  Stops at the first word that doesn't match a subcommand name.
-   --  Unlike the normal parser, this is lenient: unknown words are not errors.
-   --
-   --  @param Registry The command registry
-   --  @param Root_Id The root command ID to start resolution from
-   --  @param Words The partial command line words
-   --  @param Consumed Output: number of words consumed as command path
-   --  @return The deepest resolved command ID
-   function Resolve_Partial_Command
-     (Registry : Aclida.CLI.Command.Command_Registry;
-      Root_Id  : Aclida.CLI.Command.Command_Id;
-      Words    : Aclida.Containers.String_Vectors.Vector;
-      Consumed : out Natural) return Aclida.CLI.Command.Command_Id;
 
    ---------------------------------------------------------------------------
    --  Candidate Generators
@@ -266,27 +246,6 @@ private
       Target_Command_Id : Aclida.CLI.Command.Command_Id;
       Prefix            : String_Type) return Completion_Result;
 
-   ---------------------------------------------------------------------------
-   --  Internal Analysis
-   ---------------------------------------------------------------------------
-
-   --  Analyze the partial command line to determine completion context.
-   --  Examines words before the cursor to determine what kind of completion
-   --  is expected at the cursor position.
-   --
-   --  @param Registry The command registry
-   --  @param Resolved_Id The command resolved from the partial line
-   --  @param Words The full word array
-   --  @param Consumed Number of words consumed by command resolution
-   --  @param Cursor The cursor position (word being completed)
-   --  @return The completion context describing what to complete
-   function Analyze_Context
-     (Registry        : Aclida.CLI.Command.Command_Registry;
-      Resolved_Id     : Aclida.CLI.Command.Command_Id;
-      Words           : Aclida.Containers.String_Vectors.Vector;
-      Consumed        : Natural;
-      Cursor          : Positive;
-      Argument_Lookup : Argument_Lookup_Access := null) return Completion_Context;
 
    --  Filter completion candidates by prefix match.
    --  Removes items from Result whose Value does not start with Prefix.

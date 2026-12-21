@@ -625,7 +625,7 @@ The unmatched-registry path (~740) is unchanged.
    joins `[opt, "=", value]` into `opt=value`, and `[opt, "="]` at the cursor into `opt=`,
    where `opt` is a long option word. It records how the shell holds the cursor word:
    `Whole` (`--tag=a,b`), `After_Equals` (`a,b`, bash) or `Equals_Only` (`=`, bash). All later
-   steps (`Resolve_Partial_Command`, `Analyze_Context`, `Collect_Already_Used`) run on the
+   steps (the partial command resolution, the context analysis, `Collect_Already_Used`) run on the
    normalised words. This also fixes today's miscount of `=` and the value as positionals under
    bash.
 2. **Bare optional values.** `Classify_Option_Word`: a long or short word ending on an option

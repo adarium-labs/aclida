@@ -722,7 +722,7 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Completion.Engine.Get_Option_Completions
-      - Aclida.CLI.Completion.Engine.Analyze_Context
+      - Aclida.CLI.Completion.Engine.Generate_Completions
     meta:
       legacy: [FUNC-SHELL-015]
       priority: should
@@ -731,7 +731,7 @@ description:
   26:
     text: |-
       The framework shall expose the completion context type so that it can be
-      constructed directly from unit tests, independent of `Analyze_Context`:
+      constructed directly from unit tests, independent of the context analysis:
       the completion context — the value describing what the cursor position
       expects, namely the completion state, the resolved command, the current
       option and the consumed positional count — is constructible and
@@ -791,7 +791,6 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Completion.Engine.Generate_Completions
-      - Aclida.CLI.Completion.Engine.Analyze_Context
       - Aclida.CLI.Completion.Engine.Positional_Lookup_Access
       - Aclida.CLI.Completion.Engine.Get_Option_Completions
       - Aclida.CLI.Arguments.Is_Repeatable
@@ -840,7 +839,6 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Completion.Engine.Generate_Completions
-      - Aclida.CLI.Completion.Engine.Analyze_Context
     meta:
       legacy: [FUNC-SHELL-020]
       legacy_parent: [llr_20_shell.28, llr_8_parse.17, llr_8_parse.18, llr_8_parse.45, llr_8_parse.46, llr_8_parse.47]

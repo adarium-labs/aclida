@@ -215,14 +215,6 @@ function Generate_Completions
 ### Helper Functions
 
 ```ada
---  Resolve partial command line to a command in the registry.
---  Stops at the first word that doesn't match a subcommand.
-function Resolve_Partial_Command
-  (Registry : Aclida.CLI.Command.Command_Registry;
-   Root_Id  : Aclida.CLI.Command.Command_Id;
-   Words    : Aclida.Containers.String_Vectors.Vector;
-   Consumed : out Natural) return Aclida.CLI.Command.Command_Id;
-
 --  Get all option/flag names for a command (long and short forms).
 function Get_Option_Completions
   (Registry   : Aclida.CLI.Command.Command_Registry;
@@ -447,7 +439,7 @@ Complete_Subcommand_Id   : Command_Id_Extended := 0;
 Tests will be written against the `.ads` specifications before implementation:
 
 1. **Unit tests for core engine:** `Generate_Completions` with various word/cursor combinations
-2. **Unit tests for partial resolution:** `Resolve_Partial_Command` with valid/invalid paths
+2. **Unit tests for partial resolution:** `Generate_Completions` on partial command lines with valid/invalid paths
 3. **Unit tests for each shell backend:** `Generate_Script` produces valid shell syntax, `Format_Output` matches expected format
 4. **Integration tests via Root_Command:** Full flow through `Handle_Complete` with mock command trees
 5. **Value hint / custom provider tests:** Verify provider callbacks are invoked correctly
