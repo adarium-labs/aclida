@@ -772,7 +772,7 @@ package body Aclida_Command_Options_Tests is
    --  The deprecation message of an option is the optional migration guidance set with Set_Deprecated; an option
    --  that was never deprecated has none.
    procedure Test_Deprecated_Option_Message (T : in out Options_Test) is
-      --@covers llr_12_help.7
+      --@covers none: stored deprecation message; its help rendering (llr_12_help.7) is tested elsewhere
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Flag ('o', "old", "Old option");
    begin
