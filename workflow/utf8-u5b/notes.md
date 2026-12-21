@@ -946,3 +946,9 @@ refus S6 : 1.
   baseline cli.txt ; coverage RC 2 = ratchet : ~45 violations de plus sur 20 fichiers libs/cli (aucun check-coverage
   dans les gates du lot). Q-U5b-53 au parent (proposé : tâche coverage Haiku, inatteignables → questions.md ; pas de
   mise à jour de baseline). En attente.
+- Coverage (A-U5b-53) : Haiku bb345d5c (2fc133c5..fa7e1007) puis escalade Sonnet 8a2d2f5e (407a4f61, 78636be5, fbe29568,
+  a7b57984 retag 18 --@covers inventés, 461149c2 check-client, 37c1dacb P2-01). Local : 3272 tests, trace-check 0,
+  validate-reqs 0, check-client 0, prove-diff 0 NEW (env_decisions.ads:69 = session périmée, 0 finding à froid à
+  fa7e1007 et a7b57984). check-coverage : restent arguments.ads, command-options.ads, completion-engine.adb,
+  validation.adb → Q-U5b-53-PUB + Q-U5b-53-11 au parent (en attente). Revue Terra r1 f95736d9 DO NOT SHIP P2-01 seul ;
+  r2 bd412406 SHIPS. Refus P1 : 0.

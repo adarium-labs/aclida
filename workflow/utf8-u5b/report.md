@@ -302,6 +302,8 @@ Consolidé par destinataire. Chaque entrée renvoie à sa décision.
 ### Outillage
 - Étape `coverage` absente des lignes rapides et de ci-local-fast (A-U5b-53) : la régression de couverture du lot
   (~45 violations, 20 fichiers) est restée invisible jusqu'au closing. À ajouter.
+- `check-client` (tools/check_client_no_ada2022.sh) absent du closing : son client sonde appelait encore l'ancienne API
+  (corrigé 461149c2), vu seulement par `gmake test`. À ajouter au closing.
 - Étape `test-cli` du closing (A-U5b-52) : ne compile ni ne lance la crate `libs/cli/tests/env_read_failure` (seul
   `coverage` la compile) ; la régression corrigée en dbbefce7 a ainsi échappé à tous les gates du lot. À ajouter.
 - Dérive de format de la capture de preuve (A-U5b-51) : la capture `-k` n'émet plus les suffixes
