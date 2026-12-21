@@ -189,12 +189,17 @@ The main engine function. Shell-agnostic. Called by `Handle_Complete`.
 
 ```ada
 function Generate_Completions
-  (Registry    : Aclida.CLI.Command.Command_Registry;
-   Engine      : Aclida.CLI.Execution.Execution_Engine;
-   Root_Id     : Aclida.CLI.Command.Command_Id;
-   Words       : Aclida.Containers.String_Vectors.Vector;
-   Cursor      : Positive) return Completion_Result;
+  (Registry          : Aclida.CLI.Command.Command_Registry;
+   Root_Id           : Aclida.CLI.Command.Command_Id;
+   Words             : Aclida.Containers.String_Vectors.Vector;
+   Cursor            : Positive;
+   Argument_Lookup   : Argument_Lookup_Access := null;
+   Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single;
+   Positional_Lookup : Positional_Lookup_Access := null) return Completion_Result
+with Pre => Cursor <= Natural (Aclida.Containers.String_Vectors.Length (Words));
 ```
+
+The signature is the one of `aclida-cli-completion-engine.ads` (package `Aclida.CLI.Completion.Engine`).
 
 **Algorithm:**
 
@@ -215,18 +220,21 @@ function Generate_Completions
 ### Helper Functions
 
 ```ada
---  Get all option/flag names for a command (long and short forms).
+--  Get all option/flag names for a command (long and short forms). A second overload takes
+--  Already_Used (the long names already on the line) before Argument_Lookup.
 function Get_Option_Completions
-  (Registry   : Aclida.CLI.Command.Command_Registry;
-   Engine     : Aclida.CLI.Execution.Execution_Engine;
-   Command_Id : Aclida.CLI.Command.Command_Id;
-   Prefix     : String_Type) return Completion_Result;
+  (Registry          : Aclida.CLI.Command.Command_Registry;
+   Target_Command_Id : Aclida.CLI.Command.Command_Id;
+   Prefix            : String_Type;
+   Argument_Lookup   : Argument_Lookup_Access := null;
+   Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
+   return Completion_Result;
 
 --  Get subcommand name completions for a command.
 function Get_Subcommand_Completions
-  (Registry   : Aclida.CLI.Command.Command_Registry;
-   Command_Id : Aclida.CLI.Command.Command_Id;
-   Prefix     : String_Type) return Completion_Result;
+  (Registry          : Aclida.CLI.Command.Command_Registry;
+   Target_Command_Id : Aclida.CLI.Command.Command_Id;
+   Prefix            : String_Type) return Completion_Result;
 
 --  Apply value hint to produce shell-specific directives.
 function Apply_Value_Hint
