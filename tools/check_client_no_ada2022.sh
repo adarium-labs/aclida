@@ -157,8 +157,8 @@ procedure Client is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("client"),
-        Description => To_String_Type ("W5-Q5 client build probe"),
+       (Name        => "client",
+        Description => "W5-Q5 client build probe",
         Handler     => null);
 
    Status : Root.Exit_Code;
