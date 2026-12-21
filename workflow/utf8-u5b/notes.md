@@ -928,3 +928,9 @@ refus S6 : 1.
   (common/style 0 NEW) ; test-cli 3244/3244 (le 3182 local = binaire de tests périmé). TOUR hors ligne : S7 attend.
 - MA POSITION S6 r2 (avant revue) : P2 corrigé si le paragraphe décrit le comportement réel (comparaison, longueurs en
   points de code, repli de casse) ; si le détail U+0130 retiré était vrai et utile, le rétablir sans la matrice.
+- S6 : Terra r2 7cf45433 et r3 fb88d081 (archivés) = DO NOT SHIP sur des P2 de doc SEULEMENT (règle rappelée par le
+  parent : un DO NOT SHIP à P2 seuls n'est pas un refus ; pas d'escalade pour de la doc). Correctifs Sonnet 0df446c6
+  (926b6b19 : repli de casse qui conserve la longueur, U+0130) et 1877d3d9 (789f8f7a : règle exacte du mot entier).
+  Vérification bornée Terra 450e7d52 : SHIPS. S6 CLOS. Refus S6 (P1) : 0.
+- État : TOUS les sous-lots de code/exigences/docs clos (S1a-S6). Reste S7 (tour hors ligne). Préparation : diff de
+  baseline A-U5b-22 à montrer au parent avant commit.
