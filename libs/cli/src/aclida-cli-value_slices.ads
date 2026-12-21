@@ -43,8 +43,8 @@ is
    --  Offset Position is a character boundary of S: the end of S, or the
    --  start of a well-formed sequence.
    function Boundary (S : Aclida.UTF_8.UTF_8_String; Position : Natural) return Boolean
-   is (Position = S'Length or else (Position < S'Length and then Aclida.UTF_8.Sequence_Width_At (S, Position) > 0))
-   with Global => null;
+   is (Position = S'Length or else Aclida.UTF_8.Sequence_Width_At (S, Position) > 0)
+   with Global => null, Pre => Position <= S'Length;
 
    --  Ghost model of the walk: the offset after Scalars characters of S, from
    --  offset 0. A character takes one step of Aclida.UTF_8_Steps; the offset

@@ -23,6 +23,31 @@ is
       pragma Assert (Aclida.UTF_8.Sequence_Width_At (Text, 0) > 0);
    end Lemma_Start_Not_Continuation;
 
+   --  Three continuation octets in a row end at Offset: the octet before them starts a character, for the
+   --  octet at Offset is covered by a sequence that starts at most three octets before it, and a continuation
+   --  octet starts none.
+   procedure Lemma_Run_Of_Continuations (Text : Aclida.UTF_8.UTF_8_String; Offset : Natural)
+   with
+     Ghost  => Static,
+     Global => null,
+     Pre    =>
+       Text'First = 1
+       and then Offset >= 3
+       and then Offset < Text'Length
+       and then Is_Continuation (Text, Offset)
+       and then Is_Continuation (Text, Offset - 1)
+       and then Is_Continuation (Text, Offset - 2),
+     Post   => not Is_Continuation (Text, Offset - 3);
+
+   procedure Lemma_Run_Of_Continuations (Text : Aclida.UTF_8.UTF_8_String; Offset : Natural) is
+   begin
+      pragma Assert (Aclida.UTF_8.Is_Covered (Text, Offset));
+      pragma Assert (Aclida.UTF_8.Sequence_Width_At (Text, Offset) = 0);
+      pragma Assert (Aclida.UTF_8.Sequence_Width_At (Text, Offset - 1) = 0);
+      pragma Assert (Aclida.UTF_8.Sequence_Width_At (Text, Offset - 2) = 0);
+      pragma Assert (Aclida.UTF_8.Sequence_Width_At (Text, Offset - 3) > 3);
+   end Lemma_Run_Of_Continuations;
+
    function Kept_Octets (Text : Aclida.UTF_8.UTF_8_String; Limit : Natural) return Natural is
       Last : constant Natural := Natural'Min (Limit, Text'Length);
    begin
@@ -34,17 +59,21 @@ is
       --  must be covered by a sequence that starts within three octets).
       if Last = Text'Length or else not Is_Continuation (Text, Last) then
          return Last;
-      elsif Last >= 1 and then not Is_Continuation (Text, Last - 1) then
-         return Last - 1;
-      elsif Last >= 2 and then not Is_Continuation (Text, Last - 2) then
-         return Last - 2;
-      else
-         --  Octets 0, Last - 1 and Last - 2 are continuations: the octet 0 is not one
-         --  (a well-formed text starts with a character), so Last is at least 3.
-         Lemma_Start_Not_Continuation (Text);
-         pragma Assert (Last >= 3);
-         return Last - 3;
       end if;
+
+      --  The octet at Last is a continuation octet, so Text is not empty, and the octet 0 is not one (a
+      --  well-formed text starts with a character): Last is at least 1, and each octet below that is a
+      --  continuation octet raises the lower bound of Last by one.
+      Lemma_Start_Not_Continuation (Text);
+      if not Is_Continuation (Text, Last - 1) then
+         return Last - 1;
+      end if;
+      if not Is_Continuation (Text, Last - 2) then
+         return Last - 2;
+      end if;
+      pragma Assert (Last >= 3);
+      Lemma_Run_Of_Continuations (Text, Last);
+      return Last - 3;
    end Kept_Octets;
 
    --  A sequence of width W that starts at Start: its octets after the first
