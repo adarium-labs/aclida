@@ -705,6 +705,11 @@ package body Aclida_CLI_Prerequisites_Tests is
          "custom predicate prerequisites with different names must not be equal");
       Assert
         (not Pri.Prerequisites_Equal (Meta_Release, Env_Release), "prerequisites of different kinds must not be equal");
+      --  The predefined "=" of the type is the full-payload equality (the overriding "=" of the spec).
+      Assert (Pri."=" (Meta_Release, Meta_Release), "the equality operator holds for a prerequisite and itself");
+      Assert
+        (not Pri."=" (Meta_Release, Meta_Debug),
+         "the equality operator distinguishes two metadata prerequisites by their expected values");
    end Test_Prerequisite_Equality_Per_Kind;
 
    --  Is_Callback_Raised is true only for a failed chain whose predicate raised:
