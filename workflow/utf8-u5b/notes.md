@@ -942,3 +942,7 @@ refus S6 : 1.
   RC 2 MASKING (baseline). Q/A-U5b-52 : correctif dbbefce7 (codeur 2be47119) ; waiver en attente de l'humain.
   Prochaine action : sur réponse waiver, closing complet tour au HEAD (avec pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING
   si accordé), puis ci-local-fast VPS, report § b, rapport PRÊT À MERGER.
+- Closing tour r2 run 9e73fbaa @90aad76d (runner 3bf38fe7) : 20/21 RC 0 (vérifié) ; pre-review RC 0, seul MASKING waivé =
+  baseline cli.txt ; coverage RC 2 = ratchet : ~45 violations de plus sur 20 fichiers libs/cli (aucun check-coverage
+  dans les gates du lot). Q-U5b-53 au parent (proposé : tâche coverage Haiku, inatteignables → questions.md ; pas de
+  mise à jour de baseline). En attente.

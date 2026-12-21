@@ -1613,3 +1613,8 @@ A-U5b-52 (b) (humain via parent, 2026-12-21) : waiver `PRE_REVIEW_ALLOW=MASKING`
 baseline a7d7e16b (tools/proof_baseline/cli.txt). Closing complet tour au HEAD avec
 `pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING` ; le seul finding MASKING couvert doit être « baseline file(s) changed:
 tools/proof_baseline/cli.txt » (tout autre FAIL MASKING → question). Puis ci-local-fast VPS, report prêt à merger.
+Q-U5b-53 (orchestrateur n°3, 2026-12-21) : closing r2 run 9e73fbaa @90aad76d : 20/21 RC 0, waiver MASKING appliqué au
+seul cli.txt ; coverage RC 2 : violations non exemptées en hausse dans 20 fichiers libs/cli (~45 ; ex. integers.adb
+79→86, root_command.adb 207→212, failure_cut.adb 0→3), jamais vérifié par un gate du lot. Proposé : (a) tâche coverage
+(tests --@covers jusqu'au niveau de la baseline ; inatteignables listés ici pour décision humaine, ni exemption ni
+masquage) ; (b) closing complet + ci-local-fast. Alternative déconseillée : mise à jour de coverage_baseline.json.
