@@ -300,6 +300,9 @@ Consolidé par destinataire. Chaque entrée renvoie à sa décision.
   Les ajouter permettrait une clé normalisée publique ; A-U5b-33 est abandonnée.
 
 ### Outillage
+- Dérive de format de la capture de preuve (A-U5b-51) : la capture `-k` n'émet plus les suffixes
+  `[provers reached step limit …]` / `[gave up]` (83 lignes de cli.txt) et 2 textes de aclida-cli-parsing-parser.ad?
+  perdent « (e.g. when Index = Token_Index'Last) » ; baseline mise à jour au minimum (5 lignes) ; normalisation à faire.
 - Cache des VC : résultats périmés (cause des échecs S5e, `.proof-cache` non vidé par `--clean`). Correction
   attribuée au mini-lot proof-cache-key (52ab9876) : mergé (main 52ab9876), branche rebasée dessus.
 - Dérive de format de la baseline (suffixes `[provers …]`) : signalée par l'orchestrateur, source non relue (à

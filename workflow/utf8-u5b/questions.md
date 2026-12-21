@@ -1597,3 +1597,7 @@ Preuve locale complète `tools/prove.sh cli -- -k` : 111 findings, baseline 112 
 `[provers …]` disparus ; 2 textes de aclida-cli-parsing-parser.ad? sans « (e.g. when Index = Token_Index'Last) »).
 Diff complet : /tmp/u5b-baseline/cli-baseline.diff. Options : (a) [reco] commit minimal des 5 lignes, dérive de format
 au backlog outillage ; (b) fichier régénéré tel quel. Envoyée au parent le 2026-12-21.
+A-U5b-51 (humain via parent, 2026-12-21) = (a) : commit dédié MINIMAL de tools/proof_baseline/cli.txt, seulement les
+5 lignes (−3 FIXED, +2 command_lookup), reste octet pour octet inchangé ; vérification `gmake prove-diff CRATE=cli` →
+0 NEW, 0 FIXED après commit ; dérive de format de la capture (suffixes [provers …] / [gave up], 2 textes parser) →
+backlog outillage du report. Puis S7 : closing tour (DETACH=1 + wait), ci-local-fast VPS, report « prêt à merger ».
