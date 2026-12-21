@@ -264,6 +264,7 @@ package body Aclida_Typed_Booleans_Tests is
    procedure Test_Large_Description_Round_Trips (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Equals_Form_Translates (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Attached_Env_Yes_No_Translates (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Factories_Bind_Defaults_Vector (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Typed_Boolean_Test) return AUnit.Message_String is
@@ -355,6 +356,10 @@ package body Aclida_Typed_Booleans_Tests is
         (T,
          (Test_Attached_Env_Yes_No_Translates'Access,
           AUnit.Format ("Typed Boolean: an attached env variable APP_FLAG=yes translates to true")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Factories_Bind_Defaults_Vector'Access,
+          AUnit.Format ("Typed Boolean: argument and option factories bind their default vector")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -846,6 +851,23 @@ package body Aclida_Typed_Booleans_Tests is
       Check ("yes", True);
       Check ("off", False);
    end Test_Attached_Env_Yes_No_Translates;
+
+   procedure Test_Factories_Bind_Defaults_Vector (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.1 llr_40_typed_booleans.3
+      pragma Unreferenced (T);
+      Yes : Bool_Enums.Value_Vector := Bool_Enums.No_Implicit_Values;
+      No  : Bool_Enums.Value_Vector := Bool_Enums.No_Implicit_Values;
+   begin
+      Bool_Enums.Value_Vectors.Append (Yes, True);
+      Bool_Enums.Value_Vectors.Append (No, False);
+      declare
+         Arg : constant Args.Argument_Access := Bools.Create_Argument (Name => "level", Defaults => Yes);
+         Opt : constant Args.Argument_Access := Bools.Create_Option (Long_Name => "mode", Defaults => No);
+      begin
+         Assert (Bool_Enums.Get_Value (Arg), "an argument created with the default True binds True when absent");
+         Assert (not Bool_Enums.Get_Value (Opt), "an option created with the default False binds False when absent");
+      end;
+   end Test_Factories_Bind_Defaults_Vector;
 
    ---------------------------------------------------------------------------
    --  Suite
