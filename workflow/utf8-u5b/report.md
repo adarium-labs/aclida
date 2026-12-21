@@ -289,6 +289,10 @@ Consolidé par destinataire. Chaque entrée renvoie à sa décision.
 - Preuve du lien entre la tranche typée du pont `Value_Slices` et la valeur de l'AST (contrats de position du
   lexer et du parser, `Assign_Locations`) ; retirer alors la précondition testée et le pont (A-U5b-6.1).
 
+- `Get_Default_Value` / `Default_Count` de `Abstract_Argument` (arguments.ads:1263-1282) : corps de base inatteignable
+  (1 violation, dans la baseline). Piste : les sortir dans une interface réservée aux types typés, le pipeline testant
+  l'appartenance à la classe ; changement d'API public (A-U5b-53-14, Q-U5b-53-14).
+
 ### U5e
 - `Root_Command.Set_Epilogue` et `Set_Metadata` (magasin `Root.Metadata_Map`) encore en `String_Type` (O-U5b-28).
 - `root_command.adb` ~712, `Winner_Tokens` des raccourcis : `Text_Seam.To_UTF_8_Text` sans borne établie
@@ -300,6 +304,9 @@ Consolidé par destinataire. Chaque entrée renvoie à sa décision.
   Les ajouter permettrait une clé normalisée publique ; A-U5b-33 est abandonnée.
 
 ### Outillage
+- Crates de test à configuration non par défaut (`env_read_failure`, `validation_truncation`) : modèle à factoriser
+  (projet d'extension `seam/`, copie de la configuration de crate ou corps substitué, branchement manuel dans
+  `TEST_CRATES`, `COVERAGE_CRATES` et le Makefile ; A-U5b-53-15).
 - Étape `coverage` absente des lignes rapides et de ci-local-fast (A-U5b-53) : la régression de couverture du lot
   (~45 violations, 20 fichiers) est restée invisible jusqu'au closing. À ajouter.
 - `check-client` (tools/check_client_no_ada2022.sh) absent du closing : son client sonde appelait encore l'ancienne API
@@ -328,7 +335,7 @@ Consolidé par destinataire. Chaque entrée renvoie à sa décision.
 
 ### Autres
 - Rendus internes `Render_Text` des effets encore en `String_Type` ; `Message_Text_Of` à la sortie (S5c).
-- Chemin de troncature de `Validate_All` non testé avec les capacités par défaut (à vérifier).
+- Chemin de troncature de `Validate_All` : testé par la crate `libs/cli/tests/validation_truncation` (capacité 1, A-U5b-53-15), pas avec les capacités par défaut.
 - Quatre tests `Test_Implicit_Bridge_*` n'assertent pas le brut exact de l'implicite (Terra r4 S2b-3, P2).
 - Pragmas `Assertion_Policy … Ignore` : règle à proposer pour ADR-0046 ou amendement (U7), avec régularisation de
   `libs/common/src/aclida-os_ingress_decoding.ads:44` (A-U5b-10).
