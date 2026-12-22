@@ -1445,16 +1445,12 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Beta  : constant Args.Flag_Access := Switch ("beta");
       Eff   : constant Effects.Effect_Interface_Ref :=
         Effects.Must_Have_Exactly_One ([Args.To_Argument_Access (Alpha), Args.To_Argument_Access (Beta)]);
-      Refs    : constant Eff_If.String_Type_Array := Eff_If.Get_Referenced_Arguments (Eff.all);
-      Text    : constant String := Eff_If.To_String (Eff.all);
+      Refs  : constant Eff_If.String_Type_Array := Eff_If.Get_Referenced_Arguments (Eff.all);
+      Text  : constant String := Eff_If.To_String (Eff.all);
    begin
       Assert (Natural (Eff_If.Text_Vectors.Length (Refs)) = 2, "the effect references its two arguments");
-      Assert
-        (Eff_If.Text_Vectors.Element (Refs, 1) = "alpha",
-         "the first referenced argument is alpha");
-      Assert
-        (Eff_If.Text_Vectors.Element (Refs, 2) = "beta",
-         "the second referenced argument is beta");
+      Assert (Eff_If.Text_Vectors.Element (Refs, 1) = "alpha", "the first referenced argument is alpha");
+      Assert (Eff_If.Text_Vectors.Element (Refs, 2) = "beta", "the second referenced argument is beta");
       Assert
         (Ada.Strings.Fixed.Index (Text, "exactly one of") > 0
          and then Ada.Strings.Fixed.Index (Text, "must be present") > 0,
@@ -3313,9 +3309,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Test_Exclusion_Under_Value_Condition_States_Condition'Access,
          "Exclusion under a value condition states the condition (llr_15_diagnostics.7)");
       Register_Routine
-        (T,
-         Test_Must_Have_Exactly_One_Text_And_References'Access,
-         "Exactly-one effect: text and referenced arguments");
+        (T, Test_Must_Have_Exactly_One_Text_And_References'Access, "Exactly-one effect: text and referenced arguments");
       Register_Routine
         (T, Test_String_Equals_Absent_Is_Named'Access, "Not Equals on an absent string names the absence (C.1 string)");
       Register_Routine

@@ -60,8 +60,7 @@ package body Aclida_Negated_Flag_Tests is
       Opt : constant Opts.Extended_Option := Opts.Make_Negatable_Flag (Short => 'v');
    begin
       Assert
-        (not Opts.Matches_Negated (Opt, "no-v"),
-         "a flag declared with only a short name has no --no- counterpart");
+        (not Opts.Matches_Negated (Opt, "no-v"), "a flag declared with only a short name has no --no- counterpart");
    end Test_Negated_Form_Needs_A_Long_Name;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

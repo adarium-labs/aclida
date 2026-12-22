@@ -6204,8 +6204,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   elsif Action = Env_Internal.Bind then
                      if Args.Is_Variadic (Entity) then
                         declare
-                           Values : constant Text_Element_Vectors.Vector :=
-                             Env_Element_Texts (Lookup.Text);
+                           Values : constant Text_Element_Vectors.Vector := Env_Element_Texts (Lookup.Text);
                            Stored : Boolean := False;
                         begin
                            for J in 1 .. Natural (Text_Element_Vectors.Length (Values)) loop

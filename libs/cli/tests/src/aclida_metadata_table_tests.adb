@@ -44,9 +44,7 @@ package body Aclida_Metadata_Table_Tests is
       Assert
         (Seam.Value_After_Set ("Release", "1.0.0", "release") = "1.0.0",
          "a key matches its entry whatever the letter case");
-      Assert
-        (Seam.Value_After_Set ("Release", "1.0.0", "debug") = "",
-         "a key with no entry reads the empty text");
+      Assert (Seam.Value_After_Set ("Release", "1.0.0", "debug") = "", "a key with no entry reads the empty text");
    end Test_Value_Of_Present_And_Absent;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

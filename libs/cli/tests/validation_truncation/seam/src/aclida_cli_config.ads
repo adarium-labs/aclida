@@ -8,7 +8,7 @@ package Aclida_Cli_Config is
    pragma Pure;
 
    Crate_Version : constant String := "0.1.0-dev";
-   Crate_Name : constant String := "aclida_cli";
+   Crate_Name    : constant String := "aclida_cli";
 
    Alire_Host_OS : constant String := "linux";
 
@@ -16,119 +16,119 @@ package Aclida_Cli_Config is
 
    Alire_Host_Distro : constant String := "debian";
 
-   Max_Path_Depth_First : constant :=  1;
-   Max_Path_Depth_Last : constant :=  128;
-   Max_Path_Depth : constant :=  16;
+   Max_Path_Depth_First : constant := 1;
+   Max_Path_Depth_Last  : constant := 128;
+   Max_Path_Depth       : constant := 16;
 
-   Max_Tokens_First : constant :=  1;
-   Max_Tokens_Last : constant :=  10000;
-   Max_Tokens : constant :=  1000;
+   Max_Tokens_First : constant := 1;
+   Max_Tokens_Last  : constant := 10000;
+   Max_Tokens       : constant := 1000;
 
-   Max_Suggestion_Input_Length_First : constant :=  16;
-   Max_Suggestion_Input_Length_Last : constant :=  4096;
-   Max_Suggestion_Input_Length : constant :=  256;
+   Max_Suggestion_Input_Length_First : constant := 16;
+   Max_Suggestion_Input_Length_Last  : constant := 4096;
+   Max_Suggestion_Input_Length       : constant := 256;
 
-   Max_Exit_Codes_First : constant :=  15;
-   Max_Exit_Codes_Last : constant :=  64;
-   Max_Exit_Codes : constant :=  24;
+   Max_Exit_Codes_First : constant := 15;
+   Max_Exit_Codes_Last  : constant := 64;
+   Max_Exit_Codes       : constant := 24;
 
-   Max_Hooks_First : constant :=  1;
-   Max_Hooks_Last : constant :=  64;
-   Max_Hooks : constant :=  16;
+   Max_Hooks_First : constant := 1;
+   Max_Hooks_Last  : constant := 64;
+   Max_Hooks       : constant := 16;
 
-   Max_Groups_Per_Section_First : constant :=  1;
-   Max_Groups_Per_Section_Last : constant :=  64;
-   Max_Groups_Per_Section : constant :=  16;
+   Max_Groups_Per_Section_First : constant := 1;
+   Max_Groups_Per_Section_Last  : constant := 64;
+   Max_Groups_Per_Section       : constant := 16;
 
-   Max_Chain_Validators_First : constant :=  1;
-   Max_Chain_Validators_Last : constant :=  64;
-   Max_Chain_Validators : constant :=  16;
+   Max_Chain_Validators_First : constant := 1;
+   Max_Chain_Validators_Last  : constant := 64;
+   Max_Chain_Validators       : constant := 16;
 
-   Max_Entries_Per_Section_First : constant :=  1;
-   Max_Entries_Per_Section_Last : constant :=  256;
-   Max_Entries_Per_Section : constant :=  128;
+   Max_Entries_Per_Section_First : constant := 1;
+   Max_Entries_Per_Section_Last  : constant := 256;
+   Max_Entries_Per_Section       : constant := 128;
 
-   Max_Aliases_First : constant :=  1;
-   Max_Aliases_Last : constant :=  64;
-   Max_Aliases : constant :=  8;
+   Max_Aliases_First : constant := 1;
+   Max_Aliases_Last  : constant := 64;
+   Max_Aliases       : constant := 8;
 
-   Max_Prerequisites_Per_Command_First : constant :=  1;
-   Max_Prerequisites_Per_Command_Last : constant :=  64;
-   Max_Prerequisites_Per_Command : constant :=  16;
+   Max_Prerequisites_Per_Command_First : constant := 1;
+   Max_Prerequisites_Per_Command_Last  : constant := 64;
+   Max_Prerequisites_Per_Command       : constant := 16;
 
-   Max_Option_Defs_First : constant :=  1;
-   Max_Option_Defs_Last : constant :=  1000;
-   Max_Option_Defs : constant :=  100;
+   Max_Option_Defs_First : constant := 1;
+   Max_Option_Defs_Last  : constant := 1000;
+   Max_Option_Defs       : constant := 100;
 
-   Max_Stored_Values_First : constant :=  1;
-   Max_Stored_Values_Last : constant :=  512;
-   Max_Stored_Values : constant :=  64;
+   Max_Stored_Values_First : constant := 1;
+   Max_Stored_Values_Last  : constant := 512;
+   Max_Stored_Values       : constant := 64;
 
-   Max_Sections_First : constant :=  1;
-   Max_Sections_Last : constant :=  128;
-   Max_Sections : constant :=  16;
+   Max_Sections_First : constant := 1;
+   Max_Sections_Last  : constant := 128;
+   Max_Sections       : constant := 16;
 
-   Max_Hook_Context_Entries_First : constant :=  1;
-   Max_Hook_Context_Entries_Last : constant :=  64;
-   Max_Hook_Context_Entries : constant :=  16;
+   Max_Hook_Context_Entries_First : constant := 1;
+   Max_Hook_Context_Entries_Last  : constant := 64;
+   Max_Hook_Context_Entries       : constant := 16;
 
-   Max_Middleware_First : constant :=  1;
-   Max_Middleware_Last : constant :=  64;
-   Max_Middleware : constant :=  16;
+   Max_Middleware_First : constant := 1;
+   Max_Middleware_Last  : constant := 64;
+   Max_Middleware       : constant := 16;
 
-   Max_Options_First : constant :=  1;
-   Max_Options_Last : constant :=  1000;
-   Max_Options : constant :=  100;
+   Max_Options_First : constant := 1;
+   Max_Options_Last  : constant := 1000;
+   Max_Options       : constant := 100;
 
-   Max_Commands_First : constant :=  1;
-   Max_Commands_Last : constant :=  1000;
-   Max_Commands : constant :=  256;
+   Max_Commands_First : constant := 1;
+   Max_Commands_Last  : constant := 1000;
+   Max_Commands       : constant := 256;
 
-   Max_Option_Aliases_First : constant :=  1;
-   Max_Option_Aliases_Last : constant :=  16;
-   Max_Option_Aliases : constant :=  4;
+   Max_Option_Aliases_First : constant := 1;
+   Max_Option_Aliases_Last  : constant := 16;
+   Max_Option_Aliases       : constant := 4;
 
-   Max_Arguments_First : constant :=  1;
-   Max_Arguments_Last : constant :=  4096;
-   Max_Arguments : constant :=  256;
+   Max_Arguments_First : constant := 1;
+   Max_Arguments_Last  : constant := 4096;
+   Max_Arguments       : constant := 256;
 
-   Max_Annotations_Per_Entry_First : constant :=  1;
-   Max_Annotations_Per_Entry_Last : constant :=  32;
-   Max_Annotations_Per_Entry : constant :=  8;
+   Max_Annotations_Per_Entry_First : constant := 1;
+   Max_Annotations_Per_Entry_Last  : constant := 32;
+   Max_Annotations_Per_Entry       : constant := 8;
 
-   Max_Metadata_First : constant :=  1;
-   Max_Metadata_Last : constant :=  64;
-   Max_Metadata : constant :=  16;
+   Max_Metadata_First : constant := 1;
+   Max_Metadata_Last  : constant := 64;
+   Max_Metadata       : constant := 16;
 
-   Max_Collected_Errors_First : constant :=  1;
-   Max_Collected_Errors_Last : constant :=  128;
-   Max_Collected_Errors : constant :=  1;
+   Max_Collected_Errors_First : constant := 1;
+   Max_Collected_Errors_Last  : constant := 128;
+   Max_Collected_Errors       : constant := 1;
 
    type Build_Profile_Kind is (release, validation, development);
    Build_Profile : constant Build_Profile_Kind := release;
 
-   Max_Hooks_Per_Point_First : constant :=  1;
-   Max_Hooks_Per_Point_Last : constant :=  64;
-   Max_Hooks_Per_Point : constant :=  16;
+   Max_Hooks_Per_Point_First : constant := 1;
+   Max_Hooks_Per_Point_Last  : constant := 64;
+   Max_Hooks_Per_Point       : constant := 16;
 
-   Max_Handlers_First : constant :=  1;
-   Max_Handlers_Last : constant :=  1024;
-   Max_Handlers : constant :=  256;
+   Max_Handlers_First : constant := 1;
+   Max_Handlers_Last  : constant := 1024;
+   Max_Handlers       : constant := 256;
 
-   Max_Extended_Options_First : constant :=  1;
-   Max_Extended_Options_Last : constant :=  512;
-   Max_Extended_Options : constant :=  64;
+   Max_Extended_Options_First : constant := 1;
+   Max_Extended_Options_Last  : constant := 512;
+   Max_Extended_Options       : constant := 64;
 
-   Max_Subcommands_First : constant :=  1;
-   Max_Subcommands_Last : constant :=  512;
-   Max_Subcommands : constant :=  64;
+   Max_Subcommands_First : constant := 1;
+   Max_Subcommands_Last  : constant := 512;
+   Max_Subcommands       : constant := 64;
 
-   Max_Examples_First : constant :=  1;
-   Max_Examples_Last : constant :=  64;
-   Max_Examples : constant :=  16;
+   Max_Examples_First : constant := 1;
+   Max_Examples_Last  : constant := 64;
+   Max_Examples       : constant := 16;
 
-   Max_Total_Hooks_First : constant :=  1;
-   Max_Total_Hooks_Last : constant :=  512;
-   Max_Total_Hooks : constant :=  128;
+   Max_Total_Hooks_First : constant := 1;
+   Max_Total_Hooks_Last  : constant := 512;
+   Max_Total_Hooks       : constant := 128;
 
 end Aclida_Cli_Config;

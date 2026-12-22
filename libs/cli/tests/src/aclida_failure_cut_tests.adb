@@ -15,10 +15,10 @@ package body Aclida_Failure_Cut_Tests is
    package Cut_Seam renames Aclida.CLI.Failure_Cut_Test_Seam;
 
    --  UTF-8 texts written with their octets (Ada strings are byte strings here).
-   E_Acute    : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);        --  U+00E9, 2 octets
-   Euro       : constant String :=
+   E_Acute : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);        --  U+00E9, 2 octets
+   Euro    : constant String :=
      Character'Val (16#E2#) & Character'Val (16#82#) & Character'Val (16#AC#);            --  U+20AC, 3 octets
-   Smiley     : constant String :=
+   Smiley  : constant String :=
      Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
    --  U+1F600, 4 octets
 
@@ -54,10 +54,12 @@ package body Aclida_Failure_Cut_Tests is
       Register_Routine (T, Test_Cut_Within_Bound'Access, "Cut: a text within the bound is unchanged");
       Register_Routine (T, Test_Cut_Ascii_Prefix'Access, "Cut: an ASCII text keeps the prefix and the marker");
       Register_Routine
-        (T, Test_Cut_Stops_Before_Two_Octet_Character'Access,
+        (T,
+         Test_Cut_Stops_Before_Two_Octet_Character'Access,
          "Cut: a two-octet character cut in the middle is dropped");
       Register_Routine
-        (T, Test_Cut_Stops_Before_Four_Octet_Character'Access,
+        (T,
+         Test_Cut_Stops_Before_Four_Octet_Character'Access,
          "Cut: a four-octet character cut in the middle is dropped");
       Register_Routine (T, Test_Kept_Octets_Whole_Text'Access, "Kept_Octets: a limit past the end keeps the text");
       Register_Routine
@@ -99,8 +101,7 @@ package body Aclida_Failure_Cut_Tests is
       --  U+1F600 (four octets) then "x": a bound of 4 leaves room for 3 octets of text, which
       --  is inside the four-octet character, so nothing is kept.
       Assert
-        (Cut_Seam.Cut (Smiley & "x", Marker, 4) = Marker,
-         "a cut inside a four-octet character keeps no octet of it");
+        (Cut_Seam.Cut (Smiley & "x", Marker, 4) = Marker, "a cut inside a four-octet character keeps no octet of it");
    end Test_Cut_Stops_Before_Four_Octet_Character;
 
    procedure Test_Kept_Octets_Whole_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -128,8 +129,7 @@ package body Aclida_Failure_Cut_Tests is
       Assert (Cut_Seam.Is_Continuation ("a" & E_Acute, 2), "the octet after the first 2 is a continuation octet");
       Assert (not Cut_Seam.Is_Continuation ("a" & E_Acute, 1), "the octet after the first 1 starts a character");
       Assert
-        (not Cut_Seam.Is_Continuation ("a" & E_Acute, 3),
-         "an offset at the end of the text is not a continuation");
+        (not Cut_Seam.Is_Continuation ("a" & E_Acute, 3), "an offset at the end of the text is not a continuation");
       Assert (not Cut_Seam.Is_Continuation ("a", 1), "an offset past the end of the text is not a continuation");
    end Test_Is_Continuation_Offsets;
 

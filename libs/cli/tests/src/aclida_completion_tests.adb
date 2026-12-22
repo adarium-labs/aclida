@@ -1197,8 +1197,7 @@ package body Aclida_Completion_Tests is
         (T, (Test_Complete_Not_Hijacked_By_Version'Access, AUnit.Format ("__complete bypasses --version early exit")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Dump_Registry_Not_Hijacked_By_Help'Access,
-          AUnit.Format ("__dump-registry bypasses --help early exit")));
+         (Test_Dump_Registry_Not_Hijacked_By_Help'Access, AUnit.Format ("__dump-registry bypasses --help early exit")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_No_Argument_No_Early_Exit'Access, AUnit.Format ("No argument requests no early exit")));
       AUnit.Test_Cases.Add_Routine
