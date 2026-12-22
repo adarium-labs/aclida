@@ -262,3 +262,7 @@ Snippet 650.
 - O-U5c-3 (consensus) : A-U5b-53-14 maintenue, aucun travail Get_Default_Value dans U5c, aucune API publique changée.
 - O-U5c-4 (consensus) : A-U5b-37 maintenue, libs/common non touché ; à rouvrir (forme conditionnelle) au premier
   consommateur qui conserve/renvoie le résultat typé. S5d sans objet → plan mis à jour.
+
+## Prochaine action
+Attendre l'annonce du merge FORMAT par le parent → rebase sur main (codeur), puis S1 (codeur Haiku : 3 cherry-picks
+séparés, build/test sous flock -j2) et runner VPS prove + prove-diff-cli (mesure 1). Aucun agent en vol.
