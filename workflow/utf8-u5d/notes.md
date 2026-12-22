@@ -187,8 +187,35 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   assumé (Backend, Serialization, Engine touchés 2 fois) ; ponts autour de Tr par règle parent. Formes d'API non
   mécaniques (ex. `out` de Try_*) → avis Codex aveugle avant chaque packet.
 
+## Position P2 (forme d'API Shortcuts/Callbacks, écrite AVANT l'avis Astra)
+- `Try_Lookup/Try_Name/Try_List` restent des procédures (Global In_Out World, pas de fonction SPARK). Les `out`
+  texte (`Result` de Try_Name, `Exception_Name`, `Exception_Message`) ne peuvent pas être `UTF_8_String` non
+  contraint : regroupés dans un paramètre `out` d'un type PRIVÉ (texte stocké `Stored_String`/`Aclida.UTF_8_Storage`
+  en partie privée) + accesseurs fonctions `UTF_8_String` (`Raised`, `Exception_Name_Of`, `Exception_Message_Of`,
+  `Name_Of`) ; `Raised : out Boolean` peut rester à part. Précédent ADR-0045 A9 / O-U5b-2 (records texte → privés +
+  accesseurs) : conséquence d'A9, pas une API nouvelle non décidée. `Token` en `UTF_8_String` (mode in).
+- Types publics de Shortcuts porteurs de texte (Lookup_Result, Entries, …) : même patron (privés ou composant privé
+  + accesseurs `*_Of`), collections → type privé à éléments UTF-8 (O-U5b-3). Profils des fournisseurs utilisateur
+  (Dispatch_*) en `UTF_8_String`. Exemples utilisateurs adaptés mécaniquement.
+
+## Avis Astra 7b9162e7 (P2, aveugle, lu APRÈS ma position)
+- Mécanique : entrées texte, résultats de fonctions, stockage privé (`Stored_String` pour éléments du vecteur,
+  Pair_Token, Provider_Name, File_Path ; To_Stored/Value) ; `Token_Vector`, `Entries`, `Lookup_Result`,
+  `Result_Type` DÉJÀ privés ; garder la borne `T'Length <= MAX_INPUT_LENGTH` d'`Append (Token_Vector, …)` ; vérifier
+  `"file:" & chemin` ; `List` profil inchangé ; Handle sans texte.
+- Sorties `Try_*` : type privé `Callback_Text` (Stored_String) + `Value return UTF_8_String`, remplaçant UN PAR UN
+  Exception_Name, Exception_Message, Result de Try_Name ; pas de regroupement (= décision d'API) ; profil à valider
+  par l'humain. Messages d'exception via `Text_Seam.Message_Text` + MAX_INPUT_LENGTH avant stockage (une conversion
+  directe au sous-type pourrait lever dans le gestionnaire). Sorties d'exception vidées à chaque appel réussi.
+- Appelants : lire `Value` après dispatch (sérialisation 491, root_command 724) ; garder les ponts aux frontières
+  encore anciennes (`Bind_Shortcuts` 2 `out String_Type` root_command.ads:574, `Callback_Outcome`, Tr) ; migrer
+  doubles de fournisseurs, Test_Load/Test_Save ; retirer les conversions de littéraux dans command-shortcuts et
+  showcase_app. Commentaire de Handle faux (le sérialiseur utilise Try_Name/Try_List).
+- Comparaison : DIVERGENCE (moi : regroupement B, conséquence d'A9 ; Astra : un porteur par sortie A, validation
+  humaine). Je me rallie à A → Q-U5d-1 (questions.md) envoyée au parent. P2 en attente ; P1, P3-P5 non affectés.
+
 ## Agents en vol
-- (aucun)
+- (aucun ; Astra 7b9162e7 archivé)
 
 ## Prochaine action
 Plan v2 envoyé au parent. En attendant FORMAT : avis Astra aveugle sur la forme des `out` de `Try_*` (P2) possible.
