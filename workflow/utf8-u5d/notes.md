@@ -218,6 +218,6 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
 - (aucun ; Astra 7b9162e7 archivé)
 
 ## Prochaine action
-Plan v2 envoyé au parent. En attendant FORMAT : avis Astra aveugle sur la forme des `out` de `Try_*` (P2) possible.
+Plan v2 envoyé au parent (c732ad93). Q-U5d-1 envoyée (671bb76e) : P2 attend la réponse (défaut proposé : A).
 Sur annonce du merge FORMAT : rebase sur main → P1..P5 en série (codeur Haiku neuf par sous-lot, packet flock -j2,
 Serena ; Terra neuf ; prove-diff cli VPS). Puis merge U5c → rebase → D1..D6.
