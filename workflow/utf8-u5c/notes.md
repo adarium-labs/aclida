@@ -1,0 +1,245 @@
+# utf8-u5c — notes de passation
+
+Lot U5c (ADR-0045, `workflow/utf8-string-type/migration-plan.md` l. 48) : migration UTF-8 des unités `parsing-*` (7),
+`errors*` (2), `i18n*` (6), `diagnostics*` (4) de `libs/cli`, avec tests et traces ; bascule `Short_Name` en un seul
+commit transversal (plan l. 170-184) ; récupération des contrats du lexer (branche gelée `build/anystring-pin-d13a3ef`,
+commits 12e83d49, d07478a5, d8ddcacc ; plan l. 140) ; backlog U5c du report U5b § e.
+
+Worktree `/home/heziode/.paseo/worktrees/2sulhz1d/utf8-u5c`, branche `feat/utf8-u5c-parsing-errors`, base main =
+origin/main = `14a155d4` (cache de preuve copié). Parent : agent `0f56a99f-5c28-4a44-9d69-e8b886667807`
+(serverId `srv_tKppX7rQUaTw`). Lot parallèle U5d : `/home/heziode/.paseo/worktrees/2sulhz1d/utf8-u5d` (lecture seule,
+coordination par le parent uniquement).
+
+## Périmètre (décidé par l'humain, ne se rouvre pas)
+- Unités libs/cli `parsing-*`, `errors*`, `i18n*`, `diagnostics*`, leurs tests, leurs traces `requirements/`.
+- Bascule `Short_Name` en UN commit (A-U5a-1/5/6/7) : type `Aclida.CLI.Short_Names` (Wide_Wide_Character,
+  `Optional_Short_Name`/`No_Short`, `Short_Name`), stockage Arguments/Command.Options, reconnaissance lexer, valeur
+  attachée, help, IR, `-h`/`-V` ; domaine alnum Unicode (GC Lu Ll Lt Lm Lo Nd, UCD 18.0.0, table d'intervalles
+  générée, prédicat prouvable sans locale) ; même commit : `-?` long-only, tests lexer `-@`/`-=` négatifs,
+  `llr_8_parse.22` amendée (`meta.decision`), guide (réservation POSIX `-W`, `-o=file` vs getopt).
+  Correction `Assign_Locations` (`=` lu à une position de code point utilisée comme index d'octet,
+  lexer.adb:345, 436, 636).
+- Salvage lexer : cherry-pick 12e83d49, d07478a5, d8ddcacc puis re-mesure prove-diff cli ; ni le pin ni le reste.
+- Backlog : `Resolution_Result.Error_Name` typé + accesseur (A-U5b-15) ; lien tranche Value_Slices ↔ valeur AST
+  prouvé puis retrait de la Pre testée et du pont (A-U5b-6.1) ; `Types.Validation_Failure` (types.ads:76, A-U5b-45) ;
+  piste interface `Get_Default_Value` (API publique → question humaine) ; Post `Simple_Lower` (libs/common → question
+  humaine avant) ; LLR troncature `Validate_All` ; conversions P1 `aclida_completion_tests.adb:4123,4133` (O-U5b-19).
+- Sites Short_Name RÉSERVÉS à U5c jusqu'à son merge (O-P-1) : help builder (~:398), completion engine (~:337),
+  command-serialization .ads (~:372), tests completion (~:524). Liste exacte → parent tôt.
+- Interdit : `tools/`, `Makefile`, `.github/`, tout `.gpr`, tout `alire.toml` (besoin → question au parent) ;
+  migration substantielle help/completion/serialization/shortcuts hors sites Short_Name (= U5d).
+
+## Séquencement
+- Mini-lot FORMAT (gnatformat de tout le dépôt) merge d'abord. AUCUN commit de code avant annonce du merge FORMAT par
+  le parent ET rebase sur main. Ordre de merge : FORMAT → U5c → U5d.
+- Gates : tour pc-amd-wsl hors ligne ; VPS `heziode@paseo-agents` (srv_o6Z0bY7MONr7) pour tout ; créneau de clôture
+  demandé au parent.
+- Clôture : rebase sur main ; prove-diff CRATE=cli NEW = 0 au VPS ; ligne du plan + check-coverage, check-client,
+  sondes CI (check_help_surface.sh, check_framework_only.sh, check_execution_context.sh), test-cli, e2e,
+  pre-review BASE=main, dco, ci-local-fast ; chaque RC vérifié par moi sur le SHA final.
+
+## Précisions U5c aux règles (parent, lancement 2026-12-22)
+- P1. Avis Codex À L'AVEUGLE AVANT toute décision non purement de planification, même « précédent » ; ma position
+  écrite ici AVANT lecture de l'avis. Concordant → je décide (O-U5c-n, au rapport). Question humaine obligatoire (via
+  parent, dès qu'elle se pose) : merge/push ; baseline/exemption ; API publique non prévue par plan/ADR ; CONOPS/ADR ;
+  fait démenti après décision humaine ; divergence moi/Codex.
+- P2. Seuls P0/P1 = refus. Codeur Haiku 5.5 neuf par tâche (Serena MCP), relecteur Terra neuf par round ; escalade
+  2 refus → Sonnet 5.5 → 2 refus → Opus 5.5 → parent ; ≤ 2 sous-agents vivants ; je ne code jamais.
+- P3. Builds locaux `flock /tmp/aclida-heavy.lock`, `-j2` ; prove-diff crate entière (cli ; + common, style si common
+  touché) au VPS = seul verdict ; pas de budget/Assume/Annotate/code défensif ; AoRTE ; SPARK_Mode explicite (spec et
+  corps) sur toute unité ajoutée ; pas d'`Assertion_Policy Ignore` nouvelle sans question humaine.
+- P4. remote-gate `DETACH=1` sur la BRANCHE poussée, puis `gmake remote-gate-wait RUN=<id>` répété (runner Haiku,
+  engine/workflow/runner.md) ; `env -u COLORFGBG`. check-coverage, check-client, sondes CI AVANT la clôture.
+- P5. Hôtes partagés : rien ne se supprime sans accord humain ; pas de `alr toolchain --select`. Commits Conventional,
+  `git commit -s`, sans Co-Authored-By ni marqueur breaking ; jamais merge/push vers main/origin.
+- P6. Messages au parent par send_agent_prompt `notifyOnFinish: false` ; ne pas répondre aux simples résumés.
+  Questions en français, autoportantes, options + recommandation.
+- P7. Agent muet : .rc, git log, ps, puis relance. Pas de handoff à 120k ; vers ~800k, HANDOFF complet ici + parent.
+
+## Règles permanentes (recopiées de workflow/utf8-u5b/notes.md l. 19-108)
+1. Délégation (humain 2026-12-14) : revue Codex à l'aveugle avant toute décision (Astra `codex/gpt-6.2-astra`
+   thinking high pour la conception ; Terra, profil Reviewer `codex/gpt-5.6-terra`, pour classification/atteignabilité),
+   problème donné sans options ni recommandation. Avis identique au mien → je décide sans question, en O-U5b-n (verdict
+   + faits), listée dans report.md § « Décisions prises sans l'humain ». Question OBLIGATOIRE (via le parent) seulement
+   pour : merge ou push ; baseline ou exemption (PRE_REVIEW_ALLOW compris) ; API publique non décidée par le plan ou
+   une ADR ; CONOPS ou nouvelle ADR ; fait démenti après une décision humaine ; toute DIVERGENCE moi/Codex. Échelle
+   d'escalade épuisée : si une revue Codex bornée confirme la correction, elle s'applique.
+2. Questions : en français, autoportantes (projet, lot et ce qu'il fait, comportement actuel avec exemple, ce qui est
+   décidé, options avec coût/réversibilité/impact, recommandation, ce qui se passe sans réponse ; aucun sigle seul).
+3. Rôles : codeur Haiku 5.5 neuf par tâche (profil Codeur) ; relecteur Terra neuf par round, à l'aveugle (diff + spec
+   + décisions, jamais ma conclusion) ; seuls P0/P1 bloquent ; escalade 2 refus → Sonnet 5.5 neuf → 2 refus → Opus 5.5
+   → parent. Au plus 2 sous-agents vivants à la fois ; archiver tout agent fini. Chaque prompt codeur exige Serena MCP
+   (symbols overview, find_symbol, références, éditions par symbole, diagnostics).
+4. Builds : tout build/test local sous `flock /tmp/aclida-heavy.lock` et `-j2` ; packet codeur commence par cette
+   commande imposée ; build sans flock = refus du livrable. Versions vérifiées DANS `alr exec -- bash -c` depuis le
+   crate. En local : compilation et tests ciblés seulement ; gates complets (gmake test, e2e, preuve multi-unités) sur
+   le VPS par `gmake remote-gate`. Avant chaque commit et gate : `awk 'length > 120'` sur les fichiers modifiés (vide)
+   + compilation des tests.
+5. Preuve : tout codeur qui touche une spec, un contrat ou du code fantôme passe `prove-diff` de la CRATE ENTIÈRE (cli ;
+   common et style s'il touche common) SUR LE VPS ou la tour ; le local n'est pas un verdict ; une revue ne remplace
+   pas la preuve. Interdits : budget (--steps/Proof_Switches), Assume/Annotate, code défensif (Pre/sous-types/not null
+   à la place des gardes), baseline ou exemption sans accord humain (diff exact). Rendre opaque ou isoler un lemme dans
+   une petite unité privée est permis. Code inatteignable → humain. Jamais Ada.Strings.Unbounded pour stocker (si la
+   preuve l'exige → question). Verdicts de preuve après `--clean`.
+6. Gates distants : `gmake remote-gate REMOTE_ARGS="<hôte> <BRANCHE> <preset>"` — toujours sur la BRANCHE poussée,
+   jamais sur un hash. Clôture : rebase sur main, puis preset `closing` sur la tour (créneau à demander au parent) puis
+   `ci-local-fast`, ligne complète avec TOUS les ratchets ; vérifier moi-même chaque .rc et le SHA testé. Avant une
+   clôture : `mv` (jamais rm) du `.proof-cache` et des `obj/gnatprove` du worktree de slug du lot sur l'hôte vers
+   `~/remote-gate/u5b-proof-cache-backup/<date>/`, puis `.proof-cache` vide (sinon remote_gate.sh:526 le réensemence) ;
+   clone partagé jamais touché. Gates détachés du TTY avec `env -u COLORFGBG` (setsid).
+7. Attente : codeurs/runners attendent au premier plan en boucles bornées (`tail --pid` ou boucle sur .rc, < 10 min par
+   appel), jamais de moniteur en arrière-plan avant de rendre la main ; jamais `pgrep -f` sur un motif de sa propre
+   commande. Moi : pas de polling ; agent muet → vérifier .rc, git log, ps, puis relancer par send_agent_prompt.
+8. Hôtes partagés (VPS paseo-agents, tour pc-amd-wsl) : rien ne se supprime sans accord humain (via parent) ; pas de
+   `alr toolchain --select` ; pas de modif persistante.
+9. Commits Conventional Commits, `git commit -s`, sans Co-Authored-By, sans marqueur breaking, ajout fichier par
+   fichier. Ni merge ni push vers main/origin. Pousser la branche vers les bares VPS/tour pour les gates : permis.
+10. Pas de handoff à 120k tokens (humain 2026-12-15) ; notes.md à jour (décisions, agents en vol, verdicts, refus,
+    prochaine action).
+
+11. (parent 2026-12-15) Le lot outillage fait rendre RC 1 à `gmake prove-unit` dès qu'une unité a un finding, même
+    en baseline. Dans les packets : `prove-unit` = diagnostic seulement ; verdict = `prove-diff` de la crate entière
+    au VPS/tour. Jamais de critère « prove-unit RC 0 » sur une unité cli ayant des findings en baseline
+    (command.adb, command-options.adb, command.ads).
+12. (parent 2026-12-15, outillage T5) Toute unité AJOUTÉE sous libs/<crate>/src/ déclare son SPARK_Mode, spec ET
+    corps (un corps n'hérite pas du On de sa spec ; sinon pre-review MASKING échoue). Ne PAS ajouter de SPARK_Mode
+    aux corps existants qui n'en ont pas (ex. completion-shells-registry.adb) : sujet séparé porté par le parent.
+
+13. (parent 2026-12-16, outillage fusionné, main = origin/main = d6ae9d44) : prove-unit RC 1/2 dès qu'un finding
+    reste (diagnostic) ; étape `prove` de remote-gate FROIDE par construction (archive du cache du slug) → la partie
+    « mv du .proof-cache avant clôture » de la règle 6 est CADUQUE ; `closing` gagne build-all-crates ; MASKING :
+    SPARK_Mode explicite sur toute unité ajoutée (instanciation : `pragma SPARK_Mode (On);` de configuration) ;
+    dérogation seulement `pre-review:BASE=main:PRE_REVIEW_ALLOW=<CAT>` ; `--resume` = même commit ET même commande ;
+    gabarit runner : engine/workflow/runner.md § WAIT (y pointer les packets runner). Rebase sur d6ae9d44 confié au
+    codeur Sonnet S2d-fix2 avant son gate VPS.
+
+14. (parent 2026-12-16, gate-detach fusionné, main = 9c53ef20) : flux runner = `gmake remote-gate DETACH=1
+    REMOTE_ARGS="…"` → `state=accepted run=<id>` ; puis `gmake remote-gate-wait RUN=<id>` répété (≤ 90 s par
+    appel, sans ssh) ; décider sur la ligne `state=` ; plafond d'appels → rapport HANDOFF avec l'id, attente confiée
+    à un runner neuf, rien relancé ; pilote mort → commande --resume du message. Idem local-gate. Tous mes packets
+    runner passent à ce flux (engine/workflow/runner.md). Rebase sur 9c53ef20 confié au codeur S2b-1 avant son VPS.
+
+15. (parent 2026-12-16) L'orchestrateur ne code plus lui-même, même un reformatage : tout passe par un codeur. Il a
+    codé 3 fois inline (formats 340c2de4, value_providers_tests, et format du 16/12) : à ne plus faire.
+    Packets : `gmake format` APRÈS le dernier edit et AVANT le commit, puis `git status` vide.
+
+16. (parent 2026-12-17, arbitrage S1a-2) (1) Changement visible dans une spec PUBLIQUE non décidé → question humaine
+    même si la revue le juge justifié ; privé/interne → consensus. FAIT : `Aclida.CLI.Env_Reader` est un
+    `private package` (env_reader.ads:27) → Raw_Reading interne → décision par consensus. (2) AoRTE : pas de
+    « inatteignable en pratique ». Atteignabilité théorique confirmée → borne prouvée en amont (Pre/sous-type ou
+    diagnostic ordinaire au point d'entrée), jamais une garde défensive ; choix d'API/comportement non décidé →
+    question humaine.
+
+17. (humain A-U5b-10, 2026-12-17) Aucune autre unité ne prend de pragma `Assertion_Policy … Ignore` sans nouvelle
+    question humaine (Value_Slices seule autorisée).
+
+18. (humain via parent, 2026-12-18, SANS EXCEPTION) Toute décision qui n'est pas de la pure planification (forme
+    d'API, contrat, interdit, test, classification) passe par un avis Codex À L'AVEUGLE AVANT d'être prise ;
+    « application d'un précédent » ne dispense pas. Les décisions déjà prises sans avis restent marquées au rapport
+    (relues par le parent au merge). Toute question humaine est ENVOYÉE au parent (send_agent_prompt) dès qu'elle est
+    posée.
+
+19. (parent 2026-12-18) Jalons (sous-lot clos, question humaine, blocage) → message explicite au parent par
+    send_agent_prompt AVEC `notifyOnFinish: false` (sinon boucle de notifications) ; par
+    send_agent_prompt. Résumés du parent (sans « Parent — ») : ne pas y répondre.
+
+20. (parent 2026-12-18) Avant de lire un avis Codex, écrire MA position dans notes.md (comparaison aveugle).
+    O-U5b-20 a été formée après l'avis Astra : écart noté au rapport.
+
+
+## Faits d'exploration (Explore 2026-12-22, HEAD 14a155d4)
+- 19 unités : diagnostics (4), errors (2), i18n (6), parsing ast/lexer/parser/tokens (7). String_Type le plus dense :
+  errors.adb 40, errors.ads 39, i18n.adb 23, lexer.adb 22 (+13 Character_Type), parser.adb 19.
+- `Aclida.CLI.Short_Names` n'existe pas. Sites short name : ~33 src (arguments, command-options, parsing-tokens/lexer/
+  parser, help-builder.adb 399-461/720-783/824, completion-engine.adb 68-92/371-417, command-serialization.ads 374/881
+  et .adb 220/548-550/618/693/1370-1410/1514-1534, root_command.ad? (built-ins 1313/1325/1339, 1516-1553, 1850-1854…),
+  context.ad? 690/716, types-constrained-* (8 specs + corps)), ~50 tests, 22 exemples, 2 tests docgen, guide
+  tutorials/01-getting-started.md 119/127. Total ≈ 109 fichiers.
+- llr_8_parse.22 = requirements/llr/llr_8_parse.yaml:434-447 (ASCII visible 33-126 sauf `-`, `:`, `;`) ; citée
+  lexer.adb:382 et aclida_posix_compliance_tests.adb (9 sites).
+- Assign_Locations : `Pos` compte des code points (lexer.adb:604-606) puis indexe le String_Type (636-641) ; commentaire
+  596-598 « Short option characters are ASCII ».
+- Commits gelés hors HEAD : d8ddcacc (format lexer.ad?), 12e83d49 (lexer.adb), d07478a5 (lexer.ad?).
+- `Types.Validation_Failure (String_Type)` types.ads:76 (surcharge UTF-8 validation.ads:88) ; 106 appels / 38 fichiers.
+- `Resolution_Result.Error_Name : Unknown_Command_Name` command.ads:662 (privé `new String_Type`, :727) ; lu à
+  command.adb:628, 637 seulement.
+
+## Position orchestrateur sur le découpage (écrite AVANT l'avis Astra)
+- S1 salvage : cherry-pick des 3 commits sur le lexer encore String_Type, build + tests lexer, prove-diff cli VPS
+  (re-mesure ; attendu ≤ baseline, 112→106 historique sur standard). Premier, petit, isole l'effet de preuve.
+- S2 parsing UTF-8 (tokens, lexer, parser, ast, seams, tests) + correction Assign_Locations (positions en octets,
+  test non-ASCII régressif) + contrats de position token→AST préparant A-U5b-6.1. Le lexer reste Gold-candidat.
+- S3 errors/i18n/diagnostics UTF-8 (12 unités) + tests + `Types.Validation_Failure` (A-U5b-45).
+- S4 Short_Name : S4a commit préalable du paquet `Aclida.CLI.Short_Names` (prédicat, table d'intervalles générée
+  UCD 18.0.0, tests, non utilisé) ; S4b bascule transversale en UN commit (codeurs successifs sur une branche de
+  travail, squash final en un commit) avec `-?` long-only, tests `-@`/`-=` négatifs, llr_8_parse.22 amendée, guide.
+  Le générateur de table ne peut pas aller dans tools/ (interdit) → question au parent (emplacement).
+- S5 backlog : S5a Error_Name typé + accesseur (A-U5b-15, dépend S2) ; S5b preuve du lien Value_Slices ↔ AST puis
+  retrait Pre testée + pont (A-U5b-6.1, dépend S2) ; S5c conversions completion tests 4123/4133 ; S5d LLR troncature
+  Validate_All ; questions humaines Get_Default_Value (interface) et Simple_Lower (libs/common) posées tôt, travail
+  seulement si accord.
+- S6 clôture. Ordre S1→S2→S3→S4→S5→S6 (S3 et S4 indépendants ; S4 après S2 car la reconnaissance lexer en dépend).
+
+## Agents en vol
+- Astra eb73e16f-a34c-4877-8e8e-e4b85c3fc691 (codex/gpt-6.2-astra high, auto-review, consigne lecture seule) : avis
+  aveugle sur le découpage, lancé 2026-12-22.
+
+## Journal
+- 2026-12-22 : notes.md/plan.md créés (plan PROVISOIRE) ; liste des fichiers Short_Name envoyée au parent.
+- 2026-12-22 parent : (1) les 2 sites `Conversion_Boundary.To_Wide` d'arguments et ceux de diagnostics me sont
+  attribués (arity, code_point_slice, root_command restent U5e) ; (2) numéros de lignes completion tests à revérifier
+  (U5d voit 4148/4158, 585) → liste par fonction ; sites d'appel `Tr` dans 8 fichiers U5d (help-builder,
+  help-renderer, help, help-list_layout, shortcuts, install, engine, registry) à ajouter à la liste réservée.
+  Explore a084608f lancé pour la liste par sous-programme.
+
+## Avis Astra eb73e16f sur le découpage (lu APRÈS la position ci-dessus) — archivé
+Ordre : (1) 3 cherry-picks séparés 12e83d49, d07478a5, d8ddcacc ; (2) parsing UTF-8 : commit Tokens+AST, commit
+lexer+parser, noms courts historiques conservés, Error_Name + accesseur dès l'AST typé ; (3) commit correctif dédié
+Assign_Locations (double coordonnée scalaires/octets, tests valeur attachée, séparateur, vide, positions) ;
+(4) i18n puis Errors + Types.Validation_Failure puis Diagnostics (risque : tableau de paramètres et composants de
+`Translation_Request` i18n.ads:136-161 → stockage privé défini) ; (5) Short_Names en UN commit, paquet compris
+(commit préalable = décision humaine) ; relais de codeurs à rédacteur unique + intégrateur ; (6) lien Value_Slices ↔ AST
+sur la grammaire finale (Assign_Locations est SPARK_Mode Off), retrait du pont ; commits indépendants LLR Validate_All
+et completion tests 4148/4158. Oublis : llr_1_cmd.yaml:297-304 prescrit aussi `-?` (à amender) ; générateur sous
+libs/cli/scripts/ lisant tools/ucd/data/18.0.0. Preuve : prove + prove-diff-cli après les cherry-picks et au HEAD
+final ; prove-unit entre.
+
+Comparaison : concordance sur l'ordre général, Assign_Locations avant la bascule, Value_Slices après parsing.
+Écarts : (a) j'avais un commit préalable S4a pour le paquet Short_Names → Astra : décision humaine. Je me range à la
+lecture stricte de la décision humaine (paquet dans le commit unique) : O-U5c-1, pas de question (retour au périmètre
+imposé). (b) Error_Name dès S2 (Astra) vs S5a (moi) : planification, adopté. (c) Value_Slices en fin (Astra) vs après
+S2 (moi) : planification, adopté (grammaire finale). (d) générateur : moi question, Astra libs/cli/scripts →
+question Q-U5c-1 au parent avec options (tools/ucd existe : crate Ada + regenerate.sh + data/18.0.0).
+- O-U5c-1 (consensus après ralliement) : `Aclida.CLI.Short_Names` et sa table entrent dans le commit unique de la
+  bascule ; préparés dans le worktree par relais de codeurs, commit signé par l'intégrateur.
+- O-U5c-2 (planification) : amender aussi llr_1_cmd.yaml:297-304 (`-?`) dans le commit Short_Name.
+
+## Liste réservée par sous-programme (Explore a084608f, HEAD 14a155d4) — envoyée au parent
+Correction : mes premiers numéros 524/4123/4133 venaient du rapport U5b (périmés) ; à 14a155d4 : 585 et 4148/4158.
+Short_Name :
+- help-builder.adb : Build_Left_Column (399-401, 440-474) ; Fill_Options_Section (720-722, 775, 783, 787) ;
+  Fill_Inherited_Options_Section/Same_Name (824).
+- completion-engine.adb : Find_Chain_Option (68-92) ; Classify_Option_Word (127, 138) ; Get_Option_Completions (277)
+  et Append_Command_Options (371-419) ; Generate_Normalised/Collect_Already_Used (698) ; Generate_Normalised (766).
+- command-serialization.ads : Dump_Options.Version_Short_Name (370-374) ; Dump_Input privé (877-881).
+- command-serialization.adb : Make_Dump_Input (220) ; dans Serialize_To_JSON : Short_Spelling (548-550),
+  Display_Name (618), Same_Option_Key (686, 693), Emit_Short_Alias (1370-1375), Emit_Feed_Option (1390-1432),
+  Emit_Def_Option (1514-1534).
+- aclida_completion_tests.adb : Test_Create_Option_With_Value_Hint 585 ; Test_Context_Option_Value_After_Long_Option
+  720 ; Test_Context_Flag_Then_Next_Word 786 ; Test_Context_Consumed_Option_Value 812 ;
+  Test_Provider_Invoked_For_Option_Value 931-936 ; Test_Value_Hint_For_Option_Value 963-966 ;
+  Test_Hidden_And_Deprecated_Options_Filtered 1053-1055 ; Test_Global_Option_On_Subcommand 1118 ; 6 tests
+  `Should_Early_Exit (…,'h','V')` 1215-1260 ; Test_Cursor_At_Last_Word 1313 ; Test_Already_Used_* 2544-2595 ;
+  Test_Inherited_Option_Along_Nested_Chain 2625 ; Test_Nested_Subcommand_* 2654, 2707 ;
+  Test_Global_Option_Before_Subcommand_Resolves 2680 ; Surface_Complete 3748 ; Test_Non_ASCII_Subcommand_Completion
+  4216 ; S5c : Test_Home_Raw_Octets 4148, 4158.
+Tr (`I18n.Call_Sites.Tr (Msgid : String_Type; Ctxt : String) return String_Type`, call_sites.ads:86), sites U5d :
+help-builder 39 (Overflow_Group_Title, Build_Annotations, Fill_Options_Section, Fill_Inherited_Options_Section,
+Fill_Positional_Arguments_Section, Fill_Section) ; help-renderer 12 (Annotation_Text, Render_Detailed_Block) ; help 9
+(Arity_Description, Get_Option_Arity_Description) ; help-list_layout 5 (Render_Allowed_Detailed, Render_Annotation) ;
+shortcuts 6 (Add ×2, Remove) ; completion-install 3 (Reload_Hint) ; completion-engine 2 (Get_Option_Completions) ;
+registry 0. Hors U5d : diagnostics-rendering 6, validation 6, arity 4, validation-concrete_conditions 2,
+validation-concrete_effects 2, errors 1, execution 1, types-constrained-strings 1 (total 99).
+To_Wide (attribués) : arguments.adb Canonical_Delimiter 627, Get_Implicit_Value_As_String 703 ;
+diagnostics-rendering.adb Quote_Token 122, WW_Length 193, Marker_Rows 425/450, Wide_Argv 497, Highlighted 506/539,
+Snippet 650.
