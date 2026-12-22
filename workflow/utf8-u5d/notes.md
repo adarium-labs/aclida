@@ -161,10 +161,36 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   Tr ; mon S0b aurait seulement retardé ce constat). Écart à lister au rapport. Conséquence : la partie indépendante se
   réduit au site engine:578 ; U5d est de fait sériel après U5c → signalé au parent.
 
+- 2026-12-22 (parent, après envoi de mon plan, messages croisés) : réservation U5c CORRIGÉE par SOUS-PROGRAMME
+  (remplace les lignes ; détail utf8-u5c notes.md § Liste réservée, commit 5e8f276f ; mes 585/4148/4158 confirmés) :
+  help-builder Build_Left_Column, Fill_Options_Section, Fill_Inherited_Options_Section/Same_Name ; engine
+  Find_Chain_Option, Classify_Option_Word, Get_Option_Completions (+Append_Command_Options), Generate_Normalised
+  (+Collect_Already_Used) ; serialization.ads composant Version_Short_Name (Dump_Options, Dump_Input) ;
+  serialization.adb Make_Dump_Input et, dans Serialize_To_JSON, Short_Spelling, Display_Name, Same_Option_Key,
+  Emit_Short_Alias, Emit_Feed_Option, Emit_Def_Option ; 24 procédures de aclida_completion_tests.adb (liste parent).
+  U5c S3a change le profil de Tr et n'adapte QUE l'expression d'appel (builder 39, renderer 12, help 9, list_layout 5,
+  shortcuts 6, install 3, engine 2, registry 0). RÈGLE PARENT (planification) : les fonctions appelant Tr sont
+  migrables avant U5c en gardant intacte la forme `Tr (...)` (conversion autour, résolue au rebase) ; sous-programmes
+  Short_Name intouchables. → lève les raisons (a) de O-U5d-1 ; le parent l'a décidé contre l'avis Astra « pas de
+  pont » (à lui signaler). Faisabilité par groupe confiée à un Explore (réservé touché ou non).
+
+- Faisabilité (Explore, 14a155d4, lecture seule) : G1 Shortcuts LIBRE (appelants serialization 480-530, 2381-2389 non
+  réservés ; `out` String non contraint inutilisable → autre forme) ; G4 Help.Layout LIBRE ; G2 shells LIBRE sauf
+  `Completion.Append` (engine:355), `Completion_Item.Value/Description` (engine:303, 787-791), App_Name d'Install et
+  `Resolved_Install_Path.Path` (Test_Home_Raw_Octets 4143-4157) ; G3 Engine quasi tout BLOQUÉ (lookups, Word_Array,
+  Name_Vectors, Filter_By_Prefix…) ; G5 bloqué sur `Definition_Entry` Left/Right_Column, `Help_Section.Title`,
+  `Append_Group_Entry`, `Build_Annotations` Env_Prefix (builder 751-904) ; List_Layout, Renderer libres ; G6
+  `To_Json_String` + Emit_Quoted + Add_Dump_* + Document + composants Dump_Options/Dump_Input (même type des deux côtés)
+  LIBRES ; helpers imbriqués Emit_Str, Emit_Element, Emit_Value_Holder, Dashed_Long_Name… BLOQUÉS.
+- O-U5d-2 (planification, révise O-U5d-1) : plan v2 = P1 Layout+List_Layout+Renderer, P2 Shortcuts, P3 shells libres,
+  P4 serialization libre (To_Json_String .12), P5 engine:578 avant U5c ; D1..D6 après. Écart « one pass per unit »
+  assumé (Backend, Serialization, Engine touchés 2 fois) ; ponts autour de Tr par règle parent. Formes d'API non
+  mécaniques (ex. `out` de Try_*) → avis Codex aveugle avant chaque packet.
+
 ## Agents en vol
-- (aucun ; Astra 252abe29 archivé)
+- (aucun)
 
 ## Prochaine action
-S0 clos (commit 54691b23, plan envoyé au parent, notifyOnFinish false). Attente : annonce du merge FORMAT par le
-parent → rebase sur main → P1 (codeur Haiku neuf, packet avec flock -j2, Serena ; Terra ; prove-diff cli VPS).
-Puis attente merge U5c → rebase → D1..D6.
+Plan v2 envoyé au parent. En attendant FORMAT : avis Astra aveugle sur la forme des `out` de `Try_*` (P2) possible.
+Sur annonce du merge FORMAT : rebase sur main → P1..P5 en série (codeur Haiku neuf par sous-lot, packet flock -j2,
+Serena ; Terra neuf ; prove-diff cli VPS). Puis merge U5c → rebase → D1..D6.

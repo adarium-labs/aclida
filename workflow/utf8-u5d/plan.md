@@ -1,29 +1,48 @@
-# utf8-u5d — plan
+# utf8-u5d — plan (définitif v2, 2026-12-22)
 
 Lot U5d (ADR-0045) : help, completion, command-serialization, shortcuts de libs/cli en `UTF_8_String` ; 6 sites
 `Conversion_Boundary.To_Wide` du périmètre remplacés par le décodage `Aclida.UTF_8` ; `To_Json_String` conforme à
 `llr_21_command_ir_json_dump.12` ; adaptations mécaniques laissées par U5b. Base main 14a155d4 ; aucun commit de code
-avant le merge FORMAT + rebase. Découpage : O-U5d-1 (avis Astra 252abe29, notes.md § Décisions).
+avant le merge FORMAT + rebase.
 
-Contraintes : sites Short_Name réservés à U5c jusqu'à son merge (liste au niveau site, notes.md § Journal ; type du
-nom court gardé) ; U5c S3 migre `I18n.Call_Sites.Tr*` et adapte ses 97 appels dans 8 fichiers U5d ; pas de pont `Tr`.
-Chaque sous-lot : un passage par unité (spec + corps + appelants + tests au même point compilable), toute la suite
-cli compilée, traces touchées, `prove-diff CRATE=cli` NEW = 0 au VPS, revue Terra neuve.
+Contraintes (parent 2026-12-22) : sous-programmes Short_Name réservés à U5c jusqu'à son merge (liste par
+sous-programme, notes.md § Journal) ; fonctions appelant `Tr` migrables en gardant intacte la forme `Tr (...)`
+(conversion autour, résolue au rebase ; Astra 252abe29 l'avait déconseillé, règle parent appliquée, noté au rapport).
+Faisabilité par groupe : Explore 2026-12-22 (notes.md). Un composant de record ne peut pas être `UTF_8_String`
+non contraint : composants lus/écrits par un réservé gardent leur type jusqu'à U5c.
 
-| Sous-lot | Contenu | Fichiers | Dépend de | Oracle | Statut |
-|---|---|---|---|---|---|
-| S0 | Planification, inventaire, avis Astra, plan au parent | workflow/utf8-u5d/* | — | — | oracle-passed |
-| P1 | AVANT U5c : `Delimited_Candidates`, `completion-engine.adb:578` : `Get_Delimiters` (déjà UTF-8) décodé par `Aclida.UTF_8.Case_Mapping.Decode_Run` au lieu de `To_String_Type` + `To_Wide` ; résultat local `Wide_Wide_String` gardé ; test d'un délimiteur multi-octet (préfixe conservé) | completion-engine.adb (hors 68-92, 371-417), un test completion (hors sites réservés) | FORMAT mergé + rebase | build, tests completion, prove-diff cli VPS | todo |
-| D1 | Shortcuts + Handle.Callbacks (stockage des jetons, profils de callbacks, sorties) ; `Handle` vérifié sans modif si profils identiques ; tests shortcuts | shortcuts.ad?, shortcuts-handle-callbacks.ad?, aclida_shortcuts_tests | U5c mergé + rebase | idem | todo |
-| D2 | Completion, Engine (dont To_Wide :574), Shells et enfants (backend, 4 backends, arguments, builtins, detect, registry), Install, au même point compilable ; octets bruts HOME/XDG_* préservés (invalides compris) ; suites completion, completion_runtime, unicode_completion, doubles de backends, install | 26 src completion* + tests ; appelants (types-constrained-*, arguments, root_command, exemples) adaptés mécaniquement | D1 | idem + e2e | todo |
-| D3 | Help.Layout, Help + IR, Builder, List_Layout, Renderer en un groupe ; To_Wide list_layout:262 et renderer:191 avec le champ d'annotation qui les alimente ; distinguer octets, points de code (Pad_Right), colonnes d'affichage ; sondes `Character_Type'Pos (Element (S, 1))` revues ; seams et suites help* | 10 src help* + tests | D2 | idem + e2e | todo |
-| D4 | Command.Serialization spec + corps : `To_Json_String` en `UTF_8_String`, décodage `Aclida.UTF_8` (llr_21.12), To_Wide :159/:1320, notes « 4 backends » retirées ; tests ASCII, contrôles, BMP, paire astrale en hexa minuscule, rattachés à .12 ; dump IR comparé octet à octet avant/après | 2 src + suites serialization, serialization_authors, serialization_aclida2 | D1, D2, D3 | idem + e2e | todo |
-| D5 | Traces requirements (llr_12, 20, 21, 19, 17, 13, …) restantes ; pot | requirements/, .pot | D1-D4 | validate-reqs, trace-check, pot | todo |
-| D6 | Clôture : rebase main ; check-coverage, check-client, sondes CI (check_help_surface, check_framework_only, check_execution_context) AVANT ; puis ligne complète VPS (prove-diff cli NEW = 0, test-cli, e2e, pre-review BASE=main, dco, ci-local-fast) ; rapport | — | tout | RC vérifiés sur SHA final | todo |
+Chaque sous-lot : spec + corps + appelants + tests au même point compilable, toute la suite cli compilée, traces
+touchées, `prove-diff CRATE=cli` NEW = 0 au VPS, revue Terra neuve. Toute forme d'API non mécanique : avis Codex aveugle
+avant le packet. Un seul codeur à la fois dans le worktree.
+
+Écart assumé au principe « one pass per unit » (planification, pour paralléliser avec U5c) : Shells.Backend,
+Command.Serialization et Completion.Engine sont touchés deux fois (avant / après U5c).
+
+## Avant le merge U5c (après FORMAT + rebase)
+
+| Sous-lot | Contenu | Fichiers | Oracle | Statut |
+|---|---|---|---|---|
+| S0 | Planification, inventaire, avis Astra, faisabilité | workflow/utf8-u5d/* | — | oracle-passed |
+| P1 | Help.Layout + List_Layout + Renderer (unités complètes ; Tr gardés, conversion autour) ; To_Wide list_layout:262, renderer:191 si le champ qui les alimente n'est pas un composant Help bloqué (sinon reportés à D2) ; octets / points de code (Pad_Right) / colonnes distingués | help-layout.ad?, help-list_layout.ad?, help-renderer.ad? ; tests help_pipeline, help_facade, help_layout, … | build, tests help, e2e, prove-diff cli | todo |
+| P2 | Shortcuts + Handle + Callbacks (unités complètes) ; paramètres `out` texte de `Try_*` (callbacks.ads:47-71) → nouvelle forme (avis Astra avant) ; appelants `Shortcut_Name_Of`/`Shortcut_List_Of` (serialization, non réservés), root_command | shortcuts*.ad?, serialization.adb (480-530, 2381-2389), root_command.ad?, tests shortcuts | idem | todo |
+| P3 | Pile shells : Shells, Shells.Backend (SAUF `Resolved_Install_Path.Path`), 4 backends, Shells.Arguments, Builtins, Detect, Registry, `Completion_Provider_Access` ; `Completion.Append`, `Completion_Item`, App_Name d'Install inchangés | completion-shells*.ad?, completion.ads (profil fournisseur), tests completion non réservés | idem | todo |
+| P4 | Serialization, partie libre : `To_Json_String` en `UTF_8_String` + décodage `Aclida.UTF_8` (llr_21.12), To_Wide :159, `Emit_Quoted`, `Add_Dump_*`, paramètre `Document`, composants texte de Dump_Options ET Dump_Input au même type (sinon l'agrégat réservé de Make_Dump_Input bouge → bloqué) ; tests ASCII, contrôles, BMP, astral hexa minuscule (.12) ; dump IR comparé octet à octet | command-serialization.ad? (hors réservés), suites serialization, serialization_authors | idem + e2e | todo |
+| P5 | completion-engine.adb:578 : `Get_Delimiters` décodé par `Decode_Run` (profil de Delimited_Candidates inchangé) + test délimiteur multi-octet | completion-engine.adb, un test non réservé | idem | todo |
+
+## Après le merge U5c (rebase sur main)
+
+| Sous-lot | Contenu | Fichiers | Oracle | Statut |
+|---|---|---|---|---|
+| D1 | Retrait des conversions autour de `Tr` (P1, P2) | fichiers P1/P2 | build, tests | todo |
+| D2 | Completion racine (`Append`, `Completion_Item`), Engine complet (dont To_Wide :574, Word_Array, Name_Vectors, lookups), Install (App_Name), `Resolved_Install_Path.Path`, aclida_completion_tests.adb (Test_Home_Raw_Octets ; octets bruts HOME/XDG_* préservés, invalides compris) | completion*.ad?, tests completion* | build, test-cli, e2e, prove-diff cli | todo |
+| D3 | Help racine (`Definition_Entry`, `Help_Section`, …) + Builder complet ; To_Wide 262/191 s'ils ont été reportés | help.ad?, help-builder.ad?, tests help* | idem | todo |
+| D4 | Serialization, reste : helpers imbriqués (Emit_Str, Emit_Element, Emit_Value_Holder, Dashed_Long_Name, Holder_Placeholder, Strip_Leading_Dashes, Dash_Run, Feed_Env_Name), To_Wide :1320 | command-serialization.ad?, suites serialization* | idem | todo |
+| D5 | Traces requirements (llr_12, 20, 21, 19, 17, 13, …) ; pot | requirements/, .pot | validate-reqs, trace-check, pot | todo |
+| D6 | Clôture : rebase main ; check-coverage, check-client, sondes CI (check_help_surface, check_framework_only, check_execution_context) AVANT ; puis ligne complète VPS (prove-diff cli NEW = 0, test-cli, e2e, pre-review BASE=main, dco, ci-local-fast) ; rapport | — | RC vérifiés sur SHA final | todo |
 
 ## Hors U5d (signalé au parent)
 17 sites To_Wide hors périmètre : diagnostics-rendering ×8 (U5c), arity ×5, code_point_slice ×1, root_command ×1
-(U5e), arguments ×2 (propriétaire à fixer). `Conversion_Boundary` se retire au dernier consommateur.
+(U5e), arguments.adb:627, :703 (propriétaire à fixer). `Conversion_Boundary` se retire au dernier consommateur.
 
 ## Questions ouvertes
 Aucune.
