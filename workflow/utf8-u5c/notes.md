@@ -266,3 +266,6 @@ Snippet 650.
 ## Prochaine action
 Attendre l'annonce du merge FORMAT par le parent → rebase sur main (codeur), puis S1 (codeur Haiku : 3 cherry-picks
 séparés, build/test sous flock -j2) et runner VPS prove + prove-diff-cli (mesure 1). Aucun agent en vol.
+- 2026-12-23 A-U5c-1 (humain) : générateur = extension de tools/ucd (src + regenerate.sh seulement ; pas de .gpr ni
+  alire.toml) ; packet S4 : rejouer regenerate.sh, tables de casse libs/common identiques (git diff vide). Liste
+  réservée relayée à U5d par le parent.

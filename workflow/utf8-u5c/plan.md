@@ -31,6 +31,6 @@ commands-root_command.ad? (U5e), context.ad?, types-constrained-*.ad? (8), ≈ 5
 docs/guide/tutorials/01-getting-started.md, requirements/llr/llr_8_parse.yaml:434-447, llr_1_cmd.yaml:297-304.
 
 ## Questions ouvertes
-- Q-U5c-1 : emplacement du générateur de la table d'intervalles (tools/ interdit au lot).
+- Q-U5c-1 : tranchée A-U5c-1 (humain) = extension de tools/ucd (src + regenerate.sh).
 - Q-U5c-2 : tranchée O-U5c-3 (statu quo).
 - Q-U5c-3 : tranchée O-U5c-4 (statu quo).
