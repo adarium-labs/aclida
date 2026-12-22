@@ -165,5 +165,6 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
 - (aucun ; Astra 252abe29 archivé)
 
 ## Prochaine action
-Inventaire → plan.md (sous-lots indépendants/dépendants) → position écrite → avis Astra aveugle sur le découpage →
-message au parent.
+S0 clos (commit 54691b23, plan envoyé au parent, notifyOnFinish false). Attente : annonce du merge FORMAT par le
+parent → rebase sur main → P1 (codeur Haiku neuf, packet avec flock -j2, Serena ; Terra ; prove-diff cli VPS).
+Puis attente merge U5c → rebase → D1..D6.
