@@ -1,7 +1,7 @@
 # utf8-u5b — rapport de lot (prêt à merger)
 
 **Statut : Prêt à merger.** Le S7 est clos : closing complet vert sur le VPS (§ b), la tour étant hors ligne
-(A-U5b-54). Reste le run final au HEAD (ci-local-fast, pre-review, dco, reqs), dont les lignes sont à remplir en § b.
+(A-U5b-54), puis run final vert au HEAD 6cf68e32 (ci-local-fast, pre-review, dco, reqs ; § b).
 
 **But du lot.** Migrer en `UTF_8_String` l'API publique de `arguments`, `command`, `options`, `context`,
 `prerequisites` et `validation` de libs/cli, avec tests, exigences et documentation (ADR-0045 : une seule
@@ -97,10 +97,13 @@ final au VPS au HEAD final :
 
 | Étape (run final) | RC | SHA testé |
 |---|---|---|
-| ci-local-fast | (run final : à remplir) | (run final : à remplir) |
-| pre-review (waiver MASKING) | (run final : à remplir) | (run final : à remplir) |
-| dco | (run final : à remplir) | (run final : à remplir) |
-| reqs | (run final : à remplir) | (run final : à remplir) |
+| ci-local-fast | 0 | 6cf68e32 (run 3565ffb9) |
+| pre-review (waiver MASKING) | 0 | 6cf68e32 (run 3565ffb9) |
+| dco | 0 | 6cf68e32 (run 3565ffb9) |
+| reqs | 0 | 6cf68e32 (run 3565ffb9) |
+
+Run final 3565ffb9 @6cf68e32 (VPS) : state=ok, gate_rc=0 ; .rc et head= vérifiés par l'orchestrateur ; pre-review :
+TREE, COMMITS (266), MASKING (waiver cli.txt seul), TESTS, TRACE, FORMAT PASS ; 16 NEEDS-EVIDENCE informatifs.
 
 **Runs rouges du S7, pour mémoire.**
 - Tour `8d701215` @a7d7e16b : coverage (compilation de env_read_failure) ; pre-review MASKING avant le waiver.

@@ -968,3 +968,5 @@ refus S6 : 1.
   run final VPS au HEAD (ci-local-fast, pre-review, dco, reqs) EN ATTENTE, lignes « à remplir » en § b.
   Historique réécrit (accord du parent) : 6 commits qui s'annulaient retirés, sauvegarde backup/u5b-pre-squash-346c5db1
   (tête 346c5db1, arbre identique) ; les hashes S7 d'avant sont à y chercher. Reste 1 « à vérifier » (§ API publique).
+- (2026-12-22) Run final VPS 3565ffb9 @6cf68e32 : ci-local-fast, pre-review (waiver), dco, reqs RC 0 (vérifié). U5b PRÊT À
+  MERGER ; rapport envoyé au parent. Reste humain : merge/push ; backup/u5b-pre-squash-346c5db1 à supprimer après merge.
