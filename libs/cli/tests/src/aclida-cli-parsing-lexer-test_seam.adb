@@ -18,8 +18,7 @@ package body Aclida.CLI.Parsing.Lexer.Test_Seam is
    end Tokenize_Args;
 
    function Tokenize_Args_With_Options
-     (Args : Aclida.Containers.String_Vectors.Vector; Option_Defs : Lexer_Option_Def_Array) return Tokenize_Result
-   is
+     (Args : Aclida.Containers.String_Vectors.Vector; Option_Defs : Lexer_Option_Def_Array) return Tokenize_Result is
    begin
       return Aclida.CLI.Parsing.Lexer.Tokenize_Args_With_Options (Args, Option_Defs);
    end Tokenize_Args_With_Options;

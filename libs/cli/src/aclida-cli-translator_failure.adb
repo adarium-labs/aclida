@@ -94,10 +94,9 @@ package body Aclida.CLI.Translator_Failure is
             After : constant Integer := Text_Length - (Found - 1) - Value_Length;
          begin
             if (not Is_Word (Element (Value, 1)) or else Found = 1 or else not Is_Word (Element (Text, Found - 1)))
-              and then
-                (not Is_Word (Element (Value, Value_Length))
-                 or else After <= 0
-                 or else not Is_Word (Element (Text, Found + Value_Length)))
+              and then (not Is_Word (Element (Value, Value_Length))
+                        or else After <= 0
+                        or else not Is_Word (Element (Text, Found + Value_Length)))
             then
                return True;
             end if;

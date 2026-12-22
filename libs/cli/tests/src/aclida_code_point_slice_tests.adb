@@ -16,7 +16,7 @@ package body Aclida_Code_Point_Slice_Tests is
 
    use AUnit.Assertions;
 
-   package Enc    renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
+   package Enc renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
    --  The private unit, through its test seam (tests/src), as Help.Builder.Test_Seam.
    package Slices renames Aclida.CLI.Code_Point_Slice_Test_Seam;
 
@@ -25,7 +25,8 @@ package body Aclida_Code_Point_Slice_Tests is
    type Slice_Test is new AUnit.Test_Fixtures.Test_Fixture with null record;
 
    --  A code point, from its number (the source is ASCII).
-   function Cp (Code : Natural) return WWS is ([1 => Wide_Wide_Character'Val (Code)]);
+   function Cp (Code : Natural) return WWS
+   is ([1 => Wide_Wide_Character'Val (Code)]);
 
    ACUTE : constant WWS := Cp (16#E9#);
    EURO  : constant WWS := Cp (16#20AC#);
@@ -37,9 +38,7 @@ package body Aclida_Code_Point_Slice_Tests is
    procedure Check (Label : String; Whole : WWS; First, Last : Natural; Expected : WWS) is
       Actual : constant WWS := To_Wide_Wide_String (Slices.Slice (From_Wide_Wide_String (Whole), First, Last));
    begin
-      Assert
-        (Actual = Expected,
-         Label & ": expected " & Enc.Encode (Expected) & ", got " & Enc.Encode (Actual));
+      Assert (Actual = Expected, Label & ": expected " & Enc.Encode (Expected) & ", got " & Enc.Encode (Actual));
    end Check;
 
    --  Multibyte text before the range: the code points 3 and 4 are not the

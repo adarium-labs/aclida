@@ -30,8 +30,7 @@ package body Aclida.CLI.I18n.Call_Sites is
 
       if Aclida.CLI.Translator_Failure.Current_Observer /= null then
          declare
-            Observer : constant Aclida.CLI.I18n.Failure_Observer :=
-              Aclida.CLI.Translator_Failure.Current_Observer;
+            Observer : constant Aclida.CLI.I18n.Failure_Observer := Aclida.CLI.Translator_Failure.Current_Observer;
             Limit    : constant := Aclida.CLI.Translator_Failure.Max_Failure_Text;
             --  Redacted before it is bounded, so that the cut cannot leave the beginning of a value.
             Whole    : constant String_Type :=
@@ -62,9 +61,7 @@ package body Aclida.CLI.I18n.Call_Sites is
    --  returns its own Default and the failure is recorded.
    function Consult (Request : Aclida.CLI.I18n.Translation_Request; Default : String_Type) return String_Type is
    begin
-      if Aclida.CLI.Translator_Failure.Translator_Disabled
-        or else not Aclida.CLI.I18n.Active_Translation_Installed
-      then
+      if Aclida.CLI.Translator_Failure.Translator_Disabled or else not Aclida.CLI.I18n.Active_Translation_Installed then
          return Default;
       end if;
 

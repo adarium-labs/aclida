@@ -1028,10 +1028,7 @@ package body Aclida_Execution_Machine_Tests is
       end Reject;
    begin
       Reject
-        (Obs (EM.Phase_Error, 2, True, 1, True),
-         False,
-         True,
-         "a recorded text is kept when the rejection has none");
+        (Obs (EM.Phase_Error, 2, True, 1, True), False, True, "a recorded text is kept when the rejection has none");
       Reject
         (Obs (EM.Phase_Error, 2, True, 1, False),
          True,
@@ -1188,12 +1185,10 @@ package body Aclida_Execution_Machine_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Stage_Without_Handler_Ends_At_Chain_End", Test_Stage_Without_Handler_Ends_At_Chain_End'Access));
-      S.Add_Test
-        (Caller.Create ("Test_Failure_Predicates_Truth_Table", Test_Failure_Predicates_Truth_Table'Access));
+      S.Add_Test (Caller.Create ("Test_Failure_Predicates_Truth_Table", Test_Failure_Predicates_Truth_Table'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Stale_Generation_In_Same_Frame_Is_Not_Live",
-            Test_Stale_Generation_In_Same_Frame_Is_Not_Live'Access));
+           ("Test_Stale_Generation_In_Same_Frame_Is_Not_Live", Test_Stale_Generation_In_Same_Frame_Is_Not_Live'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Predicate_Raise_Keeps_Recorded_Text_And_Exit",
@@ -1209,20 +1204,15 @@ package body Aclida_Execution_Machine_Tests is
       S.Add_Test
         (Caller.Create ("Test_Pre_Hook_Exit_Request_Is_Success", Test_Pre_Hook_Exit_Request_Is_Success'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Chain_End_After_Failure_Freezes_Exit", Test_Chain_End_After_Failure_Freezes_Exit'Access));
+        (Caller.Create ("Test_Chain_End_After_Failure_Freezes_Exit", Test_Chain_End_After_Failure_Freezes_Exit'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Rejection_On_Error_State_Records_No_Text",
-            Test_Rejection_On_Error_State_Records_No_Text'Access));
+           ("Test_Rejection_On_Error_State_Records_No_Text", Test_Rejection_On_Error_State_Records_No_Text'Access));
+      S.Add_Test (Caller.Create ("Test_Rejection_Records_Text_Flag", Test_Rejection_Records_Text_Flag'Access));
       S.Add_Test
-        (Caller.Create ("Test_Rejection_Records_Text_Flag", Test_Rejection_Records_Text_Flag'Access));
+        (Caller.Create ("Test_Next_From_Running_Handler_Ends_Chain", Test_Next_From_Running_Handler_Ends_Chain'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Next_From_Running_Handler_Ends_Chain", Test_Next_From_Running_Handler_Ends_Chain'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Hook_Freezes_Recorded_Failure_Exit", Test_Hook_Freezes_Recorded_Failure_Exit'Access));
+        (Caller.Create ("Test_Hook_Freezes_Recorded_Failure_Exit", Test_Hook_Freezes_Recorded_Failure_Exit'Access));
 
       return S;
    end Suite;

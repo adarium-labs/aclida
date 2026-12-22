@@ -9,6 +9,7 @@ with Aclida.CLI.Context;
 
 --  The root handler of the example: it does nothing, so every outcome of a
 --  scenario comes from the parser, the help and the translation callback.
+
 package Translator_Failure_Handler is
 
    package Ctx renames Aclida.CLI.Context;

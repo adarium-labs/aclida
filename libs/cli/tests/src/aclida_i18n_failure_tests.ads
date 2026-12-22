@@ -27,7 +27,8 @@ package Aclida_I18n_Failure_Tests is
    --  Test fixture: resets the process-wide failure state after each test.
    type I18n_Failure_Test is new AUnit.Test_Fixtures.Test_Fixture with null record;
 
-   overriding procedure Tear_Down (T : in out I18n_Failure_Test);
+   overriding
+   procedure Tear_Down (T : in out I18n_Failure_Test);
 
    --  Each helper returns its own Default when the translator raises under
    --  Fallback (Tr: msgid; Tr_Template / Tr_Template_ST: expanded Default;

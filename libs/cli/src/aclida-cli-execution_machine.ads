@@ -241,13 +241,15 @@ is
        and then Run.Activation <= Run.Entered
        and then (for all F in Frame_Index => (if F < Run.Entered then Run.Consumed (F)))
        and then (if not Run.Consumed (Run.Activation) then Run.Entered = Run.Activation)
-       and then (if Run.Raised then Run.Raised_By in 1 .. Run.Entered else Run.Raised_By = 0)) with Ghost;
+       and then (if Run.Raised then Run.Raised_By in 1 .. Run.Entered else Run.Raised_By = 0))
+   with Ghost;
 
    --  Wait and stage agree: the pre-hooks stage is either awaiting its hooks or stopped, never ready. Every writer of
    --  Stage or Wait establishes it in its Post; Next and the Report procedures take it as a precondition.
    --  Ghost: contract-only (Pre/Post), as Well_Formed (KI-048 P7e-7, Q2).
    function Wait_Consistent (Run : Machine) return Boolean
-   is (Run.Stage /= Stage_Pre_Hooks or else Run.Wait = Await_Hooks or else Run.Wait = Stopped) with Ghost;
+   is (Run.Stage /= Stage_Pre_Hooks or else Run.Wait = Await_Hooks or else Run.Wait = Stopped)
+   with Ghost;
 
    --  A token is live when its frame is the running frame and its generation is
    --  current. A continuation of a returned frame is not live.
@@ -343,11 +345,12 @@ is
      --@covers llr_1_cmd.31
      Post   =>
        Wait_Consistent (Run)
-       and then
-       (case Outcome is
-          when Predicate_Holds     => Run.Predicate_Done = Run.Predicate_Done'Old + 1 and then Run.Wait = Ready,
-          when Predicate_Not_Holds => Run.Wait = Stopped and then Run.Result.Status = Prerequisite_Error,
-          when Predicate_Raised    => Run.Mw_Raised and then Run.Stage = Stage_Post_Hooks and then Run.Wait = Ready);
+       and then (case Outcome is
+                   when Predicate_Holds     =>
+                     Run.Predicate_Done = Run.Predicate_Done'Old + 1 and then Run.Wait = Ready,
+                   when Predicate_Not_Holds => Run.Wait = Stopped and then Run.Result.Status = Prerequisite_Error,
+                   when Predicate_Raised    =>
+                     Run.Mw_Raised and then Run.Stage = Stage_Post_Hooks and then Run.Wait = Ready);
 
    --  Report a hook point's outcome; Observed_In is the context after the point.
    --  The handler is requested only after every predicate reported success
@@ -371,8 +374,7 @@ is
 
    --  Stage chain start: the driver calls Chain_Next with the token of frame 0.
    --  Action is the next frame to run, or Chain_End, or Noop.
-   procedure Chain_Next
-     (Run : in out Machine; Continuation : Token; Observed_In : Observed; Act : out Chain_Action)
+   procedure Chain_Next (Run : in out Machine; Continuation : Token; Observed_In : Observed; Act : out Chain_Action)
    with
      Global => null,
      Pre    => Run.Wait = Chain_Running and then Well_Formed (Run) and then Is_Live (Run, Continuation),

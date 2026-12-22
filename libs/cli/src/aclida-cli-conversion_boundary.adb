@@ -12,10 +12,7 @@ package body Aclida.CLI.Conversion_Boundary
   with SPARK_Mode => Off
 is
 
-   function To_Wide
-     (Source : String_Type;
-      Site   : String := GNAT.Source_Info.Source_Location) return Wide_Wide_String
-   is
+   function To_Wide (Source : String_Type; Site : String := GNAT.Source_Info.Source_Location) return Wide_Wide_String is
       pragma Unreferenced (Site);
    begin
       return To_Wide_Wide_String (Source);

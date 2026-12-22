@@ -219,9 +219,7 @@ is
    --  The hook point of each hook stage, as a constant table: the merged arm of Next has no decision of its own. Only
    --  the two hook stages are ever looked up; the entries of the other stages are never read.
    Hook_Point_Of : constant array (Stage_Kind) of Hook_Point :=
-     [Stage_Pre_Hooks  => Point_Pre_Handler,
-      Stage_Post_Hooks => Point_Post_Handler,
-      others           => Point_Pre_Handler];
+     [Stage_Pre_Hooks => Point_Pre_Handler, Stage_Post_Hooks => Point_Post_Handler, others => Point_Pre_Handler];
 
    procedure Next (Run : in out Machine; Act : out Action) is
    begin
@@ -231,11 +229,11 @@ is
       end if;
 
       case Run.Stage is
-         when Stage_Pre_Chain     =>
+         when Stage_Pre_Chain                    =>
             Setup_Chain (Run, Stage_Pre_Chain);
             Act := (Kind => Run_Stage, Stage => Stage_Pre_Chain, others => <>);
 
-         when Stage_Predicates    =>
+         when Stage_Predicates                   =>
             if Run.Predicate_Done < Run.Predicate_Total then
                Run.Wait := Await_Predicate;
                Act := (Kind => Evaluate_Predicate, Predicate => Run.Predicate_Done + 1, others => <>);
@@ -389,8 +387,7 @@ is
    function Freeze_Due (Run : Machine; Caller : Frame_Index) return Boolean
    is (Caller > 0 and then Has_Failure (Run.Current.Status));
 
-   procedure Chain_Next
-     (Run : in out Machine; Continuation : Token; Observed_In : Observed; Act : out Chain_Action) is
+   procedure Chain_Next (Run : in out Machine; Continuation : Token; Observed_In : Observed; Act : out Chain_Action) is
       Caller : constant Frame_Index := Continuation.Frame;
    begin
       Act := (Kind => Noop, Frame => 0);

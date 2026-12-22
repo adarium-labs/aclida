@@ -531,8 +531,7 @@ private
       end case;
    end record;
 
-   package Hook_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Hook_Entry);
+   package Hook_Vectors is new SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Hook_Entry);
 
    --  Full view of the registry: capacity fixed at Max_Total_Hooks.
    type Hook_Vector is record

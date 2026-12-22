@@ -133,7 +133,8 @@ package body Aclida_Suggestions_Tests is
       Assert
         (Edit_Distance_Case_Insensitive
            (From_Wide_Wide_String (Wide_Wide_String'(C_Acute & "T" & C_Acute)),
-            From_Wide_Wide_String (Wide_Wide_String'(E_Acute & "t" & E_Acute))) = 0,
+            From_Wide_Wide_String (Wide_Wide_String'(E_Acute & "t" & E_Acute)))
+         = 0,
          "the capitals of a non-ASCII word are at distance 0 from its small letters");
    end Test_Case_Insensitive_Non_ASCII;
 

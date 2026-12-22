@@ -1,0 +1,17 @@
+OK libs/cli/examples/translator_failure/src/translator_failure_handler.ads
+OK libs/cli/examples/translator_failure/src/translator_failure_i18n.ads
+OK libs/cli/src/aclida-cli-conversion_boundary.adb
+OK libs/cli/src/aclida-cli-conversion_boundary.ads
+OK libs/cli/src/aclida-cli-execution_machine.adb
+OK libs/cli/src/aclida-cli-execution_machine.ads
+OK libs/cli/src/aclida-cli-hooks.ads
+OK libs/cli/src/aclida-cli-i18n-call_sites.adb
+OK libs/cli/src/aclida-cli-parsing-parser.adb
+OK libs/cli/src/aclida-cli-translator_failure.adb
+OK libs/cli/tests/src/aclida-cli-parsing-lexer-test_seam.adb
+OK libs/cli/tests/src/aclida_code_point_slice_tests.adb
+OK libs/cli/tests/src/aclida_execution_machine_tests.adb
+OK libs/cli/tests/src/aclida_i18n_failure_tests.ads
+OK libs/cli/tests/src/aclida_suggestions_tests.adb
+files=15 ok=15 diff=0
+generated=0 long=0

@@ -34,8 +34,6 @@ is
    --  The code points of Source: To_Wide_Wide_String (Source), one conversion.
    --  Site is the caller's file:line (the default is evaluated at each call
    --  site); the production body ignores it, the probe body records it.
-   function To_Wide
-     (Source : String_Type;
-      Site   : String := GNAT.Source_Info.Source_Location) return Wide_Wide_String;
+   function To_Wide (Source : String_Type; Site : String := GNAT.Source_Info.Source_Location) return Wide_Wide_String;
 
 end Aclida.CLI.Conversion_Boundary;

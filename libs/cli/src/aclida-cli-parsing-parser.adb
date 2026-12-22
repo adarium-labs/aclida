@@ -671,8 +671,7 @@ is
                                  if Opt_Def.Is_Variadic then
                                     declare
                                        Taken : Natural :=
-                                          Ari.Field_Count_Up_To
-                                            (Next_Tok.Value, Opt_Def.Delimiters, Opt_Def.Max_Values);
+                                         Ari.Field_Count_Up_To (Next_Tok.Value, Opt_Def.Delimiters, Opt_Def.Max_Values);
                                     begin
                                        while Taken < Opt_Def.Max_Values
                                          and then Context.Current_Index < Tok.Last_Index (Tokens)
