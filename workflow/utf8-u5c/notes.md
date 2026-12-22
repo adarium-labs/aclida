@@ -243,3 +243,22 @@ validation-concrete_effects 2, errors 1, execution 1, types-constrained-strings 
 To_Wide (attribués) : arguments.adb Canonical_Delimiter 627, Get_Implicit_Value_As_String 703 ;
 diagnostics-rendering.adb Quote_Token 122, WW_Length 193, Marker_Rows 425/450, Wide_Argv 497, Highlighted 506/539,
 Snippet 650.
+
+## Position orchestrateur Q-U5c-2/3 (écrite AVANT l'avis Astra e17e2859)
+- Q-U5c-2 Get_Default_Value : garder en l'état dans U5c (1 violation en baseline, API publique, K4 de KI-051 refond
+  les lectures typées par handles) ; renvoyer à KI-051 K4 / Track 3. Pas de travail U5c.
+- Q-U5c-3 Simple_Lower : aucun besoin concret dans U5c (parsing/erreurs/i18n/diagnostics/noms courts n'utilisent pas
+  de clé repliée) ; renvoyer à un lot libs/common ultérieur. Pas de travail U5c.
+- Agent en vol : Astra e17e2859-fd11-4da9-bf74-2c5111168fbd (avis Q-U5c-2/3). Jalon 2 envoyé au parent (plan, liste
+  réservée corrigée, Q-U5c-1 ; défaut (B) libs/cli/scripts).
+
+## Avis Astra e17e2859 (lu après ma position) — archivé ; CONCORDANT
+- Get_Default_Value : corps de base (fonction d'expression, arguments.ads:1264/1277) inatteignable car 18 paires
+  redéfinies (6 familles × positionnel/option/env) ; l'essai A-U5b-53-14 du getter abstrait portait les violations de
+  1 à 2 ; interface publique = coût transversal, à réserver à un besoin d'extension concret. Garder.
+- Simple_Lower : Post inconditionnelle de bien-formation FAUSSE (entrée `C3 28` ressort intacte, test
+  case_mapping_tests:384) ; seule une forme conditionnelle `Is_Well_Formed (S) ⇒ Is_Well_Formed (Result)` serait
+  juste ; idempotence coûteuse ; aucun consommateur U5c. Garder.
+- O-U5c-3 (consensus) : A-U5b-53-14 maintenue, aucun travail Get_Default_Value dans U5c, aucune API publique changée.
+- O-U5c-4 (consensus) : A-U5b-37 maintenue, libs/common non touché ; à rouvrir (forme conditionnelle) au premier
+  consommateur qui conserve/renvoie le résultat typé. S5d sans objet → plan mis à jour.

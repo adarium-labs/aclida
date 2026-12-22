@@ -18,7 +18,7 @@ Découpage arrêté après avis Astra aveugle eb73e16f (notes.md § Avis Astra ;
 | S5a | Preuve du lien tranche Value_Slices ↔ valeur AST (Assign_Locations prouvable) ; retrait Pre testée + pont, provenance des octets bruts conservée (A-U5b-6.1) | lexer.adb, value_slices, root_command.adb (pont) | S4 | build, test-cli, prove-unit | todo |
 | S5b | LLR dérivée de la troncature `Validate_All` (crate validation_truncation) | requirements/llr, tests validation_truncation | — | validate-reqs, trace-check | todo |
 | S5c | Conversions totales aux tests completion (`To_UTF_8 (From_Env.Path)`, 4148/4158 à 14a155d4, O-U5b-19) | aclida_completion_tests.adb | S4 | test-cli | todo |
-| S5d | Questions humaines Q-U5c-2 (interface `Get_Default_Value`) et Q-U5c-3 (Post `Simple_Lower`, libs/common) ; travail seulement si accord | selon réponses | — | — | todo |
+| S5d | Q-U5c-2/3 tranchées par consensus (O-U5c-3, O-U5c-4) : aucun travail, statu quo | — | — | — | oracle-passed |
 | S6 | Clôture (créneau VPS demandé au parent) : rebase main ; `prove` + `prove-diff-cli` NEW = 0 (mesure 2, HEAD final) ; check-coverage, check-client, sondes CI (check_help_surface, check_framework_only, check_execution_context), test-cli, e2e, flow, reqs, pot, pre-review BASE=main, dco, ci-local-fast ; revue Terra fraîche du diff complet ; rapport | — | tout | RC vérifiés sur SHA final | todo |
 
 Preuve : deux mesures complètes de la crate cli au VPS (après S1, au HEAD final) ; prove-unit diagnostic entre les
@@ -32,5 +32,5 @@ docs/guide/tutorials/01-getting-started.md, requirements/llr/llr_8_parse.yaml:43
 
 ## Questions ouvertes
 - Q-U5c-1 : emplacement du générateur de la table d'intervalles (tools/ interdit au lot).
-- Q-U5c-2 : interface `Get_Default_Value` (API publique).
-- Q-U5c-3 : Post de bien-formation/idempotence de `Simple_Lower` (libs/common).
+- Q-U5c-2 : tranchée O-U5c-3 (statu quo).
+- Q-U5c-3 : tranchée O-U5c-4 (statu quo).
