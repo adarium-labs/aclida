@@ -16,7 +16,7 @@ with Aclida.CLI.Commands.Root_Command;
 procedure Help_Surface_Negative_V1_Renderer is
    package Root renames Aclida.CLI.Commands.Root_Command;
 
-   App : constant Root.Root_Command_Access := Root.New_Root_Command (To_String_Type ("negative_v1"), Empty_String);
+   App : constant Root.Root_Command_Access := Root.New_Root_Command ("negative_v1");
 
    function Old (Document : Aclida.CLI.Help.Help_Document; Section : Aclida.CLI.Help.Section_Index) return String_Type;
 

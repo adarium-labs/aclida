@@ -52,7 +52,7 @@ procedure Help_Surface_Probe is
 
    Procedure_Name : constant String := "help_surface_probe";
 
-   App  : constant Root.Root_Command_Access := Root.New_Root_Command (To_String_Type (Procedure_Name), Empty_String);
+   App  : constant Root.Root_Command_Access := Root.New_Root_Command (Procedure_Name);
    Doc  : Help.Help_Document;
    Text : String_Type;
 

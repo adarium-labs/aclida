@@ -14,7 +14,6 @@
 
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
-with String_Types; use String_Types;
 
 procedure Execution_Context_Negative_Get_Option is
    package Cmd renames Aclida.CLI.Command;
@@ -28,7 +27,7 @@ begin
    Context := Ctx.Create_Context (Cmd.Command_Id'First, Path);
 
    --  The removed name-based accessor: exactly two arguments, no Strategy.
-   Result := Ctx.Get_Option (Context, To_String_Type ("output"));
+   Result := Ctx.Get_Option (Context, "output");
    pragma Unreferenced (Result);
 
    --@covers llr_6_execution_context_narrow.4
