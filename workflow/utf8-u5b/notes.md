@@ -962,3 +962,9 @@ refus S6 : 1.
   85980416 + crate libs/cli/tests/validation_truncation b9c002f5. Local : gmake test 0, check-coverage sans restriction
   RC 0 (validation.adb 11 = baseline), prove-diff 111=111. Terra r4 407d6543 (delta) : SHIPS. Refus P1 coverage : 1.
   Suite : closing tour complet (waiver MASKING cli.txt) au HEAD, puis ci-local-fast VPS, report.
+- (2026-12-22, rédacteur) report.md rempli, « Prêt à merger ». Closing complet VPS vert : run 6ab5d0e2 @e9575ded, 21/21
+  RC 0, state=ok (tour hors ligne, A-U5b-54) ; coverage 90,56 % (« none grown »), prove-diff-cli 111 = 111, waiver
+  MASKING limité à cli.txt. Delta e9575ded..c2253c30 = 3 sondes probe_* + workflow/ : pas de closing refait (parent) ;
+  run final VPS au HEAD (ci-local-fast, pre-review, dco, reqs) EN ATTENTE, lignes « à remplir » en § b.
+  Historique réécrit (accord du parent) : 6 commits qui s'annulaient retirés, sauvegarde backup/u5b-pre-squash-346c5db1
+  (tête 346c5db1, arbre identique) ; les hashes S7 d'avant sont à y chercher. Reste 1 « à vérifier » (§ API publique).

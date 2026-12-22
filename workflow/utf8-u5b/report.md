@@ -1,20 +1,29 @@
 # utf8-u5b — rapport de lot (prêt à merger)
 
-**Statut : prêt à merger sous réserve du closing S7.** Le S7 (rebase sur main, gate `closing` sur la tour,
-`ci-local-fast`) n'est pas exécuté : la tour pc-amd-wsl était injoignable le 2026-12-20 ; joignable de nouveau le 2026-12-21 (parent) ; S7 attend la validation du diff de baseline.
+**Statut : Prêt à merger.** Le S7 est clos : closing complet vert sur le VPS (§ b), la tour étant hors ligne
+(A-U5b-54). Reste le run final au HEAD (ci-local-fast, pre-review, dco, reqs), dont les lignes sont à remplir en § b.
 
 **But du lot.** Migrer en `UTF_8_String` l'API publique de `arguments`, `command`, `options`, `context`,
 `prerequisites` et `validation` de libs/cli, avec tests, exigences et documentation (ADR-0045 : une seule
 représentation de chaîne, UTF-8).
 
 **Base et tête.** Branche `feat/utf8-u5b-arguments-command`, base `main` = 52ab9876 (rebasée). Tête au moment de la
-rédaction : 9e3787c4, plus le présent commit. `origin/main..HEAD` compte 220 commits : 59 de code, 154
-`docs(workflow)` et 7 autres documentations.
+rédaction : c2253c30, plus le présent commit. `origin/main..HEAD` compte 265 commits avant ce commit (266 avec lui) :
+81 de code (feat, fix, refactor, test, style, chore), 173 `docs(workflow)` (174 avec ce commit) et 11 autres
+documentations (`docs(...)`, `chore(i18n)`).
+
+**Historique réécrit (accord du parent, branche non publiée).** La sauvegarde locale
+`backup/u5b-pre-squash-346c5db1` pointe l'ancienne tête 346c5db1. Six commits qui s'annulaient ont été retirés :
+b891c5b7 et 39ef9e94 (`Get_Default_Value` abstraite, expérience annulée), 20772b48 et 8538fe51 (son test), 1af50b23 et
+85980416 (borne de `Validate_All` par contrat, annulée par A-U5b-53-15). L'arbre de la nouvelle pointe 1919fd70 est
+identique à celui de 346c5db1. Les commits postérieurs à b891c5b7 ont changé de hash : les hashes de ce rapport et des
+journaux antérieurs à la réécriture (`notes.md`, `questions.md`) pour le S7 se retrouvent dans la branche de
+sauvegarde. Les hashes du rattrapage de couverture S7 en § a sont les hashes actuels.
 
 ## a. Commits
 
 Lecture : sous-lot, commits de code (hashes courants de `git log origin/main..HEAD`), verdict final de la revue
-Terra (id du commit relu, round), refus de revue P0/P1 (rounds rejetés), puis gate VPS. Les `docs(workflow)` (154)
+Terra (id du commit relu, round), refus de revue P0/P1 (rounds rejetés), puis gate VPS. Les `docs(workflow)` (173)
 ne sont pas listés un par un : journal, questions, revues et handoffs.
 
 | Sous-lot | Commits de code | Revue : verdict final | Refus P0/P1 | Gate VPS |
@@ -40,17 +49,65 @@ ne sont pas listés un par un : journal, questions, revues et handoffs.
 | S5d règles typées | 980e5511 | SHIPS, Terra fe86c6d2 (r1) | 0 | couvert : run 0d289f58 @e47f8c1c et 6272ca8f @e57ab641 |
 | S5e validation, capacités | 4ec76e4b, 9952a092, a8e5cacf, a13bafa6 ; common 81fade1b | SHIPS, Terra 9d1a9599 (r3) | 2 (d4a4de52, c437a065) | 10 étapes RC 0 sauf prove-diff-cli (2 NEW) @dbf1522e (run c1588483) |
 | S6 exigences, docs, pot | 64404bb7, 2287df75, f8337bb9 ; docs e57ab641, 926b6b19, 789f8f7a, dd92f600, 3faa5d47, bee334ee, 7b5c0a24 | SHIPS, Terra 450e7d52 (après r3 fb88d081) | 0 P1 (P2 doc seuls : 30bf2cff, 7cf45433, fb88d081) | 15 étapes RC 0 sauf prove-diff-cli (2 NEW) @e57ab641 (run 6272ca8f) ; test-cli 3244/3244 |
-| S7 clôture | aucun | — | — | non exécuté (attend la validation du diff de baseline, Q-U5b-51) |
+| S7 clôture | baseline a7d7e16b (A-U5b-51) ; env_read_failure dbbefce7 (A-U5b-52) ; rattrapage de couverture A-U5b-53 : tests fa4580ac, 894d0785, 218b34f0, 3f49f8c8, 2fc133c5, fbe29568, a7b57984, 274b64af, b1a11391, retraits de code mort d4332778, 78636be5, 99a5e3e0, 4e8c80fe, 11eef6d5, d3f16688, contrats 407a4f61, `Parameterized_Validator (<>)` 076d6679, crate validation_truncation f2959a82 ; check-client 461149c2 ; hygiène a412b4b6 (style), e9575ded (pot) ; sondes c2253c30 | SHIPS, Terra r4 407d6543 (r1 f95736d9 DO NOT SHIP, P2 seul ; r2 bd412406 SHIPS ; r3 9e42f9de DO NOT SHIP, P1-01 `Validate_All` CONFIRMED) | 1 (r3 9e42f9de, P1-01) | closing VPS 21/21 RC 0 @e9575ded (run 6ab5d0e2), § b ; run final au HEAD à remplir |
 
 - S2p (conception du pont de tranches, avis Astra 417faa72) : aucun commit de code.
-- Gate VPS final vérifié : run `6272ca8f`, head `e57ab641`. Les commits `926b6b19` et `789f8f7a` (docs seules,
-  `docs/guide/reference/api-validation.md`) lui sont postérieurs : gate non rejoué (à vérifier).
+- Gate S6 vérifié : run `6272ca8f`, head `e57ab641`. Les commits `926b6b19` et `789f8f7a` (docs seules) lui étaient
+  postérieurs ; le closing S7 (§ b, @e9575ded) les contient : la question est close.
 - Les hashes de gate antérieurs au rebase sur 52ab9876 sont ceux du journal (notes.md), non recalculés.
-- Les verdicts « à vérifier » ne figurent pas dans les sources relues (notes.md, questions.md) : à compléter avant
-  merge.
+- Les lignes S2d à S6 précèdent le S7 : leurs hashes n'ont pas changé. Seuls les hashes de S7 cités dans
+  `notes.md` et `questions.md` avant la réécriture (voir « Base et tête ») sont à chercher dans la sauvegarde.
 
 ## b. Gate de clôture (étape → RC → SHA testé)
-(à remplir après le closing S7)
+
+Closing complet sur le VPS `heziode@paseo-agents` (la tour est hors ligne : A-U5b-54), run `6ab5d0e2`
+@e9575ded23957d8b7c217a1efb7f86dccb42c13d, `state=ok`, `gate_rc=0`. Vérifié par l'orchestrateur sur l'hôte (`.rc` et
+`head=`).
+
+| Étape | RC | SHA testé |
+|---|---|---|
+| build-dev | 0 | e9575ded |
+| build-style-dev | 0 | e9575ded |
+| build-style-release | 0 | e9575ded |
+| build-release | 0 | e9575ded |
+| build-all-crates | 0 | e9575ded |
+| test-cli | 0 | e9575ded |
+| e2e | 0 | e9575ded |
+| prove | 0 | e9575ded |
+| prove-diff-common | 0 | e9575ded |
+| prove-diff-style | 0 | e9575ded |
+| prove-diff-reflow | 0 | e9575ded |
+| prove-diff-layout | 0 | e9575ded |
+| prove-diff-aclida-terminal | 0 | e9575ded |
+| prove-diff-cli (111 = 111) | 0 | e9575ded |
+| prove-diff-docgen | 0 | e9575ded |
+| flow | 0 | e9575ded |
+| coverage (« none grown », 90,56 % pour une baseline de 87,34 %) | 0 | e9575ded |
+| reqs | 0 | e9575ded |
+| pot | 0 | e9575ded |
+| dco | 0 | e9575ded |
+| pre-review | 0 | e9575ded |
+
+`pre-review` : waiver `PRE_REVIEW_ALLOW=MASKING` (A-U5b-52), limité à `tools/proof_baseline/cli.txt`. TREE, COMMITS
+(264), MASKING, TESTS, TRACE et FORMAT PASS ; 25 NEEDS-EVIDENCE informatifs.
+
+**Delta e9575ded..c2253c30.** Seulement `libs/cli/tests/probe_*/` (3 fichiers : sondes de compilation de la CI) et
+`workflow/`. Aucune étape du closing ne compile ces sondes ; décision du parent : pas de closing complet refait. Run
+final au VPS au HEAD final :
+
+| Étape (run final) | RC | SHA testé |
+|---|---|---|
+| ci-local-fast | (run final : à remplir) | (run final : à remplir) |
+| pre-review (waiver MASKING) | (run final : à remplir) | (run final : à remplir) |
+| dco | (run final : à remplir) | (run final : à remplir) |
+| reqs | (run final : à remplir) | (run final : à remplir) |
+
+**Runs rouges du S7, pour mémoire.**
+- Tour `8d701215` @a7d7e16b : coverage (compilation de env_read_failure) ; pre-review MASKING avant le waiver.
+- Tour `9e73fbaa` @90aad76d : ratchet de couverture (~45 violations dans 20 fichiers).
+- Tour `36ac1859` : tour hors ligne, aucune étape exécutée.
+- VPS `48faa32c` @346c5db1 : pot ; pre-review COMMITS (« Revert ») et FORMAT.
+- ci-local-fast `e31cefe8` @e9575ded : sondes de compilation (corrigées par c2253c30).
 
 ## c. Décisions prises sans l'humain
 
@@ -70,6 +127,9 @@ ont été prises avant cette règle, ou par précédent. Chacune garde sa valida
 | A-U5b-20 | Correction de preuve S3 exigée (baseline et retour du lookup refusés) | Classement Terra 3a6675ef (déplacement d'obligations, Q-U5b-22) |
 | A-U5b-23/24/25 | Conversions totales `Text_Seam.Message_Text` ; `Type_Info` et records privés ; contraintes en `Stored_String` | Terra 6564debc r1 S1b-2a (points 1, 2, 4) |
 | O-U5b-20 | Forme de S4 : **position formée APRÈS lecture de l'avis Astra 70af048e** (comparaison non aveugle) | Accepté sur le fond par le parent (plan S4 + A9) |
+| S7 régressions triviales | Correction sans question des régressions triviales du lot, par analogie avec A-U5b-52 (a) : check-client 461149c2 (client sonde sur l'ancienne API) et sondes de compilation c2253c30 (profils `String_Type`) | Approuvés a posteriori par le parent ; c2253c30 couvert par le delta limité à `probe_*/` (§ b) |
+| Q-U5b-53-16 (a) | `Parameterized_Validator` : inatteignabilité de `Function_Value = null` par `(<>)`, `not null` d'`Add_String_Validator` et invariant `Count` ; aucune nouvelle fabrique publique | SANS avis Codex préalable (orchestrateur) ; revue a posteriori Terra r4 407d6543 : SHIPS |
+| Réécriture d'historique | 6 commits qui s'annulaient retirés, sauvegarde `backup/u5b-pre-squash-346c5db1` (tête 346c5db1), arbre identique | Accord du parent (branche non publiée) ; voir « Base et tête » |
 
 ### Table des décisions
 
@@ -156,8 +216,21 @@ Réponses de l'orchestrateur (pas d'humain) :
 | A-U5b-27 | `Aclida.CLI.Environment` hors lot U5b (unité U5e) |
 | A-U5b-28 | Verdict de preuve de `Environment` requis avant tout choix (règle 5) |
 
-Les numéros A-U5b-21, 29, 31, 32, 34, 36, 38, 43 et 46 n'ont pas de ligne « A-U5b » dans `questions.md` (à vérifier) ;
+Les numéros A-U5b-21, 29, 31, 32, 34, 36, 38, 43 et 46 n'ont pas de ligne « A-U5b » dans `questions.md` (vérifié par
+recherche : 0 occurrence dans `questions.md` et `notes.md`, sauf A-U5b-43 cité une fois dans le texte d'une question) ;
 leurs décisions figurent en § c sous les identifiants O-U5b-21, 22, 23 et suivants.
+
+### Expériences annulées
+
+- **`Get_Default_Value` abstraite** (A-U5b-53-14). Essayée pour supprimer le corps de base inatteignable, puis mesurée :
+  `Argument` et `Flag` devaient redéclarer l'opération, et chaque corps `("")` est aussi inatteignable que celui de
+  base. La couverture de `arguments.ads` passait de 1 violation à 2, et toute extension utilisateur devait aussi la
+  redéclarer. Annulée : l'opération reste non abstraite, `Get_Default_Value` est inchangée (1 violation, déjà en
+  baseline). Piste restante : voir backlog U5c / Track 3.
+- **Borne de `Validate_All` par contrat** (A-U5b-53-15). Pre qui lève `Assertion_Error` si
+  `Max_Collected_Errors < Max_Chain_Validators`, pour retirer la branche « capacité atteinte ». La revue Terra r3
+  (P1-01, CONFIRMED) a montré qu'elle casse une configuration non par défaut (`alire.toml`). Annulée ; remplacée par la
+  crate de test `libs/cli/tests/validation_truncation` (capacité 1, valeurs exactes), qui couvre la troncature.
 
 ## Changements d'API publique (synthèse)
 - `Aclida.CLI.Command.Options` : `Option_Alias_Vector` et `Option_Alias_Vectors` SUPPRIMÉS (publics). Justification
@@ -244,11 +317,19 @@ leurs décisions figurent en § c sous les identifiants O-U5b-21, 22, 23 et suiv
   `Set_Optional_Value`) en UTF-8 (O-U5b-2, O-U5b-3, A-U5b-4).
 - `Aclida.CLI.Arguments` (S1a, A-U5b-1) : `Add_Value_From_String`, `Add_Value_From_Ingress`, `Rejection_Message`,
   `Get_Default_Value` en UTF-8 ; `Pre'Class => Length (Value) <= Conversion.MAX_INPUT_LENGTH` ; surcharges
-  `*_Within_Limit` retirées. `Bind_Config_Providers` (S1a-1) : borne et `Oversized_Message` (visibilité à vérifier).
+  `*_Within_Limit` retirées. `Bind_Config_Providers` (S1a-1) : procédure de corps seulement (root_command.adb:6525),
+  aucune spec publique ; `Oversized_Message` reste dans `Aclida.CLI.Ingress` (ingress.ads:42).
+- `Aclida.CLI.Validation` (S7, 076d6679, A-U5b-53-11) : AJOUTÉ `type Parameterized_Validator (<>) is private;`
+  (validation.ads:243, discriminants inconnus ; vue complète inchangée). Le client passe par les fabriques
+  (`Make_*_Validator`) ; la branche `Function_Value = null` d'`Apply` est retirée.
+- Retraits du S7 en partie PRIVÉE, donc pas de changement d'API publique : `Resolve_Partial_Command` et
+  `Analyze_Context` (completion-engine, A-U5b-53-PUB Q-3) ; `Same_Text` (égalité de stockage d'Arguments, remplacée par
+  l'égalité de `Stored`, 4e8c80fe). `Get_Default_Value` n'a pas changé (A-U5b-53-14).
 - Couverture vérifiée : S4a à S4d, S5a à S5e, `libs/common` (`Make_Error`), `Value_Vectors` (`Position_Index`),
   `Validation` (`MAX_ERROR_MESSAGE`, `TRUNCATION_MARKER`, `Mark_Truncated`, suppression de `Is_Truncated` de la chaîne,
   `Stored_Message`, `Is_Cut_Message`, `Errors_Preserved`). Aucun autre changement d'API publique n'est recensé dans les
-  sources (à vérifier avant merge).
+  sources relues (notes.md, questions.md) ; pas de recensement automatique de la surface publique faite (à vérifier :
+  non tranchable par ces sources).
 
 ## Hors périmètre
 Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par le parent, 2026-12-15) :
@@ -263,16 +344,15 @@ Fichiers hors des 34 unités touchés (adaptations mécaniques autorisées par l
 | libs/cli/examples/{prerequisites,doc_producer_demo,showcase_app} | S2d : constructeurs à la place des agrégats |
 
 ## d. Exemptions et baselines
-- Aucune exemption. Aucun waiver `pre-review` : A-U5b-49 a corrigé l'outil (mini-lot MASKING, commit 2eb44d85,
-  ancêtre de la tête).
+- Aucune exemption. Un seul waiver `pre-review` : `PRE_REVIEW_ALLOW=MASKING` (A-U5b-52 (b), décision humaine),
+  limité au changement de `tools/proof_baseline/cli.txt` (a7d7e16b). A-U5b-49 avait corrigé l'outil MASKING (commit
+  2eb44d85, ancêtre de la tête).
 - Baseline cli (`tools/proof_baseline/cli.txt`) : décision humaine A-U5b-22 (2026-12-18), pour le SEUL déplacement
-  d'obligations vers
-  `Aclida.CLI.Command_Lookup` : à la clôture, commit dédié `gmake prove-baseline-update`, diff montré au parent
-  avant commit. Retirer les 3 lignes FIXED (`aclida-cli-command.adb` ×2 « loop invariant » Current_Id/Sub_Id,
-  `aclida-cli-command.ads` « Make_Topic ») et ajouter les 2 lignes `aclida-cli-command_lookup.adb` « precondition might
-  fail ». cli.txt passe de 112 à 111 lignes. Le commit dédié n'est pas encore fait : le diff est à montrer au parent
-  avant commit (notes.md, dernière entrée). L'identifiant Q-U5b-51 cité dans la consigne n'existe ni dans
-  `questions.md` ni dans `notes.md` (à vérifier).
+  d'obligations vers `Aclida.CLI.Command_Lookup`. Commit dédié a7d7e16b (A-U5b-51 (a), minimal) : 3 lignes FIXED
+  retirées (`aclida-cli-command.adb` ×2 « loop invariant » Current_Id/Sub_Id, `aclida-cli-command.ads` « Make_Topic »),
+  2 lignes `aclida-cli-command_lookup.adb` « precondition might fail » ajoutées ; cli.txt passe de 112 à 111 lignes.
+  `prove-diff-cli` : 111 = 111 au closing (§ b). Q-U5b-51 existe dans `questions.md` (l. 1594).
+- Baseline de couverture : non modifiée (A-U5b-53) ; le closing indique « none grown » (90,56 % pour 87,34 %).
 - Décision humaine A-U5b-10 (2026-12-17) : politique d'assertions locale de `Aclida.CLI.Value_Slices`
   (`Ghost`/`Post`/`Loop_Invariant => Ignore`, value_slices.ads:41, value_slices.adb:13, lemmes) ; contrats prouvés,
   non vérifiés à l'exécution ; le reste de libs/cli garde `-gnata`.
@@ -291,7 +371,7 @@ Consolidé par destinataire. Chaque entrée renvoie à sa décision.
 
 - `Get_Default_Value` / `Default_Count` de `Abstract_Argument` (arguments.ads:1263-1282) : corps de base inatteignable
   (1 violation, dans la baseline). Piste : les sortir dans une interface réservée aux types typés, le pipeline testant
-  l'appartenance à la classe ; changement d'API public (A-U5b-53-14, Q-U5b-53-14).
+  l'appartenance à la classe ; changement d'API public. Décidé gardé en l'état par A-U5b-53-14 : piste Track 3 / U5c.
 
 ### U5e
 - `Root_Command.Set_Epilogue` et `Set_Metadata` (magasin `Root.Metadata_Map`) encore en `String_Type` (O-U5b-28).
@@ -318,8 +398,18 @@ Consolidé par destinataire. Chaque entrée renvoie à sa décision.
   perdent « (e.g. when Index = Token_Index'Last) » ; baseline mise à jour au minimum (5 lignes) ; normalisation à faire.
 - Cache des VC : résultats périmés (cause des échecs S5e, `.proof-cache` non vidé par `--clean`). Correction
   attribuée au mini-lot proof-cache-key (52ab9876) : mergé (main 52ab9876), branche rebasée dessus.
-- Dérive de format de la baseline (suffixes `[provers …]`) : signalée par l'orchestrateur, source non relue (à
-  vérifier).
+- Dérive de format de la baseline (suffixes `[provers …]`) : même entrée que la dérive de la capture ci-dessus (diff
+  complet cité en Q-U5b-51 ; 160 lignes de format).
+- Ajouter au closing : `check-client` ; les sondes de compilation (`check_help_surface.sh`, `check_framework_only.sh`,
+  `check_execution_context.sh`), que seule `ci-local-fast` compile (régression vue au run `e31cefe8`) ; `coverage` dans
+  les lignes rapides ; `test-cli` doit compiler `env_read_failure` et `validation_truncation`.
+- `libs/cli/tests/probe_conversion_seam` n'est lancée par aucune étape et ne compile probablement plus (l'unité
+  `Conversion_Probe` a disparu ; citée dans `docs/proof/boundaries.md:188`) : à supprimer ou réparer.
+- Les exemples `libs/cli/examples/alire` et `config` ne sont compilés par aucune étape CI (pas de `tests/` e2e, non
+  construits par `build_all_crates`).
+- Crates de test à configuration copiée (`env_read_failure`, `validation_truncation` : `aclida_cli_config.ads` à
+  régénérer à la main) : modèle à factoriser.
+- LLR dérivée possible pour la troncature de `Validate_All` : les tests de `validation_truncation` sont tracés `none`.
 - `tools/remote_gate.sh:690` plante sur un `.meta` vide au lieu de marquer l'étape en échec. La rétention des
   archives de preuve met à la corbeille sans jamais la vider (disque VPS plein le 2026-12-17).
 - `Run_With_Limit` et `Internal.Run_With_Limit` n'expriment pas `Limit <= Substitution.MAX_INPUT_LENGTH` en
@@ -335,7 +425,8 @@ Consolidé par destinataire. Chaque entrée renvoie à sa décision.
 
 ### Autres
 - Rendus internes `Render_Text` des effets encore en `String_Type` ; `Message_Text_Of` à la sortie (S5c).
-- Chemin de troncature de `Validate_All` : testé par la crate `libs/cli/tests/validation_truncation` (capacité 1, A-U5b-53-15), pas avec les capacités par défaut.
+- Chemin de troncature de `Validate_All` : testé par la crate `libs/cli/tests/validation_truncation` (capacité 1,
+  A-U5b-53-15), pas avec les capacités par défaut.
 - Quatre tests `Test_Implicit_Bridge_*` n'assertent pas le brut exact de l'implicite (Terra r4 S2b-3, P2).
 - Pragmas `Assertion_Policy … Ignore` : règle à proposer pour ADR-0046 ou amendement (U7), avec régularisation de
   `libs/common/src/aclida-os_ingress_decoding.ads:44` (A-U5b-10).
