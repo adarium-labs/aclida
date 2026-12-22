@@ -1,0 +1,169 @@
+# utf8-u5d — notes de passation
+
+Lot U5d (ADR-0045, `workflow/utf8-string-type/migration-plan.md` l. 49) : migration UTF-8 des unités `help*` (10),
+`completion*` (26), `command-serialization*` (2), `shortcuts*` (5) de `libs/cli`, avec tests et traces
+`requirements/` ; sites `Conversion_Boundary.To_Wide` (22) remplacés par le décodage `Aclida.UTF_8` ; simplification
+du dump IR `llr_21_command_ir_json_dump.12` ; adaptations mécaniques laissées par U5b (report U5b § Hors périmètre).
+Gate de merge : lot gate (migration-plan l. 66-69) + `prove-diff CRATE=cli` NEW = 0 au VPS + ligne de clôture du brief.
+
+Worktree `/home/heziode/.paseo/worktrees/2sulhz1d/utf8-u5d`, branche `feat/utf8-u5d-help-completion`, base main =
+origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5). Parent : agent
+`0f56a99f-5c28-4a44-9d69-e8b886667807` (serverId `srv_tKppX7rQUaTw`). Lot frère U5c : orch 2795e16b, worktree
+`2sulhz1d/utf8-u5c` (lecture seule ; coordination par le parent). FORMAT : orch caf75d16, branche style/format-drift.
+
+## Périmètre (humain, ne se rouvre pas)
+- Possédé : unités ci-dessus, leurs tests Ada, traces `requirements/`.
+- O-P-1 (parent + Astra b99effa8) : fichiers des sites Short_Name RÉSERVÉS à U5c jusqu'à son merge : help builder
+  (~:398), completion engine (~:337), command-serialization .ads (~:372), tests completion (~:524), plus
+  `aclida_completion_tests.adb:4123,4133` (backlog O-U5b-19 attribué à U5c). Liste exacte : relayée par le parent.
+  D'ici là, fichiers INTERDITS. Après merge U5c : rebase sur main, partie dépendante.
+- API errors/i18n/diagnostics/parsing migrée par U5c : ce qui en dépend attend U5c (ou pont local temporaire si Codex
+  le confirme) ; ne pas modifier ces unités.
+- Interdit : `tools/`, `Makefile`, `.github/`, tout `.gpr`, tout `alire.toml` (besoin → question au parent).
+
+## Séquencement
+- FORMAT (gnatformat de tout le dépôt) merge d'abord. AUCUN commit de code avant annonce du merge FORMAT par le parent
+  et rebase sur main. D'ici là : planification, exploration déléguée, avis Codex, plan.md, questions.
+- Ordre de merge FORMAT → U5c → U5d. Tour hors ligne ; VPS paseo-agents (srv_o6Z0bY7MONr7) pour tout ; créneau de
+  clôture demandé au parent.
+- Clôture (après rebase sur U5c mergé), chaque ligne un RC vérifié par moi sur le SHA final : prove-diff CRATE=cli
+  (crate entière) NEW = 0 au VPS + ligne du plan + check-coverage, check-client, sondes CI (check_help_surface.sh,
+  check_framework_only.sh, check_execution_context.sh), test-cli, e2e, pre-review BASE=main, dco, ci-local-fast.
+
+## Règles permanentes (recopiées de workflow/utf8-u5b/notes.md l. 19-108, précisions du brief U5d 2026-12-22)
+1. Délégation : avis Codex À L'AVEUGLE AVANT toute décision non purement de planification (forme d'API, contrat,
+   interdit, test, classification), même « application d'un précédent » (Astra `codex/gpt-6.2-astra` thinking high
+   pour la conception ; Terra, profil Reviewer `codex/gpt-5.6-terra`, pour classification/atteignabilité), problème
+   donné sans options ni recommandation. Avis identique au mien → je décide sans question, en O-U5d-n (verdict + faits),
+   listée dans report.md § « Décisions prises sans l'humain ». Question OBLIGATOIRE (via le parent, dès qu'elle se
+   pose) : merge ou push ; baseline ou exemption (PRE_REVIEW_ALLOW compris) ; API publique non prévue par le plan ou
+   une ADR ; CONOPS ou nouvelle ADR ; fait démenti après une décision humaine ; toute DIVERGENCE moi/Codex. Échelle
+   d'escalade épuisée : si une revue Codex bornée confirme la correction, elle s'applique.
+2. Questions : en français, autoportantes (projet, lot et ce qu'il fait, comportement actuel avec exemple, ce qui est
+   décidé, options avec coût/réversibilité/impact, recommandation, ce qui se passe sans réponse ; aucun sigle seul).
+3. Rôles : codeur Haiku 5.5 neuf par tâche (profil Codeur) ; relecteur Terra neuf par round, à l'aveugle (diff + spec
+   + décisions, jamais ma conclusion) ; seuls P0/P1 comptent comme refus ; escalade 2 refus → Sonnet 5.5 neuf → 2 refus
+   → Opus 5.5 → parent. Au plus 2 sous-agents vivants ; archiver tout agent fini. Chaque prompt codeur exige Serena MCP
+   (symbols overview, find_symbol, références, éditions par symbole, diagnostics). Je ne code jamais moi-même.
+4. Builds : tout build/test local sous `flock /tmp/aclida-heavy.lock` et `-j2` ; packet codeur commence par cette
+   commande imposée ; build sans flock = refus du livrable. Versions vérifiées DANS `alr exec -- bash -c` depuis le
+   crate. En local : compilation et tests ciblés seulement ; gates complets sur le VPS par `gmake remote-gate`. Avant
+   chaque commit et gate : `awk 'length > 120'` sur les fichiers modifiés (vide) + compilation des tests.
+5. Preuve : tout codeur qui touche une spec, un contrat ou du code fantôme passe `prove-diff` de la CRATE ENTIÈRE (cli ;
+   common et style si common touché) AU VPS = seul verdict ; le local n'est pas un verdict ; une revue ne remplace pas
+   la preuve. Interdits : budget (--steps/Proof_Switches), Assume/Annotate, code défensif (Pre/sous-types/not null à la
+   place des gardes), baseline ou exemption sans accord humain (diff exact). Rendre opaque ou isoler un lemme dans une
+   petite unité privée est permis. Code inatteignable → humain. Jamais Ada.Strings.Unbounded pour stocker (si la preuve
+   l'exige → question). Verdicts de preuve après `--clean`. AoRTE.
+6. Gates distants : `gmake remote-gate DETACH=1 REMOTE_ARGS="heziode@paseo-agents <BRANCHE> <étapes>"` — toujours sur
+   la BRANCHE poussée, jamais sur un hash ; puis `gmake remote-gate-wait RUN=<id>` répété (runner Haiku,
+   engine/workflow/runner.md) ; `env -u COLORFGBG`. check-coverage, check-client et sondes CI AVANT la clôture (leçon
+   U5b : couverture vue trop tard). Vérifier moi-même chaque .rc et le SHA testé.
+7. Attente : codeurs/runners attendent au premier plan en boucles bornées (< 10 min par appel), jamais de moniteur en
+   arrière-plan ; jamais `pgrep -f` sur un motif de leur propre commande. Moi : pas de polling ; agent muet → vérifier
+   .rc, git log, ps, puis relancer par send_agent_prompt.
+8. Hôtes partagés (VPS paseo-agents, tour pc-amd-wsl) : rien ne se supprime sans accord humain (via parent) ; pas de
+   `alr toolchain --select` ; pas de modif persistante.
+9. Commits Conventional Commits, `git commit -s`, sans Co-Authored-By, sans marqueur breaking, ajout fichier par
+   fichier. Ni merge ni push vers main/origin. Pousser la branche vers les bares VPS pour les gates : permis.
+10. Pas de handoff à 120k ; notes.md à jour (décisions, agents en vol, verdicts, refus, prochaine action). Vers ~800k
+    de contexte : HANDOFF complet ici et prévenir le parent, qui me remplacera.
+11. `prove-unit` = diagnostic seulement (RC 1/2 dès qu'un finding reste, même en baseline) ; verdict = `prove-diff`
+    de la crate entière au VPS.
+12. Toute unité AJOUTÉE sous libs/<crate>/src/ déclare son SPARK_Mode, spec ET corps (instanciation : `pragma
+    SPARK_Mode (On);` de configuration). Ne PAS ajouter de SPARK_Mode aux corps existants qui n'en ont pas (ex.
+    completion-shells-registry.adb) : sujet porté par le parent.
+13. Étape `prove` de remote-gate FROIDE par construction ; dérogation pre-review seulement
+    `pre-review:BASE=main:PRE_REVIEW_ALLOW=<CAT>` sur décision humaine ; `--resume` = même commit ET même commande.
+14. Flux runner : `DETACH=1` → `state=accepted run=<id>` → `remote-gate-wait RUN=<id>` répété (≤ 90 s par appel) ;
+    décider sur la ligne `state=` ; plafond d'appels → rapport HANDOFF, attente confiée à un runner neuf ; pilote mort
+    → commande `--resume` du message.
+15. L'orchestrateur ne code jamais lui-même, même un reformatage. Packets : `gmake format` APRÈS le dernier edit et
+    AVANT le commit, puis `git status` vide (revert des fichiers hors périmètre reformatés).
+16. Changement visible dans une spec PUBLIQUE non décidé → question humaine même si la revue le juge justifié ;
+    privé/interne → consensus. AoRTE : pas de « inatteignable en pratique » ; borne prouvée en amont (Pre/sous-type
+    ou diagnostic ordinaire au point d'entrée), jamais une garde défensive.
+17. Aucune unité ne prend de pragma `Assertion_Policy … Ignore` sans nouvelle question humaine.
+18. Toute décision non purement de planification passe par un avis Codex aveugle AVANT d'être prise ; toute question
+    humaine est ENVOYÉE au parent dès qu'elle est posée.
+19. Messages au parent TOUJOURS par send_agent_prompt avec `notifyOnFinish: false` (jalons, questions, blocages, prêt
+    à merger). Ne pas répondre aux simples résumés du parent (sans « Parent — »).
+20. Avant de lire un avis Codex, écrire MA position ici (comparaison aveugle).
+
+## Journal
+- 2026-12-22 : lancement. Lecture CLAUDE.md/AGENTS.md, migration-plan, report U5b, notes U5b, handoff parent O-P-1.
+  Exploration déléguée (Explore, inventaire 43 unités, To_Wide, Short_Name, dépendances U5c, IR dump).
+
+- Inventaire (Explore, HEAD 14a155d4) — faits clés :
+  - 43 fichiers, 804 refs String_Type. Corps Off porteurs : help-renderer.adb (101), command-serialization.adb (74),
+    help-builder.adb (71). Corps analysés : help-list_layout.adb, completion-shells-backend, registry (local On), help.adb.
+  - `Conversion_Boundary.To_Wide` : 23 sites au total, 6 seulement dans U5d (serialization.adb:159, :1320 ;
+    completion-engine.adb:574, :578 ; help-list_layout.adb:262 ; help-renderer.adb:191). 17 hors périmètre (arguments
+    ×2, root_command ×1, arity ×5, code_point_slice ×1, diagnostics-rendering ×8). Le « 22 » du brief/plan = total.
+  - Dépendance U5c : `I18n.Call_Sites.Tr/Tr_Template/Tr_Template_ST` (String_Type) appelés dans 8 fichiers :
+    builder 41, renderer 19, help 16, list_layout 8, shortcuts 6, install 4, engine 2, registry 1. Parser :
+    completion-engine (`Option_Def`, `No_Short_Option`). errors/diagnostics : aucun `with` direct.
+  - Plan U5c (lecture seule, workflow/utf8-u5c/plan.md) : S3 « i18n + appelants » ⇒ U5c touchera les 8 fichiers Tr ;
+    réservations Short_Name (S4b) : help-builder.adb 399-461/720-783/824 ; completion-engine.adb 68-92/371-417 ;
+    serialization.ads 374/881 ; serialization.adb 220/548-550/618/693/1370-1410/1514-1534 ;
+    aclida_completion_tests.adb 585/931/963/2595 (+4148/4158, ex-4123/4133, S5c). S4b touche aussi types-constrained-*
+    (qui `with Aclida.CLI.Completion`), arguments, context, root_command.
+  - Lignes réservées dérivées : tests completion ~:524 → :585 ; 4123/4133 → 4148/4158.
+
+- 2026-12-22 (parent, relais U5c, O-P-1 affiné) : réservation au niveau SITE (num. à 14a155d4) : help-builder.adb
+  399-461, 720-783, 824 ; completion-engine.adb 68-92, 371-417 ; serialization.ads 374, 881 ; serialization.adb 220,
+  548-550, 618, 693, 1370-1410, 1514-1534 ; aclida_completion_tests.adb 585, 931, 963, 2595, 4123, 4133. Le reste de
+  ces 4 fichiers est migrable avant U5c en GARDANT le type du nom court et en migrant autour (rebase mécanique) ; une
+  migration qui forcerait un site réservé attend U5c (ou question parent). Commit U5c touche aussi arguments,
+  command-options, parsing-*, root_command, context, types-constrained-*, ~50 tests, ~22 exemples, guide, llr_8.
+  Écart à signaler au parent dans le message de plan : à 14a155d4, les `To_UTF_8 (From_Env.Path)` (O-U5b-19) sont
+  aux l. 4148/4158 (4123 = Register_Routine, 4133 = littéral Raw_Home) d'après l'inventaire Explore.
+  Transmis à Astra 252abe29 (steer, fait seul). Position ci-dessous à réviser après l'avis (règle 20 : la position
+  initiale reste telle quelle, écrite avant).
+
+## Position (écrite AVANT l'avis Astra sur le découpage, règle 20)
+- Indépendant de U5c = ce qui ne touche ni fichier réservé, ni fichier appelant Tr (U5c S3 les modifie), ni API
+  parser. Seul candidat substantiel : la pile shells de completion (completion racine, shells-arguments, backend,
+  4 backends, shells, builtins, detect) ; install (4 Tr) et registry (1 Tr) l'y rejoignent seulement avec un pont
+  local temporaire sur les 5 résultats `Tr` (à confirmer Codex) — sinon dépendants. Condition : le fichier réservé
+  aclida_completion_tests.adb doit compiler sans modification (enveloppes identité `To_String_Type`) ; sinon I1 passe
+  en dépendant. Appelants hors périmètre (types-constrained-*, arguments, root_command, exemples) : adaptations
+  mécaniques (précédent O-U5b-1, à reconfirmer), conflits textuels avec U5c S4b résolus par U5d au rebase.
+- Dépendant de U5c : famille help (5 unités, un seul passage par unité, renderer/list_layout dépendent de layout),
+  completion-engine (+ tests completion), shortcuts (serialization.ads réservée `with Shortcuts` ; shortcuts.adb Tr),
+  command-serialization (+ To_Json_String par décodage `Aclida.UTF_8`, llr_21.12, 2 To_Wide), retrait des ponts I1,
+  traces requirements, clôture.
+- Les 17 To_Wide hors périmètre restent à leurs lots propriétaires (diagnostics = U5c ; arity, code_point_slice,
+  root_command = U5e ; arguments = reliquat U5b → à attribuer par le parent) ; retrait de Conversion_Boundary au
+  dernier consommateur (pas U5d).
+- Avant le merge FORMAT : seulement planification et vérifications en lecture (compilation de la condition I1 par
+  un explorateur, sans commit).
+
+## Avis Astra 252abe29 (aveugle, lu APRÈS la position ci-dessus)
+- Pré-lot avant U5c limité aux sites dont les deux côtés ont déjà leur type final : seul `completion-engine.adb:578`
+  (`Get_Delimiters` déjà UTF-8 → `To_String_Type` → `To_Wide`) remplacé par `Aclida.UTF_8.Case_Mapping.Decode_Run`,
+  résultat local `Wide_Wide_String` gardé ; test délimiteur multi-octet. :574 (`Partial` en String_Type) reste au moteur.
+- PAS de pont `Tr` : 97 appels ; convertir le résultat laisse `Msgid`, `Default`, `Param_Array` ; travail refait au
+  rebase sur les mêmes expressions.
+- Après U5c, ordre : (2) Shortcuts + Handle.Callbacks (+ tests shortcuts) ; (3) Completion, Engine, Shells et enfants,
+  Install, au même point compilable (profils fournisseurs passés par 'Access, 4 formateurs ; octets bruts HOME/XDG_*
+  préservés) ; (4) Help.Layout, Help + IR, Builder, List_Layout, Renderer en un groupe (Hanging_Wrap force les
+  appelants ; distinguer octets / points de code de Pad_Right / colonnes) ; To_Wide 262/191 avec leur champ ;
+  (5) Command.Serialization spec+corps, To_Json_String (.12), To_Wide 159/1320, tests ASCII/contrôles/BMP/astral.
+- Corrections d'inventaire : 8 specs types-constrained-* `with Completion` ; To_Wide 6 + 17 = 23 ; 4123/4133 =
+  Register_Tests et un pragma, conversions visées à 4148/4158. Chaque merge : toute la suite cli compilée, traces,
+  prove-diff cli NEW = 0.
+
+## Décisions
+- O-U5d-1 (planification, 2026-12-22) : découpage = avis Astra. Pont `Tr` : convergence (ma position le
+  conditionnait à Codex ; refusé). Pré-lot : DIVERGENCE initiale (ma position : pile shells indépendante) levée en me
+  ralliant à Astra (les profils de fournisseurs par 'Access lient Completion/Shells au moteur, qui dépend du parser et de
+  Tr ; mon S0b aurait seulement retardé ce constat). Écart à lister au rapport. Conséquence : la partie indépendante se
+  réduit au site engine:578 ; U5d est de fait sériel après U5c → signalé au parent.
+
+## Agents en vol
+- (aucun ; Astra 252abe29 archivé)
+
+## Prochaine action
+Inventaire → plan.md (sous-lots indépendants/dépendants) → position écrite → avis Astra aveugle sur le découpage →
+message au parent.
