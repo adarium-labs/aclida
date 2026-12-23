@@ -220,7 +220,28 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   autour de Tr contre Astra 252abe29) ACCEPTÉS par le parent, à lister au rapport.
 
 ## Agents en vol
-- (aucun)
+- Codeur P1 Haiku 247c0094-d7d9-45ca-8755-c134175936b0 (Layout/List_Layout/Renderer), lancé 2026-12-23. Refus P1 : 0.
+  Tour 1 : rien livré, propose P1a Layout / P1b List_Layout (+To_Wide 262) / P1c Renderer (+To_Wide 191, Render,
+  frontière root_command) ; faits : Serena sans index (find_referencing_symbols vide) ; `Decode_Run` = remplaçant de
+  To_Wide ; sondes ASCII octet équivalentes en UTF-8 ; frontières To_String_Type / Text_Seam.Message_Text_Of.
+  Découpage accepté (planification), même codeur relancé pour P1a→P1c d'affilée ; comptage de points de code pour
+  Pad_Right : si aucune fonction publique de common → Q-U5d-P1-1 (rien ajouté à common).
+  Parent 2026-12-23 : root_command.adb a aussi des sites réservés U5c (~1313, ~1325, ~1339, 1516-1553, 1597-1630,
+  1850-1854, définitions lexer/parser ~1880-3975 à 14a155d4 ; utf8-u5c notes.md § Liste réservée) ; Pad_Right :
+  chercher dans Aclida.UTF_8 public et enfants avant question. Relayé au codeur (steer).
+  Tour 2 : rien livré ; Q-U5d-P1-1 (questions.md) : aucun compte de points de code exécutable public dans common
+  (Steps_To ghost ; vendorisé interdit aux clients, ADR-0045 § 8 ; Decode_Run'Length exact seulement si canonique).
+  Seul site `Renderer.Render` dans root_command = l. 3450, DANS la plage réservée U5c → P1c garde `Render` en
+  String_Type (conversion en sortie côté renderer), root_command intact (planification, accepté). Codeur archivé.
+
+## Position Q-U5d-P1-1 (écrite AVANT l'avis Astra)
+- Option E non listée par le codeur : compte = nombre d'octets hors 16#80#..16#BF# (non-continuation) ; exact sur
+  UTF-8 bien formé ; fonction d'expression SPARK sans allocation (pas de Wide_Wide_String : Decode_Run alloue
+  4 × longueur sur la pile, risque AoRTE sur gros textes) ; Post de Pad_Right prouvable simplement (espaces ASCII).
+  Placement : dans libs/cli (pas d'API common nouvelle) ; si la Pre publique de Pad_Right doit la nommer, une
+  fonction visible dans Help.Layout (ajout public mineur → à juger : conséquence mécanique ou question humaine).
+  Long terme, une fonction publique de common (A) serait plus propre mais demande une décision humaine.
+- B rejetée (outil de mise en casse détourné, allocation, preuve de canonicité à établir) ; C, D rejetées.
 
 ## Prochaine action
 Plan v2 envoyé au parent (c732ad93). Q-U5d-1 envoyée (671bb76e) : P2 attend la réponse (défaut proposé : A).

@@ -46,3 +46,54 @@ P4 (sérialisation IR) et P5 continuent. P2 démarre sur A dès la réponse.
 **A-U5d-1 (humain via parent, 2026-12-23) : option A.** Type privé `Callback_Text` + `Value (T) return UTF_8_String`,
 remplace un par un Exception_Name, Exception_Message et le Result de Try_Name ; noms/ordre/modes inchangés ; Raised,
 Lookup_Result, Entries inchangés. P2 peut démarrer.
+
+## Q-U5d-P1-1 (2026-12-23) — comptage des points de code de `Pad_Right` en `UTF_8_String`
+
+**Lot et but.** U5d, sous-lot P1a (`Aclida.CLI.Help.Layout`, spec + corps). But : `Pad_Right` prend et rend un
+`UTF_8_String` au lieu de `String_Type`, sans changer son unité (points de code).
+
+**Comportement actuel, avec exemple.** `Pad_Right (Text, Width)` ajoute des espaces jusqu'à `Width` points de code.
+Contrat : `Pre => Code_Point_Length (Text) <= Width`, `Post => Code_Point_Length (Pad_Right'Result) = Width`.
+Exemple : `Pad_Right ("é", 3)` = `"é  "` (un point de code, deux octets, puis deux espaces). Aujourd'hui
+`Code_Point_Length` vient d'anystrings, qui prend un `String_Type`. Il faut une fonction équivalente, SPARK,
+sur un `UTF_8_String`.
+
+**Ce que j'ai vérifié.**
+- `Aclida.UTF_8` (public) : seulement `Octet_At`, `Sequence_Width_At`, `Is_Covered`, `Is_Well_Formed`. Pas de compte
+  de points de code.
+- `Aclida.UTF_8_Walk.Steps_To` : compte de points de code, mais `Ghost` ; inutilisable à l'exécution.
+- `Aclida.UTF_8_Decoding.Decode` : privé ; décode vers U+FFFD, pas un compte.
+- `Aclida.UTF_8.Case_Mapping.Decode_Run (Run) return Wide_Wide_String` : public, SPARK. Son contrat écrit ne donne
+  une décodification exacte que sur des séquences canoniques ; son rôle documenté est la mise en casse.
+- `Aclida.UTF_8.Vendored_SPARKlib.Unicode.UTF_8.Code_Point_Length` : public, SPARK, exact. Mais
+  `Aclida.UTF_8.SPARKlib_Bridge` déclare être « le seul unit Aclida qui nomme le paquet vendorisé », et ADR-0045 §8
+  veut que les clients passent par des opérations en `UTF_8_String`. L'appeler depuis `Aclida.CLI` contourne cette
+  règle.
+
+**Options.**
+- **A.** Ajouter dans `libs/common` une fonction publique `Aclida.UTF_8.Code_Point_Count (S : UTF_8_String)`, SPARK,
+  prouvée par le bridge (Pre : bien formé). Coût : nouvelle API publique de `libs/common` et preuve à faire. Réversible
+  tant qu'aucune version n'est publiée. Le plus propre, mais ce n'est pas une décision mécanique.
+- **B.** `Aclida.UTF_8.Case_Mapping.Decode_Run (Text)'Length`, sans nouvelle API. Coût : pas de preuve neuve, mais un
+  appel détourné d'un outil de mise en casse, et la correction dépend d'un fait à vérifier : tout `UTF_8_String`
+  est-il composé de séquences canoniques (pas d'overlong, pas de substitut) ? Si oui, le compte est exact. Si non,
+  B est faux pour `Pad_Right`.
+- **C.** Garder `Pad_Right` en `String_Type` avec conversions aux bornes. Coût : viole la règle « plus de `String_Type` »
+  dans l'unité. Non recommandé.
+- **D.** Vendorisé direct depuis `Aclida.CLI` : rejeté (viole ADR-0045 §8).
+
+**Recommandation.** B si la vérification de canonicité tient (l'appelant de `Pad_Right` n'a qu'à compter), sinon A.
+Je ne fais ni l'un ni l'autre sans réponse.
+
+**Sans réponse.** P1a est bloqué (Layout ne compile pas sans `Pad_Right`). P1b et P1c, qui appellent `Word_Wrap` et
+`Hanging_Wrap` de Layout, sont bloqués dans cet ordre. Aucun fichier source n'est modifié. P2 à P5 ne sont pas
+affectés.
+
+**Complément (2026-12-23, après la consigne « chercher dans tous les enfants publics »).** Enfants publics de
+`Aclida.UTF_8` (libs/common/src, non `private package`) : `Case_Mapping`, `Simple_Case`, `Substitution`, `Validation`,
+`WTF_8`, `UCD_Case_Tables`, `Vendored_SPARKlib.Unicode` (et `.Models`, `.UTF_8`), `UTF_8_Decoded.Properties`,
+`UTF_8_Walk.Lemmas`. Aucune fonction ne renvoie un compte de points de code exécutable sur `UTF_8_String` :
+`Validation.Validate` renvoie seulement l'erreur ou non ; `Simple_Case.Mapped_Code_Points` opère sur
+`Wide_Wide_String` pour la mise en casse ; `Substitution.Maximal_Subpart_Length` et `Steps_To` ne comptent pas
+des points de code exécutables. La question reste donc ouverte : A (nouvelle API publique), B (`Decode_Run`, sous
+réserve de la canonicité), ou autre.
