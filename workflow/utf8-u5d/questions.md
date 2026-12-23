@@ -202,7 +202,7 @@ Défaut préexistant (avec `String_Type`, même concaténation), pas créé par 
   fichiers). Coût nul (déjà fait, testé). Réversible.
 - **B.** La retirer (contrat d'origine), défaut AoRTE noté au backlog preuve (Track 3). Coût : un petit commit.
 
-**Avis.** Orchestrateur : A (même raisonnement qu'A-U5d-P1-2). Pas d'avis Codex séparé : application directe du
-précédent humain A-U5d-P1-2 — si tu exiges un avis Codex aveugle, je le fais avant le merge.
+**Avis.** Orchestrateur : A (même raisonnement qu'A-U5d-P1-2). Avis Codex aveugle : posé à la revue Terra r1 de P2
+(question neutre sur ce contrat) ; résultat ajouté ici avant tout envoi au parent (règle 18).
 
 **Sans réponse.** La Pre reste (A) ; la revue et le gate de P2 continuent ; B se ferait en un commit avant clôture.
