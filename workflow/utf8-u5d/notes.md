@@ -214,8 +214,13 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
 - Comparaison : DIVERGENCE (moi : regroupement B, conséquence d'A9 ; Astra : un porteur par sortie A, validation
   humaine). Je me rallie à A → Q-U5d-1 (questions.md) envoyée au parent. P2 en attente ; P1, P3-P5 non affectés.
 
+- 2026-12-23 (parent) : FORMAT mergé + poussé, main = origin/main = c60a125f ; branche rebasée (tête 1e1dac3a ;
+  .serena/project.yml local mis de côté par copie /tmp, restauré). A-U5d-1 = A (questions.md). To_Wide
+  arguments.adb:627, :703 attribués à U5c (S2b). Écarts plan v2 (2 passages Backend/Serialization/Engine ; conversions
+  autour de Tr contre Astra 252abe29) ACCEPTÉS par le parent, à lister au rapport.
+
 ## Agents en vol
-- (aucun ; Astra 7b9162e7 archivé)
+- (aucun)
 
 ## Prochaine action
 Plan v2 envoyé au parent (c732ad93). Q-U5d-1 envoyée (671bb76e) : P2 attend la réponse (défaut proposé : A).

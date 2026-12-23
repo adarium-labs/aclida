@@ -42,3 +42,7 @@ indépendants. Je me rallie à A. Divergence initiale → question obligatoire.
 
 **Sans réponse.** Seul le sous-lot P2 (raccourcis) attend ; P1 (help layout/rendu), P3 (shells de completion),
 P4 (sérialisation IR) et P5 continuent. P2 démarre sur A dès la réponse.
+
+**A-U5d-1 (humain via parent, 2026-12-23) : option A.** Type privé `Callback_Text` + `Value (T) return UTF_8_String`,
+remplace un par un Exception_Name, Exception_Message et le Result de Try_Name ; noms/ordre/modes inchangés ; Raised,
+Lookup_Result, Entries inchangés. P2 peut démarrer.
