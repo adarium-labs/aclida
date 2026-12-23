@@ -91,6 +91,10 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
 20. Avant de lire un avis Codex, écrire MA position ici (comparaison aveugle).
 21. (parent 2026-12-23) Une revue sans P0/P1 n'est pas un refus ; les P2 se corrigent SANS BLOQUER : le sous-lot
     suivant peut démarrer, la correction des P2 est vérifiée au round suivant ou à la revue du sous-lot suivant.
+23. (parent 2026-12-23, leçon U5c S2b 26 NEW) Tout packet codeur qui touche du code SPARK exige `gmake prove-unit
+    UNIT=<fichier>` en diagnostic local sous flock avant commit, avec rapport des findings sur les lignes
+    modifiées ; verdict = prove-diff de la crate au VPS. Réparation de preuve P3 (8 NEW) : Sonnet 5.5 d'emblée
+    (décision orchestrateur, annoncée au parent : preuve SPARK, Haiku a produit ces régressions).
 22. (leçon P2 fix r1) Chaque packet codeur exige build/test au PREMIER PLAN dans le tour, jamais de fin de tour
     pendant qu'une commande tourne (un codeur a fini sur un test en arrière-plan au log vide).
 
@@ -286,7 +290,24 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   (dispatch Display_Name/Usage_Example dans une fonction, ADR-0038) ; commentaire de backend.ads:62 périmé ; une
   seule redéfinition intégrée (Builtin_Backend, builtins.adb:71) ; custom_shell hérite du défaut. CONCORDANT avec ma
   position (+ constructeur) → Q-U5d-P3-1 bis envoyée au parent (API publique).
-- Runner P3 Haiku 6d156227-f14a-4b44-95cf-2c3d814b65fd (VPS build-dev test-cli e2e prove prove-diff-cli @9a3988cc).
+- (archivé) Runner P3 6d156227 : VPS run 7d043f81 @9a3988cc (forme A), state=failed gate_rc=1 (vérifié : final.rc
+  1) ; build-dev 0, test-cli 0 (3287/3287), e2e 0, prove 0, prove-diff-cli 1 : 121 vs 111, 10 NEW :
+  ascii_text.adb overflow `First + 1` ; backend.adb range `Left & Right` (résultat), predicate (Left/Right),
+  2 × Always_Terminates implicite de Generate_Install_Instructions (dispatch Display_Name, Usage_Example → B' les
+  supprime) ; backend.ads Post `String_Vectors.Element (Aliases'Result, Index)'Length <= Max_Name_Length` ;
+  registry.adb Post `Storage.Length (Colliding) <= Max_Name_Length` (invariant de boucle), Pre
+  `Within_Name_Bound (Value_Vectors.Element (Candidate_Aliases, Index))`, 2 predicate (Source, Value).
+  → tâche P3-proof (codeur neuf) APRÈS le codeur B' ; puis gate VPS ; NEW = 0 exigé, sans baseline.
+- (archivé) Codeur P3-fix B' b166780e : 7d25dbd7 (procédure + Install_Instructions_Text, Value, constructeur
+  To_Install_Instructions_Text avec Post Value = Text ; Pre'Class App_Name'Length <= Max_Text_Length) ; tests
+  3288/3288 ; custom_shell et completion_demo OK ; prove-unit (diag) : 2 Always_Terminates disparus ; restent
+  backend.ads:243 (Post Aliases) et backend.adb:193 (Join Left & Right), hors de ses lignes. Écarts : > 3 auto-fix
+  (compilation) ; test --@covers llr_20_shell.32 (à confirmer en revue) ; sign-off vérifié par moi (une seule
+  ligne, identité git configurée).
+- (archivé) Terra r1 P4 338b3a90 : DO NOT SHIP, F1 P1 (refus P4 : 1/2) : To_Json_String lève au-delà de
+  Natural'Last / 6 (U+0000 → 6 octets ; Append Pre) ; fix = Pre publique → Q-U5d-P4-1 (humain). Avis : suppression de
+  Test_Non_Scalar_Ingress_Replaced justifiée ; décodage 1-4 octets, échappements, minuscules, paires conformes ;
+  aucun réservé touché.
 - A-U5d-P3-1 = B' (humain) → codeur P3-fix neuf APRÈS le codeur P4 (un seul écrivain ; 2 agents max), puis
   gate VPS + revue Terra P3 r1 sur e6177a2b..fix. Runner 6d156227 (forme A) : mesure informative.
 - (archivé) Codeur P4 99b7fae6 : c6ab9be4 (To_Json_String UTF-8, Emit_Quoted, tests .12), 466f5f06 (format) ; tests

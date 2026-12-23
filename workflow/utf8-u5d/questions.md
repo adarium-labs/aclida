@@ -282,3 +282,32 @@ UTF_8_String` et un constructeur public depuis `UTF_8_String` ; même patron que
 l'appliquer sur P3 (redéfinition intégrée, consommateurs, exemple custom_shell, tests), puis gate VPS + revue Terra.
 Le runner 6d156227 sur la forme A finit (mesure informative). Au rapport : changement d'API pris par le codeur sans
 avis Codex, corrigé.
+
+## Q-U5d-P4-1 (2026-12-23) — précondition publique de `To_Json_String` contre le débordement
+
+**Projet et lot.** Aclida (framework CLI Ada/SPARK), lot U5d : passage de l'aide, de la complétion, de la
+sérialisation et des raccourcis de libs/cli de `String_Type` à `UTF_8_String` (ADR-0045). Sous-lot P4 : échappement
+JSON du dump IR (`Aclida.CLI.Command.Serialization.To_Json_String`, fonction PUBLIQUE ; exigence
+llr_21_command_ir_json_dump.12 : « rien ne peut lever »).
+
+**Comportement.** Chaque caractère d'entrée peut produire jusqu'à 6 octets (U+0000 → `\u0000`). Au-delà de
+`Natural'Last / 6` octets d'entrée (≈ 358 Mio sur 32 bits), l'accumulateur de sortie viole sa précondition de
+longueur → erreur d'exécution, alors que le commentaire et la LLR promettent une fonction totale. Revue Terra r1
+(338b3a90) : P1. Défaut préexistant (l'ancien accumulateur Unbounded débordait aussi), non créé par la migration.
+
+**Déjà décidé.** Bornes par précondition, jamais par garde ni troncature (AoRTE). Précédents humains de même nature :
+A-U5d-P1-2 (`Pad_Right`), A-U5d-P2-2 (`Shortcuts.Create`).
+
+**Options.**
+- **A (recommandée).** Pre publique `Value'Length <= Natural'Last / 6` (U+0000 = pire cas valide ; couvre aussi
+  l'index de parcours) ; documentation de totalité restreinte à ce domaine ; un test de la borne (sans allouer
+  358 Mio : test de la Pre par expression, ou note). Appelants internes à vérifier (Emit_Quoted). Coût : faible.
+  Réversible.
+- **B.** Laisser le contrat, corriger seulement le commentaire (« totale sauf entrée > Natural'Last / 6 ») et noter le
+  défaut au backlog preuve. Coût nul, mais la LLR .12 reste fausse sur ce domaine.
+
+**Avis.** Orchestrateur (noté avant la revue : « borne 6 × → Pre publique ? → humain ») : A. Terra aveugle 338b3a90 :
+A (« forme appropriée »). Concordants.
+
+**Sans réponse.** P4 reste en refus (P1) ; rien d'autre n'attend : le correctif B' et la réparation de preuve de P3
+continuent.
