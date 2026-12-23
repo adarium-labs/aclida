@@ -20,7 +20,7 @@
 --
 --  Design Notes:
 --    All five functions are pure and operate within bounded loops.  They
---    accept and return String_Type (anystrings) per ADR-0006.  They are
+--    accept and return Aclida.UTF_8.UTF_8_String (ADR-0045).  They are
 --    SPARK-visible contracts: Pad_Right states its exact length in code
 --    points.
 --
@@ -44,6 +44,9 @@
 --    ADR-0003: SPARK Gold target for core
 --    ADR-0006: Generic string abstraction (String_Type mandate)
 --    ADR-0036: Help extension contract as a pull facade over the owning handle
+
+with Aclida.Terminal;
+with Aclida.UTF_8;
 
 package Aclida.CLI.Help.Layout
   with SPARK_Mode
@@ -78,7 +81,8 @@ is
    --  @return        Wrapped text as String_Type
    ---------------------------------------------------------------------------
 
-   function Word_Wrap (Text : String_Type; Width : Positive; Indent : Natural := 0) return String_Type;
+   function Word_Wrap
+     (Text : Aclida.UTF_8.UTF_8_String; Width : Positive; Indent : Natural := 0) return Aclida.UTF_8.UTF_8_String;
    --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-016)
 
    ---------------------------------------------------------------------------
@@ -96,7 +100,8 @@ is
    --  @return        Wrapped text as String_Type
    ---------------------------------------------------------------------------
 
-   function Hanging_Wrap (Text : String_Type; Width : Positive; Indent : Natural) return String_Type;
+   function Hanging_Wrap
+     (Text : Aclida.UTF_8.UTF_8_String; Width : Positive; Indent : Natural) return Aclida.UTF_8.UTF_8_String;
    --  @relation(FUNC-HELP-016)
 
    ---------------------------------------------------------------------------
@@ -113,7 +118,7 @@ is
    --  @return       Wrapped text as String_Type
    ---------------------------------------------------------------------------
 
-   function Wrap_Lines (Text : String_Type; Width : Positive) return String_Type;
+   function Wrap_Lines (Text : Aclida.UTF_8.UTF_8_String; Width : Positive) return Aclida.UTF_8.UTF_8_String;
    --  @relation(FUNC-HELP-016)
 
    ---------------------------------------------------------------------------
@@ -124,20 +129,24 @@ is
    --  the storage unit: "é" is one code point, two bytes on standard.  It is
    --  not a terminal-column count; Style.Visible_Width measures columns.
    --
-   --  Precondition:  Code_Point_Length (Text) <= Width
-   --  Postcondition: Code_Point_Length (Pad_Right'Result) = Width
+   --  N is Aclida.Terminal.Display_Width (Text), the code-point count.
+   --  Precondition:  N <= Width and then Width - N <= Natural'Last - Text'Length
+   --  Postcondition: Aclida.Terminal.Display_Width (Pad_Right'Result) = Width
    --
-   --  The body is SPARK_Mode => Off, so the postcondition is checked at run
-   --  time and not discharged by GNATprove: anystrings states no lemma
-   --  relating Code_Point_Length to concatenation or Head.
+   --  The body is SPARK_Mode => Off, so the contract is checked at run time
+   --  and not discharged by GNATprove.
    --
    --  @param Text   The text to pad (must be <= Width code points long)
    --  @param Width  Target output width in code points
    --  @return       Text padded to exactly Width code points
    ---------------------------------------------------------------------------
 
-   function Pad_Right (Text : String_Type; Width : Positive) return String_Type
-   with Pre => Code_Point_Length (Text) <= Width, Post => Code_Point_Length (Pad_Right'Result) = Width;
+   function Pad_Right (Text : Aclida.UTF_8.UTF_8_String; Width : Positive) return Aclida.UTF_8.UTF_8_String
+   with
+     Pre  =>
+       Aclida.Terminal.Display_Width (Text) <= Width
+       and then Width - Aclida.Terminal.Display_Width (Text) <= Natural'Last - Text'Length,
+     Post => Aclida.Terminal.Display_Width (Pad_Right'Result) = Width;
    --  @relation(FUNC-HELP-001)
 
 end Aclida.CLI.Help.Layout;

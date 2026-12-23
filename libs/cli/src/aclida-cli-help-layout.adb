@@ -7,58 +7,60 @@
 
 --  @relation(FUNC-HELP-001)
 
---  T7 migration (ADR-0006, ADR-0019):
---  This body operates on String_Type end-to-end. It no longer round-trips
---  user-facing content through To_Latin_1, which previously corrupted
---  non-Latin-1 codepoints under the wide_string / wide_wide_string /
---  uxstring anystrings backends. Width tracking uses
---  Aclida.Style.Visible_Width: terminal display columns, ANSI escapes
---  ignored, wide characters counted by umwi (FUNC-HELP-016, KI-020).
+--  UTF-8 text end-to-end (ADR-0045, utf8-u5d P1a). Widths of columns are
+--  measured with Aclida.Style.Visible_Width (terminal display columns, ANSI
+--  escapes ignored). Pad_Right counts code points with
+--  Aclida.Terminal.Display_Width. Cuts happen only at ASCII space or LF, which
+--  never occur inside a multi-byte UTF-8 sequence, so every slice copied here
+--  is well-formed UTF-8. The results are accumulated in
+--  Aclida.UTF_8_Storage.Stored_String (a UTF_8_String variable cannot grow:
+--  its bounds are fixed by its initial value).
 --
 --  The definition-list primitives (Measure_Definition_Width,
 --  Render_Definition_List) and the annotation helpers only they use moved to
 --  the private child Aclida.CLI.Help.List_Layout (ADR-0036, answer A2,
 --  llr_12_help.28).
 
-with Aclida.CLI.Style_Seam;
+with Aclida.Style;
+with Aclida.UTF_8_Storage;
 
 package body Aclida.CLI.Help.Layout
   with SPARK_Mode => Off
 is
 
+   package Store renames Aclida.UTF_8_Storage;
+
    ---------------------------------------------------------------------------
    --  Module-level constants
    ---------------------------------------------------------------------------
 
-   --  ASCII-range Character_Type constants. Character literals are safe
-   --  across all anystrings backends thanks to Ada literal resolution.
-   --  ASCII.LF is Standard.Character, so we convert via 'Val ('Pos (...))
-   --  to obtain the matching Character_Type code point.
-   Space_CT : constant Character_Type := ' ';
-   LF_CT    : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.LF));
-   LF_S     : constant String_Type := From_Character (LF_CT);
+   LF_CH : constant Character := ASCII.LF;
+   LF_S  : constant Aclida.UTF_8.UTF_8_String := [ASCII.LF];
 
    ---------------------------------------------------------------------------
    --  Local helpers
    ---------------------------------------------------------------------------
 
-   --  Build a String_Type of Count ASCII spaces using anystrings.Head,
-   --  which "truncates or right-pads Source to exactly Count characters".
-   --  With an empty source it degenerates to producing Count Pad chars.
-   function Spaces (Count : Natural) return String_Type
-   is (Head (Empty_String, Count, Space_CT));
+   --  Count ASCII spaces, as UTF-8 text.
+   function Spaces (Count : Natural) return Aclida.UTF_8.UTF_8_String
+   is ([1 .. Count => ' ']);
 
    ---------------------------------------------------------------------------
    --  Pad_Right
    --  @relation(FUNC-HELP-001)
    ---------------------------------------------------------------------------
 
-   --  Right-pad Text with spaces to exactly Width code points.  Head counts
-   --  storage units on the standard and wide_string back ends, so the
-   --  padding is built from the code-point count of Text instead: one space
-   --  is one code point on every back end.
-   function Pad_Right (Text : String_Type; Width : Positive) return String_Type
-   is (Text & Spaces (Width - Code_Point_Length (Text)));
+   --  Right-pad Text with spaces to exactly Width code points.  The result
+   --  is built in one piece: Text, then Width - N spaces (N the code-point
+   --  count of Text).  Its lower bound is 1; Text is copied by its length, so
+   --  a Text whose lower bound is not 1 is handled.
+   function Pad_Right (Text : Aclida.UTF_8.UTF_8_String; Width : Positive) return Aclida.UTF_8.UTF_8_String is
+      Pad_Count : constant Natural := Width - Aclida.Terminal.Display_Width (Text);
+      Result    : String (1 .. Text'Length + Pad_Count) := [others => ' '];
+   begin
+      Result (1 .. Text'Length) := Text;
+      return Result;
+   end Pad_Right;
 
    ---------------------------------------------------------------------------
    --  Percent_Of
@@ -73,52 +75,50 @@ is
    --  @relation(FUNC-HELP-001)
    ---------------------------------------------------------------------------
 
-   --  Code-point aware word-wrapping. Breaks lines at ASCII space or LF,
-   --  preserves embedded LFs as hard breaks, and measures words in
-   --  terminal columns with Aclida.Style.Visible_Width (not with the v1
-   --  code-point approximation Aclida.CLI.Terminal_Seam.Display_Width). No Latin-1
-   --  round-trip: input and output flow as String_Type end-to-end.
-   function Word_Wrap (Text : String_Type; Width : Positive; Indent : Natural := 0) return String_Type is
-      Text_Len        : constant Natural := Length (Text);
-      Indent_S        : constant String_Type := Spaces (Indent);
-      Space_S         : constant String_Type := From_Character (Space_CT);
+   --  Breaks lines at ASCII space or LF, preserves embedded LFs as hard
+   --  breaks, and measures words in terminal columns with
+   --  Aclida.Style.Visible_Width.
+   function Word_Wrap
+     (Text : Aclida.UTF_8.UTF_8_String; Width : Positive; Indent : Natural := 0) return Aclida.UTF_8.UTF_8_String
+   is
+      Indent_S        : constant Aclida.UTF_8.UTF_8_String := Spaces (Indent);
       Effective_Width : constant Positive := (if Width > Indent then Width - Indent else 1);
 
-      Result      : String_Type := Empty_String;
+      Result      : Store.Stored_String;
       Line_Length : Natural := 0;
-      Word_Start  : Positive := 1;
+      Word_Start  : Positive := Text'First;
       In_Word     : Boolean := False;
    begin
-      if Text_Len = 0 then
-         return Empty_String;
+      if Text'Length = 0 then
+         return "";
       end if;
 
-      for I in 1 .. Text_Len loop
+      for I in Text'Range loop
          declare
-            C : constant Character_Type := Element (Text, I);
+            C : constant Character := Text (I);
          begin
-            if C = Space_CT or else C = LF_CT then
+            if C = ' ' or else C = LF_CH then
                if In_Word then
                   declare
-                     Word     : constant String_Type := Slice (Text, Word_Start, I - 1);
-                     Word_Len : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Word);
+                     Word     : constant Aclida.UTF_8.UTF_8_String := Text (Word_Start .. I - 1);
+                     Word_Len : constant Natural := Aclida.Style.Visible_Width (Word);
                   begin
                      if Line_Length = 0 then
-                        Result := Result & Indent_S & Word;
+                        Store.Append (Result, Indent_S & Word);
                         Line_Length := Word_Len;
                      elsif Line_Length + 1 + Word_Len <= Effective_Width then
-                        Result := Result & Space_S & Word;
+                        Store.Append (Result, " " & Word);
                         Line_Length := Line_Length + 1 + Word_Len;
                      else
                         --  Break before this word.
-                        Result := Result & LF_S & Indent_S & Word;
+                        Store.Append (Result, LF_S & Indent_S & Word);
                         Line_Length := Word_Len;
                      end if;
                   end;
                   In_Word := False;
                end if;
-               if C = LF_CT then
-                  Result := Result & LF_S;
+               if C = LF_CH then
+                  Store.Append (Result, LF_S);
                   Line_Length := 0;
                end if;
             else
@@ -133,20 +133,20 @@ is
       --  Flush trailing word (if the text did not end on whitespace).
       if In_Word then
          declare
-            Word     : constant String_Type := Slice (Text, Word_Start, Text_Len);
-            Word_Len : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Word);
+            Word     : constant Aclida.UTF_8.UTF_8_String := Text (Word_Start .. Text'Last);
+            Word_Len : constant Natural := Aclida.Style.Visible_Width (Word);
          begin
             if Line_Length = 0 then
-               Result := Result & Indent_S & Word;
+               Store.Append (Result, Indent_S & Word);
             elsif Line_Length + 1 + Word_Len <= Effective_Width then
-               Result := Result & Space_S & Word;
+               Store.Append (Result, " " & Word);
             else
-               Result := Result & LF_S & Indent_S & Word;
+               Store.Append (Result, LF_S & Indent_S & Word);
             end if;
          end;
       end if;
 
-      return Result;
+      return Store.Value (Result);
    end Word_Wrap;
 
    ---------------------------------------------------------------------------
@@ -154,25 +154,30 @@ is
    --  @relation(FUNC-HELP-016)
    ---------------------------------------------------------------------------
 
-   function Hanging_Wrap (Text : String_Type; Width : Positive; Indent : Natural) return String_Type is
-      Wrapped  : constant String_Type := Word_Wrap (Text, (if Indent < Width then Width - Indent else 1));
-      Last     : constant Natural := Length (Wrapped);
-      Indent_S : constant String_Type := Spaces (Indent);
-      Result   : String_Type := Empty_String;
+   function Hanging_Wrap
+     (Text : Aclida.UTF_8.UTF_8_String; Width : Positive; Indent : Natural) return Aclida.UTF_8.UTF_8_String
+   is
+      Wrapped    : constant Aclida.UTF_8.UTF_8_String :=
+        Word_Wrap (Text, (if Indent < Width then Width - Indent else 1));
+      Indent_S   : constant Aclida.UTF_8.UTF_8_String := Spaces (Indent);
+      Result     : Store.Stored_String;
+      Line_Start : Positive := Wrapped'First;
    begin
-      for I in 1 .. Last loop
-         declare
-            C : constant Character_Type := Element (Wrapped, I);
-         begin
-            Result := Result & From_Character (C);
+      --  Copy line by line, cutting only after an LF, so every copied slice
+      --  is well-formed UTF-8.
+      for I in Wrapped'Range loop
+         if Wrapped (I) = LF_CH then
+            Store.Append (Result, Wrapped (Line_Start .. I));
+            Line_Start := I + 1;
             --  Continuation lines start at the cell column; blank lines stay
             --  empty.
-            if C = LF_CT and then I < Last and then Element (Wrapped, I + 1) /= LF_CT then
-               Result := Result & Indent_S;
+            if I < Wrapped'Last and then Wrapped (I + 1) /= LF_CH then
+               Store.Append (Result, Indent_S);
             end if;
-         end;
+         end if;
       end loop;
-      return Result;
+      Store.Append (Result, Wrapped (Line_Start .. Wrapped'Last));
+      return Store.Value (Result);
    end Hanging_Wrap;
 
    ---------------------------------------------------------------------------
@@ -180,36 +185,35 @@ is
    --  @relation(FUNC-HELP-016)
    ---------------------------------------------------------------------------
 
-   function Wrap_Lines (Text : String_Type; Width : Positive) return String_Type is
-      Text_Len   : constant Natural := Length (Text);
-      Result     : String_Type := Empty_String;
-      Line_Start : Positive := 1;
+   function Wrap_Lines (Text : Aclida.UTF_8.UTF_8_String; Width : Positive) return Aclida.UTF_8.UTF_8_String is
+      Result     : Store.Stored_String;
+      Line_Start : Positive := Text'First;
 
       --  One source line (no LF): verbatim when it fits, else wrapped with
       --  its continuation lines indented like the line itself.
-      function Wrap_One (Line : String_Type) return String_Type is
-         Line_Len : constant Natural := Length (Line);
-         Lead     : Natural := 0;
+      function Wrap_One (Line : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
+         Lead : Natural := 0;
       begin
-         if Aclida.CLI.Style_Seam.Visible_Width (Line) <= Width then
+         if Aclida.Style.Visible_Width (Line) <= Width then
             return Line;
          end if;
-         while Lead < Line_Len and then Element (Line, Lead + 1) = Space_CT loop
+         while Lead < Line'Length and then Line (Line'First + Lead) = ' ' loop
             Lead := Lead + 1;
          end loop;
-         return Spaces (Lead) & Hanging_Wrap (Slice (Line, Lead + 1, Line_Len), Width, Lead);
+         return Spaces (Lead) & Hanging_Wrap (Line (Line'First + Lead .. Line'Last), Width, Lead);
       end Wrap_One;
    begin
-      for I in 1 .. Text_Len loop
-         if Element (Text, I) = LF_CT then
-            Result := Result & Wrap_One (Slice (Text, Line_Start, I - 1)) & LF_S;
+      for I in Text'Range loop
+         if Text (I) = LF_CH then
+            Store.Append (Result, Wrap_One (if Line_Start < I then Text (Line_Start .. I - 1) else ""));
+            Store.Append (Result, LF_S);
             Line_Start := I + 1;
          end if;
       end loop;
-      if Line_Start <= Text_Len then
-         Result := Result & Wrap_One (Slice (Text, Line_Start, Text_Len));
+      if Line_Start <= Text'Last then
+         Store.Append (Result, Wrap_One (Text (Line_Start .. Text'Last)));
       end if;
-      return Result;
+      return Store.Value (Result);
    end Wrap_Lines;
 
 end Aclida.CLI.Help.Layout;

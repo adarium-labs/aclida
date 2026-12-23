@@ -1,4 +1,5 @@
 with Aclida.Containers.String_Vectors;
+with Aclida.Terminal;
 with Aclida.UTF_8;
 -------------------------------------------------------------------------------
 --  Aclida.CLI.Help Pipeline Tests - Body
@@ -473,15 +474,13 @@ package body Aclida_Help_Pipeline_Tests is
       --@covers none: direct Layout.Word_Wrap behaviour is not stated by a test-verified requirement (llr_12_help.15 is
       --  the generated help, not the primitive)
       pragma Unreferenced (T);
-      Long_Text : constant String_Type :=
-        To_String_Type
-          ("This is a very long line of text that should be wrapped at the word boundary "
-           & String'("before it exceeds the specified width limit of twenty characters."));
-      Wrapped   : constant String_Type := Layout.Word_Wrap (Long_Text, 20);
-      Wrapped_S : constant String := To_Latin_1 (Wrapped);
+      Long_Text : constant Aclida.UTF_8.UTF_8_String :=
+        "This is a very long line of text that should be wrapped at the word boundary "
+        & "before it exceeds the specified width limit of twenty characters.";
+      Wrapped   : constant Aclida.UTF_8.UTF_8_String := Layout.Word_Wrap (Long_Text, 20);
       Has_LF    : Boolean := False;
    begin
-      for Ch of Wrapped_S loop
+      for Ch of Wrapped loop
          if Ch = ASCII.LF then
             Has_LF := True;
          end if;
@@ -493,21 +492,23 @@ package body Aclida_Help_Pipeline_Tests is
    procedure Test_Word_Wrap_Preserves_Short_Text (T : in out Help_Pipeline_Test) is
       --@covers none: direct Layout.Word_Wrap behaviour is not stated by a test-verified requirement
       pragma Unreferenced (T);
-      Short_Text : constant String_Type := To_String_Type ("Short.");
-      Wrapped    : constant String_Type := Layout.Word_Wrap (Short_Text, 80);
+      Short_Text : constant Aclida.UTF_8.UTF_8_String := "Short.";
+      Wrapped    : constant Aclida.UTF_8.UTF_8_String := Layout.Word_Wrap (Short_Text, 80);
    begin
       --  Leading/trailing whitespace differences are tolerable; key text must be preserved.
-      Assert (Contains (To_Latin_1 (Wrapped), "Short."), "Word_Wrap must preserve short text that fits within Width");
+      Assert (Contains (Wrapped, "Short."), "Word_Wrap must preserve short text that fits within Width");
    end Test_Word_Wrap_Preserves_Short_Text;
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Pad_Right_Exact_Width (T : in out Help_Pipeline_Test) is
       --@covers none: direct Layout.Pad_Right behaviour is not stated by a test-verified requirement
       pragma Unreferenced (T);
-      Text   : constant String_Type := To_String_Type ("hello");
-      Padded : constant String_Type := Layout.Pad_Right (Text, 10);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "hello";
+      Padded : constant Aclida.UTF_8.UTF_8_String := Layout.Pad_Right (Text, 10);
    begin
-      Assert (Code_Point_Length (Padded) = 10, "Pad_Right must return a String_Type of exactly Width code points");
+      Assert
+        (Aclida.Terminal.Display_Width (Padded) = 10,
+         "Pad_Right must return a UTF_8_String of exactly Width code points");
    end Test_Pad_Right_Exact_Width;
 
    --  Pad_Right pads to Width code points on every back end (KI-046 H,
@@ -519,24 +520,19 @@ package body Aclida_Help_Pipeline_Tests is
       --@covers none: direct Layout.Pad_Right behaviour is not stated by a test-verified requirement
       pragma Unreferenced (T);
 
-      function From_Bytes (Raw : String) return String_Type is
-         Decoded : constant String_Types.UTF_8_Decode_Result := String_Types.From_UTF_8 (Raw);
-      begin
-         Assert (String_Types.Is_Ok (Decoded), "fixture: the bytes must decode on every back end");
-         return String_Types.Get_Value (Decoded);
-      end From_Bytes;
+      E_Acute : constant Aclida.UTF_8.UTF_8_String := [Character'Val (16#C3#), Character'Val (16#A9#)];
+      Smile   : constant Aclida.UTF_8.UTF_8_String :=
+        [Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#98#), Character'Val (16#80#)];
+      Ascii_S : constant Aclida.UTF_8.UTF_8_String := "ab";
 
-      E_Acute : constant String_Type := From_Bytes ([Character'Val (16#C3#), Character'Val (16#A9#)]);
-      Smile   : constant String_Type :=
-        From_Bytes ([Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#98#), Character'Val (16#80#)]);
-      Ascii_S : constant String_Type := To_String_Type ("ab");
-
-      procedure Check (Text : String_Type; Width : Positive; Label : String) is
-         Padded : constant String_Type := Layout.Pad_Right (Text, Width);
-         Blanks : constant String (1 .. Width - Code_Point_Length (Text)) := [others => ' '];
+      procedure Check (Text : Aclida.UTF_8.UTF_8_String; Width : Positive; Label : String) is
+         Padded : constant Aclida.UTF_8.UTF_8_String := Layout.Pad_Right (Text, Width);
+         Blanks : constant String (1 .. Width - Aclida.Terminal.Display_Width (Text)) := [others => ' '];
       begin
-         Assert (Code_Point_Length (Padded) = Width, Label & ": the result must be exactly Width code points");
-         Assert (Padded = Text & To_String_Type (Blanks), Label & ": the text is kept and only spaces are added");
+         Assert
+           (Aclida.Terminal.Display_Width (Padded) = Width,
+            Label & ": the result must be exactly Width code points");
+         Assert (Padded = Text & Blanks, Label & ": the text is kept and only spaces are added");
       end Check;
    begin
       --  Width equal to the code-point count (below the byte count on standard).
@@ -556,12 +552,70 @@ package body Aclida_Help_Pipeline_Tests is
    procedure Test_Pad_Right_Already_Width (T : in out Help_Pipeline_Test) is
       --@covers none: direct Layout.Pad_Right behaviour is not stated by a test-verified requirement
       pragma Unreferenced (T);
-      Text   : constant String_Type := To_String_Type ("hello");
-      Padded : constant String_Type := Layout.Pad_Right (Text, 5);
+      Text   : constant Aclida.UTF_8.UTF_8_String := "hello";
+      Padded : constant Aclida.UTF_8.UTF_8_String := Layout.Pad_Right (Text, 5);
    begin
-      Assert (Code_Point_Length (Padded) = 5, "Pad_Right must not change a string already exactly Width code points");
-      Assert (To_Latin_1 (Padded) = "hello", "Pad_Right must preserve content when text is already Width characters");
+      Assert
+        (Aclida.Terminal.Display_Width (Padded) = 5,
+         "Pad_Right must not change a string already exactly Width code points");
+      Assert (Padded = "hello", "Pad_Right must preserve content when text is already Width characters");
    end Test_Pad_Right_Already_Width;
+
+   --  é is 2 octets and 1 code point: padding it to 3 code points adds two spaces.
+   --  @relation(FUNC-HELP-001)
+   procedure Test_Pad_Right_Multibyte_Exact (T : in out Help_Pipeline_Test) is
+      --@covers none: direct Layout.Pad_Right behaviour is not stated by a test-verified requirement
+      pragma Unreferenced (T);
+      --  U+00E9 as its two octets: a source literal would be re-encoded.
+      E_Acute : constant Aclida.UTF_8.UTF_8_String := [Character'Val (16#C3#), Character'Val (16#A9#)];
+   begin
+      Assert
+        (Layout.Pad_Right (E_Acute, 3) = E_Acute & "  ",
+         "Pad_Right must pad a 1-code-point text to Width with spaces");
+   end Test_Pad_Right_Multibyte_Exact;
+
+   --  Pad_Right's precondition bounds the result length: padding a 2-octet text
+   --  to Positive'Last code points cannot be represented, so the call is
+   --  rejected before any allocation.
+   --  @relation(FUNC-HELP-001)
+   procedure Test_Pad_Right_Rejects_Unrepresentable_Width (T : in out Help_Pipeline_Test) is
+      --@covers none: direct Layout.Pad_Right behaviour is not stated by a test-verified requirement
+      pragma Unreferenced (T);
+      E_Acute  : constant Aclida.UTF_8.UTF_8_String := [Character'Val (16#C3#), Character'Val (16#A9#)];
+      Rejected : Boolean := False;
+   begin
+      begin
+         Assert (Layout.Pad_Right (E_Acute, Positive'Last)'Length > 0, "Pad_Right must reject this width");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Rejected := True;
+      end;
+      Assert (Rejected, "Pad_Right precondition must reject a result longer than Natural'Last octets");
+   end Test_Pad_Right_Rejects_Unrepresentable_Width;
+
+   --  Word_Wrap, Hanging_Wrap and Wrap_Lines cut only at ASCII space or LF: a
+   --  multi-byte word stays whole, and widths are terminal columns.
+   --  @relation(FUNC-HELP-016)
+   procedure Test_Wrap_Keeps_Multibyte_Words_Whole (T : in out Help_Pipeline_Test) is
+      --@covers none: direct Layout wrapping behaviour is not stated by a test-verified requirement
+      pragma Unreferenced (T);
+      --  "été": U+00E9 as its two octets (a source literal would be re-encoded).
+      E_Acute : constant Aclida.UTF_8.UTF_8_String := [Character'Val (16#C3#), Character'Val (16#A9#)];
+      Word    : constant Aclida.UTF_8.UTF_8_String := E_Acute & "t" & E_Acute;
+      Gap     : constant Aclida.UTF_8.UTF_8_String := " ";
+      Indent  : constant Aclida.UTF_8.UTF_8_String := "  ";
+      LF      : constant Aclida.UTF_8.UTF_8_String := [ASCII.LF];
+   begin
+      Assert
+        (Layout.Word_Wrap (Word & Gap & Word & Gap & Word, 5) = Word & LF & Word & LF & Word,
+         "Word_Wrap must keep each multi-byte word whole and break at ASCII spaces");
+      Assert
+        (Layout.Hanging_Wrap (Word & Gap & Word, 5, 2) = Word & LF & Indent & Word,
+         "Hanging_Wrap must indent the continuation line by the cell column");
+      Assert
+        (Layout.Wrap_Lines (Indent & Word & Gap & Word, 5) = Indent & Word & LF & Indent & Word,
+         "Wrap_Lines must keep the line's leading spaces on continuation lines");
+   end Test_Wrap_Keeps_Multibyte_Words_Whole;
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Measure_Definition_Width_Basic (T : in out Help_Pipeline_Test) is
@@ -2571,6 +2625,12 @@ package body Aclida_Help_Pipeline_Tests is
       S.Add_Test (Caller.Create ("Test_Word_Wrap_Preserves_Short_Text", Test_Word_Wrap_Preserves_Short_Text'Access));
       S.Add_Test (Caller.Create ("Test_Pad_Right_Exact_Width", Test_Pad_Right_Exact_Width'Access));
       S.Add_Test (Caller.Create ("Test_Pad_Right_Already_Width", Test_Pad_Right_Already_Width'Access));
+      S.Add_Test (Caller.Create ("Test_Pad_Right_Multibyte_Exact", Test_Pad_Right_Multibyte_Exact'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Pad_Right_Rejects_Unrepresentable_Width", Test_Pad_Right_Rejects_Unrepresentable_Width'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Wrap_Keeps_Multibyte_Words_Whole", Test_Wrap_Keeps_Multibyte_Words_Whole'Access));
       S.Add_Test (Caller.Create ("Test_Pad_Right_Counts_Code_Points", Test_Pad_Right_Counts_Code_Points'Access));
       S.Add_Test (Caller.Create ("Test_Measure_Definition_Width_Basic", Test_Measure_Definition_Width_Basic'Access));
       S.Add_Test (Caller.Create ("Test_Measure_Definition_Width_Capped", Test_Measure_Definition_Width_Capped'Access));

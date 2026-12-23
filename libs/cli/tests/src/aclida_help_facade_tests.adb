@@ -1086,10 +1086,10 @@ package body Aclida_Help_Facade_Tests is
       pragma Unreferenced (T);
    begin
       Assert (Lay.Percent_Of (100, 40) = 40, "Percent_Of stays public");
-      Assert (Length (Lay.Word_Wrap (To_String_Type ("one two"), 3)) > 0, "Word_Wrap stays public");
-      Assert (Length (Lay.Hanging_Wrap (To_String_Type ("one two"), 8, 2)) > 0, "Hanging_Wrap stays public");
-      Assert (Length (Lay.Wrap_Lines (To_String_Type ("one two"), 3)) > 0, "Wrap_Lines stays public");
-      Assert (Lay.Pad_Right (To_String_Type ("ab"), 4) = To_String_Type ("ab  "), "Pad_Right stays public");
+      Assert (Lay.Word_Wrap ("one two", 3)'Length > 0, "Word_Wrap stays public");
+      Assert (Lay.Hanging_Wrap ("one two", 8, 2)'Length > 0, "Hanging_Wrap stays public");
+      Assert (Lay.Wrap_Lines ("one two", 3)'Length > 0, "Wrap_Lines stays public");
+      Assert (Lay.Pad_Right ("ab", 4) = "ab  ", "Pad_Right stays public");
    end Test_Layout_Public_Primitives_Only;
 
    ---------------------------------------------------------------------------

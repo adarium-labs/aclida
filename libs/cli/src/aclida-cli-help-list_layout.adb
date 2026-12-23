@@ -31,6 +31,7 @@ with Aclida.CLI.Help.Layout;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Style_Seam;
+with Aclida.CLI.Text_Seam;
 with Aclida.Style;
 with String_Types;
 with Termicap.Capabilities;
@@ -41,6 +42,7 @@ is
 
    package Lay renames Aclida.CLI.Help.Layout;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Seam renames Aclida.CLI.Text_Seam;
 
    ---------------------------------------------------------------------------
    --  Module-level constants
@@ -451,7 +453,10 @@ is
             Left   : constant String_Type := E.Left_Column;
             Right  : constant String_Type := E.Right_Column;
             Left_W : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Left);
-            Desc_S : constant String_Type := Lay.Hanging_Wrap (Right, Total_Width, Right_Start);
+            --  Frontière U5c : Lay travaille en UTF-8.
+            Desc_S : constant String_Type :=
+              To_String_Type
+                (Lay.Hanging_Wrap (Seam.Message_Text_Of (Right), Total_Width, Right_Start));
          begin
             if not E.Is_Hidden then
                Result := Result & Indent_S;

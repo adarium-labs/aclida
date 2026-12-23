@@ -29,6 +29,7 @@ with Aclida.CLI.Help.List_Layout;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Style_Seam;
+with Aclida.CLI.Text_Seam;
 with Aclida.Style;
 with String_Types;
 with Termicap.Capabilities;
@@ -44,6 +45,7 @@ is
    package List_Lay renames Aclida.CLI.Help.List_Layout;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
    package Term renames Aclida.CLI.Terminal_Seam;
+   package Seam renames Aclida.CLI.Text_Seam;
 
    use type Root_RC.Root_Command_Access;
    use type Root_RC.Options_Format_Config;
@@ -757,7 +759,12 @@ is
       Total_Width         : Positive;
       Continuation_Indent : Natural) is
    begin
-      Acc := Acc & Prefix & Lay.Hanging_Wrap (Text, Total_Width, Continuation_Indent) & LF_S;
+      --  Frontière U5c : Text est un String_Type, Lay travaille en UTF-8.
+      Acc :=
+        Acc
+        & Prefix
+        & To_String_Type (Lay.Hanging_Wrap (Seam.Message_Text_Of (Text), Total_Width, Continuation_Indent))
+        & LF_S;
    end Append_Wrapped_Line;
 
    --  Append one two-column row: Left_Styled (Left_W display columns) padded
@@ -785,7 +792,7 @@ is
       Annot_W     : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Joined_Annotations);
 
       function Wrapped (Text : String_Type) return String_Type
-      is (Lay.Hanging_Wrap (Text, Width, Right_Start));
+      is (To_String_Type (Lay.Hanging_Wrap (Seam.Message_Text_Of (Text), Width, Right_Start)));
    begin
       Acc := Acc & Spaces (Indent) & Left_Styled;
       if Left_W <= Left_Width then
@@ -1227,7 +1234,8 @@ is
                Acc := Acc & LF_S;
             end if;
             if Sec.Content.Wrap_On_Render then
-               Acc := Acc & Lay.Wrap_Lines (Sec.Content.Text, Width);
+               --  Frontière U5c : Lay travaille en UTF-8.
+               Acc := Acc & To_String_Type (Lay.Wrap_Lines (Seam.Message_Text_Of (Sec.Content.Text), Width));
             else
                Acc := Acc & Sec.Content.Text;
             end if;
@@ -1275,7 +1283,12 @@ is
                      end if;
 
                      if Has_Desc then
-                        Acc := Acc & Lay.Word_Wrap (Grp.Description, Width, Indent => Context.Layout.Indent);
+                        --  Frontière U5c : Lay travaille en UTF-8.
+                        Acc :=
+                          Acc
+                          & To_String_Type
+                              (Lay.Word_Wrap
+                                 (Seam.Message_Text_Of (Grp.Description), Width, Indent => Context.Layout.Indent));
                         Acc := Acc & LF_S;
                      end if;
 
