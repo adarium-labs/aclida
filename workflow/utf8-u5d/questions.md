@@ -97,3 +97,80 @@ affectés.
 `Wide_Wide_String` pour la mise en casse ; `Substitution.Maximal_Subpart_Length` et `Steps_To` ne comptent pas
 des points de code exécutables. La question reste donc ouverte : A (nouvelle API publique), B (`Decode_Run`, sous
 réserve de la canonicité), ou autre.
+
+## Q-U5d-P2-1 (2026-12-23) — commandes intégrées des raccourcis dans `root_command.adb`, dans la plage réservée à U5c
+
+**Lot et but.** U5d, sous-lot P2 : migrer `Aclida.CLI.Shortcuts` (spec et corps), `Aclida.CLI.Shortcuts.Handle.Callbacks`
+(sorties `Callback_Text`, décision A-U5d-1) et leurs appelants de `String_Type` vers `UTF_8_String`, en commits qui
+compilent toute la suite de tests cli.
+
+**Comportement actuel.** Les commandes intégrées `shortcut add`, `shortcut remove` et `shortcut list` sont dans
+`libs/cli/src/aclida-cli-commands-root_command.adb`, entre les lignes 3115 et 3300 :
+- `Handle_Shortcut_Add` : `Shr.Append (Exp, To_String_Type (...))` (l. 3143) puis `Add (Tok, Exp, R)` (l. 3145) ;
+- `Handle_Shortcut_Remove` : `Remove (Tok, R)` (l. 3194) ;
+- la liste : `SPC.Try_List (H.Ptr, E, Raised, Exc_Name, Exc_Message)` (l. 3248), `SPC.Try_Name (H.Ptr, Pn, Raised,
+  Exc_Name, Exc_Message)` (l. 3254), puis `Shr.Token (E, I)` et `Shr.Expansion (E, I)` (l. 3264) rangés dans un
+  enregistrement `Row_Token : String_Type`.
+
+**Problème.** Le brief de P2 interdit de toucher les zones réservées à U5c dans `root_command.adb`, dont « ~1880-3975
+(numéros à 14a155d4) ». Ces lignes sont dans cette plage. La liste des sites réservés de U5c
+(`workflow/utf8-u5c/notes.md` l. 217-235) ne mentionne pas ces lignes pour `root_command` : elle donne 1313/1325/1339,
+1516-1553, 1850-1854 et « … ». Je ne peux pas le confirmer sans le lot U5c.
+Dès que la spec `Shortcuts` et `Callbacks` change de type, ces appels ne compilent plus : `Exc_Name` et `Pn` doivent
+devenir `Callback_Text`, et `Shr.Entries`, `Token` et `Expansion` changent de type. Une conversion autour de l'appel ne
+suffit pas. Aucun commit de P2 ne peut donc compiler sans modifier ces lignes. Les autres sites de
+`root_command.adb` (`Bind_Shortcuts` l. 596-724, enregistrement l. 10646-10742) sont hors plage réservée et seront
+migrés dans ce lot.
+
+**Options.**
+- **A (recommandée si U5c ne touche pas 3115-3300).** Autoriser ce lot à migrer ces trois commandes intégrées, par
+  conversions locales sans changement de comportement (même diagnostic, même ordre, même code de sortie). Coût :
+  conflit textuel possible au rebase sur U5c, à résoudre à la main. Réversible tant qu'aucune version n'est publiée.
+  P2 peut être commité aujourd'hui.
+- **B.** Attendre le merge de U5c, puis migrer ces lignes avec le reste de P2 après rebase. Coût : P2 reste bloqué
+  jusqu'à ce merge. Aucun conflit sur ces lignes.
+- **C.** Migrer tout le reste de P2 et laisser ces lignes en erreur de compilation : rejeté (aucun commit compilable).
+
+**Recommandation.** A si l'orchestrateur confirme que U5c ne modifie pas les lignes 3115-3300 ; sinon B.
+
+**Sans réponse.** P2 reste bloqué. Rien n'est modifié ni committé pour P2 (aucun fichier source touché). P1, P3, P4 et
+P5 ne sont pas affectés.
+
+**A-U5d-P1-1 (orchestrateur, consensus avec l'avis Astra aveugle 26fa0ebb, 2026-12-23 ; O-U5d-3).** Aucune des options
+A-D : `Pad_Right` utilise la surcharge publique EXISTANTE `Aclida.Terminal.Display_Width (S : UTF_8_String)`
+(libs/aclida_terminal/src/aclida-terminal.ads:291-298, documentée en points de code ; corps = boucle `Scalar_Count`
+à pile constante), dans Pre, Post et corps. Dépendance déjà présente (libs/cli/alire.toml:49). Aucune API nouvelle.
+
+## Q-U5d-P1-2 (2026-12-23) — renforcer la précondition publique de `Pad_Right` contre le débordement
+
+**Projet et lot.** Aclida (framework CLI Ada/SPARK), lot U5d : passage de l'aide, de la complétion, de la
+sérialisation et des raccourcis de `libs/cli` de `String_Type` à `UTF_8_String` (ADR-0045). Sous-lot P1 : mise en
+page de l'aide (`Aclida.CLI.Help.Layout`, paquet PUBLIC).
+
+**Comportement actuel.** `Pad_Right (Text, Width)` complète `Text` par des espaces jusqu'à `Width` points de code.
+Contrat public : `Pre => Code_Point_Length (Text) <= Width`, `Post => Code_Point_Length (Result) = Width`
+(aclida-cli-help-layout.ads:139-140). Exemple : `Pad_Right ("é", 3)` = `"é  "`. Défaut préexistant : la Pre laisse
+passer `Pad_Right ("é", Positive'Last)`, dont le résultat demanderait `Positive'Last + 1` octets → erreur
+d'exécution (débordement), contraire à la règle « aucune erreur d'exécution possible » (AoRTE). Le défaut existe
+déjà avec `String_Type` ; la migration ne l'aggrave pas.
+
+**Déjà décidé.** Le compte de points de code passe par `Aclida.Terminal.Display_Width` (A-U5d-P1-1). Les bornes
+s'expriment par précondition, jamais par une garde ou une troncature dans le corps.
+
+**Options.**
+- **A (recommandée).** Ajouter à la Pre la borne de représentabilité : `N <= Width and then Width - N <=
+  Natural'Last - Text'Length` (N = compte de points de code de Text). Change le contrat PUBLIC (plus strict ;
+  aucun appelant actuel ne s'en approche : largeurs de colonnes d'aide). Coût : une ligne de contrat + un test ;
+  appelants internes renderer/list_layout à vérifier. Réversible (pas de version publiée).
+- **B.** Migration mécanique seule (contrat inchangé), défaut AoRTE noté au backlog Track 3 (preuve). Coût nul
+  maintenant ; le défaut reste.
+
+**Avis.** Astra (aveugle) : A, avec validation humaine car contrat public. Orchestrateur : A (règle AoRTE :
+borne en amont par Pre).
+
+**Sans réponse.** P1 avance avec le contrat traduit mécaniquement (B) ; A s'ajoute ensuite en un petit commit
+dès la réponse, avant la clôture du lot.
+
+**A-U5d-P1-2 (humain via parent, 2026-12-23) : option A.** Pre publique de `Pad_Right` renforcée :
+`N <= Width and then Width - N <= Natural'Last - Text'Length` (N = `Aclida.Terminal.Display_Width (Text)`), plus un
+test ; intégrée directement dans P1 (pas de commit B intermédiaire).
