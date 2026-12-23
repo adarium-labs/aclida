@@ -438,3 +438,34 @@ Snippet 650.
   contrat ; callbacks de traduction (accès à sous-programme) en UTF-8.
 - Résultat d'un catalogue mal formé/absent : chemin total (repli sur Default), pas de conversion non totale.
 - Appelants (99 sites Tr hors i18n, dont 7 fichiers U5d réservés) : adaptation de l'expression d'appel seule.
+
+## Avis Astra 01f82ae0 (forme d'API S3a, lu après ma position) — archivé
+- Tr (Msgid, Ctxt : UTF_8_String) return UTF_8_String ; idem Msgid_Plural, Default, résultats de Tr_Template/
+  Tr_Plural ; Tr_Text/Tr_Text_Plural gardent leur résultat structuré ; App_Text/Opaque UTF-8 ; FUSION de
+  Tr_Template_ST dans Tr_Template (l'extracteur reconnaît déjà Tr_Template) ; Localized_Message rend UTF-8 (repli =
+  message du diagnostic, y compris erreur de capacité).
+- Translation_Request : Kind et N publics, 3 textes en composant privé + fabrique/lecteurs ; Params/Param_Count →
+  collection privée (8 cellules Stored_String, compte 0 .. 8, Element sous 1 <= I <= Count, ajout sous Count < 8,
+  Post ordre/contenu/compte). Translated_Text → type privé (fabrique, lecteurs rendu/msgid/contexte/paramètres),
+  No_Text gardé ; copie au traducteur expurgée.
+- Translation_Func, Translate, Compose_Identity, Get_Active_Locale, Normalize_Locale, Detect_Locale → UTF-8 ;
+  comportements à préserver : Translate sans callback → msgid singulier ; Consult → Default si vide/désactivé ;
+  Compose_Identity → pluriel si N /= 1 ; Compose : jetons ASCII 1-2 chiffres, tranches UTF-8 complètes, test
+  `Piece'Length <= Natural'Last - Length (Result)` sinon modèle intact.
+- POT : appels résolus à Call_Sites, noms/ordre des formels, littéraux nus ou concaténés gardés ; adaptations AUTOUR
+  de l'appel ; le gate compare aussi les références fichier:ligne (régénérer, seules les références changent).
+- Locale : Read_Environment → Env_Text.Value_Outcome (Argv_Limit) → First_Non_Empty → Normalize_Locale
+  (LC_ALL, LC_MESSAGES, LANG, cache).
+- POINT À DÉCIDER AVANT migration : l'observateur d'échec (call_sites.adb:35-45, translator_failure.ads:68-93) peut
+  recevoir un préfixe coupé au milieu d'un caractère UTF-8 ; un UTF_8_String ne peut pas le conserver à l'octet.
+- Commits : (1) collection, records, composition, callbacks, expurgation, observateur, exemples, seams ; (2) locales
+  + consommateurs Root_Command ; (3) Tr + ~99 sites ; (4) helpers paramétrés/pluriels, Opaque, App_Text,
+  Localized_Message, handlers de raccourcis, adaptations errors/diagnostics. Call_Sites et Parse_Messages sont Off.
+Comparaison : concordant sur porteurs privés, collection, appels inchangés pour le POT, chemin total. Écarts :
+`Ctxt` (moi : String ; Astra : UTF_8_String) → je me rallie (cohérence ADR-0045 : tout texte en UTF-8 ; un littéral
+convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséquence de la représentation unique
+(précédents A9/O-U5b-3) : O-U5c-10. Observateur coupé : à classer (Terra) avant décision.
+- Position orchestrateur observateur (AVANT avis Terra) : appliquer le précédent humain A-U5b-2 (troncature au plus
+  long préfixe UTF-8 complet, unité Failure_Cut) au texte transmis à l'observateur ; changement d'octets seulement
+  quand la coupure tombait dans un caractère ; conséquence d'ADR-0045 + A-U5b-2, test dédié ; pas de question si
+  Terra concorde.
