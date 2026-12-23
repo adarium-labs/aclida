@@ -4447,13 +4447,12 @@ package body Aclida_Captured_Run_Tests is
    overriding
    procedure Add
      (Self      : in out Probing_Shortcut_Provider;
-      Token : Aclida.UTF_8.UTF_8_String;
+      Token     : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type);
    overriding
-   procedure Remove (Self : in out Probing_Shortcut_Provider;
-      Token : Aclida.UTF_8.UTF_8_String;
-      Result : out SC.Result_Type);
+   procedure Remove
+     (Self : in out Probing_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
 
    overriding
    function Name (Self : Probing_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
@@ -4481,7 +4480,7 @@ package body Aclida_Captured_Run_Tests is
    overriding
    procedure Add
      (Self      : in out Probing_Shortcut_Provider;
-      Token : Aclida.UTF_8.UTF_8_String;
+      Token     : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type)
    is
@@ -4491,9 +4490,9 @@ package body Aclida_Captured_Run_Tests is
    end Add;
 
    overriding
-   procedure Remove (Self : in out Probing_Shortcut_Provider;
-      Token : Aclida.UTF_8.UTF_8_String;
-      Result : out SC.Result_Type) is
+   procedure Remove
+     (Self : in out Probing_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type)
+   is
       pragma Unreferenced (Self, Token);
    begin
       Result := SC.Make_Failure (Aclida.Errors.Make_Error ("not supported"));
@@ -4557,13 +4556,12 @@ package body Aclida_Captured_Run_Tests is
    overriding
    procedure Add
      (Self      : in out Scripted_Shortcut_Provider;
-      Token : Aclida.UTF_8.UTF_8_String;
+      Token     : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type);
    overriding
-   procedure Remove (Self : in out Scripted_Shortcut_Provider;
-      Token : Aclida.UTF_8.UTF_8_String;
-      Result : out SC.Result_Type);
+   procedure Remove
+     (Self : in out Scripted_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
 
    overriding
    function Name (Self : Scripted_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
@@ -4595,7 +4593,7 @@ package body Aclida_Captured_Run_Tests is
    overriding
    procedure Add
      (Self      : in out Scripted_Shortcut_Provider;
-      Token : Aclida.UTF_8.UTF_8_String;
+      Token     : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type)
    is
@@ -4605,9 +4603,9 @@ package body Aclida_Captured_Run_Tests is
    end Add;
 
    overriding
-   procedure Remove (Self : in out Scripted_Shortcut_Provider;
-      Token : Aclida.UTF_8.UTF_8_String;
-      Result : out SC.Result_Type) is
+   procedure Remove
+     (Self : in out Scripted_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type)
+   is
       pragma Unreferenced (Self, Token);
    begin
       Result := SC.Make_Failure (Aclida.Errors.Make_Error ("not supported"));

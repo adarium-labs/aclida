@@ -11079,11 +11079,11 @@ package body Aclida.CLI.Commands.Root_Command is
             --  (c) tokens already registered by earlier providers
             for P in 1 .. Prov_Count loop
                declare
-                  Existing_Handle  : constant Shortcut_Provider_Handle :=
+                  Existing_Handle    : constant Shortcut_Provider_Handle :=
                     Shortcut_Provider_Vectors.Element (Self.Shortcut_Providers, P);
-                  Existing_Name    : String_Type := Empty_String;
+                  Existing_Name      : String_Type := Empty_String;
                   Existing_Name_Text : SPC.Callback_Text;
-                  Existing_Entries : Shr.Entries := Shr.Empty_Entries;
+                  Existing_Entries   : Shr.Entries := Shr.Empty_Entries;
                begin
                   SPC.Try_Name (Existing_Handle.Ptr, Existing_Name_Text, Call_Raised, Call_Name, Call_Message);
                   Existing_Name := To_String_Type (SPC.Value (Existing_Name_Text));

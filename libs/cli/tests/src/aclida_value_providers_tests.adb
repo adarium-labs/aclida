@@ -1375,7 +1375,7 @@ package body Aclida_Value_Providers_Tests is
 
    overriding
    procedure Remove
-      (Self : in out Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
+     (Self : in out Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
 
    overriding
    function Name (Self : Raising_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
@@ -1412,7 +1412,8 @@ package body Aclida_Value_Providers_Tests is
 
    overriding
    procedure Remove
-      (Self : in out Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type) is
+     (Self : in out Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type)
+   is
       pragma Unreferenced (Self, Token);
    begin
       Result := SC.Make_Failure (Errs.Make_Error ("raising-shortcut: Remove not supported"));

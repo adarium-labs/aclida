@@ -23,8 +23,7 @@ with Aclida.CLI.Types.Constrained.Strings;
 package Shortcut_App is
 
    --  Static in-memory provider seeded by the main procedure at start-up.
-   Provider : aliased Aclida.CLI.Shortcuts.Static_Shortcut_Provider :=
-     Aclida.CLI.Shortcuts.Make ("myapp.static");
+   Provider : aliased Aclida.CLI.Shortcuts.Static_Shortcut_Provider := Aclida.CLI.Shortcuts.Make ("myapp.static");
 
    --  Non-owning reference passed to Register_Shortcut_Provider.
    Provider_Ref : constant Aclida.CLI.Shortcuts.Shortcut_Provider_Access := Provider'Access;

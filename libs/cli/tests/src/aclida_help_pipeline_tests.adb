@@ -663,9 +663,7 @@ package body Aclida_Help_Pipeline_Tests is
       Doc_Seam.Append_Layout_Entry (Entry_1);
 
       Measured := Doc_Seam.Measure_Layout_Fixture (80);
-      Assert
-        (Measured = 4,
-         "Measure_Definition_Width must count visible columns (4 for U+00E9 + 'tat'), not octets");
+      Assert (Measured = 4, "Measure_Definition_Width must count visible columns (4 for U+00E9 + 'tat'), not octets");
    end Test_Measure_Definition_Width_Multibyte;
 
    --  @relation(FUNC-HELP-001)

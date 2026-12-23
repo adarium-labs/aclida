@@ -83,10 +83,10 @@ package body Aclida_Root_Command_Branch_Tests is
    function List (Self : Failing_Shortcut) return SC.Entries;
    overriding
    procedure Add
-      (Self      : in out Failing_Shortcut;
-       Token     : Aclida.UTF_8.UTF_8_String;
-       Expansion : SC.Token_Vector;
-       Result    : out SC.Result_Type);
+     (Self      : in out Failing_Shortcut;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type);
    overriding
    procedure Remove (Self : in out Failing_Shortcut; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
 
@@ -113,10 +113,10 @@ package body Aclida_Root_Command_Branch_Tests is
 
    overriding
    procedure Add
-      (Self      : in out Failing_Shortcut;
-       Token     : Aclida.UTF_8.UTF_8_String;
-       Expansion : SC.Token_Vector;
-       Result    : out SC.Result_Type)
+     (Self      : in out Failing_Shortcut;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type)
    is
       pragma Unreferenced (Self, Token, Expansion);
    begin

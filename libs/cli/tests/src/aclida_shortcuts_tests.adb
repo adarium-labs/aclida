@@ -134,7 +134,7 @@ package body Aclida_Shortcuts_Tests is
 
    overriding
    procedure Remove
-      (Self : in out Counting_Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
+     (Self : in out Counting_Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
 
    overriding
    function Name (Self : Counting_Stub_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
@@ -165,7 +165,8 @@ package body Aclida_Shortcuts_Tests is
 
    overriding
    procedure Remove
-      (Self : in out Counting_Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type) is
+     (Self : in out Counting_Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type)
+   is
       pragma Unreferenced (Self, Token);
    begin
       Result :=
@@ -175,8 +176,8 @@ package body Aclida_Shortcuts_Tests is
    end Remove;
 
    overriding
-   function Lookup
-      (Self : Counting_Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result is
+   function Lookup (Self : Counting_Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result
+   is
       Matches : constant Boolean := Length (Self.Match_Token) = 0 or else To_UTF_8 (Self.Match_Token) = Token;
    begin
       if Self.Consult_Counter /= null then
@@ -230,7 +231,7 @@ package body Aclida_Shortcuts_Tests is
 
    overriding
    procedure Remove
-      (Self : in out Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
+     (Self : in out Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
 
    overriding
    function Name (Self : Stub_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
@@ -283,7 +284,8 @@ package body Aclida_Shortcuts_Tests is
 
    overriding
    procedure Remove
-      (Self : in out Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type) is
+     (Self : in out Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type)
+   is
       pragma Unreferenced (Self, Token);
    begin
       Result :=
@@ -485,8 +487,7 @@ package body Aclida_Shortcuts_Tests is
       pragma Unreferenced (T);
       P : constant SC.Static_Shortcut_Provider := SC.Make ("app.static");
    begin
-      Assert
-        (SC.Shortcut_Provider'Class (P).Name = "app.static", "Static.Make must set Provider_Name for diagnostics");
+      Assert (SC.Shortcut_Provider'Class (P).Name = "app.static", "Static.Make must set Provider_Name for diagnostics");
    end Test_Static_Make_Name;
 
    procedure Test_Static_Lookup_Empty_Absent (T : in out Shortcuts_Test) is
@@ -591,7 +592,7 @@ package body Aclida_Shortcuts_Tests is
 
    overriding
    procedure Remove
-      (Self : in out Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
+     (Self : in out Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
 
    overriding
    function Name (Self : Raising_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
@@ -629,7 +630,8 @@ package body Aclida_Shortcuts_Tests is
 
    overriding
    procedure Remove
-      (Self : in out Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type) is
+     (Self : in out Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type)
+   is
       pragma Unreferenced (Token, Result);
    begin
       raise Provider_Failure with Failure_Message (Self.Invalid_Message);
@@ -640,11 +642,12 @@ package body Aclida_Shortcuts_Tests is
    Plain_Raising   : aliased Raising_Shortcut_Provider;
    Invalid_Raising : aliased Raising_Shortcut_Provider := (SC.Shortcut_Provider with Invalid_Message => True);
    Named_Stub      : aliased Stub_Shortcut_Provider :=
-     (SC.Shortcut_Provider with
-      Provider_Name  => +"stub-provider",
-      Match_Token    => Empty_String,
-      Canned_Tokens  => SC.Empty_Tokens,
-      Outcome_On_Hit => SC.Found);
+     (SC.Shortcut_Provider
+      with
+        Provider_Name  => +"stub-provider",
+        Match_Token    => Empty_String,
+        Canned_Tokens  => SC.Empty_Tokens,
+        Outcome_On_Hit => SC.Found);
 
    --  @covers llr_20_shell.55
    procedure Test_Callback_Text_Name_Success (T : in out Shortcuts_Test) is

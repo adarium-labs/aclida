@@ -185,8 +185,7 @@ package body Aclida.CLI.Shortcuts is
      (Self      : in out Static_Shortcut_Provider;
       Token     : Aclida.UTF_8.UTF_8_String;
       Expansion : Token_Vector;
-      Result    : out Result_Type)
-   is
+      Result    : out Result_Type) is
    begin
       if Token'Length = 0 then
          Result :=
@@ -223,7 +222,8 @@ package body Aclida.CLI.Shortcuts is
 
    overriding
    procedure Remove
-     (Self : in out Static_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out Result_Type) is
+     (Self : in out Static_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out Result_Type)
+   is
       Count : constant Natural := Length (Self.Data);
    begin
       for I in 1 .. Count loop
@@ -247,8 +247,7 @@ package body Aclida.CLI.Shortcuts is
    --  File_Shortcut_Provider
 
    function Create
-     (Path : Aclida.UTF_8.UTF_8_String; Load : Load_Callback; Save : Save_Callback) return File_Shortcut_Provider
-   is
+     (Path : Aclida.UTF_8.UTF_8_String; Load : Load_Callback; Save : Save_Callback) return File_Shortcut_Provider is
    begin
       return FP : File_Shortcut_Provider do
          FP.File_Path := Aclida.UTF_8_Storage.To_Stored (Path);
@@ -292,8 +291,7 @@ package body Aclida.CLI.Shortcuts is
      (Self      : in out File_Shortcut_Provider;
       Token     : Aclida.UTF_8.UTF_8_String;
       Expansion : Token_Vector;
-      Result    : out Result_Type)
-   is
+      Result    : out Result_Type) is
    begin
       if Token'Length = 0 then
          Result :=
@@ -343,8 +341,8 @@ package body Aclida.CLI.Shortcuts is
    end Add;
 
    overriding
-   procedure Remove
-     (Self : in out File_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out Result_Type) is
+   procedure Remove (Self : in out File_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out Result_Type)
+   is
       Snapshot : constant Entries := Self.Cache;
       Count    : constant Natural := Length (Self.Cache);
    begin

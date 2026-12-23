@@ -168,8 +168,8 @@ package Aclida.CLI.Shortcuts is
    --  Remove a shortcut mapping.  Returns Failure if Token is unknown.
    --  @relation(FUNC-SHELL-011-D) @relation(FUNC-SHELL-011-E)
    --  @relation(FUNC-SHELL-011-F)
-   procedure Remove
-     (Self : in out Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out Result_Type) is abstract;
+   procedure Remove (Self : in out Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out Result_Type)
+   is abstract;
 
    --  Load/Save Callback Types (used by File_Shortcut_Provider)  @relation(FUNC-SHELL-011-E)
 
@@ -230,8 +230,8 @@ package Aclida.CLI.Shortcuts is
    --  failure rolls back the in-memory mutation.  The framework
    --  bundles no format parser -- TOML/JSON/INI/etc. are entirely the
    --  developer's concern (ADR-0017 stance).
-   function Create (Path : Aclida.UTF_8.UTF_8_String; Load : Load_Callback; Save : Save_Callback)
-     return File_Shortcut_Provider
+   function Create
+     (Path : Aclida.UTF_8.UTF_8_String; Load : Load_Callback; Save : Save_Callback) return File_Shortcut_Provider
    with Pre => Path'Length <= Natural'Last - 5;  --  the diagnostic name is "file:" & Path
 
    overriding
@@ -268,7 +268,8 @@ private
 
    package Token_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors
-       (Index_Type => Positive, Element_Type => Aclida.UTF_8_Storage.Stored_String);
+       (Index_Type   => Positive,
+        Element_Type => Aclida.UTF_8_Storage.Stored_String);
 
    type Token_Vector is record
       Items : Token_Vectors.Vector;
