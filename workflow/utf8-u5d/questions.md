@@ -311,3 +311,8 @@ A (« forme appropriée »). Concordants.
 
 **Sans réponse.** P4 reste en refus (P1) ; rien d'autre n'attend : le correctif B' et la réparation de preuve de P3
 continuent.
+
+**A-U5d-P4-1 (humain via parent, 2026-12-23) : option A.** Pre publique `Value'Length <= Natural'Last / 6` sur
+`To_Json_String` ; documentation de totalité restreinte à ce domaine ; LLR llr_21_command_ir_json_dump.12 amendée en
+conséquence avec `meta.decision` si son texte promet la totalité sans borne ; appelant `Emit_Quoted` vérifié. P4
+débloqué après correctif + revue Terra r2.
